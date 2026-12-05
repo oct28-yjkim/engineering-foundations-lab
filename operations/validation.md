@@ -5,7 +5,7 @@
 ## 변경 범위
 
 - 제품별 `operations.md` 15개와 보안 공통 안내: 실제 관측 수집 경로, 지표 해석, 증상별 경쟁 가설, 조치·회복 기준.
-- 공통 [학습 경로](README.md)와 [장애 보고 양식](incident-report-template.md), 각 README·커리큘럼·평가·실습 안내 연결.
+- 공통 [학습 경로](README.md)와 [장애 보고 양식](../foundations/templates/incident-report.md), 각 README·커리큘럼·평가·실습 안내 연결.
 - Python/SQL/YAML/HCL 등 실행 파일과 기존 검증 기록은 변경하지 않음. 기존 원리 모형은 선택 보조자료로 유지.
 
 ## 이 개편에서 수행한 검사

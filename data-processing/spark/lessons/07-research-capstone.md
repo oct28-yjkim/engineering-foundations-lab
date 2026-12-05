@@ -62,7 +62,7 @@ batch 실패 후보는 잘못된 type과 duplicate ID/동일 ID 다른 payload�
 
 ### 완료와 다음 단계
 
-[평가표](../assessment.md)의 공통 4영역 기준과 필수 gate를 적용합니다. 최소 캡스톤 완료는 전체 DB→Kafka→Spark→Lakehouse 시스템의 완료가 아닙니다. Databricks는 [별도 28주 트랙](../../../platforms/databricks/README.md)으로 확장하고, LLM corpus 품질은 [논문 실험 트랙](../../../ai/llm-paper-lab/README.md)의 평가 방법과 연결합니다. [거버넌스·Lakehouse 통합 연구 8주](../../../capstones/governed-lakehouse.md)는 새 범위·비용·권한·복구 목표를 정한 후 진행하는 선택 후속 프로젝트이며 SP14의 2주에 포함하지 않습니다.
+[평가표](../assessment.md)의 공통 4영역 기준과 필수 gate를 적용합니다. 최소 캡스톤 완료는 전체 DB→Kafka→Spark→Lakehouse 시스템의 완료가 아닙니다. Databricks는 [별도 28주 트랙](../../databricks/README.md)으로 확장하고, LLM corpus 품질은 [논문 실험 트랙](../../../ai/models/llm-paper-lab/README.md)의 평가 방법과 연결합니다. [거버넌스·Lakehouse 통합 연구 8주](../../../capstones/governed-lakehouse.md)는 새 범위·비용·권한·복구 목표를 정한 후 진행하는 선택 후속 프로젝트이며 SP14의 2주에 포함하지 않습니다.
 
 ---
 

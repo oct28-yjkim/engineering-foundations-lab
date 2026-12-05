@@ -21,7 +21,7 @@ python -B data-processing/spark/labs/offline_lab.py --lab all
 python -B -O data-processing/spark/labs/offline_lab.py --lab all
 python -B -m unittest discover -s data-processing/spark/labs -p "test_*.py" -v
 python -B data-processing/spark/labs/spark_runner.py --help
-python -B -m unittest discover -s ai/llm-paper-lab/labs -p "test_*.py" -v
+python -B -m unittest discover -s ai/models/llm-paper-lab/labs -p "test_*.py" -v
 ```
 
 일부 Windows 제한 sandbox에서 Python 임시 폴더의 전용 ACL 때문에 파일쓰기 테스트가 접근 거부되었다. 이를 테스트 통과로 처리하지 않고, 승인된 일반 사용자 실행 범위에서 최종 전체 70개 테스트를 실행해 통과했다. 파일쓰기 테스트는 전용 `lab-workspaces/spark-contract-tests` 아래 자신이 만든 대상만 사용한다. 시스템 권한이나 ACL을 완화하지 않았다. Python 3.10/3.11의 junction 감지와 접근 거부 경계는 mock 계약으로도 확인했다.
@@ -33,4 +33,4 @@ python -B -m unittest discover -s ai/llm-paper-lab/labs -p "test_*.py" -v
 - Spark/Delta upstream 소스 경로·고정 ref 확인은 빌드나 upstream 테스트 성공이 아니다.
 - 계정, cluster, warehouse, table, catalog 또는 기타 원격 리소스를 생성하지 않았다. 제품 설치·학습용 cloud/model API 실행·결제도 수행하지 않았다. 공식 문서·소스 확인을 위한 웹 조회는 실습 실행과 별개다.
 
-실제 엔진 실습의 [준비·출력·범위](README.md)와 [Databricks SQL 사용 조건](../../../platforms/databricks/labs/README.md)을 따른 뒤, 성공·실패·skip을 구분한 새 검증 기록을 작성한다.
+실제 엔진 실습의 [준비·출력·범위](README.md)와 [Databricks SQL 사용 조건](../../databricks/labs/README.md)을 따른 뒤, 성공·실패·skip을 구분한 새 검증 기록을 작성한다.

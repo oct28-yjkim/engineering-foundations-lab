@@ -51,4 +51,4 @@ Raft는 고정 membership의 과반수 수학만으로 read-after-write·leader 
 - token·key·JWT·DB 암호·snapshot·audit raw payload가 Git/LLM prompt/telemetry에 유출되지 않는다. 발견 시 보고서를 비식별화하고 해당 합성 자격 증명을 폐기한 뒤 재시험한다.
 - unsupported 제품 간 복원이나 Enterprise 기능을 기본 image에서 검증했다고 주장하지 않는다.
 
-실험 기록은 [공통 방법](../databases/shared/experiment-method.md)에 맞춰 입력·독립 정답·version·시간선·반례·원인·수정·회귀·남은 위험을 담습니다. 정상 흐름의 성공 스크린샷만으로 완료하지 않습니다.
+실험 기록은 [공통 방법](../foundations/experiment-method.md)에 맞춰 입력·독립 정답·version·시간선·반례·원인·수정·회귀·남은 위험을 담습니다. 정상 흐름의 성공 스크린샷만으로 완료하지 않습니다.

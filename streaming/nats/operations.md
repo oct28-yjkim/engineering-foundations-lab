@@ -2,7 +2,7 @@
 
 [← 이 코스의 학습 순서·다음 단계](learning-path.md)
 
-[트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../operations/incident-report-template.md)
+[트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../foundations/templates/incident-report.md)
 
 고정 서버 2.15.0의 실제 상태를 관측하는 기본 실무 경로입니다. 원리 모형은 선택 부록이고 운영 gate의 대체물이 아닙니다. 기존 native runner의 10개 정확성 검사는 보존하되 모니터링·장애 회복을 검증한 것으로 확대하지 않습니다. 아래 실습은 신규 실행 결과가 아닌 수행 지침입니다.
 
@@ -10,7 +10,7 @@
 
 ## 기본 LAB: 정상 동작에서 장애 복구까지
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. Core 전달과 JetStream의 저장·수신·ACK를 실제 서버에서 먼저 구분한 뒤 pending·재전달을 읽습니다. [공통 LAB 계약](../../operations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
+**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. Core 전달과 JetStream의 저장·수신·ACK를 실제 서버에서 먼저 구분한 뒤 pending·재전달을 읽습니다. [공통 LAB 계약](../../foundations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
 
 | 단계 | 실행·관측·판정 |
 | --- | --- |
@@ -22,7 +22,7 @@
 | 조치와 회복 oracle | 지연과 pull 설정을 원복하고 정상 처리 뒤 ACK합니다. pending 감소와 별도로 accepted ID 누락 0·같은 business ID 부작용 1회·ACK 대기/오류 회복을 확인합니다. 재전달을 막기 위해 처리 전에 강제 ACK하지 않습니다. |
 | 제공물·추가 준비 | 고정 서버/SDK 정확성 fixture와 아래 수동 카드를 제공합니다. 지속 서버·지연 제어 worker·업무 멱등 원장은 학습자 준비입니다. slow consumer·stream limit은 후속 카드, Raft quorum·독립 restore는 별도 cluster LAB입니다. |
 
-두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../operations/incident-report-template.md)에 남깁니다.
+두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../foundations/templates/incident-report.md)에 남깁니다.
 
 ## 1. 정상 baseline과 읽기 전용 진입점
 

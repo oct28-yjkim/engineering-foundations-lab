@@ -8,7 +8,7 @@ OpenSearch는 검색·분석 엔진이며 업무 원장의 트랜잭션이나 LL
 
 ## 시작 순서
 
-1. [기본 LAB](labs/README.md)에서 단일 노드를 준비하고 합성 문서의 정상 색인·검색·정렬·집계 결과를 확인합니다. HTTP/JSON/Python이 낯설면 [공통 기초](../../databases/shared/foundations.md)에서 필요한 부분을 보충합니다.
+1. [기본 LAB](labs/README.md)에서 단일 노드를 준비하고 합성 문서의 정상 색인·검색·정렬·집계 결과를 확인합니다. HTTP/JSON/Python이 낯설면 [공통 기초](../../foundations/systems-foundations.md)에서 필요한 부분을 보충합니다.
 2. mapping/analyzer·ACK·GET·refresh·검색 경계를 설명하고 [관측 LAB](labs/observation.md)으로 수집 API·지표 의미·query 비용·환경 제약을 익힙니다.
 3. [단계형 사건 5개](labs/incidents.md)에서 검색 누락·bulk 부분 실패·write block·yellow·pagination 오류를 하나씩 진단·복구합니다. [운영 runbook](operations.md)을 함께 조사합니다.
 4. 추가 자원을 선택했다면 [3→4노드 확장 LAB](labs/scaling-incidents.md)에서 replica 자리 부족·allocation 오류·한 노드 이탈·routing 편중을 확인합니다.
@@ -35,7 +35,7 @@ OpenSearch는 검색·분석 엔진이며 업무 원장의 트랜잭션이나 LL
 - [PostgreSQL](../../databases/postgresql/README.md): 업무 원장과 검색 projection을 분리하고 ID·업무 version·삭제·재색인 원장을 비교합니다. refresh나 replica가 DB transaction을 대신하지 않습니다.
 - [Kafka](../../streaming/kafka/README.md): offset 성공과 bulk 개별 항목 성공의 간격, 재전송·out-of-order·tombstone 보존을 연결합니다.
 - [ClickHouse](../../databases/clickhouse/README.md): 집계·컬럼 접근과 검색 postings/doc values를 비교합니다. 상위 `terms` bucket 결과를 완전한 SQL GROUP BY 결과라고 가정하지 않습니다.
-- [LLM 논문 실험](../../ai/llm-paper-lab/README.md): BM25, dense retrieval, hybrid, reranker를 RAG retrieval 단계와 연결합니다. 검색 품질·권한·최신성·생성 답변 품질은 별도 gate입니다.
+- [LLM 논문 실험](../../ai/models/llm-paper-lab/README.md): BM25, dense retrieval, hybrid, reranker를 RAG retrieval 단계와 연결합니다. 검색 품질·권한·최신성·생성 답변 품질은 별도 gate입니다.
 - [Spark](../../data-processing/spark/README.md): corpus 정제·분할·중복 제거의 fingerprint를 검색 index와 평가 judgment에 연결합니다.
 
 OS14는 **2주 안에 끝낼 한 가지 작은 연구**입니다. DB·Kafka·검색·RAG·DR 전체를 새로 구축하는 과정이 아니며, 큰 통합은 선택 [8주 검색 품질·복구 캡스톤](../../capstones/search-quality-recovery.md)으로 분리합니다.

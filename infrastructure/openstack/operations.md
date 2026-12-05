@@ -2,7 +2,7 @@
 
 [← 이 코스의 학습 순서·다음 단계](learning-path.md)
 
-[시작](README.md) · [환경](environment.md) · [실습](labs/README.md) · [공통 규격](../../operations/lab-contract.md)
+[시작](README.md) · [환경](environment.md) · [실습](labs/README.md) · [공통 규격](../../foundations/lab-contract.md)
 
 <a id="basic-lab"></a>
 ## 기본 LAB 카드
@@ -63,6 +63,6 @@
 
 ## 완료와 기록
 
-[장애 보고서](../../operations/incident-report-template.md)에 정상→실패→조치→회복의 같은 workload 결과를 나란히 기록합니다. [증거 양식](labs/evidence-template.json)은 빈 틀이며 실제 증거가 아닙니다. 조사/설계·LOCAL-CHECK·실제 cloud·다중 노드·소스 테스트의 상태를 분리합니다.
+[장애 보고서](../../foundations/templates/incident-report.md)에 정상→실패→조치→회복의 같은 workload 결과를 나란히 기록합니다. [증거 양식](labs/evidence-template.json)은 빈 틀이며 실제 증거가 아닙니다. 조사/설계·LOCAL-CHECK·실제 cloud·다중 노드·소스 테스트의 상태를 분리합니다.
 
 기본 운영 실습은 정상 기능 묶음·원리·직접 관측·제약·서로 다른 두 사건의 진단/회복이 모두 있어야 완료입니다. 데이터 수명·권한·잔존 객체가 맞지 않으면 service 재시작이나 health green만으로 통과하지 않습니다. [검증 기록](labs/validation.md)은 교재 작성 시 확인한 범위를 별도로 남깁니다.

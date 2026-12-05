@@ -4,7 +4,7 @@
 
 ## 변경 범위
 
-- 공통 [기본 LAB 규격](../../../operations/lab-contract.md)·[보고서](../../../operations/incident-report-template.md): 정상 기능 → 동작 원리 → 모니터링 → 제약 → 사건 진단·복구.
+- 공통 [기본 LAB 규격](../../../foundations/lab-contract.md)·[보고서](../../../foundations/templates/incident-report.md): 정상 기능 → 동작 원리 → 모니터링 → 제약 → 사건 진단·복구.
 - LLM 논문을 제외한 15개 도구 트랙의 진입/운영 문서: 제품별 정상 기능·관측 방법·제약·사건과 회복 기준. MCP는 도구 트랙에 포함합니다. 다른 14개 트랙에 새 자동 장애 runner를 추가한 것은 아닙니다.
 - OpenSearch: 정상 REST fixture는 보존하고 [5개 단계형 사건](incidents.md), [query 관측](observation.md), [선택 3→4노드 확장](scaling-incidents.md)을 연결했습니다.
 - 기본 LAB과 28주 심화 완료를 구분합니다. LLM CPU 기본·GPU/API 선택 경로, 기존 제품 원리 모형과 과거 검증 기록은 보존합니다.

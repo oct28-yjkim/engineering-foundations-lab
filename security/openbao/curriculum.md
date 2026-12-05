@@ -27,7 +27,7 @@
 
 ## 증거 중심의 실험 계약
 
-모든 모듈을 업무 질문 → 자산/위협 → 불변식 → 실패 모델 → 독립 기대값 → 실행 → 관측 → 경쟁 가설 → 구현 근거 → 한계 순으로 제출합니다. [공통 실험 방법](../../databases/shared/experiment-method.md)을 재사용하되 비밀 원문은 기록하지 않습니다.
+모든 모듈을 업무 질문 → 자산/위협 → 불변식 → 실패 모델 → 독립 기대값 → 실행 → 관측 → 경쟁 가설 → 구현 근거 → 한계 순으로 제출합니다. [공통 실험 방법](../../foundations/experiment-method.md)을 재사용하되 비밀 원문은 기록하지 않습니다.
 
 ```text
 run_id / product+edition / binary version / image digest / plugin version / source revision

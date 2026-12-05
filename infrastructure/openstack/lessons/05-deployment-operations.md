@@ -42,7 +42,7 @@ DevStack과 같은 host에서 겹쳐 실행하지 않고 새 환경을 준비합
 
 수집기·native CLI로 작은 정상 기준선을 만든 후 사건 한 개를 넣고 같은 입력으로 회복을 검사합니다. host/container logs는 배포 방식에 맞는 위치에서 UUID·시간으로 좁힙니다. 자격 증명이나 user-data가 포함될 수 있는 debug/console 원문을 공개하지 않습니다.
 
-산출물은 [운영 보고서](../../../operations/incident-report-template.md) 두 편과 관측 신호별 의미/단위/권한 표입니다. exporter·Prometheus/Grafana는 별도 선택 준비물입니다. dashboard가 없어도 native API/로그로 기본 LAB을 수행할 수 있으며 dashboard가 있다는 것만으로 운영 기준선을 완성한 것은 아닙니다.
+산출물은 [운영 보고서](../../../foundations/templates/incident-report.md) 두 편과 관측 신호별 의미/단위/권한 표입니다. exporter·Prometheus/Grafana는 별도 선택 준비물입니다. dashboard가 없어도 native API/로그로 기본 LAB을 수행할 수 있으며 dashboard가 있다는 것만으로 운영 기준선을 완성한 것은 아닙니다.
 
 ---
 

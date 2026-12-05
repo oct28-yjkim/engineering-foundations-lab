@@ -10,11 +10,11 @@ Kafka를 설정하거나 연결하는 수준에서 출발해, **한 이벤트가
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. topic의 정상 produce/consume과 ID 원장을 만든 다음 offset·lag·요청 지연으로 처리 경계를 확인합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
 
-[공통 LAB 계약](../../operations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
 
 ## 읽는 순서
 
-공통 기초가 필요하면 [자료구조·OS·분산 원리](../../databases/shared/foundations.md)부터 시작하고, [공통 실험 방법](../../databases/shared/experiment-method.md)을 적용합니다.
+공통 기초가 필요하면 [자료구조·OS·분산 원리](../../foundations/systems-foundations.md)부터 시작하고, [공통 실험 방법](../../foundations/experiment-method.md)을 적용합니다.
 
 1. [28주 커리큘럼](curriculum.md): K01–K14의 선수 조건·산출물·통과 기준.
 2. [운영 관측·트러블슈팅](operations.md): 정상 baseline → lag·ISR·latency 진단 → 복구 증거. [로컬 실습 안내](labs/local-lab.md)에서 실제 명령과 검증 범위를 확인합니다.

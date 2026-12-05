@@ -1,6 +1,6 @@
 # 공통 실습 입력과 증거
 
-[공통 규격](../operations/lab-contract.md) · [사건 기록](../operations/incident-report-template.md) · [환경](environment.md)
+[공통 규격](../foundations/lab-contract.md) · [사건 기록](../foundations/templates/incident-report.md) · [환경](environment.md)
 
 ## 직접 준비할 fixture
 

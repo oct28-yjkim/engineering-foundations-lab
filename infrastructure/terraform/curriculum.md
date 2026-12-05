@@ -49,4 +49,4 @@ independent_oracle / recovery_action / followup_full_plan / not_tested
 
 [평가](assessment.md)는 정확성·원리/소스·실험/반증·운영/재현성 각 25점입니다. 총 80점 이상, 모든 영역 15점 이상, 필수 gate 모두를 만족해야 합니다. OFFLINE 통과는 LOCAL-TERRAFORM 또는 CLOUD-LAB 통과를 대신하지 않습니다.
 
-매 보고서는 업무 질문 → 실패 모델 → 예상 변경 원장 → 실행 범위 → 증거 → 경쟁 가설 → 고정 소스 → 미검증 영역 순서로 작성합니다. [공통 실험 방법](../../databases/shared/experiment-method.md)을 사용하되 비용 실험은 실제 계정 승인 없이는 설계로 남깁니다.
+매 보고서는 업무 질문 → 실패 모델 → 예상 변경 원장 → 실행 범위 → 증거 → 경쟁 가설 → 고정 소스 → 미검증 영역 순서로 작성합니다. [공통 실험 방법](../../foundations/experiment-method.md)을 사용하되 비용 실험은 실제 계정 승인 없이는 설계로 남깁니다.

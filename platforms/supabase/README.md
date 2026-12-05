@@ -8,15 +8,15 @@ Supabase를 빠른 CRUD 도구로만 다루지 않고 **PostgreSQL 권한·트�
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 두 합성 사용자의 정상 데이터 접근부터 시작해 Auth·RLS·DB transaction·Realtime 화면의 경계를 확인합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
 
-[공통 LAB 계약](../../operations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
 
 ## 과정과 시작점
 
-14개 모듈 × 2주, 주 12시간의 **명목 28주·336시간**입니다. 처음에는 [공통 기반](../../databases/shared/foundations.md)의 SQL·OS·분산 시스템을 복습합니다. PostgreSQL 전체 과정을 먼저 끝낼 필요는 없지만 JOIN, NULL, index, MVCC, role/grant, HTTP, 비동기 JavaScript, 기본 테스트 작성은 필요합니다. HTTP·JavaScript는 별도로 보충할 선수 지식이며, 트랜잭션·권한 심화는 [PostgreSQL 트랙](../../databases/postgresql/README.md)을 참조합니다. 이해가 부족하면 다음 주차로 넘어가는 대신 해당 통과 기준을 반복합니다.
+14개 모듈 × 2주, 주 12시간의 **명목 28주·336시간**입니다. 처음에는 [공통 기반](../../foundations/systems-foundations.md)의 SQL·OS·분산 시스템을 복습합니다. PostgreSQL 전체 과정을 먼저 끝낼 필요는 없지만 JOIN, NULL, index, MVCC, role/grant, HTTP, 비동기 JavaScript, 기본 테스트 작성은 필요합니다. HTTP·JavaScript는 별도로 보충할 선수 지식이며, 트랜잭션·권한 심화는 [PostgreSQL 트랙](../../databases/postgresql/README.md)을 참조합니다. 이해가 부족하면 다음 주차로 넘어가는 대신 해당 통과 기준을 반복합니다.
 
 1. [상세 커리큘럼](curriculum.md)에서 진입 모듈과 증거물을 정합니다.
 2. [실제 운영 실습](operations.md)에서 연결·lock·query·Auth/RLS·Realtime/Storage baseline을 관측하고 [로컬 준비 및 안전 범위](labs/local-lab.md)를 확인합니다. 이 저장소가 완성된 Supabase 전체 스택이나 프런트엔드 앱을 제공하는 것은 아닙니다.
-3. [공통 실험 방법](../../databases/shared/experiment-method.md)에 따라 가설·독립 oracle·실패 주입·복원 결과를 남깁니다.
+3. [공통 실험 방법](../../foundations/experiment-method.md)에 따라 가설·독립 oracle·실패 주입·복원 결과를 남깁니다.
 4. [소스 읽기](source-reading.md)와 [평가](assessment.md)로 구현 추적 및 필수 gate를 검증합니다.
 
 | 강의 | 모듈 | 최종 설명할 수 있어야 하는 질문 |
@@ -36,7 +36,7 @@ Supabase를 빠른 CRUD 도구로만 다루지 않고 **PostgreSQL 권한·트�
 - **LOCAL-PREP**: 학습자가 CLI·Docker·독립 로컬 프로젝트를 준비한 뒤 실행하는 SQL/API 실험입니다. 환경이 준비되지 않았다면 실행 완료가 아니라 미실행으로 표시합니다.
 - **BUILD**: 작은 client, 서버, 테스트 harness를 학습자가 구현하는 과제입니다. 코드 조각은 완성 앱·자동 채점기의 제공을 뜻하지 않습니다.
 - **HOSTED-DESIGN**: 유료 기능, 프로젝트 설정, 운영 키 회전, hosted backup/PITR 등입니다. 별도 승인된 폐기 가능 프로젝트가 없으면 설계·tabletop만 수행하고 실제 검증과 구분합니다.
-- **INTEGRATION-DESIGN**: PostgreSQL·Kafka·ClickHouse·Sentry 등과의 경계 설계입니다. SU14의 2주 범위를 넘는 실제 Supabase·Sentry 통합은 [보안·관측 앱 캡스톤](../../capstones/secure-observable-app.md)에서 별도로 수행합니다. 데이터 파이프라인 확장은 [공통 DB 캡스톤](../../databases/shared/capstone.md)의 별도 경로입니다.
+- **INTEGRATION-DESIGN**: PostgreSQL·Kafka·ClickHouse·Sentry 등과의 경계 설계입니다. SU14의 2주 범위를 넘는 실제 Supabase·Sentry 통합은 [보안·관측 앱 캡스톤](../../capstones/secure-observable-app.md)에서 별도로 수행합니다. 데이터 파이프라인 확장은 [공통 DB 캡스톤](../../capstones/data-pipeline-pg-kafka-ch.md)의 별도 경로입니다.
 
 Supabase에는 이 모든 구성요소를 고정하는 단일 버전 번호가 없습니다. CLI, PostgreSQL server/extensions, Auth, PostgREST, Realtime, Storage, Edge Runtime, gateway/pooler, SDK/SSR package 각각의 version·image digest·commit·설정을 기록합니다. 로컬 CLI 개발환경, 공식 self-hosted 배포, hosted 서비스는 기능·운영 책임·업그레이드 경로가 서로 다릅니다. 현재 [아키텍처](https://supabase.com/docs/guides/getting-started/architecture)와 실행 환경을 대조하고 gateway 제품명이나 내부 topology를 추측하지 않습니다.
 

@@ -10,11 +10,11 @@ Terraform은 구성·관측 상태·provider를 연결하는 엔진입니다. [T
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 실제 로컬 fixture의 plan→검토→apply→no-op를 먼저 익히고 입력·주소·state·오류를 연결합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
 
-[공통 LAB 계약](../../operations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
 
 ## 시작 순서
 
-1. Git diff·프로세스 환경 변수·JSON·파일 권한·HTTP 오류·DAG를 진단합니다. 처음이면 [공통 기초](../../databases/shared/foundations.md)의 OS·분산 실패 모델과 함께 보충합니다.
+1. Git diff·프로세스 환경 변수·JSON·파일 권한·HTTP 오류·DAG를 진단합니다. 처음이면 [공통 기초](../../foundations/systems-foundations.md)의 OS·분산 실패 모델과 함께 보충합니다.
 2. [Terraform 로컬 실습](labs/README.md)의 격리 조건을 확인하고 실제 CLI에서 정상 plan/state 기준선을 수집합니다.
 3. [운영·트러블슈팅](operations.md)에서 계획 결과·lock·provider 지연·부분 실패를 진단하고 조치 전후를 비교합니다.
 4. [28주 과정](curriculum.md), 7개 강의, [소스 지도](source-reading.md), [평가표](assessment.md)를 연결합니다.

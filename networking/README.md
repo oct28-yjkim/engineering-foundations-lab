@@ -33,7 +33,7 @@ flowchart LR
 
 이번 추가물은 **커리큘럼·개념 설명·공식 자료 읽기 순서·수동/직접 구현 실습 과제·진단 카드·평가표**입니다. 전체 환경을 설치하는 Compose·스크립트·Kubernetes manifest 묶음, 부하 생성기, dashboard는 포함하지 않습니다. 다만 [HCM·Lua 확장 실습](istio/extensions/README.md)에 독립 Envoy 설정·Lua handler·로컬 Python echo와 범위를 제한한 Istio YAML 예시를 제공합니다. 각 LAB에서 공식 예제를 선택한 버전으로 가져와 수정하거나 작은 fixture를 직접 작성합니다. [검증 기록](validation.md)에서 문서 점검과 실제 제품 실행을 구분합니다.
 
-모든 LAB은 **정상 기능 → 원리 → 정상 관측 → 제약 → 사건 → 동일 입력 회복**을 따릅니다. [저장소 공통 규격](../operations/lab-contract.md)과 [사건 기록 양식](../operations/incident-report-template.md)을 사용합니다. 각 제품의 첫 정상 LAB과 사건 두 개를 완료한 뒤 전체 심화 기간을 이어갈 수 있습니다.
+모든 LAB은 **정상 기능 → 원리 → 정상 관측 → 제약 → 사건 → 동일 입력 회복**을 따릅니다. [저장소 공통 규격](../foundations/lab-contract.md)과 [사건 기록 양식](../foundations/templates/incident-report.md)을 사용합니다. 각 제품의 첫 정상 LAB과 사건 두 개를 완료한 뒤 전체 심화 기간을 이어갈 수 있습니다.
 
 ## 선택해서 공부하기
 

@@ -50,9 +50,9 @@
 5. 선택이 나빠지는 데이터 분포·동시성·실패 조건을 하나 이상 재현합니다.
 6. 다른 사람이 재현할 수 있는 결과물을 제출합니다.
 
-기록은 [실험 방법](shared/experiment-method.md)과 [실험 보고서 양식](shared/templates/experiment-report.md)을 사용합니다.
+기록은 [실험 방법](../foundations/experiment-method.md)과 [실험 보고서 양식](../foundations/templates/experiment-report.md)을 사용합니다.
 
-낯선 용어는 [용어집](shared/glossary.md)에서 시작합니다. 내부 구조를 익힌 뒤에는 [연구 논문과 작은 엔진 구현](shared/research-reading.md)을 소스 분석과 함께 진행합니다.
+낯선 용어는 [용어집](shared/glossary.md)에서 시작합니다. 내부 구조를 익힌 뒤에는 [연구 논문과 작은 엔진 구현](../foundations/research-reading.md)을 소스 분석과 함께 진행합니다.
 
 ## 숙련도와 평가
 
@@ -91,5 +91,5 @@ MySQL과 PostgreSQL을 비교할 때는 clustered row/secondary lookup과 heap/T
 - 트랙별 핵심 실험과 source trace를 연결한 결과 목록
 - 정상 조건 외에 skew, 높은 동시성, 데이터 증가, 장애 주입 결과
 - 각 엔진의 실제 restore 검증 보고서와 데이터 정확성 증거
-- [통합 캡스톤](shared/capstone.md)의 아키텍처·CDC 계약·운영 비용·구술 리뷰
-- [설계 결정 기록](shared/templates/design-review.md)과 [장애 분석 기록](shared/templates/incident-review.md)
+- [통합 캡스톤](../capstones/data-pipeline-pg-kafka-ch.md)의 아키텍처·CDC 계약·운영 비용·구술 리뷰
+- [설계 결정 기록](../foundations/templates/design-review.md)과 [장애 분석 기록](../foundations/templates/incident-review.md)

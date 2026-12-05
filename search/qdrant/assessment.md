@@ -37,6 +37,6 @@
 - query 5개를 골라 제외/포함 ID, branch별 후보, score, final rank를 추적합니다. 정답 후보가 prefetch에서 빠진 경우 reranker 탓으로 돌리지 않습니다.
 - 상태 변화 원장에는 `known success / known failure / not attempted / uncertain`을 구별합니다. timeout을 자동 failure로 치환하면 재학습합니다.
 - memory/quantization/ordering/consistency 중 두 기능을 **쓰지 않기로 한 결정**을 제출합니다. 비용과 정확성 요구, 대안, 재검토 조건이 있어야 합니다.
-- [실험 보고서](../../databases/shared/templates/experiment-report.md)와 [사건 보고서](../../operations/incident-report-template.md)에 query/corpus fingerprint·collection/schema·실행 버전·원시 결과·제한 조치·회복 정답·미검증 항목을 첨부합니다. 실사용 문서·token·snapshot 원문은 올리지 않습니다.
+- [실험 보고서](../../foundations/templates/experiment-report.md)와 [사건 보고서](../../foundations/templates/incident-report.md)에 query/corpus fingerprint·collection/schema·실행 버전·원시 결과·제한 조치·회복 정답·미검증 항목을 첨부합니다. 실사용 문서·token·snapshot 원문은 올리지 않습니다.
 
 QD14는 기존 환경의 한 검색 경로를 대상으로 한 변경과 두 실패를 검증하는 2주 연구입니다. 임베딩 모델 학습·다중 region·전체 RAG 서비스를 한꺼번에 새로 만들지 않습니다. 성능 개선이 tenant 누출이나 삭제 부활을 동반하면 점수와 관계없이 미통과입니다.

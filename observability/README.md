@@ -13,7 +13,7 @@
 - [평가](sentry/assessment.md): 오류 정확성·privacy·수집 손실·복구의 필수 관문
 - [보안·관측 앱 캡스톤](../capstones/secure-observable-app.md): Supabase 기반 앱의 권한·상태·관측 검증
 
-공통 [실험 방법](../databases/shared/experiment-method.md)과 [보고서 양식](../databases/shared/templates/experiment-report.md)을 재사용합니다. Sentry는 “에러가 있으면 알림이 온다”로만 배우지 않습니다. 이벤트가 없어도 앱에 오류가 없었다고 단정하지 않고, 입력 원장→수집 시도→처리/제외→가시성→사용자 조치의 경계를 분리합니다.
+공통 [실험 방법](../foundations/experiment-method.md)과 [보고서 양식](../foundations/templates/experiment-report.md)을 재사용합니다. Sentry는 “에러가 있으면 알림이 온다”로만 배우지 않습니다. 이벤트가 없어도 앱에 오류가 없었다고 단정하지 않고, 입력 원장→수집 시도→처리/제외→가시성→사용자 조치의 경계를 분리합니다.
 
 ## Amplitude 시작점
 
@@ -29,14 +29,14 @@
 
 ## GPU·모델 서버 관측 시작점
 
-[GPU 관측 LAB](../ai/gpu-observability/README.md)은 모델 서빙·LLM 생성·임베딩 작업의 지연/처리량을 GPU와 호스트 지표에 연결하는 14모듈 선택 트랙입니다. 기본 LAB은 정상 요청·관측 기준선부터 수집 누락/입력·부하 문제의 진단·복구까지 진행합니다.
+[GPU 관측 LAB](../ai/serving/gpu-observability/README.md)은 모델 서빙·LLM 생성·임베딩 작업의 지연/처리량을 GPU와 호스트 지표에 연결하는 14모듈 선택 트랙입니다. 기본 LAB은 정상 요청·관측 기준선부터 수집 누락/입력·부하 문제의 진단·복구까지 진행합니다.
 
-- [00–08 순차 실행: 부하 생성부터 관측·복구](../ai/gpu-observability/labs/README.md) · [플랫폼별 지원](../ai/gpu-observability/platforms.md)
-- [커리큘럼](../ai/gpu-observability/curriculum.md) · [환경과 최초 수집](../ai/gpu-observability/environment.md)
-- [지표 사전](../ai/gpu-observability/metrics.md) · [대시보드·PromQL·알림](../ai/gpu-observability/dashboards.md)
-- [운영 진단](../ai/gpu-observability/operations.md) · [실제 검증 범위](../ai/gpu-observability/validation.md)
+- [00–08 순차 실행: 부하 생성부터 관측·복구](../ai/serving/gpu-observability/labs/README.md) · [플랫폼별 지원](../ai/serving/gpu-observability/platforms.md)
+- [커리큘럼](../ai/serving/gpu-observability/curriculum.md) · [환경과 최초 수집](../ai/serving/gpu-observability/environment.md)
+- [지표 사전](../ai/serving/gpu-observability/metrics.md) · [대시보드·PromQL·알림](../ai/serving/gpu-observability/dashboards.md)
+- [운영 진단](../ai/serving/gpu-observability/operations.md) · [실제 검증 범위](../ai/serving/gpu-observability/validation.md)
 
-[실행 LAB](../ai/gpu-observability/labs/README.md)에 부하·관측 코드와 DCGM/Prometheus/Grafana 기동 명령·설정·dashboard를 제공합니다. [실제 WSL 실행 결과와 제한](../ai/gpu-observability/validation.md)을 확인합니다. 요청 trace·오류 관측은 Sentry 경로와 연결할 수 있지만 GPU 장치 지표만으로 개별 사용자 요청의 품질을 판단하지 않습니다.
+[실행 LAB](../ai/serving/gpu-observability/labs/README.md)에 부하·관측 코드와 DCGM/Prometheus/Grafana 기동 명령·설정·dashboard를 제공합니다. [실제 WSL 실행 결과와 제한](../ai/serving/gpu-observability/validation.md)을 확인합니다. 요청 trace·오류 관측은 Sentry 경로와 연결할 수 있지만 GPU 장치 지표만으로 개별 사용자 요청의 품질을 판단하지 않습니다.
 
 ## 다른 트랙과 연결
 

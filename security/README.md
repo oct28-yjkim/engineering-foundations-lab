@@ -17,7 +17,7 @@
 
 ## 시작 순서
 
-1. HTTP/TLS, Linux 프로세스·파일 권한, JSON, 시간·재시도·분산 정족수를 점검합니다. 부족한 부분은 [공통 기초](../databases/shared/foundations.md)로 보완합니다.
+1. HTTP/TLS, Linux 프로세스·파일 권한, JSON, 시간·재시도·분산 정족수를 점검합니다. 부족한 부분은 [공통 기초](../foundations/systems-foundations.md)로 보완합니다.
 2. 한 제품의 [격리 dev 실습](shared/labs/README.md)에서 실제 상태·정상/거부 결과를 확인합니다. 인증 token이 있는 환경의 endpoint·권한을 먼저 검토합니다.
 3. [OpenBao](openbao/operations.md) 또는 [Vault](vault/operations.md)의 지표·로그·증상별 진단으로 원인을 좁히고 7개 강의의 내부 원리·소스로 설명합니다. 같은 path의 read/list, lease 만료/외부 회수, quorum/요청 성공의 차이를 실측과 연결합니다.
 4. 기준선·두 문제의 진단·회복 결과를 제출하고, 별도 허가된 환경에서만 seal·Raft·TLS·복원으로 확장합니다. dev 성공으로 HA·암호/운영 보안을 완료하지 않습니다.

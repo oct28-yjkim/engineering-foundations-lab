@@ -18,6 +18,6 @@ IaC 경로는 Terraform부터 시작하고 Terragrunt가 그 위에 추가하는
 
 **CPU 모형 / 실제 로컬 CLI / 승인된 cloud / 설계만 수행**을 구분합니다. 로컬 state가 정확한 것과 실제 IAM, S3/GCS/Azure backend 잠금, provider API 재시도, 과금 자원 복구가 올바른 것은 별개입니다. Terraform/Terragrunt의 기본 로컬 경로는 cloud 계정·credential·GPU·외부 provider가 필요 없습니다. OpenStack의 실제 LAB은 [별도 클라우드·전용 Linux 환경과 인증](openstack/environment.md)을 준비하며 제공되는 Compose는 없습니다.
 
-Databricks workspace·Kafka·DB·LLM serving 인프라는 선택 확장입니다. 기존 [Spark/Databricks](../data-processing/README.md), [Kafka](../streaming/kafka/README.md), [LLM 논문](../ai/llm-paper-lab/README.md)의 서비스 정답·권한 검증을 인프라 `apply` 성공으로 대체하지 않습니다.
+Databricks workspace·Kafka·DB·LLM serving 인프라는 선택 확장입니다. 기존 [Spark/Databricks](../data-processing/README.md), [Kafka](../streaming/kafka/README.md), [LLM 논문](../ai/models/llm-paper-lab/README.md)의 서비스 정답·권한 검증을 인프라 `apply` 성공으로 대체하지 않습니다.
 
 OpenStack은 독립 선택 과정이며 첫 4주가 28주에 포함됩니다. [정상 VM·HTTP·볼륨부터](openstack/labs/first-cloud.md) 시작하고, [운영](openstack/operations.md)·[소스](openstack/source-reading.md)로 확장합니다. OS12에서 Terraform과 연결하되 기존 built-in provider 로컬 실습이 OpenStack API 검증을 대신하지 않습니다. 실제 실행 범위는 [검증 기록](openstack/labs/validation.md)에 구분합니다.

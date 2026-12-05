@@ -2,7 +2,7 @@
 
 [← 이 코스의 학습 순서·다음 단계](learning-path.md)
 
-[트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../operations/incident-report-template.md)
+[트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../foundations/templates/incident-report.md)
 
 기준은 저장소의 Kafka 4.3.1입니다. 기본 경로는 **실제 정상 상태 → 제한된 증상 재현 → 가설 비교 → 완화·원복 → 업무 복구 확인 → 내부 구현 추적**입니다. 알고리즘 모형은 보충 자료이며 실제 운영 관문을 대체하지 않습니다. 이 문서는 실행할 runbook이고 이번 문서 개편에서 장애를 실행한 결과는 아닙니다.
 
@@ -10,7 +10,7 @@
 
 ## 기본 LAB: 정상 동작에서 장애 복구까지
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. topic의 정상 produce/consume과 ID 원장을 만든 다음 offset·lag·요청 지연으로 처리 경계를 확인합니다. [공통 LAB 계약](../../operations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
+**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. topic의 정상 produce/consume과 ID 원장을 만든 다음 offset·lag·요청 지연으로 처리 경계를 확인합니다. [공통 LAB 계약](../../foundations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
 
 | 단계 | 실행·관측·판정 |
 | --- | --- |
@@ -22,7 +22,7 @@
 | 조치와 회복 oracle | 지연/발생기를 원래대로 복원한 뒤 lag 추세·handler/callback 시간·오류가 baseline으로 돌아오는지 확인합니다. 입력 ID→업무 결과 누락/중복, 성공/실패/불확실 요청을 검산합니다. lag 0만으로 처리 완료를 판정하지 않습니다. |
 | 제공물·추가 준비 | 기본 CLI·Compose·정확성 smoke는 제공하고 사건은 아래 수동 실행학습 과제입니다. 별도 bounded client/계측 준비가 필요합니다. RF=3·controller quorum·CDC/Streams는 확장 LAB이며 28주 전체 수료를 요구하지 않습니다. |
 
-두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../operations/incident-report-template.md)에 남깁니다.
+두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../foundations/templates/incident-report.md)에 남깁니다.
 
 ## 1. 사전 조건과 정상 baseline
 

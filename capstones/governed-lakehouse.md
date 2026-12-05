@@ -1,6 +1,6 @@
 # 권한과 재처리를 검증하는 Lakehouse 연구 8주
 
-[Spark](../data-processing/spark/README.md)와 [Databricks](../platforms/databricks/README.md)의 작은 실험을 재사용하는 선택 통합 과정입니다. 기존 [데이터 파이프라인](../databases/shared/capstone.md)·[보안 관측 앱](secure-observable-app.md) 캡스톤과 다른 주제이며 모두를 필수로 더하지 않습니다.
+[Spark](../data-processing/spark/README.md)와 [Databricks](../data-processing/databricks/README.md)의 작은 실험을 재사용하는 선택 통합 과정입니다. 기존 [데이터 파이프라인](data-pipeline-pg-kafka-ch.md)·[보안 관측 앱](secure-observable-app.md) 캡스톤과 다른 주제이며 모두를 필수로 더하지 않습니다.
 
 managed 환경이 없으면 OSS/local 구현과 managed 설계를 구분합니다. 전체 Databricks 기능을 로컬 모형으로 대체했다고 보고하지 않습니다. 이 문서는 완성 pipeline·workspace·cluster·credentials를 제공하거나 자동 배포하지 않습니다.
 

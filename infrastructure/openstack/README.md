@@ -33,7 +33,7 @@ Windows에서 시작할 때도 ③을 먼저 읽고 Linux 실습 환경을 준�
 
 ## 기본 LAB 입구
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 문제 재현 → 진단·회복 검증** 순서입니다. [환경](environment.md)을 준비한 뒤 [첫 클라우드](labs/first-cloud.md)에서 VM·웹 응답·볼륨을 확인합니다. [사건 두 개](labs/incidents.md)는 정상 기준선이 있을 때만 진행합니다. [기본 LAB 카드](operations.md#basic-lab)와 [공통 규격](../../operations/lab-contract.md)을 함께 읽습니다.
+**정상 기능 → 동작 원리 → 관측 → 제약 → 문제 재현 → 진단·회복 검증** 순서입니다. [환경](environment.md)을 준비한 뒤 [첫 클라우드](labs/first-cloud.md)에서 VM·웹 응답·볼륨을 확인합니다. [사건 두 개](labs/incidents.md)는 정상 기준선이 있을 때만 진행합니다. [기본 LAB 카드](operations.md#basic-lab)와 [공통 규격](../../foundations/lab-contract.md)을 함께 읽습니다.
 
 | 시작점 | 역할 |
 | --- | --- |

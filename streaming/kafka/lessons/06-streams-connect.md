@@ -52,7 +52,7 @@ PostgreSQL CDC에서는 snapshot과 streaming 변화의 경계, replication slot
 
 ### 추가 구축 명세
 
-현재 Kafka Compose에 Connect worker·Debezium plugin·PostgreSQL logical decoding 설정·ClickHouse sink는 포함되어 있지 않습니다. 먼저 선택한 connector/version·plugin 설치·worker 설정·내부 topic RF·접속 권한·schema 형식을 manifest로 작성합니다. [공통 통합 연구](../../../databases/shared/capstone.md)의 실제 구축 단계와 합쳐 수행할 수 있습니다.
+현재 Kafka Compose에 Connect worker·Debezium plugin·PostgreSQL logical decoding 설정·ClickHouse sink는 포함되어 있지 않습니다. 먼저 선택한 connector/version·plugin 설치·worker 설정·내부 topic RF·접속 권한·schema 형식을 manifest로 작성합니다. [공통 통합 연구](../../../capstones/data-pipeline-pg-kafka-ch.md)의 실제 구축 단계와 합쳐 수행할 수 있습니다.
 
 fixture는 주문 1,000개와 생성/결제/취소/부분환불/삭제를 포함합니다. 각 이벤트에 stable event_id, order_id, source position/version, schema version을 보존합니다. 원본 원장은 order별 최신 상태·순매출을 독립적으로 계산합니다. source transaction을 여러 topic으로 분리했다면 sink가 언제 일관된 상태로 공개하는지도 정의합니다.
 

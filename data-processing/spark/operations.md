@@ -2,7 +2,7 @@
 
 [← 이 코스의 학습 순서·다음 단계](learning-path.md)
 
-[트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../operations/incident-report-template.md)
+[트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../foundations/templates/incident-report.md)
 
 고정 기준은 Spark/PySpark 4.0.4입니다. 기본 실무 경로는 실제 job의 정상 baseline → stage/task 병목 → 한 변인 재현 → 결과·복구 확인입니다. CPU 원리 모형은 선택 부록입니다. 이 문서의 장애 사례는 실행 지침이며 실제 클러스터에서 통과한 결과가 아닙니다.
 
@@ -10,7 +10,7 @@
 
 ## 기본 LAB: 정상 동작에서 장애 복구까지
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. 정상 DataFrame 결과와 실행 계획을 만든 뒤 task·shuffle·spill·checkpoint를 같은 실행 ID로 연결합니다. [공통 LAB 계약](../../operations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
+**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. 정상 DataFrame 결과와 실행 계획을 만든 뒤 task·shuffle·spill·checkpoint를 같은 실행 ID로 연결합니다. [공통 LAB 계약](../../foundations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
 
 | 단계 | 실행·관측·판정 |
 | --- | --- |
@@ -22,7 +22,7 @@
 | 조치와 회복 oracle | 원래 분포/partition 설정으로 복귀하고 근거가 있을 때만 AQE·projection 등 한 변경을 비교합니다. PK별 값·합계/fingerprint 동일, retry/OOM 없음, task tail·stage wall time의 회복을 확인합니다. spill bytes 합을 현재 디스크 점유로 해석하지 않습니다. |
 | 제공물·추가 준비 | 배치/스트리밍 runner는 제공하며 UI 관측·두 사건의 bounded 입력/설정은 수동 준비 과제입니다. 다중 executor host loss·외부 sink failure는 추가 환경 LAB입니다. 28주 심화는 이 입문의 선수 과정이 아닙니다. |
 
-두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../operations/incident-report-template.md)에 남깁니다.
+두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../foundations/templates/incident-report.md)에 남깁니다.
 
 ## 1. 실제 관측 준비
 
@@ -38,7 +38,7 @@ Invoke-RestMethod 'http://127.0.0.1:4040/api/v1/applications'
 
 응답의 자신의 application ID를 URL-encode하여 `/api/v1/applications/{app-id}/jobs`, `/stages`, `/executors`를 조회합니다. History Server에서 attempt가 있는 앱은 해당 attempt 경로를 사용합니다. UI/event log에는 SQL literal·파일 URI·사용자 정보가 포함될 수 있으므로 원본 전체 공개는 금지합니다. 환경에 Java/Spark가 없으면 정제된 실제 UI/event log 자료를 받아 분석하고 실행 관문은 미완료로 남깁니다.
 
-baseline은 동일 합성 입력·동일 실행계획 조건의 정상 run을 3회 비교하는 탐색부터 시작합니다. 성능 결론에는 [공통 측정 규칙](../../databases/shared/experiment-method.md)의 warmup·반복·cache 조건이 추가됩니다. 스트리밍은 최소 5분 또는 충분한 micro-batch 수를 사전에 정하고 빈 batch를 실패/미수집과 구별합니다.
+baseline은 동일 합성 입력·동일 실행계획 조건의 정상 run을 3회 비교하는 탐색부터 시작합니다. 성능 결론에는 [공통 측정 규칙](../../foundations/experiment-method.md)의 warmup·반복·cache 조건이 추가됩니다. 스트리밍은 최소 5분 또는 충분한 micro-batch 수를 사전에 정하고 빈 batch를 실패/미수집과 구별합니다.
 
 ## 2. 지표를 읽는 단위
 

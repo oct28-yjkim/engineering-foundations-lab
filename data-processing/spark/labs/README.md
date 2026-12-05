@@ -9,7 +9,7 @@
 | `OFFLINE` | [offline_lab.py](offline_lab.py), [test_offline_lab.py](test_offline_lab.py) | 명시한 수학·업무 계약의 결정론적 반례 | Spark 실행계획·분산 장애·Delta 트랜잭션 |
 | `LOCAL-SPARK` | [spark_runner.py](spark_runner.py) | 6행 배치 및 파일 소스 스트리밍의 정상 재시작 | 분산 클러스터·Kafka·강제 종료 복구·Databricks |
 | `CONTRACT-TEST` | [test_runner_contract.py](test_runner_contract.py) | 설정·경로·fixture·실패 처리의 정적/mock 계약 | PySpark/JVM 실제 실행 |
-| `PLATFORM-OPTIONAL` | [Databricks 실험 가이드](../../../platforms/databricks/labs/README.md) | 학습자가 별도 승인한 격리 환경의 실제 증거 | 이 저장소가 계정·리소스·결제를 자동 생성한다는 의미 |
+| `PLATFORM-OPTIONAL` | [Databricks 실험 가이드](../../databricks/labs/README.md) | 학습자가 별도 승인한 격리 환경의 실제 증거 | 이 저장소가 계정·리소스·결제를 자동 생성한다는 의미 |
 
 ## 1. 실제 Spark 실습의 고정 기준
 
@@ -85,7 +85,7 @@ python data-processing/spark/labs/spark_runner.py --help
 1. 같은 fixture에서 `repartition`, `coalesce`, broadcast 선택의 **결과 동등성**을 먼저 비교한다. 이후 충분한 데이터와 반복 측정으로 성능을 다룬다.
 2. 소스·sink별 실패 시점을 정의하고, 별도 전용 run에서 crash/replay를 설계한다. 기본 runner의 PASS를 장애 복구 증거로 복사하지 않는다.
 3. Delta 확장은 Spark/Delta 호환 버전을 별도 고정한다. 기본 runner에 `--packages`를 몰래 추가하지 않는다. 중복 source, version tie, tombstone retention, 충돌 재시도 oracle을 실제 테이블 결과와 비교한다.
-4. Databricks 확장은 compute 종류·Runtime·Unity Catalog 권한·storage 위치·종료 조건·예산을 먼저 승인한다. [플랫폼 트랙](../../../platforms/databricks/README.md)의 근거와 로컬 결과를 별도로 보관한다.
+4. Databricks 확장은 compute 종류·Runtime·Unity Catalog 권한·storage 위치·종료 조건·예산을 먼저 승인한다. [플랫폼 트랙](../../databricks/README.md)의 근거와 로컬 결과를 별도로 보관한다.
 
 ## 선택 부록: 설치 없는 원리 모형
 

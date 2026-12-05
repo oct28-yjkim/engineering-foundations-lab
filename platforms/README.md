@@ -2,7 +2,7 @@
 
 처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
 
-플랫폼 기능을 연결하는 방법과 그 기능이 지키는 보장·권한·복구 경계를 함께 공부합니다. [Supabase](supabase/README.md)는 PostgreSQL을 중심으로 Auth·API·Realtime·Storage·Functions·운영 계층을, [Databricks](databricks/README.md)는 Spark·Delta·Unity Catalog·Lakeflow를 중심으로 데이터 플랫폼 계층을 연결합니다.
+플랫폼 기능을 연결하는 방법과 그 기능이 지키는 보장·권한·복구 경계를 함께 공부합니다. [Supabase](supabase/README.md)는 PostgreSQL을 중심으로 Auth·API·Realtime·Storage·Functions·운영 계층을, [Databricks](../data-processing/databricks/README.md)는 Spark·Delta·Unity Catalog·Lakeflow를 중심으로 데이터 플랫폼 계층을 연결합니다.
 
 ## 시작점
 
@@ -18,10 +18,10 @@
 
 ### Databricks
 
-- [28주 커리큘럼](databricks/curriculum.md): 14모듈과 심화 강의 7개
-- [실습 준비와 Delta SQL](databricks/labs/README.md), [관측·진단](databricks/operations.md): 실제 query/job·권한·비용, 로컬/관리형 환경의 경계
-- [소스·논문](databricks/source-reading.md): 공개 Delta와 비공개/관리형 구성요소의 구분
-- [평가](databricks/assessment.md): 정합성·권한·비용·복구의 필수 게이트
+- [28주 커리큘럼](../data-processing/databricks/curriculum.md): 14모듈과 심화 강의 7개
+- [실습 준비와 Delta SQL](../data-processing/databricks/labs/README.md), [관측·진단](../data-processing/databricks/operations.md): 실제 query/job·권한·비용, 로컬/관리형 환경의 경계
+- [소스·논문](../data-processing/databricks/source-reading.md): 공개 Delta와 비공개/관리형 구성요소의 구분
+- [평가](../data-processing/databricks/assessment.md): 정합성·권한·비용·복구의 필수 게이트
 - [Lakehouse 캡스톤](../capstones/governed-lakehouse.md): 선택 8주 통합 연구
 
 [Apache Spark 트랙](../data-processing/spark/README.md)과 병행하면 plan·shuffle·state·메모리의 원리를 플랫폼 관측과 연결할 수 있습니다. DBR/Spark/Delta의 버전을 자동으로 동일시하거나 로컬 API 성공을 Photon·Unity Catalog 검증으로 확대하지 않습니다.

@@ -1,6 +1,6 @@
 # MCP 도구 경계·권한·장애 연구 — 선택 8주
 
-[MCP 트랙](../ai/mcp/README.md) · [호환성](../ai/mcp/compatibility.md) · [LLM 실험](../ai/llm-paper-lab/README.md) · [비밀·신원](../security/README.md)
+[MCP 트랙](../ai/applications/mcp/README.md) · [호환성](../ai/applications/mcp/compatibility.md) · [LLM 실험](../ai/models/llm-paper-lab/README.md) · [비밀·신원](../security/README.md)
 
 기본 28주 과정의 2주 미니 연구 이후 선택하는 **추가 8주·96시간**입니다. LLM/API 없이 deterministic client로 protocol·업무 계약부터 검증합니다. 모델 도구 선택 실험은 별도 예산·데이터·승인을 갖춘 선택 확장입니다.
 
@@ -48,4 +48,4 @@
 - stdio·CPU·mock·같은 SDK 양끝 PASS를 HTTP 보안·교차 구현·공식 conformance PASS로 확대하지 않는다.
 - cloud/API 호출·remote deploy·현재 앱 설정 변경은 이 캡스톤의 자동 동작이 아니다. 별도 사용자가 허가한 환경만 사용한다.
 
-[공통 실험 방법](../databases/shared/experiment-method.md)에 따라 가설·독립 정답·정확한 revision·입력·시간선·실제 관측·경쟁 설명·회귀·남은 위험을 제출합니다. 운영 적용 권고는 통과한 범위까지만 작성합니다.
+[공통 실험 방법](../foundations/experiment-method.md)에 따라 가설·독립 정답·정확한 revision·입력·시간선·실제 관측·경쟁 설명·회귀·남은 위험을 제출합니다. 운영 적용 권고는 통과한 범위까지만 작성합니다.

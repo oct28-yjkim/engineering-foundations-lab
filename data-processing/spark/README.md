@@ -4,17 +4,17 @@
 
 DataFrame을 작성하는 수준에서 출발해 **왜 이 계획이 선택됐는지, 어떤 데이터가 이동했는지, 재실행 후 결과가 왜 맞는지**를 증명하는 28주·14모듈·약 336시간 과정입니다. API 사용량보다 정확성, 병목의 인과관계, 복구 조건, 소스 코드와 실측의 일치를 평가합니다.
 
-Spark는 실행 엔진입니다. Parquet은 파일 형식이고 Delta Lake는 별도의 테이블 계층이며, Databricks는 Spark를 포함하는 관리형 플랫폼입니다. 이 트랙을 이수했다고 Photon·Unity Catalog·Databricks 권한이나 관리형 서비스 복구까지 검증한 것은 아닙니다. 플랫폼 확장은 [Databricks 과정](../../platforms/databricks/README.md)에서 구분합니다.
+Spark는 실행 엔진입니다. Parquet은 파일 형식이고 Delta Lake는 별도의 테이블 계층이며, Databricks는 Spark를 포함하는 관리형 플랫폼입니다. 이 트랙을 이수했다고 Photon·Unity Catalog·Databricks 권한이나 관리형 서비스 복구까지 검증한 것은 아닙니다. 플랫폼 확장은 [Databricks 과정](../databricks/README.md)에서 구분합니다.
 
 ## 기본 LAB 입구
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 정상 DataFrame 결과와 실행 계획을 만든 뒤 task·shuffle·spill·checkpoint를 같은 실행 ID로 연결합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
 
-[공통 LAB 계약](../../operations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
 
 ## 시작 순서
 
-1. [공통 기초](../../databases/shared/foundations.md)의 SQL·OS·분산 실패 모델을 진단합니다. Python iterator·예외·가상환경, JVM heap/GC, Scala case class·pattern matching은 필요에 따라 별도 보충합니다.
+1. [공통 기초](../../foundations/systems-foundations.md)의 SQL·OS·분산 실패 모델을 진단합니다. Python iterator·예외·가상환경, JVM heap/GC, Scala case class·pattern matching은 필요에 따라 별도 보충합니다.
 2. [운영 관측·트러블슈팅](operations.md)에서 Spark UI·event log·실행계획을 연결하고 실제 정상 실행의 기준선을 수집합니다. [실습 안내](labs/README.md)의 LOCAL-SPARK 준비를 확인합니다.
 3. [28주 커리큘럼](curriculum.md)을 따라 7개 강의와 14개 실험 보고서를 작성합니다.
 4. [소스·논문 지도](source-reading.md)로 관찰한 현상의 구현 경계를 찾습니다.
@@ -46,6 +46,6 @@ python data-processing/spark/labs/offline_lab.py --lab all
 - PostgreSQL의 SQL·통계·실행 계획 지식을 분산 최적화·shuffle 비용으로 확장합니다.
 - Kafka의 offset·업무 ID를 Spark checkpoint·sink commit과 대조합니다. Kafka source 연결 자체는 기본 실습에 포함되지 않습니다.
 - ClickHouse의 정렬·컬럼 저장과 Parquet의 파일·row group·pruning을 비교하되 같은 인덱스라고 부르지 않습니다.
-- [LLM 논문 실험](../../ai/llm-paper-lab/README.md)의 학습·평가 데이터 전처리에 적용합니다. 중복 문서·split leakage·재처리로 바뀐 corpus fingerprint를 검사하고, Spark 자체가 모델 품질을 보장한다고 가정하지 않습니다.
+- [LLM 논문 실험](../../ai/models/llm-paper-lab/README.md)의 학습·평가 데이터 전처리에 적용합니다. 중복 문서·split leakage·재처리로 바뀐 corpus fingerprint를 검사하고, Spark 자체가 모델 품질을 보장한다고 가정하지 않습니다.
 
 SP14는 2주 안에 끝낼 **작은 batch/streaming 연구 한 건**입니다. 기존 DB·Kafka·ClickHouse 통합이나 실제 Databricks 이관은 별도 후속 프로젝트이며 28주에 숨겨 넣지 않습니다.

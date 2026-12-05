@@ -86,7 +86,7 @@ membership은 DB의 trusted 상태를 사용하고 tenant admin과 server mainte
 - 사용자에게 성공을 응답한 직후 서비스를 잃었을 때 무엇을 복원할 수 있는가?
 - 무엇을 telemetry에 남길 수 있고 token·개인정보·signed URL은 어디에서 제거하는가?
 
-Supabase·Sentry를 실제로 묶는 [보안·관측 앱 캡스톤](../../../capstones/secure-observable-app.md)은 **별도8주 과정**입니다. 여기서는 correlation ID와 privacy boundary의 연결 설계만 제출해도 됩니다. 완전한 Sentry SDK 수집/처리/보존 검증을 SU14의 완료 항목으로 과장하지 않습니다. 분석 파이프라인 확장은 선택적으로 [공통 DB 캡스톤](../../../databases/shared/capstone.md)과 연결합니다.
+Supabase·Sentry를 실제로 묶는 [보안·관측 앱 캡스톤](../../../capstones/secure-observable-app.md)은 **별도8주 과정**입니다. 여기서는 correlation ID와 privacy boundary의 연결 설계만 제출해도 됩니다. 완전한 Sentry SDK 수집/처리/보존 검증을 SU14의 완료 항목으로 과장하지 않습니다. 분석 파이프라인 확장은 선택적으로 [공통 DB 캡스톤](../../../capstones/data-pipeline-pg-kafka-ch.md)과 연결합니다.
 
 **최종 통과:** [평가표](../assessment.md)의 정확성25·원리/소스25·실험/반증25·운영/재현성25에서 총80 이상·각15 이상, 필수 gate 전부 통과. secret 노출, tenant 간 읽기/쓰기 누출, 없는 replay/복원 보장, 미실행을 실행으로 표현하면 재수행합니다. 결과물은 “이 workload와 실패 조건에서 증명한 능력”이며 모든 Supabase 운영 상황에 대한 자격 보증이 아닙니다.
 

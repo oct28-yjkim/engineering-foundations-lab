@@ -27,7 +27,7 @@
 
 ## 모든 모듈의 실험 계약
 
-업무 질문 → 보장 대상 → 가설 → 불변식 → 실패 모델 → 수작업 oracle → baseline → 한 변인 변경 → 관측 → 경쟁 가설 → 소스 근거 → 한계 순으로 제출합니다. [공통 실험 방법](../../databases/shared/experiment-method.md)을 재사용합니다.
+업무 질문 → 보장 대상 → 가설 → 불변식 → 실패 모델 → 수작업 oracle → baseline → 한 변인 변경 → 관측 → 경쟁 가설 → 소스 근거 → 한계 순으로 제출합니다. [공통 실험 방법](../../foundations/experiment-method.md)을 재사용합니다.
 
 ```text
 run_id / server version+source revision / client version / OS / transport

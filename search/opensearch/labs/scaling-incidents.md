@@ -363,7 +363,7 @@ Assert-OsLabDocs $osSkewIndex $osExpected
 
 ## 6. 증거·종료
 
-각 사건마다 환경/version/digest/commit, cluster UUID, exact index 목록, UTC 시작/종료, node 역할, health/shard 상태, allocation decider, 가설 기각 근거, 조치, 원복, ID·업무 필드 비교를 기록합니다. green·문서 count만으로 통과시키지 않습니다. 정상/장애/복구의 관측을 [사건 보고서](../../../operations/incident-report-template.md)에 남깁니다.
+각 사건마다 환경/version/digest/commit, cluster UUID, exact index 목록, UTC 시작/종료, node 역할, health/shard 상태, allocation decider, 가설 기각 근거, 조치, 원복, ID·업무 필드 비교를 기록합니다. green·문서 count만으로 통과시키지 않습니다. 정상/장애/복구의 관측을 [사건 보고서](../../../foundations/templates/incident-report.md)에 남깁니다.
 
 ```powershell
 docker compose -f search/opensearch/compose.cluster.yaml --profile expansion ps

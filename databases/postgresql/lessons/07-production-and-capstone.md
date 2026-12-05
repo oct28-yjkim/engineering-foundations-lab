@@ -100,7 +100,7 @@ ROLLBACK;
 
 **산출물·통과:** SQL/부하 도구/환경 지문/불변식 검사/실행 로그/plan/장애 타임라인/복구 runbook/소스 설명을 한 묶음으로 제출합니다. 다른 사람이 설명을 받지 않고 재현해 동일한 업무 불변식을 확인해야 합니다. 점수와 필수 게이트는 [평가 기준](../assessment.md)을 따르며 미실행 T/B는 총점과 별개로 고급 완료를 제한합니다.
 
-이후 확장은 [공통 캡스톤](../../shared/capstone.md)의 PostgreSQL→ClickHouse 변경 전달과 재검산으로 연결합니다. PostgreSQL의 commit 보장과 분석 저장소의 갱신 지연·중복 처리 보장을 별도로 설명합니다.
+이후 확장은 [공통 캡스톤](../../../capstones/data-pipeline-pg-kafka-ch.md)의 PostgreSQL→ClickHouse 변경 전달과 재검산으로 연결합니다. PostgreSQL의 commit 보장과 분석 저장소의 갱신 지연·중복 처리 보장을 별도로 설명합니다.
 
 ---
 
