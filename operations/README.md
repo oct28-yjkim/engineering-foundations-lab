@@ -4,9 +4,9 @@
 
 [기본 LAB 규격](lab-contract.md)에 단계별 질문·결과물·조사 방법·완료 상태를 정의했습니다. 각 제품 README와 아래 운영 문서에는 제품별 기본 LAB 카드를 연결합니다. 28주 심화는 기본 LAB의 선수 과정이 아닙니다. MCP는 도구·프로토콜 LAB에 포함하고 LLM 논문 실험은 별도 경로로 둡니다.
 
-모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 분리하는 방법론 트랙이며 아래 18개 제품 목록에 새 제품으로 합산하지 않습니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다. Kubeflow는 별도 실제 플랫폼 LAB으로 포함합니다.
+모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 분리하는 방법론 트랙이며 아래 19개 제품 목록에 새 제품으로 합산하지 않습니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다. Kubeflow는 별도 실제 플랫폼 LAB으로 포함합니다.
 
-모델 실행 자원의 관측은 [GPU 관측·서빙/임베딩 LAB](../ai/gpu-observability/README.md)으로 연결합니다. 사용자 지연→queue/tokenizer→runtime/KV→GPU/호스트를 따라 [지표](../ai/gpu-observability/metrics.md), [PromQL/알림](../ai/gpu-observability/dashboards.md), [증상별 진단](../ai/gpu-observability/operations.md)을 다룹니다. 이 역시 위 18개 제품 수에 합산하지 않는 방법론 트랙이며 수동 실습 절차와 실제 GPU 실행 검증을 구분합니다.
+모델 실행 자원의 관측은 [GPU 관측·서빙/임베딩 LAB](../ai/gpu-observability/README.md)으로 연결합니다. 사용자 지연→queue/tokenizer→runtime/KV→GPU/호스트를 따라 [지표](../ai/gpu-observability/metrics.md), [PromQL/알림](../ai/gpu-observability/dashboards.md), [증상별 진단](../ai/gpu-observability/operations.md)을 다룹니다. 이 역시 위 19개 제품 수에 합산하지 않는 방법론 트랙이며 수동 실습 절차와 실제 GPU 실행 검증을 구분합니다.
 
 ## 왜 학습 경로를 바꾸는가
 
@@ -17,12 +17,15 @@
 | LLM 논문 | 기존 CPU 수학·알고리즘 실험과 독립 평가 | GPU/API 재현은 선택 확장, 기존 선호 유지 |
 | DB·검색·메시징·처리 엔진 | 실제 엔진, 실행 계획·상태·로그·지표, 장애·복구 | 메모리 원리 모형은 이해가 막힐 때만 |
 | 관리형 플랫폼·관측·제품 분석 | 허가된 환경의 UI/API/SQL, 제품별 운영 신호 | 계정/비용 없으면 정제된 기존 기록으로 진단 연습; 실측 완료와 구분 |
+| OpenStack | 실제 클라우드의 VM·네트워크·볼륨·권한과 사용자 workload 검산 | DevStack/Kolla·다중 노드·HA는 별도 환경, 설계와 실측 구분 |
 | Terraform·Terragrunt | 실제 CLI, plan/state·대상/승인·실행 로그·부분 실패 | 그래프/CAS 모형은 보조, 클라우드 생성은 별도 선택 |
 | MCP | 실제 client/server, 요청 단위 계측·오류 층·권한·복구 | 합성 계약 모형 보조; 모델/GPU/API 불필요 |
 
 기존 `offline_lab.py`·테스트·과거 `validation.md`는 삭제하지 않습니다. 코드 경로와 기록을 보존하되 **선택 원리 보조자료/회귀 테스트**로 재분류합니다. 테스트 수가 많다는 사실로 관측·운영·트러블슈팅 과제를 대체하지 않습니다.
 
 이전 운영 문서 개편의 검사 결과는 [기존 검증 기록](validation.md)에 보존합니다. 기본 LAB 규격·제품별 카드·OpenSearch 실행형 추가의 검사는 [OpenSearch 검증 기록](../search/opensearch/labs/incident-validation.md)에, 웹·모바일 SDK 중심 제품 분석 트랙의 검사는 [Amplitude 검증 기록](../observability/amplitude/labs/validation.md)에 분리합니다. 벡터 검색·복제·복구 트랙의 코드/구성과 실제 엔진 검증 경계는 [Qdrant 검증 기록](../search/qdrant/labs/validation.md)에서 확인합니다.
+
+OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 범위는 [OpenStack 검증 기록](../infrastructure/openstack/labs/validation.md)에 별도로 기록합니다.
 
 ## 제품별 시작점
 
@@ -44,6 +47,7 @@
 | [Supabase](../platforms/supabase/operations.md) | DB/pool·Auth·RLS·Realtime·Storage별 실패 층 |
 | [OpenBao](../security/openbao/operations.md) | seal/health·auth·lease·audit·storage/Raft |
 | [Vault](../security/vault/operations.md) | seal/standby·policy·lease·audit·storage/Raft·edition |
+| [OpenStack](../infrastructure/openstack/operations.md) | project scope·배치/포트·SG/FIP·guest readiness·volume attachment·데이터 검산 |
 | [Terraform](../infrastructure/terraform/operations.md) | plan 결과·lock 대기·provider 지연·drift·부분 적용 |
 | [Terragrunt](../infrastructure/terragrunt/operations.md) | 선택 unit·dependency·실행 시간·실패/조기 종료·서로 다른 state |
 | [MCP](../ai/mcp/operations.md) | transport/RPC/tool/business 오류·timeout·종료·권한/부작용 |
