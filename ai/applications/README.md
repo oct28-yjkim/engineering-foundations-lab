@@ -1,0 +1,17 @@
+# AI 애플리케이션과 도구 연동
+
+[전체 지도](../../STUDY_GUIDE.md) › [AI](../README.md) › AI 애플리케이션
+
+모델을 **앱과 도구에 연결하는 계약**(프로토콜·권한·실행 경계)을 다루는 영역입니다. AI Engineering 3계층 중 애플리케이션 개발 계층에 해당합니다.
+
+| 코스 | 기간 | 첫 문서 | 선수·환경 |
+| --- | --- | --- | --- |
+| [MCP](mcp/README.md) | 28주·14모듈·7강·336시간 | [학습 순서](mcp/learning-path.md) | [환경과 선수 조건](mcp/environment.md) |
+
+통합 연구: [MCP 도구 경계·장애 연구](../../capstones/mcp-tool-boundary-recovery.md)
+
+## 다른 카테고리와의 연결
+
+- 도구 실행에 쓰는 credential 경계는 [비밀·신원 보안](../../security/README.md)
+- 도구 호출의 오류 관측은 [관측·제품 분석](../../observability/README.md)
+- 모델이 기본 실습에 필요하지 않으며, 모델 원리는 [모델 원리](../models/README.md)에서 다룹니다

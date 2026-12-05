@@ -1,5 +1,7 @@
 # Event Streaming Engineering — Zero to Hero
 
+[전체 지도](../STUDY_GUIDE.md) › 이벤트 스트리밍
+
 처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
 
 이 영역은 데이터를 보내는 API 사용법에서 출발해 **로그의 내구성, 처리 상태, 재시도, 복제, 복구의 경계를 증명하는 능력**을 기릅니다. [Apache Kafka](kafka/README.md)와 [NATS Core·JetStream](nats/README.md) 트랙을 제공합니다. 어느 broker도 데이터베이스의 대체품이나 모든 연결의 정답으로 취급하지 않습니다. 업무 데이터의 보존·조회·전달 책임을 구분해 함께 설계합니다.
@@ -69,3 +71,13 @@ Kafka만 집중할 때는 [공통 기초](../foundations/systems-foundations.md)
 Kafka Compose는 DB Compose와 독립적이며 로컬 loopback에만 포트를 공개합니다. 학습용 평문 연결이므로 운영 배포 예제가 아닙니다. 제공되는 것은 단일 broker/controller이며 다중 노드 복제·장애 허용·외부 sink exactly-once의 증거가 아닙니다. 분산 실습은 별도 격리 환경, 중단 조건, 데이터 보존 계획을 먼저 구성합니다.
 
 공식 동작 계약의 출발점은 [Apache Kafka 4.3 문서](https://kafka.apache.org/43/)입니다. 구체적인 API·설정과 source는 해당 교재의 고정 버전에 맞추고, 문서의 기대 결과를 실측 결과로 제출하지 않습니다.
+
+## 다른 카테고리와의 연결
+
+| 카테고리 | 연결되는 주제 |
+| --- | --- |
+| [데이터베이스](../databases/README.md) | 원본 transaction과 분석 저장소 |
+| [데이터 처리·Lakehouse](../data-processing/README.md) | Structured Streaming의 source offset |
+| [통합 연구](../capstones/README.md) | PG → Kafka → CH, NATS 전달·업무 복구 연구 |
+
+[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

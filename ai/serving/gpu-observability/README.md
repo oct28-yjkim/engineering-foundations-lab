@@ -1,5 +1,7 @@
 # GPU 관측 LAB — 모델 서빙·임베딩의 성능과 장애를 증거로 설명하기
 
+[전체 지도](../../../STUDY_GUIDE.md) › [AI](../../README.md) › [추론 서빙](../README.md) › GPU 관측
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 [AI 경로](../../README.md) · [관측 경로](../../../observability/README.md) · [공통 LAB 규격](../../../foundations/lab-contract.md)

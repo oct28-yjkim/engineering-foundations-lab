@@ -12,58 +12,31 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 
 ## 시작할 곳
 
-| 문서 | 역할 |
-| --- | --- |
-| [전체 학습 지도](STUDY_GUIDE.md) | 코스별 읽기 순서·실습 위치·완료 기준·지원 범위 |
-| [Envoy·Cilium Gateway API·Istio](networking/README.md) | 공통 2주 + Envoy 6주 + Cilium 8주 + Istio 10주 + 비교 2주; 책 연결·수동/직접 구현 LAB |
-| [기본 LAB 진행 규격](foundations/lab-contract.md) | 정상 동작·원리·관측·제약을 먼저 배우고 대표 사건을 진단·복구하는 공통 순서 |
-| [운영·모니터링·트러블슈팅](operations/README.md) | 24개 제품·도구의 핵심 지표·진단 순서·회복 검증·보고서 |
-| [데이터베이스 교육 과정](databases/README.md) | 수준 진단, PG+CH 72주 경로와 MySQL 선택 과정, 통과 기준 |
-| [이벤트 스트리밍 교육 과정](streaming/README.md) | Kafka·NATS 선택 트랙과 PG/Kafka/CH 통합 100주 경로 |
-| [공통 기초 8주](foundations/systems-foundations.md) | SQL·자료구조·OS·확률·분산 시스템의 연결 |
-| [PostgreSQL](databases/postgresql/README.md) | 14개 모듈, 저장·MVCC·planner·WAL·운영 |
-| [ClickHouse](databases/clickhouse/README.md) | 14개 모듈, MergeTree·실행 pipeline·집계·분산 |
-| [MySQL](databases/mysql/README.md) | 14개 모듈, InnoDB·MVCC·잠금·optimizer·redo/binlog·GTID·복구 |
-| [Apache Kafka](streaming/kafka/README.md) | 14개 모듈, log·producer·consumer·KRaft·transaction·Streams·Connect |
-| [NATS](streaming/nats/README.md) | 14개 모듈, Core·subject·JetStream·ACK/재전달·retention·Raft·보안·복구 |
-| [Sentry](observability/sentry/README.md) | 14개 모듈, SDK·ingestion·grouping·tracing·sampling·개인정보·운영 |
-| [Amplitude](observability/amplitude/README.md) | 14개 모듈, 웹·모바일 SDK·이벤트 계약·identity·funnel/retention·품질·운영 |
-| [Supabase](platforms/supabase/README.md) | 14개 모듈, PostgreSQL·Auth/JWT·RLS·Realtime·Storage·Functions·복구 |
-| [Apache Spark](data-processing/spark/README.md) | 14개 모듈, 실행 엔진·Catalyst·shuffle·AQE·memory·Structured Streaming |
-| [Databricks](data-processing/databricks/README.md) | 14개 모듈, Delta·Unity Catalog·Lakeflow·Photon·배포·비용·복구 |
-| [Terraform](infrastructure/terraform/README.md) | 14개 모듈, HCL·graph·provider·plan/apply·state·모듈·복구 |
-| [OpenStack](infrastructure/openstack/README.md) | 14개 모듈, 첫 VM·Keystone·Nova/Placement·Neutron/OVN·Cinder·배포·복구 |
-| [Terragrunt](infrastructure/terragrunt/README.md) | 14개 모듈, include·dependency·unit/stack·실행 순서·CI·부분 실패 |
-| [OpenSearch](search/opensearch/README.md) | 14개 모듈, Lucene·색인/refresh·BM25·분산 검색·복제·권한·벡터/하이브리드 |
-| [Qdrant](search/qdrant/README.md) | 14개 모듈, dense/sparse/multivector·filter/HNSW·hybrid·quantization·복제·복구와 기능별 제약 |
-| [OpenBao](security/openbao/README.md) | 14개 모듈, barrier·seal·identity·policy·KV·lease·transit·PKI·audit·Raft·복구 |
-| [HashiCorp Vault](security/vault/README.md) | 14개 모듈, 비밀 수명·workload 인증·최소 권한·암호 서비스·HA·플러그인·edition 경계 |
-| [비밀·신원 보안 경로](security/README.md) | 제품 비교, 격리 dev 환경과 상태·권한·lease·audit 진단 |
-| [ML → DL → LLM 경로](ai/models/roadmap.md) | 선수 기초·단계별 진입 기준, 64주 순차 경로와 실제 학습/모형의 차이 |
-| [벡터·미분·확률 보충](ai/foundations/math/README.md) | 진단 12문항 → 풀이 강의·무료 공식 자료 → 재검산과 수학 LAB 4개 |
-| [ML 시스템 설계](ai/mlops/ml-systems/README.md) | CS329S 공개판 참고·독자 8모듈, 데이터/feature·배포·관측·품질·rollback |
-| [Kubeflow 로컬 랩](ai/mlops/kubeflow/README.md) | WSL2 + kind 권장 / Vagrant 선택, 8회·약 20시간, Workspaces·Pipelines·Katib·KServe·진단/복구 |
-| [GPT-2 from scratch × Kubeflow](ai/mlops/kubeflow/llm/README.md) | 직접 모델 구현과 학습 작업 관리, CPU tiny→GPT-2 124M→선택 GPU/DDP→서빙 |
-| [vLLM 기본 코스](ai/serving/vllm/README.md) | 8회·약 20시간, 설치·실제 completion/SSE·batching·KV·관측·오류/복구 |
-| [llm-d 기본 코스](ai/serving/llm-d/README.md) | 8회·약 20시간, kind·실제 router와 공식 simulator·pool·분산·운영 |
-| [GPT-2 구현→추론→배포](ai/serving/vllm/gpt2/README.md) | CPU tiny 실제 학습·HF 변환/logits 검산·vLLM·llm-d GPU 배포·124M 연결 |
-| [GPU 관측·모델 서빙/임베딩](ai/serving/gpu-observability/README.md) | 00–08 실행 LAB, CUDA·임베딩·서빙 부하→GPU/서버 관측→공유·복구, 14모듈 심화 |
-| [ML 논문 실험](ai/models/ml-paper-lab/README.md) | 핵심 논문 11편·8모듈, 일반화·지도학습·앙상블·표현과 CPU LAB 4개 |
-| [DL 논문 실험](ai/models/dl-paper-lab/README.md) | 핵심 논문 12편·10모듈, 역전파·최적화·convolution·sequence와 CPU LAB 4개 |
-| [LLM 논문 실험](ai/models/llm-paper-lab/README.md) | 핵심 논문 20편·14모듈, CPU 실험 6개와 GPU/API 선택 확장 |
-| [MCP](ai/applications/mcp/README.md) | 14개 모듈, 명세·tools/resources/prompts·stdio/HTTP·인증·권한·cache·재시도·상호운용 |
-| [실험 방법](foundations/experiment-method.md) | 재현성, 측정 오차, 정확성 oracle, 반증 |
-| [통합 연구 8주](capstones/data-pipeline-pg-kafka-ch.md) | PostgreSQL → Kafka → ClickHouse, CDC·복구·설계 검증 |
-| [보안·관측 앱 연구 8주](capstones/secure-observable-app.md) | Supabase + Sentry, 테넌트 격리·privacy·장애·전체 상태 복구 |
-| [Lakehouse 연구 8주](capstones/governed-lakehouse.md) | Spark + Databricks, version·권한·재처리·비용·복원 |
-| [인프라 연구 8주](capstones/reproducible-infrastructure.md) | Terraform + Terragrunt, 변경 승인·state 소유권·부분 적용·복구 |
-| [검색 품질·복구 연구 8주](capstones/search-quality-recovery.md) | OpenSearch, relevance·freshness·권한·재처리·복원 |
-| [MySQL 트랜잭션·복구 연구 8주](capstones/mysql-transaction-recovery.md) | 불변식·재시도·동시 실행·복제 지연·독립 복원 |
-| [비밀·신원·복구 연구 8주](capstones/secrets-identity-recovery.md) | OpenBao 또는 Vault, 권한·동적 계정 회수·키 수명·감사·독립 복원 |
-| [MCP 도구 경계·장애 연구 8주](capstones/mcp-tool-boundary-recovery.md) | principal 격리·schema·cache·취소·업무 idempotency·호환성 |
-| [NATS 전달·업무 복구 연구 8주](capstones/nats-delivery-recovery.md) | dedup·업무 원장·ACK 경계·tenant·quorum·독립 복원 |
-| [전체 실습 환경 지도](#실습-환경과-compose-위치) | 제품별 Compose 위치, 대체 실행 방식, 관측 환경의 제공 범위 |
-| [PostgreSQL·ClickHouse 환경](databases/shared/environment.md) | 제품별 DB Compose 실행 명령, 버전 고정, 데이터 보존·기존 환경 전환 |
+코스별 첫 문서·읽기 순서·완료 기준은 [전체 학습 지도](STUDY_GUIDE.md)에 한 번만 정리하고, 아래 카테고리 README가 영역별 코스 표와 다른 카테고리와의 연결을 담습니다.
+
+| 카테고리 | 다루는 계층 | 코스 |
+| --- | --- | --- |
+| [공통 기초](foundations/README.md) | 모든 영역의 선수 기초·실험 방법·LAB 규격·보고서 양식 | — |
+| [데이터베이스](databases/README.md) | 저장·트랜잭션·실행 엔진·복구 | PostgreSQL · ClickHouse · MySQL |
+| [이벤트 스트리밍](streaming/README.md) | 로그·전달·재처리·복제 | Kafka · NATS |
+| [검색](search/README.md) | 색인·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
+| [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
+| [앱 백엔드 플랫폼](platforms/README.md) | 인증·권한·API·Realtime·Storage | Supabase |
+| [관측·제품 분석](observability/README.md) | 오류·trace·행동 이벤트 분석 | Sentry · Amplitude |
+| [비밀·신원 보안](security/README.md) | 비밀 수명·workload 인증·암호 서비스 | OpenBao · Vault |
+| [인프라](infrastructure/README.md) | IaC·state·사설 클라우드 | Terraform · Terragrunt · OpenStack |
+| [서비스 네트워킹](networking/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
+| [AI](ai/README.md) | 선수 기초 · 모델 원리 · MLOps · 추론 서빙 · AI 애플리케이션 | 논문 실험 · ML 시스템 · Kubeflow · vLLM · llm-d · GPU 관측 · MCP |
+| [운영 지도](operations/README.md) | 제품별 관측·진단·복구 시작점 | 24개 제품·도구 |
+| [통합 연구](capstones/README.md) | 여러 코스를 묶는 선택 8주 연구 | 캡스톤 9개 |
+
+자주 찾는 문서:
+
+- [기본 LAB 진행 규격](foundations/lab-contract.md): 정상 동작·원리·관측·제약을 먼저 배우고 대표 사건을 진단·복구하는 공통 순서
+- [실험 방법](foundations/experiment-method.md): 재현성, 측정 오차, 정확성 oracle, 반증
+- [전체 실습 환경 지도](#실습-환경과-compose-위치): 제품별 Compose 위치, 대체 실행 방식, 관측 환경의 제공 범위
+- [PostgreSQL·ClickHouse 환경](databases/shared/environment.md): 제품별 DB Compose 실행 명령, 버전 고정, 데이터 보존·기존 환경 전환
+- [링크 검사](scripts/check_links.py): `python3 scripts/check_links.py`로 문서 안의 상대 링크와 앵커를 확인
 
 ## 실습 환경과 Compose 위치
 

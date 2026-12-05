@@ -1,5 +1,7 @@
 # MCP: Zero to Hero → Protocol, Trust & Tool Execution Engineering
 
+[전체 지도](../../../STUDY_GUIDE.md) › [AI](../../README.md) › [AI 애플리케이션](../README.md) › MCP
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 Model Context Protocol을 함수 연결법에서 출발하여 **프로토콜 계약·권한 경계·장애 후 실행 결과·구현 검증**까지 연구하는 28주·14모듈·7강 과정입니다. “연결 성공”을 “안전한 agent”와 같은 뜻으로 쓰지 않습니다. 기본은 실제 client/server 실행·요청 관측·오류 진단이며 GPU·모델 API·외부 계정은 필수가 아닙니다.

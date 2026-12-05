@@ -1,5 +1,7 @@
 # MySQL: Zero to Hero → InnoDB Internals & Production Engineering
 
+[전체 지도](../../STUDY_GUIDE.md) › [데이터베이스](../README.md) › MySQL
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 SQL 기초에서 InnoDB의 페이지·버퍼·redo·undo·read view를 거쳐 잠금, 최적화, 복구·복제, 소스 코드까지 연결하는 **28주·14모듈·7강** 과정입니다. 목표는 설정값을 외우는 것이 아니라, 업무 불변식이 언제 깨지는지 재현하고 관측·구현 근거로 개선안을 검증하는 것입니다. 학습 기간 자체가 전문성을 보장하지는 않습니다.

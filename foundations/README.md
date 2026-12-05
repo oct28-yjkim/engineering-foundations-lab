@@ -1,0 +1,29 @@
+# 공통 기초와 실험 방법
+
+[전체 지도](../STUDY_GUIDE.md) › 공통 기초
+
+두 개 이상의 영역이 함께 쓰는 기초 지식, 실험 방법, LAB 규격, 보고서 양식을 모은 곳입니다. 특정 제품 코스가 아니라 모든 코스의 **선수 지식과 작업 방식**에 해당합니다. AI 전용 선수 기초(수학·ML 진입)는 [AI 선수 기초](../ai/foundations/README.md)에 있습니다.
+
+## 문서
+
+| 문서 | 읽는 시점 | 내용 |
+| --- | --- | --- |
+| [데이터/시스템 기초 8주](systems-foundations.md) | DB·스트리밍·검색·인프라의 선수 지식이 부족할 때 | SQL/자료구조 → OS/I/O → 확률/측정 → 분산 기초 |
+| [실험 방법](experiment-method.md) | 첫 실험 전, 성능 주장 전 재확인 | 가설 → 독립 정답 → 한 변인 → 반복/오차 → 반증 |
+| [기본 LAB 규격](lab-contract.md) | 제품 코스의 기본 LAB을 시작할 때 | 정상 기능 → 원리 → 관측 → 제약 → 사건 진단·복구 |
+| [연구 읽기와 작은 엔진 구현](research-reading.md) | DB·Kafka 트랙 중후반 | 논문·설계 제안을 제품 보장과 구분해 재현 |
+
+## 양식
+
+| 양식 | 쓰는 곳 |
+| --- | --- |
+| [운영 실습·트러블슈팅 보고서](templates/incident-report.md) | 모든 제품의 운영 LAB |
+| [실험 보고서](templates/experiment-report.md) | 성능·정확성 실험 |
+| [설계 결정 기록](templates/design-review.md) | 설계 선택과 대안 비교 |
+| [장애 실험 기록](templates/incident-review.md) | 장애 주입·복구 실험 |
+
+## 다음으로
+
+- [전체 학습 지도](../STUDY_GUIDE.md)에서 코스를 고릅니다.
+- [운영 지도](../operations/README.md)에서 제품별 관측·진단 시작점을 확인합니다.
+- 여러 코스를 마친 뒤에는 [통합 연구](../capstones/README.md)로 넘어갑니다.

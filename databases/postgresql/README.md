@@ -1,5 +1,7 @@
 # PostgreSQL: Zero to Hero → Internals & Production Engineering
 
+[전체 지도](../../STUDY_GUIDE.md) › [데이터베이스](../README.md) › PostgreSQL
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 SQL 입문부터 실행 계획, 페이지와 WAL, 동시성 제어, 복구·복제, 소스 코드까지 연결하는 **14모듈 심화 과정**입니다. 목표는 처음 보는 장애에서 가설을 세우고 관측·재현·소스 근거로 원인을 좁히며 복구의 안전성을 입증하는 것입니다. 완료는 읽은 분량이 아니라 [평가 기준](assessment.md)의 증거와 재현 결과로 판단합니다.

@@ -1,5 +1,7 @@
 # ML Systems Design LAB
 
+[전체 지도](../../../STUDY_GUIDE.md) › [AI](../../README.md) › [MLOps](../README.md) › ML 시스템 설계
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 [AI 학습 경로](../../models/roadmap.md) · [수학 보충](../../foundations/math/README.md) · [커리큘럼](curriculum.md)

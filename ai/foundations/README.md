@@ -1,5 +1,7 @@
 # ML과 DL을 시작하는 수학 및 실험 기초
 
+[전체 지도](../../STUDY_GUIDE.md) › [AI](../README.md) › AI 선수 기초
+
 [학습 경로](../models/roadmap.md) · [ML 시작](../models/ml-paper-lab/README.md)
 
 벡터·미분이 아직 낯설다면 **[수학 보충 경로](math/README.md)**부터 사용합니다. [진단 12문항](math/diagnostic.md)에서 틀린 영역을 찾고, 풀이가 있는 강의 → [무료 공식 자료](math/resources.md) → 다른 숫자의 재검산 문제 → [Python 수학 LAB](math/labs/README.md) 순서로 돌아옵니다. 정답만 맞추기보다 식의 의미와 계산 순서를 말로 설명합니다.

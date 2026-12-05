@@ -1,5 +1,7 @@
 # Database Engineering — Zero to Hero
 
+[전체 지도](../STUDY_GUIDE.md) › 데이터베이스
+
 처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
 
 목표는 “무엇을 설정해야 하는가”와 함께 “왜 그 설정이 이 조건에서만 효과가 있는가”를 설명하는 것입니다. 한 쿼리의 요청부터 저장 장치와 복제본까지 추적하고, 지연·정확성·복구 가능성의 상충 관계를 실험으로 판단합니다.
@@ -93,3 +95,15 @@ MySQL과 PostgreSQL을 비교할 때는 clustered row/secondary lookup과 heap/T
 - 각 엔진의 실제 restore 검증 보고서와 데이터 정확성 증거
 - [통합 캡스톤](../capstones/data-pipeline-pg-kafka-ch.md)의 아키텍처·CDC 계약·운영 비용·구술 리뷰
 - [설계 결정 기록](../foundations/templates/design-review.md)과 [장애 분석 기록](../foundations/templates/incident-review.md)
+
+## 다른 카테고리와의 연결
+
+| 카테고리 | 연결되는 주제 |
+| --- | --- |
+| [이벤트 스트리밍](../streaming/README.md) | Kafka로 원본 변경을 전달하고 재처리 |
+| [데이터 처리·Lakehouse](../data-processing/README.md) | 분석·배치 처리로 확장 |
+| [앱 백엔드 플랫폼](../platforms/README.md) | PostgreSQL 위의 Supabase 권한·RLS |
+| [검색](../search/README.md) | 정확한 결과 집합을 정한 뒤 ranking·ANN |
+| [통합 연구](../capstones/README.md) | PG → Kafka → CH, MySQL 트랜잭션 연구 |
+
+[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

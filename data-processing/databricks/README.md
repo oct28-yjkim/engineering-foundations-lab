@@ -1,5 +1,7 @@
 # Databricks Engineering Lab
 
+[전체 지도](../../STUDY_GUIDE.md) › [데이터 처리·Lakehouse](../README.md) › Databricks
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 Databricks를 notebook 실행 화면이 아니라 **Spark 실행계층·Delta table protocol·권한·작업 배포·클라우드 운영이 만나는 플랫폼**으로 학습합니다. “결과가 나왔다”와 “올바른 사용자에게, 재시도해도 같은 업무 결과를, 복구 가능한 비용으로 제공한다”를 구분합니다. 14모듈 × 2주, 주12시간의 명목 **28주·336시간** 과정이며 전문가 인증이나 운영 안전성 보증은 아닙니다.

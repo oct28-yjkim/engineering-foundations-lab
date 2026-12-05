@@ -1,5 +1,7 @@
 # DL 원리와 논문 실험실
 
+[전체 지도](../../../STUDY_GUIDE.md) › [AI](../../README.md) › [모델 원리](../README.md) › DL 논문 실험
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 [전체 경로](../roadmap.md) · [앞 단계 ML](../ml-paper-lab/README.md) · [다음 단계 LLM](../llm-paper-lab/README.md)

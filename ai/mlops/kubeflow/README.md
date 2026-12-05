@@ -1,5 +1,7 @@
 # Kubeflow — WSL2 / Vagrant 로컬 MLOps 스터디 랩
 
+[전체 지도](../../../STUDY_GUIDE.md) › [AI](../../README.md) › [MLOps](../README.md) › Kubeflow
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 Kubeflow는 **Kubernetes 위에서 모델 개발 → 학습 실행 → 실험 비교 → 파이프라인 → 배포를 연결하는 도구 모음**입니다. Vagrant는 Linux VM을 만들고, Kubernetes는 컨테이너를 배치하며, Kubeflow는 그 위에 ML 작업의 API·UI·실행 관리를 제공합니다. 모델 정확도를 자동으로 보장하거나 Kubernetes 운영을 대신해 주지는 않습니다.

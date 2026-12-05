@@ -1,5 +1,7 @@
 # GPT-2: 직접 구현한 모델을 vLLM·llm-d로 서빙하기
 
+[전체 지도](../../../../STUDY_GUIDE.md) › [AI](../../../README.md) › [추론 서빙](../../README.md) › [vLLM](../README.md) › GPT-2 구현 → 추론 → 배포
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 [vLLM 기본](../README.md) · [llm-d 배포](../../llm-d/gpt2.md) · [Kubeflow 학습 연결](../../../mlops/kubeflow/llm/README.md)

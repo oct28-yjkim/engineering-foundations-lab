@@ -1,5 +1,7 @@
 # 서비스 네트워킹 — Envoy · Cilium Gateway API · Istio
 
+[전체 지도](../STUDY_GUIDE.md) › 서비스 네트워킹
+
 [전체 학습 지도](../STUDY_GUIDE.md) · [오늘 시작하기](learning-path.md) · [28주 계획](curriculum.md) · [환경](environment.md) · [평가](assessment.md)
 
 요청 하나가 클라이언트에서 애플리케이션까지 가는 경로를 설명하고, 라우팅·보안·실패 처리를 설정한 뒤 실제 요청과 관측으로 검산하는 과정입니다. **공통 2주 + Envoy 6주 + Cilium Gateway API 8주 + Istio 10주 + 비교 프로젝트 2주 = 28주·336시간**입니다. 주 12시간의 계획 예산이며 세 제품을 각각 28주 배우는 과정은 아닙니다. 기존 DB·AI·인프라 학습 기간에 자동 합산하지 않습니다.
@@ -43,3 +45,13 @@ flowchart LR
 - Cilium과 Istio를 같은 클러스터에 결합하는 것은 마지막 선택 확장입니다. 기본 비교는 분리된 클러스터에서 수행합니다.
 
 학습 질문과 출력 계약은 직접 설계했습니다. 자료 기준일은 **2026-12-06**이며 [공식 출처](references.md)의 stable/latest 페이지와 실제 설치 버전을 같은 것으로 간주하지 않습니다.
+
+## 다른 카테고리와의 연결
+
+| 카테고리 | 연결되는 주제 |
+| --- | --- |
+| [인프라](../infrastructure/README.md) | 클러스터와 네트워크 자원 준비 |
+| [비밀·신원 보안](../security/README.md) | mTLS 인증서와 workload 신원 |
+| [관측·제품 분석](../observability/README.md) | 요청 경로의 오류·trace |
+
+[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

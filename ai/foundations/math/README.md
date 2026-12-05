@@ -1,5 +1,7 @@
 # ML·DL·LLM을 위한 수학 보충
 
+[전체 지도](../../../STUDY_GUIDE.md) › [AI](../../README.md) › [AI 선수 기초](../README.md) › 수학 보충
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 [AI 기초 안내](../README.md) · [ML → DL → LLM 경로](../../models/roadmap.md)

@@ -1,8 +1,24 @@
 # AI 엔지니어링 연구와 실험
 
+[전체 지도](../STUDY_GUIDE.md) › AI
+
 처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
 
 AI 시스템의 품질·비용·지연·안전성을 논문의 주장과 실제 실험으로 연결하는 영역입니다. 기존 데이터베이스·스트리밍·플랫폼·관측 과정을 대체하지 않고, 모델과 애플리케이션 계층을 추가합니다.
+
+## 하위 카테고리
+
+선수 기초와 Chip Huyen의 [AI Engineering 3계층](https://newsletter.pragmaticengineer.com/p/the-ai-engineering-stack)(모델 개발 · 인프라 · 애플리케이션 개발)에 맞춰 나눕니다.
+
+| 하위 카테고리 | 계층 | 코스 |
+| --- | --- | --- |
+| [AI 선수 기초](foundations/README.md) | 선수 기초 | 4주 기초 순환, [수학 진단·보충](foundations/math/README.md) |
+| [모델 원리](models/README.md) | 모델 개발 | [로드맵](models/roadmap.md), [ML](models/ml-paper-lab/README.md)·[DL](models/dl-paper-lab/README.md)·[LLM](models/llm-paper-lab/README.md) 논문 실험 |
+| [MLOps](mlops/README.md) | 인프라: 데이터·학습 | [ML 시스템 설계](mlops/ml-systems/README.md), [Kubeflow](mlops/kubeflow/README.md), [GPT-2 × Kubeflow](mlops/kubeflow/llm/README.md) |
+| [추론 서빙](serving/README.md) | 인프라: 서빙·관측 | [vLLM](serving/vllm/README.md), [llm-d](serving/llm-d/README.md), [GPT-2 구현→배포](serving/vllm/gpt2/README.md), [GPU 관측](serving/gpu-observability/README.md) |
+| [AI 애플리케이션](applications/README.md) | 애플리케이션 개발 | [MCP](applications/mcp/README.md) |
+
+## 처음 시작하는 경로
 
 처음부터 배우는 경로는 **[ML → DL → LLM 로드맵](models/roadmap.md)**입니다. 데이터 분할·일반화·선형/트리 모델에서 시작해 역전파·표현 학습·시퀀스와 attention을 거쳐 기존 LLM 과정으로 이어집니다. 수학이 부족하면 [선택 기초 4주](foundations/README.md)를 먼저 사용합니다.
 

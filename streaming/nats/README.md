@@ -1,5 +1,7 @@
 # NATS: Zero to Hero → Messaging, JetStream & Recovery Engineering
 
+[전체 지도](../../STUDY_GUIDE.md) › [이벤트 스트리밍](../README.md) › NATS
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 Core NATS와 JetStream을 **라우팅·전달 보장·저장·복제·업무 부작용의 서로 다른 경계**로 분석하는 28주·14모듈·7강 과정입니다. 실제 서버의 정상 상태를 관측하고, 지표로 장애 가설을 검증한 뒤 wire protocol, 저장 엔진, consumer 상태 기계, Raft 소스로 원인을 설명합니다. GPU·모델 API는 필요하지 않으며 CPU 모형은 선택 원리 보충 자료입니다.

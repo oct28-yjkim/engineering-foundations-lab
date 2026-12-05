@@ -1,5 +1,7 @@
 # Envoy — 요청 처리와 프록시 운영 6주
 
+[전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Envoy
+
 [통합 과정](../README.md) · [세부 계획](curriculum.md) · [LAB](labs.md) · [진단](../operations.md)
 
 Envoy를 독립 프록시로 설정하고 요청 처리·장애·구성 변경을 설명합니다. **6주·72시간**이며 공통 기초 2주는 별도입니다. Docker·HTTP·TLS 기초가 필요하고, xDS 실습은 마지막에 관리 서버 예제를 별도로 준비합니다.

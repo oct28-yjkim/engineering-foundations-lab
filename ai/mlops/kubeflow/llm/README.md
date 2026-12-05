@@ -1,5 +1,7 @@
 # LLM 확장 — GPT-2 from scratch를 Kubeflow에서 실행하기
 
+[전체 지도](../../../../STUDY_GUIDE.md) › [AI](../../../README.md) › [MLOps](../../README.md) › [Kubeflow](../README.md) › GPT-2 × Kubeflow
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 [Kubeflow 기본 코스](../README.md) · [상세 커리큘럼](curriculum.md) · [학습 실행 계약](training-contract.md)

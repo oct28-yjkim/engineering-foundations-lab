@@ -2,6 +2,26 @@
 
 이 문서는 **코스를 고른 뒤 설명을 읽고, 실행하고, 결과를 확인하며 다음 단계로 이동하는 입구**입니다. 모든 제품을 차례로 설치할 필요는 없습니다. 아래에서 목적에 맞는 코스 하나를 고르고 그 코스의 학습 순서를 끝까지 따릅니다.
 
+## 카테고리 지도
+
+코스는 학습하는 시스템 계층에 따라 아래 카테고리로 나뉩니다. 각 카테고리 README에 코스 표·권장 순서·다른 카테고리와의 연결이 있고, 코스 README 첫 줄의 경로(전체 지도 › 카테고리 › 코스)로 언제든 돌아올 수 있습니다.
+
+| 카테고리 | 다루는 계층 | 코스 |
+| --- | --- | --- |
+| [공통 기초](foundations/README.md) | 모든 영역의 선수 기초·실험 방법·LAB 규격·보고서 양식 | — |
+| [데이터베이스](databases/README.md) | 저장·트랜잭션·실행 엔진·복구 | PostgreSQL · ClickHouse · MySQL |
+| [이벤트 스트리밍](streaming/README.md) | 로그·전달·재처리·복제 | Kafka · NATS |
+| [검색](search/README.md) | 색인·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
+| [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
+| [앱 백엔드 플랫폼](platforms/README.md) | 인증·권한·API·Realtime·Storage | Supabase |
+| [관측·제품 분석](observability/README.md) | 오류·trace·행동 이벤트 분석 | Sentry · Amplitude |
+| [비밀·신원 보안](security/README.md) | 비밀 수명·workload 인증·암호 서비스 | OpenBao · Vault |
+| [인프라](infrastructure/README.md) | IaC·state·사설 클라우드 | Terraform · Terragrunt · OpenStack |
+| [서비스 네트워킹](networking/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
+| [AI](ai/README.md) | 선수 기초 · 모델 원리 · MLOps · 추론 서빙 · AI 애플리케이션 | 논문 실험 · ML 시스템 · Kubeflow · vLLM · llm-d · GPU 관측 · MCP |
+| [운영 지도](operations/README.md) | 제품별 관측·진단·복구 시작점 | 24개 제품·도구 |
+| [통합 연구](capstones/README.md) | 여러 코스를 묶는 선택 8주 연구 | 캡스톤 9개 |
+
 ## 문서를 읽는 규칙
 
 1. **학습 순서**에서 도구의 역할·선수 조건·기능 지도를 읽습니다.
