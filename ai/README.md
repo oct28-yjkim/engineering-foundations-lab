@@ -18,6 +18,8 @@ ML/DL에는 작은 모델의 실제 fitting/학습을 포함하며, LLM의 기�
 
 **[ML 시스템 설계](ml-systems/README.md)**는 ML 기초 이후 병행하는 선택 **16주·8모듈·192시간**입니다. Stanford CS329S의 공개 Winter 2022 자료를 참고해 문제 정의·데이터/feature·평가·serving·rollout·모니터링·재학습을 연결했습니다. [출처와 대응표](ml-systems/references.md)에서 원 강의와 우리의 독자 실습을 구분합니다. 수학 모형과 달리 이 LAB은 `--run` 때 짧게 로컬 HTTP 서비스를 실행하며 외부 서비스/클라우드는 연결하지 않습니다. 64주에 자동 합산하지 않습니다.
 
+**[GPU 관측·모델 서빙/임베딩](gpu-observability/README.md)**은 **28주·14모듈·336시간** 선택 트랙입니다. nvidia-smi·DCGM Exporter·Prometheus/Grafana에서 시작해 vLLM의 TTFT/KV, TEI의 batch/text 처리량, 메모리·profiler·분산·SLO·비용·진단/복구를 연결합니다. [기본 LAB](gpu-observability/labs/README.md)은 12–18시간의 수동 실습 경로이며 GPU/모델/관측 환경은 별도 준비합니다. 실제 실행을 수행했다는 뜻은 아니며 기존 64주에 자동 합산하지 않습니다.
+
 [MCP 심화 트랙](mcp/README.md)은 별도의 **28주·14모듈·7강·336시간**입니다. Model Context Protocol의 명세·wire·SDK·앱 정책을 분리하고 tool/resource/prompt, stdio/HTTP, 인증·권한, cache·취소·재시도, 호환성·운영을 연결합니다. 기본은 실제 공식 SDK stdio와 [요청·오류·지연 진단](mcp/operations.md)이며 원리 모형 4개는 선택 보조자료입니다. 모델/API 없이 실행하며 ML→DL→LLM 64주에 자동 합산하지 않습니다.
 
 MCP의 기준은 protocol 2026-07-28, SDK 2.3.0입니다. 2025-11-25 handshake는 비교 과정이며 현재 stateless core와 섞지 않습니다. [버전 계약](mcp/compatibility.md)과 [실험 검증 범위](mcp/labs/validation.md)를 확인합니다.
