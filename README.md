@@ -73,7 +73,7 @@ docker compose -f streaming/kafka/compose.yaml config --services
 
 ### Compose가 없는 트랙과 추가 준비
 
-- **OpenStack:** [전용 Linux/기존 학습 클라우드 준비](infrastructure/openstack/environment.md) 후 [실제 CLI 기본 LAB](infrastructure/openstack/labs/README.md)을 진행합니다. DevStack/Kolla 설치는 수동 준비이며 서버·계정·이미지·HA·모니터링 스택은 미제공입니다. 설정 예시·cloud-init·읽기 전용 수집기를 제공하며 실제 클라우드 실행은 미검증입니다.
+- **OpenStack:** [DevStack 설치](infrastructure/openstack/devstack-setup.md)(Windows Hyper-V VM) 후 [00 강의](infrastructure/openstack/lessons/00-overview-first-vm.md)부터 컴포넌트별 LAB을 진행합니다. 서버·계정·HA·모니터링 스택은 미제공이며, 강의 명령은 저장소에서 실제 클라우드로 실행 검증하지 않았습니다.
 
 - **Kubeflow:** [WSL2 + kind 권장 환경](ai/mlops/kubeflow/wsl2.md)과 [Vagrant 대안](ai/mlops/kubeflow/environment.md)을 제공합니다. x86_64 호스트 RAM 32GB 이상·Docker engine 8 CPU/24GiB를 기준으로 하며 [선택 이유](ai/mlops/kubeflow/environment-choice.md)와 [검증 범위](ai/mlops/kubeflow/validation.md)를 확인합니다. [GPT-2 확장](ai/mlops/kubeflow/llm/README.md)은 기존 구현 코스와 연결하고 본격 GPU 사전학습은 별도 환경입니다.
 - **vLLM·llm-d:** [vLLM 환경](ai/serving/vllm/environment.md)은 WSL2/Linux GPU에서 고정 Docker image를 실행합니다. [llm-d 환경](ai/serving/llm-d/environment.md)은 별도 kind의 실제 router+공식 simulator로 시작하고 [GPT-2 GPU Deployment](ai/serving/llm-d/gpt2.md)로 확장합니다. 제품별 Compose 개수에는 합산하지 않습니다. [제공 코드와 검증 범위](ai/serving/common/validation.md)를 확인합니다.
@@ -128,7 +128,7 @@ Amplitude도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [�
 
 Qdrant도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [기능 지도](search/qdrant/feature-map.md)에서 사용 여부와 학습 필요를 구분하고, 실제 벡터 검색·필터·hybrid·복구 기본 LAB에서 고급 기능과 분산 제약으로 확장합니다. 모델 학습/embedding API는 기본 실습에 필요하지 않으며 다른 트랙 기간에 자동 가산하지 않습니다.
 
-OpenStack도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [첫 4주](infrastructure/openstack/curriculum.md)는 전체 28주에 포함되며 VM·통신·볼륨의 정상 기능과 SG/quota 문제의 회복을 먼저 경험합니다. Kolla·다중 노드·자동화·소스 연구는 뒤에서 확장하고, 다른 과정 기간에 자동 합산하지 않습니다.
+OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심화 트랙 약 12주**의 선택 트랙입니다. [일정](infrastructure/openstack/curriculum.md)처럼 Keystone·Glance·Nova·Placement·Neutron·Cinder를 하나씩 LAB으로 익힌 뒤 운영·장애 훈련으로 묶고, Kolla·다중 노드·자동화·소스 연구는 심화에서 확장합니다. 다른 과정 기간에 자동 합산하지 않습니다.
 
 [GPU 관측 LAB](ai/serving/gpu-observability/README.md)은 **28주·14모듈·336시간**의 선택 트랙입니다. 모델 서빙·LLM·임베딩의 사용자 지연을 GPU/호스트/runtime 지표와 연결합니다. 먼저 시작하는 **12–18시간 기본 LAB**과 단일 GPU→프로파일링→Kubernetes/다중 GPU 확장 경로를 제공하며 기존 학습 시간에 자동 합산하지 않습니다. CUDA·임베딩·HTTP 부하 생성기와 관측 스크립트, 서버 실행 명령, Prometheus 설정·Grafana dashboard를 제공합니다. GPU·driver·Python/Docker는 별도 준비하며 [현재 WSL 실측과 제약](ai/serving/gpu-observability/validation.md)을 확인합니다.
 
@@ -170,7 +170,7 @@ python -B -m unittest discover -s ai/models/llm-paper-lab/labs -p test_lab.py -v
 
 ## 저장소에 제공되는 것
 
-- OpenStack 28주 과정·7강·고정 소스 지도, CLI 기본/장애/볼륨 복구 수동 LAB, cloud-init·배포 설정 예시, 읽기 전용 관측 도구와 로컬 테스트; 실제 OpenStack 배포·HA·클라우드 검증은 별도 준비
+- OpenStack 컴포넌트별 딥다이브 8강(쉬운 용어 사전·DevStack 설치 포함)과 심화 3강·고정 소스 지도, CLI 기본/장애/볼륨 복구 수동 LAB, cloud-init·배포 설정 예시, 읽기 전용 관측 도구와 로컬 테스트; 실제 OpenStack 배포·HA·클라우드 검증은 별도 준비
 
 - PostgreSQL 18 및 ClickHouse 26.8의 제품별 독립 단일 노드 Compose, 결정적으로 생성되는 합성 데이터, 기존 volume 선택 연결 지침
 - Apache Kafka 4.3.1 단일 broker/controller KRaft Compose, 상태 관측 및 정확성 smoke 실습

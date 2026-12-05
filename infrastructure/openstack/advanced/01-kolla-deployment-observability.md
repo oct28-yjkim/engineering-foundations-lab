@@ -1,6 +1,8 @@
-# 05. 배포의 재현성과 운영 관측
+# 심화 01. 배포의 재현성과 운영 관측
 
-[← 이전 강의](04-ovn-storage.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-multinode-automation.md)
+[← 기본 07 운영·장애 대응](../lessons/07-operations.md) · [학습 순서](../learning-path.md) · [다음: 심화 02 다중 노드·자동화 →](02-multinode-automation.md)
+
+> 심화 트랙입니다. [기본 트랙 00–07](../learning-path.md)(컴포넌트별 딥다이브)을 마친 뒤 진행합니다.
 
 [과정](../curriculum.md) · [환경](../environment.md) · [운영](../operations.md)
 
@@ -46,4 +48,4 @@ DevStack과 같은 host에서 겹쳐 실행하지 않고 새 환경을 준비합
 
 ---
 
-[← 이전 강의](04-ovn-storage.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-multinode-automation.md)
+[← 기본 07 운영·장애 대응](../lessons/07-operations.md) · [학습 순서](../learning-path.md) · [다음: 심화 02 다중 노드·자동화 →](02-multinode-automation.md)

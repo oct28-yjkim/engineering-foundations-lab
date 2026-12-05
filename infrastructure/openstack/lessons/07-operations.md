@@ -1,0 +1,244 @@
+# 07. 운영·장애 대응 — 서비스를 일부러 멈춰 보며 배우기
+
+[← 06 Cinder](06-cinder.md) · [학습 순서](../learning-path.md) · [다음: 심화 01 Kolla 배포 →](../advanced/01-kolla-deployment-observability.md)
+
+[용어 사전](../glossary.md) · [운영 참고표](../operations.md)
+
+**한 줄 요약:** 00~06에서 배운 서비스들을 **한 장의 지도**로 묶고, 하나씩 일부러 멈춰서 "무엇이 깨지고 무엇이 계속 동작하는지"를 확인합니다. 장애 대응의 핵심은 요청 하나를 여러 서비스 로그에서 따라가는 능력과, **control plane(관리)과 data plane(실제 동작)을 구분**하는 감각입니다.
+
+이 강의를 마치면:
+
+- 요청 ID 하나로 API → conductor → scheduler → compute 로그를 이어서 읽습니다.
+- 서비스 상태를 4개 명령으로 한 번에 점검합니다.
+- RabbitMQ, nova-compute, ovn-controller, cinder-volume을 멈췄을 때의 증상을 직접 보고 원인을 구분합니다.
+
+## 1. 한 장의 지도
+
+```mermaid
+flowchart TB
+    subgraph CP["Control plane: 멈추면 '새 작업'이 안 됨"]
+        KS["Keystone"]
+        NAPI["nova-api"] --> MQ{{"RabbitMQ"}}
+        MQ --> COND["nova-conductor"] --> SCH["nova-scheduler"] --> PL["Placement"]
+        QS["neutron-server"] --> NB[("OVN NB/SB")]
+        CAPI["cinder-api"] --> MQ
+        DB[("MySQL")]
+    end
+    subgraph DP["Data plane: 멈추면 '이미 있는 것'이 영향받음"]
+        NCPU["nova-compute + libvirt/QEMU<br/>VM 프로세스"]
+        OVS["ovn-controller + OVS<br/>패킷 처리"]
+        CVOL["cinder-volume + LVM/iSCSI<br/>디스크 I/O"]
+    end
+    MQ --> NCPU
+    NB --> OVS
+    MQ --> CVOL
+```
+
+| 서비스 | DevStack unit | 로그 보기 |
+| --- | --- | --- |
+| Keystone | `devstack@keystone` | `sudo journalctl -u devstack@keystone -f` |
+| Glance | `devstack@g-api` | `sudo journalctl -u devstack@g-api` |
+| Nova | `devstack@n-api`, `n-cond-cell1`, `n-super-cond`, `n-sch`, `n-cpu` | `sudo journalctl -u 'devstack@n-*'` |
+| Placement | `devstack@placement-api` | `sudo journalctl -u devstack@placement-api` |
+| Neutron | `devstack@q-svc` (+ metadata agent) | `sudo journalctl -u 'devstack@q-*'` |
+| OVN/OVS | `ovn-northd`, `ovn-controller`, `openvswitch-switch` 등 (배포판 패키지) | `/var/log/ovn/`, `/var/log/openvswitch/` |
+| Cinder | `devstack@c-api`, `c-sch`, `c-vol` | `sudo journalctl -u 'devstack@c-*'` |
+| 공통 의존성 | `rabbitmq-server`, `mysql` | `sudo rabbitmqctl status`, `sudo journalctl -u mysql` |
+
+`systemctl list-units 'devstack@*'`와 `systemctl list-units '*ovn*' '*openvswitch*'`로 이 환경의 실제 이름을 먼저 확인합니다. 배포 방식(Kolla, OpenStack-Ansible 등)에 따라 컨테이너 이름과 로그 위치는 다르지만, 서비스의 역할과 진단 순서는 같습니다.
+
+## 2. 4개 명령으로 상태 점검
+
+```bash
+source ~/devstack/openrc admin admin
+openstack compute service list        # nova-scheduler, nova-conductor, nova-compute: State up?
+openstack network agent list          # OVN controller, metadata agent: Alive?
+openstack volume service list         # cinder-scheduler, cinder-volume: up?
+openstack endpoint list -c "Service Name" -c Interface -c URL   # 카탈로그 정상?
+```
+
+`State down`은 "그 서비스가 일정 시간(Nova 기본 60초) 동안 DB에 생존 신호를 남기지 않았다"는 뜻입니다. 프로세스가 살아 있어도 RabbitMQ나 DB에 연결하지 못하면 down으로 보일 수 있습니다.
+
+## 3. 요청 ID로 로그 따라가기
+
+OpenStack API는 응답마다 `x-openstack-request-id`(`req-...`)를 돌려줍니다. Nova는 이 ID를 내부 서비스로 넘기므로, 하나의 ID로 여러 로그를 이어서 볼 수 있습니다.
+
+### LAB 7-1. VM 생성 하나를 4개 서비스 로그에서 찾기
+
+```bash
+source ~/devstack/openrc demo demo
+IMG=$(openstack image list -f value -c Name | grep -m1 cirros)
+openstack --debug server create --image "$IMG" --flavor m1.tiny --network private ops-vm 2>&1 \
+  | grep -i -m1 "x-openstack-request-id"
+REQ=req-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx       # 위 출력의 값으로 바꿉니다
+
+sudo journalctl -u devstack@n-api        --since "10 min ago" | grep "$REQ" | head -3
+sudo journalctl -u devstack@n-super-cond --since "10 min ago" | grep "$REQ" | head -3
+sudo journalctl -u devstack@n-sch        --since "10 min ago" | grep "$REQ" | head -3
+sudo journalctl -u devstack@n-cpu        --since "10 min ago" | grep "$REQ" | head -5
+```
+
+예상: 같은 ID가 네 서비스 로그에 모두 나타나고, 시간 순서대로 읽으면 00 강의의 시퀀스 다이어그램(접수 → 배치 → 생성)과 같은 흐름이 보입니다. Neutron·Cinder 로그에는 자기 요청 ID가 따로 찍히므로, VM UUID나 포트 ID로 이어서 찾습니다.
+
+```bash
+SID=$(openstack server show ops-vm -f value -c id)
+sudo journalctl -u devstack@q-svc --since "10 min ago" | grep "$SID" | head -3
+```
+
+## 4. 장애 훈련: 하나씩 멈춰 보기
+
+각 훈련은 **예측 → 멈추기 → 관찰 → 복구 → 확인** 순서입니다. 멈추기 전에 반드시 예측을 먼저 적습니다. 한 번에 하나만 멈추고, 복구를 확인한 뒤 다음 훈련으로 넘어갑니다.
+
+준비: 이미 실행 중인 VM 하나에 FIP를 붙이고, 다른 터미널에서 계속 ping을 띄워 둡니다. 이 ping이 data plane이 살아 있는지 보여 주는 계기판입니다.
+
+```bash
+source ~/devstack/openrc demo demo
+openstack security group rule list default --protocol icmp | grep -q icmp || \
+  openstack security group rule create --proto icmp default
+FIP=$(openstack floating ip create public -f value -c floating_ip_address)
+openstack server add floating ip ops-vm "$FIP"
+ping "$FIP"            # 다른 터미널에서 계속 실행
+```
+
+### LAB 7-2. RabbitMQ 멈추기 — "메신저가 끊기면"
+
+**예측해 보기:** 기존 VM의 ping은? `openstack server list`는? 새 VM 생성은?
+
+```bash
+sudo systemctl stop rabbitmq-server
+openstack server list                                      # DB만 읽으므로 대체로 동작
+timeout 60 openstack server create --image "$IMG" --flavor m1.tiny --network private ops-mq || echo "응답 없음/실패"
+openstack server list                                      # ops-mq 가 BUILD 에 멈춰 있을 수 있음
+sudo journalctl -u devstack@n-api --since "3 min ago" | grep -iE "amqp|rabbit|messaging" | tail -5
+```
+
+**관찰:** ping은 계속됩니다. 조회(API → DB)는 되지만, 서비스 사이에 일을 넘겨야 하는 작업(생성, 삭제, 재시작)은 멈춥니다.
+
+```bash
+sudo systemctl start rabbitmq-server
+sleep 30; openstack compute service list                   # 모두 up 으로 돌아오는지
+openstack server list                                      # ops-mq 상태 확인 후 정리
+openstack server delete ops-mq 2>/dev/null
+```
+
+### LAB 7-3. nova-compute 멈추기 — "노드 관리인이 자리를 비우면"
+
+**예측해 보기:** 이 노드에서 돌던 VM은? 새 VM은 어떤 에러가 나나?
+
+```bash
+sudo systemctl stop devstack@n-cpu
+sleep 70
+source ~/devstack/openrc admin admin
+openstack compute service list --service nova-compute      # State down
+sudo virsh list                                            # VM 프로세스는 그대로 실행 중
+source ~/devstack/openrc demo demo
+openstack server create --image "$IMG" --flavor m1.tiny --network private --wait ops-nc || true
+openstack server show ops-nc -c status -c fault            # ERROR, No valid host
+openstack server stop ops-vm; sleep 20; openstack server show ops-vm -c status   # 요청이 처리되지 않음
+```
+
+**관찰:** VM은 libvirt/QEMU 프로세스라 nova-compute 없이도 계속 돕니다(ping 유지). 하지만 그 노드에 대한 새 배치·정지·재시작 같은 명령은 처리되지 않고, scheduler는 down인 노드를 후보에서 뺍니다.
+
+```bash
+sudo systemctl start devstack@n-cpu
+sleep 70; openstack server show ops-vm -c status          # 쌓인 요청이 처리되는지 확인
+openstack server start ops-vm 2>/dev/null
+openstack server delete ops-nc
+```
+
+### LAB 7-4. ovn-controller 멈추기 — "스위치 설정 담당이 자리를 비우면"
+
+**예측해 보기:** 기존 ping은? 새 포트는?
+
+```bash
+OVNC=$(systemctl list-units --type=service --no-legend '*ovn-controller*' | awk '{print $1}' | head -1)
+echo "$OVNC"
+sudo systemctl stop "$OVNC"
+openstack port create --network private ops-port
+sleep 10; openstack port show ops-port -c status           # DOWN
+sudo ovs-ofctl dump-flows br-int | wc -l                   # 이미 설치된 흐름은 남아 있음
+```
+
+**관찰:** OVS에 이미 설치된 흐름으로 기존 트래픽(ping)은 계속 흐릅니다. 하지만 새 포트, 바뀐 보안 그룹 규칙은 노드에 반영되지 않습니다. 이 상태에서 VM을 만들면 Nova가 "포트 준비 완료" 신호를 기다리다 시간 초과(기본 300초)로 ERROR가 됩니다.
+
+```bash
+sudo systemctl start "$OVNC"
+openstack port delete ops-port
+```
+
+### LAB 7-5. cinder-volume 멈추기 — "공장이 문을 닫으면"
+
+```bash
+sudo systemctl stop devstack@c-vol
+sleep 70
+source ~/devstack/openrc admin admin
+openstack volume service list                             # cinder-volume down
+source ~/devstack/openrc demo demo
+openstack volume create --size 1 ops-vol; sleep 10
+openstack volume show ops-vol -c status                   # error
+sudo journalctl -u devstack@c-sch --since "3 min ago" | grep -iE "no valid|backend" | tail -3
+sudo systemctl start devstack@c-vol
+openstack volume delete ops-vol
+```
+
+**관찰:** scheduler가 보낼 backend가 없어 `No valid backend`로 `error`가 됩니다. 이미 VM에 붙어 있던 볼륨은 iSCSI 연결이 유지되므로 I/O가 계속됩니다(cinder-volume은 연결을 "만드는" 쪽이지 데이터가 지나가는 길이 아님).
+
+### 훈련 결과 정리표 (직접 채우기)
+
+| 멈춘 것 | 기존 VM ping | 조회 API | 새 VM/포트/볼륨 | 에러 메시지·위치 |
+| --- | --- | --- | --- | --- |
+| RabbitMQ | | | | |
+| nova-compute | | | | |
+| ovn-controller | | | | |
+| cinder-volume | | | | |
+
+### 정리
+
+```bash
+openstack floating ip delete "$FIP"
+openstack server delete --wait ops-vm
+```
+
+## 5. 증상별 첫 3개 명령
+
+| 증상 | 1 | 2 | 3 |
+| --- | --- | --- | --- |
+| VM `ERROR` + `No valid host` | `openstack compute service list` | `openstack allocation candidate list --resource VCPU=1 --resource MEMORY_MB=512` | `journalctl -u devstack@n-sch` |
+| VM `BUILD`에서 멈춤 | `rabbitmqctl list_queues name messages consumers` (쌓인 큐) | `journalctl -u devstack@n-cpu` | `openstack port list --server VM` (포트 DOWN?) |
+| VM `ERROR` + `VirtualInterfaceCreateException` | `openstack network agent list` | `ovn-controller` 상태 | `journalctl -u devstack@q-svc` |
+| 401 / 403 | 토큰·openrc 확인 (01 강의) | `openstack role assignment list --user U --names` | `journalctl -u devstack@keystone` |
+| 모든 명령이 느림 | `rabbitmqctl list_queues`(쌓인 메시지) | DB 연결 수 | API 로그의 처리 시간 |
+| 볼륨 `error` | `openstack volume service list` | `sudo vgs` | `journalctl -u devstack@c-vol` |
+
+## 6. 제약사항: DevStack과 운영 환경의 차이
+
+| 항목 | DevStack (이 강의) | 운영 환경 |
+| --- | --- | --- |
+| 노드 수 | 1대에 control·compute·network·storage 전부 | control 3대 이상 + compute 여러 대 |
+| 고가용성 | 없음. 서비스 하나 멈추면 그 기능 전체 정지 | API 여러 대 + 로드밸런서, MySQL Galera, RabbitMQ 클러스터, OVN RAFT |
+| 재부팅 | 서비스는 다시 뜨지만 `br-ex` IP(172.24.4.1), LVM loop 장치가 사라질 수 있음 | 설정 관리 도구로 재부팅 후 상태 보장 |
+| 업그레이드 | 지우고 다시 설치 | 릴리스별 업그레이드 절차, 롤링 업그레이드 |
+| 보안 | 쉬운 비밀번호, HTTP | TLS, 비밀 관리, 정책 강화 |
+| 로그 | 각 노드 journald | 중앙 로그 수집·검색, 지표·알림 |
+
+DevStack은 **구조와 흐름을 배우는 도구**입니다. 운영을 위한 설치 도구는 Kolla-Ansible, OpenStack-Ansible 등이 있으며 [멀티노드 LAB](../labs/multinode.md)과 [자동화 LAB](../labs/automation.md)에서 다룹니다.
+
+## 확인 문제
+
+1. RabbitMQ가 멈췄는데 `openstack server list`는 되는 이유는?
+2. nova-compute가 down인데 그 노드의 VM에 ping이 되는 이유는? 이 상태에서 하면 안 되는 판단은?
+3. 새 VM이 5분쯤 뒤 `VirtualInterfaceCreateException`으로 ERROR가 됐습니다. 어느 서비스부터 보나요?
+4. 요청 ID로 Nova 로그는 이어지는데 Neutron 로그에서는 같은 ID가 안 보입니다. 무엇으로 이어서 찾나요?
+
+<details><summary>답 보기</summary>
+
+1. 목록 조회는 nova-api가 DB를 직접 읽어 처리합니다. 서비스 사이의 메시지 전달이 필요 없습니다.
+2. VM은 QEMU 프로세스로 hypervisor에서 독립적으로 실행되기 때문입니다. "VM이 살아 있으니 노드는 정상"이라고 판단하면 안 됩니다. 새 배치·조작이 모두 막혀 있습니다.
+3. Nova가 Neutron의 "포트 준비 완료" 신호를 못 받은 것이므로, `openstack network agent list`와 해당 노드의 ovn-controller, `q-svc` 로그를 봅니다.
+4. VM UUID, 포트 ID, 시간대로 이어서 찾습니다.
+
+</details>
+
+---
+
+[← 06 Cinder](06-cinder.md) · [학습 순서](../learning-path.md) · [다음: 심화 01 Kolla 배포 →](../advanced/01-kolla-deployment-observability.md)
