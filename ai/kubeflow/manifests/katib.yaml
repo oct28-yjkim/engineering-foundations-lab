@@ -1,0 +1,68 @@
+apiVersion: kubeflow.org/v1beta1
+kind: Experiment
+metadata:
+  name: learning-rate
+  namespace: kubeflow-user-example-com
+spec:
+  objective:
+    type: minimize
+    objectiveMetricName: loss
+  algorithm:
+    algorithmName: grid
+  parallelTrialCount: 1
+  maxTrialCount: 3
+  maxFailedTrialCount: 1
+  parameters:
+    - name: lr
+      parameterType: categorical
+      feasibleSpace:
+        list: ["0.005", "0.05", "0.2"]
+  metricsCollectorSpec:
+    collector:
+      kind: StdOut
+  trialTemplate:
+    primaryContainerName: training-container
+    trialParameters:
+      - name: learningRate
+        reference: lr
+        description: SGD step size for fitting y = 2x
+    trialSpec:
+      apiVersion: batch/v1
+      kind: Job
+      spec:
+        backoffLimit: 0
+        activeDeadlineSeconds: 300
+        template:
+          metadata:
+            annotations:
+              sidecar.istio.io/inject: "false"
+          spec:
+            restartPolicy: Never
+            containers:
+              - name: training-container
+                image: python:3.11.14-slim
+                securityContext:
+                  runAsUser: 1000
+                  runAsNonRoot: true
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop: [ALL]
+                  seccompProfile:
+                    type: RuntimeDefault
+                command: [python, -u, -c]
+                args:
+                  - |
+                    import sys
+                    rate = float(sys.argv[1])
+                    weight = 0.0
+                    train = [-2.0, -1.0, 1.0, 2.0]
+                    for _ in range(30):
+                        gradient = sum(2 * x * (weight * x - 2 * x) for x in train) / len(train)
+                        weight -= rate * gradient
+                    validation = [-1.5, -0.5, 0.5, 1.5]
+                    loss = sum((weight * x - 2 * x) ** 2 for x in validation) / len(validation)
+                    print(f"loss={loss:.10f}", flush=True)
+                  - "${trialParameters.learningRate}"
+                resources:
+                  requests: {cpu: 100m, memory: 64Mi}
+                  limits: {cpu: "1", memory: 256Mi}

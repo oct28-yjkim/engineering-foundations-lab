@@ -24,6 +24,8 @@ MCP의 기준은 protocol 2026-07-28, SDK 2.3.0입니다. 2025-11-25 handshake�
 
 ## 기존 기술과 연결할 질문
 
+**[Kubeflow 로컬 스터디 랩](kubeflow/README.md)**은 Vagrant Ubuntu + kind에서 Workspaces·Pipelines·Katib·KServe를 연결하는 **8회·약 20시간** 선택 과정입니다. 설치 파일·작은 모델 학습 코드·장애/복구 절차를 제공하며 [실제 검증 범위](kubeflow/validation.md)를 구분합니다. **[GPT-2 from scratch 확장](kubeflow/llm/README.md)**에서는 기존 GPT 구현 Lab 00–14와 연계해 데이터·직접 attention 구현·사전학습·checkpoint·평가·서빙을 배웁니다. Vagrant CPU tiny 검증과 별도 GPU의 124M 장기 학습을 구분하며 기존 64주에 자동 합산하지 않습니다.
+
 | 기술 | AI 시스템에서의 실험 질문 |
 | --- | --- |
 | [PostgreSQL](../databases/postgresql/README.md) | 문서·평가 데이터·정답의 버전과 권한을 어떻게 일관되게 관리하는가? |

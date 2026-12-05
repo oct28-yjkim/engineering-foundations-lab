@@ -4,7 +4,7 @@
 
 [기본 LAB 규격](lab-contract.md)에 단계별 질문·결과물·조사 방법·완료 상태를 정의했습니다. 각 제품 README와 아래 운영 문서에는 제품별 기본 LAB 카드를 연결합니다. 28주 심화는 기본 LAB의 선수 과정이 아닙니다. MCP는 도구·프로토콜 LAB에 포함하고 LLM 논문 실험은 별도 경로로 둡니다.
 
-모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 분리하는 방법론 트랙이며 아래 17개 제품 목록에 새 제품으로 합산하지 않습니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다.
+모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 분리하는 방법론 트랙이며 아래 18개 제품 목록에 새 제품으로 합산하지 않습니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다. Kubeflow는 별도 실제 플랫폼 LAB으로 포함합니다.
 
 ## 왜 학습 경로를 바꾸는가
 
@@ -45,6 +45,7 @@
 | [Terraform](../infrastructure/terraform/operations.md) | plan 결과·lock 대기·provider 지연·drift·부분 적용 |
 | [Terragrunt](../infrastructure/terragrunt/operations.md) | 선택 unit·dependency·실행 시간·실패/조기 종료·서로 다른 state |
 | [MCP](../ai/mcp/operations.md) | transport/RPC/tool/business 오류·timeout·종료·권한/부작용 |
+| [Kubeflow](../ai/kubeflow/operations.md) | Pod/PVC·인증/권한·Pipeline task·artifact·Katib Trial·KServe 응답/모델 버전 |
 
 ## 공통 실습 루프
 

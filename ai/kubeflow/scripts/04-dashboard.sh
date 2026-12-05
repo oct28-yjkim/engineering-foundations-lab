@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/common.sh"
+require_cluster
+echo 'Keep running. In a second host terminal: vagrant ssh -- -L 8080:127.0.0.1:8080'
+exec kubectl --context kind-kubeflow -n istio-system port-forward --address=127.0.0.1 svc/istio-ingressgateway 8080:80
