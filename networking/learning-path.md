@@ -25,6 +25,10 @@
 
 첫 실행 전에는 [환경](environment.md)과 [공통 fixture 계약](lab-contract.md)을 준비합니다. 05–11에서는 계획 전체를 외운 뒤 실행하지 말고 **모듈 설명 하나 → 연결 LAB → 결과 설명**을 반복합니다. 전용 환경이 없으면 설명을 읽고 예상 표를 작성한 조사 단계로 진행할 수 있습니다.
 
+## HCM·custom handler 선택 경로
+
+05의 E01에서 [X00 HttpConnectionManager와 독립 Lua](istio/extensions/00-http-connection-manager.md)를 먼저 읽을 수 있습니다. 11의 Istio LAB 뒤에는 [확장 목차 X00–X06](istio/extensions/README.md) 순서로 xDS·Lua/EnvoyFilter·Wasm·외부 handler·직접 xDS 서버를 연결하고 12 운영 진단으로 돌아옵니다. 확장 문서에도 이전·다음 링크가 있습니다. 별도 구현 과제의 선택 예산은 12–24시간이며 기본 28주·336시간에 자동 합산하지 않습니다.
+
 ## 1. 요청 경로를 종이에 그린다
 
 [기초 F01](foundations.md)에서 DNS → TCP → TLS → HTTP → backend를 읽습니다. 예를 들어 인증서 이름 오류는 HTTP 라우팅에 도달하기 전 실패할 수 있습니다. 상태 코드만으로 모든 네트워크 오류를 분류할 수 없는 이유를 적습니다.

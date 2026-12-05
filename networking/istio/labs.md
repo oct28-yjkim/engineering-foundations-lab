@@ -54,6 +54,12 @@ sidecar 기본 경로에서 v1/v2 subset·route 또는 분리된 version Service
 
 **완료:** ztunnel-only와 waypoint 추가 상태의 요청·정책·관측 차이, 잘못된 연결의 복구. [공식 waypoint 절차](https://istio.io/latest/docs/ambient/usage/waypoint/)와 [마이그레이션 차이](https://istio.io/latest/docs/ambient/migrate/)를 실행 버전과 대조합니다.
 
+## I-L5 — 선택: HCM과 custom handler
+
+[확장 목차](extensions/README.md)의 X00–X06을 순서대로 수행합니다. 먼저 독립 Envoy의 HCM→Lua→router에서 정상 요청·local reply를 구분하고, X02의 sidecar EnvoyFilter로 요청·응답 표식을 확인합니다. X03의 waypoint와 X04–X05의 외부 서버·xDS는 별도 환경/구현 과제입니다.
+
+**완료:** 실제 active filter 순서, backend가 받은 request와 client가 받은 response, 적용 범위 밖 요청, 오류·원복 결과. 제공 예시의 예상값과 자신의 실행값을 구분합니다.
+
 ---
 
 [이전: Istio 계획](curriculum.md) · [전체 읽기 순서](../learning-path.md) · [다음: 운영 진단](../operations.md)

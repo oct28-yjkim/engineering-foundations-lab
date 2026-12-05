@@ -17,6 +17,8 @@
 | ambient L7 정책 미적용 | waypoint 미경유 / 잘못된 target | 등록 상태·route·targetRefs·waypoint 로그 | 등록/참조 복구, 경유 증거와 실제 결과 |
 | 설정 변경 뒤 효과 없음 | controller 동기화 지연 / 다른 경로 요청 | 리소스 generation·xDS/active config·호출 주소 | 소유 설정 수정, 수락과 요청을 별도 검산 |
 
+HCM/Lua·Wasm·외부 handler의 미적용·실행 오류·NACK를 구분하는 절차는 [확장 검증·진단 카드](istio/extensions/06-validation.md)를 참고합니다.
+
 ## 관측 도구의 범위
 
 | 도구 | 답할 질문 | 이것만으로 답할 수 없는 것 |
