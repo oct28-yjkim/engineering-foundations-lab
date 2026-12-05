@@ -6,6 +6,8 @@
 
 모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 분리하는 방법론 트랙이며 아래 18개 제품 목록에 새 제품으로 합산하지 않습니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다. Kubeflow는 별도 실제 플랫폼 LAB으로 포함합니다.
 
+모델 실행 자원의 관측은 [GPU 관측·서빙/임베딩 LAB](../ai/gpu-observability/README.md)으로 연결합니다. 사용자 지연→queue/tokenizer→runtime/KV→GPU/호스트를 따라 [지표](../ai/gpu-observability/metrics.md), [PromQL/알림](../ai/gpu-observability/dashboards.md), [증상별 진단](../ai/gpu-observability/operations.md)을 다룹니다. 이 역시 위 18개 제품 수에 합산하지 않는 방법론 트랙이며 수동 실습 절차와 실제 GPU 실행 검증을 구분합니다.
+
 ## 왜 학습 경로를 바꾸는가
 
 기존 “CPU 실험”은 제품 자체를 실행하는 것이 아니라 주로 Python으로 상태 전이를 계산하는 **원리 모형**이었습니다. GPU가 필요 없다는 실행 조건과 제품 실무 역량이라는 학습 목표를 혼동하기 쉬운 이름입니다. DB·broker·IaC 도구도 CPU에서 실행되므로 CPU/GPU로 커리큘럼을 분류하지 않습니다. 실제 CPU 사용률은 여전히 중요한 관측 지표입니다.
