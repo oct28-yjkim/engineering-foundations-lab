@@ -1,6 +1,6 @@
 # Engineering Foundations Lab — Zero to Hero
 
-데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, Apache Kafka, NATS, Sentry, Amplitude, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), Kubeflow와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
+데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, Apache Kafka, NATS, Sentry, Amplitude, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), Kubeflow와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
 
 SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 스트리밍, 관측, 인증·인가, 성능 측정, 소스 코드 분석을 연결합니다. 가장 높은 단계의 완료 기준은 낯선 현상을 최소 재현으로 줄이고, 원인을 코드와 측정값으로 설명하며, 수정안의 회귀를 검증하는 것입니다.
 
@@ -13,7 +13,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | 문서 | 역할 |
 | --- | --- |
 | [기본 LAB 진행 규격](operations/lab-contract.md) | 정상 동작·원리·관측·제약을 먼저 배우고 대표 사건을 진단·복구하는 공통 순서 |
-| [운영·모니터링·트러블슈팅](operations/README.md) | 18개 제품·도구의 핵심 지표·진단 순서·회복 검증·보고서 |
+| [운영·모니터링·트러블슈팅](operations/README.md) | 19개 제품·도구의 핵심 지표·진단 순서·회복 검증·보고서 |
 | [데이터베이스 교육 과정](databases/README.md) | 수준 진단, PG+CH 72주 경로와 MySQL 선택 과정, 통과 기준 |
 | [이벤트 스트리밍 교육 과정](streaming/README.md) | Kafka·NATS 선택 트랙과 PG/Kafka/CH 통합 100주 경로 |
 | [공통 기초 8주](databases/shared/foundations.md) | SQL·자료구조·OS·확률·분산 시스템의 연결 |
@@ -28,6 +28,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [Apache Spark](data-processing/spark/README.md) | 14개 모듈, 실행 엔진·Catalyst·shuffle·AQE·memory·Structured Streaming |
 | [Databricks](platforms/databricks/README.md) | 14개 모듈, Delta·Unity Catalog·Lakeflow·Photon·배포·비용·복구 |
 | [Terraform](infrastructure/terraform/README.md) | 14개 모듈, HCL·graph·provider·plan/apply·state·모듈·복구 |
+| [OpenStack](infrastructure/openstack/README.md) | 14개 모듈, 첫 VM·Keystone·Nova/Placement·Neutron/OVN·Cinder·배포·복구 |
 | [Terragrunt](infrastructure/terragrunt/README.md) | 14개 모듈, include·dependency·unit/stack·실행 순서·CI·부분 실패 |
 | [OpenSearch](search/opensearch/README.md) | 14개 모듈, Lucene·색인/refresh·BM25·분산 검색·복제·권한·벡터/하이브리드 |
 | [Qdrant](search/qdrant/README.md) | 14개 모듈, dense/sparse/multivector·filter/HNSW·hybrid·quantization·복제·복구와 기능별 제약 |
@@ -92,6 +93,8 @@ docker compose -f streaming/kafka/compose.yaml config --services
 
 ### Compose가 없는 트랙과 추가 준비
 
+- **OpenStack:** [전용 Linux/기존 학습 클라우드 준비](infrastructure/openstack/environment.md) 후 [실제 CLI 기본 LAB](infrastructure/openstack/labs/README.md)을 진행합니다. DevStack/Kolla 설치는 수동 준비이며 서버·계정·이미지·HA·모니터링 스택은 미제공입니다. 설정 예시·cloud-init·읽기 전용 수집기를 제공하며 실제 클라우드 실행은 미검증입니다.
+
 - **Kubeflow:** [WSL2 + kind 권장 환경](ai/kubeflow/wsl2.md)과 [Vagrant 대안](ai/kubeflow/environment.md)을 제공합니다. x86_64 호스트 RAM 32GB 이상·Docker engine 8 CPU/24GiB를 기준으로 하며 [선택 이유](ai/kubeflow/environment-choice.md)와 [검증 범위](ai/kubeflow/validation.md)를 확인합니다. [GPT-2 확장](ai/kubeflow/llm/README.md)은 기존 구현 코스와 연결하고 본격 GPU 사전학습은 별도 환경입니다.
 - **NATS:** [서버 바이너리 + SDK runner](streaming/nats/labs/native.md)를 제공합니다. 자신의 서버를 잠시 실행하고 종료하는 정확성 실습이며, 지속 서버·monitoring endpoint는 별도 준비합니다.
 - **Spark:** [PySpark + JVM 로컬 runner](data-processing/spark/labs/README.md)를 제공합니다. 기본 runner는 UI를 끄므로 [UI·event log·History Server 관측](data-processing/spark/operations.md)은 추가 구성이 필요합니다.
@@ -140,6 +143,8 @@ Amplitude도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [�
 
 Qdrant도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [기능 지도](search/qdrant/feature-map.md)에서 사용 여부와 학습 필요를 구분하고, 실제 벡터 검색·필터·hybrid·복구 기본 LAB에서 고급 기능과 분산 제약으로 확장합니다. 모델 학습/embedding API는 기본 실습에 필요하지 않으며 다른 트랙 기간에 자동 가산하지 않습니다.
 
+OpenStack도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [첫 4주](infrastructure/openstack/curriculum.md)는 전체 28주에 포함되며 VM·통신·볼륨의 정상 기능과 SG/quota 문제의 회복을 먼저 경험합니다. Kolla·다중 노드·자동화·소스 연구는 뒤에서 확장하고, 다른 과정 기간에 자동 합산하지 않습니다.
+
 [GPU 관측 LAB](ai/gpu-observability/README.md)은 **28주·14모듈·336시간**의 선택 트랙입니다. 모델 서빙·LLM·임베딩의 사용자 지연을 GPU/호스트/runtime 지표와 연결합니다. 먼저 시작하는 **12–18시간 기본 LAB**과 단일 GPU→프로파일링→Kubernetes/다중 GPU 확장 경로를 제공하며 기존 학습 시간에 자동 합산하지 않습니다. 수동 절차·지표/쿼리 예시를 제공하고 실제 GPU·모델·수집 스택은 별도 준비합니다. [검증 범위](ai/gpu-observability/validation.md)를 확인합니다.
 
 ## 첫 실습: 제품 관측과 트러블슈팅
@@ -157,6 +162,7 @@ Qdrant도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [기�
 | Spark / Databricks | [실제 Spark](data-processing/spark/labs/README.md), [관리형 환경 준비](platforms/databricks/labs/README.md) | [Spark UI·skew·spill](data-processing/spark/operations.md), [query/job·권한·비용](platforms/databricks/operations.md) |
 | Sentry / Supabase | [Sentry 준비](observability/sentry/labs/local-lab.md), [Supabase 준비](platforms/supabase/labs/local-lab.md) | [오류·trace·ingestion](observability/sentry/operations.md), [DB/pool·Auth/RLS·서비스별 오류](platforms/supabase/operations.md) |
 | Amplitude | [웹 SDK 앱·모바일 실습](observability/amplitude/labs/README.md), [테스트 프로젝트 준비](observability/amplitude/environment.md) | [수집 누락·중복·identity·분석 수치 불일치·확장 제약](observability/amplitude/operations.md) |
+| OpenStack | [실제 CLI·cloud-init·관측 도구](infrastructure/openstack/labs/README.md) | [인증·배치·패킷 경로·볼륨 진단](infrastructure/openstack/operations.md) |
 | Terraform / Terragrunt | [격리 local CLI 환경](infrastructure/shared/environment.md) | [plan/state·lock·부분 적용](infrastructure/terraform/operations.md), [unit·dependency·실행 원장](infrastructure/terragrunt/operations.md) |
 | OpenBao / Vault | [격리 dev 환경](security/shared/environment.md) | [OpenBao 상태·lease·audit](security/openbao/operations.md), [Vault health·권한·Raft](security/vault/operations.md) |
 | MCP | [실제 SDK stdio](ai/mcp/labs/README.md) | [요청 지연·오류 층·timeout·권한 경계](ai/mcp/operations.md) |
@@ -173,6 +179,8 @@ python -B -m unittest discover -s ai/llm-paper-lab/labs -p test_lab.py -v
 제품별 기존 `offline_lab.py`와 테스트는 삭제하지 않습니다. [원리 모형의 역할](operations/README.md)에 따라 필요한 개념의 보조 자료로 사용하고, 테스트 PASS나 모형의 속도를 제품 운영 숙련도·실제 처리량으로 보고하지 않습니다.
 
 ## 저장소에 제공되는 것
+
+- OpenStack 28주 과정·7강·고정 소스 지도, CLI 기본/장애/볼륨 복구 수동 LAB, cloud-init·배포 설정 예시, 읽기 전용 관측 도구와 로컬 테스트; 실제 OpenStack 배포·HA·클라우드 검증은 별도 준비
 
 - PostgreSQL 18 및 ClickHouse 26.8의 제품별 독립 단일 노드 Compose, 결정적으로 생성되는 합성 데이터, 기존 volume 선택 연결 지침
 - Apache Kafka 4.3.1 단일 broker/controller KRaft Compose, 상태 관측 및 정확성 smoke 실습
