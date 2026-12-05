@@ -26,6 +26,8 @@ MCP의 기준은 protocol 2026-07-28, SDK 2.3.0입니다. 2025-11-25 handshake�
 
 ## 기존 기술과 연결할 질문
 
+**[vLLM](vllm/README.md) · [llm-d](llm-d/README.md)**는 각각 **8회·약 20시간 기본 실습**입니다. vLLM은 설치·실제 completion/streaming·scheduler/KV·성능·오류/복구, llm-d는 전용 kind·실제 router+공식 simulator·pool/replica·prefix/load 선택·진단을 배웁니다. **[GPT-2 연결 6회](vllm/gpt2/README.md)**에는 직접 causal attention 모델의 CPU 학습, HF weight 변환·logits parity, vLLM 서빙과 [llm-d 실모델 배포](llm-d/gpt2.md)를 제공합니다. [공통 경로](serving-common/README.md)에서 GPU가 필요한 단계와 simulator/CPU 단계를 구분하고 [실제 검증](serving-common/validation.md)을 확인합니다.
+
 **[Kubeflow 로컬 스터디 랩](kubeflow/README.md)**은 WSL2 + kind를 권장하고 Vagrant Ubuntu + kind도 선택할 수 있는 **8회·약 20시간** 과정입니다. Workspaces·Pipelines·Katib·KServe를 연결하며 설치 파일·작은 모델 학습 코드·장애/복구 절차와 [실제 검증 범위](kubeflow/validation.md)를 제공합니다. **[GPT-2 from scratch 확장](kubeflow/llm/README.md)**에서는 기존 GPT 구현 Lab 00–14와 연계해 데이터·직접 attention 구현·사전학습·checkpoint·평가·서빙을 배웁니다. 로컬 CPU tiny 검증과 별도 GPU의 124M 장기 학습을 구분하며 기존 64주에 자동 합산하지 않습니다.
 
 | 기술 | AI 시스템에서의 실험 질문 |
