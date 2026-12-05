@@ -1,5 +1,7 @@
 # MySQL: Zero to Hero → InnoDB Internals & Production Engineering
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 SQL 기초에서 InnoDB의 페이지·버퍼·redo·undo·read view를 거쳐 잠금, 최적화, 복구·복제, 소스 코드까지 연결하는 **28주·14모듈·7강** 과정입니다. 목표는 설정값을 외우는 것이 아니라, 업무 불변식이 언제 깨지는지 재현하고 관측·구현 근거로 개선안을 검증하는 것입니다. 학습 기간 자체가 전문성을 보장하지는 않습니다.
 
 기준은 **MySQL Community Server 8.4 LTS / InnoDB**, 재현용 이미지는 `mysql:8.4.11`입니다. 이 번호를 MySQL 전체 배포판의 최신 버전이라는 의미로 사용하지 않습니다. 실제 서버 버전·이미지 digest·설정은 매 실행에 기록하고, 소스 기준은 [읽기 지도](source-reading.md)에서 확인합니다. MariaDB, Aurora MySQL, HeatWave, NDB의 내부 동작·운영 보장을 이 트랙의 결과로 대체하지 않습니다.

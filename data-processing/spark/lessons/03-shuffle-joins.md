@@ -1,5 +1,7 @@
 # 강의 3 — 데이터 이동과 긴 꼬리가 만드는 실행 시간
 
+[← 이전 강의](02-sql-catalyst.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-memory-io.md)
+
 기준 Spark 4.0.4. [오프라인 partition-skew 모형](../labs/README.md)은 key 분포를 설명할 뿐 Spark의 hash 함수·AQE·network를 실행하지 않습니다. 이 강의의 join·AQE 실험은 추가 PySpark 구현 과제입니다.
 
 <a id="sp05"></a>
@@ -51,3 +53,7 @@ shuffle join은 양쪽 key를 같은 실행 partition으로 모아야 합니다.
 ### 소스·최소 통과
 
 [AdaptiveSparkPlanExec·OptimizeSkewedJoin·AdaptiveQueryExecSuite](../source-reading.md)의 stage 완료 이벤트→통계→rule→최종 plan을 읽습니다. 활성/비활성 조건을 각각 하나씩 재현하고 두 조건 모두 정답을 보존해야 합니다. local wall-clock만으로 분산 network 개선 수치를 주장하면 미통과입니다. salting은 선택 확장이지만 수행했다면 pair 중복·누락 0이 필수입니다.
+
+---
+
+[← 이전 강의](02-sql-catalyst.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-memory-io.md)

@@ -1,6 +1,8 @@
 # Sentry 실습 준비: 실제 관측·troubleshooting 중심
 
-이 저장소는 Sentry 전체 서버, SDK 앱, 계정, DSN, 프로젝트를 자동 생성하지 않습니다. 제공 파일은 [샘플링 oracle](sampling-oracle.mjs)과 실험 명세입니다. SDK 계측·테스트 transport·self-hosted 구축은 학습자가 구현합니다. **오프라인 계산의 PASS를 Sentry 수집·처리·가시성 검증으로 제출하지 않습니다.**
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
+처음이면 [실제 SDK 메모리 transport 실습](sdk-walkthrough.md)부터 수행합니다. 제공 [SDK 예제](sdk-memory.mjs)는 이벤트 생성·scope·hook·envelope를 확인합니다. 전체 앱 계측·Sentry 서버·계정·DSN·프로젝트는 별도 준비합니다. [샘플링 oracle](sampling-oracle.mjs)은 수집률을 계산하는 보조 실험입니다. **오프라인 계산의 PASS를 Sentry 수집·처리·가시성 검증으로 제출하지 않습니다.**
 
 ## 실행 범위
 
@@ -8,7 +10,7 @@
 
 | 수준 | 준비 | 여기서 확인할 수 있는 것 | 아직 확인하지 못하는 것 |
 | --- | --- | --- | --- |
-| SDK-LAB | 버전 고정 SDK 앱, 메모리 transport와 합성 입력을 직접 구현 | scope/context·hook·envelope·flush 경계 | 서버 ingestion·grouping·검색 가시성 |
+| SDK-LAB | 제공 SDK 메모리 transport 예제, 이후 앱 계측 확장 | scope/context·hook·envelope·flush 경계 | 서버 ingestion·grouping·검색 가시성 |
 | PROJECT-LAB | 별도 학습 프로젝트 및 합성 데이터 송신 허용 | 실제 수집·분류·symbolication·trace·알림 | 서버 내부 장애·backup restore |
 | SELF-HOST-DESIGN | 고정 upstream manifest, 격리 자원·운영 환경 | 내부 처리 경로·backlog·복구·업그레이드 | SaaS와 모든 기능/운영 보장의 동일성 |
 | OFFLINE 선택 부록 | Node.js, 제공 `.mjs` | 원본 분모·표본 편향·추가 유실의 계산 | SDK·네트워크·Sentry 저장/조회·운영 gate |

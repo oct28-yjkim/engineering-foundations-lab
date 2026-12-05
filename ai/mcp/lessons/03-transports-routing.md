@@ -1,5 +1,7 @@
 # 03. stdio·Streamable HTTP·프레이밍·라우팅
 
+[← 이전 강의](02-contracts-context-cache.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-authorization-trust.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="mc05"></a>
@@ -40,3 +42,7 @@
 제출물: 실제 HTTP status·RPC error·handler 진입 여부·업무 결과의 네 열, routing 입력과 backend 입력 비교, 끊김 시점별 outcome. client가 문자열 이름을 바꾸거나 proxy가 header를 제거한 경우도 포함합니다.
 
 구술: header/body 불일치가 권한 문제로 번지는 경로는 무엇인가? stateless protocol이면 연결 수·SSE queue·backend transaction 상태도 없어지는가? 오래된 `Mcp-Session-Id` 예제를 현대 서버에 그대로 붙이면 왜 문제가 되는가?
+
+---
+
+[← 이전 강의](02-contracts-context-cache.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-authorization-trust.md)

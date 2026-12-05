@@ -1,5 +1,7 @@
 # Terragrunt 운영 실습: 실패한 unit과 실행되지 않은 unit을 구분하기
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [실제 두-unit 실습](labs/README.md)과 [격리 환경](../shared/environment.md)을 먼저 준비합니다. 기준 **Terragrunt 1.1.6 / Terraform 1.16.5**, local backend·built-in module입니다. CLI orchestration은 broker처럼 상시 CPU dashboard를 보는 대신 **선택·시작·완료 집합, unit별 시간, dependency 실패, state 소유권**을 관측합니다.
 
 <a id="basic-lab"></a>

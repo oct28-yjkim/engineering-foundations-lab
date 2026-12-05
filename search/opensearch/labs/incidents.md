@@ -1,5 +1,7 @@
 # OpenSearch 기본 실습: 정상 동작을 이해하고 흔한 문제를 해결하기
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [실습 입구](README.md) · [관측 실습](observation.md) · [확장 문제 실습](scaling-incidents.md) · [운영 runbook](../operations.md)
 
 이 실습의 목표는 장애를 많이 만드는 것이 아니라 **정상 기능 확인 → 동작 원리 이해 → 정상 상태 관측 → 제약 확인 → 증상 진단 → 조치·복구 검증**을 한 번 경험하는 것입니다. 작은 합성 데이터로 실제 OpenSearch REST API를 사용합니다. Python에서 엔진 동작을 흉내 내는 CPU 모형이나 처리량 벤치마크가 아닙니다.

@@ -1,5 +1,7 @@
 # 04. 최적화·통계·실행 — 빠른 계획보다 먼저 같은 결과를 확인한다
 
+[← 이전 강의](03-locking-transactions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-maintenance-recovery.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 범위는 LOCAL-ENGINE / LOCAL-SESSIONS이며 계측기는 실제 MySQL입니다. CPU `index-lookup`의 비교 횟수는 서버 cost model이나 latency 예측값이 아닙니다. `EXPLAIN ANALYZE`는 실제 실행이므로 개인 fixture의 bounded SELECT에만 사용하고 반환 결과와 별도로 기록합니다.
@@ -70,3 +72,7 @@ WHERE tenant_id=1 AND state='open' ORDER BY created_at,id LIMIT 20;
 한 query에 대해 optimizer의 access path 후보, 선택된 iterator, handler 호출, InnoDB index 접근을 연결합니다. [소스 지도](../source-reading.md)의 고정 revision에서 실행된 계획이 어느 경로에 대응하는지 찾고, 최신 development branch 코드를 읽었다면 런타임과의 차이를 표시합니다.
 
 **통과:** 같은 결과 계약의 baseline/개선/악화 workload, 공간·쓰기 비용, 반복 측정과 불확실성, plan→실행 경로가 필요합니다. 10,000행 실험을 production p99나 대용량 처리량으로 외삽하면 미통과입니다.
+
+---
+
+[← 이전 강의](03-locking-transactions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-maintenance-recovery.md)

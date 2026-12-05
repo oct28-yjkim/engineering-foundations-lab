@@ -1,5 +1,7 @@
 # vLLM 실습 — 설치부터 추론 엔진·운영까지
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [AI 지도](../README.md) · [전체 서빙 경로](../serving-common/README.md) · [llm-d](../llm-d/README.md)
 
 vLLM은 모델 weight를 읽어 token을 생성하고, 여러 요청의 scheduling과 KV cache를 관리하는 추론 엔진입니다. 이 코스에서는 **서버 설치 → API → prefill/decode → batching·cache → 지표 → 오류 재현·복구**를 실제 요청으로 익힙니다. 학습은 PyTorch/GPT 코드가 담당하고 vLLM은 학습된 결과를 서빙합니다.

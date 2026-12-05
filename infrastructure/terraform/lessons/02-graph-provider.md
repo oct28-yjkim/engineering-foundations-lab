@@ -1,5 +1,7 @@
 # 02. 의존 그래프와 provider 경계
 
+[← 이전 강의](01-language-values.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-state-plan.md)
+
 [과정](../curriculum.md) · [소스 지도](../source-reading.md)
 
 <a id="tf03"></a>
@@ -37,3 +39,7 @@ Core는 구성 평가, graph, 계획·상태와 plugin 연결을 담당합니다
 4. 시간 초과 뒤 API 요청이 실제 성공했을 가능성과, read 후 외부 변경이 생기는 간격을 순서도로 작성합니다. 바로 재시도하면 중복 객체가 생길 조건과 provider가 확인해야 할 identity를 적습니다.
 
 산출물은 Core/provider/API 세 경계와 5개 이상 메시지의 trace입니다. 내부 RPC 이름을 외워도 실패 후 실제 객체와 state가 다를 수 있음을 설명하지 못하면 통과하지 않습니다. SOURCE mock 성공은 해당 cloud API의 멱등성 검증이 아닙니다.
+
+---
+
+[← 이전 강의](01-language-values.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-state-plan.md)

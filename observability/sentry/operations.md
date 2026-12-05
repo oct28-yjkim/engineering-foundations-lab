@@ -1,5 +1,7 @@
 # Sentry 운영 실습: 애플리케이션 장애와 관측 누락을 분리하기
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [시작](README.md) · [커리큘럼](curriculum.md) · [운영 공통 규약](../../operations/README.md) · [사고 보고서](../../operations/incident-report-template.md)
 
 이 트랙의 기본 실습은 **실제 프로젝트의 읽기 전용 baseline → 증상 → 경쟁 가설 → 지표/이벤트/trace 대조 → 제한된 개선 → 회복 검증**입니다. 샘플링 oracle은 분모와 편향을 이해하는 선택 보조 자료입니다. UI 조작이나 모형 PASS만으로 운영 역량을 판정하지 않습니다. 이 문서는 실행 절차이며 실제 장애를 발생시키거나 계정·프로젝트를 생성한 기록이 아닙니다.

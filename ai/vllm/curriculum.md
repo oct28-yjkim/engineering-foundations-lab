@@ -1,5 +1,7 @@
 # vLLM 기본 8회와 심화
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [실행 LAB](labs/README.md) · [기록 양식](../serving-common/report-template.md)
 
 | 회차·시간 | 배우는 것 | 실습과 통과 기준 |

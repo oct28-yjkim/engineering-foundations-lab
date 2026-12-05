@@ -1,5 +1,7 @@
 # ML systems 실행 LAB: 계약 위반을 찾고 모델을 되돌리기
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [트랙](../README.md) · [커리큘럼](../curriculum.md) · [운영·진단](../operations.md)
 
 이 LAB은 **실제 HTTP 요청 → 정상 예측 → 잘못된 feature 거부 → 수정 후 회복 → candidate의 slice 품질 저하 확인 → baseline rollback 검증**을 수행합니다. Python 3.10+ 표준 라이브러리만 사용하며 GPU·Docker·외부 API·계정·추가 패키지를 요구하지 않습니다. 합성 logistic artefact 두 개는 코드에 고정된 weight이며, 여기서 학습하거나 사전학습 모델을 내려받지 않습니다.

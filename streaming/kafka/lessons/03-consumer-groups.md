@@ -1,5 +1,7 @@
 # K05–K06. 소비 위치, 처리 완료, 그룹 소유권
 
+[← 이전 강의](02-producer-replication.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-transactions.md)
+
 [커리큘럼](../curriculum.md) · 이전: [Producer와 복제](02-producer-replication.md) · 다음: [전달 의미와 트랜잭션](04-transactions.md)
 
 ## K05 poll 처리 완료 offset commit LOCAL BUILD
@@ -79,3 +81,7 @@ revocation 시에는 미완료 작업을 어떻게 취소·대기·재처리할�
 **실패 모드:** group.id를 client.id와 혼동, partition보다 member만 늘림, heartbeat 설정만 늘려 무한 정체를 숨김, cooperative 동작을 “중단 없음”으로 해석, 재할당 후 stale worker가 DB 갱신.
 
 **소스 방향·통과:** `ClassicKafkaConsumer`, `AsyncKafkaConsumer`, membership/heartbeat manager, server group coordinator의 책임을 연결합니다. ownership timeline과 두 protocol의 정상·느린 처리·재시작 결과를 제출하고 명세에 없는 시간 보장을 하지 않습니다.
+
+---
+
+[← 이전 강의](02-producer-replication.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-transactions.md)

@@ -1,5 +1,7 @@
 # Qdrant 정상 관측과 문제 진단
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [기본 LAB](labs/README.md) · [고급 기능](labs/advanced.md) · [분산 LAB](labs/cluster.md)
 
 <a id="basic-lab"></a>

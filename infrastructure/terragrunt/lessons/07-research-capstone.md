@@ -1,5 +1,7 @@
 # 07. 고정 소스 연구와 2주 미니 캡스톤
 
+[← 이전 강의](06-delivery-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [과정](../README.md) · [소스 지도](../source-reading.md) · [평가표](../assessment.md)
 
 <a id="tg13"></a>
@@ -52,3 +54,7 @@ Terragrunt `v1.1.6`의 commit `be24121b42597ca0ba9b311e76961927b91a5b30`을 기�
 환경 manifest, source·plan 식별자, 선택 집합 oracle, 두 실패 기록, 단위별 상태/효과 원장, 복구 결과, 소스 근거, 남은 미검증 범위를 제출합니다. 동료가 임의 unit 하나를 골라 입력→의존성→계획→승인→결과까지 추적할 수 있어야 합니다.
 
 [평가표](../assessment.md)의 80점·영역별 15점·필수 gate 조건을 만족해야 합니다. actual CLI가 없으면 OFFLINE 결과와 LOCAL 설계만 제출하며 LOCAL 완료로 선언하지 않습니다. 더 큰 조직·정책·복구·데이터 플랫폼 통합은 별도 [8주 인프라 캡스톤](../../../capstones/reproducible-infrastructure.md)으로 이어갑니다.
+
+---
+
+[← 이전 강의](06-delivery-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

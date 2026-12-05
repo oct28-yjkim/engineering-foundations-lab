@@ -1,5 +1,7 @@
 # 4강. OpenBao: Transit·암호·PKI·인증서 수명
 
+[← 이전 강의](03-kv-leases.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-audit-workloads.md)
+
 [커리큘럼](../curriculum.md) · [공통 실습](../../shared/labs/README.md) · [소스 지도](../source-reading.md)
 
 
@@ -50,3 +52,7 @@ CA/issuer rotation에서는 새 chain 발급, 기존 chain 신뢰, intermediate 
 **반증 과제:** 서버의 revoke 성공 후에도 기존 연결이나 폐기 검사를 하지 않는 client가 왜 즉시 종료되지 않을 수 있는지 재현 설계로 보여 줍니다. 공격 도구 없이 자신의 합성 인증서·로컬 client만 사용합니다.
 
 **통과:** 발급 행렬·client별 검증 설정·만료/폐기 시간선·issuer rotation rollback 조건. LOCAL-DEV의 단순 KV 성공은 암호/PKI gate를 충족하지 않습니다.
+
+---
+
+[← 이전 강의](03-kv-leases.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-audit-workloads.md)

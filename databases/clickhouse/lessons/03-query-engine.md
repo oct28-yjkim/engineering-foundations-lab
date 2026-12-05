@@ -1,5 +1,7 @@
 # M05–M06. 텍스트에서 Processor 실행까지
 
+[← 이전 강의](02-storage-and-pruning.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-joins-and-aggregation.md)
+
 [커리큘럼](../curriculum.md) · 이전: [저장 구조](02-storage-and-pruning.md) · 다음: [JOIN과 집계](04-joins-and-aggregation.md)
 
 ## M05 텍스트에서 실행 계획까지 LOCAL SOURCE
@@ -115,3 +117,7 @@ CPU 시간 총합은 여러 thread 때문에 wall time보다 클 수 있습니�
 **실패 모드:** thread 수를 무조건 증가, CPU 합계를 지연으로 보고, 캐시 warm-up 없이 비교, spill을 설정했다는 이유만으로 spill 발생을 주장, 병렬성이 정확성을 자동 보장한다고 가정.
 
 **제출·통과:** 3개 thread 조건의 15회 측정, 병목 근거 2종 이상, Processor 상태 전이 그림, wall time을 설명하는 가설. 별도 빌드를 하지 않았으면 소스 추적과 동적 추적 완료 여부를 분리합니다.
+
+---
+
+[← 이전 강의](02-storage-and-pruning.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-joins-and-aggregation.md)

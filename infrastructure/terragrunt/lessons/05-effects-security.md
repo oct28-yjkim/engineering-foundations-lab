@@ -1,5 +1,7 @@
 # 05. 부작용, 재시도, 실행 신뢰
 
+[← 이전 강의](04-stacks-blast-radius.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-delivery-recovery.md)
+
 [과정](../README.md) · [소스 지도](../source-reading.md)
 
 <a id="tg09"></a>
@@ -47,3 +49,7 @@ Terragrunt의 dependency output 조회, backend bootstrap/migration, Terraform b
 - plan JSON, state, debug inputs, crash log를 secret-bearing artifact로 취급합니다. stdout masking을 저장 데이터 암호화라고 부르지 않습니다.
 
 **통과:** 허용/거부 사례가 분리되고 어떤 executable이 어떤 신원으로 어떤 대상에 접근하는지 설명해야 합니다. 설계 matrix만 있으면 `CLOUD-DESIGN`이며 실제 IAM 거부를 검증했다고 쓰지 않습니다.
+
+---
+
+[← 이전 강의](04-stacks-blast-radius.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-delivery-recovery.md)

@@ -1,5 +1,7 @@
 # 2강 — 웹·모바일 SDK의 queue, flush, lifecycle, 재전송
 
+[← 이전 강의](01-event-contracts.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-identity-sessions.md)
+
 [커리큘럼](../curriculum.md) · AM03–AM04 · [웹 실습](../labs/README.md) · [모바일 수동 LAB](../labs/mobile-lab.md)
 
 ## 정상 기능과 책임 경계
@@ -54,3 +56,7 @@ background로 갔다가 돌아온 결과를 OS 강제 종료·배터리 절약·
 SDK가 실제로 수행하는 자동 분할·backoff·drop는 [공개 소스 지도](../source-reading.md)에서 선택 버전으로 확인합니다. mock PASS는 SaaS 제한을 재현했다는 뜻이 아닙니다.
 
 마지막으로 consent는 opt-out 한 플래그와 같지 않습니다. 기본 앱은 동의 전 SDK를 초기화하거나 event를 모으지 않습니다. storage·plugin·network가 모두 계약을 지키는지 별도로 확인합니다. [Browser consent](https://amplitude.com/docs/sdks/analytics/browser/cookies-and-consent-management)
+
+---
+
+[← 이전 강의](01-event-contracts.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-identity-sessions.md)

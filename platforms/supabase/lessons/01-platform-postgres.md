@@ -1,5 +1,7 @@
 # SU01–SU02. 플랫폼의 경계와 PostgreSQL 기반
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-auth-jwt.md)
+
 [커리큘럼](../curriculum.md) · 다음: [Auth와 JWT](02-auth-jwt.md)
 
 <a id="su01"></a>
@@ -87,3 +89,7 @@ SELECT current_setting('application_name');
 `pg_backend_pid()`가 우연히 계속 같았다고 session 보장을 증명한 것은 아닙니다. 동시에 열리는 app instance 수 × instance별 pool 크기 + Auth/API/Realtime/운영 연결을 합산하여 예산을 세웁니다. 이 수치가 실제 backend 수와 왜 다를 수 있는지도 설명합니다. 원격 TLS는 암호화와 server identity 검증을 구분합니다.
 
 **증거·통과:** 제약 위반5개 이상, 두 세션 시간선, 최종 unique oracle, endpoint별 기능 계약표, pool 예산. “REST 요청3개면 하나의 transaction”과 “RLS가 있으니 unique constraint 불필요”를 반례로 기각합니다. 권한이 필요한 business transaction은 SU06의 invoker RPC 설계로 연결합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-auth-jwt.md)

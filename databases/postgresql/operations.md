@@ -1,5 +1,7 @@
 # PostgreSQL 운영 실습: 관측 → 가설 → 조치 → 회복
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [트랙](README.md) · [공통 운영 방법](../../operations/README.md) · [장애 보고서](../../operations/incident-report-template.md)
 
 기본 실습은 **실제 PostgreSQL 18의 상태를 읽고 장애를 구별하는 것**입니다. 원리·소스 읽기는 원인을 설명하는 수단이며, 모형 결과나 SQL 파일 존재는 운영 실습 통과가 아닙니다. 아래는 실행할 절차이며 이번 문서 작성 과정에서 서버 장애를 재현했다는 기록이 아닙니다.

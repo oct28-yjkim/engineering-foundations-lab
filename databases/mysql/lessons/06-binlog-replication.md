@@ -1,5 +1,7 @@
 # 06. Binlog·GTID·복제·HA — ACK와 적용과 읽기는 다른 시점이다
 
+[← 이전 강의](05-maintenance-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-production-research.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 binlog/설정 읽기는 권한 범위 안의 LOCAL-ENGINE 과제이고 replica·승격·partition·Group Replication은 **별도 REPLICA-LAB**입니다. 제공 단일 노드 구성은 복제 토폴로지를 배포하지 않습니다. CPU `commit-recovery`의 성공을 실제 replication crash safety 검증으로 표시하지 않습니다.
@@ -66,3 +68,7 @@ Group Replication은 멤버십·합의/순서·certification·적용과 연결�
 6. semi-sync fallback을 포함한 실패 조건에서 ACK된 요청 손실 가능성을 실패 모델별로 설명합니다. 한 번의 무손실 승격 관측을 모든 network/storage 고장의 RPO=0 보장으로 쓰지 않습니다.
 
 **통과:** 실제 다중 서버의 받은/적용한/보이는 상태, 정상·지연·승격·재합류 원장, fencing 증거와 독립 복원 경계가 필요합니다. 설계서만 제출했다면 REPLICA-LAB은 설계 완료·실행 미검증으로 남깁니다.
+
+---
+
+[← 이전 강의](05-maintenance-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-production-research.md)

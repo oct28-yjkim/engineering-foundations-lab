@@ -1,5 +1,7 @@
 # Spark 실험실: 실제 엔진 관측 → 병목 진단 → 복구 검증
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 **기본 실무 경로는 [운영 가이드](../operations.md)의 Spark UI·event log·계획·streaming progress 관측이다.** 아래 LOCAL-SPARK 준비 후 실제 엔진 baseline을 수집한다. 환경이 없으면 정제된 실측 자료를 분석하고 실행은 미완료로 남긴다. Python 표준 라이브러리의 4개 원리 모형은 선택 부록이며 선수 조건·운영 수료 조건이 아니다.
 
 | 단계 | 제공물 | 직접 검증하는 범위 | 검증하지 않는 범위 |

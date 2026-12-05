@@ -1,5 +1,7 @@
 # 04. OAuth·동의·tenant·prompt injection·비밀 경계
 
+[← 이전 강의](03-transports-routing.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-mrtr-recovery-extensions.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="mc07"></a>
@@ -48,3 +50,7 @@ threat model은 악의적 resource, 위조 tool description, 잘못된 upstream 
 제출물: 입력 출처·권한·allowed action 표, 부작용 없는 합성 adversarial corpus, 거부 지점, 오탐/미탐과 미검증 항목. 모델 API를 추가한 경우에는 같은 corpus를 반복하여 tool 선택의 확률적 편차를 별도 기록합니다. 결정적 서버 권한 검사는 그 점수와 독립입니다.
 
 구술: readOnlyHint가 true이면 사용자 승인 없이 모든 resource를 읽어도 되는가? 같은 계정의 옛 token cache를 재사용하면 어떤 scope 축소를 놓칠 수 있는가? localhost server를 실행할 수 있다는 것이 package 신뢰를 증명하는가?
+
+---
+
+[← 이전 강의](03-transports-routing.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-mrtr-recovery-extensions.md)

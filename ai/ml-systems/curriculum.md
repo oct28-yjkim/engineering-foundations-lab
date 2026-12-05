@@ -1,5 +1,7 @@
 # ML Systems Design 커리큘럼
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [시작](README.md) · [출처·읽기](references.md) · [실행](labs/README.md) · [운영 진단](operations.md) · [수학 보충](../math-foundations/README.md)
 
 **8모듈 × 2주 × 주 12시간 = 16주·192시간**의 독자적인 선택 트랙입니다. 모듈별 읽기/개념 4h, 계약/설계 6h, 실험/진단 10h, 기록/리뷰 4h를 배정합니다. [ML 기본](../ml-paper-lab/curriculum.md)을 이해한 뒤 DL·LLM과 병행할 수 있으며 기존 64주 경로의 마지막 필수 단계로 붙이지 않습니다.

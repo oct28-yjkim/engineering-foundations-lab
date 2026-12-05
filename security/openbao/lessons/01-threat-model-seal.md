@@ -1,5 +1,7 @@
 # 1강. OpenBao: 위협 모델·core·barrier·seal
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-identity-policy.md)
+
 [커리큘럼](../curriculum.md) · [공통 실습](../../shared/labs/README.md) · [소스 지도](../source-reading.md)
 
 
@@ -40,3 +42,7 @@ init는 새로운 저장 상태의 초기 설정, unseal은 필요한 키 접근
 **OpenBao 확장:** 현재 문서의 seal·storage 기능을 과거 Vault 운영 절차로 대체하지 않습니다. OpenBao 2.7.1의 지원 backend와 key lifecycle 변경은 릴리스·source 기준으로 확인합니다.
 
 **완료물:** 키를 포함하지 않는 상태 전이표, 실패 원장, 별도 복원 조건, 5개 핵심 용어의 반례. 제공 LOCAL-DEV는 자동 초기화·unseal·메모리 저장이므로 이 모듈의 실증을 대신하지 않습니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-identity-policy.md)

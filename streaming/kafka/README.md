@@ -1,5 +1,7 @@
 # Apache Kafka: Zero to Hero, 로그에서 장애 복구까지
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 Kafka를 설정하거나 연결하는 수준에서 출발해, **한 이벤트가 producer·broker·replica·consumer·외부 DB를 통과할 때 순서와 중복, 가시성, 복구 경계를 설명하는 수준**을 목표로 합니다. 14개 모듈을 명목상 28주, 주 12시간으로 구성했습니다. 학습 기간보다 실제 결과·반례·소스 추적·복구 증거로 진도를 판단합니다.
 
 기준은 **Apache Kafka 4.3.1, KRaft**입니다. broker와 client 버전, 이미지 digest, feature level은 실험마다 기록합니다. 최신 문서나 과거 ZooKeeper 기반 설명을 현재 설정에 그대로 적용하지 않습니다. [공식 Docker 안내](https://kafka.apache.org/43/getting-started/docker/)

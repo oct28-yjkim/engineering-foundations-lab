@@ -1,5 +1,7 @@
 # Qdrant 기본 기능과 진단 LAB
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [환경](../environment.md) · [운영 신호](../operations.md) · [기능 지도](../feature-map.md) · [검증 기록](validation.md)
 
 기본 흐름은 **정상 입력과 정답→원리→관측→제약→오류 재현→같은 정답으로 복구 검증**입니다. 로컬 Qdrant 서버를 실제로 사용하며 별도 embedding 모델·GPU·SDK local mode가 필요 없습니다. [fixture.json](fixture.json)은 독립 검산용이고 runner에는 같은 합성 데이터가 고정되어 있습니다. 파일을 편집해 임의 고객 데이터를 업로드하는 기능은 없습니다.

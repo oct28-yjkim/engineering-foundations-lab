@@ -1,6 +1,8 @@
 # Supabase 실습 준비: 관리 계정의 성공과 사용자 격리를 구분하기
 
-이 저장소는 Supabase 전체 스택, CLI, Auth 사용자, migration, SDK 앱을 미리 생성하지 않습니다. 제공되는 것은 [18개 권한 reference case](authorization-oracle.json)와 준비·검증 명세입니다. JSON은 **기대 결과**이며 RLS 실행기나 JWT 발급기가 아닙니다. 실제 정책·테스트·서비스는 학습자가 구현합니다.
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
+이 저장소는 Supabase 전체 스택, CLI, Auth 사용자, SDK 앱을 미리 생성하지 않습니다. 아래 환경 준비 다음 **[RLS 입문 SQL 실습](rls-walkthrough.md)**을 수행하고, [18개 권한 reference case](authorization-oracle.json)와 준비·검증 명세로 확장합니다. JSON은 **기대 결과**이며 RLS 실행기나 JWT 발급기가 아닙니다. 실제 정책·테스트·서비스는 학습자가 구현합니다.
 
 ## 1. 세 환경을 구분한다
 

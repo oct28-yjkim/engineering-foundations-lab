@@ -1,5 +1,7 @@
 # LLM 논문 실험 커리큘럼
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [시작](README.md) · [논문 목록](papers.md) · [CPU 실습](labs/README.md) · [평가](assessment.md)
 
 이 과정은 [ML→DL→LLM 로드맵](../ml-dl-llm-roadmap.md)의 세 번째 단계입니다. [DL 언어모델 연결 강의](../dl-paper-lab/lessons/04-language-model-bridge.md)에서 token shift·gradient·teacher forcing·causal 조건을 확인한 뒤 M01로 진입합니다. ML/DL을 이미 이해한 학습자는 관문만 확인하고 시작합니다. 앞 단계의 실제 tiny network 학습과 이 과정의 CPU 수학 모형은 제공 범위가 다릅니다.

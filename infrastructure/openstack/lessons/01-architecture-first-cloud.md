@@ -1,5 +1,7 @@
 # 01. IaaS 구조와 첫 사용자 기능
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-identity-images.md)
+
 [과정](../curriculum.md) · [첫 LAB](../labs/first-cloud.md)
 
 <a id="os01"></a>
@@ -44,3 +46,7 @@ image는 소프트웨어 초기 상태, flavor는 가상 하드웨어 선택, ke
 [첫 LAB](../labs/first-cloud.md)을 수행한 뒤 [SG·quota 사건](../labs/incidents.md)을 각각 한 변인으로 적용합니다. 정상 상태를 저장하지 않고 장애를 만든 경우는 baseline부터 다시 작성합니다. 원래 workload와 동일한 입력으로 회복을 검증하며 재시작 명령의 exit 0으로 끝내지 않습니다.
 
 산출물은 생성/관측/회복/정리 UUID 원장과 두 사건 보고서입니다. 구술: “이미 ACTIVE인 VM에 추가 create를 반복하는 대신 어떤 증거를 모을 것인가?”
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-identity-images.md)

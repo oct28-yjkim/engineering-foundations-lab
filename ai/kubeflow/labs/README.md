@@ -1,5 +1,7 @@
 # 실행형 LAB 01–08
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [WSL2 설정](../wsl2.md) · [Vagrant 설정](../environment.md) · [커리큘럼](../curriculum.md) · [평가](../assessment.md)
 
 **LAB 01의 호스트 명령 외에는 선택한 Ubuntu Bash**에서 실행합니다. WSL2는 Dashboard port-forward, Vagrant는 port-forward와 SSH 터널을 유지하고 새 터미널을 엽니다. WSL2의 새 터미널은 [설정 3절](../wsl2.md#3-설치접속)의 `LAB_ROOT`, `PATH`, `KUBECONFIG`를 먼저 설정합니다. 매번 다음 대상 확인부터 시작합니다.

@@ -1,5 +1,7 @@
 # 7강 — 공개 SDK 연구와 2주 미니 캡스톤
 
+[← 이전 강의](06-backfill-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [커리큘럼](../curriculum.md) · AM13–AM14 · [소스 지도](../source-reading.md) · [평가](../assessment.md)
 
 ## 목표와 범위
@@ -49,3 +51,7 @@
 통과는 [기본 관문과 선택 심화 평가](../assessment.md)에 따릅니다. source를 읽기만 했는지 실제 SDK로 재현했는지, local mock인지 허가 test project인지, 웹인지 모바일인지 모두 표시합니다. 평균 latency가 줄었다고 정확성·privacy 저하를 상쇄하지 못합니다.
 
 공식 출발점: [TypeScript SDK](https://github.com/amplitude/Amplitude-TypeScript), [Swift SDK](https://github.com/amplitude/Amplitude-Swift), [Kotlin SDK](https://github.com/amplitude/Amplitude-Kotlin), [Amplitude 문서](https://amplitude.com/docs). 외부 issue/지원 요청·회사 배포·프로젝트 관리 변경은 이 캡스톤의 자동 수행 범위가 아닙니다.
+
+---
+
+[← 이전 강의](06-backfill-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

@@ -1,5 +1,7 @@
 # 02. Write·상태 — ACK, 가시성, 내구성은 다른 계약이다
 
+[← 이전 강의](01-lucene-schema.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-query-ranking.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 이 강의는 refresh를 데이터 안전성의 동의어로 쓰지 않는 데서 시작합니다. 제공 OFFLINE `refresh`는 검색 가시성의 단순 모형일 뿐 fsync·translog·crash 복구를 구현하지 않습니다. 실제 LOCAL-ENGINE의 refresh·OCC·bulk 항목 검사는 시작점이며 강제 종료·복제·CDC는 추가 과제입니다.
@@ -51,3 +53,7 @@ Bulk는 다중 문서 transaction이 아닙니다. HTTP 요청 성공과 각 ite
 ### 통과 기준
 
 총 count뿐 아니라 ID별 최신 업무 version·값·삭제·미확정 항목을 독립 원장과 비교합니다. 한 번의 bulk 성공을 exactly-once 처리로 부르거나, seq_no를 다른 index/shard로 가져가 전역 업무 순서로 비교하면 미통과입니다. 소스에서 transport bulk 분배, primary operation, conflict 검사, item 응답 조립을 연결합니다.
+
+---
+
+[← 이전 강의](01-lucene-schema.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-query-ranking.md)

@@ -1,5 +1,7 @@
 # 단계별 LAB — 정상 기능에서 진단·복구까지
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [시작](../README.md) · [환경](../environment.md) · [운영표](../operations.md) · [기록 양식](../templates/experiment-report.md)
 
 아래는 **수동 실습 절차**입니다. 준비된 GPU·모델 서버·수집 스택을 사용하며 자동 runner는 제공하지 않습니다. 모든 LAB은 대상/버전 확인 → 정상 기능 → 원리 설명 → 정상 관측 → 제약/사건 → 조치/같은 입력 재검증 순서로 진행합니다.

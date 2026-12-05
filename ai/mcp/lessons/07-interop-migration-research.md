@@ -1,5 +1,7 @@
 # 07. 상호 운용·마이그레이션·2주 미니 연구
 
+[← 이전 강의](06-sdk-observability-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [커리큘럼](../curriculum.md) · [평가표](../assessment.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="mc13"></a>
@@ -55,3 +57,7 @@ modern 규격과 earlier initialization 기반 revision은 명시적으로 구�
 최종 산출물은 한 페이지 문제 정의, 재현 fixture, 증거표, 소스 근거, 반례, 미검증 범위입니다. OFFLINE만 실행했으면 프로토콜 모델 연구로, LOCAL-SDK까지 실행했으면 그 구현/transport까지 검증한 것으로 표시합니다. 운영 보안이나 모든 host의 호환성으로 확대하지 않습니다.
 
 추가 issuer·다중 tenant·proxy·durable 업무 저장소·실제 모델 평가까지 통합하려면 별도 [8주 MCP 경계·복구 캡스톤](../../../capstones/mcp-tool-boundary-recovery.md)을 진행합니다. 인증서·토큰·실제 고객 데이터·운영 API를 연구 편의를 위해 끌어오지 않습니다.
+
+---
+
+[← 이전 강의](06-sdk-observability-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

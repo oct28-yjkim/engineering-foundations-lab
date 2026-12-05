@@ -1,5 +1,7 @@
 # 3강 — 사용자 식별, 익명 로그인·로그아웃, 시간과 세션
 
+[← 이전 강의](02-sdk-delivery.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-analysis-semantics.md)
+
 [커리큘럼](../curriculum.md) · AM05–AM06 · [SDK 강의](02-sdk-delivery.md)
 
 ## 정상 기능: 합성 사용자의 원장을 먼저 만든다
@@ -49,3 +51,7 @@ client OS 시간을 바꾸지 않습니다. 별도 승인된 fixture에 명시�
 기본은 웹 SDK의 정상 로그인/수동 event·identity 경계를 설명하는 것입니다. 모바일 앱이 없으면 [수동 준비](../labs/mobile-lab.md)와 기대 행렬만 제출하고 실측으로 표시하지 않습니다. identity merge·session duration·late event의 모든 규칙을 단 한 번의 테스트로 일반화하지 않습니다. “진짜 사람 수”나 cross-device 정확도가 자동 증명되는 것도 아닙니다.
 
 제출물은 ID 별칭 지도, source별 SDK 지문, event/upload/관측 timeline, 두 경쟁 가설, 원복과 새 run oracle입니다. user_id를 email·전화번호 대신 비식별 합성 값으로 만들어도 실제 업무 데이터에서 자동 익명화되는 것은 아니므로 이번 실습에는 합성 데이터만 씁니다.
+
+---
+
+[← 이전 강의](02-sdk-delivery.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-analysis-semantics.md)

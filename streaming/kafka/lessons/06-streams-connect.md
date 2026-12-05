@@ -1,5 +1,7 @@
 # K11–K12. 상태 있는 처리와 외부 시스템 연결
 
+[← 이전 강의](05-kraft-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+
 [커리큘럼](../curriculum.md) · 이전: [KRaft와 운영](05-kraft-operations.md) · 다음: [연구와 캡스톤](07-research-capstone.md)
 
 ## K11 Streams의 시간 state store와 복구 BUILD
@@ -71,3 +73,7 @@ ClickHouse target은 append event, latest state, 사전 집계를 분리해 평�
 **실패 모드:** Connect status RUNNING을 데이터 신선도로 판단, task 수 증가가 단일 source 병렬성 한계를 해결한다고 추측, WAL 보관량 미관찰, sink dedup 기간 밖 replay, snapshot/stream 경계 미정, optional field 추가와 의미 변경을 같은 호환성으로 처리.
 
 **소스 방향·통과:** worker source/sink task, offset backing store, 선택한 connector의 snapshot/stream 코드, sink commit 경로를 연결합니다. 다섯 조건은 실제 구축 시 실행 gate이며 이번 모듈에서 설계만 했으면 [K14](07-research-capstone.md)의 설계 리뷰와 후속 통합 연구에 남은 항목을 명시합니다.
+
+---
+
+[← 이전 강의](05-kraft-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)

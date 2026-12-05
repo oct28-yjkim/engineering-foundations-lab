@@ -1,5 +1,7 @@
 # 03. Source, 실행 디렉터리, State 소유권
 
+[← 이전 강의](02-dependency-queue.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-stacks-blast-radius.md)
+
 [과정](../README.md) · [로컬 실습](../labs/README.md)
 
 <a id="tg05"></a>
@@ -48,3 +50,7 @@ backend 설정 파일 생성, engine init, 기존 state 읽기, state lock 획�
 **독립 oracle:** unit→backend identity는 일대일이어야 한다는 이 실습의 정책을 검사합니다. 의도적인 state 공유라는 예외를 두려면 ownership과 동시 실행 계약을 별도 작성해야 합니다. key 충돌을 잡지 못한 정책은 미통과입니다.
 
 **구술:** snapshot을 이전 버전으로 되돌리면 원격 객체도 되돌아가는가? 삭제된 state object의 version이 남아 있어도 키/권한/region 손실 때 복구 가능한가? Terraform init 성공은 backend 재해 복구 시험을 대신하는가?
+
+---
+
+[← 이전 강의](02-dependency-queue.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-stacks-blast-radius.md)

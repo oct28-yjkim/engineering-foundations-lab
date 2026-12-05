@@ -1,5 +1,7 @@
 # 작은 언어모델에서 LLM으로 연결하기
 
+[← 이전 강의](03-sequence-attention.md) · [학습 순서·지원 범위](../learning-path.md) · [과정 마무리 →](../learning-path.md)
+
 [DL 과정](../curriculum.md) · [논문 DL04 DL11 DL12](../papers.md) · [기존 LLM M01](../../llm-paper-lab/lessons/01-transformers-scaling.md)
 
 ## 분류에서 다음 token 확률로
@@ -42,3 +44,7 @@ DL12에서는 bidirectional context를 사용하는 masked-language-model object
 Transformer는 DL11과 LLM P01에 같은 논문으로 등장합니다. DL에서는 계산 구조와 정보 경계를, LLM에서는 학습·스케일·사용 조건을 다시 검토합니다. 별도의 새 원전으로 중복 집계하지 않습니다.
 
 DL 마지막 미니 연구는 잘못된 shift/mask 반례 하나, parameter 변경 전후 결과, teacher-forced/rollout 구분, 주장 가능한 범위를 담습니다. GPU 없이 이 관문을 통과할 수 있지만 실제 Transformer 학습·대규모 pretraining·논문 benchmark를 완료한 것은 아닙니다. 다음 단계는 [기존 LLM 전체 안내](../../llm-paper-lab/README.md)입니다.
+
+---
+
+[← 이전 강의](03-sequence-attention.md) · [학습 순서·지원 범위](../learning-path.md) · [과정 마무리 →](../learning-path.md)

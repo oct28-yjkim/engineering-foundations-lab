@@ -1,5 +1,7 @@
 # Convolution 일반화와 깊은 구조
 
+[← 이전 강의](01-backprop-optimization.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-sequence-attention.md)
+
 [과정](../curriculum.md) · [논문 DL02 DL08 DL09 DL10](../papers.md) · [실습](../labs/README.md)
 
 ## parameter 공유가 만드는 가정
@@ -37,3 +39,7 @@ residual block의 Jacobian은 shape가 맞는 identity skip에서 `J_F+I`입니�
 validation이 실행 순서나 batch size에 따라 크게 달라지면 dropout/normalization 모드, 통계 업데이트, 전처리를 먼저 확인합니다. augmentation은 train과 evaluation의 정책을 구분합니다. seed를 고정했다고 학습/평가 상태 오류가 없어지지 않습니다.
 
 완료 결과물에는 1D 필터의 손계산과 boundary 반례, ML의 regularization과 DL의 dropout/구조적 가정 차이, 확장 기능 하나의 동작/관측/제약 설계를 포함합니다. 원논문의 이미지 인식 결과는 별도 데이터·구조·학습 조건이 필요한 재현 단계로 남깁니다.
+
+---
+
+[← 이전 강의](01-backprop-optimization.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-sequence-attention.md)

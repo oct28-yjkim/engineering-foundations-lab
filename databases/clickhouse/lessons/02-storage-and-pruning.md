@@ -1,5 +1,7 @@
 # M03–M04. MergeTree 저장 구조와 읽기 범위 선택
 
+[← 이전 강의](01-foundations-and-types.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-query-engine.md)
+
 [커리큘럼](../curriculum.md) · 이전: [기초](01-foundations-and-types.md) · 다음: [쿼리 엔진](03-query-engine.md)
 
 ## M03 part에서 열을 읽는 경로 LOCAL
@@ -114,3 +116,7 @@ WHERE user_id = 101 AND event_date >= '2026-02-01'
 **실패 모드:** 키를 한 쿼리에만 맞춤, 고카디널리티 파티션, 효과 없는 skip index, `WHERE toString(key)=...` 같은 표현식의 활용 가능성을 추측, 무조건 `OPTIMIZE FINAL`로 비교 조건을 맞춰 실제 운영 비용을 숨김.
 
 **제출·통과:** 2개 키 × 3개 워크로드의 계획·5회 측정과 같은 결과 증거, skip index가 무효한 반례, 정렬 키 ADR. 선택도가 같지만 정렬 상관이 달라 읽기량이 달라지는 이유를 설명합니다.
+
+---
+
+[← 이전 강의](01-foundations-and-types.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-query-engine.md)

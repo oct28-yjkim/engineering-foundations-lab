@@ -1,5 +1,7 @@
 # 07. 소스·논문·작은 연구 — 설명을 반증 가능한 증거로 바꾼다
 
+[← 이전 강의](06-vectors-evaluation.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [커리큘럼](../curriculum.md) · [소스·논문 지도](../source-reading.md) · [평가](../assessment.md)
 
 이 강의는 저장소 전체를 읽는 것이 아니라 관찰한 작은 현상 한 개의 설명을 구현·논문·회귀 테스트로 좁히는 훈련입니다. OpenSearch core, Lucene, k-NN, Security 등 plugin과 관리형 서비스의 책임 경계를 분리합니다.
@@ -74,3 +76,7 @@
 - 정리 대상 index·PIT·container·snapshot 목록. 자동 broad delete가 아닌 대상 확인·보존 계획.
 
 더 큰 프로젝트는 별도 [8주 검색 품질·복구 캡스톤](../../../capstones/search-quality-recovery.md)입니다. PostgreSQL 원장, Kafka CDC, OpenSearch projection, RAG 권한·최신성을 연결하는 작업을 28주 마지막 2주에 숨겨 넣지 않습니다.
+
+---
+
+[← 이전 강의](06-vectors-evaluation.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

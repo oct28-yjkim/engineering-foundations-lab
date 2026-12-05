@@ -1,5 +1,7 @@
 # 03. Unity Catalog: 이름·권한·object bytes를 함께 통제한다
 
+[← 이전 강의](02-delta-transactions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-ingestion-streaming.md)
+
 [커리큘럼](../curriculum.md) · [실습 범위](../labs/README.md)
 
 <a id="d05"></a>
@@ -46,3 +48,7 @@ catalog.schema.object는 namespace인 동시에 권한 검토의 단위입니다
 **LLM AI 연결:** train/eval corpus, embedding용 원문, RAG document, 평가 결과에 각각 provenance·version·license·access policy·삭제 전파 계약을 정의합니다. UC tag 또는 lineage가 train/test leakage, 문서 사용권, vector index의 삭제 완료까지 자동 증명하지는 않습니다. snapshot ID와 corpus checksum, downstream index rebuild/삭제 증거가 별도로 필요합니다.
 
 **gate:** 데이터 읽기 권한과 metadata 발견 권한, 복사된 데이터와 live query, audit 부재와 관측 불가를 구분합니다. principal·실제 객체 경로를 포함한 민감한 topology는 공개 보고서에서 정제합니다.
+
+---
+
+[← 이전 강의](02-delta-transactions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-ingestion-streaming.md)

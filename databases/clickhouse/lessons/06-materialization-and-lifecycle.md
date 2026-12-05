@@ -1,5 +1,7 @@
 # M11–M12. 집계 상태, materialized view, backfill, TTL
 
+[← 이전 강의](05-ingestion-and-correctness.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-distributed-and-recovery.md)
+
 [커리큘럼](../curriculum.md) · 이전: [적재와 갱신](05-ingestion-and-correctness.md) · 다음: [분산과 복구](07-distributed-and-recovery.md)
 
 ## M11 삽입 블록과 집계 상태 LOCAL
@@ -118,3 +120,7 @@ FROM system.merges WHERE database = 'ch_course';
 **실패 모드:** timestamp cutoff를 도착 순서로 착각, POPULATE 중 live write 경합을 무시, partial backfill 재시도 중복, source TTL이 target TTL도 결정한다고 오해, backup의 삭제 행 잔존 미고려.
 
 **제출·통과:** raw/MV의 모든 그룹 대조, 중복·누락이 생기는 두 반례와 해결 증명, TTL 실제 지연 관찰. 온라인 완수 판정에는 정지·재개·retry의 실행 증거가 필요합니다.
+
+---
+
+[← 이전 강의](05-ingestion-and-correctness.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-distributed-and-recovery.md)

@@ -1,5 +1,7 @@
 # Sentry: Zero to Hero, 텔레메트리 계약에서 운영 증명까지
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 목표는 SDK를 설치하는 사람이 아니라 **어떤 신호가 어떤 경로에서 사라지거나 변형되었는지 설명하고, 오류 탐지·개인정보·비용·복구를 함께 설계하는 엔지니어**입니다. 14개 모듈, 명목상 28주·주 12시간입니다. 기간보다 가설, 반례, 원시 증거, 소스 추적, 복구 검증으로 진도를 결정합니다.
 
 Sentry를 하나의 버전 번호로 고정하지 않습니다. SDK·runtime·bundler·OpenTelemetry 설정, Sentry/self-hosted·Relay·Snuba·Symbolicator, Kafka·ClickHouse·PostgreSQL 및 이미지 digest가 각각 다를 수 있습니다. 실험 시점의 버전과 기능 설정을 manifest에 기록하고 같은 revision의 구현을 읽습니다. SaaS의 배포 revision을 알 수 없다면 관측 날짜·SDK 버전·프로젝트 설정·API 응답 계약을 기록하고 서버 내부 구현은 확인 불가로 남깁니다. [소스 읽기와 버전 정책](source-reading.md)
@@ -33,11 +35,11 @@ Kafka나 ClickHouse 전체 과정을 먼저 끝낼 필요는 없습니다. S09�
 | --- | --- | --- |
 | `OPS-BASELINE` | 실제 project의 지표·event·trace·수집 상태 triage | [운영 runbook](operations.md) 제공; baseline·두 사건·회복 증거가 실무 gate |
 | `OFFLINE` 선택 부록 | 합성 fixture, 계약 검토, 확률 계산 | [샘플링 oracle](labs/sampling-oracle.mjs)은 원리 보조 자료이며 운영 gate를 대체하지 않음 |
-| `SDK-LAB` | 고정 버전 SDK + 메모리 transport/loopback 수신기, 비동기·Envelope 검사 | harness 구현 과제; 완성 애플리케이션 미제공 |
+| `SDK-LAB` | 고정 버전 실제 SDK + 메모리 transport, scope·hook·Envelope 검사 | [입문 예제와 실행 순서](labs/sdk-walkthrough.md) 제공; loopback 수신기·전체 앱 계측은 확장 |
 | `PROJECT-LAB` | 사용 권한이 있는 별도 시험 프로젝트의 그룹화·조회·알림 검증 | 계정·DSN·토큰·외부 송신·업로드 자동 설정 없음 |
 | `SELF-HOST-DESIGN` | 격리 self-hosted의 파이프라인·장애·백업·업그레이드 | 설계와 검증 기준 제공; 전체 스택 Compose 및 HA 환경 미제공 |
 
-먼저 기존 승인 프로젝트의 읽기 전용 baseline을 관측합니다. 환경이 없으면 준비/설계 상태로 남기며 CPU 모형의 PASS를 실무 완료로 바꾸지 않습니다. SDK 동작 자체를 연구할 때는 무외부송신 transport를 활용할 수 있습니다. 실제 전송·실패 주입은 합성 데이터와 격리 대상·보존·비용·권한을 확인한 뒤 수동 수행합니다. README를 읽는 것만으로 계정 생성이나 서비스 전송이 이루어지지 않습니다.
+처음에는 제공 SDK 예제로 이벤트 처리 경계를 익히고, 실제 프로젝트의 읽기 전용 baseline으로 이어갑니다. 프로젝트가 없으면 SDK 관문까지만 완료로 기록하며 서버 수집·운영 관문은 미완료로 남깁니다. 실제 전송·실패 주입은 합성 데이터와 격리 대상·보존·비용·권한을 확인한 뒤 수동 수행합니다.
 
 ## 반드시 구별할 경계
 

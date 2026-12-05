@@ -1,5 +1,7 @@
 # 06. 여러 노드와 재실행 가능한 자동화
 
+[← 이전 강의](05-deployment-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-source-capstone.md)
+
 [과정](../curriculum.md) · [다중 노드 LAB](../labs/multinode.md) · [자동화 LAB](../labs/automation.md)
 
 <a id="os11"></a>
@@ -36,3 +38,7 @@ SDK는 프로그래밍 가능한 API 접근을 제공하지만 재시도·부분
 필수 반례는 “API timeout 뒤 재생성”, “같은 이름 다른 UUID”, “state에 있으나 실제 삭제됨” 중 하나입니다. 실제 파괴적 drift는 폐기 자원에만 적용하고 정확히 한 객체를 선택합니다. mock으로 검증한 분기와 실제 OpenStack 실패를 구분해 제출합니다.
 
 산출물은 주소/UUID 원장, 오류 처리, 예상 action과 실제 결과, 원복, secret 없는 실행 안내입니다. [Terraform 과정](../../terraform/curriculum.md)의 state·partial apply 모듈과 연결하고 Terragrunt는 여러 root 관리가 필요할 때 선택합니다.
+
+---
+
+[← 이전 강의](05-deployment-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-source-capstone.md)

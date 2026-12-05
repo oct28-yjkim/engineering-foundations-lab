@@ -1,5 +1,7 @@
 # 01. Lakehouse와 실행 환경: 같은 SQL, 다른 책임 경계
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-delta-transactions.md)
+
 [커리큘럼](../curriculum.md) · [실습 환경](../labs/README.md)
 
 <a id="d01"></a>
@@ -49,3 +51,7 @@ OSS Spark, Databricks Runtime(DBR), SQL warehouse, serverless environment는 동
 **MANAGED-OPTIONAL 과제:** 동일한 fixture와 SQL을 별도 승인된 workspace에서 실행합니다. SQL warehouse/compute 간 차이를 관찰하되 계정에 없는 환경을 억지로 생성하지 않습니다. notebook cell wall time, queue/startup, execution time, result download를 분리합니다. [Photon 문서](https://docs.databricks.com/aws/en/compute/photon)는 Catalyst와 native 실행계층의 경계를 설명합니다. Photon이 켜져 있어도 지원되지 않는 구간의 fallback을 profile에서 확인해야 하며, 로컬 Spark는 Photon이 아닙니다.
 
 **반증:** 정답이 다르면 속도 비교를 중단하고 timezone·cast·decimal·API·runtime 차이를 줄여 최소 재현합니다. UI screenshot만 제출하지 말고 정제한 query/입력/설정/expected/actual을 함께 냅니다. 관리형 실행이 없으면 이 부분은 DESIGN이며 local gate와 별도로 표시합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-delta-transactions.md)

@@ -1,5 +1,7 @@
 # MySQL 실습 — 실제 엔진 관측과 트러블슈팅
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [트랙](../README.md) · [운영 runbook](../operations.md) · [선택 원리 부록](offline.md) · [검증 기록](validation.md)
 
 기본은 실제 MySQL을 준비해 정상 상태를 측정하고 [운영 runbook](../operations.md)의 잠금·MDL·느린 쿼리 사건을 진단하는 경로입니다. 모든 명령은 저장소 루트에서 실행합니다. 환경이 없으면 설계/원리 학습만 수행하고 운영 완료는 보류합니다. 모형 코드는 마지막 선택 부록에 보존합니다.

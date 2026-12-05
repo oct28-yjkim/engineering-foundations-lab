@@ -1,5 +1,7 @@
 # 1강 — 클릭보다 먼저 정의할 event 계약
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-sdk-delivery.md)
+
 [커리큘럼](../curriculum.md) · AM01–AM02 · [기본 LAB](../operations.md)
 
 ## 정상 기능: 한 행동을 한 번 설명하기
@@ -45,3 +47,7 @@ v1→v2의 단순 이름 변경은 과거 event를 취소하거나 과거 query 
 기본 gate는 정상 3개 수동 행동의 계약과 실제 결과를 설명하는 것입니다. 심화에서는 v1/v2·web/iOS/Android source별 schema 행렬과 소비 chart 영향도를 만듭니다. 강의의 변형 fixture는 자동 제공/실행 완료가 아니며 [운영 상한](../operations.md)을 지킵니다.
 
 구술 질문: 같은 클릭이 autocapture와 수동 business event로 각각 기록되면 항상 중복인가? 같은 목적의 두 publisher라면 어떻게 owner를 정하고, 서로 다른 의미라면 차트 분모를 어떻게 분리할 것인가?
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-sdk-delivery.md)

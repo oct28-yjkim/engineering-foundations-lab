@@ -1,5 +1,7 @@
 # 04. consumer 상태·pull/push·ACK·재전달·업무 원장
 
+[← 이전 강의](03-streams-publishing.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-raft-recovery.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="nt07"></a>
@@ -59,3 +61,7 @@ explicit ACK를 기본 비교 대상으로 사용합니다. AckAll의 누적 범
 소스 과제: `server/consumer.go`의 ACK 처리·pending timer·redelivery queue·MaxDeliver advisory와 client의 ACK confirmation 경로를 연결합니다. ACK floor, stream retention 삭제, 업무 원장을 각각 다른 상태 mutation으로 표시합니다.
 
 제출물·통과: 최소 6개 crash 지점의 결과 표, late ACK 타임라인, poison 메시지 처리 ADR, 독립 업무 oracle. 검증 범위를 명시하지 않은 end-to-end exactly-once 주장 또는 “MaxDeliver=자동 DLQ”는 미통과입니다.
+
+---
+
+[← 이전 강의](03-streams-publishing.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-raft-recovery.md)

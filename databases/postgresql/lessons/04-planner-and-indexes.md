@@ -1,5 +1,7 @@
 # M07–08. 카디널리티 추정과 접근 경로
 
+[← 이전 강의](03-mvcc-ssi-locking.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-executor-and-maintenance.md)
+
 ## M07. 실행 계획은 미래에 대한 추정이다
 
 **선수 지식:** M01 SQL 의미, M05 snapshot, EXPLAIN 기본 출력. **범위:** S.
@@ -108,3 +110,7 @@ SELECT * FROM deep_lab.m08_skip WHERE event_id=54321;
 **실패 양상:** INCLUDE 열 변경도 유지 비용이 있다는 점 누락, partial predicate와 parameter 계획의 함의 조건 무시, 낮은 scan 카운트만으로 제약 인덱스 삭제 판단, 높은 selectivity와 낮은 selectivity의 용어 혼동.
 
 **산출물·통과:** 순차/복합/covering 또는 partial의 3가지 후보를 결과 동일성·읽기·쓰기·용량으로 비교합니다. index-only가 heap을 읽는 반례를 보이고, skip scan 미선택도 근거로 설명합니다. 소스 `nbtsearch.c`, `nbtinsert.c`, `nodeIndexonlyscan.c`의 연결을 [지도](../source-reading.md)에 따라 추적합니다.
+
+---
+
+[← 이전 강의](03-mvcc-ssi-locking.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-executor-and-maintenance.md)

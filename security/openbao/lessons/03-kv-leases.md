@@ -1,5 +1,7 @@
 # 3강. OpenBao: KV v2·CAS·lease·동적 자격 증명
 
+[← 이전 강의](02-identity-policy.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-transit-pki.md)
+
 [커리큘럼](../curriculum.md) · [공통 실습](../../shared/labs/README.md) · [소스 지도](../source-reading.md)
 
 
@@ -45,3 +47,7 @@
 **OpenBao 과제:** OpenBao의 expiration manager와 해당 DB plugin을 함께 추적합니다. Vault에서 관측한 retry 동작을 가져오지 말고 2.7.1 환경에서 확인합니다.
 
 **통과:** issue→renew→expire→revoke 요청→외부 반영→소비자 전환의 시간선, 지연/실패 2종, 외부 credential 잔존 검사. 실제 DB를 실행하지 않았으면 설계 제출로 표시합니다.
+
+---
+
+[← 이전 강의](02-identity-policy.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-transit-pki.md)

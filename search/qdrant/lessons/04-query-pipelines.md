@@ -1,5 +1,7 @@
 # 04. 후보 검색, 결합, 재순위를 분리하기
 
+[← 이전 강의](03-index-quality.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-governance-recovery.md)
+
 [과정](../curriculum.md) · [기본 LAB](../labs/README.md) · [기능 지도](../feature-map.md)
 
 <a id="qd07"></a>
@@ -35,3 +37,7 @@ Query API의 prefetch는 후단의 후보 경계를 만듭니다. RRF는 순위 
 과제는 기능 두 개를 골라 정상 3개와 실패 2개의 정답을 작성하는 것입니다. endpoint 성공만 제출하지 말고 “다른 기능으로 대신하면 무엇이 바뀌는가”를 답합니다. grouping을 다양성 보장 전체로, recommend를 개인화 모델 학습으로, MaxSim 계산을 ColBERT 모델 재현으로 확대 해석하지 않습니다.
 
 제출: 목적/상태/관측/제약/채택 여부 다섯 칸, 단계별 후보 ledger, 실제 실행 또는 조사 상태. 모델 논문과 검색 엔진 지원 범위는 [소스·논문 지도](../source-reading.md)에서 분리합니다.
+
+---
+
+[← 이전 강의](03-index-quality.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-governance-recovery.md)

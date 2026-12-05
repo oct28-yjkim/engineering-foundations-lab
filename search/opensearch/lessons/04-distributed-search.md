@@ -1,5 +1,7 @@
 # 04. 분산 검색·복제 — shard 경계에서 달라지는 의미
 
+[← 이전 강의](03-query-ranking.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-operations-security.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 제공 LOCAL-ENGINE은 단일 노드·작은 fixture입니다. 이 강의의 다중 shard·replica·PIT·장애 주입은 별도 구현이며, CPU `distributed-topk`는 후보와 집계의 단순 모형입니다. 단일 프로세스의 목록 병합을 실제 coordinator·network·quorum 실험으로 부르지 않습니다.
@@ -49,3 +51,7 @@ cluster-manager의 voting configuration과 shard write replication은 다른 메
 ### 소스·구술
 
 primary epoch 검증, in-sync copy 집합, checkpoint/recovery, cluster state publication의 경로를 별도로 찾습니다. “3개 replica니까 manager quorum도 3개”라는 설명, 과반 상실 뒤 새 cluster로 무조건 bootstrap하라는 복구안, data directory를 임의 복사해서 정합 복구했다는 설명은 미통과입니다. 실제 cluster가 없으면 타임라인·기대 결과·관측 지점을 CLUSTER-DESIGN으로 제출합니다.
+
+---
+
+[← 이전 강의](03-query-ranking.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-operations-security.md)

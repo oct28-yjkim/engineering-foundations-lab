@@ -1,5 +1,7 @@
 # Cinder 데이터 수명과 복구 LAB
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [첫 LAB](first-cloud.md)의 별도 1GiB 합성 데이터 볼륨과 원장을 사용합니다. **host의 디스크가 아니라 해당 게스트 안에서** 파일시스템 명령을 실행합니다. root disk·기존 데이터 디스크는 대상이 아닙니다. 장치 식별을 확신할 수 없으면 format하지 않습니다.
 
 ## 1. attachment와 게스트 장치를 대조

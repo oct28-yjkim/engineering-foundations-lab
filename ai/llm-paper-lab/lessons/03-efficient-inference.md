@@ -1,5 +1,7 @@
 # 03. 효율적 추론: FLOPs, IO, 메모리 관리, 분포 보존
 
+[← 이전 강의](02-adaptation-alignment.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-retrieval-context.md)
+
 [트랙 소개](../README.md) · [논문 목록](../papers.md) · [실행 환경과 CPU 실습](../labs/README.md) · [평가 기준](../assessment.md)
 
 M06–M07, 총 4주 과정이다. “빨라졌다”는 주장은 동일한 품질·workload·측정 경계에서만 비교한다. CPU 축소 모형으로 correctness의 일부를 검증하고, GPU kernel·실제 serving 성능은 학습자 구현 과제로 분리한다.
@@ -144,3 +146,7 @@ speculative cost per round ≈ g * draft_step_time + target_verify_time(g)
 - 실제 draft/target 모델과 cache 처리를 실행하지 않았으면 `categorical 알고리즘 검사`로만 제출한다. 최신 serving 엔진의 speculative 지원 여부를 논문의 보장으로 추정하지 않는다.
 
 제출물: 유한 분포 증명, 경계값 테스트, 잘못된 알고리즘의 반례, 비용 분해, 실제 모델 실행 여부·한계, correctness 통과 뒤의 성능 보고서.
+
+---
+
+[← 이전 강의](02-adaptation-alignment.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-retrieval-context.md)

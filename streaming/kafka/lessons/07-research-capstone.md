@@ -1,5 +1,7 @@
 # K13–K14. 내부 구현 연구와 최소 시스템의 설계 방어
 
+[← 이전 강의](06-streams-connect.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [커리큘럼](../curriculum.md) · 이전: [Streams와 Connect](06-streams-connect.md) · [평가](../assessment.md)
 
 ## K13 현상에서 내부 구현까지 BUILD
@@ -100,3 +102,7 @@ K12의 다섯 CDC 실험을 후속 계획으로 연결하고, 각 실험의 inpu
 90분 구술은 흐름과 보장 20분, 리뷰어가 고른 장애 30분, 소스 추적 20분, 예상과 다른 결과 20분으로 진행합니다. 리뷰어가 “consumer는 처리했는데 lag가 0이 아니다”, “ACK가 없는데 데이터가 있다”, “복구한 topic offset이 다르다” 등의 입력을 바꾸었을 때 어떤 증거가 필요한지 답합니다.
 
 **필수 gate:** 정상 및 두 실패의 Kafka output oracle, 실제 source trace, 실행하지 않은 통합 과제를 명확히 표시한 설계. 상세 점수는 [assessment.md](../assessment.md)를 따릅니다. 전체 통합의 5종 장애·독립 복구·RPO/RTO 실측은 후속 8주 과정에서 수행하며 이 2주 리뷰로 대체하지 않습니다.
+
+---
+
+[← 이전 강의](06-streams-connect.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

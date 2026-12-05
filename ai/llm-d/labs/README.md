@@ -1,5 +1,7 @@
 # llm-d 실행 LAB
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [설치](../environment.md)를 마칩니다. **저장소 루트의 Bash**에서 매 터미널마다 context를 고정합니다.
 
 ```bash

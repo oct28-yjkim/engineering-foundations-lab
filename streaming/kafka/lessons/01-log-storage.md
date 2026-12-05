@@ -1,5 +1,7 @@
 # K01–K02. 이벤트 로그와 저장 구조
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-producer-replication.md)
+
 [커리큘럼](../curriculum.md) · 다음: [Producer와 복제](02-producer-replication.md)
 
 ## K01 이벤트와 partition의 계약 LOCAL
@@ -76,3 +78,7 @@ BUILD 과제에서는 key A의 v1/v2/tombstone, key B의 v1, 그리고 수천 �
 **실패 모드:** retention=즉시 삭제, 압축 bytes와 record 수 혼동, null/빈 값 혼동, compact topic을 유일성 제약처럼 조회, 오래된 snapshot을 tombstone 보관기간 밖에서 재생.
 
 **소스 방향·통과:** `UnifiedLog`, `LocalLog`, `LogSegment`, `OffsetIndex`, `LogCleaner`의 실제 버전 경로를 [소스 지도](../source-reading.md)에서 찾습니다. offset→segment→index→batch 읽기 그림과 compaction oracle, 복구 가능 기간 ADR을 제출합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-producer-replication.md)

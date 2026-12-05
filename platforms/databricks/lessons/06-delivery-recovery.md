@@ -1,5 +1,7 @@
 # 06. 배포와 복구: 코드·identity·data·checkpoint를 함께 다룬다
 
+[← 이전 강의](05-performance-cost.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+
 [커리큘럼](../curriculum.md) · [실습 범위](../labs/README.md)
 
 <a id="d11"></a>
@@ -51,3 +53,7 @@ RESTORE/time travel은 보존된 table history에 의존합니다. source storag
 **보안 실패 설계:** 만료된 service credential, 잘못된 run principal, secret rotation 후 재시작, audit data 접근 실패를 tabletop 또는 승인된 sandbox에서 검토합니다. secret redaction은 값 추출 가능성을 완전히 제거하는 보안 경계가 아니므로 privileged code 실행 권한을 제한합니다. 생산 키를 비활성화하는 실습은 하지 않습니다.
 
 **gate:** fresh destination에서의 정답·권한·재시작 검증이 있어야 실제 작은 restore PASS입니다. 설계만 한 multi-region/account DR은 DESIGN으로 남깁니다. `VACUUM` safety 해제·source 삭제·공유 job 중단으로 장애를 만들지 않습니다.
+
+---
+
+[← 이전 강의](05-performance-cost.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)

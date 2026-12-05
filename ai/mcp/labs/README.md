@@ -1,5 +1,7 @@
 # MCP 실습 — 실제 SDK·요청 관측·문제 진단
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [트랙](../README.md) · [환경·설치](../environment.md) · [호환성](../compatibility.md) · [검증 기록](validation.md)
 
 모든 명령은 저장소 루트에서 실행합니다. 기본은 별도 venv의 실제 SDK client/server입니다. 정상 결과와 오류를 확인한 뒤 [운영·트러블슈팅](../operations.md)에서 요청 계측·실패 분류·회복을 학습합니다. 모델·API 키·Docker·외부 계정은 필요하지 않으며 원리 모형은 이 문서 끝의 선택 부록입니다.

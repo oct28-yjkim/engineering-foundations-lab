@@ -1,5 +1,7 @@
 # 05. 성능과 비용: 빨라진 이유를 분리하고 총비용을 검산한다
 
+[← 이전 강의](04-ingestion-streaming.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-delivery-recovery.md)
+
 [커리큘럼](../curriculum.md) · [논문/소스](../source-reading.md)
 
 <a id="d09"></a>
@@ -46,3 +48,7 @@ DBU 사용량, list-price 계산값, 계약 할인 반영 청구액, cloud VM/st
 **예산 runbook:** owner, 최대 실행시간, 최대 동시 job, 허용 autoscale 상한, idle termination, 알림·중지 책임, storage/egress 상한을 명시합니다. 예산 alert가 hard spending cap이라고 가정하지 않습니다. 청구 지연 때문에 별도 실행시간/리소스 guard가 필요합니다.
 
 **gate:** CPU model PASS와 실제 bill 검산을 분리하고, price의 기준일·통화·단위·포함 비용을 명시합니다. 1회 query 시간이 줄었다는 이유만으로 월비용 절감을 단정하지 않습니다.
+
+---
+
+[← 이전 강의](04-ingestion-streaming.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-delivery-recovery.md)

@@ -1,5 +1,7 @@
 # 02. 미분·연쇄법칙: 손실까지 이어지는 변화
 
+[← 이전 강의](01-vectors-matrices.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-probability-statistics.md)
+
 [시작 안내](../README.md) · [진단 Q04~Q06](../diagnostic.md) · [공식 자료](../resources.md#derivatives)
 
 미분은 “입력을 조금 바꾸면 출력이 어느 방향으로 얼마나 변하는가?”를 설명합니다. 여기서는 복잡한 공식을 암기하기 전에 작은 변화와 계산 경로를 연결합니다.
@@ -122,3 +124,7 @@ LAB에서는 작은 함수의 연쇄법칙, 공유 경로, batch 평균, 수치 
 ML의 [목적함수](../../ml-paper-lab/lessons/02-supervised.md)에서 “무엇을 미분하는가”를 정하고, DL의 [역전파](../../dl-paper-lab/lessons/01-backprop-optimization.md)에서 경로별 gradient를 연결합니다. LLM의 [적응 학습](../../llm-paper-lab/lessons/02-adaptation-alignment.md)에서는 어떤 parameter를 고정하고 어떤 parameter만 업데이트하는지 묻습니다.
 
 기초 설명은 [MIT 단일변수 미분](https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/1.-differentiation/part-a-definition-and-basic-rules/), 여러 변수 확장은 [MIT 연쇄법칙·gradient](https://ocw.mit.edu/courses/18-02sc-multivariable-calculus-fall-2010/pages/2.-partial-derivatives/part-b-chain-rule-gradient-and-directional-derivatives/)에서 선택해 봅니다.
+
+---
+
+[← 이전 강의](01-vectors-matrices.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-probability-statistics.md)

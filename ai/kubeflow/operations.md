@@ -1,5 +1,7 @@
 # 관측·문제 해결
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [LAB](labs/README.md) · [기록 양식](../../operations/incident-report-template.md)
 
 명령은 게스트의 전용 kubeconfig와 `kind-kubeflow` context에서 수행합니다. 먼저 `kubectl config current-context`를 확인합니다. `kubectl top`·Prometheus·Grafana는 기본 제공 검증에 포함하지 않습니다.

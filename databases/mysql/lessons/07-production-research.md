@@ -1,5 +1,7 @@
 # 07. 운영·보안·소스·연구 — 관측에서 반증 가능한 설명으로
 
+[← 이전 강의](06-binlog-replication.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [평가](../assessment.md)
 
 MY13은 기존 실험의 운영·소스 근거를 보강하고, MY14는 한 단면을 2주 안에 재현하는 미니 연구입니다. 코드 읽기, 실제 server 관측, 별도 SECURITY-LAB, debug BUILD를 구분합니다. 제공 로컬 실습 계정의 편의 권한을 운영 애플리케이션의 권장 권한으로 사용하지 않습니다.
@@ -80,3 +82,7 @@ TLS 시험은 암호화 여부뿐 아니라 CA/hostname 검증 실패, 잘못된
 **통과:** 총 80점 이상·각 영역 15점 이상·필수 gate 전부 충족입니다. 연구 기간을 마쳤다는 이유로 전체 production 전문가 과정이나 실행하지 않은 상위 범위가 자동 완료되지는 않습니다.
 
 큰 통합은 별도 [8주 MySQL 트랜잭션·복구 캡스톤](../../../capstones/mysql-transaction-recovery.md)에서 진행합니다. 여기에 복제·승격·PITR·CDC·운영 전환을 추가할 수 있지만 실제 수행한 토폴로지와 증거만 완료로 기록합니다.
+
+---
+
+[← 이전 강의](06-binlog-replication.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

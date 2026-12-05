@@ -1,5 +1,7 @@
 # 일반화와 실험 설계
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-supervised.md)
+
 [ML 과정](../curriculum.md) · [논문 ML10과 ML11](../papers.md) · [실습](../labs/README.md)
 
 ## 무엇을 학습하는가
@@ -41,3 +43,7 @@ seed 하나를 바꿔 좋아진 결과를 선택하는 것은 모델 선택입�
 | seed마다 순위가 뒤집힘 | 작은 표본·불안정 최적화·선택 편향 | 사전 seed 목록과 동일 예산 반복, 결론 보류 가능 |
 
 완료 결과물은 “누출 없는 baseline” 보고서입니다. ML10/ML11에서 읽은 주장 하나, 자신의 split 단위, 실패해야 할 누출 반례, 이 데이터로는 말할 수 없는 결론을 적습니다. [공통 평가](../../paper-labs-assessment.md)의 필수 관문을 적용합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-supervised.md)

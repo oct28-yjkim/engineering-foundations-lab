@@ -1,5 +1,7 @@
 # 5강. OpenBao: 감사·관측·Agent·workload identity
 
+[← 이전 강의](04-transit-pki.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-raft-recovery.md)
+
 [커리큘럼](../curriculum.md) · [공통 실습](../../shared/labs/README.md) · [소스 지도](../source-reading.md)
 
 
@@ -46,3 +48,7 @@ Agent/Proxy는 auth·renew·template·cache 등의 client 통합을 돕지만 �
 **소스 과제:** renew loop, backoff, template render, sink write, process reload 중 선택한 두 경로를 읽습니다. 라이브러리가 별도 module이면 revision을 추가합니다.
 
 **통과:** 6단계 수명 원장·옛/새 credential의 소비자 결과·실패 2종과 회복·허용 가능한 stale interval. 자동으로 배포되는 workload 환경은 제공하지 않습니다.
+
+---
+
+[← 이전 강의](04-transit-pki.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-raft-recovery.md)

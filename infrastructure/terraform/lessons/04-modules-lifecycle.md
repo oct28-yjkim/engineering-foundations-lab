@@ -1,5 +1,7 @@
 # 04. Module API, identity, 안전한 이관
 
+[← 이전 강의](03-state-plan.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-testing-drift.md)
+
 [과정](../curriculum.md) · [소스 지도](../source-reading.md)
 
 <a id="tf07"></a>
@@ -37,3 +39,7 @@ import는 기존 객체를 관리 주소에 연결하는 과정입니다. import
 4. import 확장은 실제 resource type이 지원하는 ID/identity를 먼저 확인합니다. 기존 객체를 두 state가 동시에 소유하지 않도록 freeze→검증→소유권 이동→후속 계획을 설계합니다.
 
 산출물은 객체별 `old address → new address → same identity? → action → owner` 원장입니다. “리팩터링이라 안전” 대신 의도하지 않은 delete/replacement 0건과 실제 binding 보존을 검산해야 합니다. 다른 state로 이동하는 과제는 단일 moved block의 효과로 일반화하지 않고 별도 승인된 migration으로 취급합니다.
+
+---
+
+[← 이전 강의](03-state-plan.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-testing-drift.md)

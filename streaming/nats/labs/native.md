@@ -1,5 +1,7 @@
 # 실제 Core NATS·JetStream 정확성 실습
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 고정 **nats-server 2.15.0 + nats-py 2.16.0**으로 합성 메시지를 교환합니다. SDK mock이나 CPU 모델을 실제 서버 결과로 집계하지 않습니다. [환경 준비](../environment.md)를 완료한 뒤 저장소 루트에서 실행합니다.
 
 ## 실행

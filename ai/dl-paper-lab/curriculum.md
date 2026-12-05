@@ -1,5 +1,7 @@
 # DL 커리큘럼: 내부 계산을 검증하고 LLM으로 연결하기
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [시작](README.md) · [원전 12편](papers.md) · [전체 경로](../ml-dl-llm-roadmap.md) · [환경](../paper-labs-environment.md) · [평가](../paper-labs-assessment.md)
 
 **10모듈 × 2주 × 주 12시간 = 20주·240시간**의 계획 예산입니다. 모듈별 원문/수학 6h, 구현/실험 10h, 코드/반례 4h, 기록/리뷰 4h입니다. [ML 관문](../ml-paper-lab/curriculum.md)을 먼저 통과하고, 벡터·chain rule·조건부 확률이 불안하면 [기초 과정](../foundations.md)을 보충합니다. 시간 이수보다 독립 검산·진단·재현 증거가 진입 조건입니다.

@@ -1,0 +1,61 @@
+# Sentry SDK — 첫 이벤트부터 hook 오류와 회복까지
+
+[학습 순서](../learning-path.md) · [다음: SDK·ingestion 설명 →](../lessons/02-sdk-ingestion.md)
+
+## 1. 무엇이 실행되는가
+
+실제 `@sentry/node` SDK가 `captureException → scope 적용 → beforeSend → envelope → transport`를 수행합니다. 제공 transport는 envelope를 메모리에 보관합니다. DSN 모양의 합성 문자열은 SDK 초기화용이며 이 transport는 HTTP를 보내지 않습니다. Sentry 서버·계정 없이 SDK 처리 경계부터 확인할 수 있습니다.
+
+준비: Node.js 22 이상과 npm. SDK는 **11.23.0**으로 고정합니다. 설치 때 패키지 다운로드가 발생하며 실행 때는 합성 이벤트 두 개만 처리합니다. [SDK 옵션](https://docs.sentry.io/platforms/javascript/guides/node/configuration/options/)의 `transport`, `beforeSend`, `sampleRate` 설명과 대조합니다.
+
+## 2. 새 실행 폴더 준비
+
+저장소 루트의 PowerShell에서 수행합니다. `lab-workspaces/sentry-sdk`가 이미 있으면 새 이름을 쓰고 아래 경로도 함께 바꿉니다.
+
+```powershell
+New-Item -ItemType Directory -Path lab-workspaces/sentry-sdk -ErrorAction Stop
+Copy-Item -LiteralPath observability/sentry/labs/sdk-memory.mjs -Destination lab-workspaces/sentry-sdk/sdk-memory.mjs
+Set-Location -LiteralPath lab-workspaces/sentry-sdk
+npm init -y
+npm install --save-exact --ignore-scripts @sentry/node@11.23.0
+node --version
+npm ls @sentry/node
+```
+
+WSL/Linux에서는 같은 순서를 `mkdir`, `cp`, `cd`로 수행하고 npm/node 명령은 동일하게 사용합니다. SDK는 복사한 script 옆의 node_modules에서 읽습니다. package-lock.json과 버전을 결과와 함께 보존합니다.
+
+## 3. 정상 이벤트를 예측하고 실행
+
+먼저 [소스](sdk-memory.mjs)를 읽습니다. alpha/beta 두 scope는 같은 합성 비밀 표식을 넣지만 `beforeSend`가 제거합니다. scope 태그는 서로 섞이지 않아야 합니다.
+
+```text
+node sdk-memory.mjs
+```
+
+예상: `SDK_MEMORY_PASS`, events=2, `flushed/countOK/idsOK/scopesOK/scrubbed` 모두 true, exit 0입니다. 무작위 event ID 자체의 값은 고정하지 않고 capture 반환 ID와 envelope ID가 일치하는지 확인합니다.
+
+| 관측 | 의미 | 아직 확인하지 않은 것 |
+| --- | --- | --- |
+| events=2 | SDK transport에 event 두 개 도착 | 서버에 저장된 event 두 개 |
+| scopesOK | alpha/beta 요청 맥락이 별도로 적용 | 웹앱의 모든 비동기 context 격리 |
+| scrubbed | 이 fixture의 알려진 표식이 envelope에 없음 | 임의 개인정보·attachment·replay의 완전한 제거 |
+| flushed | 이 SDK/메모리 transport의 처리가 끝남 | 서버 grouping·symbolication·검색 완료 |
+
+## 4. hook 누락을 진단하고 회복
+
+```text
+node sdk-memory.mjs --keep-marker
+```
+
+예상: `SDK_MEMORY_FAIL`, events=2, scrubbed=false, exit 1입니다. 입력 생성과 전송은 됐지만 제거 hook가 표식을 남겼습니다. 서버 장애나 이벤트 누락으로 오진하지 않습니다. payload 자체는 stdout에 출력하지 않습니다.
+
+다시 인자 없이 실행하면 scrubbed=true와 exit 0으로 회복해야 합니다. 실패 출력만 얻는 것이 아니라 원인인 hook를 설명하고 정상 정답으로 돌아왔음을 확인합니다.
+
+## 5. 실제 프로젝트로 넘어가는 순서
+
+1. [local-lab](local-lab.md)의 PROJECT-LAB 조건에 맞는 테스트 프로젝트를 준비합니다.
+2. 별도 앱 사본에 해당 프로젝트의 공식 Node 설치 예제를 적용하고 DSN을 환경 설정으로 전달합니다. 이 메모리 예제의 transport를 그대로 두면 서버로 전송되지 않습니다.
+3. 합성 오류 하나를 capture하고 반환 event ID를 기록합니다. SDK flush 뒤 프로젝트에서 **같은 ID**의 event와 issue·release 연결을 확인합니다.
+4. 2xx/flush와 조회 가시성의 시간 차이를 기록합니다. 이후 grouping·tracing·source map은 각 강의의 별도 실험으로 추가합니다.
+
+이 코스의 SDK 기본 관문과 실제 서버 수집 관문은 따로 기록합니다. 전체 서버 설치는 [공식 self-hosted 준비](local-lab.md)를 따르는 추가 단계입니다. 샘플링은 [4강](../lessons/04-tracing-sampling.md)에서 원본 분모와 함께 배웁니다.

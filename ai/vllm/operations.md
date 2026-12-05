@@ -1,5 +1,7 @@
 # vLLM 운영·장애 진단
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [실행 LAB](labs/README.md) · [GPU 관측 지표](../gpu-observability/metrics.md)
 
 ## 기준선 수집

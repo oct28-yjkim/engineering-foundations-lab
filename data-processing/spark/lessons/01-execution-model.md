@@ -1,5 +1,7 @@
 # 강의 1 — 실행은 언제, 어디에서, 몇 번 일어나는가
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-sql-catalyst.md)
+
 기준 Spark 4.0.4. 제공 실습은 [batch 과제](../labs/README.md); 이 강의의 cache·RDD·side-effect 변형은 추가 구현 과제입니다. LOCAL-SPARK와 CLUSTER-LAB을 구분합니다.
 
 <a id="sp01"></a>
@@ -64,3 +66,7 @@ cache는 계산 비용을 줄이기 위한 수단이지 sink commit을 보존하
 [소스 지도](../source-reading.md)의 `RDD`, `Dependency`, `DAGScheduler`에서 “사용자 함수 저장→partition 요구→stage 생성→task 제출”을 추적합니다. 실패한 task가 다시 실행될 때 외부 결제 HTTP 요청도 자동으로 exactly-once가 되는지 질문하고 업무 멱등성 키의 위치를 설명합니다.
 
 통과 조건은 3개 partition 설정의 ID 보존, narrow/wide 구분, 재시도 side effect의 중복 반례, local과 cluster 실패 범위 구별입니다. 실제 executor 장애를 실행하지 않았다면 설계 증거로만 표기합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-sql-catalyst.md)

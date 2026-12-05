@@ -1,5 +1,7 @@
 # M05–06. MVCC, 격리 이상 현상, SSI와 잠금
 
+[← 이전 강의](02-storage-buffer-wal.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-planner-and-indexes.md)
+
 ## M05. 현재 값 대신 보이는 버전을 판단하기
 
 **선수 지식:** M03 페이지/tuple, M04 commit. **범위:** S, psql 2개 이상.
@@ -115,3 +117,7 @@ B: `UPDATE deep_lab.m06_locks SET n=n+1 WHERE id=1;` — 순환 대기가 생깁
 **실패 양상:** SERIALIZABLE을 직렬 실행으로 설명하기, SIReadLock이 writer를 막는다고 생각하기, SKIP LOCKED를 일관된 전체 데이터 조회로 사용하기, 애플리케이션 재시도가 무한 반복되게 하기, DDL 대기와 행 대기를 혼동하기.
 
 **산출물·통과:** 두 이상 현상의 SQL/시간표/SQLSTATE 원본, wait-for graph, 최대 시도·deadline·jitter·멱등성 범위를 정의한 재시도 의사코드를 제출합니다. 40001/40P01/55P03마다 처리 근거와 실패 시 사용자에게 반환할 상태를 명시합니다. 소스 `CheckForSerializableConflictOut`, `LockAcquireExtended`, `DeadLockCheck` 중 두 경로를 추적합니다.
+
+---
+
+[← 이전 강의](02-storage-buffer-wal.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-planner-and-indexes.md)

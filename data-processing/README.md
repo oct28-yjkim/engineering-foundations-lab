@@ -1,5 +1,7 @@
 # 분산 데이터 처리 실험실
 
+처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
+
 데이터를 읽고 변환하는 코드와, 그것을 partition·task·stage·shuffle·state·commit으로 실행하는 시스템을 함께 공부합니다. 첫 과정은 [Apache Spark](spark/README.md)이며 실행 엔진과 SQL·배치·스트리밍을 다룹니다. 관리형 플랫폼의 권한·배포·비용·복구는 [Databricks](../platforms/databricks/README.md)에서 이어집니다.
 
 두 기술은 같은 제품이 아닙니다. Apache Spark 로컬 실행은 Databricks Runtime·Photon·Unity Catalog·Lakeflow의 관리형 동작을 증명하지 않습니다. Delta Lake의 테이블 transaction도 임의의 외부 서비스·여러 테이블을 아우르는 업무 transaction과 같지 않습니다.

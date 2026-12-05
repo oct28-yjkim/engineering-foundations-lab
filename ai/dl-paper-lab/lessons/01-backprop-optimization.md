@@ -1,5 +1,7 @@
 # 계산 그래프 역전파와 최적화
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-convolution-regularization.md)
+
 [DL 과정](../curriculum.md) · [논문 DL01과 DL07](../papers.md) · [실습](../labs/README.md)
 
 ## forward의 중간값은 왜 필요한가
@@ -38,3 +40,7 @@ python -B ai/dl-paper-lab/labs/lab.py --lab optimization
 초기화의 영향은 [Glorot와 Bengio의 초기화 연구](https://proceedings.mlr.press/v9/glorot10a.html)를 선택 읽기로 연결합니다. 이것은 핵심 DL 목록 12편과 별도의 보충 논문입니다. 작은 scalar 엔진은 tensor broadcasting, device, mixed precision, 병렬 reduction을 구현하지 않습니다. framework 확장은 같은 초기값으로 **출력 → gradient → 한 step → 짧은 학습** 순서로 대조합니다.
 
 완료 기준은 한 공유 node의 손미분, finite difference의 허용 오차와 부적절한 지점 설명, 실제 학습 결과, 잘못된 gradient 초기화가 실패하는 회귀 테스트입니다. loss 감소만으로 gradient 전체가 올바르다고 결론 내리지 않습니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-convolution-regularization.md)

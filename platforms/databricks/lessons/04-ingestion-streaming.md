@@ -1,5 +1,7 @@
 # 04. 수집과 스트리밍: 파일·event·업무 상태의 세 원장
 
+[← 이전 강의](03-unity-catalog.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-performance-cost.md)
+
 [커리큘럼](../curriculum.md) · [Spark 실습](../../../data-processing/spark/labs/README.md)
 
 <a id="d07"></a>
@@ -45,3 +47,7 @@ quarantine row는 비밀 없이 원인·source file·event ID를 보존합니다
 **failure 과제:** 같은 checkpoint 재시작, query logic/schema 변경, source retention 초과를 서로 다른 실험으로 둡니다. 정상 stop/restart 가능한 변경과 새 checkpoint/재수집이 필요한 변경을 실제 버전 문서로 검토합니다. full refresh는 보존된 source로부터 재계산하는 동작일 수 있으므로 source가 이미 사라졌다면 과거 결과를 재구성할 수 없습니다. 전체 pipeline reset/full refresh를 기본 복구 명령으로 실행하지 않습니다.
 
 **gate:** DAG, source retention, checkpoint owner, output table version, quarantine, replay oracle와 quality metric의 관계를 설명합니다. 지연 event를 버리는 정책을 “정확성 문제 없음”으로 표현하지 말고 허용한 데이터 손실 계약과 보정 경로를 제출합니다.
+
+---
+
+[← 이전 강의](03-unity-catalog.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-performance-cost.md)

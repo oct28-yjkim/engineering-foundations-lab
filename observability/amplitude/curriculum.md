@@ -1,5 +1,7 @@
 # Amplitude 커리큘럼 — 기본 LAB에서 제품 분석 운영 심화까지
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [시작](README.md) · [기본 운영 LAB](operations.md) · [실습](labs/README.md) · [평가](assessment.md) · [소스 지도](source-reading.md)
 
 Amplitude는 **제품·행동 분석 SaaS**로 다룹니다. 목표는 event를 보내고 차트를 만드는 데서 출발하여, 그 수치를 믿을 조건과 어긋난 원인을 설명하고 안전하게 복구하는 것입니다. 비공개 ingestion·identity·query 서버의 자료구조나 배포 구성을 공개 SDK 구현에서 추정하지 않습니다.

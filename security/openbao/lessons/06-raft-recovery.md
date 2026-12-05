@@ -1,5 +1,7 @@
 # 6강. OpenBao: Raft·HA·복원·업그레이드
 
+[← 이전 강의](05-audit-workloads.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-source-migration-research.md)
+
 [커리큘럼](../curriculum.md) · [공통 실습](../../shared/labs/README.md) · [소스 지도](../source-reading.md)
 
 
@@ -46,3 +48,7 @@ snapshot 시점과 외부 DB credential/인증서/앱 파일 상태는 하나의
 **구술:** 외부 KMS 키 사용권을 잃은 복원, 과거 lease가 다시 나타난 복원, 이전 CA chain만 가진 앱은 각각 어떤 failure인가? snapshot 암호화와 snapshot 유출 시 노출 최소화는 같은 문제인가?
 
 **통과:** 독립 복원 transcript의 비식별 요약·key custody 확인·외부 상태 대조·RPO/RTO·업그레이드 중단 기준. 제공 dev fixture에는 영속 Raft나 운영 seal이 없어 이 gate는 별도 구축 과제입니다.
+
+---
+
+[← 이전 강의](05-audit-workloads.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-source-migration-research.md)

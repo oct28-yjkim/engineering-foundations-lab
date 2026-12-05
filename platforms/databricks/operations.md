@@ -1,5 +1,7 @@
 # Databricks 운영 실습: query·job·pipeline·비용을 연결하기
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../operations/incident-report-template.md)
 
 기본 경로는 실제 Query History/Profile·Jobs·compute metrics·pipeline freshness의 증거를 읽고 원인을 설명하는 것입니다. Spark CPU 모형은 선택 원리 부록입니다. 계정이 없으면 관리자가 정제해 제공한 기존 실제 실행 자료로 분석합니다. 가짜 지표를 실제 측정이라고 쓰거나 새 유료 workspace를 자동 생성하지 않습니다. 아래 SQL/사건은 실행 지침이며 이번 개편에서 managed 실행한 결과가 아닙니다.

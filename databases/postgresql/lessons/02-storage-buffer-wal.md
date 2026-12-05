@@ -1,5 +1,7 @@
 # M03–04. 저장 페이지, 버퍼, WAL과 내구성
 
+[← 이전 강의](01-foundations-and-architecture.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-mvcc-ssi-locking.md)
+
 ## M03. 행을 바이트와 페이지로 내려가기
 
 **선수 지식:** M01–02, byte·offset·파일. **범위:** S, 페이지 원시 관측은 E(`pageinspect`).
@@ -93,3 +95,7 @@ SELECT * FROM pg_stat_checkpointer;
 **실패 양상:** rollback했으니 부작용 없는 벤치마크라고 생각하기, LSN 차분을 해당 쿼리 전용 WAL 양으로 단정하기, checkpoint를 backup으로 취급하기, 평균 commit 시간만으로 tail latency를 무시하기.
 
 **산출물·통과:** WAL/LSN/buffer 원본 출력, page write·WAL flush·COMMIT 응답의 순서도, 두 durability 설정의 장애 보장표를 제출합니다. 소스의 `XLogFlush`, `CreateCheckPoint`, `FlushBuffer`를 [소스 지도](../source-reading.md)에서 추적하고 SQL 관측만으로 검증할 수 없는 실제 장치 flush 경계도 설명합니다.
+
+---
+
+[← 이전 강의](01-foundations-and-architecture.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-mvcc-ssi-locking.md)

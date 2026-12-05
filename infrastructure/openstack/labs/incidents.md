@@ -1,5 +1,7 @@
 # 두 사건 — 정상 동작에서 원인 구분과 회복까지
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [첫 LAB](first-cloud.md)의 동일 Bash 세션·변수·UUID 원장을 사용합니다. 기준선 SSH·HTTP·데이터 검증이 실패했다면 사건을 추가하지 않습니다. 전용 학습 자원에 **한 변인씩** 적용하고 결과는 [운영 보고서](../../../operations/incident-report-template.md)에 남깁니다.
 
 ## 사건 A: ACTIVE인데 HTTP 연결 실패

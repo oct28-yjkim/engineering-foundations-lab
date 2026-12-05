@@ -1,5 +1,7 @@
 # 06. 복제, 확장, 장애의 경계
 
+[← 이전 강의](05-governance-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+
 [과정](../curriculum.md) · [분산 수동 LAB](../labs/cluster.md) · [운영](../operations.md)
 
 <a id="qd11"></a>
@@ -37,3 +39,7 @@ client 측 확장은 SDK 버전/timeout/retry 정책, 연결 수, batch 크기, 
 기본 runner는 이 규모/장애를 자동 발생시키지 않습니다. 추가 실험은 요청 수·시간·디스크/메모리·동시성 상한과 중단 조건부터 작성합니다. replica 이동 중 검색 품질과 write 정합을 계속 검산하고 미확정 결과를 누락하지 않습니다.
 
 제출: 확장 전후 배치도, workload 분모, 경쟁 가설 3개, 되돌릴 수 있는 조치, 선택하지 않은 확장 방식의 이유. 운영 완료에는 실제 증거가 필요하며 설계만 있으면 `RESEARCH/SEPARATE`입니다.
+
+---
+
+[← 이전 강의](05-governance-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)

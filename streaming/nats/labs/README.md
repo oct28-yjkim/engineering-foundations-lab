@@ -1,5 +1,7 @@
 # NATS 실험 지도
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [환경·안전 경계](../environment.md) → [운영 baseline과 진단](../operations.md) → [실제 단일 서버](native.md) 및 모듈별 운영 확장 순서입니다. 모형과 mock은 선택 보충 자료이며 실제 서버·운영 증거를 대신하지 않습니다. [검증 기록](validation.md)의 기존 10개 native 검사는 정확성 검증이지 운영 장애 시나리오 통과 기록이 아닙니다.
 
 ## 실제 서버 정확성 fixture: 운영 실습 준비

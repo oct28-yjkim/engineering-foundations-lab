@@ -1,5 +1,7 @@
 # MCP 운영 실습: 요청이 어느 층에서 실패했는가
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 MCP는 모델 학습이 아니라 프로토콜·통합 경계입니다. 기본은 [실제 SDK stdio client/server](labs/README.md)를 실행하고 요청·오류·종료를 관측하는 경로입니다. GPU/모델 API 없이 가능합니다. 기준 **protocol 2026-07-28 / SDK 2.3.0**이며 다른 revision이나 SDK 지원을 자동 가정하지 않습니다.
 
 <a id="basic-lab"></a>

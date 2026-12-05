@@ -1,5 +1,7 @@
 # 01. 벡터·행렬: 숫자 묶음에서 모델 계산까지
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-derivatives-chain-rule.md)
+
 [시작 안내](../README.md) · [진단 Q01~Q03](../diagnostic.md) · [공식 자료](../resources.md#vectors)
 
 목표는 복잡한 행렬 이론을 외우는 것이 아니라 **어떤 숫자가 어디와 곱해져 어떤 크기의 결과가 되는지** 설명하는 것입니다. 음수 곱셈과 덧셈부터 천천히 계산합니다.
@@ -122,3 +124,7 @@ LAB은 이 문제와 다른 작은 값으로 내적·행렬 곱·투영과 잘�
 - LLM: [Transformer](../../llm-paper-lab/lessons/01-transformers-scaling.md)에서 token 수와 hidden 차원을 구분하고 `QKᵀ`의 크기를 계산합니다. attention의 확률·mask는 뒤 과정에서 추가합니다.
 
 원리 복습은 [Stanford 공식 선형대수 자료](https://cs229.stanford.edu/section/cs229-linalg.pdf), 그림으로 투영을 더 보고 싶으면 [MIT 공식 강의 14~16](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/video_galleries/video-lectures/)을 사용합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-derivatives-chain-rule.md)

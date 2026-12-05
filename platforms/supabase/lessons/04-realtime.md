@@ -1,5 +1,7 @@
 # SU07–SU08. 실시간 알림과 복구 가능한 업무 상태
 
+[← 이전 강의](03-rls-api.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-storage-functions.md)
+
 [커리큘럼](../curriculum.md) · 이전: [RLS/API](03-rls-api.md) · 다음: [Storage/Functions](05-storage-functions.md)
 
 <a id="su07"></a>
@@ -105,3 +107,7 @@ Presence에는 client instance별 key를 사용해 A browser 두 개를 연결�
 Replay 지원을 확인한 경우에만 별도 private topic에 DB-origin 이벤트30개를 남기고 제한된 replay 응답과 원장을 대조합니다. client-origin Broadcast와 같은 보장을 받는지, 요청 limit보다 큰 gap을 앱이 어떻게 탐지하는지 검증합니다. 지원되지 않으면 기능 없음으로 기록하고 DB snapshot 복구를 검증합니다. [프로토콜](https://supabase.com/docs/guides/realtime/protocol)에서 join, heartbeat, access token 갱신, reply와 app ACK를 구분합니다.
 
 **통과:** 금지 채널 payload0건, ACK 범위 설명, queue 상한 준수, reconnect 후 oracle 수렴, Presence 비업무원장 선언. 증거는 join matrix·권한 철회 시간선·메모리/queue 곡선·replay 조건표이며, Realtime을 전체 이벤트 저장소로 가정한 설계는 재수행합니다.
+
+---
+
+[← 이전 강의](03-rls-api.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-storage-functions.md)

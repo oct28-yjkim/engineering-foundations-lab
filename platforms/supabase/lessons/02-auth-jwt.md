@@ -1,5 +1,7 @@
 # SU03–SU04. 인증 정보의 수명과 SSR 경계
 
+[← 이전 강의](01-platform-postgres.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-rls-api.md)
+
 [커리큘럼](../curriculum.md) · 이전: [플랫폼](01-platform-postgres.md) · 다음: [RLS와 API](03-rls-api.md)
 
 <a id="su03"></a>
@@ -69,3 +71,7 @@ JWT `app_metadata` 기반 정책에서는 기존 claim이 refresh 전까지 남�
 **실패 주입:** refresh 응답을 client가 저장하기 직전에 버리는 네트워크 mock을 넣습니다. 다음 시도에 어떤 token을 재사용하는지 기록하되 재사용 예외를 공격 방지 전체로 과대해석하지 않습니다. 외부 요청을 무제한 재시도하거나 실제 사용자 계정으로 실험하지 않습니다.
 
 **통과:** A/B 교차 principal0건, 변조 token 승인0건, refresh 실패/재시도 경로1건, logout·membership·key rotation의 서로 다른 반영 시점 설명. 실제 실행한 시간선과 미실행 설계를 구별해야 합니다. 비밀값 없는 threat model과 회귀 테스트를 다음 SU05에 전달합니다.
+
+---
+
+[← 이전 강의](01-platform-postgres.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-rls-api.md)

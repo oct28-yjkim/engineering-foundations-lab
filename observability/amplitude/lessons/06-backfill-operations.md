@@ -1,5 +1,7 @@
 # 6강 — backfill, SaaS 한도, SDK rollout과 복구
 
+[← 이전 강의](05-quality-governance.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+
 [커리큘럼](../curriculum.md) · AM11–AM12 · [시간·identity](03-identity-sessions.md)
 
 ## 정상 기능: 현재 데이터의 계약부터 보존한다
@@ -55,3 +57,7 @@ worker/concurrency를 baseline으로 되돌리고 backoff·batch·partition 정�
 ## 심화 완료 조건
 
 backfill 전후 정확한 ID/업무 값·user 집합·new-user 날짜·동일 정의 chart를 대조합니다. 중단/재개·unknown·미확인 lag와 되돌릴 수 없는 영향을 문서화합니다. 관측하지 못한 SaaS storage/replica 상태는 추정하지 않고, 공급자 문의가 필요하면 최소 정제 evidence와 질문을 준비하되 전송은 별도 승인받습니다.
+
+---
+
+[← 이전 강의](05-quality-governance.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)

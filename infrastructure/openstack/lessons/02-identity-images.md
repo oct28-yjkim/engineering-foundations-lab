@@ -1,5 +1,7 @@
 # 02. 신원·권한·이미지와 부팅 초기화
 
+[← 이전 강의](01-architecture-first-cloud.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-compute-networking.md)
+
 [과정](../curriculum.md) · [관측](../operations.md)
 
 <a id="os03"></a>
@@ -43,3 +45,7 @@ Glance의 이미지 데이터·형식·속성과 Nova가 선택한 flavor·hyper
 4. snapshot의 포함 범위를 조사합니다. ephemeral root, 별도 Cinder volume, 실행 중 DB의 상태를 하나의 image snapshot이 모두 일관되게 담는다고 가정하지 않습니다.
 
 산출물은 부팅→metadata→초기화→service→HTTP의 단계별 정답과 실패 위치입니다. user-data에는 합성 설정만 넣고 비밀번호를 이미지나 snapshot에 굳히지 않습니다. [Glance 문서](https://docs.openstack.org/glance/2026.1/), [cloud-init 데이터 소스](https://cloudinit.readthedocs.io/en/latest/reference/datasources/openstack.html)를 실제 이미지 버전과 대조합니다.
+
+---
+
+[← 이전 강의](01-architecture-first-cloud.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-compute-networking.md)

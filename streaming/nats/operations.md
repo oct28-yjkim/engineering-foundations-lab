@@ -1,5 +1,7 @@
 # NATS 운영 실습: pending·ACK·재전달·저장·quorum 진단
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../operations/incident-report-template.md)
 
 고정 서버 2.15.0의 실제 상태를 관측하는 기본 실무 경로입니다. 원리 모형은 선택 부록이고 운영 gate의 대체물이 아닙니다. 기존 native runner의 10개 정확성 검사는 보존하되 모니터링·장애 회복을 검증한 것으로 확대하지 않습니다. 아래 실습은 신규 실행 결과가 아닌 수행 지침입니다.

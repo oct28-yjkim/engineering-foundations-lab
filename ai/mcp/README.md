@@ -1,5 +1,7 @@
 # MCP: Zero to Hero → Protocol, Trust & Tool Execution Engineering
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 Model Context Protocol을 함수 연결법에서 출발하여 **프로토콜 계약·권한 경계·장애 후 실행 결과·구현 검증**까지 연구하는 28주·14모듈·7강 과정입니다. “연결 성공”을 “안전한 agent”와 같은 뜻으로 쓰지 않습니다. 기본은 실제 client/server 실행·요청 관측·오류 진단이며 GPU·모델 API·외부 계정은 필수가 아닙니다.
 
 기준일은 **2026-10-04**, 프로토콜은 **2026-07-28**, 선택 Python SDK는 **2.3.0**입니다. SDK 버전과 프로토콜 revision은 서로 다른 축입니다. 이 revision의 core는 요청별 metadata를 사용하는 stateless 방식이며, 2025-11-25 및 그 이전의 `initialize` 중심 흐름은 별도 비교 대상으로 다룹니다. [공식 버전 규칙](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning), [SDK 릴리스](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)를 함께 확인합니다.

@@ -1,5 +1,7 @@
 # Databricks Zero to Hero: 관리형 플랫폼의 경계까지 검증하는 28주
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [시작](README.md) · [실습](labs/README.md) · [소스·논문](source-reading.md) · [평가](assessment.md)
 
 기본 실무 경로는 [운영 가이드](operations.md)의 실제 query/job/pipeline baseline → 지표·계획·권한/비용 증거 → 경쟁 가설 → 완화/원복 → 업무 복구입니다. [14모듈 운영 산출물](operations.md#5-14모듈-운영-산출물)을 원리·소스 과제와 함께 제출합니다. Spark CPU 모형은 선택 부록이며 선수 조건·managed 수료 조건이 아닙니다.

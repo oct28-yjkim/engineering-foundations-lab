@@ -1,5 +1,7 @@
 # 06. accounts·NKeys/JWT·권한·관측·용량·운영
 
+[← 이전 강의](05-raft-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-source-research.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="nt11"></a>
@@ -61,3 +63,7 @@ client queue·server pending·stream bytes·consumer pending/redelivery·replica
 소스 과제: `server/monitor.go`와 JetStream/consumer 상태·advisory 생성 경로를 추적합니다. 같은 지표 이름이 gauge/counter/누적 최대치 중 무엇인지 실제 구현으로 확인하고 restart에 따른 reset을 기록합니다.
 
 제출물·통과: 재현 가능한 workload manifest, 완료 의미를 맞춘 비교표, 지연/오류/자원 분석, 중단 조건과 runbook. OFFLINE loop의 속도를 NATS 처리량이라고 보고하거나 오류를 버린 높은 throughput만 제출하면 미통과입니다.
+
+---
+
+[← 이전 강의](05-raft-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-source-research.md)

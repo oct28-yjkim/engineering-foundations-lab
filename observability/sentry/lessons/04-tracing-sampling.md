@@ -1,5 +1,7 @@
 # S07–S08 — trace 연결과 표본 대표성은 별개의 문제다
 
+[← 이전 강의](03-grouping-releases.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-data-pipeline.md)
+
 완전해 보이는 waterfall도 누락되거나 편향될 수 있습니다. 이 강의는 작업 관계가 올바르게 연결되는지와, 관측된 집합이 어떤 모집단을 대표하는지를 독립적으로 검증합니다.
 
 ## S07. 비동기 실행의 부모와 신뢰 경계
@@ -60,3 +62,7 @@ oracle은 합성 원장 전체에서 계산한 exact count/sum/mean입니다. �
 population→SDK selected→received→metric extracted→stored→query의 단계 그림과 각 분모를 제출합니다. 실제 배포에서 단계 순서가 확인되지 않은 신호는 “가설”로 표시합니다. 오류 sampleRate, trace sampling, Replay sampling, log/metric filter를 동일한 설정이라고 쓰지 않습니다.
 
 naive bias, 알려진 포함 확률의 가중 추정, 비무작위 loss, 확률 0의 네 사례를 모두 설명하면 통과합니다. sampling이 있는 trace 데이터만으로 SLO를 주장할 때 필요한 독립 요청 counter/latency histogram과 수집 건강 지표를 제안합니다. [소스 지도](../source-reading.md)의 sampler·propagation·metric extraction 경로를 선택 revision에서 추적합니다.
+
+---
+
+[← 이전 강의](03-grouping-releases.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-data-pipeline.md)

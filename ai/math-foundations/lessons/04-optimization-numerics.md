@@ -1,5 +1,7 @@
 # 04. 최적화·수치 계산: 맞는 식을 안정적으로 실행하기
 
+[← 이전 강의](03-probability-statistics.md) · [학습 순서·지원 범위](../learning-path.md) · [과정 마무리 →](../learning-path.md)
+
 [시작 안내](../README.md) · [진단 Q10~Q12](../diagnostic.md) · [공식 자료](../resources.md#optimization)
 
 최적화는 조절 가능한 숫자를 바꾸어 목적함수 값을 낮추는 과정입니다. gradient가 맞아도 한 번에 너무 멀리 가면 손실이 커집니다. 수학적으로 같은 식도 컴퓨터에서는 계산 순서에 따라 안전성이 달라집니다.
@@ -133,3 +135,7 @@ LAB은 작은 이차식의 학습률·scale과 안정적인 로그 계산을 검
 ML의 [일반화](../../ml-paper-lab/lessons/01-generalization.md)와 [회귀](../../ml-paper-lab/lessons/02-supervised.md)에서 train-only scaling과 fitting을 확인합니다. DL의 [최적화](../../dl-paper-lab/lessons/01-backprop-optimization.md)로 이동해 momentum·Adam을 단순 GD와 구분합니다. LLM의 [효율적 추론](../../llm-paper-lab/lessons/03-efficient-inference.md)에서는 낮은 정밀도·계산 순서 변경이 정확도와 성능에 어떤 영향을 주는지 별도로 검증합니다.
 
 이론 확장은 [MML 저자 공식 자료의 7장](https://mml-book.github.io/), 이차식과 미분의 연결은 [Stanford 공식 선형대수 자료](https://cs229.stanford.edu/section/cs229-linalg.pdf)의 §3.11, §4.2~4.3을 봅니다.
+
+---
+
+[← 이전 강의](03-probability-statistics.md) · [학습 순서·지원 범위](../learning-path.md) · [과정 마무리 →](../learning-path.md)

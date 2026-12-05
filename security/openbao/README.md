@@ -1,5 +1,7 @@
 # OpenBao: Zero to Hero → Secrets, Identity & Recovery Engineering
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 비밀 저장을 시작점으로 인증·정책·수명·암호·운영·구현을 연결하는 **28주·14모듈·7강**입니다. 목표는 명령어 암기가 아니라 “누가 언제 무엇을 할 수 있고, 실패 후 어떤 상태가 남는가”를 독립적인 검산과 소스 근거로 설명하는 능력입니다. 기간 자체가 전문성을 보장하지 않습니다.
 
 재현 기준은 **OpenBao 2.7.1**입니다. [릴리스](https://github.com/openbao/openbao/releases/tag/v2.7.1)와 [소스 읽기 지도](source-reading.md)의 고정 revision을 사용하며, 실행마다 바이너리 버전·이미지 digest·plugin 버전·설정을 기록합니다. OpenBao 고유 기능은 OpenBao 문서·해당 revision으로 확인합니다. Vault와 기원이 같아도 namespaces·정책 확장·저장소·plugin·토큰 동작의 현재 호환성을 가정하지 않습니다.

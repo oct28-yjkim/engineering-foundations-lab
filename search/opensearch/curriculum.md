@@ -1,5 +1,7 @@
 # OpenSearch 28주 심화 커리큘럼
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 ## 기본 LAB에서 심화로
 
 28주 이수 전에 [정상 기능·원리·관측·제약](labs/README.md)을 배우고 [대표 사건](labs/incidents.md)을 직접 경험할 수 있습니다. 기본 LAB 완료와 아래 심화 완료는 다릅니다. refresh/bulk는 OS03–04, query 관측은 OS05/09, pagination/routing은 OS07, replica·노드 확장은 OS08로 이어집니다. [제공 3→4노드 카드](labs/scaling-incidents.md)가 다루지 않는 network partition·AZ/DR·보안은 추가 환경 과제로 남깁니다.

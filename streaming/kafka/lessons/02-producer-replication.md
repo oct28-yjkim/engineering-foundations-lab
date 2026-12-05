@@ -1,5 +1,7 @@
 # K03–K04. Producer의 상태와 복제된 로그
 
+[← 이전 강의](01-log-storage.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-consumer-groups.md)
+
 [커리큘럼](../curriculum.md) · 이전: [저장 구조](01-log-storage.md) · 다음: [Consumer](03-consumer-groups.md)
 
 ## K03 producer buffer부터 ACK까지 LOCAL BUILD
@@ -73,3 +75,7 @@ log end offset은 해당 로그의 다음 append 위치이며 high watermark는 
 **실패 모드:** RF를 minISR로 오해, data replication과 controller Raft quorum 혼동, 새 노드가 뜨자마자 catch-up 완료라고 판단, ACK 원장 없는 유실 주장, 단일 노드 성능으로 RF3 처리량 예측.
 
 **소스 방향·통과:** `ReplicaManager`, `Partition`, follower fetch 경로, leader/ISR 변경 코드를 [소스 지도](../source-reading.md)에서 추적합니다. 네 장애의 실측과 원복 증거가 있어야 실행 통과입니다. 설계만 했다면 남은 구축·관찰 항목을 표시합니다.
+
+---
+
+[← 이전 강의](01-log-storage.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-consumer-groups.md)

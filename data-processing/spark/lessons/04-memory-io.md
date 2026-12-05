@@ -1,5 +1,7 @@
 # 강의 4 — memory, spill, 파일 배치는 서로 다른 자원 문제다
 
+[← 이전 강의](03-shuffle-joins.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-structured-streaming.md)
+
 LOCAL-SPARK 추가 구현 과제입니다. 기준 Spark 4.0.4. 부하 증가 전 CPU·RAM·disk 상한과 종료 조건을 정하고 OS가 불안정해질 정도의 OOM·disk-full 주입은 하지 않습니다.
 
 <a id="sp07"></a>
@@ -66,3 +68,7 @@ driver 결과 수집, JVM execution/storage memory, Python worker RSS, Arrow/nat
 `coalesce(1)`로 파일 수를 최소화했더니 쓰기 critical path가 하나가 되는 반례를 설명합니다. partition key cardinality를 크게 늘려 directory 수가 폭증하는 경우도 비용 표에 포함합니다. 작은 파일 병합은 Parquet 데이터를 다시 쓰는 작업일 수 있고 transaction table의 안전한 compaction과 같지 않습니다.
 
 세 layout에서 정답이 같고 적어도 하나의 pruning이 실제 읽기 지표로 확인되어야 합니다. 작은 fixture 때문에 통계적 성능 차이가 없으면 “차이 미확인”을 허용하되 최적화 성공 수치를 만들지 않습니다. [ParquetFileFormat](../source-reading.md)의 필터 전달·읽기 경로를 한 개 추적합니다.
+
+---
+
+[← 이전 강의](03-shuffle-joins.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-structured-streaming.md)

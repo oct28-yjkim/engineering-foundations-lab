@@ -1,5 +1,7 @@
 # 01. 선언형 구성과 값의 의미
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-graph-provider.md)
+
 [과정](../curriculum.md) · [로컬 실습](../labs/README.md)
 
 <a id="tf01"></a>
@@ -41,3 +43,7 @@ knownness는 객체 전체와 leaf가 다를 수 있습니다. 키 집합은 알
 LOCAL-TERRAFORM에서는 `terraform console`과 plan JSON의 `after_unknown`을 합성 값으로 관찰합니다. 실제 unknown 생성은 fixture의 computed output을 이용하고, Python의 `None`을 Terraform unknown이라고 부르지 않습니다. `try`/`can`은 모든 unknown을 기본값으로 바꾸는 연산자가 아니므로 오류·unknown 사례를 분리해 추가 검증합니다.
 
 산출물은 최소 8개 입력의 타입/knownness/결과 표와 예상 실패 사례 2개입니다. SOURCE 확장에서는 [소스 지도](../source-reading.md)의 평가·instance expansion 경로를 따라 동일 현상이 어디서 진단되는지 찾습니다. 구술에서 “unknown이 false가 아닌 이유”를 plan 승인 정책의 fail-closed 조건으로 연결합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-graph-provider.md)

@@ -1,5 +1,7 @@
 # OpenSearch 확장·복제 장애 실습 — 실제 3→4노드
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [실습 입구](README.md) · [운영 진단](../operations.md) · [별도 cluster Compose](../compose.cluster.yaml)
 
 목표는 “노드를 늘리면 해결된다”를 외우는 것이 아니라 **복제본 자리 부족, allocation 설정 오류, 한 노드 이탈, routing 편중을 구분하고 복구하는 것**입니다. 단일 노드 정확성 실습을 마친 뒤 순서대로 수행합니다. 각 카드에서 예상 → 관측 → 경쟁 가설 → 조치 → 정확한 문서 검산을 기록합니다.

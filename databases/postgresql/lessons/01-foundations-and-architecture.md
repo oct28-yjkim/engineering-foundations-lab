@@ -1,5 +1,7 @@
 # M01–02. 관계 모델에서 backend까지
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-storage-buffer-wal.md)
+
 ## M01. SQL의 의미를 먼저 고정하기
 
 **선수 지식:** 터미널에서 psql 접속, 집합·정렬·정수 계산. **범위:** S, 현재 단일 노드.
@@ -109,3 +111,7 @@ DEALLOCATE m02_orders;
 **실패 양상:** `pg_stat_activity.query`를 항상 현재 실행 중인 SQL로 해석하기, 모든 idle을 장애로 판단하기, 풀 대기를 DB 실행 시간으로 합치기, 긴 transaction을 외부 API 호출 사이에 유지하기.
 
 **산출물·통과:** 프로토콜→backend→계획→executor→buffer/WAL 경로를 그립니다. 상태 3종을 실제 PID와 연결하고, 풀 크기를 늘렸을 때 생길 병목 3개와 필요한 지표를 제시합니다. [소스 지도](../source-reading.md)의 `postgres.c`, `analyze.c`, `execMain.c`에서 경계 함수 3개를 찾으면 완료입니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-storage-buffer-wal.md)

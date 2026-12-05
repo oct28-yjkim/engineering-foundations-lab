@@ -1,5 +1,7 @@
 # 강의 7 — 논문 주장을 실험 가능한 질문으로 바꾸기
 
+[← 이전 강의](06-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 SP13·SP14는 각각 2주입니다. upstream 전체 빌드, 다중 노드 장애, Databricks 이관까지 한 달에 필수로 몰아넣지 않습니다. 실행 가능한 작은 연구를 끝내고 큰 주장은 검증 범위를 명확히 남깁니다.
 
 <a id="sp13"></a>
@@ -61,3 +63,7 @@ batch 실패 후보는 잘못된 type과 duplicate ID/동일 ID 다른 payload�
 ### 완료와 다음 단계
 
 [평가표](../assessment.md)의 공통 4영역 기준과 필수 gate를 적용합니다. 최소 캡스톤 완료는 전체 DB→Kafka→Spark→Lakehouse 시스템의 완료가 아닙니다. Databricks는 [별도 28주 트랙](../../../platforms/databricks/README.md)으로 확장하고, LLM corpus 품질은 [논문 실험 트랙](../../../ai/llm-paper-lab/README.md)의 평가 방법과 연결합니다. [거버넌스·Lakehouse 통합 연구 8주](../../../capstones/governed-lakehouse.md)는 새 범위·비용·권한·복구 목표를 정한 후 진행하는 선택 후속 프로젝트이며 SP14의 2주에 포함하지 않습니다.
+
+---
+
+[← 이전 강의](06-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

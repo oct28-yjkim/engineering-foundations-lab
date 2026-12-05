@@ -1,5 +1,7 @@
 # 06. Vector·hybrid — 후보 손실과 랭킹 품질을 분리한다
 
+[← 이전 강의](05-operations-security.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 별도 ANN-LAB은 고정된 작은 합성 벡터부터 시작하며 embedding API나 GPU가 필수가 아닙니다. 제공 CPU `hybrid-filter`는 고정 순위 목록의 후보 절단·fusion/filter 교육용 모형으로, 벡터 거리 계산이나 HNSW를 구현하지 않습니다. LOCAL-ENGINE의 기본 fixture도 ANN 실행을 제공하지 않으므로 아래 ANN-LAB은 추가 구현 과제입니다.
@@ -58,3 +60,7 @@ RAG 평가에서는 retrieval relevance, 근거의 최신성·허용성, 답변�
 ### 제출
 
 query별 lexical/vector 후보→fusion→reranker→최종 문서의 ID 원장, 실험별 품질·latency·권한 gate, tuning/holdout fingerprint를 제출합니다. 상위 평균 지표가 좋아져도 권한·삭제·최신성 필수 gate를 깨면 변경을 채택하지 않습니다.
+
+---
+
+[← 이전 강의](05-operations-security.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)

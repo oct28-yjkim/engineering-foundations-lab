@@ -1,5 +1,7 @@
 # 03. Query·랭킹 — 일치, 점수, 업무 관련성을 분리한다
 
+[← 이전 강의](02-write-state.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-distributed-search.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 OS05는 query 의미와 BM25, OS06은 relevance 판단의 실험 설계를 다룹니다. 제공 OFFLINE `bm25`는 수식·tokenization을 명시한 교육용 계산입니다. 실제 Lucene norm encoding, segment 통계·query rewrite·boost와 byte 단위로 같은 구현이라는 뜻이 아닙니다.
@@ -57,3 +59,7 @@ MRR은 첫 관련 문서의 위치, nDCG는 등급 relevance와 순위 할인, R
 상위 10개가 모두 같은 원문 chunk인 경우, 삭제된 최신성 위반 문서가 높은 relevance를 받는 경우, 다른 tenant 문서를 잘 찾는 경우를 각각 만듭니다. 단일 nDCG만으로 세 경우를 정상이라고 평가하는 시스템은 gate를 통과하지 못합니다.
 
 실험 보고서에는 judgment 원장·split fingerprint·metric 구현의 손계산 fixture·query별 변화·최악 slice·채택/보류 결론을 포함합니다. [LLM 논문 실험](../../../ai/llm-paper-lab/README.md)의 RAG 평가로 확장할 때도 retrieval 성공과 생성 답변의 근거 충실성을 별도로 평가합니다.
+
+---
+
+[← 이전 강의](02-write-state.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-distributed-search.md)

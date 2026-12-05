@@ -1,5 +1,7 @@
 # M07–M08. JOIN의 의미와 집계 상태의 비용
 
+[← 이전 강의](03-query-engine.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-ingestion-and-correctness.md)
+
 [커리큘럼](../curriculum.md) · 이전: [쿼리 엔진](03-query-engine.md) · 다음: [적재와 갱신](05-ingestion-and-correctness.md)
 
 ## M07 JOIN은 먼저 관계의 계약이다 LOCAL
@@ -81,3 +83,7 @@ FROM
 **기대 증거:** 평균 반례, 부분 고유값 합산 반례, 함수별 오차·메모리 비교. 근사 오차가 작은 한 번의 실험을 모든 입력의 보장으로 일반화하지 않습니다.
 
 **제출·통과:** 30개 이상의 서로 다른 데이터 조건, exact 기준선, merge와 scalar 합산의 차이, 업무상 허용 오차 ADR. 금액 원장처럼 exact가 필요한 지표와 탐색 대시보드의 근사 지표를 구별합니다.
+
+---
+
+[← 이전 강의](03-query-engine.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-ingestion-and-correctness.md)

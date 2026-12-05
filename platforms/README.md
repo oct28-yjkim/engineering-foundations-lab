@@ -1,5 +1,7 @@
 # Backend and Data Platform Engineering
 
+처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
+
 플랫폼 기능을 연결하는 방법과 그 기능이 지키는 보장·권한·복구 경계를 함께 공부합니다. [Supabase](supabase/README.md)는 PostgreSQL을 중심으로 Auth·API·Realtime·Storage·Functions·운영 계층을, [Databricks](databricks/README.md)는 Spark·Delta·Unity Catalog·Lakeflow를 중심으로 데이터 플랫폼 계층을 연결합니다.
 
 ## 시작점

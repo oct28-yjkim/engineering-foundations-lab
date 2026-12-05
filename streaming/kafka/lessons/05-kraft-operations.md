@@ -1,5 +1,7 @@
 # K09–K10. KRaft 제어 상태와 운영 복구
 
+[← 이전 강의](04-transactions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-streams-connect.md)
+
 [커리큘럼](../curriculum.md) · 이전: [트랜잭션](04-transactions.md) · 다음: [Streams와 Connect](06-streams-connect.md)
 
 ## K09 KRaft는 어떤 상태에 합의하는가 LOCAL CLUSTER-DESIGN
@@ -84,3 +86,7 @@ RTO는 사고 선언부터 업무 oracle 통과까지, RPO는 확인한 입력 �
 **실패 모드:** 평균 지연만 측정, 무조건 partition 증가, latency 시간 축 혼동, disk 경보 없이 retention만 축소, 내부 topic RF 누락, 새로운 cluster의 offset을 과거와 동일시, replica=backup이라고 판단.
 
 **소스 방향·통과:** metrics의 갱신 위치, quota·request 처리·log retention 경로, metadata 복원 경계 중 하나를 source와 연결합니다. 실제 업무 상태로 복구했고 권한 제한이 동작한다는 증거가 있어야 운영 실행 gate를 통과합니다.
+
+---
+
+[← 이전 강의](04-transactions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-streams-connect.md)

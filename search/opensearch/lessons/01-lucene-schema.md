@@ -1,5 +1,7 @@
 # 01. Lucene·분석·mapping — 문자열이 검색 가능한 증거가 되는 과정
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-write-state.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 이 강의의 목표는 “검색이 안 된다”를 analyzer, indexed term, field 자료구조, query 의미 중 어느 경계의 문제인지 좁히는 것입니다. OS01은 언어·token, OS02는 저장 구조·schema 계약을 담당합니다. 기본 LOCAL-ENGINE은 term/match/phrase 결과 비교를 제공합니다. `_analyze`의 단계별 관찰, 복잡한 동의어·한국어·nested 과제는 추가 구현입니다.
@@ -52,3 +54,7 @@ postings는 term에서 문서·빈도·위치로 가는 접근을, doc values는
 field별 원문/분석 term/저장 형태/사용 query/정렬·집계 계약을 제출합니다. 금액을 부동소수점으로 바꿔도 정확하다고 주장하거나 object와 nested가 항상 같다고 주장하면 미통과입니다. `ignore_above`, malformed 처리 등으로 검색 불가능해진 값을 누락 원장 없이 정상 데이터로 집계해도 미통과입니다.
 
 소스 연구에서는 mapper가 만드는 Lucene field, inverted index와 doc values 생성, point query의 세 경계를 연결합니다. 실제 byte layout 전체를 읽기 전에 10개 문서의 동작을 독립 oracle로 설명할 수 있어야 합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-write-state.md)

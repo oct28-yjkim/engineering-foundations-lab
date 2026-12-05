@@ -1,5 +1,7 @@
 # Event Streaming Engineering — Zero to Hero
 
+처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
+
 이 영역은 데이터를 보내는 API 사용법에서 출발해 **로그의 내구성, 처리 상태, 재시도, 복제, 복구의 경계를 증명하는 능력**을 기릅니다. [Apache Kafka](kafka/README.md)와 [NATS Core·JetStream](nats/README.md) 트랙을 제공합니다. 어느 broker도 데이터베이스의 대체품이나 모든 연결의 정답으로 취급하지 않습니다. 업무 데이터의 보존·조회·전달 책임을 구분해 함께 설계합니다.
 
 ## 기술 선택과 비교

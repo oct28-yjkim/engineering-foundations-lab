@@ -1,5 +1,7 @@
 # 강의 5 — 시간·state·재처리의 계약
 
+[← 이전 강의](04-memory-io.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations.md)
+
 기준 Spark 4.0.4, 기본은 Structured Streaming micro-batch입니다. DStreams나 continuous processing으로 보장을 옮겨 쓰지 않습니다. [제공 streaming 과제](../labs/README.md)는 작은 파일 source·sink·checkpoint 실습이며 이 강의의 event-time 집계·외부 sink·장애 주입은 추가 구현입니다.
 
 <a id="sp09"></a>
@@ -81,3 +83,7 @@ HDFS-backed/RocksDB state store는 versioned state를 관리하지만 지원 ope
 ### 소스·최소 통과
 
 [MicroBatchExecution·FileStreamSink·ForeachBatchSink·state provider](../source-reading.md)를 읽어 offset log→batch 실행→sink 호출→commit 진행을 연결합니다. 실제 순서는 코드의 호출 관계로 확인합니다. 최소 통과는 정상 실행과 세 실패 경계의 ID별 차이, 중복·누락 oracle, 원자성 가정, 실제 실행하지 않은 장애 목록입니다.
+
+---
+
+[← 이전 강의](04-memory-io.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations.md)

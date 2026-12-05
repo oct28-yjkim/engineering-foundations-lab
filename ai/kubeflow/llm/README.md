@@ -1,5 +1,7 @@
 # LLM 확장 — GPT-2 from scratch를 Kubeflow에서 실행하기
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [Kubeflow 기본 코스](../README.md) · [상세 커리큘럼](curriculum.md) · [학습 실행 계약](training-contract.md)
 
 **가능합니다. 모델 구현은 직접 하고, Kubeflow로 학습 작업·데이터/체크포인트·실험·평가·서빙을 관리하는 과정**입니다. 기존 [GPT from Scratch — The Hard Way](https://github.com/oct28-yjkim/gpt-from-scratch)의 Lab 00–14를 모델 구현 축으로, 이 디렉터리를 Kubernetes 실행 축으로 사용합니다. 같은 모델 구현을 두 저장소에 복제하지 않습니다.

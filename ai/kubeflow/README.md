@@ -1,5 +1,7 @@
 # Kubeflow — WSL2 / Vagrant 로컬 MLOps 스터디 랩
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 Kubeflow는 **Kubernetes 위에서 모델 개발 → 학습 실행 → 실험 비교 → 파이프라인 → 배포를 연결하는 도구 모음**입니다. Vagrant는 Linux VM을 만들고, Kubernetes는 컨테이너를 배치하며, Kubeflow는 그 위에 ML 작업의 API·UI·실행 관리를 제공합니다. 모델 정확도를 자동으로 보장하거나 Kubernetes 운영을 대신해 주지는 않습니다.
 
 이 과정은 **8회·회당 2~3시간, 약 20시간**의 입문 실습입니다. 최초 이미지 다운로드·환경 준비에는 별도 시간이 들며, 인터넷·디스크 속도에 따라 크게 달라집니다. Python 기초, 터미널 사용, Pod·Service·PVC·namespace 개념을 알고 시작합니다. GPU·클라우드 계정·유료 API는 필요 없습니다. ML 이론은 [ML 기초](../ml-paper-lab/README.md), 설계 판단은 [ML 시스템 설계](../ml-systems/README.md)와 연결하며 기존 학습 기간에 합산하지 않습니다.

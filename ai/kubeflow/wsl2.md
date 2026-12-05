@@ -40,8 +40,7 @@ mkdir -p "$HOME/src"
 cd "$HOME/src"
 git clone https://github.com/oct28-yjkim/engineering-foundations-lab.git
 cd engineering-foundations-lab
-# 이 코스가 PR에만 있을 때:
-git checkout codex/kubeflow-vagrant-course
+git switch main
 cd ai/kubeflow
 export LAB_ROOT="$PWD"
 docker context show

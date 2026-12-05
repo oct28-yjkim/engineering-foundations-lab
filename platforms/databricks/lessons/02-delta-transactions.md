@@ -1,5 +1,7 @@
 # 02. Delta: 파일 존재와 table commit은 다른 사건이다
 
+[← 이전 강의](01-lakehouse-runtime.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-unity-catalog.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md)
 
 <a id="d03"></a>
@@ -54,3 +56,7 @@ MERGE 문장을 썼다고 source가 저절로 canonical해지지는 않습니다
 **파괴 없는 retention 실험:** 수기 모델에서 과거 version이 참조하는 data/log를 unavailable로 표시하여 restore 실패를 확인합니다. 실제 managed에서는 history 조회와 지원되는 dry-run 계획까지만 기본 범위로 삼습니다. retention safety를 끄거나 보존기간을 줄여 파일을 지우는 명령은 제공하지 않습니다. time travel에는 data와 log가 함께 필요하며 `RESTORE`는 새로운 변경을 만들어 downstream에서 재처리될 수 있습니다. [history/restore](https://docs.databricks.com/aws/en/tables/history), [VACUUM](https://docs.databricks.com/aws/en/tables/operations/vacuum)
 
 **gate:** replay 후 정확한 key/value/tombstone, 충돌 입력의 격리, protocol reader matrix, 보존기간과 최대 지연의 계약을 제출합니다. “history가 보이므로 backup 완료”는 실패입니다.
+
+---
+
+[← 이전 강의](01-lakehouse-runtime.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-unity-catalog.md)

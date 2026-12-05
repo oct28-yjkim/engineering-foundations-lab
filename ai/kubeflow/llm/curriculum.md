@@ -1,5 +1,7 @@
 # GPT-2 구현 × Kubeflow: 단계별 실습
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [개요](README.md) · [원 구현 과제](https://github.com/oct28-yjkim/gpt-from-scratch/blob/1075f824c5cf7fa46f2bac7008d0e476fea0b014/CURRICULUM.md)
 
 각 단계는 **직접 구현 → CPU 정답 검사 → 작은 실제 실행 → Kubeflow에 옮기기 → 실패/복구 확인** 순서입니다. 완성 코드가 제공됐거나 전체 학습을 이미 실행한 것으로 표시하지 않습니다. 아래 추가 CLI와 artifact 형식은 [학생이 구현할 계약](training-contract.md)입니다.

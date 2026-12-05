@@ -1,5 +1,7 @@
 # Supabase 운영 실습: 연결·쿼리·권한·실시간 전달 진단
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [시작](README.md) · [커리큘럼](curriculum.md) · [운영 공통 규약](../../operations/README.md) · [사고 보고서](../../operations/incident-report-template.md)
 
 기본 경로는 실제 환경에서 **정상 baseline → 병목/권한 증상 → 경쟁 가설 → SQL·서비스 로그·업무 상태 대조 → 제한된 수정 → 회복 검증**입니다. 권한 oracle JSON은 기대값이지 제품 실행이나 운영 완료 증거가 아닙니다.

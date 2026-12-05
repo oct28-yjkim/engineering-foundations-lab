@@ -1,5 +1,7 @@
 # SU09–SU10. 객체 저장과 함수 실행의 commit 경계
 
+[← 이전 강의](04-realtime.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations-migrations.md)
+
 [커리큘럼](../curriculum.md) · 이전: [Realtime](04-realtime.md) · 다음: [운영과 복구](06-operations-migrations.md)
 
 <a id="su09"></a>
@@ -114,3 +116,7 @@ return recorded result
 **실패 모드:** `verify_jwt=false`만 설정한 공개 admin 함수, 무한 retry, 모듈 전역 user session, CORS를 인증으로 오인, timeout을 rollback 증거로 취급, background task를 durable queue처럼 사용.
 
 **통과:** 동일 command의 업무 효과1회, body 충돌 거부, unauthorized 변화0건, commit-response gap 복구, token/secret 무로그. p95 개선은 정확성·실패율을 유지하고 최소20개 측정 구간에서만 결론을 냅니다. source 추적은 handler 인증 → DB request role → ledger transaction으로 연결합니다.
+
+---
+
+[← 이전 강의](04-realtime.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations-migrations.md)

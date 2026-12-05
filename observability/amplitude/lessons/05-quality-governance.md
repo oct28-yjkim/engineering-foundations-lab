@@ -1,5 +1,7 @@
 # 5강 — 계측 품질, 모니터링, consent와 거버넌스
 
+[← 이전 강의](04-analysis-semantics.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-backfill-operations.md)
+
 [커리큘럼](../curriculum.md) · AM09–AM10 · [운영 카드](../operations.md)
 
 ## 정상 기능: 무엇이 수집돼야 하는가
@@ -49,3 +51,7 @@ event 숨김, 미래 수집 차단, event 관리 삭제, user privacy 삭제는 
 원래 승인된 계측/consent 설정으로 **새 run**을 실행하고 허용 event ID/업무 값 일치, 금지 marker 외부 송신 0, 중복 publisher 없음, 해당 창의 품질/가시성 회복을 확인합니다. 실제 사용자 데이터가 섞이면 실습을 계속하지 않습니다.
 
 제출은 source별 정상/증상 창, 비율 분모, 품질 상태·관측 사각, 설정 diff, 제한 조치, 남은 누락/unknown, 새 run oracle입니다. SaaS 내부 backlog·DB health는 제공되지 않으면 unknown입니다. 기술적 음성 검사 통과를 개인정보 법률 준수 인증으로 주장하지 않습니다.
+
+---
+
+[← 이전 강의](04-analysis-semantics.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-backfill-operations.md)

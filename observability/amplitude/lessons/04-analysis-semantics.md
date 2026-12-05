@@ -1,5 +1,7 @@
 # 4강 — totals, unique, funnel, retention, cohort를 집합으로 검산하기
 
+[← 이전 강의](03-identity-sessions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-quality-governance.md)
+
 [커리큘럼](../curriculum.md) · AM07–AM08 · [identity·시간](03-identity-sessions.md)
 
 ## 정상 기능과 독립 oracle
@@ -56,3 +58,7 @@ cohort는 정의·시간 범위·evaluation 시각·property 시점을 포함한
 tiny fixture의 정확한 검산은 실제 제품 성장·인과효과·대규모 query 성능을 증명하지 않습니다. 통계 유의성, Experiment, predictive cohort, group/account analytics는 별도 기능·설계 과제이며 기본 필수 항목이 아닙니다. 실제 chart가 해당 설정을 지원하지 않으면 문서/권한을 확인하고 분석 설계만 제출합니다.
 
 심화 과제는 이벤트 도착 순서·중간 event·속성 변경·late event를 각각 한 개 추가하여 “어떤 oracle이 바뀌어야 정상인가”를 먼저 적는 것입니다. 자료구조를 Python으로 흉내 내는 대신 실제 분석 정의와 작은 집합의 대응을 검증합니다.
+
+---
+
+[← 이전 강의](03-identity-sessions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-quality-governance.md)

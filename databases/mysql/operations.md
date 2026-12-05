@@ -1,5 +1,7 @@
 # MySQL 운영 실습: Performance Schema로 진단하고 회복 검산하기
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [트랙](README.md) · [실제 엔진 준비](labs/README.md) · [공통 운영 방법](../../operations/README.md) · [장애 보고서](../../operations/incident-report-template.md)
 
 이 트랙의 주 실습은 **실제 InnoDB의 요청·잠금·실행 계획·복제 상태**입니다. Python 모형은 선택 원리 보조 자료이며 여기의 운영 관문을 대체하지 않습니다. 아래는 학습용 실행 절차이지 이번 변경에서 장애를 실제 실행한 기록이 아닙니다.

@@ -1,5 +1,7 @@
 # 3강. HashiCorp Vault: KV v2·CAS·lease·동적 자격 증명
 
+[← 이전 강의](02-identity-policy.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-transit-pki.md)
+
 [커리큘럼](../curriculum.md) · [공통 실습](../../shared/labs/README.md) · [소스 지도](../source-reading.md)
 
 
@@ -45,3 +47,7 @@
 **Vault 과제:** Community fixture의 lease 결과와 Enterprise/HCP 운영 자동화의 책임을 구별합니다. Enterprise 기능 설명으로 backend revocation 실패의 검산을 생략하지 않습니다.
 
 **통과:** issue→renew→expire→revoke 요청→외부 반영→소비자 전환의 시간선, 지연/실패 2종, 외부 credential 잔존 검사. 실제 DB를 실행하지 않았으면 설계 제출로 표시합니다.
+
+---
+
+[← 이전 강의](02-identity-policy.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-transit-pki.md)

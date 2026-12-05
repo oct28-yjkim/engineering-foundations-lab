@@ -1,5 +1,7 @@
 # 06. 배포 신뢰 경계와 복구
 
+[← 이전 강의](05-testing-drift.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+
 [과정](../curriculum.md) · [Terragrunt 확장](../../terragrunt/README.md)
 
 <a id="tf11"></a>
@@ -43,3 +45,7 @@ state snapshot은 database row, object bytes, KMS key, DNS cache, IAM session을
 OFFLINE에서는 합성 snapshot과 객체 ledger만 사용합니다. LOCAL-TERRAFORM 확장은 disposable 작업 폴더의 자체 상태만 사용하고 원본 파일 덮어쓰기 없이 새 복사에서 검토합니다. 원격 lock·IAM·retention의 실제 검증은 별도 CLOUD-LAB입니다.
 
 RTO는 장애 인지부터 어떤 health gate가 회복될 때까지인지 정하고, RPO는 state snapshot 간격과 업무 데이터 손실을 분리합니다. 복구 뒤 예상 외 삭제·교체 0건, 모든 객체의 owner·주소·ID 일치, 금지 principal의 접근 거부를 확인합니다. 미실행 gate는 목표값으로만 표시합니다.
+
+---
+
+[← 이전 강의](05-testing-drift.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)

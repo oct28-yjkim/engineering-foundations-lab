@@ -1,5 +1,7 @@
 # OpenBao 운영 실습: 접근 거부·수명·감사·Raft 진단
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [시작](README.md) · [커리큘럼](curriculum.md) · [공통 수집·안전 규약](../shared/operations.md) · [사고 보고서](../../operations/incident-report-template.md)
 
 기본은 **OpenBao 2.7.1의 실제 baseline과 troubleshooting**입니다. CPU 모형은 선택 부록이며 Vault 측정치를 OpenBao 증거로 대체하지 않습니다. read-only부터 시작하고 이 문서를 읽는 것만으로 서버·계정·키가 생성되지는 않습니다.

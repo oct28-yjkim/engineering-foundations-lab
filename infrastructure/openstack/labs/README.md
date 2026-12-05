@@ -1,5 +1,7 @@
 # OpenStack 실제 LAB
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [과정](../README.md) · [환경 준비](../environment.md) · [운영 카드](../operations.md#basic-lab)
 
 ## 제공물과 수행 순서

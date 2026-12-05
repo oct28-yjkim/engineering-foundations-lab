@@ -1,5 +1,7 @@
 # Infrastructure Engineering Lab
 
+처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
+
 인프라를 선언하는 문법에서 시작해 **계획·실행·state·권한·실패 복구의 경계**를 설명하고 검증합니다. Terraform의 리소스 관리, Terragrunt의 여러 unit 운영, OpenStack의 사설 클라우드 서비스·운영을 별도 계층으로 학습합니다.
 
 | 경로 | 학습 범위 |

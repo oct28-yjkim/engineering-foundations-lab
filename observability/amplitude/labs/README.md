@@ -1,5 +1,7 @@
 # Amplitude 기본 LAB — SDK 이벤트를 숫자와 연결하기
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [트랙](../README.md) · [환경](../environment.md) · [운영 runbook](../operations.md) · [모바일](mobile-lab.md) · [검증 기록](validation.md)
 
 회사 사용방식에 맞춰 **웹·모바일 SDK가 기본**, HTTP는 진단 보조입니다. Amplitude SaaS를 Python 모형이나 로컬 서버로 대체하지 않습니다. 무송신 준비 단계도 학습이지만 실제 제품 검증과는 구분합니다.

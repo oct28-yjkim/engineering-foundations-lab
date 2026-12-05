@@ -1,5 +1,7 @@
 # M13–M14. 분산 경계, 장애, 독립 복구
 
+[← 이전 강의](06-materialization-and-lifecycle.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [커리큘럼](../curriculum.md) · 이전: [MV와 수명 관리](06-materialization-and-lifecycle.md) · 다음: [종합 평가](../assessment.md)
 
 현재 Compose는 단일 노드입니다. 이 강의는 **클러스터·백업·부하 격리 환경의 설계 및 추가 구현 과제**이며 해당 인프라를 이미 제공한다고 주장하지 않습니다. 단일 노드에서 조회 가능한 관찰은 따로 표시합니다. 문서만 읽은 경우 M13–M14 실행 검증은 미완료입니다.
@@ -90,3 +92,7 @@ replication은 가용성을 높이지만 잘못된 DELETE나 논리 오류도 �
 **실패 모드:** replicas=backup, 복구 시간이 준비 작업을 제외한 값, source만 복구하고 target stale을 정상 처리, p99를 몇 회의 실행으로 추정, disk가 가득 차기 직전에만 경보, 단일 host로 failure-domain 가용성을 증명.
 
 **제출·통과:** 독립 restore에 성공하고 검증 SQL로 내용이 일치해야 합니다. 미리 정한 SLO를 달성하지 못하면 원인·용량 경계·수정안을 제출하고 다시 측정합니다. 최종 판정은 [종합 평가](../assessment.md)를 따릅니다.
+
+---
+
+[← 이전 강의](06-materialization-and-lifecycle.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

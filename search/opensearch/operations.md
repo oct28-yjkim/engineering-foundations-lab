@@ -1,5 +1,7 @@
 # OpenSearch 운영 실습: 요청 실패·검색 가시성·shard·자원 압력
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [트랙](README.md) · [엔진 준비](labs/README.md) · [공통 운영 방법](../../operations/README.md) · [장애 보고서](../../operations/incident-report-template.md)
 
 기본 실습은 실제 OpenSearch의 API·지표·검색 결과를 연결하는 것입니다. BM25 등 수식 모형은 선택 보조 자료이며 cluster 진단 역량을 대신하지 않습니다. 아래 절차는 실습 명세이고 이 문서를 작성하면서 서버 장애를 실행한 기록은 아닙니다.

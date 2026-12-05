@@ -1,5 +1,7 @@
 # 07. 엔진 연구와 2주 미니 캡스톤
 
+[← 이전 강의](06-delivery-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [과정](../curriculum.md) · [소스 지도](../source-reading.md) · [평가](../assessment.md)
 
 <a id="tf13"></a>
@@ -41,3 +43,7 @@ LOCAL-TERRAFORM 경로는 실제 CLI로 검증한 범위만 제출합니다. CLI
 독립 oracle은 테스트 대상과 같은 policy 함수를 다시 호출하지 않습니다. 사람이 작성한 주소별 예상 ledger 또는 별도 단순 구현과 대조합니다. 평가자는 임의 주소를 골라 “변경 전 identity → 승인 action → 변경 후 identity”를 추적합니다. 단순 count가 같아도 다른 객체가 바뀌면 실패입니다.
 
 최종 제출은 README, 고정 버전 manifest, 합성 입력, 두 실패 재현, 복구/수정 후 full plan 요약, raw artifact의 안전한 보관 위치, 미검증 목록입니다. source 증거는 최소 하나를 연결합니다. 이후 [Terragrunt 과정](../../terragrunt/README.md)과 [8주 통합 캡스톤](../../../capstones/reproducible-infrastructure.md)은 별도 선택입니다.
+
+---
+
+[← 이전 강의](06-delivery-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

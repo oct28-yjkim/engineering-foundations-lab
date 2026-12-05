@@ -1,5 +1,7 @@
 # 05. MRTR·elicitation·취소·재시도·extensions
 
+[← 이전 강의](04-authorization-trust.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-sdk-observability-operations.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="mc09"></a>
@@ -43,3 +45,7 @@ Tasks는 core의 필수 기능이 아니라 `io.modelcontextprotocol/tasks` 선�
 제출물: wire attempt와 business operation의 이중 원장, uncertainty 분류, 보상 가능성, extension 미지원 시 fallback/거부, 소유한 테스트 프로세스의 종료 확인. 미실행 extension은 설계로만 제출합니다.
 
 구술: server가 `requestState`에 만료를 넣으면 one-time 처리가 보장되는가? MCP stateless와 durable task는 모순인가? 취소 성공 응답과 원장의 예약 감소를 어떤 증거로 연결할 수 있는가?
+
+---
+
+[← 이전 강의](04-authorization-trust.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-sdk-observability-operations.md)

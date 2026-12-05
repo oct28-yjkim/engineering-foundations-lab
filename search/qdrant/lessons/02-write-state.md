@@ -1,5 +1,7 @@
 # 02. 변경 요청, 저장 상태, 관측 지점
 
+[← 이전 강의](01-vectors-contracts.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-index-quality.md)
+
 [과정](../curriculum.md) · [기본 실습](../labs/README.md) · [운영](../operations.md)
 
 <a id="qd03"></a>
@@ -37,3 +39,7 @@ optimizer는 segment와 index 구성을 변화시키므로 ingest와 query 비�
 `indexed_only`는 지연을 제한하려는 선택지지만 아직 색인되지 않은 자료의 누락을 허용할 수 있습니다. 읽기 최신성이 더 중요하면 채택하지 않을 이유를 설명합니다. 실행 과제에서는 “더 빨라짐”과 함께 기대 정답의 누락 수를 반드시 측정합니다.
 
 제출: 시간선 1개, 경쟁 가설 3개, 필요한 지표/단위/분모, 중단 조건, backlog 해소 뒤 검색 정답 검산. 모든 endpoint가 readiness를 통과했다고 모든 shard/검색 품질이 정상이라고 판단하지 않습니다.
+
+---
+
+[← 이전 강의](01-vectors-contracts.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-index-quality.md)

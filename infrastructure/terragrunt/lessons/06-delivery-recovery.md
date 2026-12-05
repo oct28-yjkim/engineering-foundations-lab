@@ -1,5 +1,7 @@
 # 06. 승인 가능한 변경과 복구 가능한 운영
 
+[← 이전 강의](05-effects-security.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+
 [과정](../README.md) · [로컬 실습](../labs/README.md)
 
 <a id="tg11"></a>
@@ -52,3 +54,7 @@ network와 application 두 state가 다를 때 복구 목표는 “명령이 다
 예산은 `허용 unit 수 × unit별 최대 실행/재시도 시간`의 상한부터 설계하고 provider별 생성 자원 한도를 별도로 둡니다. CPU 모형의 가상 비용이나 실행 종료가 실제 cloud 청구 종료를 보장하지 않습니다. 실행 후에도 존재하는 리소스와 retained storage가 있는지 확인해야 합니다.
 
 **제출물:** run ID→unit→engine PID/attempt→state→effect 원장, 정합성 검사, recovery decision tree, 남은 수동 조치입니다. cloud 없이 완료한 경우 IAM/실제 백엔드 장애/청구는 미검증으로 적습니다. [8주 통합 캡스톤](../../../capstones/reproducible-infrastructure.md)은 별도 선택입니다.
+
+---
+
+[← 이전 강의](05-effects-security.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)

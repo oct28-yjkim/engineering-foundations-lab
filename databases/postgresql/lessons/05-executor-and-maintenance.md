@@ -1,5 +1,7 @@
 # M09–10. 실행기의 자원 소비와 버전 정리
 
+[← 이전 강의](04-planner-and-indexes.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-recovery-and-replication.md)
+
 ## M09. node 하나의 속도에서 동시 실행의 비용까지
 
 **선수 지식:** M04 buffer/WAL, M07–08 plan/index. **범위:** S. AIO backend 변경을 포함한 재시작 비교는 별도 격리 설정이 필요한 확장 실험입니다.
@@ -137,3 +139,7 @@ FREEZE를 했으니 모든 age가 0이 된다고 가정하지 않습니다. tupl
 **실패 양상:** VACUUM FULL을 매일 실행하기, autovacuum을 꺼서 부하를 숨기기, ANALYZE와 VACUUM을 동일시하기, HOT를 항상 보장된다고 설명하기, replication slot 보유 horizon을 누락하기.
 
 **산출물·통과:** HOT가 줄어드는 반례, snapshot 유지/해제 두 구간의 정리 증거, autovacuum 예산과 경보 기준을 제출합니다. 소스 `heap_vacuum_rel`과 `heap_page_prune_and_freeze`의 역할 차이와 제거해도 되는 버전의 판정 근거를 설명합니다.
+
+---
+
+[← 이전 강의](04-planner-and-indexes.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-recovery-and-replication.md)

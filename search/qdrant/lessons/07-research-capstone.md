@@ -1,5 +1,7 @@
 # 07. 고정 소스와 작은 반증 연구
 
+[← 이전 강의](06-distributed-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [과정](../curriculum.md) · [소스 지도](../source-reading.md) · [평가](../assessment.md)
 
 <a id="qd13"></a>
@@ -32,3 +34,7 @@
 독립 oracle은 검증 대상의 같은 ranking 함수를 다시 호출하지 않습니다. 작은 literal ID/score 표나 별도 수작업 정답을 사용하고 반올림/동률 규칙을 명시합니다. 부하 도구의 successful count가 업무 성공률을 대신하지 않습니다.
 
 최종 산출물은 정상→문제→조치→회복 시간선, 기능 판단 다섯 칸, source revision, 코드/설정 diff, 원시 지표, exact/relevance 구분, 잔존 collection/snapshot 목록입니다. 자신의 자료만 정리하고 원본 snapshot·공유 volume을 삭제하지 않습니다. “추가 실험 필요”도 유효한 결론이지만 미완료 gate를 PASS로 바꾸지는 않습니다.
+
+---
+
+[← 이전 강의](06-distributed-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

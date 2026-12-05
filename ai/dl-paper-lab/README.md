@@ -1,5 +1,7 @@
 # DL 원리와 논문 실험실
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [전체 경로](../ml-dl-llm-roadmap.md) · [앞 단계 ML](../ml-paper-lab/README.md) · [다음 단계 LLM](../llm-paper-lab/README.md)
 
 ML의 손실·평가·일반화 위에 **학습 가능한 표현, 계산 그래프, 역전파, 구조적 가정**을 추가합니다. 수식만 계산하는 단계와 실제 작은 network를 학습하는 단계를 구분하면서 MLP → convolution → recurrent/attention → 언어모델로 이동합니다.

@@ -1,5 +1,7 @@
 # M08–M09. 검색을 붙이는 것에서 근거 사용을 검증하는 것으로
 
+[← 이전 강의](03-efficient-inference.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-reasoning-agents.md)
+
 [트랙 안내](../README.md) · [논문 지도](../papers.md) · [실행 가능한 CPU 실험](../labs/README.md) · [평가](../assessment.md)
 
 각 모듈은 2주·24시간입니다. 아래 상세 실험은 별도 표시가 없는 한 **학습자가 구현할 과제**이며, CPU 제공 코드는 작은 계약 검증에 한정됩니다. 모델 다운로드·GPU 학습·외부 API 호출을 자동 실행하지 않습니다.
@@ -87,3 +89,7 @@
 1주차는 fixture/길이 감사/paired harness, 2주차는 사전에 정한 작은 모델 실험 또는 미실행 설계·통계 모형 검증에 씁니다. 실제 모델 결과가 없다면 “위치 효과 검증 완료”라고 적지 않습니다. 출력에는 raw query별 결과, 실패 분류, interval, 비용, 모델 변경 시 다시 검증할 항목이 있어야 합니다.
 
 PostgreSQL의 문서 version 원장, Kafka의 index 갱신 event, ClickHouse의 query별 평가 집계는 선택 확장입니다. 벡터 DB·메시지 브로커 전체를 먼저 설치하는 것이 학습 통과 조건은 아닙니다. 이 과제의 핵심은 **문서가 존재함 → 검색됨 → prompt에 남음 → 답에서 올바르게 사용됨**을 각각 독립적으로 확인하는 것입니다.
+
+---
+
+[← 이전 강의](03-efficient-inference.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-reasoning-agents.md)

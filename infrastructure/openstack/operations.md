@@ -1,5 +1,7 @@
 # OpenStack 운영·관측·진단·복구
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [시작](README.md) · [환경](environment.md) · [실습](labs/README.md) · [공통 규격](../../operations/lab-contract.md)
 
 <a id="basic-lab"></a>

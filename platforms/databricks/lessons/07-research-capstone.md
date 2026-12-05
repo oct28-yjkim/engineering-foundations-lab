@@ -1,5 +1,7 @@
 # 07. 연구와 미니 캡스톤: 주장 하나를 끝까지 추적한다
 
+[← 이전 강의](06-delivery-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [커리큘럼](../curriculum.md) · [소스·논문 지도](../source-reading.md) · [평가](../assessment.md)
 
 <a id="d13"></a>
@@ -47,3 +49,7 @@ Delta·Photon·Lakehouse를 읽는 목표는 유명 시스템의 이름을 기�
 짧은 README, 실행 명령, 입력/seed, exact oracle, raw 결과, 실패 time line, source trace, 복구 report, 비용/보안 제한을 냅니다. 문서에는 CPU-MODEL, LOCAL-SPARK, LOCAL-DELTA, MANAGED-OPTIONAL, DESIGN별 실행 상태를 분리합니다. 공통 점수는 정확성25·원리/소스25·실험/반증25·운영/재현성25이며 총80 이상·각15 이상, 선택한 실행 범위의 필수 gate가 모두 필요합니다. 관리형 미실행을 숨긴 전체 플랫폼 수료 주장은 허용하지 않습니다.
 
 더 큰 설계는 [거버넌스 Lakehouse 캡스톤](../../../capstones/governed-lakehouse.md)의 후속8주에 별도로 연결합니다. 기존 [공통 데이터 캡스톤](../../../databases/shared/capstone.md)은 CDC·serving 중심의 다른 선택 경로입니다. PostgreSQL CDC→Kafka→Spark/Delta→ClickHouse로 확장한다면 source transaction, Kafka offset, Delta commit, serving projection의 각 정답과 재처리 경계를 새로 검증해야 합니다. LLM 학습 corpus로 확장할 때도 snapshot·license·train/eval leakage·삭제 전파를 추가하고 D14의2주 안에 자동 포함하지 않습니다.
+
+---
+
+[← 이전 강의](06-delivery-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

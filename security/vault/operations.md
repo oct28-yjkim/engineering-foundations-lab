@@ -1,5 +1,7 @@
 # Vault 운영 실습: node health에서 소비자 회복까지
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [시작](README.md) · [커리큘럼](curriculum.md) · [공통 수집·안전 규약](../shared/operations.md) · [사고 보고서](../../operations/incident-report-template.md)
 
 기본 경로는 **Vault Community 2.1.1의 실제 baseline·지표·감사·troubleshooting**입니다. CPU 모형은 선택 원리 부록입니다. Enterprise/HCP의 namespaces·DR replication·performance standby를 Community 필수 실습으로 요구하지 않습니다. OpenBao와 API가 비슷해도 제품별 실행 증거가 필요합니다.

@@ -1,5 +1,7 @@
 # Terragrunt: 두 unit과 서로 다른 두 state
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [환경 준비](../../shared/environment.md) · [CPU 모형](../../shared/labs/README.md) · [검증 기록](../../shared/validation.md)
 
 기본은 아래 실제 두-unit 실행입니다. 이후 [운영·트러블슈팅](../operations.md)에서 정상/실패/조기 종료·unit별 지연·dependency와 state를 진단합니다. Python 원리 모형은 선택 보조자료이며 실행·복구 증거를 대체하지 않습니다.

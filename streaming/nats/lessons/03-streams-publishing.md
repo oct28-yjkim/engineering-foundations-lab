@@ -1,5 +1,7 @@
 # 03. stream·retention·저장 내부·PubAck·유한 중복 제거
 
+[← 이전 강의](02-delivery-clients.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-consumers-ack.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="nt05"></a>
@@ -59,3 +61,7 @@ stream sequence는 수락된 메시지의 순서를 설명하지만 여러 publi
 소스 과제: `server/stream.go`의 message ID 추출·dedup 조회/만료·sequence 조건 검사·PubAck 반환 경로와 관련 시험을 찾습니다. client의 async publish pending future 정리, 제한 초과, timeout cleanup을 함께 추적합니다.
 
 제출물·통과: ID/본문/window 조합의 truth table, 응답 불명 처리 정책, source 기반 가설 하나, 잘못된 대조군. publisher dedup과 consumer의 확인 ACK를 합쳐 외부 결제/DB 작업의 end-to-end exactly-once라고 부르면 미통과입니다.
+
+---
+
+[← 이전 강의](02-delivery-clients.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-consumers-ack.md)

@@ -1,5 +1,7 @@
 # 시퀀스 기억과 attention
 
+[← 이전 강의](02-convolution-regularization.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-language-model-bridge.md)
+
 [과정](../curriculum.md) · [논문 DL03 DL04 DL05 DL06](../papers.md) · [실습](../labs/README.md)
 
 ## RNN은 parameter를 시간에 공유한다
@@ -36,3 +38,7 @@ DL06의 attention은 출력 단계에 따라 입력 표현의 가중 조합을 �
 gradient clipping과 recurrent 최적화의 추가 원전은 [Pascanu 등의 연구](https://arxiv.org/abs/1211.5063)입니다. 핵심 목록 12편과 별도의 심화 읽기이며 clipping 구현/효과를 기본 코드가 검증했다고 표시하지 않습니다.
 
 제출물은 unfold한 graph와 shared gradient, 입력/target 표, teacher-forced/rollout 차이, 장기 기억을 주장할 수 없는 이유, LSTM/attention의 별도 검증 설계입니다.
+
+---
+
+[← 이전 강의](02-convolution-regularization.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-language-model-bridge.md)

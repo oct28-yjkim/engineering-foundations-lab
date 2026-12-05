@@ -1,5 +1,7 @@
 # 표현 학습과 DL로 넘어가는 이유
 
+[← 이전 강의](03-ensembles.md) · [학습 순서·지원 범위](../learning-path.md) · [과정 마무리 →](../learning-path.md)
+
 [과정](../curriculum.md) · [논문 ML08과 ML09](../papers.md) · [DL](../../dl-paper-lab/README.md)
 
 ## PCA는 무엇을 보존하는가
@@ -31,3 +33,7 @@ XOR의 네 점 (0,0),(1,1)은 한 class, (0,1),(1,0)은 다른 class로 두면 �
 작은 합성 데이터의 scale·noise·상관 중 하나만 바꿉니다. raw-feature baseline과 하나의 변환을 같은 split에서 비교하고, PCA가 불리한 조건 또는 k-means의 의미 없는 군집을 기록합니다. 실험 대상은 새로 구현해야 하는 확장과 제공 runner의 회귀 테스트로 구분합니다.
 
 최종 제출에는 데이터 생성 규칙, fit 정보 경계, objective와 업무 metric 차이, 독립 정답, 개선/악화 조건을 포함합니다. 이 보고서와 logistic gradient 검산이 [ML→DL 관문](../../ml-dl-llm-roadmap.md)의 핵심입니다.
+
+---
+
+[← 이전 강의](03-ensembles.md) · [학습 순서·지원 범위](../learning-path.md) · [과정 마무리 →](../learning-path.md)

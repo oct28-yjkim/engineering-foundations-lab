@@ -1,5 +1,7 @@
 # 07. 고정 소스 연구와 재현 가능한 클라우드
 
+[← 이전 강의](06-multinode-automation.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [과정](../curriculum.md) · [소스 지도](../source-reading.md) · [미니 캡스톤](../labs/capstone.md)
 
 <a id="os13"></a>
@@ -35,3 +37,7 @@ Nova의 VM 생성 실패, Neutron port의 OVN 반영, Cinder volume 생성 중 �
 구성도·버전/UUID 원장·배포 절차·정상 기준선·두 사건 보고서·독립 DB 복원·A/B 접근 행렬·정리/보존 원장을 제출합니다. 다른 수행자가 처음부터 재현하면서 막힌 단계도 문서에 반영합니다. DB backup bytes·token·키·state는 제출하지 않습니다.
 
 평가자는 임의로 network/instance/volume UUID를 골라 소유 project·생성 입력·현재 상태·데이터 위치·삭제 시 영향·복구 방법을 설명하게 합니다. 실행하지 않은 항목은 정직하게 미검증으로 남기고 [평가표](../assessment.md)의 실행 범위를 분리합니다. HA·Ceph·Octavia 등 큰 확장은 이 과제에 자동 가산하지 않습니다.
+
+---
+
+[← 이전 강의](06-multinode-automation.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

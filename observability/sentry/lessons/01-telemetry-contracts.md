@@ -1,5 +1,7 @@
 # S01–S02 — 텔레메트리 계약과 데이터의 의미
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-sdk-ingestion.md)
+
 이 강의의 질문은 “Sentry에 몇 개가 보이는가?”가 아니라 “무엇이 몇 번 일어났으며, 어떤 단위가 어떤 조건에서 보이는가?”입니다. 모든 실험에서 업무 원장과 수집 원장을 분리합니다. [공통 실험 방법](../../../databases/shared/experiment-method.md)에 따라 기대 결과를 먼저 기록합니다.
 
 ## S01. 오류 처리 workflow를 관측 계약으로 바꾸기
@@ -80,3 +82,7 @@ oracle은 직접 정한 입력 관계입니다. 예를 들어 root+자식3개는
 breadcrumb를 생성했는데 Logs 탐색에 보이지 않는 것은 반드시 전송 실패가 아닙니다. crash-free session과 error-free request는 다른 질문입니다. query의 시간 구간·timezone·권한·dataset·sampling 상태를 기록하지 않은 비교는 판정 불가로 둡니다. [Release Health](https://docs.sentry.io/product/releases/health/)
 
 12종 분류가 모두 단위와 일관되고, issue/event/session 분모 혼동 3개를 반례로 설명해야 통과합니다. 제출물에는 SDK/제품 기능 지원표와 “선택 버전에서 확인하지 못한 항목”도 포함합니다. 소스는 [읽기 지도](../source-reading.md)에서 SDK event 모델·Envelope serializer와 서버 grouping 객체의 책임 경계를 비교합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-sdk-ingestion.md)

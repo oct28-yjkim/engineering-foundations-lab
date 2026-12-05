@@ -1,5 +1,7 @@
 # HTTP 수집·분석 진단 보조 LAB
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [웹·모바일 기본 경로](README.md) · [runner](http_lab.py) · [합성 입력](fixture.json)
 
 SDK 경로에서 이상이 있을 때 **같은 테스트 프로젝트의 수집/차트 경계**를 별도로 확인하는 도구입니다. SDK queue·앱 lifecycle·사용자 merge를 구현하거나 검증하는 모형이 아닙니다. 계정/송신 허가가 없으면 계획만 검토합니다.

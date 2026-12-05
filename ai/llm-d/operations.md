@@ -1,5 +1,7 @@
 # llm-d 운영·진단·복구
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [기본 LAB](labs/README.md) · [보고서](../serving-common/report-template.md)
 
 ## 정상 관측의 순서

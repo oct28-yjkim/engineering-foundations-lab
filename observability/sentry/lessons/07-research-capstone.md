@@ -1,5 +1,7 @@
 # S13–S14 — 소스 연구, 최소 반례, 작은 통합 단면
 
+[← 이전 강의](06-operations-privacy.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 전문가 수준은 구성 요소 이름을 많이 아는 것이 아니라, 관측된 현상을 재현하고 다른 설명을 배제하며 자기 주장의 적용 범위를 정확히 말하는 능력입니다. 이 강의는 연구 산출물과 실행 산출물을 구분합니다. [평가 기준](../assessment.md)과 [소스 지도](../source-reading.md)를 함께 사용합니다.
 
 ## S13. 한 동작의 원인을 revision에 고정하기
@@ -90,3 +92,7 @@ S01–S13 산출물을 재사용합니다. 목표는 전체 self-hosted 운영 �
 [Supabase·Sentry 보안·관측 앱 캡스톤](../../../capstones/secure-observable-app.md)에서는 authentication/authorization, 개인정보, 장애, 복구를 실제 애플리케이션 경계에서 검증합니다. [데이터 파이프라인 통합 캡스톤](../../../databases/shared/capstone.md)은 PostgreSQL·Kafka·ClickHouse의 전달/저장 계약과 연결하는 다른 경로입니다. 두 캡스톤을 모두 필수로 요구하지 않습니다.
 
 전체 배포의 장애 도메인, 다섯 실패 시나리오, 실제 restore와 RPO/RTO 증거는 선택한 8주 통합 프로젝트의 범위에서 계획합니다. S14의 두 SDK 경계 실험은 이를 대신하지 않습니다. 이전 모듈에서 이미 수집한 증거를 재사용하되 변경된 version·schema·privacy 설정이 영향을 주면 재검증합니다.
+
+---
+
+[← 이전 강의](06-operations-privacy.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

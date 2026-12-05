@@ -1,5 +1,7 @@
 # SU05–SU06. 반례로 증명하는 tenant 격리와 Data API
 
+[← 이전 강의](02-auth-jwt.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-realtime.md)
+
 [커리큘럼](../curriculum.md) · 이전: [인증](02-auth-jwt.md) · 다음: [Realtime](04-realtime.md)
 
 <a id="su05"></a>
@@ -173,3 +175,7 @@ BUILD seed가 각 tenant별 결정적 ID를 가진10만행을 별도의 성능 f
 membership의 `(tenant_id,user_id)` PK, task의 `(tenant_id,id)` index, `(SELECT auth.uid())`의 statement-level 계산과 row 의존 subquery의 차이를 추적합니다. policy에 필터가 있다는 이유로 client query의 명시 tenant 필터·pagination이 불필요한 것은 아닙니다. index 전후20회 이상 측정하되 결과 PK와 negative RLS 회귀가 같아야 합니다. [RLS performance](https://supabase.com/docs/guides/database/postgres/row-level-security#rls-performance-recommendations)
 
 **증거·통과:** view/RPC 접근 행렬, function owner·`prosecdef`·`proconfig`·ACL 조회, 계획과 raw timing, 선택도/rows 오차 해석. 최적화 후18개 authz oracle 중 하나라도 틀리면 성능 개선으로 인정하지 않습니다. [소스 지도](../source-reading.md)에서 request role 설정부터 SQL 실행/response까지 한 call chain을 제출합니다.
+
+---
+
+[← 이전 강의](02-auth-jwt.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-realtime.md)

@@ -1,5 +1,7 @@
 # S11–S12 — 개인정보, tenant 경계, 운영 SLO와 복구
 
+[← 이전 강의](05-data-pipeline.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+
 관측 도구는 운영 데이터의 복사본을 여러 경로로 보유할 수 있습니다. 오류 분석을 쉽게 하는 것과 민감정보를 최소화하는 것은 함께 설계해야 합니다. 이 강의의 canary는 전부 인공 문자열이며 실제 비밀정보를 전송해 필터를 시험하지 않습니다.
 
 ## S11. `beforeSend` 하나로 모든 신호를 보호할 수 없는 이유
@@ -66,3 +68,7 @@ S09–S11과 RPO/RTO 개념이 필요합니다. self-hosted 공식 배포는 여
 SDK 단독 변경과 backend/Relay/Snuba/schema 변경은 다른 실험입니다. upgrade 전후 동일 fixture를 흘려 event shape·grouping·symbolication·sampling·privacy·query 결과를 비교합니다. schema migration 후 image만 이전 것으로 바꾸는 rollback이 항상 가능한 것은 아닙니다. 지원되는 migration 순서와 복구 가능한 backup을 release별로 확인합니다. 공개 `main`의 호환성을 runtime release에 보장하지 않습니다.
 
 산출물은 SLO 계약, 실패 도메인 표, 보존·backup coverage matrix, restore/upgrade runbook, 측정 또는 실행 미검증 표입니다. independent probe·부분 백업 한계·분산 복구 일관성·rollback 한계를 모두 설명하면 설계 gate를 통과합니다. 실제 복구 gate는 원시 실행 증거가 있어야 합니다. [소스 지도](../source-reading.md)와 [평가](../assessment.md)의 운영 영역을 함께 검토합니다.
+
+---
+
+[← 이전 강의](05-data-pipeline.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)

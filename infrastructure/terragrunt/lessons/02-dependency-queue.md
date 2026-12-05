@@ -1,5 +1,7 @@
 # 02. Outputs, 두 DAG, 부분 성공
 
+[← 이전 강의](01-evaluation-composition.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-cache-backend.md)
+
 [과정](../README.md) · [공통 CPU 모형](../../shared/labs/README.md)
 
 <a id="tg03"></a>
@@ -59,3 +61,7 @@ command allowlist는 과거에 mock으로 생성한 saved plan의 내용을 실�
 **구술:** 왜 state lock 하나가 다른 state의 변경을 직렬화하지 않는가? 성공한 A를 destroy하면 왜 항상 B 실패를 보상하지 못하는가? engine exit code와 stack 요약 exit code가 각각 보존해야 할 정보는 무엇인가?
 
 **소스:** `internal/queue/queue.go`의 `Entry`, `Queue`, `GetReadyWithDependencies`, `FailEntry`와 queue 테스트를 추적합니다. status 전이 전에 효과가 발생할 수 있는 구간을 찾아 [소스 지도](../source-reading.md)에 정리합니다.
+
+---
+
+[← 이전 강의](01-evaluation-composition.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-cache-backend.md)

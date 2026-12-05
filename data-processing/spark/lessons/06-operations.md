@@ -1,5 +1,7 @@
 # 강의 6 — 실행 성공에서 운영 가능한 서비스로
 
+[← 이전 강의](05-structured-streaming.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+
 기준 Spark 4.0.4. 로컬 실습 외에 관측 스택·Spark Connect 서버·Kubernetes·클라우드를 자동 구성하지 않습니다. CLUSTER-DESIGN과 실제 승인된 CLUSTER-LAB 증거를 분리합니다.
 
 <a id="sp11"></a>
@@ -67,3 +69,7 @@ Spark job은 일반적인 SQL 결과 조회보다 넓은 코드 실행 권한을
 ### 최소 통과
 
 정의된 RPO/RTO·입력 보존·복구 oracle, 비용 상한·정리 목록, 최소 권한의 positive/negative 검사 계획을 제출합니다. 실제 cluster가 없다면 실행 가능한 local replay와 설계 항목을 별도 점수화합니다. cloud 계정·서비스 배포·원격 권한 변경은 기본 과제가 아닙니다.
+
+---
+
+[← 이전 강의](05-structured-streaming.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)

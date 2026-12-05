@@ -1,8 +1,12 @@
 # 03. 상태, 경쟁, 승인할 수 있는 계획
 
+[← 이전 강의](02-graph-provider.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-modules-lifecycle.md)
+
 [과정](../curriculum.md) · [공통 CPU 실험](../../shared/labs/README.md)
 
 <a id="tf05"></a>
+먼저 [workspace별 state·입력 비교 실습](../labs/workspaces.md)으로 같은 코드와 다른 state를 확인합니다. 아래 lock·lineage·serial 설명과 연결하되 local workspace 분리를 remote lock·권한 격리로 확대하지 않습니다.
+
 ## TF05 — state lock, lineage, serial은 서로 다른 질문에 답한다
 
 ### 원리
@@ -37,3 +41,7 @@ JSON의 `change.actions`를 단일 문자열처럼 읽지 않습니다. 교체�
 4. native 확장은 실제 계획 JSON과 CPU 모형의 필드를 명시적으로 변환한 뒤, 모형이 생략한 drift·checks·action 관련 영역을 보고합니다. 자동 변환기가 제공된다고 가정하지 않습니다.
 
 saved plan 적용의 stale-state 검사와 artifact 서명·권한·승인을 혼동하지 않습니다. 승인 뒤 외부 시스템이 바뀌는 TOCTOU 위험은 남으므로 유효 기간과 재계획 조건을 정의합니다. 산출물은 최소 8개 판정, 변조/누락의 거부 증거, 민감 artifact 보존·폐기 설계입니다.
+
+---
+
+[← 이전 강의](02-graph-provider.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-modules-lifecycle.md)

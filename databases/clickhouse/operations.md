@@ -1,5 +1,7 @@
 # ClickHouse 운영 실습: query·part·merge·replica로 원인 좁히기
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [트랙](README.md) · [공통 운영 방법](../../operations/README.md) · [장애 보고서](../../operations/incident-report-template.md)
 
 실습의 기본은 실제 서버의 **정확성·읽기량·지연·메모리·적재 상태**를 함께 관찰하는 것입니다. CPU라는 하드웨어 자원은 관측 항목이며 Python 모형 실행을 뜻하는 과정명으로 사용하지 않습니다. 아래 절차는 학습자가 실행할 과제이며 문서 작성 시 장애를 검증했다는 의미가 아닙니다.

@@ -1,5 +1,7 @@
 # 06. SDK 내부·conformance·관측·배포·회복
 
+[← 이전 강의](05-mrtr-recovery-extensions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-interop-migration-research.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="mc11"></a>
@@ -52,3 +54,7 @@
 로그와 trace를 공개하기 전에 합성 데이터 여부를 재검사합니다. endpoint URI나 tool 이름 자체도 조직 정보를 포함할 수 있습니다. 실제 서비스 credential 없이 CPU와 로컬 fixture로 실험할 수 있는 구간부터 완료합니다.
 
 구술: 짧은 request timeout이 OAuth 사용자 상호작용을 자동으로 제한하는가? latency를 낮춘 결과가 권한 검사를 생략했기 때문이라면 개선인가? stateless routing을 하면서 업무 key 저장소가 장애 나면 어떤 정책으로 쓰기를 거부할 것인가?
+
+---
+
+[← 이전 강의](05-mrtr-recovery-extensions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-interop-migration-research.md)

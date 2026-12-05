@@ -1,5 +1,7 @@
 # 01. SQL·아키텍처·저장 구조 — 결과 계약에서 페이지까지
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-buffer-redo-mvcc.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 범위는 OFFLINE / LOCAL-ENGINE / LOCAL-SESSIONS입니다. 아래 준비 SQL은 [실습 안내](../labs/README.md)로 접속한 **개인 학습 schema**에서 최초 한 번 실행합니다. `SELECT DATABASE(), CONNECTION_ID();`로 대상을 확인하고 기존 이름이면 새 suffix를 정합니다. 이 강의는 MySQL/InnoDB용이며 PostgreSQL의 heap·MVCC 구조를 그대로 대입하지 않습니다.
@@ -86,3 +88,7 @@ WHERE tenant_id=1 ORDER BY created_at,id;
 5. 소스에서 record/page/search의 책임을 찾아 primary lookup과 secondary→clustered lookup 경로를 비교합니다. 소스를 읽은 것과 buffer page를 실제 dump한 것은 별도 증거입니다.
 
 **통과:** 한 secondary lookup의 key→PK→행 경로, covering/비covering 대조군, 폭/선택도/쓰기 비용 matrix를 제출합니다. 인덱스를 추가하면 의미·잠금·쓰기 비용 검토 없이 항상 빨라진다고 주장하면 미통과입니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-buffer-redo-mvcc.md)

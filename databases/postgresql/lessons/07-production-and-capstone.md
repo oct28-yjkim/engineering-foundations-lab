@@ -1,5 +1,7 @@
 # M13–14. 운영 판단, 소스 추적, 캡스톤
 
+[← 이전 강의](06-recovery-and-replication.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 ## M13. 증상을 원인과 연결하고 변경 비용을 계산하기
 
 **선수 지식:** M01–12의 S 통과와 T 설계. **범위:** S, 실제 pool·외부 failover·다중 서비스 부하는 T.
@@ -99,3 +101,7 @@ ROLLBACK;
 **산출물·통과:** SQL/부하 도구/환경 지문/불변식 검사/실행 로그/plan/장애 타임라인/복구 runbook/소스 설명을 한 묶음으로 제출합니다. 다른 사람이 설명을 받지 않고 재현해 동일한 업무 불변식을 확인해야 합니다. 점수와 필수 게이트는 [평가 기준](../assessment.md)을 따르며 미실행 T/B는 총점과 별개로 고급 완료를 제한합니다.
 
 이후 확장은 [공통 캡스톤](../../shared/capstone.md)의 PostgreSQL→ClickHouse 변경 전달과 재검산으로 연결합니다. PostgreSQL의 commit 보장과 분석 저장소의 갱신 지연·중복 처리 보장을 별도로 설명합니다.
+
+---
+
+[← 이전 강의](06-recovery-and-replication.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

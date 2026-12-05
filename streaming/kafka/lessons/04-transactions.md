@@ -1,5 +1,7 @@
 # K07–K08. 전달 의미와 Kafka 트랜잭션
 
+[← 이전 강의](03-consumer-groups.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-kraft-operations.md)
+
 [커리큘럼](../curriculum.md) · 이전: [Consumer](03-consumer-groups.md) · 다음: [KRaft와 운영](05-kraft-operations.md)
 
 이 강의의 Java 애플리케이션은 구현 과제입니다. 제공 smoke script가 idempotence·transaction·외부 DB exactly-once를 검증한다고 해석하지 않습니다.
@@ -83,3 +85,7 @@ commitTransaction
 **실패 모드:** auto commit과 transactional offset 혼용, output transaction만 쓰고 입력 offset을 따로 commit, 모든 worker의 같은 transactional.id, abort 뒤 client position을 복구하지 않음, read_uncommitted 결과로 EOS 판정, 전역 snapshot 보장 주장.
 
 **소스 방향·통과:** client `TransactionManager`, server transaction coordinator, log producer state와 visibility 경로를 연결합니다. 네 가시성 fixture와 consume-transform-produce 중단 시나리오의 oracle이 통과해야 합니다. RF1 성공은 multi-broker durability 검증과 분리합니다.
+
+---
+
+[← 이전 강의](03-consumer-groups.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-kraft-operations.md)

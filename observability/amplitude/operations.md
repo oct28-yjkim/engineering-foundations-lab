@@ -1,5 +1,7 @@
 # Amplitude 운영 LAB — 이벤트 누락과 제품 변화를 구분하기
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [시작](README.md) · [웹 기본 LAB](labs/README.md) · [모바일](labs/mobile-lab.md) · [보고서](../../operations/incident-report-template.md)
 
 관측의 기준은 Amplitude 내부 서버 CPU가 아니라 **원본 행동·SDK 호출·전송·ingestion·사용자 식별·분석 계약**입니다. 배포 뒤 전환율이 내려갔을 때 실제 UX/기능 결함과 계측/분석 문제를 구분하는 것이 목표입니다. 아래는 수행할 지침이며 실제 회사 프로젝트의 사고를 조사하거나 변경한 결과가 아닙니다.

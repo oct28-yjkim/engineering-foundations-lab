@@ -1,5 +1,7 @@
 # 모바일 SDK LAB — 앱 수명과 이벤트 수명을 나누기
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [기본 LAB](README.md) · [환경 계약](../environment.md) · [SDK 전달 강의](../lessons/02-sdk-delivery.md) · [Identity 강의](../lessons/03-identity-sessions.md)
 
 회사에서 쓰는 플랫폼부터 선택합니다. **완성 iOS/Android 앱·빌드/서명 환경은 제공하지 않습니다.** 소유한 시험 앱에 아래 작은 계측 화면과 로컬 원장을 준비하여 실제 SDK/OS에서 실행하는 수동 LAB입니다. 웹 앱이나 HTTP runner 통과를 네이티브 SDK의 검증으로 대체하지 않습니다.

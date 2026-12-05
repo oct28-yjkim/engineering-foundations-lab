@@ -1,5 +1,7 @@
 # 02. fan-out·queue·request/reply·client 수명과 backpressure
 
+[← 이전 강의](01-architecture-subjects.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-streams-publishing.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="nt03"></a>
@@ -57,3 +59,7 @@ backpressure의 위치는 publisher, client outgoing buffer, server pending byte
 소스 과제: nats-py의 `_read_loop`, reconnect·flusher·subscription dispatch 관련 실제 symbol을 고정 tag에서 검색합니다. private symbol 이름은 API 계약이 아니므로 source revision과 함께 제출합니다. parser 시험 하나와 reconnect/drain 시험 하나를 직접 실행해 실패 경로를 설명합니다.
 
 제출물·통과: buffer 소유권과 상한 지도, 정상/중단/종료 타임라인, ID 원장, 미완료 작업의 처리 정책. CPU 실행 결과를 실제 TCP fragmentation이나 reconnect 검증이라고 표시하면 미통과입니다.
+
+---
+
+[← 이전 강의](01-architecture-subjects.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-streams-publishing.md)

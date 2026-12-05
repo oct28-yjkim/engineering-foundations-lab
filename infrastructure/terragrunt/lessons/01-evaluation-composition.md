@@ -1,5 +1,7 @@
 # 01. 평가 순서와 구성의 경계
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-dependency-queue.md)
+
 [과정](../README.md) · [소스 지도](../source-reading.md) · [로컬 실습](../labs/README.md)
 
 <a id="tg01"></a>
@@ -49,3 +51,7 @@ Terraform module은 `.tf` 구성의 재사용 단위입니다. Terragrunt unit�
 - 각 출력 값에 origin file·merge rule·evaluation phase를 붙입니다. secret-bearing render 결과를 공개 저장소에 올리지 않습니다.
 
 **소스 과제:** `pkg/config/config.go`, `pkg/config/include.go`, 관련 테스트에서 merge 입력과 결과를 연결합니다. 정적 표와 실제 parser 결과가 다르면 버전·실험 flag·expose·동명 block을 먼저 조사합니다. 실행하지 않았다면 예상 oracle과 설계만 제출합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-dependency-queue.md)

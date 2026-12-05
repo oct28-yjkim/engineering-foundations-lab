@@ -1,5 +1,7 @@
 # 01. Transformer와 scaling: 수식에서 실험 계약까지
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-adaptation-alignment.md)
+
 [트랙 소개](../README.md) · [논문 목록](../papers.md) · [실행 환경과 CPU 실습](../labs/README.md) · [평가 기준](../assessment.md)
 
 이 문서는 M01–M02, 총 4주 과정이다. 논문을 읽은 뒤 구현의 invariant를 검증하고, 원래 결과가 성립했던 조건과 자신의 실험 조건을 비교한다. 아래 숫자형 실습 기준은 **이 Lab의 교육용 기준**이지 원논문의 성능 수치가 아니다.
@@ -120,3 +122,7 @@ L_hat(N, D) = E + A / N^alpha + B / D^beta
 ## 다음 연결
 
 [적응·정렬 과정](02-adaptation-alignment.md)에서는 파라미터 예산과 목적함수를, [효율적 추론 과정](03-efficient-inference.md)에서는 FLOPs 외의 메모리·IO·서빙 조건을 분해한다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-adaptation-alignment.md)

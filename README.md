@@ -1,5 +1,7 @@
 # Engineering Foundations Lab — Zero to Hero
 
+> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 29개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
+
 데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, Apache Kafka, NATS, Sentry, Amplitude, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), Kubeflow, vLLM, llm-d와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
 
 SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 스트리밍, 관측, 인증·인가, 성능 측정, 소스 코드 분석을 연결합니다. 가장 높은 단계의 완료 기준은 낯선 현상을 최소 재현으로 줄이고, 원인을 코드와 측정값으로 설명하며, 수정안의 회귀를 검증하는 것입니다.
@@ -12,6 +14,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 
 | 문서 | 역할 |
 | --- | --- |
+| [전체 학습 지도](STUDY_GUIDE.md) | 코스별 읽기 순서·실습 위치·완료 기준·지원 범위 |
 | [기본 LAB 진행 규격](operations/lab-contract.md) | 정상 동작·원리·관측·제약을 먼저 배우고 대표 사건을 진단·복구하는 공통 순서 |
 | [운영·모니터링·트러블슈팅](operations/README.md) | 21개 제품·도구의 핵심 지표·진단 순서·회복 검증·보고서 |
 | [데이터베이스 교육 과정](databases/README.md) | 수준 진단, PG+CH 72주 경로와 MySQL 선택 과정, 통과 기준 |
@@ -169,6 +172,8 @@ OpenStack도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [�
 | OpenStack | [실제 CLI·cloud-init·관측 도구](infrastructure/openstack/labs/README.md) | [인증·배치·패킷 경로·볼륨 진단](infrastructure/openstack/operations.md) |
 | Terraform / Terragrunt | [격리 local CLI 환경](infrastructure/shared/environment.md) | [plan/state·lock·부분 적용](infrastructure/terraform/operations.md), [unit·dependency·실행 원장](infrastructure/terragrunt/operations.md) |
 | OpenBao / Vault | [격리 dev 환경](security/shared/environment.md) | [OpenBao 상태·lease·audit](security/openbao/operations.md), [Vault health·권한·Raft](security/vault/operations.md) |
+| Kubeflow | [CPU 기본 8회 순서](ai/kubeflow/learning-path.md) | Workspace·Pipeline·Katib·KServe와 [운영](ai/kubeflow/operations.md) |
+| vLLM / llm-d | [vLLM GPU](ai/vllm/learning-path.md), [llm-d CPU router](ai/llm-d/learning-path.md) | API·batching·KV·요청 분배·[GPT-2 연결](ai/vllm/gpt2/learning-path.md) |
 | MCP | [실제 SDK stdio](ai/mcp/labs/README.md) | [요청 지연·오류 층·timeout·권한 경계](ai/mcp/operations.md) |
 
 각 트랙은 **제공된 실행 코드 / 직접 구성할 관측·장애 과제 / 실제 검증 이력**을 구분합니다. 이 표가 모든 제품의 exporter·dashboard·다중 노드·cloud 환경을 자동 제공한다는 뜻은 아닙니다. 실제 계정·비용·권한이 필요한 단계는 사용자가 선택한 허가된 환경에서만 진행하며, 기본 재편 작업이 환경을 자동 실행하거나 자원을 만들지 않습니다.

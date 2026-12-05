@@ -1,5 +1,7 @@
 # 05. DDL·유지보수·복구 — 성공 메시지 뒤의 업무 상태를 검산한다
 
+[← 이전 강의](04-optimizer-execution.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-binlog-replication.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 MY09의 작은 DDL/MDL 실험은 LOCAL-SESSIONS, MY10의 독립 복원·PITR·crash 주입은 RESTORE-LAB입니다. 제공 단일 노드의 데이터 볼륨을 삭제하거나 서버를 강제 종료하는 자동 단계는 없습니다. 복원은 기존 source가 아닌 **별도 빈 target**에서 검증합니다.
@@ -79,3 +81,7 @@ Tbad는 **disposable source에만** 설계하는 선택 실패 주입입니다. 
 `innodb_force_recovery`는 일상적 정상 복구/일관성 보장의 스위치가 아닙니다. 손상 대응 과제는 복사본·버전별 위험·전문 절차를 전제로 설계만 수행할 수 있으며 원본에 임의 적용하지 않습니다.
 
 **통과:** 독립 target 복원, 정확한 transaction 경계, 정상/오염/복원 원장, 음성 대조군, 실제 RPO/RTO가 필요합니다. 백업 파일이 만들어졌거나 서버가 시작됐다는 이유만으로 복구 완료라고 선언하면 미통과입니다.
+
+---
+
+[← 이전 강의](04-optimizer-execution.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-binlog-replication.md)

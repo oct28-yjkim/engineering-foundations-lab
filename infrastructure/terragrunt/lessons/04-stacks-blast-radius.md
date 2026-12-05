@@ -1,5 +1,7 @@
 # 04. Stack 구성과 변경 영향 범위
 
+[← 이전 강의](03-cache-backend.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-effects-security.md)
+
 [과정](../README.md) · [공통 CPU 모형](../../shared/labs/README.md)
 
 <a id="tg07"></a>
@@ -51,3 +53,7 @@ terragrunt find --filter '...foundation'
 **실행 전 gate:** `actual_selected == approved_units`를 exact set으로 검사하고, canonical path·symlink/junction·repo boundary를 별도로 검사합니다. approved set에 모든 prerequisites가 없으면 해당 값이 이미 유효하게 배포됐는지 판단해야 하며 자동으로 경계 밖 apply를 추가하지 않습니다.
 
 **소스 과제:** `internal/filter/filter.go`의 Parse/Evaluate, `internal/discovery/phase_graph.go`, filter 테스트를 연결합니다. 삭제된 unit을 처리하는 이전 revision worktree가 어떤 코드·state를 가리키는지 추가 조사합니다. 이 확장 연구에서 실제 destroy를 실행할 필요는 없습니다.
+
+---
+
+[← 이전 강의](03-cache-backend.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-effects-security.md)

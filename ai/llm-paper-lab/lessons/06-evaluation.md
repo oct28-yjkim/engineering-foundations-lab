@@ -1,5 +1,7 @@
 # M12. HELM·IFEval·Ragas: 평가기를 먼저 의심하는 법
 
+[← 이전 강의](05-reasoning-agents.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+
 [트랙 안내](../README.md) · [논문 지도](../papers.md) · [실행 가능한 CPU 실험](../labs/README.md) · [평가](../assessment.md)
 
 2주·24시간 모듈입니다. 제공 CPU evaluation 모형, 학습자가 구현하는 checker, 실제 model/judge 실행을 구분합니다. 논문 benchmark 전체 데이터·모델 결과·현재 evaluation package를 이미 실행한 과정이 아닙니다.
@@ -69,3 +71,7 @@ reference-free proxy, 사람이 만든 label, 외부 사실 원장은 증거 수
 통과 산출물은 scenario/metric coverage, 빠진 집단과 위험, independent gold, checker 단위 테스트, 전체 시도 원장, query별 paired 차이, 불확실성, 비용/지연, 통계/보안 한계입니다. 실제 모델 또는 judge가 없다면 미실행을 표시합니다. 점수가 높은 시스템이 아니라 **잘못된 점수 상승을 잡는 실험**을 만든 것이 이 모듈의 성과입니다.
 
 PostgreSQL/Supabase는 평가 annotation 권한·version 관리, ClickHouse는 query/attempt별 집계, Sentry는 secret 없는 실패 분류에 선택적으로 연결할 수 있습니다. 제품 도구를 설치하는 일과 evaluator correctness는 별개의 게이트입니다.
+
+---
+
+[← 이전 강의](05-reasoning-agents.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)

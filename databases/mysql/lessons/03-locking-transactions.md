@@ -1,5 +1,7 @@
 # 03. 잠금·deadlock·트랜잭션 — 행의 안전성과 업무 규칙은 다르다
 
+[← 이전 강의](02-buffer-redo-mvcc.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-optimizer-execution.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 범위는 OFFLINE / LOCAL-SESSIONS입니다. CPU `deadlock`은 wait-for graph의 순환을 다루며 InnoDB lock manager의 희생자 정책·MDL·latch를 재현하지 않습니다. 실제 실습은 개인 schema의 A/B 및 관측 C 세션에서 수행하고, 기다리는 문장은 다른 세션으로 이동해 해제합니다. 종료 시 모든 transaction을 끝냅니다.
@@ -90,3 +92,7 @@ COMMIT 응답이 유실되면 성공/실패 미확정으로 분류한다.
 4. `SKIP LOCKED`는 queue 소비 같은 특정 계약의 선택지로 평가하며 전체 일관 조회나 모든 업무의 중복 방지 수단으로 사용하지 않습니다. skip된 작업의 재방문·starvation·lease/장애 복구를 별도로 설계합니다.
 
 **통과:** 불변식 반례, 수정 시간표, 오류별 rollback/retry 범위, 최대 시도·deadline·미확정 ledger가 필요합니다. 실패한 UPDATE 한 줄만 재실행하거나 “timeout이므로 미적용”이라고 단정하면 미통과입니다.
+
+---
+
+[← 이전 강의](02-buffer-redo-mvcc.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-optimizer-execution.md)

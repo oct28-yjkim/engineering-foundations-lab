@@ -1,5 +1,7 @@
 # 03. Compute 배치와 네트워크 객체
 
+[← 이전 강의](02-identity-images.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-ovn-storage.md)
+
 [과정](../curriculum.md) · [소스 지도](../source-reading.md)
 
 <a id="os05"></a>
@@ -44,3 +46,7 @@ Floating IP와 fixed IP의 관계, SNAT/DNAT, security group, 게스트 방화�
 | 이름으로 도달하는가? | DNS 응답과 IP 직접 요청 비교 | DNS와 NAT 장애를 같은 원인으로 처리 |
 
 Neutron backend가 OVN이면 다음 강의로 연결합니다. Linux bridge/ML2 OVS agent 기반 배포의 namespace·agent 진단을 OVN에 그대로 복사하지 않습니다. 산출물은 실제 topology, port/SG UUID, 성공·실패 구간과 두 경쟁 가설입니다. [Neutron 운영 가이드](https://docs.openstack.org/neutron/2026.1/admin/)를 사용합니다.
+
+---
+
+[← 이전 강의](02-identity-images.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-ovn-storage.md)

@@ -1,5 +1,7 @@
 # S09–S10 — 수집 파이프라인, backlog, 재처리와 저장 일관성
 
+[← 이전 강의](04-tracing-sampling.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations-privacy.md)
+
 이 강의는 **설치되어 있지 않은 스택을 실행했다고 가정하지 않습니다.** `SELF-HOST-DESIGN`이 기본이며, 실제 검증은 별도 격리 배포를 학습자가 준비한 경우에만 수행합니다. SaaS에서는 내부 broker/consumer/DB에 접근할 수 있다는 가정을 하지 않습니다.
 
 ## S09. 하나의 수집 요청이 여러 시스템을 통과하는 이유
@@ -62,3 +64,7 @@ oracle은 cohort별 `missing = expected - observed`, `unexpected = observed - ex
 backlog가 증가하는 동안 현재 유입·유효 처리율·가장 오래된 미처리 사건의 age를 기록합니다. 세 개의 처리율 시나리오에 대해 따라잡기 가능 여부를 계산하고, retention 안에 따라잡지 못하는 반례를 포함합니다. upstream 제한, degraded mode, 합성 health signal, escalation 기준을 작성합니다. 데이터 양을 무작정 줄여 오류가 없어 보이게 하는 것은 복구가 아닙니다.
 
 세 장애 모두 정상 예상값·실패 증거·복구 후 oracle을 제시하면 설계 gate를 통과합니다. 실제 검증 gate는 별도의 실행 원시 증거가 필요합니다. 복구 후 count뿐 아니라 ID 집합·내용·grouping/집계 side effect를 확인해야 합니다. [소스 지도](../source-reading.md)에서 consumer commit 위치, processor retry, storage insert, query 경계를 한 경로씩 추적합니다.
+
+---
+
+[← 이전 강의](04-tracing-sampling.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations-privacy.md)

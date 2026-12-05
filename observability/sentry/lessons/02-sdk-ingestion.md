@@ -1,5 +1,7 @@
 # S03–S04 — SDK 문맥, Envelope, 수집 제어
 
+[← 이전 강의](01-telemetry-contracts.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-grouping-releases.md)
+
 외부 서비스 없이도 검증할 수 있는 경계부터 시작합니다. 완성 SDK harness는 제공되지 않으며, 고정 버전 SDK와 메모리 transport 또는 loopback HTTP 수신기를 직접 구현하는 `SDK-LAB`입니다. [실습 준비](../labs/local-lab.md)의 외부 송신 방지 조건을 먼저 만족합니다.
 
 ## S03. 객체가 격리된 문맥에서 바이트가 되기까지
@@ -68,3 +70,7 @@ Sentry rate limiting은 data category별 제한을 전달할 수 있습니다. `
 응답 행렬, fake clock timeline, wire attempt 원장, 선택 SDK의 transport/limiter 호출 경로를 제출합니다. 모든 category/deadline 판정이 oracle과 맞아야 하며 실패한 항목은 regression fixture로 남깁니다. “captured”, “queued”, “HTTP accepted”, “indexed”를 서로 바꾸어 쓰면 미통과입니다.
 
 queue 무제한 확장, 실패 때 매번 즉시 재시도하는 폭주, 비밀정보를 debug log에 출력하는 실패도 검토합니다. 운영 결정에는 메모리 상한, queue 폐기 정책, shutdown 예산과 SDK 바깥의 독립 health signal을 포함합니다. 본 실험은 서버 내부 영속성이나 실제 quota 정책을 검증하지 않습니다.
+
+---
+
+[← 이전 강의](01-telemetry-contracts.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-grouping-releases.md)

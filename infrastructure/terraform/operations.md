@@ -1,5 +1,7 @@
 # Terraform 운영 실습: 계획·실행·상태 문제를 증거로 좁히기
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [실제 CLI 실습](labs/README.md) → 이 문서 → [커리큘럼](curriculum.md) 순서로 학습합니다. Terraform **1.16.5**를 기준으로 하며 실습 대상은 [격리 환경](../shared/environment.md)의 built-in `terraform_data`와 local state입니다. 상시 서비스 지표보다 **실행별 결과·단계별 시간·변경 대상·lock/상태·provider 오류**가 중심입니다. Python 모형은 선택 보조자료입니다.
 
 <a id="basic-lab"></a>

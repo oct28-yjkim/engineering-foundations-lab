@@ -1,5 +1,7 @@
 # ML 시스템의 정상 관측과 장애 진단
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [과정](curriculum.md) · [기본 LAB](labs/README.md) · [공식 자료와 독자 설계](references.md) · [검증 기록](validation.md)
 
 모델 정확도만 보거나 모든 증상을 재학습으로 해결하지 않습니다. **입력 데이터 → feature/전처리 → 모델 artefact → 예측 응답 → label 연결 → 배포 판단**에서 어떤 계약이 깨졌는지 좁힙니다. 아래는 기본 LAB과 추가 운영 과제를 구분한 지침입니다. Stanford의 과제/정답을 복제한 문서가 아닙니다.

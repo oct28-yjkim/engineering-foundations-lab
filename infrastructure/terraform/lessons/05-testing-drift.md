@@ -1,5 +1,7 @@
 # 05. 테스트의 경계와 부분 성공
 
+[← 이전 강의](04-modules-lifecycle.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-delivery-recovery.md)
+
 [과정](../curriculum.md) · [평가](../assessment.md)
 
 <a id="tf09"></a>
@@ -37,3 +39,7 @@ test의 임시 state와 자동 cleanup 의도를 이해하되, 비정상 종료�
 4. 수정 후 full plan과 독립 객체 원장을 확인합니다. 일부 target이 성공했다는 이유로 전체 시스템을 정상으로 표시하는 검사를 음성 대조군으로 둡니다.
 
 제출은 실패 시점마다 `known success / known failure / not attempted / uncertain`을 구분한 원장, 중단 조건, 다시 읽기 전략입니다. state를 옛 snapshot으로 바꾸면 실제 A·B도 되돌아간다는 주장을 기각하고 TF12 복구 절차로 연결합니다.
+
+---
+
+[← 이전 강의](04-modules-lifecycle.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-delivery-recovery.md)

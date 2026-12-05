@@ -1,5 +1,7 @@
 # llm-d 실습 — 설치·라우팅·내부 동작·운영
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [AI 지도](../README.md) · [vLLM](../vllm/README.md) · [전체 서빙 경로](../serving-common/README.md)
 
 llm-d는 Kubernetes 위에서 여러 추론 서버를 연결하고 요청 경로·cache locality·부하를 조정하는 분산 추론 스택입니다. **vLLM이 token을 계산하는 engine이라면 llm-d는 요청을 보낼 engine과 역할을 조정하는 계층**입니다. Kubernetes scheduler가 Pod를 Node에 배치하는 일과 EPP가 추론 요청을 backend에 배분하는 일도 구분합니다.

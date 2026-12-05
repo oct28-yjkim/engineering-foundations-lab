@@ -1,5 +1,7 @@
 # M10–M11. 추론 전략·도구 사용을 검증 가능한 시스템으로 만들기
 
+[← 이전 강의](04-retrieval-context.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-evaluation.md)
+
 [트랙 안내](../README.md) · [논문 지도](../papers.md) · [실습 범위](../labs/README.md) · [평가](../assessment.md)
 
 각 모듈은 2주·24시간입니다. 이 장의 모델 비교와 agent harness는 **학습자가 구현하는 확장**이며 완성된 agent나 API 호출 코드를 제공한다는 뜻이 아닙니다. 기본 과제는 synthetic 데이터와 부작용 없는 local mock으로 설계합니다. 모델/도구 사용 권한과 비용 한도가 준비되기 전에는 외부 요청을 실행하지 않습니다.
@@ -94,3 +96,7 @@ sample 수, prompt 예시 수, 풀이 예시 정확성, 집계 정규화 중 하
 통과 증거는 상태기계, 예산 제한, 최소 4개 음성 테스트, 실제 실행과 모델 주장 대조, loss 손 계산, 원 논문 대비 축소 범위입니다. task success, unauthorized action, loop/timeout, tool error, 비용을 따로 보고합니다. 재현되지 않은 성능 수치와 사람이 읽기 쉬운 trace를 “검증된 내부 사고”로 바꾸어 설명하지 않습니다.
 
 Sentry는 비밀 제거 후 오류/trace를 수집하는 선택 확장이고, Supabase의 RLS는 retrieval/tool backend 권한의 선택 구현입니다. 문서의 tenant tag나 agent prompt가 DB 권한을 대신하지 않습니다. Kafka·PostgreSQL을 붙이기 전에 local mock에서 command/observation 계약부터 검증합니다.
+
+---
+
+[← 이전 강의](04-retrieval-context.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-evaluation.md)

@@ -1,5 +1,7 @@
 # vLLM 실행 LAB
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [설치](../environment.md)를 마치고 저장소 루트에서 실행합니다. 아래 model 이름은 `lab-model`, port는 8000입니다. 결과 파일 이름은 매번 새로 정합니다.
 
 ## V01–02: 정상 completion과 streaming

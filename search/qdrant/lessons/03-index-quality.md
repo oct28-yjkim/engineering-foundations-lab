@@ -1,5 +1,7 @@
 # 03. Exact 정답, ANN 인덱스, 메모리 비용
 
+[← 이전 강의](02-write-state.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-query-pipelines.md)
+
 [과정](../curriculum.md) · [기능 지도](../feature-map.md) · [소스·논문](../source-reading.md)
 
 <a id="qd05"></a>
@@ -37,3 +39,7 @@
 모든 비교는 추가 fixture·자원 상한이 필요한 **E/R 과제**입니다. 기본 runner의 짧은 응답을 압축의 효과로 주장하지 않습니다. 손계산 `N×dimension×bytes`는 원본 배열의 하한 참고일 뿐 payload/index/allocator/replica 비용을 포함하지 않습니다.
 
 제출: 품질·지연·peak memory의 세 축 비교, cold/warm 순서와 반복 수, 실패한 설정 1개, 선택하지 않은 압축 방식의 이유. 원본 정밀도를 되찾을 수 없는 변경은 재생성 source와 rollback 계획부터 준비합니다.
+
+---
+
+[← 이전 강의](02-write-state.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-query-pipelines.md)

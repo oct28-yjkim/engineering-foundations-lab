@@ -1,5 +1,7 @@
 # 01. 벡터와 payload의 계약
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-write-state.md)
+
 [과정](../curriculum.md) · [기본 실습](../labs/README.md) · [기능 지도](../feature-map.md)
 
 <a id="qd01"></a>
@@ -35,3 +37,7 @@ payload 조건은 유사도와 별도로 후보를 제한합니다. match/range,
 제약: index는 느린 조건을 빠르게 할 수 있지만 잘못된 business predicate를 고치지 않습니다. tenant filter를 지우거나 다른 tenant 값으로 바꿀 수 있는 호출자를 차단하지 못하면 인가 실습 통과가 아닙니다.
 
 제출: 8개 이상 filter의 예상/실제 ID, nested 반례, 필드 타입 계약, index 채택/비채택 근거. 내부 경로는 `struct_payload_index`의 조건별 cardinality와 filtering을 [소스 지도](../source-reading.md)에서 추적합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-write-state.md)

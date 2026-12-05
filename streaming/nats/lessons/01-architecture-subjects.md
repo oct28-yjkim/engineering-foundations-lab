@@ -1,5 +1,7 @@
 # 01. 아키텍처·wire protocol·subject·interest routing
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-delivery-clients.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="nt01"></a>
@@ -57,3 +59,7 @@ server의 subject 자료구조에서 token별 탐색, wildcard 경로, matching 
 소스 과제: `server/sublist.go`의 insert/match/remove와 관련 시험을 추적합니다. subscription 변경 후 cache를 언제 무효화하는지 확인하고, 매우 넓은 wildcard와 높은 cardinality의 메모리 비용을 측정하는 별도 상한 실험을 설계합니다.
 
 제출물·통과: 20칸 이상의 독립 truth table, namespace ADR, matching/authorization 분리도, queue별 ID 원장. “subject=Kafka partition”, “넓은 wildcard=권한 허용”이라는 설명은 미통과입니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-delivery-clients.md)

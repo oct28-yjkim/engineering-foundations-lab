@@ -1,5 +1,7 @@
 # 02. Buffer·redo·undo·read view — 내구성과 가시성을 분리한다
 
+[← 이전 강의](01-foundations-storage.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-locking-transactions.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 범위는 OFFLINE / LOCAL-SESSIONS이며 crash 주입은 별도 RESTORE-LAB입니다. CPU `read-view`와 `commit-recovery`는 선택한 규칙의 모형입니다. 실제 undo page, redo byte stream, page latch, fsync 또는 MySQL recovery를 실행하지 않습니다.
@@ -75,3 +77,7 @@ INSERT INTO my04_view_run01 VALUES (1,10);
 5. 소스에서 read-view 생성/가시성 판정/undo 추적/회수 가능 경계를 실제 세션 관측과 연결합니다. 선택 부록 `read-view`를 사용했다면 own write·삭제와 생략한 undo page·record format·purge·DDL 경계도 대조합니다.
 
 **통과:** RR/RC/첫 read 이동의 세 시간표, 일반/locking read 기대값, purge 관측과 생략 조건을 제출합니다. RR을 serializable 또는 모든 SELECT/DML에 적용되는 고정 snapshot으로 설명하면 미통과입니다.
+
+---
+
+[← 이전 강의](01-foundations-storage.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-locking-transactions.md)

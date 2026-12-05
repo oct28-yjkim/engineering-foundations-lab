@@ -1,5 +1,7 @@
 # 트리의 분할과 앙상블의 차이
 
+[← 이전 강의](02-supervised.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-representation.md)
+
 [과정](../curriculum.md) · [논문 ML05부터 ML07](../papers.md) · [실습](../labs/README.md)
 
 ## 트리는 어떤 계산을 하는가
@@ -33,3 +35,7 @@ bootstrap은 test set을 재표본해서 학습하라는 뜻이 아닙니다. OO
 수동 추가 과제는 동일 split에서 stump depth 제한을 완화하거나 feature 후보 수 하나를 바꾸는 것입니다. tree 수·깊이·feature 수를 동시에 바꾸면 개선 원인을 분리하기 어렵습니다. train/validation·model size·예측 시간도 함께 측정합니다.
 
 완료 기준은 stump 분할 점수 손계산, bagging이 실패/악화하는 사례, RF와 boosting의 상태 흐름 비교, 표본 단위와 정보 경계를 지키는 보고서입니다. 기본 fixture PASS를 ML06/ML07의 benchmark 재현으로 표시하지 않습니다.
+
+---
+
+[← 이전 강의](02-supervised.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-representation.md)

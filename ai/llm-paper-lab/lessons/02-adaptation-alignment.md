@@ -1,5 +1,7 @@
 # 02. 적응과 정렬: 무엇을 업데이트하고 무엇을 최적화하는가
 
+[← 이전 강의](01-transformers-scaling.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-efficient-inference.md)
+
 [트랙 소개](../README.md) · [논문 목록](../papers.md) · [실행 환경과 CPU 실습](../labs/README.md) · [평가 기준](../assessment.md)
 
 M03–M05, 총 6주 과정이다. 먼저 행렬 업데이트와 목적함수의 correctness를 검증한 후에 실제 언어모델 학습으로 확장한다. 제공 CPU 코드는 원논문 trainer가 아니며, GPU 학습과 인간 평가 데이터 수집은 학습자가 별도로 구현해야 한다.
@@ -157,3 +159,7 @@ python ai/llm-paper-lab/labs/lab.py --lab dpo
 - **실패:** DPO loss 감소를 진실성·무해성 보장으로 설명하거나, chosen과 rejected가 truncation 뒤 동일해진 pair를 조용히 학습하거나, reference에 gradient가 들어간 것을 놓친다.
 
 제출물: 목적함수 유도, finite-difference 결과, 고의 오류 검출표, 데이터 편향 분석, 실제 학습 여부와 원논문 대비 변경점.
+
+---
+
+[← 이전 강의](01-transformers-scaling.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-efficient-inference.md)

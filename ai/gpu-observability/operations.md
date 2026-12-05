@@ -1,5 +1,7 @@
 # GPU·모델 서버 운영 진단
 
+[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+
 [시작](README.md) · [지표](metrics.md) · [대시보드](dashboards.md) · [실험 양식](templates/experiment-report.md)
 
 ## 첫 10분의 순서

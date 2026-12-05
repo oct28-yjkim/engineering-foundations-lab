@@ -1,5 +1,7 @@
 # M13–M14. 논문을 읽었다는 말 대신 재현 가능한 증거 남기기
 
+[← 이전 강의](06-evaluation.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [트랙 안내](../README.md) · [논문 지도](../papers.md) · [실습 범위](../labs/README.md) · [평가](../assessment.md)
 
 각 모듈은 2주·24시간입니다. M13은 한 현상의 소스·최소 재현, M14는 이전 실험을 다듬는 **작은 연구 capstone**입니다. 28주 트랙의 마지막 4주에 거대 모델 학습과 전체 제품 플랫폼 구축을 새로 끼워 넣지 않습니다.
@@ -120,3 +122,7 @@ mini-capstone을 끝낸 뒤 제품형 lab을 원하면 별도 범위·예산을 
 - [Sentry](../../../observability/sentry/README.md): prompt·문서·credential을 유출하지 않는 실패 관측.
 
 다섯 제품은 필수 선수 과정도 필수 full stack도 아닙니다. 권한 있는 문서만 retrieval/generation에 들어가는지, 삭제·버전 변경이 언제 반영되는지, 관측 로그가 근거를 노출하지 않는지를 별도의 시스템 계약으로 검증합니다. 제품 통합의 안정성을 논문 성능 재현과 혼동하지 않는 것이 마지막 학습 목표입니다.
+
+---
+
+[← 이전 강의](06-evaluation.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

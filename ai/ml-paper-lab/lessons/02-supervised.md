@@ -1,5 +1,7 @@
 # 지도학습의 목적함수와 최적화
 
+[← 이전 강의](01-generalization.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-ensembles.md)
+
 [과정](../curriculum.md) · [논문 ML01부터 ML04 및 ML11](../papers.md) · [CPU LAB](../labs/README.md)
 
 ## 선형 회귀와 ridge
@@ -39,3 +41,7 @@ L2는 계수를 연속적으로 줄이고, L1은 특정 조건에서 정확히 0
 비유한 loss는 데이터·exp/log 범위·learning rate를, loss 정체는 gradient 부호/scale·feature scale·iteration budget을 먼저 봅니다. gradient 검산이 틀리면 optimizer 종류를 바꾸지 않습니다. 학습 성공 후에도 잔차의 시점/slice 구조, class별 오류, probability 품질을 확인합니다.
 
 제출물은 목적함수 convention, 한 parameter의 손미분, finite difference, regularization이 불리한 반례, 선형 표현으로 해결할 수 없는 입력입니다. 다음 DL에서 바뀌는 것은 이 실험 기준이 아니라 **feature 표현도 학습한다는 점**입니다.
+
+---
+
+[← 이전 강의](01-generalization.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-ensembles.md)

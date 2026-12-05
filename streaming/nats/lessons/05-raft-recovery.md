@@ -1,5 +1,7 @@
 # 05. Raft 그룹·토폴로지·장애 모델·snapshot·독립 복구
 
+[← 이전 강의](04-consumers-ack.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-security-operations.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="nt09"></a>
@@ -59,3 +61,7 @@ RPO는 어떤 시점의 어느 종류 데이터에 대한 허용 손실인지, R
 소스 과제: stream snapshot/restore API 진입점, `server/filestore.go`의 snapshot/recovery, consumer state 복원 경로와 관련 시험을 추적합니다. restart recovery와 다른 서버로의 restore가 공유하는 코드와 다른 검증을 설명합니다.
 
 제출물·통과: 복구 manifest, 원본/대상 분리 증거, checksum, 세 상태(메시지/consumer/업무)의 비교, RPO/RTO와 rollback runbook. 서버 시작 성공만으로 복구 완료라고 하면 미통과입니다.
+
+---
+
+[← 이전 강의](04-consumers-ack.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-security-operations.md)

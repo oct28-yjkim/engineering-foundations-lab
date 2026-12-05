@@ -1,5 +1,7 @@
 # 07. KV·Object Store·소스·Kafka 비교·2주 미니 연구
 
+[← 이전 강의](06-security-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="nt13"></a>
@@ -68,3 +70,7 @@ Object Store에서는 metadata와 chunk의 관계, digest 검증, 부분 upload,
 제출물은 2–4쪽 연구 보고서, 버전/config manifest, raw 합성 결과, 독립 oracle, source symbol/test 목록, 실행/설계/미검증 표입니다. 성능 수치에는 표본 수·반복·오류율·tail·자원·계측 한계를 포함합니다.
 
 통과하려면 [평가표](../assessment.md)의 네 영역과 필수 gate를 충족해야 합니다. 구술에서는 임의 메시지의 publish→store→delivery→business→ACK→recovery 경로를 설명하고, 알 수 없는 지점과 그 지점을 검증할 다음 실험을 말할 수 있어야 합니다.
+
+---
+
+[← 이전 강의](06-security-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

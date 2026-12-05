@@ -1,5 +1,7 @@
 # Terragrunt: Zero to Research-grade Infrastructure Orchestration
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 Terragrunt를 설정 중복 제거 도구로만 배우지 않습니다. **HCL 평가 → unit 발견 → 의존성 그래프 → 실행 큐 → 여러 state의 부분 성공 → 복구**를 설명하고, 변경 영향 범위와 승인 경계를 검증하는 28주 심화 과정입니다. 과정 수료는 모든 운영 환경의 전문성을 보장하지 않으며 제출한 증거 범위만 인증합니다.
 
 [28주 커리큘럼](curriculum.md) · [평가 기준](assessment.md) · [운영·트러블슈팅](operations.md) · [고정 소스 지도](source-reading.md) · [로컬 실습](labs/README.md) · [선택 원리 모형](../shared/labs/README.md)

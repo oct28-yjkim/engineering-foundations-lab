@@ -1,5 +1,7 @@
 # 7강. OpenBao: 소스·제품 차이·이전·미니 연구
 
+[← 이전 강의](06-raft-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
 [커리큘럼](../curriculum.md) · [공통 실습](../../shared/labs/README.md) · [소스 지도](../source-reading.md)
 
 
@@ -55,3 +57,7 @@ OpenBao namespaces·CEL 정책 확장·storage backend 중 하나를 골라 “�
 **심사 질문:** 무엇을 실제 측정했는가? 어떤 주체·backend·시간 가정이 바뀌면 결론이 깨지는가? root 대신 제한 token을 쓰면 결과가 같은가? 복원 후에도 같은 oracle를 사용할 수 있는가?
 
 큰 통합은 별도 [8주 비밀·identity·복구 캡스톤](../../../capstones/secrets-identity-recovery.md)으로 진행합니다. [평가표](../assessment.md)의 4영역 점수와 필수 gate, 미실행 항목을 함께 제출합니다.
+
+---
+
+[← 이전 강의](06-raft-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

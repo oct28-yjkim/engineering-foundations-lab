@@ -1,5 +1,7 @@
 # S05–S06 — 그룹화, 심볼리케이션, 릴리스와 회귀
 
+[← 이전 강의](02-sdk-ingestion.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-tracing-sampling.md)
+
 이 강의는 화면의 issue를 실제 원인과 동일시하지 않습니다. 문제를 합치는 규칙과 배포 artifact를 검증한 후, 수정·회귀를 판단합니다. 실제 서버 검증에는 학습자가 준비한 별도 시험 프로젝트가 필요하며 이 저장소에서 외부 업로드를 자동 수행하지 않습니다.
 
 ## S05. stack trace를 원인 추정에 사용할 조건
@@ -57,3 +59,7 @@ Release Health의 session은 Replay session과 다른 개념입니다. session�
 [소스 지도](../source-reading.md)에서 grouping 입력 정규화→fingerprint 생성→issue 연결, artifact metadata→symbolication lookup, release ingestion의 경계를 추적합니다. 하나의 긴 호출 그래프를 외우기보다 각 경계의 입력·출력·실패 처리를 설명합니다.
 
 구술 질문은 세 가지입니다. “서로 다른 root cause가 같은 stack을 쓰면 무엇을 기준으로 나눌까?”, “정확한 source map인데 잘못된 원본 줄이 나오는 조건은?”, “release의 crash-free가 개선됐는데 사용자 실패율이 나빠질 수 있는가?” 각각 fixture 또는 명시적 반례로 답해야 합니다.
+
+---
+
+[← 이전 강의](02-sdk-ingestion.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-tracing-sampling.md)

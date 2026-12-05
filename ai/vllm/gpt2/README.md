@@ -1,5 +1,7 @@
 # GPT-2: 직접 구현한 모델을 vLLM·llm-d로 서빙하기
 
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+
 [vLLM 기본](../README.md) · [llm-d 배포](../../llm-d/gpt2.md) · [Kubeflow 학습 연결](../../kubeflow/llm/README.md)
 
 이 과정은 **공개 GPT-2 baseline → 무작위 초기화 tiny 학습 → HF 형식 변환·logits 검산 → vLLM → llm-d 배포**의 6회·약 18시간 연결 과정입니다. 실제 작은 학습 코드를 제공합니다. 124M 장기 사전학습과 원 논문 수준 품질 재현은 별도 확장입니다.

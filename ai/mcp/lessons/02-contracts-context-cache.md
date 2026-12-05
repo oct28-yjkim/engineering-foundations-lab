@@ -1,5 +1,7 @@
 # 02. tool 계약·resource·prompt·pagination·cache
 
+[← 이전 강의](01-architecture-revisions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-transports-routing.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="mc03"></a>
@@ -40,3 +42,7 @@ resource는 URI로 식별하는 context, prompt는 이름·인자로 얻는 mess
 제출물: 캐시 key/무효화 표, 변경 전후 principal별 결과, 페이지 변화 원장, stale 결과를 사용할 수 있는 업무와 거부해야 하는 업무의 구분. `tools/list`의 deterministic order는 재현성을 돕지만 도구의 의미·권한이 고정됐다는 뜻은 아닙니다.
 
 구술: 목록에서 숨긴 도구를 이름으로 직접 호출하면 어디서 거부하는가? TTL이 남아 있는데 policy가 축소되면 캐시만 지워서 충분한가? resource link가 `resources/list`에 없으면 반드시 잘못된 결과인가?
+
+---
+
+[← 이전 강의](01-architecture-revisions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-transports-routing.md)

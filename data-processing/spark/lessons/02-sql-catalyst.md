@@ -1,5 +1,7 @@
 # 강의 2 — SQL 의미를 보존하면서 계획을 바꾸기
 
+[← 이전 강의](01-execution-model.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-shuffle-joins.md)
+
 기준 Spark 4.0.4. 제공 batch 코드 위에 NULL·ANSI·UDF 변형을 추가 구현합니다. 성능보다 결과 동등성부터 검증합니다.
 
 <a id="sp03"></a>
@@ -56,3 +58,7 @@ T ≈ 데이터 읽기 + 직렬화/변환 + 언어 경계 횟수×고정 비용 
 ### 소스와 통과
 
 [WholeStageCodegenExec·ArrowEvalPythonExec](../source-reading.md)의 입력 형식·batch 생성·결과 형식 경계를 읽습니다. 설치되지 않은 Arrow/pandas 확장은 건너뛴 사실을 명시하고 실행 통과로 세지 않습니다. 최소 통과는 built-in과 UDF의 정상/NULL/오류 동등성, 실행 계획의 경계, 조건별 비용 가설, 추가 의존성 version manifest입니다.
+
+---
+
+[← 이전 강의](01-execution-model.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-shuffle-joins.md)

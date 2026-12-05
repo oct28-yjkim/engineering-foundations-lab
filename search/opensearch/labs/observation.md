@@ -1,5 +1,7 @@
 # OpenSearch 관측 LAB — 정상 쿼리에서 비용 원인까지
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [실습 순서](README.md) · [단계형 사건](incidents.md) · [운영 지표 사전](../operations.md) · [코드](observe_lab.py)
 
 정상 검색이 무엇인지 먼저 확인한 뒤 **같은 정답을 만드는 두 query 경로의 비용과 관측 방법**을 익힙니다. CPU 알고리즘 모형이 아니라 실제 OpenSearch REST 호출입니다. 느려지는 이유를 조사하는 입문 관측 실습이며, 포화·OOM·429·서비스 장애를 반드시 발생시키는 부하 시험은 아닙니다.

@@ -1,5 +1,7 @@
 # 05. 운영·권한·복구 — 빠른 검색보다 먼저 지킬 계약
 
+[← 이전 강의](04-distributed-search.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-vectors-evaluation.md)
+
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
 OS09는 resource와 관측, OS10은 권한·수명주기·복원 계약을 다룹니다. 두 주 안에 모든 운영 기능을 production 수준으로 구축하라는 뜻은 아닙니다. 전체 실패 모델을 설계하고 작은 대표 실험을 선택합니다. 기본 단일 노드 환경의 Security 비활성 설정은 합성 데이터 실습용이며 이 강의의 SECURITY-LAB을 통과시키지 않습니다.
@@ -59,3 +61,7 @@ data stream은 append 지향 시계열의 write index/backing index 관리 모�
 5. 장애 인지부터 업무 검산 완료까지 RTO를, 원장과 비교한 잃거나 오래된 업무 ID를 RPO 증거로 기록합니다. 목표와 실측을 구별합니다.
 
 OS10 제출은 권한 matrix·migration/DR 설계 전체와, 준비한 안전한 환경에서 수행한 대표 실험입니다. SECURITY-LAB과 RESTORE-LAB을 실행하지 못했다면 각각 미검증으로 남깁니다. 권한·복구 검증을 모두 마치지 않고 “운영 준비 완료”라고 선언하지 않습니다.
+
+---
+
+[← 이전 강의](04-distributed-search.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-vectors-evaluation.md)

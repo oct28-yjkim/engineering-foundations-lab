@@ -1,5 +1,7 @@
 # M01–M02. 결과의 의미, 자료 표현, 비용 모델
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-storage-and-pruning.md)
+
 [커리큘럼](../curriculum.md) · 다음: [저장 구조](02-storage-and-pruning.md)
 
 ## M01 실행 환경과 비용 모델 LOCAL
@@ -113,3 +115,7 @@ SELECT toTypeName(sum(toUInt8(1))),
 - [ClickHouse architecture](https://clickhouse.com/docs/development/architecture)
 - [Decimal](https://clickhouse.com/docs/sql-reference/data-types/decimal)
 - [Selecting data types](https://clickhouse.com/docs/best-practices/select-data-types)
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-storage-and-pruning.md)

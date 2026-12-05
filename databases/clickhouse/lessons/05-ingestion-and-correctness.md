@@ -1,5 +1,7 @@
 # M09–M10. 적재 응답, 병합, 갱신의 정확성
 
+[← 이전 강의](04-joins-and-aggregation.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-materialization-and-lifecycle.md)
+
 [커리큘럼](../curriculum.md) · 이전: [JOIN과 집계](04-joins-and-aggregation.md) · 다음: [MV와 수명 관리](06-materialization-and-lifecycle.md)
 
 ## M09 삽입 응답부터 병합 부채까지 LOCAL
@@ -108,3 +110,7 @@ WHERE database = 'ch_course' AND table = 'mutation_demo';
 **실패 모드:** 삭제 행을 최종 버전 결정 전에 제거하여 과거 버전 부활, 잘못된 ORDER BY 변경, version 동률 충돌, tombstone 조기 cleanup, mutation backlog와 일반 merge 경쟁.
 
 **제출·통과:** 세 fixture의 정확성 증명, mutation 완료 확인, 쓰기/읽기 비용의 선택 ADR. `ReplacingSortedAlgorithm`에서 version 비교와 삭제 상태 처리를 추적하고 두 인자 엔진으로 옮길 때 계약 차이를 설명합니다.
+
+---
+
+[← 이전 강의](04-joins-and-aggregation.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-materialization-and-lifecycle.md)

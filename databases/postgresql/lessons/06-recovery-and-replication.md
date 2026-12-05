@@ -1,5 +1,7 @@
 # M11–12. 복구의 증명, WAL 계보, 복제와 장애조치
 
+[← 이전 강의](05-executor-and-maintenance.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-production-and-capstone.md)
+
 ## M11. 백업 생성에서 서비스 복원까지
 
 **선수 지식:** M04 WAL/LSN, M10 vacuum/horizon. **범위:** 논리 복원은 S, 물리 복원·PITR·crash 주입은 T. 이 문서는 T의 실험 설계와 판정 절차를 제공하며 별도 클러스터 자동 설치는 제공하지 않습니다.
@@ -132,3 +134,7 @@ S 승격만으로 서비스 장애조치가 끝나지 않습니다. P의 재접�
 **실패 양상:** lag가 NULL/0이면 건강하다고 판정, flush와 replay 혼동, 논리 복제를 전체 DB 백업으로 사용, 장기 slot 방치, 승격 뒤 old primary 재등장으로 이중 쓰기 발생, CDC의 exactly-once를 offset만으로 주장.
 
 **산출물·통과:** topology/ACK 경계/복구 순서도와 위 시험 중 physical 지연, logical slot, 장애조치 3종의 실제 로그가 필요합니다. 양쪽 sentinel 검산과 외부 원장의 승인 ID 대조를 통과하고 불가능한 보장은 명시합니다. T 환경이 없으면 설계 및 S 관측까지만 완료로 표시합니다.
+
+---
+
+[← 이전 강의](05-executor-and-maintenance.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-production-and-capstone.md)

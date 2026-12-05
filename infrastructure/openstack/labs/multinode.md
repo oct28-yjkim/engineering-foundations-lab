@@ -1,5 +1,7 @@
 # 추가 환경 LAB — Compute 확장·이동·가용성
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [OS11](../lessons/06-multinode-automation.md#os11) · [환경](../environment.md)
 
 단일 노드 기본 LAB의 필수 준비물이 아닙니다. 최소 학습 topology는 Controller 1 + Compute 2이며 각 노드의 관리·overlay·external 연결, CPU virtualization, 시간 동기화, 이미지/볼륨 backend, 여유 자원을 별도 설계합니다. 실제 필요한 RAM/디스크는 서비스와 게스트 예산으로 계산합니다.

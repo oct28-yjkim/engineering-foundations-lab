@@ -1,5 +1,7 @@
 # 01. 아키텍처·신뢰 경계·프로토콜 revision
 
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-contracts-context-cache.md)
+
 [커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
 
 <a id="mc01"></a>
@@ -62,3 +64,7 @@
 구술: 요청별 stateless protocol에서도 예약 원장·권한·MRTR state·cache는 왜 남는가? “server/discover가 성공했다”는 것이 도구 실행 허용이나 모든 extension 지원을 뜻하는가? JSON-RPC `id=1`을 다시 쓰면 동일 예약이 자동으로 합쳐지는가?
 
 완료 gate: 규격 revision·SDK version·host version을 독립된 열로 기록하고, 구현 편의를 규격 보장으로 일반화하지 않습니다. 세대별 변경의 원문은 [공식 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)를 확인합니다.
+
+---
+
+[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-contracts-context-cache.md)

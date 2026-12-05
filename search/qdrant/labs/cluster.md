@@ -1,5 +1,7 @@
 # Qdrant 3노드 복제와 가용성 LAB
 
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+
 [기본 LAB](README.md) · [환경](../environment.md) · [운영](../operations.md)
 
 목표는 **node 수, shard 수, replica 수, metadata consensus, point read/write consistency를 구분**하는 것입니다. 준비된 3노드 Compose와 아래 수동 REST 절차를 제공합니다. 작성 시 실제 엔진 실행은 미검증이며 네트워크 partition·AZ 손실·운영 HA 인증 실습은 아닙니다.

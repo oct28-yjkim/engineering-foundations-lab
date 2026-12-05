@@ -1,5 +1,7 @@
 # 03. 확률·통계: 분모와 질문을 먼저 정하기
 
+[← 이전 강의](02-derivatives-chain-rule.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-optimization-numerics.md)
+
 [시작 안내](../README.md) · [진단 Q07~Q09](../diagnostic.md) · [공식 자료](../resources.md#probability)
 
 확률 계산에서 먼저 물을 것은 “어떤 경우 중에서 얼마인가?”입니다. 이 강의의 검사는 가상의 부품 검사이며 실제 산업·의료 검사 성능을 나타내지 않습니다.
@@ -127,3 +129,7 @@ LAB은 합성 비율의 Bayes 계산, 분산의 분모, NLL·perplexity를 검�
 ML의 [일반화](../../ml-paper-lab/lessons/01-generalization.md)와 [분류](../../ml-paper-lab/lessons/02-supervised.md)에서 split과 확률 지표를 함께 봅니다. DL의 [언어모델 연결](../../dl-paper-lab/lessons/04-language-model-bridge.md), LLM의 [평가](../../llm-paper-lab/lessons/06-evaluation.md)에서 token 단위와 실제 평가 조건을 확인합니다.
 
 정의 복습은 [Stanford 공식 확률 자료](https://cs229.stanford.edu/section/cs229-prob.pdf), 개수 표와 조건부 확률의 추가 설명은 [Harvard Stat110 공식 강의](https://stat110.hsites.harvard.edu/youtube)를 선택합니다.
+
+---
+
+[← 이전 강의](02-derivatives-chain-rule.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-optimization-numerics.md)

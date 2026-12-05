@@ -1,5 +1,7 @@
 # 05. 비용 제약, 보안, 전환과 복구
 
+[← 이전 강의](04-query-pipelines.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-distributed-operations.md)
+
 [과정](../curriculum.md) · [수동 고급 LAB](../labs/advanced.md) · [운영](../operations.md)
 
 <a id="qd09"></a>
@@ -37,3 +39,7 @@ snapshot은 [공식 복원 계약](https://qdrant.tech/documentation/snapshots/)
 업그레이드는 [공식 upgrades](https://qdrant.tech/documentation/upgrades/)의 지원 경로, release fixes, client/API 호환과 snapshot 복원 조건을 매번 확인합니다. 이전 binary 재시작을 안전한 downgrade라고 가정하지 않습니다. 큰 버전 건너뛰기·rolling upgrade·Cloud 관리 작업은 기본 LAB 밖입니다.
 
 제출: alias 전환 원장, snapshot 시점/범위/복원 증거, 구버전 상태 보존·중단 조건·rollback 대안. RPO는 snapshot 주기만이 아니라 실제 허용 가능한 누락 write로, RTO는 어떤 업무 query가 통과할 때까지인지 정의합니다.
+
+---
+
+[← 이전 강의](04-query-pipelines.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-distributed-operations.md)

@@ -1,5 +1,7 @@
 # 04. OVN의 전달 경로와 Cinder의 데이터 수명
 
+[← 이전 강의](03-compute-networking.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-deployment-operations.md)
+
 [과정](../curriculum.md) · [스토리지 LAB](../labs/storage-recovery.md)
 
 <a id="os07"></a>
@@ -42,3 +44,7 @@ Nova의 ephemeral root와 별도 Cinder volume은 수명 계약이 다릅니다.
 | DB 복구 | crash-consistent storage와 application-consistent backup의 차이는? |
 
 필수 반례는 “in-use지만 mount하지 않은 볼륨”, “다른 경로/root filesystem에 쓴 파일”, “snapshot 이후 추가된 데이터” 중 하나입니다. 운영 데이터 없이 합성 파일로 확인합니다. 구술: “같은 volume UUID를 다시 연결했다는 사실만으로 DB 복구가 완료됐는가?” [Cinder 운영](https://docs.openstack.org/cinder/2026.1/admin/index.html)을 연결합니다.
+
+---
+
+[← 이전 강의](03-compute-networking.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-deployment-operations.md)
