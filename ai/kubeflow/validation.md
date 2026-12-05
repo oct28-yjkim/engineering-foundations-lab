@@ -8,7 +8,7 @@
 | --- | --- |
 | 공식 버전 대조 | KCD 26.10.0 commit, 설치 helper, Workspaces sample, Katib fixture, KServe Standard 상수 확인 |
 | Vagrant | Windows Vagrant 2.4.9에서 `vagrant validate` 성공; VM 생성은 하지 않음 |
-| Bash / Ruby | 설치 스크립트 6개의 `bash -n`, Vagrantfile `ruby -c` 통과 |
+| Bash / Ruby | WSL2 준비를 포함한 스크립트 7개의 `bash -n`, Vagrantfile `ruby -c` 통과 |
 | KFP 컴파일 | Python 3.12.14, kfp 2.18.0으로 centroid pipeline 컴파일 성공 |
 | GPT smoke 컴파일 | kfp-kubernetes 2.18.0 포함, `Never` image pull policy와 cache-off task 컴파일 성공 |
 | 데이터→학습→평가 계산 | 실제 component 함수 실행: train 160/test 40, disjoint rows, seed 42 accuracy 1.0, 예측 `[0,1]`, threshold 1.1 거부, 같은 seed 동일 모델/다른 seed 다른 모델 |
@@ -22,7 +22,7 @@
 
 ## 실행하지 않은 항목
 
-- `vagrant up`, 데이터 디스크 초기화·Docker/kind 실제 생성, Kubeflow 전체 apply/readiness/UI 로그인.
+- WSL2/Docker Desktop integration 준비·실제 전체 설치, `vagrant up`, 데이터 디스크 초기화·Docker/kind 실제 생성, Kubeflow 전체 apply/readiness/UI 로그인.
 - Workspaces pause/resume, 클러스터의 KFP Run·artifact/cache, Katib Trial, KServe controller/ingress/Pod 배포와 실제 장애 복구.
 - GPT smoke Docker image build/Job/클러스터 Pipeline 실행, PyTorch 학습, 124M 사전학습, GPU·DDP, generation serving.
 - HA·부하·보안 경계 전체·애플리케이션 백업 복원. CRD JSON schema 검사는 admission webhook/CEL·스케줄링·runtime 검증을 대체하지 않습니다.
@@ -42,4 +42,4 @@ python -m unittest discover -s labs -p 'test_*.py' -v
 for script in scripts/*.sh; do bash -n "$script"; done
 ```
 
-호스트 `vagrant/`에서 `vagrant validate`를 수행합니다. 다음 실제 확인은 [환경 설정](environment.md)에 따라 새 VM을 만들고 LAB 01부터 증거를 채우는 일입니다. 5개 코드 검사가 통과했다는 이유로 [학습 완료 기준](assessment.md)을 완료 표시하지 않습니다.
+Vagrant 선택 시 호스트 `vagrant/`에서 `vagrant validate`를 수행합니다. 다음 실제 확인은 [WSL2](wsl2.md) 또는 [Vagrant](environment.md) 환경에서 LAB 01부터 증거를 채우는 일입니다. 5개 코드 검사가 통과했다는 이유로 [학습 완료 기준](assessment.md)을 완료 표시하지 않습니다.

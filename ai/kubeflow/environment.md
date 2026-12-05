@@ -2,6 +2,8 @@
 
 [코스 홈](README.md) · [공식 출처](source-reading.md) · [문제 해결](operations.md)
 
+이 문서는 **선택 Vagrant 경로**입니다. Kubeflow·LLM 학습 중심의 권장 경로는 [WSL2 + Docker + kind](wsl2.md)이며 [환경 비교](environment-choice.md)에서 목적에 맞춰 선택합니다.
+
 ## 1. 버전과 실행 경계
 
 | 항목 | 기준 |

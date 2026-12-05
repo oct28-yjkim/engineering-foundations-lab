@@ -1,11 +1,12 @@
 # 실행형 LAB 01–08
 
-[환경 설정](../environment.md) · [커리큘럼](../curriculum.md) · [평가](../assessment.md)
+[WSL2 설정](../wsl2.md) · [Vagrant 설정](../environment.md) · [커리큘럼](../curriculum.md) · [평가](../assessment.md)
 
-**LAB 01의 호스트 명령 외에는 게스트 Ubuntu Bash**에서 실행합니다. Dashboard와 SSH 터널은 유지하고 새 게스트 터미널을 엽니다. 매번 다음 대상 확인부터 시작합니다.
+**LAB 01의 호스트 명령 외에는 선택한 Ubuntu Bash**에서 실행합니다. WSL2는 Dashboard port-forward, Vagrant는 port-forward와 SSH 터널을 유지하고 새 터미널을 엽니다. WSL2의 새 터미널은 [설정 3절](../wsl2.md#3-설치접속)의 `LAB_ROOT`, `PATH`, `KUBECONFIG`를 먼저 설정합니다. 매번 다음 대상 확인부터 시작합니다.
 
 ```bash
-cd /workspace
+export LAB_ROOT="${LAB_ROOT:-/workspace}"   # Vagrant 기본; WSL2는 앞서 설정한 checkout 경로
+cd "$LAB_ROOT"
 export KUBECONFIG="$HOME/.kube/kubeflow-lab"
 export KF_NAMESPACE=kubeflow-user-example-com
 kubectl config current-context     # kind-kubeflow 이어야 함
@@ -17,7 +18,7 @@ mkdir -p runs
 
 ## LAB 01 — 기반 설치와 정상 관측
 
-[환경 설정 2~5절](../environment.md)을 완료합니다. VM/컨테이너/Kubernetes resource를 구분해 그립니다.
+[WSL2 설정](../wsl2.md) 또는 [Vagrant 설정 2~5절](../environment.md)을 완료합니다. Linux 실행 환경/컨테이너/Kubernetes resource를 구분해 그립니다.
 
 ```bash
 kubectl get pods -A -o wide > runs/lab01-pods.txt
@@ -170,7 +171,7 @@ curl -sS -i http://127.0.0.1:8081/v1/models/centroid:predict -H 'Content-Type: a
 
 다른 사람이 읽을 한 페이지 보고서에 `code commit → seed/data 행 수 → Pipeline Run ID → model_version/hash → KServe 응답`을 연결합니다. 캐시 hit와 실제 재학습을 구분하고, Katib는 별도 모델 실험이라고 표시합니다.
 
-호스트에서 `vagrant halt` → `vagrant up`, 게스트에서 상태 확인 후 터널을 다시 엽니다. Workspace 파일 hash, 모델 버전, `[0,1]` 예측을 재확인합니다. 이 결과는 VM 재개 확인이며 클러스터 재생성·백업 복구가 아닙니다.
+Vagrant는 `vagrant halt` → `vagrant up`, WSL2는 [안전한 정지·재개](../wsl2.md#5-정지재개초기화)를 따릅니다. 상태 확인 후 port-forward/필요한 터널을 다시 엽니다. Workspace 파일 hash, 모델 버전, `[0,1]` 예측을 재확인합니다. 이 결과는 로컬 환경 재개 확인이며 클러스터 재생성·백업 복구가 아닙니다.
 
 정리할 때는 아래처럼 이 코스의 자원만 명시합니다. 필요한 결과와 모델 JSON을 먼저 보관합니다.
 
@@ -184,4 +185,4 @@ kubectl -n "$KF_NAMESPACE" delete workspace lab --ignore-not-found
 # kubectl -n "$KF_NAMESPACE" delete pvc lab-home
 ```
 
-Pipeline Run·artifact는 UI와 배포판의 보존 정책으로 별도 관리합니다. 위 삭제가 모든 metadata/artifact를 제거하는 것은 아닙니다. VM 전체 삭제는 [환경 안내](../environment.md)의 `vagrant destroy`를 사용합니다.
+Pipeline Run·artifact는 UI와 배포판의 보존 정책으로 별도 관리합니다. 위 삭제가 모든 metadata/artifact를 제거하는 것은 아닙니다. 환경 전체 초기화는 선택한 [WSL2](../wsl2.md) 또는 [Vagrant](../environment.md)의 삭제 안내를 따릅니다.

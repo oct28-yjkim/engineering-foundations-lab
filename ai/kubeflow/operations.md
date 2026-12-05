@@ -30,7 +30,7 @@ kubectl -n kubeflow-user-example-com logs POD_NAME -c CONTAINER_NAME --tail=100
 # 재시작 전 컨테이너 로그가 존재할 때만:
 kubectl -n kubeflow-user-example-com logs POD_NAME -c CONTAINER_NAME --previous --tail=100
 docker stats --no-stream
-df -h /srv/kubeflow
+df -h /srv/kubeflow  # Vagrant 경로; WSL2는 Docker Desktop의 실제 저장소/host drive 여유 확인
 ```
 
 실제 `POD_NAME`, `CONTAINER_NAME`은 `get pods`와 `describe`에서 확인합니다. sidecar가 있는 Pod에서 기본 container 로그만 보고 결론 내리지 않습니다. 상태·event는 시점 값이며 CPU 사용률과 같지 않습니다. `docker stats`의 kind node 사용량은 내부 Pod별 사용량이 아닙니다. 원본 Secret·kubeconfig·토큰을 보고서에 붙이지 않습니다.
@@ -38,7 +38,7 @@ df -h /srv/kubeflow
 ## 제한된 Pending 사건
 
 ```bash
-cd /workspace
+cd "$LAB_ROOT"  # 기본 LAB의 환경 변수 설정을 먼저 수행
 kubectl apply -f manifests/pending-pod.yaml
 kubectl -n kubeflow-user-example-com describe pod lab-pending
 kubectl -n kubeflow-user-example-com get events --field-selector involvedObject.name=lab-pending

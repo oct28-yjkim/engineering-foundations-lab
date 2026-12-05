@@ -11,7 +11,7 @@
 | Katib | 3개 lr/loss, Trial 상태, best parameter; centroid와 별도 모델임을 명시 |
 | Serving | 학습 모델의 hash/버전과 endpoint 응답 일치, `[0,1]`, 400 후 정상 회복 |
 | 운영 | 서로 다른 사건 2개, 경쟁 가설·구분 증거·제한된 수정·동일 입력 검산 |
-| 재현·정리 | commit→Run→model→endpoint 계보, VM 재개, 삭제/보존 자원 목록 |
+| 재현·정리 | commit→Run→model→endpoint 계보, 선택 환경 재개, 삭제/보존 자원 목록 |
 
 각 항목은 `미수행 / 조사 / 실제 관측 / 회복 확인` 중 하나로 기록합니다. 모든 관문의 실제 증거가 있어야 기본 LAB 완료입니다. 정적 YAML 검사, HTTP 단위 검사, `kubectl apply`만으로 전체 실습을 완료 처리하지 않습니다.
 

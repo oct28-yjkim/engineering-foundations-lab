@@ -37,7 +37,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [ML → DL → LLM 경로](ai/ml-dl-llm-roadmap.md) | 선수 기초·단계별 진입 기준, 64주 순차 경로와 실제 학습/모형의 차이 |
 | [벡터·미분·확률 보충](ai/math-foundations/README.md) | 진단 12문항 → 풀이 강의·무료 공식 자료 → 재검산과 수학 LAB 4개 |
 | [ML 시스템 설계](ai/ml-systems/README.md) | CS329S 공개판 참고·독자 8모듈, 데이터/feature·배포·관측·품질·rollback |
-| [Kubeflow 로컬 랩](ai/kubeflow/README.md) | Vagrant + kind, 8회·약 20시간, Workspaces·Pipelines·Katib·KServe·진단/복구 |
+| [Kubeflow 로컬 랩](ai/kubeflow/README.md) | WSL2 + kind 권장 / Vagrant 선택, 8회·약 20시간, Workspaces·Pipelines·Katib·KServe·진단/복구 |
 | [GPT-2 from scratch × Kubeflow](ai/kubeflow/llm/README.md) | 직접 모델 구현과 학습 작업 관리, CPU tiny→GPT-2 124M→선택 GPU/DDP→서빙 |
 | [ML 논문 실험](ai/ml-paper-lab/README.md) | 핵심 논문 11편·8모듈, 일반화·지도학습·앙상블·표현과 CPU LAB 4개 |
 | [DL 논문 실험](ai/dl-paper-lab/README.md) | 핵심 논문 12편·10모듈, 역전파·최적화·convolution·sequence와 CPU LAB 4개 |
@@ -91,7 +91,7 @@ docker compose -f streaming/kafka/compose.yaml config --services
 
 ### Compose가 없는 트랙과 추가 준비
 
-- **Kubeflow:** [Vagrant + kind 환경](ai/kubeflow/environment.md)을 제공합니다. x86_64 호스트 RAM 32GB 이상·VM 8 CPU/24GiB를 기준으로 하며 [검증 범위](ai/kubeflow/validation.md)를 확인합니다. [GPT-2 확장](ai/kubeflow/llm/README.md)은 기존 구현 코스와 연결하고 본격 GPU 사전학습은 별도 환경입니다.
+- **Kubeflow:** [WSL2 + kind 권장 환경](ai/kubeflow/wsl2.md)과 [Vagrant 대안](ai/kubeflow/environment.md)을 제공합니다. x86_64 호스트 RAM 32GB 이상·Docker engine 8 CPU/24GiB를 기준으로 하며 [선택 이유](ai/kubeflow/environment-choice.md)와 [검증 범위](ai/kubeflow/validation.md)를 확인합니다. [GPT-2 확장](ai/kubeflow/llm/README.md)은 기존 구현 코스와 연결하고 본격 GPU 사전학습은 별도 환경입니다.
 - **NATS:** [서버 바이너리 + SDK runner](streaming/nats/labs/native.md)를 제공합니다. 자신의 서버를 잠시 실행하고 종료하는 정확성 실습이며, 지속 서버·monitoring endpoint는 별도 준비합니다.
 - **Spark:** [PySpark + JVM 로컬 runner](data-processing/spark/labs/README.md)를 제공합니다. 기본 runner는 UI를 끄므로 [UI·event log·History Server 관측](data-processing/spark/operations.md)은 추가 구성이 필요합니다.
 - **MCP / Terraform / Terragrunt:** [MCP SDK stdio](ai/mcp/labs/README.md), [실제 IaC CLI·로컬 state](infrastructure/shared/environment.md)를 사용합니다. 이 기본 경로에는 Compose가 필요하지 않습니다.

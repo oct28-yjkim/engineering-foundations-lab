@@ -10,7 +10,7 @@
 
 | 수준 | 만드는 것 | 환경과 완료 범위 |
 | --- | --- | --- |
-| Tiny GPT from scratch | byte/char tokenizer, 직접 causal attention·Transformer, 무작위 초기화 학습 | Vagrant CPU, 짧은 문맥·2 layer·작은 batch; 수학/학습/저장/재개 검증 |
+| Tiny GPT from scratch | byte/char tokenizer, 직접 causal attention·Transformer, 무작위 초기화 학습 | WSL2/Vagrant CPU, 짧은 문맥·2 layer·작은 batch; 수학/학습/저장/재개 검증 |
 | GPT-2 124M 호환 구현 | 12 layer·12 head·768 dim·1024 context·50257 vocab, weight tying | 먼저 작은 smoke 설정, 이후 별도 GPU; 구조/parameter/logits 호환 검증 |
 | GPT-2 규모 사전학습 | 새로운 데이터로 무작위 초기화부터 긴 학습, 평가·모델 카드 | 별도 GPU 자원·스토리지·데이터 사용 조건·토큰 예산을 정한 선택 프로젝트 |
 
@@ -29,7 +29,7 @@
 
 ## 지금 바로 실행 가능한 CPU smoke
 
-아래는 **Kubeflow Vagrant 게스트 Bash**입니다. 새 checkout을 만들며 기존 로컬 구현을 덮어쓰지 않습니다.
+아래는 **선택한 WSL2 또는 Vagrant Ubuntu Bash**입니다. 기본 LAB과 같은 `LAB_ROOT`, `PATH`, `KUBECONFIG`를 사용합니다. 새 checkout을 만들며 기존 로컬 구현을 덮어쓰지 않습니다. 먼저 모델을 WSL2 Python/PyTorch에서 검증하고 컨테이너로 옮기는 환경 선택 이유는 [비교 문서](../environment-choice.md)에 있습니다.
 
 ```bash
 cd "$HOME"
@@ -37,9 +37,9 @@ git clone https://github.com/oct28-yjkim/gpt-from-scratch.git gpt-kubeflow-lab
 cd gpt-kubeflow-lab
 git checkout 1075f824c5cf7fa46f2bac7008d0e476fea0b014
 python3 train_gpt.py --smoke
-docker build -f /workspace/llm/Dockerfile.smoke --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" -t gpt-scratch-lab:smoke .
+docker build -f "$LAB_ROOT/llm/Dockerfile.smoke" --build-arg SOURCE_REVISION="$(git rev-parse HEAD)" -t gpt-scratch-lab:smoke .
 kind load docker-image gpt-scratch-lab:smoke --name kubeflow
-kubectl apply -f /workspace/llm/job-smoke.yaml
+kubectl apply -f "$LAB_ROOT/llm/job-smoke.yaml"
 kubectl -n kubeflow-user-example-com wait --for=condition=Complete job/gpt-scratch-smoke --timeout=180s
 kubectl -n kubeflow-user-example-com logs job/gpt-scratch-smoke
 ```
@@ -50,7 +50,7 @@ image는 kind의 모든 node에 load해야 합니다. `imagePullPolicy: Never`�
 
 ```bash
 source "$HOME/kf-sdk/bin/activate"
-cd /workspace
+cd "$LAB_ROOT"
 python -m pip install kfp-kubernetes==2.18.0
 python llm/pipeline_smoke.py
 ```

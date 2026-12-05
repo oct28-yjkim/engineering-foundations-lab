@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
-[[ $(nproc) -ge 8 ]] || { echo 'Allocate at least 8 vCPUs.' >&2; exit 1; }
-awk '/MemTotal/ {exit ($2 < 23000000)}' /proc/meminfo || { echo 'Allocate 24 GiB RAM.' >&2; exit 1; }
-[[ $(df --output=avail -BG /srv/kubeflow | tail -1 | tr -dc 0-9) -ge 100 ]] || {
-  echo 'Need at least 100 GiB free on the lab data disk.' >&2; exit 1;
-}
 docker info >/dev/null
+[[ $(docker info --format '{{.NCPU}}') -ge 8 ]] || { echo 'Allocate at least 8 CPUs to the Docker engine.' >&2; exit 1; }
+[[ $(docker info --format '{{.MemTotal}}') -ge 23000000000 ]] || { echo 'Allocate 24 GiB RAM to the Docker engine.' >&2; exit 1; }
+if [[ "$LAB_RUNTIME" == vagrant ]]; then
+  [[ $(df --output=avail -BG /srv/kubeflow | tail -1 | tr -dc 0-9) -ge 100 ]] || {
+    echo 'Need at least 100 GiB free on the lab data disk.' >&2; exit 1;
+  }
+else
+  echo 'WSL2: verify 180 GB host free space and Docker virtual-disk capacity before continuing.'
+fi
 if [[ ! -d "$MANIFESTS" ]]; then
   git clone --depth 1 --branch "$KCD_VERSION" https://github.com/kubeflow/community-distribution.git "$MANIFESTS"
 fi
@@ -25,6 +29,6 @@ bash tests/install_KinD_create_KinD_cluster_install_kustomize.sh
 chmod 600 "$KUBECONFIG"
 k wait --for=condition=Ready nodes --all --timeout=300s
 k get storageclass
-mkdir -p /workspace/runs
-{ git rev-parse HEAD; kind version; kubectl version; kustomize version; docker version; } > /workspace/runs/versions.txt
-echo 'Cluster ready. Next: bash /workspace/scripts/02-install.sh'
+mkdir -p "$LAB_ROOT/runs"
+{ git rev-parse HEAD; kind version; kubectl version; kustomize version; docker version; } > "$LAB_ROOT/runs/versions.txt"
+echo "Cluster ready. Next: bash $LAB_ROOT/scripts/02-install.sh"

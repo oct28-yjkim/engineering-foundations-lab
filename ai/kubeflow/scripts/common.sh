@@ -3,9 +3,16 @@ set -euo pipefail
 LAB_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck source=../versions.env
 source "$LAB_ROOT/versions.env"
-[[ -f /etc/kubeflow-lab-vm && $(id -un) == vagrant ]] || {
-  echo 'Run as vagrant inside this course VM.' >&2; exit 1;
-}
+if [[ -f /etc/kubeflow-lab-vm && $(id -un) == vagrant ]]; then
+  LAB_RUNTIME=vagrant
+elif grep -qi microsoft /proc/sys/kernel/osrelease &&
+     [[ -f "$HOME/.config/kubeflow-course/wsl2" ]] &&
+     [[ $(cat "$HOME/.config/kubeflow-course/wsl2") == "$LAB_ROOT" ]]; then
+  LAB_RUNTIME=wsl2
+else
+  echo 'Run in the course Vagrant VM, or complete 00-wsl-prepare.sh in WSL2.' >&2
+  exit 1
+fi
 export PATH="$HOME/.local/bin:$PATH"
 export KUBECONFIG="$HOME/.kube/kubeflow-lab"
 MANIFESTS="$HOME/kubeflow-manifests"
