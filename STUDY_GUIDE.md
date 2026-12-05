@@ -29,6 +29,7 @@
 
 | 목표 | 순서 | 이유 |
 | --- | --- | --- |
+| 서비스 네트워킹 | [공통 기초 → Envoy → Cilium Gateway API → Istio → 비교](networking/learning-path.md) | 요청 처리부터 Kubernetes 진입·서비스 신원·mesh 정책으로 확장 |
 | DB와 데이터 흐름 | 공통 기초 → PostgreSQL 또는 MySQL → Kafka 또는 NATS → ClickHouse → 통합 연구 | 저장·트랜잭션 다음 전달·재처리와 분석을 연결 |
 | 검색 | SQL/데이터 모델 기초 → OpenSearch 또는 Qdrant → 품질/복구 연구 | 정확한 결과 집합을 정한 뒤 ranking·ANN·운영 확장 |
 | 인프라 | Terraform → Terragrunt, 가상화 플랫폼은 OpenStack 별도 경로 | 한 state의 변경부터 여러 unit·서비스 운영으로 확장 |
@@ -46,6 +47,9 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 
 | 코스 | 처음 읽을 문서 | 이어지는 내용 |
 | --- | --- | --- |
+| Envoy | [순서·역할·실습 범위](networking/envoy/README.md) | 6주: listener/route/cluster → retry·보호·TLS·xDS; 공식 예제 수정·직접 구현 |
+| Cilium Gateway API | [순서·역할·실습 범위](networking/cilium-gateway/README.md) | 8주: Gateway API → TLS·참조·정책·Hubble·복구; 환경 별도 준비 |
+| Istio | [순서·책·실습 범위](networking/istio/README.md) | 10주: Istio in Action 주제 → sidecar·보안·ambient/waypoint; 실행 미검증 |
 | PostgreSQL | [순서·기능·실습·지원 범위](databases/postgresql/learning-path.md) | SQL·세션: 요청마다 결과의 의미와 실행 주체가 있다 → 운영/평가 또는 다음 학습 |
 | ClickHouse | [순서·기능·실습·지원 범위](databases/clickhouse/learning-path.md) | 타입·SQL 의미: NULL·중복·시간대가 집계 정답을 바꾼다 → 운영/평가 또는 다음 학습 |
 | MySQL | [순서·기능·실습·지원 범위](databases/mysql/learning-path.md) | SQL·clustered index: PK와 secondary index의 접근 비용이 다르다 → 운영/평가 또는 다음 학습 |
@@ -87,12 +91,15 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | [사건 기록 양식](operations/incident-report-template.md) | 운영 LAB마다 | 증상/환경 → 가설 → 증거 → 조치/원복 → 회복/한계 |
 | [ML→DL→LLM 로드맵](ai/ml-dl-llm-roadmap.md) | 논문 과정의 단계 전환 시 | 이전 관문 평가 → 다음 선수 확인 → 새 과정 |
 
+Envoy·Cilium Gateway API·Istio는 공통 2주와 비교 프로젝트 2주를 포함해 총 28주·336시간입니다. [제공 수준과 실제 검증 범위](networking/validation.md)를 확인합니다.
+
 ## 통합 연구로 넘어가기
 
 아래는 기본 실습을 끝낸 뒤의 **설계·직접 구현·별도 환경 과제**입니다. 문서에 적힌 주차 순서대로 진행하며 실행 환경 전체가 자동 제공되는 과정으로 보지 않습니다. 처음부터 여러 제품을 묶지 말고 각 제품의 정상 결과와 복구를 먼저 확인합니다.
 
 | 연구 | 선수 코스 → 연구 문서 | 최종 확인 |
 | --- | --- | --- |
+| 서비스 네트워킹 | Envoy·Cilium Gateway API·Istio → [비교 프로젝트](networking/capstone.md) | 전체 28주 안의 마지막 2주; 동일 요청·정책 경계·복구·설계 선택 |
 | 데이터 흐름 | PostgreSQL·Kafka·ClickHouse → [통합 연구](databases/shared/capstone.md) | 원본/sink ID·재처리·복구 |
 | 보안·관측 앱 | Supabase·Sentry → [앱 연구](capstones/secure-observable-app.md) | tenant 격리·privacy·전체 상태 복원 |
 | Lakehouse | Spark·Databricks → [Lakehouse 연구](capstones/governed-lakehouse.md) | version·권한·재처리·비용 |
