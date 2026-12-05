@@ -1,6 +1,6 @@
 # Engineering Foundations Lab — Zero to Hero
 
-데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, Apache Kafka, NATS, Sentry, Amplitude, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol)와 ML·DL·LLM 논문 실험 트랙을 제공합니다.
+데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, Apache Kafka, NATS, Sentry, Amplitude, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol)와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
 
 SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 스트리밍, 관측, 인증·인가, 성능 측정, 소스 코드 분석을 연결합니다. 가장 높은 단계의 완료 기준은 낯선 현상을 최소 재현으로 줄이고, 원인을 코드와 측정값으로 설명하며, 수정안의 회귀를 검증하는 것입니다.
 
@@ -37,6 +37,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [ML → DL → LLM 경로](ai/ml-dl-llm-roadmap.md) | 선수 기초·단계별 진입 기준, 64주 순차 경로와 실제 학습/모형의 차이 |
 | [벡터·미분·확률 보충](ai/math-foundations/README.md) | 진단 12문항 → 풀이 강의·무료 공식 자료 → 재검산과 수학 LAB 4개 |
 | [ML 시스템 설계](ai/ml-systems/README.md) | CS329S 공개판 참고·독자 8모듈, 데이터/feature·배포·관측·품질·rollback |
+| [GPU 관측·모델 서빙/임베딩](ai/gpu-observability/README.md) | 14모듈, GPU 지표·DCGM/Prometheus·vLLM/TEI·프로파일링·SLO·진단/복구 |
 | [ML 논문 실험](ai/ml-paper-lab/README.md) | 핵심 논문 11편·8모듈, 일반화·지도학습·앙상블·표현과 CPU LAB 4개 |
 | [DL 논문 실험](ai/dl-paper-lab/README.md) | 핵심 논문 12편·10모듈, 역전파·최적화·convolution·sequence와 CPU LAB 4개 |
 | [LLM 논문 실험](ai/llm-paper-lab/README.md) | 핵심 논문 20편·14모듈, CPU 실험 6개와 GPU/API 선택 확장 |
@@ -135,6 +136,8 @@ NATS도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. Core NAT
 Amplitude도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [웹·모바일 SDK 기본 LAB](observability/amplitude/labs/README.md)에서 합성 행동 → 수집 → identity → 분석 결과를 먼저 검산한 뒤, 공개 SDK 내부 동작과 데이터 품질·분석 정의·운영 연구로 확장합니다. 다른 트랙 기간에 자동 가산하지 않습니다.
 
 Qdrant도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [기능 지도](search/qdrant/feature-map.md)에서 사용 여부와 학습 필요를 구분하고, 실제 벡터 검색·필터·hybrid·복구 기본 LAB에서 고급 기능과 분산 제약으로 확장합니다. 모델 학습/embedding API는 기본 실습에 필요하지 않으며 다른 트랙 기간에 자동 가산하지 않습니다.
+
+[GPU 관측 LAB](ai/gpu-observability/README.md)은 **28주·14모듈·336시간**의 선택 트랙입니다. 모델 서빙·LLM·임베딩의 사용자 지연을 GPU/호스트/runtime 지표와 연결합니다. 먼저 시작하는 **12–18시간 기본 LAB**과 단일 GPU→프로파일링→Kubernetes/다중 GPU 확장 경로를 제공하며 기존 학습 시간에 자동 합산하지 않습니다. 수동 절차·지표/쿼리 예시를 제공하고 실제 GPU·모델·수집 스택은 별도 준비합니다. [검증 범위](ai/gpu-observability/validation.md)를 확인합니다.
 
 ## 첫 실습: 제품 관측과 트러블슈팅
 
