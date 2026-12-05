@@ -2,41 +2,69 @@
 
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
-## 1. 무엇을 배우는가
+## 1. 이 코스의 구성
 
-OpenStack은 인증·이미지·compute·network·volume 서비스를 조합해 가상 인프라를 제공합니다. API가 요청을 받았다는 사실, scheduler가 배치했다는 사실, VM 안에서 앱이 응답한다는 사실을 나누어 확인합니다. 처음에는 학습용 cloud에서 VM 하나의 전체 경로를 따라갑니다.
+OpenStack은 서비스 여러 개가 API로 협력하는 시스템입니다. 그래서 이 코스는 **서비스(컴포넌트) 하나씩 깊게 파고드는 기본 트랙**과, 그 위에서 배포·확장·소스를 다루는 **심화 트랙**으로 나뉩니다.
 
-## 2. 첫 실행까지
+기본 트랙의 모든 강의는 같은 틀로 되어 있습니다.
 
-1. [환경과 선수 조건](environment.md)을 읽고 사용할 OS·도구·자원·버전을 확인합니다. 명령을 실행할 셸과 작업 디렉터리는 해당 문서를 따릅니다.
-2. 아래 표의 **첫 설명 문서**를 먼저 읽습니다. 입력이 어디로 들어가 어떤 결과로 나오는지 말로 설명한 뒤 실행합니다.
-3. [첫 실습](labs/first-cloud.md)에서 정상 입력의 기대값을 적고 명령을 한 구역씩 수행합니다. 첫 VM→cloud-init→통신→volume 파일 checksum까지 확인하고 SG·quota 사건을 진단합니다.
-4. 아래 표를 위에서 아래로 진행합니다. 한 강의 안에 모듈이 둘 이상이면 모듈 번호 순서입니다. 이미 끝낸 기본 실습은 결과를 다시 읽고 연결하며 불필요하게 환경을 새로 만들지 않습니다.
+| 순서 | 섹션 | 무엇을 얻나 |
+| --- | --- | --- |
+| 1 | 쉬운 말로 먼저 | 용어를 비유와 함께 표로 정리 |
+| 2 | 구조 | 서비스 안의 프로세스, 저장소, 다른 서비스와의 연결 (다이어그램) |
+| 3 | 동작 흐름 | 명령 하나가 실제로 처리되는 순서 (시퀀스 다이어그램) |
+| 4 | 기능 한눈에 | 주요 기능과 대표 명령 |
+| 5 | LAB | 복사해서 실행하는 명령, 예상 결과, 정리 명령 |
+| 6 | 제약사항 | 무엇이 안 되고, 그때 무슨 일이 생기고, 어떻게 대비하나 |
+| 7 | 문제 해결 | 증상별로 먼저 볼 것 |
+| - | 확인 문제 | 접어 둔 답과 함께 |
 
-## 3. 기능 → 설명 → 실습 → 완료 기준
+막히는 용어는 [쉬운 용어 사전](glossary.md)에서 찾습니다.
 
-제공 코드는 저장소 파일을 실행하는 단계, 수동 절차는 문서의 명령/화면을 따라가는 단계입니다. 직접 구현은 강의 명세로 앱·실험을 작성하는 과제이고, 별도 환경은 장비·계정·추가 토폴로지가 필요합니다. 기능의 제품 지원 여부와 이 코스의 제공 수준은 다릅니다.
+## 2. 준비
 
-| 순서 | 기능과 동작 설명 | 읽을 문서 | 이어서 할 실습 | 완료 증거 | 제공 수준 |
-| --- | --- | --- | --- | --- | --- |
-| 01 | 구조·첫 cloud: API 상태와 사용자 성공을 연결한다 | [설명 1](lessons/01-architecture-first-cloud.md) |first-cloud의 VM/통신/volume 순서 수행 — [실습으로 이동](labs/first-cloud.md) | ACTIVE뿐 아니라 앱 응답·파일 checksum | 수동 절차 + 별도 환경 |
-| 02 | Keystone·이미지: identity·scope·부팅 입력이 다르다 | [설명 2](lessons/02-identity-images.md) |프로젝트 권한과 image/cloud-init 대조 — [실습으로 이동](labs/first-cloud.md) | 권한 거부, 부팅 로그, 실행 identity | 수동 절차 |
-| 03 | Nova·Neutron: 배치 실패와 네트워크 실패를 분리한다 | [설명 3](lessons/03-compute-networking.md) |incidents의 quota·SG 문제를 관측 후 원복 — [실습으로 이동](labs/incidents.md) | request ID·quota·port/route와 응답 회복 | 수동 절차 |
-| 04 | OVN·Cinder: 논리 연결과 실제 패킷/bytes를 비교한다 | [설명 4](lessons/04-ovn-storage.md) |packet 경로 조사와 storage-recovery 실습 — [실습으로 이동](labs/storage-recovery.md) | port/flow·attach/mount·복구 checksum | 수동 절차 + 별도 환경 |
-| 05 | Kolla·운영: 배포 입력과 서비스 상태를 결합한다 | [설명 5](lessons/05-deployment-operations.md) |전용 환경의 배포 지문·baseline·장애 조사 — [실습으로 이동](environment.md) | inventory/config와 서비스별 증거 | 별도 환경 |
-| 06 | 다중 노드·자동화: 확장·이동·HA를 각각 검증한다 | [설명 6](lessons/06-multinode-automation.md) |multinode 다음 automation 실습 — [실습으로 이동](labs/multinode.md) | 배치/이동 조건과 재실행 멱등성 | 수동 절차 + 별도 환경 |
-| 07 | 소스·캡스톤: 사용자 정답으로 회복을 판정한다 | [설명 7](lessons/07-source-capstone.md) |capstone에서 한 요청을 서비스 로그와 구현에 연결 — [실습으로 이동](labs/capstone.md) | 재현·원인·복구·반례 | 직접 구현 + 별도 환경 |
+| 단계 | 문서 | 내용 |
+| --- | --- | --- |
+| 1 | [DevStack 설치](devstack-setup.md) | Windows PC의 Hyper-V Ubuntu VM에 학습용 OpenStack 설치 (약 1~2시간) |
+| 2 | [환경과 버전](environment.md) | 이미 클라우드가 있거나 Kolla를 쓸 때의 다른 경로 |
 
-## 4. 어디까지 제공되는가
+모든 LAB은 DevStack VM 안에서 `stack` 사용자로 실행합니다.
 
-CLI·cloud-init 예제와 단계별 수동 LAB을 제공합니다. OpenStack cloud 및 Kolla/다중 노드 환경은 별도로 구축합니다. VM 한 대의 정상 동작으로 운영 HA·무중단 이동을 보장하지 않습니다.
+## 3. 기본 트랙: 컴포넌트별 딥다이브
 
-직접 구현·별도 환경 행도 학습 순서에 포함됩니다. 준비하지 않았다면 해당 행을 **설명 학습/설계 완료·실행 미완료**로 기록하고, 기본 실습 완료와 전체 심화 이수를 구분합니다. 제품의 세부 지원 조건은 해당 강의의 고정 버전·공식 출처에서 확인합니다.
+| 강의 | 컴포넌트 | 핵심 질문 | 대표 LAB | 예상 시간 |
+| --- | --- | --- | --- | --- |
+| [00](lessons/00-overview-first-vm.md) | 전체 구조 + 첫 VM | `openstack server create` 한 줄이 어떤 서비스들을 거치나? | VM 생성 → SSH, 일부러 실패시켜 보기 | 6시간 |
+| [01](lessons/01-keystone.md) | Keystone (인증) | 토큰은 무엇이고, 401·403·404는 어떻게 다른가? | curl로 토큰 받기, 역할별 권한 비교, application credential | 6시간 |
+| [02](lessons/02-glance.md) | Glance (이미지) | 이미지는 어디에 저장되고 어떻게 Compute 노드까지 가나? | 업로드·checksum, `_base` 캐시, 스냅샷, 이미지 공유 | 6시간 |
+| [03](lessons/03-nova.md) | Nova (VM) | VM 상태는 어떻게 바뀌고, 각 프로세스는 무엇을 하나? | cell 구조, 수명 주기와 `virsh`, resize, anti-affinity | 10시간 |
+| [04](lessons/04-placement.md) | Placement (자원 재고) | 노드에 VM을 몇 대 놓을 수 있고, 배치는 어떻게 정해지나? | 재고 계산, 할당 장부, trait로 특정 노드 배치 | 6시간 |
+| [05](lessons/05-neutron.md) | Neutron·OVN (네트워크) | 스위치·공유기·방화벽이 소프트웨어로 어떻게 구현되나? | 네트워크 직접 구성, 보안 그룹 실험, `ovn-trace` | 10시간 |
+| [06](lessons/06-cinder.md) | Cinder (볼륨) | 볼륨이 VM에 `/dev/vdb`로 보이기까지 무엇을 거치나? | LV → iSCSI → VM 추적, 데이터 이동, 스냅샷, 볼륨 부팅 | 8시간 |
+| [07](lessons/07-operations.md) | 운영·장애 대응 | 서비스 하나가 멈추면 무엇이 깨지고 무엇이 살아남나? | 요청 ID 추적, RabbitMQ·nova-compute·OVN·cinder-volume 멈추기 | 8시간 |
+
+강의 순서는 요청이 흐르는 순서(인증 → 이미지 → VM → 배치 → 네트워크 → 디스크)를 따릅니다. 00을 먼저 하고, 01~06은 관심 있는 컴포넌트부터 해도 되지만 07은 마지막에 합니다.
+
+### 기본 트랙의 추가 실습 (선택)
+
+| 실습 | 언제 |
+| --- | --- |
+| [첫 클라우드 통합 LAB](labs/first-cloud.md) | 06까지 마친 뒤, VM·cloud-init·웹 응답·볼륨을 한 번에 구성해 보고 싶을 때 |
+| [사건 두 개와 회복](labs/incidents.md) | 07과 함께, 보안 그룹·quota 사건을 보고서 형식으로 정리하고 싶을 때 |
+| [스토리지 복구](labs/storage-recovery.md) | 06 다음, 파일 시스템 단위 checksum으로 데이터 보존을 검증하고 싶을 때 |
+
+## 4. 심화 트랙
+
+기본 트랙을 마치고, 추가 VM이나 서버를 준비할 수 있을 때 진행합니다.
+
+| 강의 | 주제 | 함께 할 실습 |
+| --- | --- | --- |
+| [심화 01](advanced/01-kolla-deployment-observability.md) | Kolla-Ansible로 재현 가능한 배포, 운영 관측 | [환경: Kolla 준비](environment.md#kolla-준비) → [운영 참고표](operations.md) |
+| [심화 02](advanced/02-multinode-automation.md) | 여러 Compute 노드, 이동, 자동화 | [다중 노드](labs/multinode.md) → [자동화](labs/automation.md) |
+| [심화 03](advanced/03-source-capstone.md) | 소스 코드로 동작 설명, 미니 캡스톤 | [소스 지도](source-reading.md) → [미니 캡스톤](labs/capstone.md) |
 
 ## 5. 마치고 다음으로
 
-각 단계마다 `입력/설정 → 예상 → 실제 결과 → 이유 → 제약 → 다음 확인`을 짧게 남깁니다. 실행 성공 메시지만 붙이지 말고 표의 완료 증거를 직접 확인합니다. 제품 코스의 운영 단계에서는 정상 기준선을 확보한 다음 서로 다른 문제 두 개를 진단하고 같은 입력으로 회복을 검산합니다.
+각 LAB은 `예측 → 실행 → 실제 결과 → 이유`를 짧게 적으며 진행합니다. 특히 일부러 실패시키는 실험은 실행 전에 예측을 먼저 적어야 배우는 것이 많습니다.
 
-[전체 모듈·시간 계획](curriculum.md) · [운영·진단](operations.md) · [평가·완료 기준](assessment.md) · [기존 실행 검증 범위](labs/validation.md)
-
-이 안내의 문서 연결 점검은 제품/GPU/cloud를 새로 실행했다는 뜻이 아닙니다. 실제 수행한 단계와 결과만 자신의 학습 기록에 표시합니다.
+[전체 일정](curriculum.md) · [평가·완료 기준](assessment.md) · [실습 자료 모음](labs/README.md)

@@ -1,19 +1,19 @@
-# 01. OpenStack 구조와 첫 VM
+# 00. OpenStack 한눈에 보기와 첫 VM
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-identity-images.md)
+[학습 순서](../learning-path.md) · [다음: 01 Keystone →](01-keystone.md)
 
-[과정](../curriculum.md) · [DevStack 설치](../devstack-setup.md) · [첫 LAB](../labs/first-cloud.md)
+[과정](../curriculum.md) · [DevStack 설치](../devstack-setup.md) · [용어 사전](../glossary.md)
 
 이 강의를 마치면 다음을 할 수 있습니다.
 
-- OpenStack을 이루는 핵심 서비스 7개가 각각 무엇을 맡는지 설명합니다.
+- OpenStack을 이루는 핵심 서비스 7개가 각각 무엇을 맡는지 설명합니다. 각 서비스는 01~06강에서 하나씩 깊게 다룹니다.
 - `openstack server create` 한 번이 어떤 서비스를 어떤 순서로 거쳐 VM이 되는지 그림으로 그립니다.
 - DevStack에서 첫 VM을 만들고, 그 요청을 서비스 로그에서 직접 따라갑니다.
 
 준비: [DevStack 설치](../devstack-setup.md)를 끝내 `openstack compute service list`가 모두 `up`인 상태.
 
-<a id="os01"></a>
-## OS01 — OpenStack은 어떤 서비스들로 이루어져 있나
+<a id="architecture"></a>
+## 1부 — OpenStack은 어떤 서비스들로 이루어져 있나
 
 ### 1. 한 장으로 보는 구조
 
@@ -56,17 +56,17 @@ DevStack all-in-one에서는 이 모든 것이 VM 한 대에 함께 떠 있지�
 
 | 서비스 | 맡은 일 | 관리하는 객체 | 대표 명령 | DevStack 유닛 |
 | --- | --- | --- | --- | --- |
-| Keystone | 사용자 인증, 토큰 발급, 서비스 주소록(catalog) 제공 | user, project, role, endpoint | `openstack token issue` | `keystone` |
-| Glance | VM 디스크 이미지 등록·보관·전달 | image | `openstack image list` | `g-api` |
-| Nova | VM 생성·삭제·재시작 등 수명 관리 | server, flavor, keypair | `openstack server create` | `n-api`, `n-sch`, `n-cond…`, `n-cpu` |
-| Placement | 각 호스트의 CPU·RAM·디스크 재고와 할당 기록 | resource provider, allocation | `openstack resource provider list` | `placement-api` |
-| Neutron | 가상 네트워크·서브넷·라우터·포트·보안 그룹 | network, subnet, router, port, security group, floating IP | `openstack network list` | `q-svc` (+ OVN) |
-| Cinder | VM에 붙였다 뗐다 하는 블록 볼륨 | volume, snapshot | `openstack volume create` | `c-api`, `c-sch`, `c-vol` |
+| [Keystone](01-keystone.md) | 사용자 인증, 토큰 발급, 서비스 주소록(catalog) 제공 | user, project, role, endpoint | `openstack token issue` | `keystone` |
+| [Glance](02-glance.md) | VM 디스크 이미지 등록·보관·전달 | image | `openstack image list` | `g-api` |
+| [Nova](03-nova.md) | VM 생성·삭제·재시작 등 수명 관리 | server, flavor, keypair | `openstack server create` | `n-api`, `n-sch`, `n-cond…`, `n-cpu` |
+| [Placement](04-placement.md) | 각 호스트의 CPU·RAM·디스크 재고와 할당 기록 | resource provider, allocation | `openstack resource provider list` | `placement-api` |
+| [Neutron](05-neutron.md) | 가상 네트워크·서브넷·라우터·포트·보안 그룹 | network, subnet, router, port, security group, floating IP | `openstack network list` | `q-svc` (+ OVN) |
+| [Cinder](06-cinder.md) | VM에 붙였다 뗐다 하는 블록 볼륨 | volume, snapshot | `openstack volume create` | `c-api`, `c-sch`, `c-vol` |
 | Horizon | 위 API를 쓰는 웹 화면 | (자체 객체 없음) | 브라우저 `/dashboard` | apache |
 
 공통 인프라도 알아 둡니다. **MySQL**에는 각 서비스가 자기 DB를 두고 상태를 저장합니다. **RabbitMQ**는 Nova·Cinder처럼 내부에 여러 프로세스가 있는 서비스가 프로세스끼리 일을 넘길 때(RPC) 씁니다. **memcached**는 토큰 검증 결과 등을 캐시합니다.
 
-### 3. Nova 안쪽: 프로세스 4개
+### 3. Nova 안쪽: 프로세스 4개 (자세히는 [03 Nova](03-nova.md))
 
 Nova는 VM 생성을 여러 프로세스로 나눠 처리합니다([Nova 아키텍처](https://docs.openstack.org/nova/latest/admin/architecture.html)).
 
@@ -117,7 +117,7 @@ sequenceDiagram
 - **2~4단계:** 사용자는 202 응답을 받는 순간 돌아갑니다. 이때 VM은 아직 없습니다. CLI가 `BUILD`를 보여 주는 이유입니다.
 - **7~10단계:** `NoValidHost` 오류는 여기서 납니다. 후보가 없다는 뜻이고, nova-scheduler 로그에서 어떤 필터가 후보를 다 지웠는지 보입니다.
 - **12~15단계:** 이미지·네트워크·hypervisor 문제는 nova-compute 로그에 남습니다. 서버가 `ERROR`가 되면 `openstack server show`의 `fault` 필드에 요약이 들어갑니다.
-- **ACTIVE의 의미:** Nova가 VM을 켰다는 뜻입니다. 게스트 OS가 다 부팅됐는지, SSH가 되는지는 별개라서 OS02에서 직접 확인합니다.
+- **ACTIVE의 의미:** Nova가 VM을 켰다는 뜻입니다. 게스트 OS가 다 부팅됐는지, SSH가 되는지는 별개라서 2부에서 직접 확인합니다.
 
 ### 5. 상태값 세 가지
 
@@ -173,8 +173,8 @@ $ openstack compute service list -c Binary -c Host -c State
 1. `catalog list`에 나온 주소 중 Nova의 것은 무엇이며, CLI는 이 주소를 어떻게 알게 되나요?
 2. `devstack@n-cpu`를 멈추면 `compute service list`의 어느 줄이 바뀔까요? 실제로 `sudo systemctl stop devstack@n-cpu` 후 1분 뒤 확인하고, `start`로 되돌립니다.
 
-<a id="os02"></a>
-## OS02 — 첫 VM을 만들고 요청을 따라가기
+<a id="first-vm"></a>
+## 2부 — 첫 VM을 만들고 요청을 따라가기
 
 ### LAB 1-2. VM 생성과 접속
 
@@ -233,7 +233,7 @@ sudo journalctl -u devstack@n-sch   --since "30 min ago" --no-pager | grep "$REQ
 sudo journalctl -u devstack@n-cpu   --since "30 min ago" --no-pager | grep "$REQ" | head -20
 ```
 
-`n-sch` 로그에서는 호스트를 고른 기록(`Selected host` 류의 메시지)을, `n-cpu` 로그에서는 이미지·네트워크 준비와 `Took N seconds to build instance` 메시지를 찾아봅니다. 찾은 줄을 순서도의 단계 번호와 짝지어 적으면 OS01의 그림이 실제 로그로 확인됩니다.
+`n-sch` 로그에서는 호스트를 고른 기록(`Selected host` 류의 메시지)을, `n-cpu` 로그에서는 이미지·네트워크 준비와 `Took N seconds to build instance` 메시지를 찾아봅니다. 찾은 줄을 순서도의 단계 번호와 짝지어 적으면 1부의 그림이 실제 로그로 확인됩니다.
 
 ### LAB 1-4. 일부러 실패시켜 보기
 
@@ -286,4 +286,4 @@ source ~/devstack/openrc admin admin && openstack flavor delete over-quota over-
 
 ---
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-identity-images.md)
+[학습 순서](../learning-path.md) · [다음: 01 Keystone →](01-keystone.md)

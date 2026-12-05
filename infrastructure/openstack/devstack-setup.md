@@ -173,4 +173,4 @@ sudo systemctl restart devstack@n-cpu        # nova-compute 재시작
 
 ## 다음 단계
 
-[1강: OpenStack 구조와 첫 VM](lessons/01-architecture-first-cloud.md)으로 이동합니다.
+[00강: OpenStack 한눈에 보기와 첫 VM](lessons/00-overview-first-vm.md)으로 이동합니다.

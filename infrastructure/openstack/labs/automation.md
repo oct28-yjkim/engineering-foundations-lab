@@ -2,7 +2,7 @@
 
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
-[OS12](../lessons/06-multinode-automation.md#os12) · [Terraform](../../terraform/README.md)
+[OS12](../advanced/02-multinode-automation.md#os12) · [Terraform](../../terraform/README.md)
 
 기본 제공 코드는 읽기 전용 [observe.py](observe.py)입니다. 아래 SDK/Terraform 변경 자동화는 **학습자가 작성하는 확장 과제**이며 완성된 배포기나 검증된 provider 구성을 제공한다는 뜻이 아닙니다. 기존 CLI LAB의 자원을 Terraform으로 중복 생성하거나 자동 인수하지 않습니다.
 

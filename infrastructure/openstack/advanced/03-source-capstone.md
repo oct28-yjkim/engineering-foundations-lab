@@ -1,6 +1,8 @@
-# 07. 고정 소스 연구와 재현 가능한 클라우드
+# 심화 03. 고정 소스 연구와 재현 가능한 클라우드
 
-[← 이전 강의](06-multinode-automation.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 심화 02 다중 노드·자동화](02-multinode-automation.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
+> 심화 트랙입니다. [기본 트랙 00–07](../learning-path.md)(컴포넌트별 딥다이브)을 마친 뒤 진행합니다.
 
 [과정](../curriculum.md) · [소스 지도](../source-reading.md) · [미니 캡스톤](../labs/capstone.md)
 
@@ -40,4 +42,4 @@ Nova의 VM 생성 실패, Neutron port의 OVN 반영, Cinder volume 생성 중 �
 
 ---
 
-[← 이전 강의](06-multinode-automation.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 심화 02 다중 노드·자동화](02-multinode-automation.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

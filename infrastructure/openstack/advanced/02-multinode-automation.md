@@ -1,6 +1,8 @@
-# 06. 여러 노드와 재실행 가능한 자동화
+# 심화 02. 여러 노드와 재실행 가능한 자동화
 
-[← 이전 강의](05-deployment-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-source-capstone.md)
+[← 심화 01 Kolla 배포·관측](01-kolla-deployment-observability.md) · [학습 순서](../learning-path.md) · [다음: 심화 03 소스·캡스톤 →](03-source-capstone.md)
+
+> 심화 트랙입니다. [기본 트랙 00–07](../learning-path.md)(컴포넌트별 딥다이브)을 마친 뒤 진행합니다.
 
 [과정](../curriculum.md) · [다중 노드 LAB](../labs/multinode.md) · [자동화 LAB](../labs/automation.md)
 
@@ -41,4 +43,4 @@ SDK는 프로그래밍 가능한 API 접근을 제공하지만 재시도·부분
 
 ---
 
-[← 이전 강의](05-deployment-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-source-capstone.md)
+[← 심화 01 Kolla 배포·관측](01-kolla-deployment-observability.md) · [학습 순서](../learning-path.md) · [다음: 심화 03 소스·캡스톤 →](03-source-capstone.md)

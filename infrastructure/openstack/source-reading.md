@@ -1,6 +1,6 @@
 # OpenStack 소스 탐색 지도
 
-[과정](curriculum.md) · [OS13](lessons/07-source-capstone.md#os13)
+[과정](curriculum.md) · [OS13](advanced/03-source-capstone.md#os13)
 
 2026-12-05에 공식 OpenStack GitHub mirror의 stable/2026.1에서 확인한 snapshot입니다. mirror는 소스 읽기용이며 기여·개발 workflow는 해당 프로젝트의 OpenDev 안내를 따릅니다. 아래 commit이 실제 배포된 이미지/패키지와 같다는 뜻은 아닙니다.
 
