@@ -29,7 +29,7 @@
 
 ## 실험을 통과시키는 기준
 
-[공통 실험 방법](../../databases/shared/experiment-method.md)을 따릅니다. 작은 fixture의 정확성은 먼저 손으로 계산한 ledger 또는 별도의 순차 구현으로 검사합니다. 비교 대상 두 구현이 같은 집계 코드를 호출하면 독립 oracle이 아닙니다. 실수 합계는 허용 오차·누적 순서·NaN/NULL 정의를 먼저 고정하고 돈은 정수 최소 화폐 단위나 명시적 decimal을 씁니다.
+[공통 실험 방법](../../foundations/experiment-method.md)을 따릅니다. 작은 fixture의 정확성은 먼저 손으로 계산한 ledger 또는 별도의 순차 구현으로 검사합니다. 비교 대상 두 구현이 같은 집계 코드를 호출하면 독립 oracle이 아닙니다. 실수 합계는 허용 오차·누적 순서·NaN/NULL 정의를 먼저 고정하고 돈은 정수 최소 화폐 단위나 명시적 decimal을 씁니다.
 
 성능 실험은 결과가 같다는 gate를 통과한 뒤에 진행합니다. warm-up·cache·JIT·입력 순서·partition 수·AQE·executor 수·Python worker 조건을 기록하고 A/B 순서를 섞습니다. 초기에는 조건별 20개 이상의 독립 측정 구간을 수집하되 그 숫자만으로 p99 신뢰성을 보장하지 않습니다. task가 100개인 job의 task latency와 사용자 100개 요청의 응답 latency도 구별합니다.
 
@@ -55,4 +55,4 @@ sink commit identity / fault injection boundary / expected+actual differences
 
 ## 매 모듈 보고서
 
-업무 질문 → 실패 모델 → 입력과 기대값 → 실제 실행 범위 → 결과/metrics/plan → 경쟁 가설 → 소스 근거 → 미완료 항목 순서로 작성합니다. 명령이 종료 코드 0을 반환했다는 사실은 정확성·EOS·권한 통과를 대신하지 않습니다. SP14 뒤의 [Databricks 확장](../../platforms/databricks/README.md)은 선택이며 Spark 28주의 자동 연장이 아닙니다.
+업무 질문 → 실패 모델 → 입력과 기대값 → 실제 실행 범위 → 결과/metrics/plan → 경쟁 가설 → 소스 근거 → 미완료 항목 순서로 작성합니다. 명령이 종료 코드 0을 반환했다는 사실은 정확성·EOS·권한 통과를 대신하지 않습니다. SP14 뒤의 [Databricks 확장](../databricks/README.md)은 선택이며 Spark 28주의 자동 연장이 아닙니다.

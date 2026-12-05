@@ -89,7 +89,7 @@ S01–S13 산출물을 재사용합니다. 목표는 전체 self-hosted 운영 �
 
 ## 다음 8주: 실제 통합 운영 검증으로 확장
 
-[Supabase·Sentry 보안·관측 앱 캡스톤](../../../capstones/secure-observable-app.md)에서는 authentication/authorization, 개인정보, 장애, 복구를 실제 애플리케이션 경계에서 검증합니다. [데이터 파이프라인 통합 캡스톤](../../../databases/shared/capstone.md)은 PostgreSQL·Kafka·ClickHouse의 전달/저장 계약과 연결하는 다른 경로입니다. 두 캡스톤을 모두 필수로 요구하지 않습니다.
+[Supabase·Sentry 보안·관측 앱 캡스톤](../../../capstones/secure-observable-app.md)에서는 authentication/authorization, 개인정보, 장애, 복구를 실제 애플리케이션 경계에서 검증합니다. [데이터 파이프라인 통합 캡스톤](../../../capstones/data-pipeline-pg-kafka-ch.md)은 PostgreSQL·Kafka·ClickHouse의 전달/저장 계약과 연결하는 다른 경로입니다. 두 캡스톤을 모두 필수로 요구하지 않습니다.
 
 전체 배포의 장애 도메인, 다섯 실패 시나리오, 실제 restore와 RPO/RTO 증거는 선택한 8주 통합 프로젝트의 범위에서 계획합니다. S14의 두 SDK 경계 실험은 이를 대신하지 않습니다. 이전 모듈에서 이미 수집한 증거를 재사용하되 변경된 version·schema·privacy 설정이 영향을 주면 재검증합니다.
 

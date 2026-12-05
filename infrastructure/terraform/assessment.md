@@ -13,7 +13,7 @@
 
 ## 필수 gate
 
-제품 운영 실습에는 [정상 기준선과 서로 다른 두 문제의 진단·회복](operations.md)을 추가로 요구합니다. 명령 결과·원인 구분·조치 전후 plan/state/ID·미검증 범위를 [운영 보고서](../../operations/incident-report-template.md)에 제출합니다. OFFLINE 평가는 원리 학습에 한정되며 실제 CLI/운영 완료를 의미하지 않습니다.
+제품 운영 실습에는 [정상 기준선과 서로 다른 두 문제의 진단·회복](operations.md)을 추가로 요구합니다. 명령 결과·원인 구분·조치 전후 plan/state/ID·미검증 범위를 [운영 보고서](../../foundations/templates/incident-report.md)에 제출합니다. OFFLINE 평가는 원리 학습에 한정되며 실제 CLI/운영 완료를 의미하지 않습니다.
 
 1. **환경과 권한:** 실행 디렉터리·backend·workspace·principal을 구분하고 대상이 격리 실습 범위임을 확인합니다. CLI workspace 이름만으로 prod 접근이 차단됐다고 주장하지 않습니다.
 2. **값과 변경:** unknown을 null·false·빈 문자열로 처리하지 않습니다. replace의 두 action 순서를 모두 고려하고 `delete` 한 개만 세는 허술한 판정을 반례로 깨뜨립니다.
@@ -24,7 +24,7 @@
 
 ## 제출물과 구술
 
-각 모듈은 [실험 보고서](../../databases/shared/templates/experiment-report.md)를 확장한 원장과 경쟁 가설 2개 이상을 제출합니다. 사고 모듈은 [장애 기록](../../databases/shared/templates/incident-review.md)에 실제 변경·중단·복구 권한·잔존 객체를 추가합니다. 각 강의에 제시한 필수 반례 중 하나라도 실패하지 않는 “테스트”는 테스트의 의미부터 재검토합니다.
+각 모듈은 [실험 보고서](../../foundations/templates/experiment-report.md)를 확장한 원장과 경쟁 가설 2개 이상을 제출합니다. 사고 모듈은 [장애 기록](../../foundations/templates/incident-review.md)에 실제 변경·중단·복구 권한·잔존 객체를 추가합니다. 각 강의에 제시한 필수 반례 중 하나라도 실패하지 않는 “테스트”는 테스트의 의미부터 재검토합니다.
 
 구술에서는 평가자가 임의 instance 주소 3개를 골라 구성 주소, state binding, provider configuration, 원격 ID, planned action, 실패 후 상태를 추적하게 합니다. 별도 state의 동일 객체 중복 관리를 발견하면 전체 count가 맞아도 정확성 gate를 통과하지 못합니다.
 

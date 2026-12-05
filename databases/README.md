@@ -1,5 +1,7 @@
 # Database Engineering — Zero to Hero
 
+[전체 지도](../STUDY_GUIDE.md) › 데이터베이스
+
 처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
 
 목표는 “무엇을 설정해야 하는가”와 함께 “왜 그 설정이 이 조건에서만 효과가 있는가”를 설명하는 것입니다. 한 쿼리의 요청부터 저장 장치와 복제본까지 추적하고, 지연·정확성·복구 가능성의 상충 관계를 실험으로 판단합니다.
@@ -50,9 +52,9 @@
 5. 선택이 나빠지는 데이터 분포·동시성·실패 조건을 하나 이상 재현합니다.
 6. 다른 사람이 재현할 수 있는 결과물을 제출합니다.
 
-기록은 [실험 방법](shared/experiment-method.md)과 [실험 보고서 양식](shared/templates/experiment-report.md)을 사용합니다.
+기록은 [실험 방법](../foundations/experiment-method.md)과 [실험 보고서 양식](../foundations/templates/experiment-report.md)을 사용합니다.
 
-낯선 용어는 [용어집](shared/glossary.md)에서 시작합니다. 내부 구조를 익힌 뒤에는 [연구 논문과 작은 엔진 구현](shared/research-reading.md)을 소스 분석과 함께 진행합니다.
+낯선 용어는 [용어집](shared/glossary.md)에서 시작합니다. 내부 구조를 익힌 뒤에는 [연구 논문과 작은 엔진 구현](../foundations/research-reading.md)을 소스 분석과 함께 진행합니다.
 
 ## 숙련도와 평가
 
@@ -91,5 +93,17 @@ MySQL과 PostgreSQL을 비교할 때는 clustered row/secondary lookup과 heap/T
 - 트랙별 핵심 실험과 source trace를 연결한 결과 목록
 - 정상 조건 외에 skew, 높은 동시성, 데이터 증가, 장애 주입 결과
 - 각 엔진의 실제 restore 검증 보고서와 데이터 정확성 증거
-- [통합 캡스톤](shared/capstone.md)의 아키텍처·CDC 계약·운영 비용·구술 리뷰
-- [설계 결정 기록](shared/templates/design-review.md)과 [장애 분석 기록](shared/templates/incident-review.md)
+- [통합 캡스톤](../capstones/data-pipeline-pg-kafka-ch.md)의 아키텍처·CDC 계약·운영 비용·구술 리뷰
+- [설계 결정 기록](../foundations/templates/design-review.md)과 [장애 분석 기록](../foundations/templates/incident-review.md)
+
+## 다른 카테고리와의 연결
+
+| 카테고리 | 연결되는 주제 |
+| --- | --- |
+| [이벤트 스트리밍](../streaming/README.md) | Kafka로 원본 변경을 전달하고 재처리 |
+| [데이터 처리·Lakehouse](../data-processing/README.md) | 분석·배치 처리로 확장 |
+| [앱 백엔드 플랫폼](../platforms/README.md) | PostgreSQL 위의 Supabase 권한·RLS |
+| [검색](../search/README.md) | 정확한 결과 집합을 정한 뒤 ranking·ANN |
+| [통합 연구](../capstones/README.md) | PG → Kafka → CH, MySQL 트랜잭션 연구 |
+
+[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

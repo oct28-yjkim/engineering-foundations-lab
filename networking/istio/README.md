@@ -1,5 +1,7 @@
 # Istio — 책·Sidecar·Ambient를 잇는 10주
 
+[전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Istio
+
 [통합 과정](../README.md) · [계획](curriculum.md) · [Istio in Action 연결](istio-in-action.md) · [LAB](labs.md)
 
 서비스 간 요청에 신원·트래픽 정책·관측을 부여하고, 어떤 프록시에서 집행되는지 설명합니다. **10주·120시간**이며 Kubernetes Service/ServiceAccount, Envoy 요청 처리, TLS 신뢰가 선수 조건입니다. Cilium 과정 수료나 Cilium 설치는 필수가 아닙니다.

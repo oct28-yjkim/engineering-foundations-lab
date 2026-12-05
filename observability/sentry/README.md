@@ -1,5 +1,7 @@
 # Sentry: Zero to Hero, 텔레메트리 계약에서 운영 증명까지
 
+[전체 지도](../../STUDY_GUIDE.md) › [관측·제품 분석](../README.md) › Sentry
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 목표는 SDK를 설치하는 사람이 아니라 **어떤 신호가 어떤 경로에서 사라지거나 변형되었는지 설명하고, 오류 탐지·개인정보·비용·복구를 함께 설계하는 엔지니어**입니다. 14개 모듈, 명목상 28주·주 12시간입니다. 기간보다 가설, 반례, 원시 증거, 소스 추적, 복구 검증으로 진도를 결정합니다.
@@ -10,11 +12,11 @@ Sentry를 하나의 버전 번호로 고정하지 않습니다. SDK·runtime·bu
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 합성 요청·오류 하나가 SDK에서 화면까지 도착하는 정상 흐름을 먼저 확인하고 수집 누락과 실제 앱 결함을 나눕니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
 
-[공통 LAB 계약](../../operations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
 
 ## 읽는 순서
 
-1. 필요하면 [공통 기초](../../databases/shared/foundations.md)에서 OS·확률·분산 시스템을 복습하고 [실험 방법](../../databases/shared/experiment-method.md)을 적용합니다. HTTP와 JavaScript/runtime의 비동기 실행은 별도로 보충할 선수 지식입니다.
+1. 필요하면 [공통 기초](../../foundations/systems-foundations.md)에서 OS·확률·분산 시스템을 복습하고 [실험 방법](../../foundations/experiment-method.md)을 적용합니다. HTTP와 JavaScript/runtime의 비동기 실행은 별도로 보충할 선수 지식입니다.
 2. [실제 운영 실습](operations.md)에서 오류율 분모·p95·ingestion outcomes의 baseline을 확보하고, [28주 커리큘럼](curriculum.md)과 [환경 준비](labs/local-lab.md)를 연결합니다.
 3. [텔레메트리 계약과 의미](lessons/01-telemetry-contracts.md): S01–S02.
 4. [SDK·Envelope·수집 제어](lessons/02-sdk-ingestion.md): S03–S04.

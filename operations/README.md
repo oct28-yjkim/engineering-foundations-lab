@@ -1,14 +1,16 @@
 # 실무 운영 학습: 실행·관측·진단·복구
 
+[전체 지도](../STUDY_GUIDE.md) › 운영 지도
+
 처음 읽는 경우 [전체 학습 지도](../STUDY_GUIDE.md)에서 코스별 설명·기본 실습 순서를 먼저 확인합니다. 정상 입력과 결과를 이해한 뒤 이 운영 문서로 돌아옵니다. [문서 경로 점검 기록](documentation-validation.md)도 함께 제공합니다.
 
 이 저장소의 제품·도구 트랙은 **정상 기능 확인 → 동작 원리 이해 → 모니터링 → 제약 확인 → 흔한 문제 재현·진단 → 조치·복구 검산**을 기본 실습으로 삼습니다. 정상 기능과 관측 방법을 모른 채 장애부터 만들지 않습니다. 기존 원리·내부동작·소스 읽기는 유지하며 모니터링 화면이나 Python 모형만으로 완료하지 않습니다.
 
-[기본 LAB 규격](lab-contract.md)에 단계별 질문·결과물·조사 방법·완료 상태를 정의했습니다. 각 제품 README와 아래 운영 문서에는 제품별 기본 LAB 카드를 연결합니다. 28주 심화는 기본 LAB의 선수 과정이 아닙니다. MCP는 도구·프로토콜 LAB에 포함하고 LLM 논문 실험은 별도 경로로 둡니다.
+[기본 LAB 규격](../foundations/lab-contract.md)에 단계별 질문·결과물·조사 방법·완료 상태를 정의했습니다. 각 제품 README와 아래 운영 문서에는 제품별 기본 LAB 카드를 연결합니다. 28주 심화는 기본 LAB의 선수 과정이 아닙니다. MCP는 도구·프로토콜 LAB에 포함하고 LLM 논문 실험은 별도 경로로 둡니다.
 
-모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 분리하는 방법론 트랙이며 아래 24개 제품 목록에 새 제품으로 합산하지 않습니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다. Kubeflow·vLLM·llm-d는 별도 제품 LAB으로 포함합니다.
+모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai/mlops/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 분리하는 방법론 트랙이며 아래 24개 제품 목록에 새 제품으로 합산하지 않습니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다. Kubeflow·vLLM·llm-d는 별도 제품 LAB으로 포함합니다.
 
-모델 실행 자원의 관측은 [GPU 관측·서빙/임베딩 LAB](../ai/gpu-observability/README.md)으로 연결합니다. 사용자 지연→queue/tokenizer→runtime/KV→GPU/호스트를 따라 [지표](../ai/gpu-observability/metrics.md), [PromQL/알림](../ai/gpu-observability/dashboards.md), [증상별 진단](../ai/gpu-observability/operations.md)을 다룹니다. [00–08 실행 LAB](../ai/gpu-observability/labs/README.md)은 실제 부하 생성 → 동시 관측 → 제한/사건 → 복구 명령을 제공합니다. 위 24개 제품 수에 합산하지 않는 방법론 트랙이며 [실제 GPU 실행과 미검증 범위](../ai/gpu-observability/validation.md)를 구분합니다.
+모델 실행 자원의 관측은 [GPU 관측·서빙/임베딩 LAB](../ai/serving/gpu-observability/README.md)으로 연결합니다. 사용자 지연→queue/tokenizer→runtime/KV→GPU/호스트를 따라 [지표](../ai/serving/gpu-observability/metrics.md), [PromQL/알림](../ai/serving/gpu-observability/dashboards.md), [증상별 진단](../ai/serving/gpu-observability/operations.md)을 다룹니다. [00–08 실행 LAB](../ai/serving/gpu-observability/labs/README.md)은 실제 부하 생성 → 동시 관측 → 제한/사건 → 복구 명령을 제공합니다. 위 24개 제품 수에 합산하지 않는 방법론 트랙이며 [실제 GPU 실행과 미검증 범위](../ai/serving/gpu-observability/validation.md)를 구분합니다.
 
 ## 왜 학습 경로를 바꾸는가
 
@@ -46,7 +48,7 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 | [Kafka](../streaming/kafka/operations.md) | lag·ISR·offline partition·request latency·producer 오류 |
 | [NATS](../streaming/nats/operations.md) | consumer pending/ACK·redelivery·slow consumer·stream/storage·quorum |
 | [Spark](../data-processing/spark/operations.md) | SQL/DAG/Stage·task skew·shuffle/spill·GC·streaming backlog |
-| [Databricks](../platforms/databricks/operations.md) | query profile·job timeline·권한·compute·freshness·비용 |
+| [Databricks](../data-processing/databricks/operations.md) | query profile·job timeline·권한·compute·freshness·비용 |
 | [Sentry](../observability/sentry/operations.md) | 사용자 영향·오류·trace·release·ingestion/drop·sampling |
 | [Amplitude](../observability/amplitude/operations.md) | 앱 행동 원장·SDK queue/전송·수집 오류·identity·funnel/retention·schema/volume |
 | [Supabase](../platforms/supabase/operations.md) | DB/pool·Auth·RLS·Realtime·Storage별 실패 층 |
@@ -55,10 +57,10 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 | [OpenStack](../infrastructure/openstack/operations.md) | project scope·배치/포트·SG/FIP·guest readiness·volume attachment·데이터 검산 |
 | [Terraform](../infrastructure/terraform/operations.md) | plan 결과·lock 대기·provider 지연·drift·부분 적용 |
 | [Terragrunt](../infrastructure/terragrunt/operations.md) | 선택 unit·dependency·실행 시간·실패/조기 종료·서로 다른 state |
-| [MCP](../ai/mcp/operations.md) | transport/RPC/tool/business 오류·timeout·종료·권한/부작용 |
-| [Kubeflow](../ai/kubeflow/operations.md) | Pod/PVC·인증/권한·Pipeline task·artifact·Katib Trial·KServe 응답/모델 버전 |
-| [vLLM](../ai/vllm/operations.md) | completion/stream·TTFT·queue·KV·VRAM·모델 계약·취소/재시작 |
-| [llm-d](../ai/llm-d/operations.md) | InferencePool·backend readiness·EPP/proxy·prefix/load·rollout/복구 |
+| [MCP](../ai/applications/mcp/operations.md) | transport/RPC/tool/business 오류·timeout·종료·권한/부작용 |
+| [Kubeflow](../ai/mlops/kubeflow/operations.md) | Pod/PVC·인증/권한·Pipeline task·artifact·Katib Trial·KServe 응답/모델 버전 |
+| [vLLM](../ai/serving/vllm/operations.md) | completion/stream·TTFT·queue·KV·VRAM·모델 계약·취소/재시작 |
+| [llm-d](../ai/serving/llm-d/operations.md) | InferencePool·backend readiness·EPP/proxy·prefix/load·rollout/복구 |
 
 서비스 네트워킹의 새 문서와 실제 제품 미실행 범위는 [별도 검증 기록](../networking/validation.md)에 있습니다. 완성 manifest·자동 runner·dashboard는 제공하지 않으며 공식 예제 수정과 직접 구현 과제로 진행합니다.
 
@@ -74,7 +76,7 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 6. **조치:** 변경 하나와 예상 효과·부작용·되돌리는 방법을 먼저 씁니다. 읽기 전용 진단에서 변경 작업으로 넘어갈 때 권한을 다시 확인합니다.
 7. **회복 확인:** 원래 workload로 재검증하고 정확성·오류율·tail·backlog·권한이 같이 회복됐는지 확인합니다. process 재시작이나 오류 메시지 소멸만으로 완료하지 않습니다.
 
-[장애 보고 양식](incident-report-template.md)에 기준선·실패·조치 후 값을 나란히 남깁니다. 기존 [실험 방법](../databases/shared/experiment-method.md)의 독립 정답·반증·반복 원칙을 그대로 적용합니다.
+[장애 보고 양식](../foundations/templates/incident-report.md)에 기준선·실패·조치 후 값을 나란히 남깁니다. 기존 [실험 방법](../foundations/experiment-method.md)의 독립 정답·반증·반복 원칙을 그대로 적용합니다.
 
 ## 지표를 읽는 계약
 
@@ -94,3 +96,12 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 기존 28주·14모듈의 이론·소스 깊이는 유지합니다. 기본 LAB은 **정상 기능·정답 + 동작 설명 + 직접 관측한 기준선 + 제약 + 서로 다른 증상 2개 + 원인을 가르는 증거 + 조치/회복 비교**를 요구합니다. 정상 기능만 익힌 상태도 단계별 성과로 남기되 전체 기본 LAB 완료와 구분합니다. 정답 데이터·권한 불변식이 깨진 성능 개선은 통과하지 않습니다.
 
 환경이 없으면 “원리 학습” 또는 “제공된 기록을 이용한 진단 연습”으로 제출할 수 있습니다. 실제 제품 검증·운영 완료와 같은 상태를 부여하지 않습니다. DB·broker를 모두 설치하거나 모든 cloud 계정을 만들 필요는 없으며 업무 우선순위의 트랙 하나부터 선택합니다.
+
+## 다른 카테고리와의 연결
+
+| 카테고리 | 연결되는 주제 |
+| --- | --- |
+| [공통 기초](../foundations/README.md) | 기본 LAB 규격·보고서 양식 |
+| [통합 연구](../capstones/README.md) | 여러 제품의 장애·복구 연구 |
+
+[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

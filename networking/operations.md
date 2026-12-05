@@ -1,6 +1,6 @@
 # 네트워킹 운영 진단 카드
 
-[학습 순서](learning-path.md) · [공통 입력](lab-contract.md) · [사건 보고서](../operations/incident-report-template.md)
+[학습 순서](learning-path.md) · [공통 입력](lab-contract.md) · [사건 보고서](../foundations/templates/incident-report.md)
 
 정상 기준선을 확보한 뒤 아래 사건을 하나씩 만듭니다. 상태 코드나 dashboard 색상은 원인의 증거 하나일 뿐입니다. 최소 두 가설을 세우고 실제 설정·경로·로그로 가릅니다.
 

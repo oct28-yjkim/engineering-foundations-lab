@@ -1,5 +1,7 @@
 # Qdrant 벡터 검색 기능과 운영 학습
 
+[전체 지도](../../STUDY_GUIDE.md) › [검색](../README.md) › Qdrant
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 벡터를 넣고 nearest neighbor를 조회하는 데서 시작해 **어떤 후보가 왜 반환됐는지, 필터·색인·저장 방식이 무엇을 바꾸는지, 복제와 복구가 어디까지 보장하는지** 직접 검산하는 과정입니다. 기본 LAB과 28주·14모듈·7강 심화를 제공합니다. 고급 기능도 채택 여부와 별개로 목적·동작·관측·제약·반례·대안을 배웁니다.
@@ -36,5 +38,5 @@ Qdrant는 원본 업무 DB, embedding 모델, LLM 답변 평가기를 대신하�
 
 - [OpenSearch](../opensearch/README.md): BM25·dense·hybrid의 후보 생성과 ranking을 비교합니다. API 이름이나 같은 RRF 사용이 동일한 점수·결과를 보장하지 않습니다.
 - [PostgreSQL](../../databases/postgresql/README.md) / [Kafka](../../streaming/kafka/README.md): 업무 원장→검색 projection의 version·삭제·중복·재처리를 대조합니다.
-- [LLM 논문](../../ai/llm-paper-lab/README.md): retrieval Recall@k와 생성 답변의 근거 충실도·권한·최신성을 별도로 평가합니다. embedding 생성부터 시작할 필요는 없습니다.
+- [LLM 논문](../../ai/models/llm-paper-lab/README.md): retrieval Recall@k와 생성 답변의 근거 충실도·권한·최신성을 별도로 평가합니다. embedding 생성부터 시작할 필요는 없습니다.
 - [Sentry](../../observability/sentry/README.md): client timeout과 서버 응답·실제 반영 여부를 연결하되 원문 벡터·사용자 payload를 오류 로그에 싣지 않습니다.

@@ -13,7 +13,7 @@
 
 ## 필수 gate
 
-제품 운영 실습은 [실제 기준선·두 문제의 진단·회복 비교](operations.md)가 있어야 완료합니다. unit별 상태·시간·dependency·조치 전후 outputs/state와 미검증 범위를 [운영 보고서](../../operations/incident-report-template.md)에 제출합니다. 원리 모형 또는 제공된 로그 분석만으로 실제 scheduler/backend 운영 통과를 선언하지 않습니다.
+제품 운영 실습은 [실제 기준선·두 문제의 진단·회복 비교](operations.md)가 있어야 완료합니다. unit별 상태·시간·dependency·조치 전후 outputs/state와 미검증 범위를 [운영 보고서](../../foundations/templates/incident-report.md)에 제출합니다. 원리 모형 또는 제공된 로그 분석만으로 실제 scheduler/backend 운영 통과를 선언하지 않습니다.
 
 1. **두 DAG:** Terraform resource DAG와 Terragrunt unit DAG를 다른 그림/자료구조로 제시합니다. 여러 state를 하나의 원자적 transaction으로 주장하지 않습니다.
 2. **선택 집합:** intended/selected/started/succeeded/failed/blocked 집합을 별도로 기록합니다. 포함 누락과 초과 포함 양쪽을 검사합니다. Git diff만으로 공유 설정 영향이 완전하다고 주장하지 않습니다.
@@ -33,4 +33,4 @@
 
 TG14는 2주 동안 local unit 2–3개와 이미 작성한 코드만 사용합니다. 두 실패 조건은 예를 들어 upstream output 계약 변경과 잘못된 영향 범위 선택입니다. 실제 실패 주입을 하지 못했으면 해당 실행 gate를 미검증으로 남깁니다.
 
-동료가 unit 한 개의 출처부터 선택 이유, 의존성, 계획, 승인, 효과, 복구까지 추적할 수 있어야 합니다. 복구 후 output count뿐 아니라 ID·값·버전·state ownership을 검사합니다. [실험 보고서](../../databases/shared/templates/experiment-report.md), [장애 기록](../../databases/shared/templates/incident-review.md), 선택 [8주 캡스톤](../../capstones/reproducible-infrastructure.md)을 사용합니다.
+동료가 unit 한 개의 출처부터 선택 이유, 의존성, 계획, 승인, 효과, 복구까지 추적할 수 있어야 합니다. 복구 후 output count뿐 아니라 ID·값·버전·state ownership을 검사합니다. [실험 보고서](../../foundations/templates/experiment-report.md), [장애 기록](../../foundations/templates/incident-review.md), 선택 [8주 캡스톤](../../capstones/reproducible-infrastructure.md)을 사용합니다.

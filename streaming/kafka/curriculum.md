@@ -35,7 +35,7 @@
 
 ## 측정과 증거
 
-[공통 측정 규칙](../../databases/shared/experiment-method.md)을 Kafka에 적용합니다. producer enqueue, callback ACK, broker append/replication, consumer fetch, handler 완료, DB commit 시각을 분리합니다. 여러 host의 시계 차이를 알지 못하면 wall-clock만으로 밀리초 인과를 단정하지 않습니다. client가 실제로 보낸 payload와 stable event_id를 보존합니다.
+[공통 측정 규칙](../../foundations/experiment-method.md)을 Kafka에 적용합니다. producer enqueue, callback ACK, broker append/replication, consumer fetch, handler 완료, DB commit 시각을 분리합니다. 여러 host의 시계 차이를 알지 못하면 wall-clock만으로 밀리초 인과를 단정하지 않습니다. client가 실제로 보낸 payload와 stable event_id를 보존합니다.
 
 성능 탐색은 짧게 수행할 수 있지만 최종 비교는 warm-up 후 조건별 20회 이상의 구간 측정으로 시작합니다. tail SLO는 최소 1,000개 이상 요청 표본과 충분한 지속 부하를 별도 설계하고, 개수만으로 p99 신뢰성을 보장하지 않습니다. payload 크기·compression·key skew·partition 수·replication·client version·cache·JVM warm-up을 함께 기록합니다. 루프에서 `send().get()`를 매번 호출해 만든 직렬 부하와 비동기 다중 in-flight 부하는 다른 실험입니다.
 
@@ -56,7 +56,7 @@ secret·credential을 원장에 남기지 않습니다. topic-partition-offset�
 - G1, K01–K04: 로그·저장·적재·복제. byte offset/record offset, ACK/복제, ISR/controller quorum 구분.
 - G2, K05–K08: 처리·commit·transaction. 누락·중복 oracle, rebalance 경계, Kafka 내부 EOS와 외부 부작용의 구분.
 - G3, K09–K12: 운영·state·CDC. failure domain, restore/replay, 보안 positive/negative 검사, snapshot 경계 검증.
-- G4, K13–K14: 연구·통합 설계. 실제 source commit trace, Kafka 최소 시스템의 실행·장애 보고, 후속 통합의 보장/실험 계획. 전체 PG→Kafka→CH E2E 장애·복구는 [공통 8주 통합 연구](../../databases/shared/capstone.md)에서 수행하며 K14 설계 리뷰로 대체하지 않습니다.
+- G4, K13–K14: 연구·통합 설계. 실제 source commit trace, Kafka 최소 시스템의 실행·장애 보고, 후속 통합의 보장/실험 계획. 전체 PG→Kafka→CH E2E 장애·복구는 [공통 8주 통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)에서 수행하며 K14 설계 리뷰로 대체하지 않습니다.
 
 설계 통과와 실행 통과를 분리합니다. 기본 Compose로 가능한 K01–K03/K05–K06의 일부를 끝냈어도 클러스터·transaction 애플리케이션·CDC 검증을 완료한 것은 아닙니다. 평가 점수는 [assessment.md](assessment.md)를 따르며 공통 기준은 4영역 각 25점, 총 80점 이상·각 15점 이상과 필수 gate입니다.
 

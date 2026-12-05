@@ -41,4 +41,4 @@ Spark는 데이터 변환을 즉시 모두 실행하지 않고 계획을 만든 
 
 이 안내의 문서 연결 점검은 제품/GPU/cloud를 새로 실행했다는 뜻이 아닙니다. 실제 수행한 단계와 결과만 자신의 학습 기록에 표시합니다.
 
-[다음 코스: Databricks](../../platforms/databricks/learning-path.md)
+[다음 코스: Databricks](../databricks/learning-path.md)

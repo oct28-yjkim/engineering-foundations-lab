@@ -22,7 +22,7 @@
 
 ## 제출과 구술
 
-모듈마다 [공통 실험 보고서](../../databases/shared/templates/experiment-report.md)를 사용하고, 사건은 [운영 양식](../../operations/incident-report-template.md)에 작성합니다. 기본 LAB은 정상 기능 묶음·동작 설명·기준선·제약·두 사건·회복·정리 원장을 모두 요구합니다.
+모듈마다 [공통 실험 보고서](../../foundations/templates/experiment-report.md)를 사용하고, 사건은 [운영 양식](../../foundations/templates/incident-report.md)에 작성합니다. 기본 LAB은 정상 기능 묶음·동작 설명·기준선·제약·두 사건·회복·정리 원장을 모두 요구합니다.
 
 구술 예시: “ACTIVE인데 SSH가 안 될 때 첫 세 관측은?”, “quota를 늘리면 NoValidHost가 해결되는가?”, “Cinder in-use이면 게스트에 데이터가 보이는가?”, “Compute 두 대가 Controller 장애를 견디게 하는가?”, “재시도 시 API timeout 전에 객체가 생성됐을 가능성은?” 정답 문구 암기보다 증거를 고르는 이유를 평가합니다.
 

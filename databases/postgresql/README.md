@@ -1,5 +1,7 @@
 # PostgreSQL: Zero to Hero → Internals & Production Engineering
 
+[전체 지도](../../STUDY_GUIDE.md) › [데이터베이스](../README.md) › PostgreSQL
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 SQL 입문부터 실행 계획, 페이지와 WAL, 동시성 제어, 복구·복제, 소스 코드까지 연결하는 **14모듈 심화 과정**입니다. 목표는 처음 보는 장애에서 가설을 세우고 관측·재현·소스 근거로 원인을 좁히며 복구의 안전성을 입증하는 것입니다. 완료는 읽은 분량이 아니라 [평가 기준](assessment.md)의 증거와 재현 결과로 판단합니다.
@@ -10,7 +12,7 @@ SQL 입문부터 실행 계획, 페이지와 WAL, 동시성 제어, 복구·복�
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 계좌 두 행의 조회·짧은 트랜잭션부터 시작해 MVCC·잠금·실행 계획을 연결합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
 
-[공통 LAB 계약](../../operations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
 
 ## 학습 경로
 
@@ -19,7 +21,7 @@ SQL 입문부터 실행 계획, 페이지와 WAL, 동시성 제어, 복구·복�
 3. [소스 읽기 지도](source-reading.md)에서 해당 동작의 구현 경계를 추적합니다.
 4. [평가·캡스톤](assessment.md)에 실행 증거를 모읍니다.
 
-공통 기초가 부족하면 [공통 선수 지식](../shared/foundations.md)부터 시작합니다. 실험 기록은 [공통 실험 방법](../shared/experiment-method.md), 실행 제약은 [환경 안내](../shared/environment.md), 두 엔진의 통합 과제는 [공통 캡스톤](../shared/capstone.md)을 따릅니다.
+공통 기초가 부족하면 [공통 선수 지식](../../foundations/systems-foundations.md)부터 시작합니다. 실험 기록은 [공통 실험 방법](../../foundations/experiment-method.md), 실행 제약은 [환경 안내](../shared/environment.md), 두 엔진의 통합 과제는 [공통 캡스톤](../../capstones/data-pipeline-pg-kafka-ch.md)을 따릅니다.
 
 | 모듈 | 강의 | 핵심 질문 |
 | --- | --- | --- |

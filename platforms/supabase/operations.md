@@ -2,7 +2,7 @@
 
 [← 이 코스의 학습 순서·다음 단계](learning-path.md)
 
-[시작](README.md) · [커리큘럼](curriculum.md) · [운영 공통 규약](../../operations/README.md) · [사고 보고서](../../operations/incident-report-template.md)
+[시작](README.md) · [커리큘럼](curriculum.md) · [운영 공통 규약](../../operations/README.md) · [사고 보고서](../../foundations/templates/incident-report.md)
 
 기본 경로는 실제 환경에서 **정상 baseline → 병목/권한 증상 → 경쟁 가설 → SQL·서비스 로그·업무 상태 대조 → 제한된 수정 → 회복 검증**입니다. 권한 oracle JSON은 기대값이지 제품 실행이나 운영 완료 증거가 아닙니다.
 
@@ -10,7 +10,7 @@
 
 ## 기본 LAB: 정상 동작에서 장애 복구까지
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. 두 합성 사용자의 정상 데이터 접근부터 시작해 Auth·RLS·DB transaction·Realtime 화면의 경계를 확인합니다. [공통 LAB 계약](../../operations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
+**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. 두 합성 사용자의 정상 데이터 접근부터 시작해 Auth·RLS·DB transaction·Realtime 화면의 경계를 확인합니다. [공통 LAB 계약](../../foundations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
 
 | 단계 | 실행·관측·판정 |
 | --- | --- |
@@ -22,7 +22,7 @@
 | 조치와 회복 oracle | 두 transaction을 ROLLBACK하여 blocker 해소와 원본 행을 확인합니다. Realtime은 DB authoritative PK/version과 화면 일치·누락 설명을 확인합니다. 모든 복구에서 A 허용/B 교차 tenant 거부/signed-out 거부가 유지되어야 합니다. |
 | 제공물·추가 준비 | SQL/권한 oracle·준비 지침·아래 수동 절차를 제공합니다. Auth 사용자·앱·Realtime harness를 준비해야 실제 사건을 실행할 수 있습니다. hosted PITR·Storage/Functions·확장/복구는 별도 허가 환경 LAB입니다. |
 
-두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../operations/incident-report-template.md)에 남깁니다.
+두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../foundations/templates/incident-report.md)에 남깁니다.
 
 ## 1. 읽기 전용 preflight
 

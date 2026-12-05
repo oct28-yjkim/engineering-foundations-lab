@@ -41,4 +41,4 @@ SP01–04는 실행 경계·SQL 의미·계획, SP05–08은 shuffle/skew/memory
 
 동료는 입력의 임의 ID를 최대 10개(입력이 작으면 전체) 골라 처리/제외/중복/late/미확정 상태를 추적합니다. 구현이 잘못됐을 때 실패하는 테스트, 정상 실행, 실패 주입, 수정 또는 복구 후 결과를 제출합니다. 설계만 한 실패 조건은 실제 실행 gate를 대신하지 않습니다.
 
-더 큰 통합은 선택 [8주 Lakehouse 캡스톤](../../capstones/governed-lakehouse.md)으로 분리합니다. 공통 [실험 보고서](../../databases/shared/templates/experiment-report.md)와 [장애 기록](../../databases/shared/templates/incident-review.md)을 사용하고 runtime 설정·입력/출력 경로·checkpoint ID·retention·권한 검증을 추가합니다.
+더 큰 통합은 선택 [8주 Lakehouse 캡스톤](../../capstones/governed-lakehouse.md)으로 분리합니다. 공통 [실험 보고서](../../foundations/templates/experiment-report.md)와 [장애 기록](../../foundations/templates/incident-review.md)을 사용하고 runtime 설정·입력/출력 경로·checkpoint ID·retention·권한 검증을 추가합니다.

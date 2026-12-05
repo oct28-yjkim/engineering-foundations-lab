@@ -8,7 +8,7 @@
 
 ## 기본 LAB: 정상 동작에서 장애 복구까지
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. foundation/application 두 unit의 정상 의존성과 no-op부터 익힌 뒤 mock·입력·실행/미실행을 구분합니다. [공통 LAB 계약](../../operations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
+**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. foundation/application 두 unit의 정상 의존성과 no-op부터 익힌 뒤 mock·입력·실행/미실행을 구분합니다. [공통 LAB 계약](../../foundations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
 
 | 단계 | 실행·관측·판정 |
 | --- | --- |
@@ -20,7 +20,7 @@
 | 조치와 회복 oracle | 오래된 mock plan은 적용하지 않고 실제 output을 읽은 새 plan을 검토합니다. 잘못된 input을 원복하여 두 unit no-op=0·기존 ID/값 유지·실행 대상 일치를 확인합니다. 이 plan 오류를 부분 apply 장애로 보고하지 않습니다. |
 | 제공물·추가 준비 | fixture·CLI 준비·아래 수동 절차를 제공하며 report/로그 수집은 버전 지원을 먼저 확인합니다. backend 경쟁·hook 부작용·원격 provider/부분 apply는 추가 LAB이고 28주 심화는 기본 LAB의 선수 조건이 아닙니다. |
 
-두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../operations/incident-report-template.md)에 남깁니다.
+두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../foundations/templates/incident-report.md)에 남깁니다.
 
 ## 기준선·관측
 
@@ -76,4 +76,4 @@ report schema는 버전별로 다를 수 있습니다. `Result`/`Reason`/`Cause`
 
 TG01–02 engine/cwd/input 출처, TG03–04 dependency·실행/미실행 원장, TG05–06 cache/backend identity·lock, TG07–08 selected/intended 변화, TG09–10 retry·신원/공급망, TG11–12 승인별 plan·state별 회복, TG13–14 원인 source·재현 보고서를 기본 산출물에 추가합니다.
 
-실제 기준선과 두 문제의 가설/조치/회복을 [운영 보고서](../../operations/incident-report-template.md)에 남깁니다. Python DAG/CAS 결과만으로 scheduler/backend 운영을 통과하지 않습니다. 새 report 명령/사건은 이 개편에서 실행하지 않았으며 기존 native 실행 이력은 [검증 기록](../shared/validation.md)을 따릅니다.
+실제 기준선과 두 문제의 가설/조치/회복을 [운영 보고서](../../foundations/templates/incident-report.md)에 남깁니다. Python DAG/CAS 결과만으로 scheduler/backend 운영을 통과하지 않습니다. 새 report 명령/사건은 이 개편에서 실행하지 않았으며 기존 native 실행 이력은 [검증 기록](../shared/validation.md)을 따릅니다.

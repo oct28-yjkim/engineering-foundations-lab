@@ -23,7 +23,7 @@
 | 실험·반증 | 25 | 입력/설정 통제, 원본 로그·대조군·실패 조건, 예측/관측/추론 분리. throughput·tail·backpressure·용량/비용을 함께 비교하고 채택/기각 근거 제시 |
 | 운영·재현성 | 25 | 버전·digest·feature/config·실행 순서, 장애/복원·실제 RPO/RTO·최소 권한·rollback 기준·runbook·동료 재현 |
 
-성능 비교는 [공통 실험 방법](../../databases/shared/experiment-method.md)을 적용합니다. warmup 제외 조건별 20회 이상의 반복을 시작점으로 삼고, steady-state throughput과 tail latency에는 충분한 시간·요청량을 별도로 설계합니다. 실패·retry·timeout을 버리고 성공 요청만으로 분모를 줄이지 않습니다. 반복 횟수보다 독립적인 조건·대표 분포·오차 설명이 중요합니다.
+성능 비교는 [공통 실험 방법](../../foundations/experiment-method.md)을 적용합니다. warmup 제외 조건별 20회 이상의 반복을 시작점으로 삼고, steady-state throughput과 tail latency에는 충분한 시간·요청량을 별도로 설계합니다. 실패·retry·timeout을 버리고 성공 요청만으로 분모를 줄이지 않습니다. 반복 횟수보다 독립적인 조건·대표 분포·오차 설명이 중요합니다.
 
 ## 모듈별 필수 관문
 
@@ -73,7 +73,7 @@ Transactional outbox를 사용하는 경우에는 source DB의 업무 변경과 
 
 ## 선택 확장: 전체 트랙 후 공통 8주 통합 캡스톤
 
-이 절은 **K14의 2주 필수 구현과 별도**이며 모든 관련 트랙 뒤의 [공통 8주 통합 연구](../../databases/shared/capstone.md)에 적용합니다. 주문 변경 event를 Kafka로 전달하고 downstream에서 주문별 최종 상태·집계를 만드는 파이프라인을 사용합니다. 각 event는 `event_id`, `aggregate_id`, `aggregate_version`, payload/hash, event time을 갖고 외부 승인 원장에 남깁니다. offset을 업무 버전으로 대체하지 않습니다.
+이 절은 **K14의 2주 필수 구현과 별도**이며 모든 관련 트랙 뒤의 [공통 8주 통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)에 적용합니다. 주문 변경 event를 Kafka로 전달하고 downstream에서 주문별 최종 상태·집계를 만드는 파이프라인을 사용합니다. 각 event는 `event_id`, `aggregate_id`, `aggregate_version`, payload/hash, event time을 갖고 외부 승인 원장에 남깁니다. offset을 업무 버전으로 대체하지 않습니다.
 
 실패를 주입할 지점은 적어도 5개를 선택합니다: source DB commit 직후, producer 응답 전후, 소비 처리 전후, sink commit 직후/offset commit 직전, transaction commit/abort 경계, group reassignment, broker/controller 손실, Streams state restore 중단, Connect task 재시작. 선택한 지점마다 필요한 별도 환경과 중단 조건을 먼저 정의합니다.
 

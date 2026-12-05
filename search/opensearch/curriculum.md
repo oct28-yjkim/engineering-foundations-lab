@@ -53,7 +53,7 @@
 
 ## 실험 원칙
 
-[공통 실험 방법](../../databases/shared/experiment-method.md)을 따릅니다. 정확한 합성 fixture로 성공·실패 조건을 먼저 증명하고 규모를 늘립니다. 검색 hit count만으로 판정하지 않고 업무 ID·version·삭제 상태·권한·순위·후보 집합을 기록합니다. ANN recall의 정답은 같은 벡터·거리·필터·tie 규칙의 exhaustive search이고, 사람의 relevance judgment와는 다른 정답입니다.
+[공통 실험 방법](../../foundations/experiment-method.md)을 따릅니다. 정확한 합성 fixture로 성공·실패 조건을 먼저 증명하고 규모를 늘립니다. 검색 hit count만으로 판정하지 않고 업무 ID·version·삭제 상태·권한·순위·후보 집합을 기록합니다. ANN recall의 정답은 같은 벡터·거리·필터·tie 규칙의 exhaustive search이고, 사람의 relevance judgment와는 다른 정답입니다.
 
 성능은 같은 결과/품질 계약에서 비교합니다. client end-to-end latency와 서버 `took`, query profile의 계측 시간, indexing ACK latency와 search visibility latency를 섞지 않습니다. cache warm/cold·merge 진행·segment 수·replica·shard 배치·concurrency·오류율을 기록하고 A/B 순서를 섞습니다. p99는 작은 표본의 단일 수치로 확신하지 않고 표본 수·측정 구간·불확실성을 함께 냅니다.
 

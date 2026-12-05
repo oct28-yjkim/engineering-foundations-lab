@@ -1,5 +1,7 @@
 # Cilium Gateway API — Kubernetes 진입 트래픽 8주
 
+[전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Cilium Gateway API
+
 [통합 과정](../README.md) · [계획](curriculum.md) · [LAB](labs.md) · [진단](../operations.md)
 
 Gateway API로 선언한 HTTP/TLS 경로가 Cilium의 네트워크와 Envoy를 통해 backend에 도달하는 과정을 학습합니다. **8주·96시간**이며 Linux·Kubernetes Service/EndpointSlice·Envoy 요청 흐름이 선수 지식입니다.

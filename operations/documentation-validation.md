@@ -1,6 +1,6 @@
 # 순차 학습 문서 점검 — 2026-12-05
 
-[전체 학습 지도](../STUDY_GUIDE.md) · [기본 LAB 규격](lab-contract.md)
+[전체 학습 지도](../STUDY_GUIDE.md) · [기본 LAB 규격](../foundations/lab-contract.md)
 
 ## 변경 범위
 

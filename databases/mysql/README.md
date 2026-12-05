@@ -1,5 +1,7 @@
 # MySQL: Zero to Hero → InnoDB Internals & Production Engineering
 
+[전체 지도](../../STUDY_GUIDE.md) › [데이터베이스](../README.md) › MySQL
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 SQL 기초에서 InnoDB의 페이지·버퍼·redo·undo·read view를 거쳐 잠금, 최적화, 복구·복제, 소스 코드까지 연결하는 **28주·14모듈·7강** 과정입니다. 목표는 설정값을 외우는 것이 아니라, 업무 불변식이 언제 깨지는지 재현하고 관측·구현 근거로 개선안을 검증하는 것입니다. 학습 기간 자체가 전문성을 보장하지는 않습니다.
@@ -10,11 +12,11 @@ SQL 기초에서 InnoDB의 페이지·버퍼·redo·undo·read view를 거쳐 �
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 정상 InnoDB 트랜잭션과 SELECT를 먼저 실행하고 row lock·MDL·계획 변화의 차이를 배웁니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
 
-[공통 LAB 계약](../../operations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
 
 ## 학습 순서
 
-1. [커리큘럼](curriculum.md)과 [공통 선수 지식](../shared/foundations.md)을 읽고 SQL·자료구조·OS·트랜잭션 진입 수준을 확인합니다.
+1. [커리큘럼](curriculum.md)과 [공통 선수 지식](../../foundations/systems-foundations.md)을 읽고 SQL·자료구조·OS·트랜잭션 진입 수준을 확인합니다.
 2. [실제 엔진 실습](labs/README.md)에서 단일 서버를 준비하고 [운영 실습](operations.md)의 기준선·잠금/MDL·느린 쿼리 진단을 수행합니다.
 3. 각 강의의 수동 실험에서 세션 순서·결과·오류를 기록하고 [소스 지도](source-reading.md)로 책임 경계를 추적합니다.
 4. [평가 기준](assessment.md)에 범위별 증거를 모읍니다. 실행하지 않은 복구·복제·보안은 미검증으로 남깁니다.
@@ -46,7 +48,7 @@ CPU의 `commit-recovery`는 durable marker를 입력받는 결정 모형입니�
 
 Docker 시작·접속·보존 절차는 [실습 안내](labs/README.md)의 전용 구성을 따르고 [운영 실습](operations.md)으로 진행합니다. 실제 환경이 없으면 설계·원리 학습만 진행하며 운영 관문은 미완료로 남깁니다. 기존 PostgreSQL/ClickHouse 볼륨이나 운영 서버를 실험 대상으로 사용하지 않습니다. 강의의 준비 SQL은 개인 실습 schema에서 최초 한 번 실행하며, 재실행은 새 suffix를 사용합니다. `CREATE TABLE IF NOT EXISTS`로 예상과 다른 기존 fixture를 숨기거나 초기화를 위해 전체 schema/volume을 삭제하지 않습니다.
 
-DDL은 implicit commit을 일으킬 수 있고, `EXPLAIN ANALYZE`는 대상 쿼리를 실제 실행합니다. `ROLLBACK`은 외부 API·이미 전송한 메시지·이미 발생한 I/O를 취소하지 않습니다. [공통 실험 방법](../shared/experiment-method.md)에 가설·음성 대조군·자원 상한·미검증 경계를 기록합니다.
+DDL은 implicit commit을 일으킬 수 있고, `EXPLAIN ANALYZE`는 대상 쿼리를 실제 실행합니다. `ROLLBACK`은 외부 API·이미 전송한 메시지·이미 발생한 I/O를 취소하지 않습니다. [공통 실험 방법](../../foundations/experiment-method.md)에 가설·음성 대조군·자원 상한·미검증 경계를 기록합니다.
 
 공식 기준: [MySQL 8.4 매뉴얼](https://dev.mysql.com/doc/refman/8.4/en/), [8.4 릴리스 노트](https://dev.mysql.com/doc/relnotes/mysql/8.4/en/).
 

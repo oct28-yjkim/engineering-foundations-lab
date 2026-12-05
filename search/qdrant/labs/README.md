@@ -69,7 +69,7 @@ RRF는 dense/sparse 각각 top 3만 후보로 사용합니다. 고정 버전 기
 
 [수동 고급 LAB](advanced.md)은 nested filter·MaxSim multivector·strict mode·alias 원복·snapshot clone 복구를 제공합니다. [3노드 LAB](cluster.md)은 독립 Compose에서 metadata/replica 관측과 한 노드 이탈을 다룹니다. HNSW/quantization 대규모 품질·성능, security·custom sharding 등은 [기능 지도](../feature-map.md)의 별도 범위를 확인합니다.
 
-기본 완료는 정상 동작 설명·직접 관측·제약과 서로 다른 문제 두 개의 진단/회복 증거입니다. runner 결과만 복사하지 않고 [사건 보고서](../../../operations/incident-report-template.md)에 원인 후보·판정 근거·조치 전후·추가 미검증을 기록합니다.
+기본 완료는 정상 동작 설명·직접 관측·제약과 서로 다른 문제 두 개의 진단/회복 증거입니다. runner 결과만 복사하지 않고 [사건 보고서](../../../foundations/templates/incident-report.md)에 원인 후보·판정 근거·조치 전후·추가 미검증을 기록합니다.
 
 ## 네트워크 없는 코드 검사
 

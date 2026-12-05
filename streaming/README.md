@@ -1,5 +1,7 @@
 # Event Streaming Engineering — Zero to Hero
 
+[전체 지도](../STUDY_GUIDE.md) › 이벤트 스트리밍
+
 처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
 
 이 영역은 데이터를 보내는 API 사용법에서 출발해 **로그의 내구성, 처리 상태, 재시도, 복제, 복구의 경계를 증명하는 능력**을 기릅니다. [Apache Kafka](kafka/README.md)와 [NATS Core·JetStream](nats/README.md) 트랙을 제공합니다. 어느 broker도 데이터베이스의 대체품이나 모든 연결의 정답으로 취급하지 않습니다. 업무 데이터의 보존·조회·전달 책임을 구분해 함께 설계합니다.
@@ -28,7 +30,7 @@ NATS는 **28주·14모듈·7강·336시간**의 선택 과정입니다. 아래 �
 
 ## 학습 경로
 
-Kafka만 집중할 때는 [공통 기초](../databases/shared/foundations.md) 8주 + Kafka 28주를 기준으로 합니다. SQL·OS·네트워크·분산 시스템 진단을 통과한 부분은 줄일 수 있습니다. Java source를 읽고 작은 producer/consumer를 구현하는 준비도 필요합니다. 언어·빌드 기초가 부족하면 준비 시간을 추가합니다.
+Kafka만 집중할 때는 [공통 기초](../foundations/systems-foundations.md) 8주 + Kafka 28주를 기준으로 합니다. SQL·OS·네트워크·분산 시스템 진단을 통과한 부분은 줄일 수 있습니다. Java source를 읽고 작은 producer/consumer를 구현하는 준비도 필요합니다. 언어·빌드 기초가 부족하면 준비 시간을 추가합니다.
 
 세 기술을 처음부터 순차 학습하는 확장 경로는 다음과 같습니다. 주 12시간 기준이며 모든 실험을 한 번에 성공한다는 보장은 없습니다.
 
@@ -49,9 +51,9 @@ Kafka만 집중할 때는 [공통 기초](../databases/shared/foundations.md) 8�
 - [로컬 실습](kafka/labs/local-lab.md): 단일 노드 KRaft, CLI 관측, 정확성 smoke
 - [소스 탐색](kafka/source-reading.md): 고정 revision, 상태 전이, 실제 test를 따라 읽기
 - [평가](kafka/assessment.md): 구술 문제·필수 gate·증거 기준
-- [통합 캡스톤](../databases/shared/capstone.md): PostgreSQL → Kafka → ClickHouse 계약 검증
+- [통합 캡스톤](../capstones/data-pipeline-pg-kafka-ch.md): PostgreSQL → Kafka → ClickHouse 계약 검증
 
-읽고 이해했다고 체크하는 대신 예측·실측·설명·반례를 함께 제출합니다. [공통 실험 방법](../databases/shared/experiment-method.md)과 [실험 보고서 양식](../databases/shared/templates/experiment-report.md)을 재사용합니다.
+읽고 이해했다고 체크하는 대신 예측·실측·설명·반례를 함께 제출합니다. [공통 실험 방법](../foundations/experiment-method.md)과 [실험 보고서 양식](../foundations/templates/experiment-report.md)을 재사용합니다.
 
 ## 세 시스템에서 같은 단어가 다른 경계를 뜻한다
 
@@ -69,3 +71,13 @@ Kafka만 집중할 때는 [공통 기초](../databases/shared/foundations.md) 8�
 Kafka Compose는 DB Compose와 독립적이며 로컬 loopback에만 포트를 공개합니다. 학습용 평문 연결이므로 운영 배포 예제가 아닙니다. 제공되는 것은 단일 broker/controller이며 다중 노드 복제·장애 허용·외부 sink exactly-once의 증거가 아닙니다. 분산 실습은 별도 격리 환경, 중단 조건, 데이터 보존 계획을 먼저 구성합니다.
 
 공식 동작 계약의 출발점은 [Apache Kafka 4.3 문서](https://kafka.apache.org/43/)입니다. 구체적인 API·설정과 source는 해당 교재의 고정 버전에 맞추고, 문서의 기대 결과를 실측 결과로 제출하지 않습니다.
+
+## 다른 카테고리와의 연결
+
+| 카테고리 | 연결되는 주제 |
+| --- | --- |
+| [데이터베이스](../databases/README.md) | 원본 transaction과 분석 저장소 |
+| [데이터 처리·Lakehouse](../data-processing/README.md) | Structured Streaming의 source offset |
+| [통합 연구](../capstones/README.md) | PG → Kafka → CH, NATS 전달·업무 복구 연구 |
+
+[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

@@ -50,4 +50,4 @@
 
 동료가 임의 요청 최대 10개를 골라 읽기·판단·commit·retry·최종 값을 추적할 수 있어야 합니다. 성능 개선을 제시하면 정확성·불변식이 같은지 먼저 입증하고 악화된 workload도 보고합니다. 실패 주입을 실행하지 않았다면 설계서로만 표시합니다.
 
-별도 [8주 트랜잭션·복구 캡스톤](../../capstones/mysql-transaction-recovery.md)은 백업/PITR·복제/승격·업무 ledger까지 범위를 넓힙니다. [실험 보고서](../shared/templates/experiment-report.md)와 [장애 기록](../shared/templates/incident-review.md)에 세션 시간표, uncertain commit, GTID와 restore 검산을 추가합니다.
+별도 [8주 트랜잭션·복구 캡스톤](../../capstones/mysql-transaction-recovery.md)은 백업/PITR·복제/승격·업무 ledger까지 범위를 넓힙니다. [실험 보고서](../../foundations/templates/experiment-report.md)와 [장애 기록](../../foundations/templates/incident-review.md)에 세션 시간표, uncertain commit, GTID와 restore 검산을 추가합니다.

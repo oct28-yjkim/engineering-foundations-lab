@@ -1,6 +1,6 @@
 # 보안·관측 가능한 앱: Supabase + Sentry 통합 연구 8주
 
-이 과정은 [데이터 파이프라인 캡스톤](../databases/shared/capstone.md)과 **선택 관계인 별도 주제**입니다. 모두를 필수로 더하지 않습니다. Supabase와 Sentry 트랙에서 만든 작은 앱·권한 테스트·SDK harness를 재사용합니다. 기본 저장소에는 완성 앱·제품 스택·계정이 없으며 실제 구현·실행은 과제입니다. 트랙의 2주 미니 캡스톤만 완료하고 이 통합 연구까지 실행했다고 표시하지 않습니다.
+이 과정은 [데이터 파이프라인 캡스톤](data-pipeline-pg-kafka-ch.md)과 **선택 관계인 별도 주제**입니다. 모두를 필수로 더하지 않습니다. Supabase와 Sentry 트랙에서 만든 작은 앱·권한 테스트·SDK harness를 재사용합니다. 기본 저장소에는 완성 앱·제품 스택·계정이 없으며 실제 구현·실행은 과제입니다. 트랙의 2주 미니 캡스톤만 완료하고 이 통합 연구까지 실행했다고 표시하지 않습니다.
 
 ## 업무 계약과 실패 모델
 
@@ -47,7 +47,7 @@ grants/RLS와 migration을 구현하고 SQL 테스트 및 실제 Auth 사용자 
 
 proxy나 fake transport를 썼다면 실제 Sentry 서버의 장애를 주입한 것으로 말하지 않습니다. 공개 서비스에 부하를 가하거나 rate limit을 유발하는 대신 격리된 도구·합성 응답을 먼저 사용합니다. observability가 고장 난 동안에도 업무 정합성을 판단할 독립 원장을 유지합니다.
 
-**제출:** 장애별 ID·시점·상태·실제 결과, 개선 전후 반례, 원복 및 데이터 대조. 성능 비교는 [공통 실험 방법](../databases/shared/experiment-method.md)을 따르며 샘플링·누락된 요청을 분모에서 숨기지 않습니다.
+**제출:** 장애별 ID·시점·상태·실제 결과, 개선 전후 반례, 원복 및 데이터 대조. 성능 비교는 [공통 실험 방법](../foundations/experiment-method.md)을 따르며 샘플링·누락된 요청을 분모에서 숨기지 않습니다.
 
 ## 7–8주: 복구·source trace·설계 방어
 
@@ -59,4 +59,4 @@ proxy나 fake transport를 썼다면 실제 Sentry 서버의 장애를 주입한
 
 **최종 필수:** 허용·거절·privacy oracle, 실제 최소 재현, 다섯 장애, 독립 restore 후 업무/권한 검증, component fingerprint와 동료 재현. 미구축인 hosted/self-hosted 기능은 완료가 아닙니다. 공통 기준은 정확성·원리/소스·실험/반증·운영/재현성 각 25점, 총 80점 이상·각 영역 15점 이상입니다.
 
-마지막 90분은 보장/위협 20분, 실패 시나리오 30분, source trace 20분, 미검증 범위와 대안 20분으로 방어합니다. 전체 결과물에는 실제 실행과 설계-only 부분을 구분한 [실험 보고서](../databases/shared/templates/experiment-report.md), [설계 기록](../databases/shared/templates/design-review.md), [장애 기록](../databases/shared/templates/incident-review.md)을 포함합니다.
+마지막 90분은 보장/위협 20분, 실패 시나리오 30분, source trace 20분, 미검증 범위와 대안 20분으로 방어합니다. 전체 결과물에는 실제 실행과 설계-only 부분을 구분한 [실험 보고서](../foundations/templates/experiment-report.md), [설계 기록](../foundations/templates/design-review.md), [장애 기록](../foundations/templates/incident-review.md)을 포함합니다.

@@ -8,7 +8,7 @@
 
 ## 기본 LAB: 정상 동작에서 장애 복구까지
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. 실제 로컬 fixture의 plan→검토→apply→no-op를 먼저 익히고 입력·주소·state·오류를 연결합니다. [공통 LAB 계약](../../operations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
+**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. 실제 로컬 fixture의 plan→검토→apply→no-op를 먼저 익히고 입력·주소·state·오류를 연결합니다. [공통 LAB 계약](../../foundations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
 
 | 단계 | 실행·관측·판정 |
 | --- | --- |
@@ -20,7 +20,7 @@
 | 조치와 회복 oracle | 원래 revision으로 plan을 되돌려 no-op=0·기존 ID 유지, 잘못된 입력을 정상으로 돌려 validation/plan 통과를 확인합니다. state/객체를 강제로 되돌리지 않고 plan 분류기의 0/1/2 세 경우를 검산합니다. |
 | 제공물·추가 준비 | 고정 CLI 준비 안내·실제 module/fixture·아래 수동 사건을 제공합니다. CLI는 별도 준비이며 새 사건 자동실행기는 아닙니다. remote lock·부분 apply·provider 오류·cloud 확장은 별도 격리 환경 LAB입니다. |
 
-두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../operations/incident-report-template.md)에 남깁니다.
+두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../foundations/templates/incident-report.md)에 남깁니다.
 
 ## 먼저 수집할 증거
 
@@ -71,4 +71,4 @@ lock 경쟁·provider throttling·부분 apply는 별도 격리 backend/provider
 
 TF01–02 입력·validation/diagnostic, TF03–04 resource graph·slow stage/provider, TF05–06 lock/state identity·exit/actions/plan hash, TF07–08 주소 변경·replacement 원인, TF09–10 정상/거부·drift/부분 성공, TF11–12 CI 승인·backend 복구, TF13–14 원인 코드 경로·재현/회복 보고서를 제출합니다. 각 모듈의 원리·소스 과제를 대신하는 것이 아니라 실측과 연결합니다.
 
-기준선 1개와 서로 다른 실제 CLI 문제 2개의 진단·회복을 [보고서](../../operations/incident-report-template.md)로 제출합니다. 원리 모형 PASS만으로 제품 실습을 완료하지 않습니다. 이 문서의 새 사건 절차는 작성 시 자동 실행하지 않았으며 실제 실행 이력은 기존 [검증 기록](../shared/validation.md)과 구분합니다.
+기준선 1개와 서로 다른 실제 CLI 문제 2개의 진단·회복을 [보고서](../../foundations/templates/incident-report.md)로 제출합니다. 원리 모형 PASS만으로 제품 실습을 완료하지 않습니다. 이 문서의 새 사건 절차는 작성 시 자동 실행하지 않았으며 실제 실행 이력은 기존 [검증 기록](../shared/validation.md)과 구분합니다.

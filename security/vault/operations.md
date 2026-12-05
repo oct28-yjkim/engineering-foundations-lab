@@ -2,7 +2,7 @@
 
 [← 이 코스의 학습 순서·다음 단계](learning-path.md)
 
-[시작](README.md) · [커리큘럼](curriculum.md) · [공통 수집·안전 규약](../shared/operations.md) · [사고 보고서](../../operations/incident-report-template.md)
+[시작](README.md) · [커리큘럼](curriculum.md) · [공통 수집·안전 규약](../shared/operations.md) · [사고 보고서](../../foundations/templates/incident-report.md)
 
 기본 경로는 **Vault Community 2.1.1의 실제 baseline·지표·감사·troubleshooting**입니다. CPU 모형은 선택 원리 부록입니다. Enterprise/HCP의 namespaces·DR replication·performance standby를 Community 필수 실습으로 요구하지 않습니다. OpenBao와 API가 비슷해도 제품별 실행 증거가 필요합니다.
 
@@ -10,7 +10,7 @@
 
 ## 기본 LAB: 정상 동작에서 장애 복구까지
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. Community dev의 정상 KV·권한 경계를 먼저 확인하고 health·TTL·소비자 회복을 분리해서 진단합니다. [공통 LAB 계약](../../operations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
+**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. Community dev의 정상 KV·권한 경계를 먼저 확인하고 health·TTL·소비자 회복을 분리해서 진단합니다. [공통 LAB 계약](../../foundations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
 
 | 단계 | 실행·관측·판정 |
 | --- | --- |
@@ -22,7 +22,7 @@
 | 조치와 회복 oracle | 허용 요청으로 돌아가고 거부되어야 할 path는 계속 거부되는지 확인합니다. 만료 child는 되살리지 않고 같은 최소 권한 auth flow로 재발급한 뒤 client의 실제 읽기·합성 값/버전·금지 요청을 검산합니다. |
 | 제공물·추가 준비 | Vault 전용 dev Compose·공통 KV/ACL fixture·아래 수동 절차를 제공합니다. TTL auth 준비가 없으면 미실행으로 남깁니다. 감사 장애·Raft partition·DR은 별도 영속 cluster/키 보관·승인 환경의 확장 LAB입니다. |
 
-두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../operations/incident-report-template.md)에 남깁니다.
+두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../foundations/templates/incident-report.md)에 남깁니다.
 
 ## 1. 읽기 전용 사전 확인
 

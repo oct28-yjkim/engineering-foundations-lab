@@ -1,6 +1,6 @@
 # Secrets 운영 공통 규약: 상태·지표·감사·외부 소비자
 
-[OpenBao runbook](../openbao/operations.md) · [Vault runbook](../vault/operations.md) · [운영 공통](../../operations/README.md) · [사고 보고서](../../operations/incident-report-template.md)
+[OpenBao runbook](../openbao/operations.md) · [Vault runbook](../vault/operations.md) · [운영 공통](../../operations/README.md) · [사고 보고서](../../foundations/templates/incident-report.md)
 
 운영 실습은 제품별 실제 상태와 지표를 먼저 수집하고 원인을 좁히는 과정입니다. exact ACL·CAS·lease clock·quorum Python 모형은 **선택 원리 부록**입니다. 모형의 정답이나 dev API 성공은 seal·Raft·감사·외부 credential 회복 능력을 증명하지 않습니다.
 

@@ -68,4 +68,4 @@ docker compose -f search/qdrant/compose.yaml stats --no-stream
 
 벡터 수만 아니라 dimension, named/multivector 수, payload·index, replica 수, query selectivity·candidate 크기, working set·IO·build 비용을 기록합니다. RAM 예산과 실제 metric을 비교하고 quantization·memory tier·shard 이동의 비용/정확성/운영 복잡성을 함께 평가합니다. 작은 fixture의 6건 성공을 서비스 capacity로 외삽하지 않습니다.
 
-[기능 지도](feature-map.md)의 로컬 기능 LAB과 별도 부하/보안/분산 과제를 나눕니다. 해당 실행의 정상→사건→회복 ID·시간·상태·제약을 [보고서](../../operations/incident-report-template.md)에 남기고 [검증 기록](labs/validation.md)의 작성 시 상태와 혼동하지 않습니다.
+[기능 지도](feature-map.md)의 로컬 기능 LAB과 별도 부하/보안/분산 과제를 나눕니다. 해당 실행의 정상→사건→회복 ID·시간·상태·제약을 [보고서](../../foundations/templates/incident-report.md)에 남기고 [검증 기록](labs/validation.md)의 작성 시 상태와 혼동하지 않습니다.

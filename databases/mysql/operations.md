@@ -2,7 +2,7 @@
 
 [← 이 코스의 학습 순서·다음 단계](learning-path.md)
 
-[트랙](README.md) · [실제 엔진 준비](labs/README.md) · [공통 운영 방법](../../operations/README.md) · [장애 보고서](../../operations/incident-report-template.md)
+[트랙](README.md) · [실제 엔진 준비](labs/README.md) · [공통 운영 방법](../../operations/README.md) · [장애 보고서](../../foundations/templates/incident-report.md)
 
 이 트랙의 주 실습은 **실제 InnoDB의 요청·잠금·실행 계획·복제 상태**입니다. Python 모형은 선택 원리 보조 자료이며 여기의 운영 관문을 대체하지 않습니다. 아래는 학습용 실행 절차이지 이번 변경에서 장애를 실제 실행한 기록이 아닙니다.
 
@@ -10,7 +10,7 @@
 
 ## 기본 LAB: 정상 동작에서 장애 복구까지
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. 정상 InnoDB 트랜잭션과 SELECT를 먼저 실행하고 row lock·MDL·계획 변화의 차이를 배웁니다. [공통 LAB 계약](../../operations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
+**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. 정상 InnoDB 트랜잭션과 SELECT를 먼저 실행하고 row lock·MDL·계획 변화의 차이를 배웁니다. [공통 LAB 계약](../../foundations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
 
 | 단계 | 실행·관측·판정 |
 | --- | --- |
@@ -22,7 +22,7 @@
 | 조치와 회복 oracle | 대기 transaction 둘을 명시적으로 ROLLBACK해 wait edge 0·잔액 100/100을 확인합니다. SELECT 전후 10개 ID/값이 같고 오류가 없어야 하며 index의 쓰기 비용·변경 상태를 기록합니다. session 설정은 세션 종료로 해제합니다. |
 | 제공물·추가 준비 | 제품별 Compose·SQL/runner와 아래 수동 진단을 제공합니다. 자동 성능/장애 검증 전체는 아닙니다. MDL은 다음 선택 사건, replica·PITR·실제 storage 장애는 별도 환경 LAB입니다. |
 
-두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../operations/incident-report-template.md)에 남깁니다.
+두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../foundations/templates/incident-report.md)에 남깁니다.
 
 ## 1. 사전 확인과 읽기 전용 기준선
 

@@ -1,5 +1,7 @@
 # Secrets & Identity Lab — OpenBao / HashiCorp Vault
 
+[전체 지도](../STUDY_GUIDE.md) › 비밀·신원 보안
+
 처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
 
 비밀을 저장하는 API 사용법에서 출발해 **신뢰 경계·인가·키 수명·외부 자격 증명 회수·분산 복구를 증거로 설명하는 엔지니어**를 위한 과정입니다. 암호화를 썼다는 사실과 시스템이 안전하다는 결론을 분리합니다.
@@ -17,7 +19,7 @@
 
 ## 시작 순서
 
-1. HTTP/TLS, Linux 프로세스·파일 권한, JSON, 시간·재시도·분산 정족수를 점검합니다. 부족한 부분은 [공통 기초](../databases/shared/foundations.md)로 보완합니다.
+1. HTTP/TLS, Linux 프로세스·파일 권한, JSON, 시간·재시도·분산 정족수를 점검합니다. 부족한 부분은 [공통 기초](../foundations/systems-foundations.md)로 보완합니다.
 2. 한 제품의 [격리 dev 실습](shared/labs/README.md)에서 실제 상태·정상/거부 결과를 확인합니다. 인증 token이 있는 환경의 endpoint·권한을 먼저 검토합니다.
 3. [OpenBao](openbao/operations.md) 또는 [Vault](vault/operations.md)의 지표·로그·증상별 진단으로 원인을 좁히고 7개 강의의 내부 원리·소스로 설명합니다. 같은 path의 read/list, lease 만료/외부 회수, quorum/요청 성공의 차이를 실측과 연결합니다.
 4. 기준선·두 문제의 진단·회복 결과를 제출하고, 별도 허가된 환경에서만 seal·Raft·TLS·복원으로 확장합니다. dev 성공으로 HA·암호/운영 보안을 완료하지 않습니다.
@@ -33,3 +35,13 @@ Python 원리 모형 4개는 [선택 보조자료](shared/labs/README.md)로 보
 - [Terraform](../infrastructure/terraform/README.md) state, [Supabase](../platforms/supabase/README.md) JWT/RLS, [Sentry](../observability/sentry/README.md) telemetry와 연결하되 다른 기술의 보안 보장을 대신하지 않습니다.
 
 커리큘럼을 읽는 것만으로 전문가가 된다고 보장하지 않습니다. 최종 기준은 처음 보는 실패를 재현하고, 비밀을 노출하지 않는 증거로 원인과 복구 한계를 설명하는 능력입니다.
+
+## 다른 카테고리와의 연결
+
+| 카테고리 | 연결되는 주제 |
+| --- | --- |
+| [AI 애플리케이션](../ai/applications/README.md) | MCP 도구 실행의 credential 경계 |
+| [인프라](../infrastructure/README.md) | IaC의 비밀 주입과 state 보호 |
+| [통합 연구](../capstones/README.md) | 비밀·신원·복구 연구 |
+
+[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

@@ -1,5 +1,7 @@
 # 관측과 제품 분석 학습
 
+[전체 지도](../STUDY_GUIDE.md) › 관측·제품 분석
+
 처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
 
 이 경로는 **앱에서 일어난 일과 수집·분석 시스템이 보여 주는 결과의 차이**를 설명하는 학습입니다. [Sentry](sentry/README.md)는 오류·trace·사용자 영향을, [Amplitude](amplitude/README.md)는 행동 이벤트·사용자 식별·전환·유지를 다룹니다. 같은 SDK 수집 문제가 있어도 목적과 지표는 다르며 Amplitude를 서버/APM 모니터링 제품으로 취급하지 않습니다.
@@ -13,7 +15,7 @@
 - [평가](sentry/assessment.md): 오류 정확성·privacy·수집 손실·복구의 필수 관문
 - [보안·관측 앱 캡스톤](../capstones/secure-observable-app.md): Supabase 기반 앱의 권한·상태·관측 검증
 
-공통 [실험 방법](../databases/shared/experiment-method.md)과 [보고서 양식](../databases/shared/templates/experiment-report.md)을 재사용합니다. Sentry는 “에러가 있으면 알림이 온다”로만 배우지 않습니다. 이벤트가 없어도 앱에 오류가 없었다고 단정하지 않고, 입력 원장→수집 시도→처리/제외→가시성→사용자 조치의 경계를 분리합니다.
+공통 [실험 방법](../foundations/experiment-method.md)과 [보고서 양식](../foundations/templates/experiment-report.md)을 재사용합니다. Sentry는 “에러가 있으면 알림이 온다”로만 배우지 않습니다. 이벤트가 없어도 앱에 오류가 없었다고 단정하지 않고, 입력 원장→수집 시도→처리/제외→가시성→사용자 조치의 경계를 분리합니다.
 
 ## Amplitude 시작점
 
@@ -29,14 +31,14 @@
 
 ## GPU·모델 서버 관측 시작점
 
-[GPU 관측 LAB](../ai/gpu-observability/README.md)은 모델 서빙·LLM 생성·임베딩 작업의 지연/처리량을 GPU와 호스트 지표에 연결하는 14모듈 선택 트랙입니다. 기본 LAB은 정상 요청·관측 기준선부터 수집 누락/입력·부하 문제의 진단·복구까지 진행합니다.
+[GPU 관측 LAB](../ai/serving/gpu-observability/README.md)은 모델 서빙·LLM 생성·임베딩 작업의 지연/처리량을 GPU와 호스트 지표에 연결하는 14모듈 선택 트랙입니다. 기본 LAB은 정상 요청·관측 기준선부터 수집 누락/입력·부하 문제의 진단·복구까지 진행합니다.
 
-- [00–08 순차 실행: 부하 생성부터 관측·복구](../ai/gpu-observability/labs/README.md) · [플랫폼별 지원](../ai/gpu-observability/platforms.md)
-- [커리큘럼](../ai/gpu-observability/curriculum.md) · [환경과 최초 수집](../ai/gpu-observability/environment.md)
-- [지표 사전](../ai/gpu-observability/metrics.md) · [대시보드·PromQL·알림](../ai/gpu-observability/dashboards.md)
-- [운영 진단](../ai/gpu-observability/operations.md) · [실제 검증 범위](../ai/gpu-observability/validation.md)
+- [00–08 순차 실행: 부하 생성부터 관측·복구](../ai/serving/gpu-observability/labs/README.md) · [플랫폼별 지원](../ai/serving/gpu-observability/platforms.md)
+- [커리큘럼](../ai/serving/gpu-observability/curriculum.md) · [환경과 최초 수집](../ai/serving/gpu-observability/environment.md)
+- [지표 사전](../ai/serving/gpu-observability/metrics.md) · [대시보드·PromQL·알림](../ai/serving/gpu-observability/dashboards.md)
+- [운영 진단](../ai/serving/gpu-observability/operations.md) · [실제 검증 범위](../ai/serving/gpu-observability/validation.md)
 
-[실행 LAB](../ai/gpu-observability/labs/README.md)에 부하·관측 코드와 DCGM/Prometheus/Grafana 기동 명령·설정·dashboard를 제공합니다. [실제 WSL 실행 결과와 제한](../ai/gpu-observability/validation.md)을 확인합니다. 요청 trace·오류 관측은 Sentry 경로와 연결할 수 있지만 GPU 장치 지표만으로 개별 사용자 요청의 품질을 판단하지 않습니다.
+[실행 LAB](../ai/serving/gpu-observability/labs/README.md)에 부하·관측 코드와 DCGM/Prometheus/Grafana 기동 명령·설정·dashboard를 제공합니다. [실제 WSL 실행 결과와 제한](../ai/serving/gpu-observability/validation.md)을 확인합니다. 요청 trace·오류 관측은 Sentry 경로와 연결할 수 있지만 GPU 장치 지표만으로 개별 사용자 요청의 품질을 판단하지 않습니다.
 
 ## 다른 트랙과 연결
 
@@ -47,3 +49,14 @@
 | [Supabase](../platforms/supabase/README.md) | 인증 오류·권한 거절·DB 지연을 어떻게 비밀 없이 구별하는가? | Authorization header나 사용자 본문 전체를 보내야 진단 가능 |
 
 Kafka/ClickHouse 전 과정을 먼저 끝내야 Sentry를 시작할 수 있는 것은 아닙니다. SDK·오류 분석부터 시작하고 내부 pipeline 과제에서 필요한 원리를 보충합니다. hosted 제품의 내부를 직접 관측하지 못했다면 그 부분은 추론/미검증으로 남깁니다. source 공개 여부와 사용·배포 조건도 각 컴포넌트의 실제 라이선스에서 확인합니다.
+
+## 다른 카테고리와의 연결
+
+| 카테고리 | 연결되는 주제 |
+| --- | --- |
+| [추론 서빙](../ai/serving/README.md) | GPU 관측·모델 서버 지표 |
+| [앱 백엔드 플랫폼](../platforms/README.md) | Supabase 앱의 오류·권한 관측 |
+| [운영 지도](../operations/README.md) | 제품별 관측·진단 시작점 |
+| [통합 연구](../capstones/README.md) | 보안·관측 앱 연구 |
+
+[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

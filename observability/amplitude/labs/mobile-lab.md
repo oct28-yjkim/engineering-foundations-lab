@@ -49,4 +49,4 @@ SDK 로그만 있고 서버 가시성이 없으면 정상 gate는 미완료입�
 
 ## 5. 완료·종료
 
-플랫폼 하나의 정상 gate, 서로 다른 사건 두 개, 원인을 가르는 자료, 제한된 코드/설정 변경과 원복, 회복 후 정확한 ID/값을 [보고서](../../../operations/incident-report-template.md)에 제출합니다. 미준비 플랫폼은 별도 미검증으로 표시합니다. 테스트 발생기와 debug build를 종료하고 미해결 queue·서버 보존을 기록합니다. `flush`/opt-out/reset/앱 종료/서버 삭제는 서로 다른 조치입니다.
+플랫폼 하나의 정상 gate, 서로 다른 사건 두 개, 원인을 가르는 자료, 제한된 코드/설정 변경과 원복, 회복 후 정확한 ID/값을 [보고서](../../../foundations/templates/incident-report.md)에 제출합니다. 미준비 플랫폼은 별도 미검증으로 표시합니다. 테스트 발생기와 debug build를 종료하고 미해결 queue·서버 보존을 기록합니다. `flush`/opt-out/reset/앱 종료/서버 삭제는 서로 다른 조치입니다.

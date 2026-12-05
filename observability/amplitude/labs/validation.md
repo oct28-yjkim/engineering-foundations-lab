@@ -44,4 +44,4 @@ python -B observability/amplitude/labs/http_lab.py --plan
 - iOS/Android 앱 build·실기기/simulator·background/offline/lifecycle 실험
 - 실제 quota/429·backfill·다운스트림 audience/알림·대규모 비용/확장 시험
 
-실제 제품 검증은 [환경 준비](../environment.md) 후 [기본 LAB](README.md)과 [모바일 LAB](mobile-lab.md)에서 수동 수행합니다. 별도 시험 프로젝트·합성 ID·작은 입력으로 시작하고 [기록 양식](../../../operations/incident-report-template.md)에 source/SDK version·region·chart 정의·입력·관측·회복 결과를 남깁니다. 기존 검증 기록을 덮어쓰지 않고 자신의 실행 일시와 환경을 분리해 기록합니다.
+실제 제품 검증은 [환경 준비](../environment.md) 후 [기본 LAB](README.md)과 [모바일 LAB](mobile-lab.md)에서 수동 수행합니다. 별도 시험 프로젝트·합성 ID·작은 입력으로 시작하고 [기록 양식](../../../foundations/templates/incident-report.md)에 source/SDK version·region·chart 정의·입력·관측·회복 결과를 남깁니다. 기존 검증 기록을 덮어쓰지 않고 자신의 실행 일시와 환경을 분리해 기록합니다.

@@ -1,5 +1,7 @@
 # 서비스 네트워킹 — Envoy · Cilium Gateway API · Istio
 
+[전체 지도](../STUDY_GUIDE.md) › 서비스 네트워킹
+
 [전체 학습 지도](../STUDY_GUIDE.md) · [오늘 시작하기](learning-path.md) · [28주 계획](curriculum.md) · [환경](environment.md) · [평가](assessment.md)
 
 요청 하나가 클라이언트에서 애플리케이션까지 가는 경로를 설명하고, 라우팅·보안·실패 처리를 설정한 뒤 실제 요청과 관측으로 검산하는 과정입니다. **공통 2주 + Envoy 6주 + Cilium Gateway API 8주 + Istio 10주 + 비교 프로젝트 2주 = 28주·336시간**입니다. 주 12시간의 계획 예산이며 세 제품을 각각 28주 배우는 과정은 아닙니다. 기존 DB·AI·인프라 학습 기간에 자동 합산하지 않습니다.
@@ -33,7 +35,7 @@ flowchart LR
 
 이번 추가물은 **커리큘럼·개념 설명·공식 자료 읽기 순서·수동/직접 구현 실습 과제·진단 카드·평가표**입니다. 전체 환경을 설치하는 Compose·스크립트·Kubernetes manifest 묶음, 부하 생성기, dashboard는 포함하지 않습니다. 다만 [HCM·Lua 확장 실습](istio/extensions/README.md)에 독립 Envoy 설정·Lua handler·로컬 Python echo와 범위를 제한한 Istio YAML 예시를 제공합니다. 각 LAB에서 공식 예제를 선택한 버전으로 가져와 수정하거나 작은 fixture를 직접 작성합니다. [검증 기록](validation.md)에서 문서 점검과 실제 제품 실행을 구분합니다.
 
-모든 LAB은 **정상 기능 → 원리 → 정상 관측 → 제약 → 사건 → 동일 입력 회복**을 따릅니다. [저장소 공통 규격](../operations/lab-contract.md)과 [사건 기록 양식](../operations/incident-report-template.md)을 사용합니다. 각 제품의 첫 정상 LAB과 사건 두 개를 완료한 뒤 전체 심화 기간을 이어갈 수 있습니다.
+모든 LAB은 **정상 기능 → 원리 → 정상 관측 → 제약 → 사건 → 동일 입력 회복**을 따릅니다. [저장소 공통 규격](../foundations/lab-contract.md)과 [사건 기록 양식](../foundations/templates/incident-report.md)을 사용합니다. 각 제품의 첫 정상 LAB과 사건 두 개를 완료한 뒤 전체 심화 기간을 이어갈 수 있습니다.
 
 ## 선택해서 공부하기
 
@@ -43,3 +45,13 @@ flowchart LR
 - Cilium과 Istio를 같은 클러스터에 결합하는 것은 마지막 선택 확장입니다. 기본 비교는 분리된 클러스터에서 수행합니다.
 
 학습 질문과 출력 계약은 직접 설계했습니다. 자료 기준일은 **2026-12-06**이며 [공식 출처](references.md)의 stable/latest 페이지와 실제 설치 버전을 같은 것으로 간주하지 않습니다.
+
+## 다른 카테고리와의 연결
+
+| 카테고리 | 연결되는 주제 |
+| --- | --- |
+| [인프라](../infrastructure/README.md) | 클러스터와 네트워크 자원 준비 |
+| [비밀·신원 보안](../security/README.md) | mTLS 인증서와 workload 신원 |
+| [관측·제품 분석](../observability/README.md) | 요청 경로의 오류·trace |
+
+[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

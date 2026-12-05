@@ -7,7 +7,7 @@
 <a id="su01"></a>
 ## SU01 요청이 통과하는 신뢰 경계 · LOCAL-PREP / BUILD
 
-**선수 조건:** HTTP request/response, 프로세스·포트, SQL SELECT. 모르면 [공통 기반](../../../databases/shared/foundations.md)을 먼저 보충합니다.
+**선수 조건:** HTTP request/response, 프로세스·포트, SQL SELECT. 모르면 [공통 기반](../../../foundations/systems-foundations.md)을 먼저 보충합니다.
 
 ### 원리
 
