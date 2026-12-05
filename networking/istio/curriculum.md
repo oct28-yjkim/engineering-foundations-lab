@@ -29,6 +29,10 @@ PeerAuthentication의 mTLS 수락 정책과 AuthorizationPolicy의 접근 허용
 
 ambient에서 ztunnel은 L4 보안을, waypoint는 선택한 L7 기능을 다룹니다. sidecar 정책을 옮길 때 selector/targetRefs, Service별 backend, inbound 경유 방식, 관측 label 차이를 검토합니다. [ambient 개요](https://istio.io/latest/docs/ambient/overview/), [waypoint](https://istio.io/latest/docs/ambient/usage/waypoint/), [마이그레이션](https://istio.io/latest/docs/ambient/migrate/).
 
+## HCM·xDS·custom handler 연결
+
+[확장 과정 X00–X06](extensions/README.md)을 I07의 proxy config, I09의 waypoint, I10의 호환성·원복과 연결합니다. X00은 HCM 내부 HTTP filter와 독립 Lua 실습, X02는 같은 동작을 Istio EnvoyFilter로 구성하는 실습입니다. xDS callback과 HTTP callback을 구분하고 외부 인증/처리까지 선택합니다. 상세 구현 12–24시간은 기본 10주에 자동 합산하지 않는 선택 과제입니다.
+
 ## 선택 심화
 
 멀티클러스터·멀티네트워크, 외부 CA·인증서 회전, VM 편입, egress 통제, Wasm·EnvoyFilter, 성능 측정을 추가할 수 있습니다. EnvoyFilter는 구현 세부사항과 업그레이드에 민감하므로 기본 정책 학습 후 별도 환경에서 다룹니다. sidecar에서 동작한 확장이 ambient에도 그대로 적용된다고 보지 않습니다.

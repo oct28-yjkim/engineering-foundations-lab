@@ -23,6 +23,10 @@ connection/request/pending/retry 제한은 각기 다른 자원 경계입니다.
 
 xDS의 설정 수락과 애플리케이션 정상 응답도 다릅니다. ACK가 있어도 backend가 없거나 잘못된 주소를 사용할 수 있습니다. NACK 실험은 정적 파일 오타를 실행해 보는 것과 구별합니다.
 
+## HCM과 handler를 코드로 읽기
+
+E01에서는 [X00 HttpConnectionManager·Lua 실습](../istio/extensions/00-http-connection-manager.md)의 listener → network HCM → HTTP Lua/router 구조를 따라갑니다. E06에서는 [X01 xDS](../istio/extensions/01-xds.md)와 [X05 직접 xDS callback](../istio/extensions/05-custom-xds-server.md)을 연결합니다. Istio로 옮기는 방법은 [X02 EnvoyFilter](../istio/extensions/02-lua-handlers.md)에서 비교합니다.
+
 ## 선택 심화
 
 HTTP/2·gRPC stream timeout, ext_authz, local/global rate limit, overload manager, hot restart/drain, Lua/Wasm을 각각 별도 연구로 확장합니다. 외부 rate-limit/auth 서버가 필요한 과제는 서버 구현·실패 시 정책을 추가 준비하며 6주에 자동 포함하지 않습니다.

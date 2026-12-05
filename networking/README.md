@@ -8,6 +8,8 @@
 
 [기초](foundations.md) → [01 신원·mTLS·인가](lessons/01-identity-mtls.md) → [02 Request 제어](lessons/02-request-control.md) → [03 Response 제어](lessons/03-response-control.md) → Envoy → Cilium Gateway API → Istio 순서로 읽습니다. [14단계 읽기 목록](learning-path.md)과 각 문서의 이전·다음 링크를 사용합니다. 새 설명은 기존 28주 안에 포함됩니다.
 
+HCM에서 요청·응답 handler를 구성하고 싶다면 [확장 과정 X00–X06](istio/extensions/README.md)을 이어 읽습니다. **HttpConnectionManager → xDS → Lua/EnvoyFilter → Wasm·waypoint → 외부 handler → 직접 xDS 서버 → 검증** 순서입니다.
+
 ## 기술의 역할
 
 | 대상 | 배울 책임 | 이 과정의 경계 |
@@ -29,7 +31,7 @@ flowchart LR
 
 ## 제공 수준
 
-이번 추가물은 **커리큘럼·개념 설명·공식 자료 읽기 순서·수동/직접 구현 실습 과제·진단 카드·평가표**입니다. 실행 가능한 Compose, 설치 스크립트, 완성된 Kubernetes YAML, 부하 생성기, dashboard는 포함하지 않습니다. 각 LAB에서 공식 예제를 선택한 버전으로 가져와 수정하거나 작은 fixture를 직접 작성합니다. [검증 기록](validation.md)에서 문서 점검과 실제 제품 실행을 구분합니다.
+이번 추가물은 **커리큘럼·개념 설명·공식 자료 읽기 순서·수동/직접 구현 실습 과제·진단 카드·평가표**입니다. 전체 환경을 설치하는 Compose·스크립트·Kubernetes manifest 묶음, 부하 생성기, dashboard는 포함하지 않습니다. 다만 [HCM·Lua 확장 실습](istio/extensions/README.md)에 독립 Envoy 설정·Lua handler·로컬 Python echo와 범위를 제한한 Istio YAML 예시를 제공합니다. 각 LAB에서 공식 예제를 선택한 버전으로 가져와 수정하거나 작은 fixture를 직접 작성합니다. [검증 기록](validation.md)에서 문서 점검과 실제 제품 실행을 구분합니다.
 
 모든 LAB은 **정상 기능 → 원리 → 정상 관측 → 제약 → 사건 → 동일 입력 회복**을 따릅니다. [저장소 공통 규격](../operations/lab-contract.md)과 [사건 기록 양식](../operations/incident-report-template.md)을 사용합니다. 각 제품의 첫 정상 LAB과 사건 두 개를 완료한 뒤 전체 심화 기간을 이어갈 수 있습니다.
 

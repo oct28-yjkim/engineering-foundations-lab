@@ -10,7 +10,8 @@
 | 개념·학습 순서·책 연결·LAB 과제 | 작성 |
 | 버전·호환성·관측·진단·평가 | 문서화 |
 | 공식 출처 | 열람한 공식 문서·출판사·저자 저장소 링크 제공 |
-| 실행형 Compose·manifest·앱·dashboard | 미제공; 공식 예제 수정/직접 구현 과제 |
+| 전체 환경 Compose·manifest·dashboard | 미제공; 공식 예제 수정/직접 구현 과제 |
+| HCM·Lua 확장 예시 | 독립 Envoy 설정·Lua·Python fixture, scoped Istio YAML 및 설치 values 조각 제공 |
 | Envoy 실제 실행·xDS·부하 | 미수행 |
 | Cilium 설치·Gateway·TLS·정책 | 미수행 |
 | Istio sidecar·보안·ambient·업그레이드 | 미수행 |
@@ -36,3 +37,14 @@
 2026-12-06에 개념 강의 3편과 14단계 읽기 목록, 페이지별 이전·다음 링크를 추가했습니다. 강의는 기존 공통 기초·Envoy·Cilium·Istio 모듈 안에 포함되며 총 기간은 바뀌지 않습니다. 정책과 HTTPRoute 예시는 설명용으로 추가했으며 실제 클러스터에 적용하지 않았습니다. 상대 경로·강의 연결·Markdown 구조를 정적으로 점검합니다.
 
 보강본 17개 파일의 상대 링크 134개에 대해 대상 누락이 없음을 확인했고, 14단계 이전·다음 연결과 표·코드 블록을 점검했습니다. YAML 예시는 문서로 검토했으며 Kubernetes schema 검증과 제품 실행 검증은 수행하지 않았습니다.
+
+## HCM·Lua·xDS 확장 보강
+
+2026-12-06에 X00–X06 설명 7편과 예제 안내, 독립 Envoy HCM 설정·Lua handler·Python echo, sidecar/waypoint Lua, 외부 인증 provider·CUSTOM 정책 예시를 추가했습니다. Wasm·외부 서버·직접 xDS 서버는 구현 방법과 코드 조각/선택 과제이며 완성된 서버·artifact는 제공하지 않습니다.
+
+문서와 코드의 실제 점검 결과는 아래에 기록합니다. Docker Linux 엔진이 실행 중이 아니고 로컬 Envoy/Lua 바이너리가 없어 Envoy 설정 validation·Lua 실행·프록시 요청 검증은 수행하지 못했습니다. Kubernetes API schema, Istio 설치/적용, Wasm·외부 서버·xDS 실행도 수행하지 않았습니다.
+
+- 보강본 25개 파일 중 Markdown 18개의 상대 링크 155개를 저장소 트리와 대조했고 누락이 없었습니다. 표 열 수와 코드 블록 닫힘도 통과했습니다.
+- Python fixture를 loopback의 임시 포트에서 실행해 정상 GET, 지정 header 반영, /blocked 직접 호출 200, 없는 경로 404의 HTTP 확인 4건을 통과했습니다. Content-Length와 불필요한 Authorization 값 비노출도 확인했습니다.
+- YAML은 공식 API와 대조해 수동 검토했으며 자동 YAML parser·Kubernetes schema 검사 결과는 없습니다. Lua/Go 조각의 컴파일·실행 결과도 없습니다.
+- 전체 28주·336시간과 기본 14단계 읽기 순서는 유지하고 확장 선택 경로를 연결했습니다.
