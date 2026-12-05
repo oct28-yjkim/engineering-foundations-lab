@@ -4,6 +4,33 @@
 
 VM·네트워크·볼륨을 직접 만들고, **요청이 어떤 서비스를 거쳐 처리되며 실패 후 무엇을 관측하고 복구해야 하는지** 설명하는 28주·14모듈·7강·약 336시간 과정입니다. 주 12시간 기준이며 첫 4주의 기본 LAB은 전체 심화 과정을 기다리지 않고 시작합니다.
 
+## 권장 읽기 순서
+
+처음에는 아래 **①~④를 읽은 뒤 1강부터 실습을 병행**합니다. 모든 문서를 먼저 정독할 필요는 없습니다. 이후에는 각 강의의 설명을 읽고 연결된 실습을 수행한 뒤 다음 강의로 이동합니다.
+
+| 순서 | 읽을 문서 | 먼저 확인할 것 |
+| --- | --- | --- |
+| ① | 이 README | 과정의 목표, 제공물, 기본 LAB의 진행 방식 |
+| ② | [전체 커리큘럼](curriculum.md) | 선수 조건과 28주·14모듈 흐름을 훑어보기 |
+| ③ | [환경과 버전](environment.md) | 실행 경로 선택, 전용 Linux 환경·가상화·네트워크·인증 준비 |
+| ④ | [실습 시작 안내](labs/README.md) | CLI 실행 준비, 결과 기록, 실습별 진입점 |
+
+Windows에서 시작할 때도 ③을 먼저 읽고 Linux 실습 환경을 준비합니다. 준비가 끝나면 아래 표를 위에서 아래로 따라갑니다. 표의 실습 링크가 여러 개면 왼쪽에서 오른쪽 순서로 진행합니다.
+
+| 순서 | 강의 | 함께 읽고 수행할 실습 |
+| --- | --- | --- |
+| 1강 · OS01–02 | [IaaS 구조와 첫 사용자 기능](lessons/01-architecture-first-cloud.md) | [첫 클라우드](labs/first-cloud.md) → [운영·관측](operations.md) → [사건 두 개와 회복](labs/incidents.md). 정상 기준선을 확인한 뒤 사건을 재현합니다. |
+| 2강 · OS03–04 | [신원·권한·이미지와 부팅 초기화](lessons/02-identity-images.md) | 강의 안의 A/B 프로젝트 권한 비교와 이미지·cloud-init 실험 |
+| 3강 · OS05–06 | [Compute 배치와 네트워크 객체](lessons/03-compute-networking.md) | 강의 안의 배치 조건 비교와 패킷 경로 실험 |
+| 4강 · OS07–08 | [OVN의 전달 경로와 Cinder의 데이터 수명](lessons/04-ovn-storage.md) | 강의 안의 OVN 관측 → [볼륨 데이터 보존·복구](labs/storage-recovery.md) |
+| 5강 · OS09–10 | [배포의 재현성과 운영 관측](lessons/05-deployment-operations.md) | [Kolla 준비](environment.md#kolla-준비)를 별도 Linux 환경에서 진행 → [첫 클라우드](labs/first-cloud.md) 정상 기능 재확인 → [운영·관측](operations.md) |
+| 6강 · OS11–12 | [여러 노드와 재실행 가능한 자동화](lessons/06-multinode-automation.md) | [다중 노드](labs/multinode.md) → [자동화](labs/automation.md). 추가 노드와 자원을 준비하는 확장 실습입니다. |
+| 7강 · OS13–14 | [고정 소스 연구와 재현 가능한 클라우드](lessons/07-source-capstone.md) | [소스 지도](source-reading.md) → [미니 캡스톤](labs/capstone.md) |
+
+각 단계가 끝나면 [평가표](assessment.md)로 결과를 점검하고, 마지막에는 캡스톤 제출물과 함께 최종 관문을 확인합니다. [검증 기록](labs/validation.md)에서 저장소가 확인한 범위와 직접 실행해야 할 항목도 구분합니다.
+
+**지금 시작한다면 ①~④와 1강부터 진행하세요.** 첫 목표는 **VM 생성 → SSH 접속 → 웹 응답 확인**이며, 성공한 뒤 볼륨과 장애·회복 실습으로 이어갑니다.
+
 ## 기본 LAB 입구
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 문제 재현 → 진단·회복 검증** 순서입니다. [환경](environment.md)을 준비한 뒤 [첫 클라우드](labs/first-cloud.md)에서 VM·웹 응답·볼륨을 확인합니다. [사건 두 개](labs/incidents.md)는 정상 기준선이 있을 때만 진행합니다. [기본 LAB 카드](operations.md#basic-lab)와 [공통 규격](../../operations/lab-contract.md)을 함께 읽습니다.
