@@ -1,6 +1,6 @@
 # Engineering Foundations Lab — Zero to Hero
 
-> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 29개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
+> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 32개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
 
 데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, Apache Kafka, NATS, Sentry, Amplitude, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), Kubeflow, vLLM, llm-d와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
 
@@ -15,8 +15,9 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | 문서 | 역할 |
 | --- | --- |
 | [전체 학습 지도](STUDY_GUIDE.md) | 코스별 읽기 순서·실습 위치·완료 기준·지원 범위 |
+| [Envoy·Cilium Gateway API·Istio](networking/README.md) | 공통 2주 + Envoy 6주 + Cilium 8주 + Istio 10주 + 비교 2주; 책 연결·수동/직접 구현 LAB |
 | [기본 LAB 진행 규격](operations/lab-contract.md) | 정상 동작·원리·관측·제약을 먼저 배우고 대표 사건을 진단·복구하는 공통 순서 |
-| [운영·모니터링·트러블슈팅](operations/README.md) | 21개 제품·도구의 핵심 지표·진단 순서·회복 검증·보고서 |
+| [운영·모니터링·트러블슈팅](operations/README.md) | 24개 제품·도구의 핵심 지표·진단 순서·회복 검증·보고서 |
 | [데이터베이스 교육 과정](databases/README.md) | 수준 진단, PG+CH 72주 경로와 MySQL 선택 과정, 통과 기준 |
 | [이벤트 스트리밍 교육 과정](streaming/README.md) | Kafka·NATS 선택 트랙과 PG/Kafka/CH 통합 100주 경로 |
 | [공통 기초 8주](databases/shared/foundations.md) | SQL·자료구조·OS·확률·분산 시스템의 연결 |
@@ -118,6 +119,8 @@ docker compose -f streaming/kafka/compose.yaml config --services
 
 ## 시간 계획
 
+[서비스 네트워킹](networking/curriculum.md)은 **세 기술을 연결하는 총 28주·336시간**의 선택 과정입니다. [Envoy](networking/envoy/README.md) → [Cilium Gateway API](networking/cilium-gateway/README.md) → [Istio](networking/istio/README.md)를 배우고 《Istio in Action》의 주제와 ambient/waypoint 보완 학습을 연결합니다. 기존 기간에 자동 합산하지 않습니다. 제공물은 학습 문서와 수동/직접 구현 과제이며 완성된 설치 코드·manifest·dashboard와 실제 실행 검증은 포함하지 않습니다. [환경·버전](networking/environment.md), [검증 범위](networking/validation.md)를 확인합니다.
+
 아래는 **심화 학습 계획**입니다. 기본 LAB을 시작하기 위해 28주 과정을 먼저 마칠 필요는 없습니다. 제품 하나를 골라 정상 기능·동작 설명·관측·제약과 대표 사건 두 개를 경험한 뒤, 필요한 모듈로 깊이를 확장합니다.
 
 데이터베이스 두 트랙은 공통 기반 8주 + PostgreSQL 28주 + ClickHouse 28주 + 통합 연구 8주, 총 **72주·약 864시간**입니다. Kafka까지 순차로 포함하면 공통 기반 8주 + PostgreSQL 28주 + Kafka 28주 + ClickHouse 28주 + 통합 연구 8주, 총 **100주·약 1,200시간**을 기준으로 합니다. 공통 기반과 통합 연구는 한 번만 이수합니다.
@@ -164,6 +167,7 @@ OpenStack도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [�
 
 | 트랙 | 환경·실행 시작점 | 기본 운영 실습 |
 | --- | --- | --- |
+| Envoy / Cilium Gateway API / Istio | [환경과 학습 순서](networking/learning-path.md), 공식 예제 수정·직접 구현 | [route·endpoint·TLS·권한·ambient 진단](networking/operations.md); 실행 환경·자동 runner는 미제공 |
 | PostgreSQL / ClickHouse | [제품별 DB Compose와 SQL](databases/shared/environment.md) | [PG 세션·잠금·plan](databases/postgresql/operations.md), [CH query log·merge·복제](databases/clickhouse/operations.md) |
 | MySQL | [단일 엔진·SQL](databases/mysql/labs/README.md) | [Performance Schema·InnoDB·복제 진단](databases/mysql/operations.md) |
 | Kafka | [KRaft Compose·로컬 실습](streaming/kafka/labs/local-lab.md) | [lag·ISR·request latency·장애 대응](streaming/kafka/operations.md) |
