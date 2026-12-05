@@ -55,7 +55,7 @@ def main(root):
     root = os.path.abspath(root)
     total, broken = 0, []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d != ".git"]
+        dirnames[:] = [d for d in dirnames if d not in (".git", ".site-src", "site")]
         for name in filenames:
             if not name.endswith(".md"):
                 continue
