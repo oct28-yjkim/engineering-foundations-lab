@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""GitHub Pages 사이트 빌드용 원본 디렉터리(.site-src/)를 준비합니다.
+
+MkDocs는 저장소 루트를 docs_dir로 직접 쓸 수 없으므로(mkdocs.yml이 docs_dir 안에 있으면 안 됨),
+문서와 링크 대상 파일(SQL·YAML·스크립트 등)을 .site-src/로 복사한 뒤 사이드바 순서를 정하는
+.pages 파일(mkdocs-awesome-pages-plugin)을 생성합니다. 저장소 원본 파일은 수정하지 않습니다.
+
+사용법: python3 scripts/prepare_site.py && mkdocs build --strict
+"""
+import os
+import re
+import shutil
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, ".site-src")
+
+# 사이트 원본에서 제외할 경로(저장소 루트 기준 첫 구성 요소)와 이름
+SKIP_TOP = {".git", ".github", ".site-src", "site", ".venv", "venv", "lab-workspaces"}
+SKIP_NAMES = {"__pycache__", ".terraform", ".terragrunt-cache", ".DS_Store", "mkdocs.yml"}
+
+# 코스 디렉터리 안에서 앞쪽에 둘 항목. 나머지는 이름순.
+PRIORITY = [
+    "README.md", "learning-path.md", "curriculum.md", "environment.md",
+    "lessons", "labs", "assessment.md", "operations.md", "source-reading.md",
+]
+
+# README.md의 '시작할 곳' 표에서 [이름](dir/README.md) 형식의 카테고리를 읽습니다.
+CATEGORY_ROW = re.compile(r"^\|\s*\[([^\]]+)\]\(([\w.-]+)/README\.md\)")
+
+
+def copy_tree():
+    if os.path.exists(OUT):
+        shutil.rmtree(OUT)
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        rel = os.path.relpath(dirpath, ROOT)
+        if rel == ".":
+            dirnames[:] = [d for d in dirnames if d not in SKIP_TOP and d not in SKIP_NAMES]
+        else:
+            dirnames[:] = [d for d in dirnames if d not in SKIP_NAMES]
+        target = os.path.join(OUT, rel)
+        os.makedirs(target, exist_ok=True)
+        for name in filenames:
+            if name in SKIP_NAMES or name.endswith(".pyc"):
+                continue
+            shutil.copy2(os.path.join(dirpath, name), os.path.join(target, name))
+
+
+def categories():
+    cats = []
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+        for line in fh:
+            m = CATEGORY_ROW.match(line)
+            if m and os.path.isdir(os.path.join(ROOT, m.group(2))):
+                cats.append((m.group(1), m.group(2)))
+    return cats
+
+
+def write_pages(directory, lines):
+    with open(os.path.join(directory, ".pages"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+def order_key(name):
+    return (PRIORITY.index(name) if name in PRIORITY else len(PRIORITY), name)
+
+
+def has_markdown(directory):
+    return any(f.endswith(".md") for _, _, files in os.walk(directory) for f in files)
+
+
+def write_order_files(cats):
+    # 루트: 홈 → 전체 학습 지도 → README 표의 카테고리 순서
+    root_nav = ["nav:", "  - 홈: README.md", "  - 전체 학습 지도: STUDY_GUIDE.md"]
+    root_nav += [f"  - {d}" for _, d in cats]
+    root_nav.append("  - ...")
+    write_pages(OUT, root_nav)
+    titles = {d: t for t, d in cats}
+    for dirpath, dirnames, filenames in os.walk(OUT):
+        if dirpath == OUT:
+            continue
+        rel = os.path.relpath(dirpath, OUT)
+        dirs = [d for d in dirnames if has_markdown(os.path.join(dirpath, d))]
+        entries = sorted(dirs + [f for f in filenames if f.endswith(".md")], key=order_key)
+        if not entries:
+            continue
+        lines = []
+        if rel in titles:
+            lines.append(f"title: {titles[rel]}")
+        lines.append("nav:")
+        lines += [f"  - {e}" for e in entries]
+        write_pages(dirpath, lines)
+
+
+def main():
+    copy_tree()
+    cats = categories()
+    if not cats:
+        sys.exit("README.md에서 카테고리 표를 찾지 못했습니다.")
+    write_order_files(cats)
+    print(f"{OUT} 준비 완료: 카테고리 {len(cats)}개")
+
+
+if __name__ == "__main__":
+    main()
