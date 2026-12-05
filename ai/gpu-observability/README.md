@@ -11,10 +11,26 @@ GPU가 바쁜지 보는 데서 시작해 **사용자가 느끼는 지연 → 서
 - **기본 LAB: 약 12–18시간.** 정상 요청·관측 기준선을 만든 뒤 수집 누락과 부하/입력 문제 중 서로 다른 사건 두 개를 진단·복구합니다. 심화 과정 전체가 선수 조건은 아닙니다.
 - **심화: 14모듈 × 2주 × 주 12시간 = 28주·336시간.** 마지막 2주에 미니 캡스톤을 포함합니다. 기존 ML→DL→LLM 64주에 자동 합산하지 않는 선택 트랙입니다.
 - **선수 지식:** Linux 프로세스·HTTP·Python 기초, 모델의 입력/출력·batch 개념. CUDA 커널 작성, Kubernetes, LLM 학습 경험은 시작 조건이 아닙니다.
-- **기본 대상:** Linux의 단일 NVIDIA GPU, LLM은 vLLM, 임베딩은 Text Embeddings Inference(TEI). 일반 모델은 Triton Inference Server 또는 직접 작성한 PyTorch API로 확장합니다.
+- **기본 대상:** WSL2 Ubuntu 또는 native Linux의 단일 NVIDIA GPU, LLM은 vLLM, 임베딩은 Text Embeddings Inference(TEI). 일반 모델은 Triton Inference Server 또는 직접 작성한 PyTorch API로 확장합니다.
 - **GPU가 없을 때:** 구조 설계·지표 계약·PromQL 읽기·공식 기록 분석은 가능하지만 GPU 실측 이수로 표시하지 않습니다. 다중 GPU·MIG·Kubernetes·AMD는 별도 환경의 확장 과제입니다.
 
-## 문서 지도
+## 처음부터 따라가는 실행 순서
+
+**[00 환경 준비](labs/00-prepare.md)부터 시작합니다.** 각 단계에 관측 터미널·부하 실행 명령·결과 검산·중단/복구·이전/다음 링크가 있습니다. [전체 LAB 안내](labs/README.md)와 [Windows·WSL·Ubuntu·Amazon Linux 기능표](platforms.md)를 함께 봅니다.
+
+| 순서 | 따라갈 문서 | 완료할 증거 |
+| --- | --- | --- |
+| 00 | [환경·버전·GPU 접근](labs/00-prepare.md) | 실측 환경 원장·CUDA 정상 확인 |
+| 01 | [유휴·VRAM 할당·종료](labs/01-baseline.md) | 메모리 점유와 연산 활동 구분 |
+| 02 | [CUDA 연산·복사·CPU 공급 지연](labs/02-cuda-load.md) | 직접 만든 부하의 GPU 패턴과 원복 |
+| 03 | [임베딩 CPU/GPU·batch·길이](labs/03-embedding.md) | 실제 벡터 검산·texts/token 처리량 |
+| 04 | [vLLM·TEI HTTP 부하](labs/04-serving.md) | 동시성·stream·queue·TTFT·batch 비교 |
+| 05 | [DCGM·Prometheus·Grafana](labs/05-metrics.md) | 같은 부하를 CLI→시계열→화면으로 추적 |
+| 06 | [GPU 공유·분할 경계](labs/06-sharing.md) | 두 CUDA process 비교·MIG/MPS 지원 구별 |
+| 07 | [짧은 profiler와 지원 검증](labs/07-profiling.md) | 실제 kernel trace 또는 미수집 증거 |
+| 08 | [사건·복구·보고서](labs/08-recovery.md) | 수집 단절·입력 거부와 같은 입력 재검산 |
+
+## 개념·심화 문서 지도
 
 | 순서 | 문서 | 결과물 |
 | --- | --- | --- |
@@ -22,7 +38,7 @@ GPU가 바쁜지 보는 데서 시작해 **사용자가 느끼는 지연 → 서
 | 2 | [환경과 최초 수집](environment.md) | 버전/장치 원장, CLI 기록, 수집 경로 |
 | 3 | [지표 사전](metrics.md) | 단위·범위·분모·오해·실제 노출 여부 |
 | 4 | [대시보드·PromQL·알림](dashboards.md) | 서비스/GPU 화면, 쿼리, SLO 설계 |
-| 5 | [기본·확장 LAB](labs/README.md) | 정상 관측부터 부하·임베딩·복구까지 8개 실습 |
+| 5 | [기본·확장 LAB](labs/README.md) | 00–08 실행 문서 + 기존 L0–L7 개념 카드 |
 | 6 | [메모리·프로파일링 심화](profiling.md) | CPU/GPU 타임라인, allocator와 kernel 분석 |
 | 7 | [클러스터·다중 GPU](distributed.md) | GPU/Pod 귀속, MIG·공유·통신·확장 해석 |
 | 8 | [운영 진단](operations.md) | 증상→경쟁 가설→구별 증거→복구 표 |
@@ -52,6 +68,6 @@ flowchart LR
 
 ## 이 트랙에서 제공하는 범위
 
-커리큘럼, 수동 실습 절차, CLI/PromQL 예제, 대시보드 설계, 장애 대응표와 평가 양식을 제공합니다. 자동 설치기·Compose·Grafana JSON·부하 생성 프로그램·GPU 실행 결과는 포함하지 않습니다. 문서의 코드 블록은 준비된 실습 환경에서 검토해 실행하는 예시입니다.
+실제 CUDA·임베딩·HTTP 부하 생성기, UTC 관측 스크립트, 고정 모델/서버 실행 명령, Prometheus 설정·Grafana JSON, 진단·복구 절차와 평가 양식을 제공합니다. 시스템 driver 자동 설치기·클러스터 배포·운영용 부하 시험기는 아닙니다. 코드·문서·실제 실행 결과와 제한은 [검증 이력](validation.md)에서 구분합니다.
 
-먼저 [환경](environment.md)을 준비하고 [LAB 0–2](labs/README.md)로 기준선을 수집합니다. GPU가 한 장이면 LLM과 TEI를 각각 실행하고 같은 시간에 두 서버를 올리는 실험은 나중에 별도로 합니다. 실제 실행 상태와 조사 상태는 [검증 범위](validation.md)에 구분합니다.
+먼저 [00 환경 준비](labs/00-prepare.md) → [01 기준선](labs/01-baseline.md) → [02 직접 부하](labs/02-cuda-load.md)로 진행합니다. GPU가 한 장이면 LLM과 TEI를 각각 실행하고 같은 시간에 두 서버를 올리는 실험은 나중에 별도로 합니다. 실제 실행 상태와 조사 상태는 [검증 범위](validation.md)에 구분합니다.

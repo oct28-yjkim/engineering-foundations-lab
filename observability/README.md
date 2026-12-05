@@ -31,11 +31,12 @@
 
 [GPU 관측 LAB](../ai/gpu-observability/README.md)은 모델 서빙·LLM 생성·임베딩 작업의 지연/처리량을 GPU와 호스트 지표에 연결하는 14모듈 선택 트랙입니다. 기본 LAB은 정상 요청·관측 기준선부터 수집 누락/입력·부하 문제의 진단·복구까지 진행합니다.
 
+- [00–08 순차 실행: 부하 생성부터 관측·복구](../ai/gpu-observability/labs/README.md) · [플랫폼별 지원](../ai/gpu-observability/platforms.md)
 - [커리큘럼](../ai/gpu-observability/curriculum.md) · [환경과 최초 수집](../ai/gpu-observability/environment.md)
 - [지표 사전](../ai/gpu-observability/metrics.md) · [대시보드·PromQL·알림](../ai/gpu-observability/dashboards.md)
 - [운영 진단](../ai/gpu-observability/operations.md) · [실제 검증 범위](../ai/gpu-observability/validation.md)
 
-자동 모니터링 스택이나 GPU 실행 결과는 포함하지 않습니다. 요청 trace·오류 관측은 Sentry 경로와 연결할 수 있지만 GPU 장치 지표만으로 개별 사용자 요청의 품질을 판단하지 않습니다.
+[실행 LAB](../ai/gpu-observability/labs/README.md)에 부하·관측 코드와 DCGM/Prometheus/Grafana 기동 명령·설정·dashboard를 제공합니다. [실제 WSL 실행 결과와 제한](../ai/gpu-observability/validation.md)을 확인합니다. 요청 trace·오류 관측은 Sentry 경로와 연결할 수 있지만 GPU 장치 지표만으로 개별 사용자 요청의 품질을 판단하지 않습니다.
 
 ## 다른 트랙과 연결
 

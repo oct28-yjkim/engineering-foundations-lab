@@ -2,6 +2,8 @@
 
 [커리큘럼](curriculum.md) · [지표 사전](metrics.md) · [운영 진단](operations.md)
 
+먼저 [LAB 06](labs/06-sharing.md)에서 현재 GPU의 두 CUDA 프로세스를 실행하고 allocator 제한·MPS·MIG의 차이를 관측합니다. [플랫폼 표](platforms.md)에서 현재 WSL의 성공/실패를 확인합니다.
+
 이 문서는 M11–12의 추가 환경 과제입니다. 단일 GPU만으로 MIG·공유·다중 노드 동작을 검증한 것으로 표시하지 않습니다.
 
 ## 1. 컨테이너에서 먼저 확인

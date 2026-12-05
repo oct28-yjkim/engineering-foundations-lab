@@ -8,6 +8,21 @@
 
 표의 `D`는 조사·설계, `G`는 직접 준비한 단일 GPU 실측, `E`는 다중 GPU·클러스터 등 추가 환경입니다. 실행 코드가 모두 제공된다는 표기가 아닙니다. 문서만 읽은 모듈은 조사 완료로, 실행하지 않은 항목은 미실측으로 남깁니다.
 
+## 실행 LAB에서 심화로 연결
+
+먼저 [00–08 순차 실습](labs/README.md)을 실행하고, 설명이 필요한 지점에서 다음 모듈로 확장합니다.
+
+| 모듈 | 실행 시작점 |
+| --- | --- |
+| M01–02 | [00 환경](labs/00-prepare.md) · [01 기준선](labs/01-baseline.md) · [02 CUDA 부하](labs/02-cuda-load.md) |
+| M03–04 | [05 수집·대시보드](labs/05-metrics.md) |
+| M05 | [01 VRAM](labs/01-baseline.md) · [07 allocator/profiler](labs/07-profiling.md) |
+| M06–07 | [03 임베딩](labs/03-embedding.md) · [04 서빙 부하](labs/04-serving.md) |
+| M08 | [02 CPU 공급 지연](labs/02-cuda-load.md) |
+| M09–10 | [07 profiler](labs/07-profiling.md) |
+| M11–12 | [06 공유·분할](labs/06-sharing.md) · [분산 확장](distributed.md) |
+| M13–14 | [08 사건·복구](labs/08-recovery.md) · [평가](assessment.md) |
+
 ## 전체 모듈
 
 | 모듈·주차 | 핵심 질문과 개념 | 실습·산출물·통과 기준 |

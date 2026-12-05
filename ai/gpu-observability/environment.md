@@ -2,7 +2,9 @@
 
 [시작](README.md) · [지표](metrics.md) · [실습](labs/README.md)
 
-기본 실측은 **준비된 Linux GPU 호스트**를 기준으로 합니다. 이 문서는 드라이버·컨테이너·서버를 자동 설치하거나 클라우드를 생성하지 않습니다. Windows/WSL2는 명령별 기능을 먼저 확인하고, Linux DCGM·프로세스 지표·profiling 지원을 동일하다고 가정하지 않습니다.
+복사해서 순서대로 실행하려면 **[00 환경](labs/00-prepare.md) → [01 기준선](labs/01-baseline.md) → [02 부하 생성](labs/02-cuda-load.md)**으로 시작합니다. [05](labs/05-metrics.md)에는 실제 수집 스택의 실행 명령·설정 파일이 있습니다. 이 문서는 설정의 원리와 대안을 설명합니다.
+
+기본 실측은 **WSL2 Ubuntu 또는 native Linux GPU 호스트**를 기준으로 합니다. 이 문서는 드라이버·컨테이너·서버를 자동 설치하거나 클라우드를 생성하지 않습니다. [플랫폼·버전별 지원표](platforms.md)에서 Windows/WSL2의 실제 확인 결과를 보고, Linux DCGM·프로세스 지표·profiling 지원을 동일하다고 가정하지 않습니다.
 
 ## 1. 실험 원장
 

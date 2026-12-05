@@ -18,6 +18,8 @@
 - warmup 조건·관측 시간·반복·중단 상한·원복:
 - client/server 시간 경계·수집/scrape 간격·시계 차이:
 - SLO/SLI·goodput·비용/energy 분모:
+- 실행한 00–08 단계·부하 명령·관측 명령·실제 종료 상태:
+- closed-loop/open-loop·요청 투입 창·drain 포함 여부·cache on/off:
 
 ## 3. 지표 계약
 
@@ -37,6 +39,14 @@
 - 실측 raw 파일·쿼리·로그·trace 위치:
 - 반복 간 변동·누락·측정 영향:
 - 미확정/추론:
+
+| 실행 LAB | 부하 결과 | 같은 시간대 관측 | 해석할 비교 |
+| --- | --- | --- | --- |
+| 01–02 CUDA | gpu_load JSONL | observe samples.jsonl | idle/hold/compute/delay/copy |
+| 03 임베딩 | embed_load JSONL | GPU·allocator·CPU | device/batch/길이 중 한 변수 |
+| 04 서빙 | http_load JSON, 성공·오류·response_excerpt | raw /metrics + GPU | client E2E/첫 content와 server queue/TTFT |
+| 05·08 수집·복구 | client 정상/실패와 원복 결과 | up·field·CLI·dashboard | 0/no-data/입력 거부 구별 |
+| 06–07 공유·profiler | PID별 실행 로그·trace summary | 장치 전체와 process/instance | 귀속·격리·실제 kernel trace 유무 |
 
 ## 5. 원인 구별과 복구
 

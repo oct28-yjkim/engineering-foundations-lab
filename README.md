@@ -46,7 +46,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [vLLM 기본 코스](ai/vllm/README.md) | 8회·약 20시간, 설치·실제 completion/SSE·batching·KV·관측·오류/복구 |
 | [llm-d 기본 코스](ai/llm-d/README.md) | 8회·약 20시간, kind·실제 router와 공식 simulator·pool·분산·운영 |
 | [GPT-2 구현→추론→배포](ai/vllm/gpt2/README.md) | CPU tiny 실제 학습·HF 변환/logits 검산·vLLM·llm-d GPU 배포·124M 연결 |
-| [GPU 관측·모델 서빙/임베딩](ai/gpu-observability/README.md) | 14모듈, GPU 지표·DCGM/Prometheus·vLLM/TEI·프로파일링·SLO·진단/복구 |
+| [GPU 관측·모델 서빙/임베딩](ai/gpu-observability/README.md) | 00–08 실행 LAB, CUDA·임베딩·서빙 부하→GPU/서버 관측→공유·복구, 14모듈 심화 |
 | [ML 논문 실험](ai/ml-paper-lab/README.md) | 핵심 논문 11편·8모듈, 일반화·지도학습·앙상블·표현과 CPU LAB 4개 |
 | [DL 논문 실험](ai/dl-paper-lab/README.md) | 핵심 논문 12편·10모듈, 역전파·최적화·convolution·sequence와 CPU LAB 4개 |
 | [LLM 논문 실험](ai/llm-paper-lab/README.md) | 핵심 논문 20편·14모듈, CPU 실험 6개와 GPU/API 선택 확장 |
@@ -105,6 +105,8 @@ docker compose -f streaming/kafka/compose.yaml config --services
 - **vLLM·llm-d:** [vLLM 환경](ai/vllm/environment.md)은 WSL2/Linux GPU에서 고정 Docker image를 실행합니다. [llm-d 환경](ai/llm-d/environment.md)은 별도 kind의 실제 router+공식 simulator로 시작하고 [GPT-2 GPU Deployment](ai/llm-d/gpt2.md)로 확장합니다. 제품별 Compose 개수에는 합산하지 않습니다. [제공 코드와 검증 범위](ai/serving-common/validation.md)를 확인합니다.
 - **NATS:** [서버 바이너리 + SDK runner](streaming/nats/labs/native.md)를 제공합니다. 자신의 서버를 잠시 실행하고 종료하는 정확성 실습이며, 지속 서버·monitoring endpoint는 별도 준비합니다.
 - **Spark:** [PySpark + JVM 로컬 runner](data-processing/spark/labs/README.md)를 제공합니다. 기본 runner는 UI를 끄므로 [UI·event log·History Server 관측](data-processing/spark/operations.md)은 추가 구성이 필요합니다.
+- **GPU 관측:** [00–08 실행 LAB](ai/gpu-observability/labs/README.md)에서 CUDA·임베딩·vLLM/TEI 부하와 관측을 함께 실행합니다. [수집 스택](ai/gpu-observability/labs/05-metrics.md)은 별도 Docker 명령·Prometheus/Grafana 설정을 사용하며 Compose는 필요 없습니다.
+
 - **MCP / Terraform / Terragrunt:** [MCP SDK stdio](ai/mcp/labs/README.md), [실제 IaC CLI·로컬 state](infrastructure/shared/environment.md)를 사용합니다. 이 기본 경로에는 Compose가 필요하지 않습니다.
 - **Sentry / Supabase:** [Sentry 준비 지침](observability/sentry/labs/local-lab.md), [Supabase CLI local 준비 지침](platforms/supabase/labs/local-lab.md)과 일부 학습 fixture를 제공합니다. 전체 스택·완성 SDK 앱은 포함하지 않으며 다른 트랙의 DB를 두 제품의 내부 서비스로 재사용하는 구성이 아닙니다.
 - **Amplitude:** [웹 SDK 앱과 모바일 수동 LAB](observability/amplitude/labs/README.md)을 제공합니다. 로컬 웹 앱은 허가된 테스트 프로젝트를 명시적으로 선택해야 SDK를 로드합니다. Amplitude 서버·계정·native 모바일 앱은 제공하지 않으며 Compose로 SaaS를 대신하지 않습니다. HTTP V2 fixture는 SDK 경로와 비교하는 보조 도구입니다.
@@ -152,7 +154,9 @@ Qdrant도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [기�
 
 OpenStack도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [첫 4주](infrastructure/openstack/curriculum.md)는 전체 28주에 포함되며 VM·통신·볼륨의 정상 기능과 SG/quota 문제의 회복을 먼저 경험합니다. Kolla·다중 노드·자동화·소스 연구는 뒤에서 확장하고, 다른 과정 기간에 자동 합산하지 않습니다.
 
-[GPU 관측 LAB](ai/gpu-observability/README.md)은 **28주·14모듈·336시간**의 선택 트랙입니다. 모델 서빙·LLM·임베딩의 사용자 지연을 GPU/호스트/runtime 지표와 연결합니다. 먼저 시작하는 **12–18시간 기본 LAB**과 단일 GPU→프로파일링→Kubernetes/다중 GPU 확장 경로를 제공하며 기존 학습 시간에 자동 합산하지 않습니다. 수동 절차·지표/쿼리 예시를 제공하고 실제 GPU·모델·수집 스택은 별도 준비합니다. [검증 범위](ai/gpu-observability/validation.md)를 확인합니다.
+[GPU 관측 LAB](ai/gpu-observability/README.md)은 **28주·14모듈·336시간**의 선택 트랙입니다. 모델 서빙·LLM·임베딩의 사용자 지연을 GPU/호스트/runtime 지표와 연결합니다. 먼저 시작하는 **12–18시간 기본 LAB**과 단일 GPU→프로파일링→Kubernetes/다중 GPU 확장 경로를 제공하며 기존 학습 시간에 자동 합산하지 않습니다. CUDA·임베딩·HTTP 부하 생성기와 관측 스크립트, 서버 실행 명령, Prometheus 설정·Grafana dashboard를 제공합니다. GPU·driver·Python/Docker는 별도 준비하며 [현재 WSL 실측과 제약](ai/gpu-observability/validation.md)을 확인합니다.
+
+**GPU LAB 따라가기:** [00 환경](ai/gpu-observability/labs/00-prepare.md) → [01 기준선](ai/gpu-observability/labs/01-baseline.md) → [02 CUDA 부하](ai/gpu-observability/labs/02-cuda-load.md) → [03 임베딩](ai/gpu-observability/labs/03-embedding.md) → [04 서빙 부하](ai/gpu-observability/labs/04-serving.md) → [05 모니터링](ai/gpu-observability/labs/05-metrics.md) → [06 공유·분할](ai/gpu-observability/labs/06-sharing.md) → [07 profiler](ai/gpu-observability/labs/07-profiling.md) → [08 복구·제출](ai/gpu-observability/labs/08-recovery.md). [전체 순서와 준비물](ai/gpu-observability/labs/README.md), [플랫폼별 지원표](ai/gpu-observability/platforms.md).
 
 ## 첫 실습: 제품 관측과 트러블슈팅
 
@@ -211,7 +215,7 @@ python -B -m unittest discover -s ai/llm-paper-lab/labs -p test_lab.py -v
 - 기초 SQL 문제/답안, 읽기 전용 내부 상태 관찰 SQL
 - 실험 기록 양식과 통합 연구 프로젝트 요구사항
 
-OpenSearch·Qdrant 선택 복제 LAB 외의 복제 클러스터, Keeper, 다중 controller KRaft, CDC connector, Streams 애플리케이션, 지속 부하 생성기, 디버그 빌드, 모니터링 스택은 심화 단계에서 학습자가 구성할 과제입니다. 제품별 기본 Compose만으로 이 구성들이 만들어지지는 않습니다. DB와 Kafka Compose 사이에도 네트워크·connector가 자동 연결되지는 않습니다. 문서에 기재한 기대 관찰값과 실행 계획은 실측 결과와 구분합니다.
+DB·메시징 트랙에서 OpenSearch·Qdrant 선택 복제 LAB 외의 복제 클러스터, Keeper, 다중 controller KRaft, CDC connector, Streams 애플리케이션, 지속 부하 생성기, 디버그 빌드, 모니터링 스택은 심화 단계에서 학습자가 구성할 과제입니다. 제품별 기본 Compose만으로 이 구성들이 만들어지지는 않습니다. DB와 Kafka Compose 사이에도 네트워크·connector가 자동 연결되지는 않습니다. GPU 관측 트랙은 별도로 [제한된 부하 생성기·모니터링 설정](ai/gpu-observability/labs/README.md)을 제공합니다. 문서에 기재한 기대 관찰값과 실행 계획은 실측 결과와 구분합니다.
 
 Sentry/Supabase의 hosted와 self-hosted 기능·버전·운영 책임은 동일하지 않습니다. 소스 읽기 snapshot과 실제 실행 이미지·SDK·CLI 버전을 분리해 기록합니다. 클라우드 계정·프로젝트 생성, 외부 telemetry 전송, 원격 migration·배포는 자동 수행하지 않습니다. 합성 데이터만 사용하고 실제 토큰·사용자 payload·실습에서 생성한 secret은 커밋하지 않습니다. Compose의 공개 dummy 자격 증명은 폐기 가능한 로컬 fixture용이며 실제 인증 정보로 재사용하지 않습니다.
 

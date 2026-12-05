@@ -1,6 +1,6 @@
 # 메모리·프로파일링 심화
 
-[커리큘럼](curriculum.md) · [지표](metrics.md) · [LAB L6](labs/README.md)
+[커리큘럼](curriculum.md) · [지표](metrics.md) · [실행 LAB 07](labs/07-profiling.md)
 
 ## 1. 먼저 좁힐 질문
 
@@ -77,7 +77,7 @@ prof.export_chrome_trace("lab-forward-trace.json")
 
 ## 4. Nsight Systems로 시스템 타임라인
 
-자신이 준비한 짧은 `workload.py`를 분석하는 형식 예시입니다. 해당 파일은 이 저장소에서 제공하지 않습니다.
+[LAB 07](labs/07-profiling.md)에는 제공하는 `scripts/gpu_load.py`로 실행하는 명령과 kernel trace 성공 판정 기준이 있습니다. 아래는 사용자 workload로 확장하는 일반 형식입니다.
 
 ```bash
 nsys profile --trace=cuda,nvtx --sample=none --cpuctxsw=none -d 20 -o gpu-lab-profile python workload.py
