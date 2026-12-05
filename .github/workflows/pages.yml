@@ -1,5 +1,5 @@
 # 문서를 MkDocs Material 사이트로 빌드해 GitHub Pages에 배포합니다.
-# 최초 1회: 저장소 Settings → Pages → Build and deployment → Source를 "GitHub Actions"로 선택.
+# 빌드 결과를 gh-pages 브랜치에 push하면 Pages(Source: Deploy from a branch, gh-pages /)가 게시합니다.
 name: Pages
 
 on:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -34,21 +34,12 @@ jobs:
         run: |
           python3 scripts/prepare_site.py
           mkdocs build --strict
-      - if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+      - name: gh-pages 브랜치로 배포
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          touch site/.nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pip install ghp-import==2.1.0
+          ghp-import --no-jekyll --push --force --branch gh-pages \
+            --message "Deploy site from ${GITHUB_SHA::7}" site
