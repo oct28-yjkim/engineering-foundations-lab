@@ -39,6 +39,8 @@ openstack --version
 
 ## DevStack 준비
 
+**처음 설치한다면 [DevStack 설치 단계별 안내](devstack-setup.md)를 따르세요.** Windows에서 Ubuntu VM 준비부터 설치 확인까지 순서대로 정리했습니다. 아래는 특정 commit으로 고정해 재현하고 싶을 때의 참고입니다.
+
 [공식 시작 안내](https://docs.openstack.org/devstack/latest/)를 읽고 **폐기 가능한 전용 OS**에서 실행합니다. 업무용 호스트나 기존 Kolla 노드에 설치하지 않습니다. 다음 checkout은 문서 작성 시 확인한 stable/2026.1 snapshot입니다. 다른 서비스와 pip/system package까지 모두 같은 commit으로 고정하는 것은 아닙니다.
 
 ```bash
