@@ -43,3 +43,7 @@ HTTPS listener와 실습 인증서를 구성하고, 실습 CA를 신뢰한 클�
 5. 정책만 원복한 후 정상 요청과 여전히 거부되어야 하는 cross-namespace 요청을 재검산합니다.
 
 **완료:** 허용 행렬, policy/route/endpoint 중 원인 층을 가르는 증거, 최소 허용으로 회복한 결과. 분리 클러스터 기본 LAB에서는 Istio mTLS를 넣지 않습니다.
+
+---
+
+[이전: Cilium 계획](curriculum.md) · [전체 읽기 순서](../learning-path.md) · [다음: 책 연결](../istio/istio-in-action.md)

@@ -27,3 +27,7 @@ kubectl -n netlab get gateways,httproutes -o yaml
 Gateway 리소스를 저장했다는 것은 외부에서 요청이 성공한다는 뜻이 아닙니다. 부모 연결, 참조 해석, listener와 실제 주소를 각각 확인합니다. condition의 type/status/reason과 observedGeneration을 metadata.generation과 함께 읽습니다. Route 상태는 부모별로 볼 필요가 있습니다.
 
 제출물: 정상 backend 직접 요청, Service 요청, Gateway 요청 세 결과; 각 경로에 필요한 구성요소; API 상태와 요청 결과가 어긋나는 가설 두 개. API 개념은 [Istio의 Gateway API 안내](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/)와 [Cilium 구현 안내](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/)를 교차 확인합니다.
+
+---
+
+[이전: 학습 순서](learning-path.md) · [전체 읽기 순서](learning-path.md) · [다음: 신원·mTLS·인가](lessons/01-identity-mtls.md)

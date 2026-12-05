@@ -32,3 +32,7 @@ ambient에서 ztunnel은 L4 보안을, waypoint는 선택한 L7 기능을 다룹
 ## 선택 심화
 
 멀티클러스터·멀티네트워크, 외부 CA·인증서 회전, VM 편입, egress 통제, Wasm·EnvoyFilter, 성능 측정을 추가할 수 있습니다. EnvoyFilter는 구현 세부사항과 업그레이드에 민감하므로 기본 정책 학습 후 별도 환경에서 다룹니다. sidecar에서 동작한 확장이 ambient에도 그대로 적용된다고 보지 않습니다.
+
+---
+
+[이전: 책 연결](istio-in-action.md) · [전체 읽기 순서](../learning-path.md) · [다음: Istio LAB](labs.md)

@@ -4,6 +4,10 @@
 
 요청 하나가 클라이언트에서 애플리케이션까지 가는 경로를 설명하고, 라우팅·보안·실패 처리를 설정한 뒤 실제 요청과 관측으로 검산하는 과정입니다. **공통 2주 + Envoy 6주 + Cilium Gateway API 8주 + Istio 10주 + 비교 프로젝트 2주 = 28주·336시간**입니다. 주 12시간의 계획 예산이며 세 제품을 각각 28주 배우는 과정은 아닙니다. 기존 DB·AI·인프라 학습 기간에 자동 합산하지 않습니다.
 
+## 처음 읽는 순서
+
+[기초](foundations.md) → [01 신원·mTLS·인가](lessons/01-identity-mtls.md) → [02 Request 제어](lessons/02-request-control.md) → [03 Response 제어](lessons/03-response-control.md) → Envoy → Cilium Gateway API → Istio 순서로 읽습니다. [14단계 읽기 목록](learning-path.md)과 각 문서의 이전·다음 링크를 사용합니다. 새 설명은 기존 28주 안에 포함됩니다.
+
 ## 기술의 역할
 
 | 대상 | 배울 책임 | 이 과정의 경계 |

@@ -53,3 +53,7 @@ sidecar 기본 경로에서 v1/v2 subset·route 또는 분리된 version Service
 등록 label 또는 policy target 하나를 틀리게 한 뒤 실제 경로/정책 적용 여부를 조사하고 복원합니다. sidecar의 selector 정책을 그대로 복사하지 않습니다. ingress→ambient가 waypoint를 통과하는지도 별도 조사 대상으로 기록합니다.
 
 **완료:** ztunnel-only와 waypoint 추가 상태의 요청·정책·관측 차이, 잘못된 연결의 복구. [공식 waypoint 절차](https://istio.io/latest/docs/ambient/usage/waypoint/)와 [마이그레이션 차이](https://istio.io/latest/docs/ambient/migrate/)를 실행 버전과 대조합니다.
+
+---
+
+[이전: Istio 계획](curriculum.md) · [전체 읽기 순서](../learning-path.md) · [다음: 운영 진단](../operations.md)
