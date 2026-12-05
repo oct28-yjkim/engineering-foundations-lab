@@ -26,3 +26,7 @@ Christian E. Posta·Rinor Maloku의 《Istio in Action》은 2022년 출간된 �
 ## 책 다음에 추가할 현재 주제
 
 I08–I09는 [ambient](https://istio.io/latest/docs/ambient/overview/)와 [waypoint](https://istio.io/latest/docs/ambient/usage/waypoint/)를 공식 문서로 학습하는 별도 보완 구간입니다. ztunnel의 L4와 waypoint의 L7을 구분하고 같은 앱·허용 행렬을 다른 배치에서 다시 검산합니다. 책의 sidecar 실험 완료만으로 ambient 운영을 완료했다고 하지 않습니다.
+
+---
+
+[이전: Cilium LAB](../cilium-gateway/labs.md) · [전체 읽기 순서](../learning-path.md) · [다음: Istio 계획](curriculum.md)

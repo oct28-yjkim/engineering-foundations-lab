@@ -26,3 +26,7 @@ xDS의 설정 수락과 애플리케이션 정상 응답도 다릅니다. ACK가
 ## 선택 심화
 
 HTTP/2·gRPC stream timeout, ext_authz, local/global rate limit, overload manager, hot restart/drain, Lua/Wasm을 각각 별도 연구로 확장합니다. 외부 rate-limit/auth 서버가 필요한 과제는 서버 구현·실패 시 정책을 추가 준비하며 6주에 자동 포함하지 않습니다.
+
+---
+
+[이전: Response 제어](../lessons/03-response-control.md) · [전체 읽기 순서](../learning-path.md) · [다음: Envoy LAB](labs.md)

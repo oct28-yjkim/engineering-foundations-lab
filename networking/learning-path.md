@@ -2,6 +2,29 @@
 
 [시작](README.md) · [전체 계획](curriculum.md)
 
+## 문서 순서대로 읽기
+
+처음에는 아래 번호대로 읽고 각 페이지 아래의 **이전·다음** 링크로 이동합니다. 02–04는 새 개념 설명이며 공통 기초와 기존 제품 모듈 안에서 다시 읽습니다. 전체 28주·336시간은 그대로입니다.
+
+| 순서 | 읽을 문서 | 읽은 뒤 할 일 |
+| --- | --- | --- |
+| 01 | [네트워크·Kubernetes 기초](foundations.md) | DNS·TCP·TLS·HTTP·Service·Route 구별 |
+| 02 | [신원·mTLS·인가](lessons/01-identity-mtls.md) | workload와 사용자 신원, 인증과 권한 구별 |
+| 03 | [Request 제어](lessons/02-request-control.md) | 라우팅·rewrite·header·timeout/retry 입력표 |
+| 04 | [Response 제어](lessons/03-response-control.md) | 응답 header·local reply·body 처리 구별 |
+| 05 | [Envoy 설명과 계획](envoy/curriculum.md) | E01 설명부터 시작 |
+| 06 | [Envoy LAB](envoy/labs.md) | E01→E-L1, 다음 모듈→연결 LAB을 반복 |
+| 07 | [Cilium 설명과 계획](cilium-gateway/curriculum.md) | C01 환경·C02 첫 route 이해 |
+| 08 | [Cilium LAB](cilium-gateway/labs.md) | C-L1→C-L2→C-L3, 관련 모듈을 함께 읽기 |
+| 09 | [Istio in Action 독서 안내](istio/istio-in-action.md) | 책 주제와 현재 보완 범위 확인 |
+| 10 | [Istio 설명과 계획](istio/curriculum.md) | I01부터 sidecar→보안→ambient 순서 |
+| 11 | [Istio LAB](istio/labs.md) | I-L1→I-L2→I-L3→I-L4 |
+| 12 | [운영 진단](operations.md) | 다른 층의 사건 두 개 복구 |
+| 13 | [평가](assessment.md) | 정상·거부·복구와 미수행 기록 |
+| 14 | [비교 프로젝트](capstone.md) | 같은 요구·입력으로 구성 선택 설명 |
+
+첫 실행 전에는 [환경](environment.md)과 [공통 fixture 계약](lab-contract.md)을 준비합니다. 05–11에서는 계획 전체를 외운 뒤 실행하지 말고 **모듈 설명 하나 → 연결 LAB → 결과 설명**을 반복합니다. 전용 환경이 없으면 설명을 읽고 예상 표를 작성한 조사 단계로 진행할 수 있습니다.
+
 ## 1. 요청 경로를 종이에 그린다
 
 [기초 F01](foundations.md)에서 DNS → TCP → TLS → HTTP → backend를 읽습니다. 예를 들어 인증서 이름 오류는 HTTP 라우팅에 도달하기 전 실패할 수 있습니다. 상태 코드만으로 모든 네트워크 오류를 분류할 수 없는 이유를 적습니다.

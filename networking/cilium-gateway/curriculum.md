@@ -28,3 +28,7 @@ allowedRoutes는 Gateway에 어떤 Route가 붙을지 정하는 경계입니다.
 Hubble의 flow 판정, Envoy의 HTTP 처리, 앱 로그는 관측 범위가 다릅니다. 암호화한 트래픽에서 HTTP path가 보인다고 가정하지 말고, 어느 구간에서 TLS를 종료했는지 먼저 확인합니다.
 
 Cilium의 설치·경로는 [Gateway API 지원](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/), 노출 변경은 [GatewayClass 파라미터](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/parameterized-gatewayclass/)에서 확인합니다.
+
+---
+
+[이전: Envoy LAB](../envoy/labs.md) · [전체 읽기 순서](../learning-path.md) · [다음: Cilium LAB](labs.md)

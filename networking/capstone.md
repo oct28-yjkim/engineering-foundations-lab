@@ -31,3 +31,7 @@
 Cilium CNI/L3–L4와 Istio mesh 정책을 결합할 수 있는지 별도 환경에서 검토합니다. [공식 통합 문서](https://docs.cilium.io/en/stable/network/servicemesh/istio/)에 맞춰 kube-proxy replacement·socketLB·CNI 설정과 traffic interception을 확인합니다. 같은 흐름의 L7 정책 집행 주체를 정하고 암호화로 보이지 않는 정보의 경계를 기록합니다.
 
 Cilium Gateway→Istio workload 경로에서는 ingress caller identity와 workload identity를 구분합니다. STRICT mTLS에 진입할 수 있는 경로인지, waypoint 경유가 필요한지, 다른 ingress 구성이 필요한지부터 확인합니다. 이 결합의 호환성·보안·성능을 기본 28주 문서만으로 검증했다고 주장하지 않습니다.
+
+---
+
+[이전: 평가](assessment.md) · [전체 읽기 순서](learning-path.md) · [다음: 전체 과정](README.md)

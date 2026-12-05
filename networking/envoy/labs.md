@@ -33,3 +33,7 @@ TLS는 직접 만든 CA·서버 인증서로 시작합니다. 올바른 DNS 이�
 xDS는 [공식 개요와 예제 링크](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/operations/dynamic_configuration)에서 해당 릴리스와 맞는 관리 서버 예제를 골라 별도로 기동합니다. 정상 route 업데이트를 보낸 뒤, 필드 검증에 실패하는 업데이트 하나를 보내 수락/거절과 version·nonce를 기록합니다. 관리 서버 로그, Envoy 로그, active config, 실제 요청을 함께 비교합니다. 실패한 업데이트 이후 이전 설정의 처리 상태를 측정하고 정상 업데이트로 복구합니다.
 
 **완료:** TLS 구간도와 검증 결과, xDS 정상 변경·거절·회복 기록. 관리 서버를 준비하지 못했다면 E06은 조사 완료·실행 미수행으로 표시합니다.
+
+---
+
+[이전: Envoy 계획](curriculum.md) · [전체 읽기 순서](../learning-path.md) · [다음: Cilium 계획](../cilium-gateway/curriculum.md)
