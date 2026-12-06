@@ -71,8 +71,10 @@ dbi list
 
 ## 5. 문서를 검증하는 법
 
-강의 문서의 모든 bash 코드 블록은 아래 스크립트로 한 번에 실행해 오류가 없는지 확인합니다.
+강의 문서의 모든 bash 코드 블록은 저장소 공통 러너로 한 번에 실행하고, **예상 출력** 블록과 실제 출력을 비교합니다. 형식은 [LAB 표준](../../foundations/lab-standard.md)을 따릅니다.
 
 ```bash
-python3 databases/db-internals/labs/check_lessons.py
+python3 scripts/lab_run.py databases/db-internals            # 전체 강의 실행 + 예상 출력 비교
+python3 scripts/lab_run.py databases/db-internals 03         # 03 강의만
+python3 scripts/lab_run.py databases/db-internals --list     # 실행하지 않고 계획만
 ```

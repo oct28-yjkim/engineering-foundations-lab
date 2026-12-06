@@ -81,6 +81,9 @@ source databases/db-internals/labs/env.sh
 dbi probe --slots 8 --keys 7
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 슬롯 8개, 키 ['A', 'B', 'C', 'D', 'E', 'F', 'G']
 
@@ -110,6 +113,9 @@ source databases/db-internals/labs/env.sh
 dbi extendible --bucket 2 --keys "1 4 5 7 12 9 13 6"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   7 삽입: 버킷1 가득 + 지역 깊이 = 전역 깊이 -> 디렉터리 2배(4칸)
   7 삽입: 버킷1 분할 -> 버킷1, 버킷2 (지역 깊이 2)
@@ -137,6 +143,9 @@ source databases/db-internals/labs/env.sh
 dbi linear --bucket 2 --keys "4 8 12 5 9 13 17 21 6 1"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   12 -> 버킷0 넘침(오버플로 체인), 포인터가 가리키는 버킷0 분할
   13 -> 버킷1 넘침(오버플로 체인), 포인터가 가리키는 버킷1 분할

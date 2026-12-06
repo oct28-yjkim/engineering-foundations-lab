@@ -95,6 +95,9 @@ source databases/db-internals/labs/env.sh
 dbi occ
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 트랜잭션 (읽기 집합, 쓰기 집합, 시작, 검증 시각)
   T1 검증@3: 겹침 없음 -> 쓰기 단계, 커밋
@@ -111,6 +114,9 @@ source databases/db-internals/labs/env.sh
 dbi mvcc
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 초기: marble1=black, marble2=white. T1·T2 둘 다 스냅숏 ts=1에서 시작
   T1: 검은 공을 모두 흰색으로 -> 쓰기 {'marble1': 'white'}
@@ -141,6 +147,9 @@ print("새 트랜잭션에서 읽기:", r.execute("SELECT bal FROM acct").fetcho
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 읽기 트랜잭션 시작 시점 잔액: 100
 같은 읽기 트랜잭션에서 다시 읽기: 100 (스냅숏 유지)

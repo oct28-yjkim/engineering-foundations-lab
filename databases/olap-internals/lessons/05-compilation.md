@@ -97,12 +97,13 @@ source databases/olap-internals/labs/env.sh
 olap codegen
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 생성된 코드: lambda rows: sum(1 for r in rows if (((r['qty'] * r['price']) > 1000) and (r['status'] == 'paid')))
-트리 해석    103,393행 일치  0.230초
-생성 코드    103,393행 일치  0.012초  (+ 컴파일 0.89ms)  → 19.1배
+트리 해석    103,393행 일치  0.258초
+생성 코드    103,393행 일치  0.014초  (+ 컴파일 0.84ms)  → 18.0배
 ```
 
 `olap.py`는 같은 조건식 트리를 (1) 행마다 재귀로 평가하고 (2) Python 소스 문자열로 바꿔 `compile()`한 뒤 실행합니다. 결과 행 수는 같고 시간은 15~20배 차이입니다. Python은 함수 호출이 비싸서 차이가 과장되지만, 원리는 HIQUE·HyPer와 같습니다. 컴파일 시간(약 1ms)이 실행 시간보다 훨씬 작을 때만 이득이라는 점도 함께 보세요.
@@ -120,23 +121,24 @@ done
 chq "SELECT event, value FROM system.events WHERE event LIKE 'Compile%'"
 ```
 
-예상 결과(ms는 첫 열):
+예상 출력(ms는 첫 열):
 
+<!-- lab: expect -->
 ```text
-compile_expressions=0: 1. │ 472 │ 100000000 │ 762.94 MiB │ 4.13 MiB │
-compile_expressions=1: 1. │ 344 │ 100000000 │ 762.94 MiB │ 4.13 MiB │
-compile_expressions=0: 1. │ 461 │ 100000000 │ 762.94 MiB │ 4.13 MiB │
-compile_expressions=1: 1. │ 347 │ 100000000 │ 762.94 MiB │ 4.13 MiB │
-compile_expressions=0: 1. │ 415 │ 100000000 │ 762.94 MiB │ 4.13 MiB │
-compile_expressions=1: 1. │ 360 │ 100000000 │ 762.94 MiB │ 4.13 MiB │
-CompileFunction	7
-CompiledFunctionExecute	11010
-CompileExpressionsMicroseconds	145423
-CompileExpressionsBytes	73728
+compile_expressions=0: 1. │ 458 │ 100000000 │ 762.94 MiB │ 4.13 MiB │
+compile_expressions=1: 1. │ 334 │ 100000000 │ 762.94 MiB │ 4.86 MiB │
+compile_expressions=0: 1. │ 459 │ 100000000 │ 762.94 MiB │ 4.13 MiB │
+compile_expressions=1: 1. │ 394 │ 100000000 │ 762.94 MiB │ 4.14 MiB │
+compile_expressions=0: 1. │ 408 │ 100000000 │ 762.94 MiB │ 4.13 MiB │
+compile_expressions=1: 1. │ 324 │ 100000000 │ 762.94 MiB │ 4.13 MiB │
+CompileFunction	5
+CompiledFunctionExecute	4587
+CompileExpressionsMicroseconds	95945
+CompileExpressionsBytes	49152
 ```
 
 - 컴파일하면 약 25% 빨라집니다. 연산자(곱셈, 나머지, 덧셈)마다 중간 벡터를 만들지 않고 값 하나를 레지스터에 둔 채 식 전체를 계산하기 때문입니다(Photon의 "expression fusion"과 같은 아이디어).
-- `CompileExpressionsMicroseconds` 약 14만 µs = **컴파일에 0.14초**. 0.4초짜리 쿼리를 0.1초 줄이려고 0.14초를 쓰면 첫 실행은 손해입니다. 그래서 ClickHouse는 기본값으로 "같은 표현식을 3번 이상 본 뒤에만" 컴파일하고 결과를 캐시합니다(`system.events`는 서버 누적값이라 숫자는 실행 횟수에 따라 다릅니다).
+- `CompileExpressionsMicroseconds` 약 10만 µs = **컴파일에 약 0.1초**. 0.4초짜리 쿼리를 수십 ms 줄이려고 0.1초를 쓰면 첫 실행은 손해입니다. 그래서 ClickHouse는 기본값으로 "같은 표현식을 3번 이상 본 뒤에만" 컴파일하고 결과를 캐시합니다(`system.events`는 서버 누적값이라 숫자는 실행 횟수에 따라 다릅니다).
 
 같은 식을 [04강](04-vectorization-simd.md)의 `rnd` 테이블(MergeTree, 2,000만 행)에 걸면 차이가 거의 사라집니다. 그때는 시간 대부분이 디스크 형식을 풀어 읽는 데 쓰이고 식 계산은 일부라서입니다. [08강](08-multiway-joins.md)의 Amdahl의 법칙이 바로 이 상황입니다.
 
@@ -156,8 +158,9 @@ done
 olap compilecache
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 클러스터 50개 × 쿼리 조각 2,000개, 조각 종류 5,000
   로컬 캐시 적중 69.09%

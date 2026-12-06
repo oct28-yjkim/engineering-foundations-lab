@@ -110,18 +110,20 @@ sequenceDiagram
 
 ```bash
 source databases/olap-internals/labs/env.sh
-olap_data        # DuckDB: sales 500만 행 등 4개 테이블 + Parquet 내보내기 (약 5초)
-olap_up          # ClickHouse 26.8 서버 (Docker)
-olap_ch_load     # 같은 Parquet 파일을 ClickHouse 테이블로 적재
+lab_up           # 아래 세 단계를 차례로(이미 했으면 건너뜀)
+                 #  olap_data    DuckDB: sales 500만 행 등 4개 테이블 + Parquet 내보내기 (약 5초)
+                 #  olap_up      ClickHouse 26.8 서버 (Docker)
+                 #  olap_ch_load 같은 Parquet 파일을 ClickHouse 테이블로 적재
 ```
 
-예상 결과(마지막 줄들):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-edges     292419
-products   10000
-sales    5000000
-stores       200
+edges	292419
+products	10000
+sales	5000000
+stores	200
 ```
 
 ### LAB 0-2. 한 파일, 두 엔진 (shared-disk 축소판)

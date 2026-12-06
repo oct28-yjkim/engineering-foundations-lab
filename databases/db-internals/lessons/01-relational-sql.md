@@ -93,6 +93,9 @@ source databases/db-internals/labs/env.sh
 dbi sql
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [선택 σ(year<1993)] SELECT name, year FROM artist WHERE year < 1993
     ('Wu-Tang Clan', 1992)
@@ -159,6 +162,9 @@ print("LIKE는 SQLite에서 ASCII 대소문자 무시:", db.execute("SELECT 'GZA
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 SQLite julianday 차이: 238.0
 문자열 연결 ||: Wu-Tang

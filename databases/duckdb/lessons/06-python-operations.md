@@ -88,25 +88,29 @@ DataFrame을 DB로 "가져오는" 단계가 없습니다. 열 배열을 그대�
 ## 5. LAB
 
 ```bash
-cd ~/duckdb-lab
-cp <저장소 경로>/databases/duckdb/labs/pandas_arrow.py .
+cd "$DUCKDB_LAB" && ls pandas_arrow.py    # lab_up이 복사해 둔 스크립트
 ```
 
 ### LAB 6-1. pandas·Arrow와 주고받기
 
-<!-- check: skip -->
 ```bash
 python3 pandas_arrow.py
 ```
 
-예상 출력의 주요 부분:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
       city      revenue       target    pct
 0    seoul  12488110764  12000000000  104.1
-...
+1  incheon  12507548839  12400000000  100.9
+2    daegu  12496981154  12500000000  100.0
+3    busan  12501562921  12600000000   99.2
+
 [('busan', 2504), ('daegu', 2451), ('incheon', 2454), ('seoul', 2447)]
+
 arrow rows: 333 schema: ['customer_id', 'name', 'grade']
+
 execute().fetchone(): (1000000,)
 relation.fetchone(): Relations no longer have fetchone()
 events: [(1, 'signup'), (2, 'login'), (3, 'purchase')]
@@ -128,15 +132,14 @@ events: [(1, 'signup'), (2, 'login'), (3, 'purchase')]
 
 ### LAB 6-2. 사건 1 — "DB가 안 열려요" (잠금)
 
-<!-- check: skip -->
+<!-- lab: expect-fail -->
 ```bash
-cd ~/duckdb-lab
-python3 -c "import duckdb, time; c = duckdb.connect('shop.duckdb'); time.sleep(600)" &   # 잊고 둔 스크립트
+cd "$DUCKDB_LAB"
+python3 -c "import duckdb, time; c = duckdb.connect('shop.duckdb'); time.sleep(600)" >/dev/null 2>&1 &   # 잊고 둔 스크립트
 sleep 1
 duckdb shop.duckdb -c "SELECT count(*) FROM orders"      # 증상
 ```
 
-<!-- check: skip -->
 ```bash
 # 진단: 오류 메시지의 PID와 실제 프로세스
 PID=$(duckdb shop.duckdb -c "SELECT 1" 2>&1 | grep -o 'PID [0-9]*' | cut -d' ' -f2)
@@ -160,7 +163,7 @@ COPY (SELECT * FROM (VALUES ('10', '500'), ('11', 'N/A'), ('12', '700')) t(order
 SELECT sum(amount) FROM 'daily_ok.csv';           -- 정상
 ```
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```sql
 SELECT sum(amount) FROM 'daily_bad.csv';          -- 증상: 함수 타입 오류
 ```
@@ -180,7 +183,7 @@ SELECT line, column_name, csv_line FROM reject_errors;
 
 ### LAB 6-4. 사건 3 — "큰 집계에서 Out of Memory" (메모리)
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```sql
 -- 증상 재현: 메모리 DB 상황(임시 폴더 없음) + 작은 한도
 SET temp_directory = '';
@@ -226,8 +229,8 @@ EXPORT DATABASE 'backup_today' (FORMAT parquet);
 ```
 
 ```bash
-ls ~/duckdb-lab/backup_today      # schema.sql, load.sql, 테이블별 .parquet
-head -5 ~/duckdb-lab/backup_today/schema.sql
+ls "$DUCKDB_LAB/backup_today"      # schema.sql, load.sql, 테이블별 .parquet
+head -5 "$DUCKDB_LAB/backup_today/schema.sql"
 ```
 
 ```sql
@@ -236,13 +239,36 @@ DROP TABLE customers;                              -- 사고
 
 `.exit`로 CLI를 닫고 bash에서 복원합니다.
 
-<!-- check: skip -->
 ```bash
-cd ~/duckdb-lab
+cd "$DUCKDB_LAB"
 rm -f restored.duckdb
 duckdb restored.duckdb -c "IMPORT DATABASE 'backup_today'; SELECT count(*) FROM customers; SELECT count(*) FROM orders;"
 # 필요한 테이블만 원래 DB로 되돌리기
 duckdb shop.duckdb -c "CREATE TABLE customers AS FROM read_parquet('backup_today/customers.parquet'); SELECT count(*) FROM customers;"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+┌──────────────┐
+│ count_star() │
+│    int64     │
+├──────────────┤
+│         1000 │
+└──────────────┘
+┌──────────────┐
+│ count_star() │
+│    int64     │
+├──────────────┤
+│      1000000 │
+└──────────────┘
+┌──────────────┐
+│ count_star() │
+│    int64     │
+├──────────────┤
+│         1000 │
+└──────────────┘
 ```
 
 회복 확인: `customers` 1,000행, `orders` 1,000,000행이 백업과 일치. 파일 복사 백업(`cp shop.duckdb`)은 **모든 프로세스를 닫은 뒤**에만 안전합니다.

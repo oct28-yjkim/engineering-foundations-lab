@@ -99,8 +99,9 @@ sequenceDiagram
 
 ## 5. LAB
 
-실측: ClickHouse 26.8.56.12, 4 vCPU 컨테이너. 준비물은 Docker, curl, jq입니다(Ubuntu·Amazon Linux, Windows는 WSL2 안에서).
+기준 버전: ClickHouse 26.8.56.12(`compose.yaml`에 고정). 준비물은 Docker, curl, jq입니다(Ubuntu·Amazon Linux, Windows는 WSL2 안에서).
 
+<!-- lab: skip reason="패키지 설치(준비 단계)" -->
 ```bash
 # Ubuntu
 sudo apt-get install -y curl jq
@@ -113,14 +114,20 @@ sudo dnf install -y jq   # curl은 기본 포함
 저장소 루트에서 실행합니다. 첫 기동 때 [00_setup.sql](../sql/00_setup.sql)이 이벤트 50만 행을 만듭니다.
 
 ```bash
-docker compose -f databases/clickhouse/compose.yaml up -d --wait clickhouse
+source databases/clickhouse/labs/env.sh   # chq, chj, newid, qlog, lab_up/lab_check/lab_down
+lab_up                                    # docker compose up -d --wait + seed 확인
 curl -s --noproxy '*' http://127.0.0.1:8123/ping
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
- Container engineering-foundations-clickhouse-lab-clickhouse-1 Healthy
+준비 완료: ClickHouse 26.8.56.12, lab.events 500000행
 Ok.
 ```
+
+`lab_up`은 `docker compose -f databases/clickhouse/compose.yaml up -d --wait clickhouse`를 실행하고 seed가 들어올 때까지 기다립니다.
 
 Docker Hub에서 `429 Too Many Requests`가 나면 `docker login` 후 다시 받거나 잠시 뒤 재시도합니다.
 
@@ -133,6 +140,9 @@ chq "SELECT name, engine, total_rows, formatReadableSize(total_bytes) FROM syste
 chj "SELECT 1 AS one, 'hello' AS s" | jq -c .
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 26.8.56.12	UTC
 events	MergeTree	500000	11.27 MiB
@@ -149,13 +159,24 @@ chq "SELECT partition, name, rows, part_type FROM system.parts
      WHERE database = 'lab' AND table = 'events' AND active ORDER BY name"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 CREATE TABLE lab.events
 (
     `event_id` UInt64,
     `event_time` DateTime('UTC'),
     `event_date` Date MATERIALIZED toDate(event_time),
-    ...
+    `user_id` UInt32,
+    `session_id` String,
+    `event_type` LowCardinality(String),
+    `country` LowCardinality(String),
+    `device` LowCardinality(String),
+    `revenue` Decimal(12, 2),
+    `duration_ms` UInt32,
+    `properties` Map(String, String)
+)
 ENGINE = MergeTree
 PARTITION BY toYYYYMM(event_time)
 ORDER BY (event_type, event_date, user_id, event_time)
@@ -174,6 +195,9 @@ SETTINGS index_granularity = 8192
 chq "SELECT count() AS parts, sum(rows) FROM system.parts WHERE database = 'lab' AND table = 'events' AND active"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 6	500000
 ```
@@ -185,6 +209,9 @@ chq "SELECT event_type, count() AS n, sum(revenue) AS revenue
      FROM events GROUP BY event_type ORDER BY n DESC"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 page_view	269761	0
 add_to_cart	110148	0
@@ -208,9 +235,12 @@ chq "SELECT country, count() FROM events WHERE device = 'mobile' GROUP BY countr
 qlog $ID2
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-{"read_rows":65536,"read_bytes":"119.43 KiB","result_rows":5,"ms":3,"memory":"5.29 MiB"}
-{"read_rows":500000,"read_bytes":"977.41 KiB","result_rows":5,"ms":5,"memory":"5.23 MiB"}
+{"read_rows":65536,"read_bytes":"119.43 KiB","result_rows":5,"ms":5,"memory":"5.29 MiB"}
+{"read_rows":500000,"read_bytes":"977.41 KiB","result_rows":5,"ms":5,"memory":"5.28 MiB"}
 ```
 
 - `event_type` 조건: 정렬 키 목차로 purchase가 있는 granule만 골라 **65,536행(8 granule), 119 KiB** 만 읽었습니다. 시간(ms)·메모리는 장비마다 다릅니다.
@@ -225,8 +255,12 @@ docker compose -f databases/clickhouse/compose.yaml exec -T clickhouse \
   clickhouse-client --user lab --password lab_password --query "SELECT 'native-ok'"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 Code: 60. DB::Exception: Unknown table expression identifier 'nope' in scope SELECT * FROM nope. Maybe you meant system.one?. (UNKNOWN_TABLE) (version 26.8.56.12 (official build))
+
 native-ok
 ```
 
@@ -236,9 +270,10 @@ native-ok
 
 이 강의는 아무것도 만들지 않았으므로 정리할 것이 없습니다. 서버는 다음 강의에서도 씁니다. 완전히 끄려면:
 
+<!-- lab: skip reason="러너가 마지막에 lab_down 실행" -->
 ```bash
-docker compose -f databases/clickhouse/compose.yaml down        # 데이터 볼륨은 남김
-# docker compose -f databases/clickhouse/compose.yaml down -v   # 볼륨까지 삭제 (seed를 처음부터 다시 만듦)
+lab_down                                                        # 컨테이너·볼륨 삭제 (다음 lab_up 때 seed를 다시 만듦)
+# docker compose -f databases/clickhouse/compose.yaml down      # 데이터 볼륨은 남기고 끄기만
 ```
 
 ## 6. 제약사항과 주의점

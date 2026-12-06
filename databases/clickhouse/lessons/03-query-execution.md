@@ -99,7 +99,7 @@ sequenceDiagram
 
 ## 5. LAB
 
-실측: ClickHouse 26.8.56.12, 4 vCPU 컨테이너. 시간(ms)과 메모리는 장비마다 다르므로 대략적인 크기와 비율을 봅니다.
+기준 버전: ClickHouse 26.8.56.12. 시간(ms)과 메모리는 장비마다 다르므로 대략적인 크기와 비율을 봅니다.
 
 ```bash
 # 저장소 루트에서
@@ -122,6 +122,9 @@ chq "SELECT count() AS parts, sum(rows), formatReadableSize(sum(bytes_on_disk))
      FROM system.parts WHERE database = 'l03' AND table = 'big' AND active"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 3	20000000	210.19 MiB
 ```
@@ -138,43 +141,63 @@ chq "EXPLAIN SYNTAX SELECT country, count() FROM events
 chq "EXPLAIN indexes = 1 $Q FORMAT TSVRaw"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-SelectWithUnionQuery (children 1)
+SelectWithUnionQuery (children 2)
  ExpressionList (children 1)
   SelectQuery (children 4)
    ExpressionList (children 2)
     Identifier country
     Function count (children 1)
-   ...
+     ExpressionList
+   TablesInSelectQuery (children 1)
+    TablesInSelectQueryElement (children 1)
+     TableExpression (children 1)
+      TableIdentifier events
    Function equals (children 1)
     ExpressionList (children 2)
      Identifier event_type
-     Literal 'purchase'
-
+     Literal \'purchase\'
+   ExpressionList (children 1)
+    Identifier country
+ Identifier TSVRaw
 SELECT
     country,
     count()
 FROM events
 WHERE and(equals(event_type, 'purchase'), equals(1, 1))
 GROUP BY country
-
 Output: country, count()
 
 Aggregating
 │  Keys: country
 │  Aggregates: count()
+│  Skip merging: 0
 └──ReadFromMergeTree (lab.events)
+      Read type: Default
       Parts: 6 | Granules: 8
+      Output: country
       Prewhere filter
       Prewhere filter column:  event_type = 'purchase'
       Indexes:
-        ...
+        Min-Max
+          Condition: true
+          Parts: 6/6
+          Granules: 62/62
+        Partition
+          Condition: true
+          Parts: 6/6
+          Granules: 62/62
         PrimaryKey
           Keys:
             event_type
           Condition: (event_type in ['purchase', 'purchase'])
           Parts: 6/6
           Granules: 8/62
+          Search Algorithm: binary search
+        Ranges: 6
 ```
 
 읽는 법:
@@ -197,11 +220,13 @@ for t in 1 4; do for r in 1 2 3; do
 done; done
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 641015	78138
 482812	77749
 473578	77581
-
 (Expression)
 ExpressionTransform
   (Limit)
@@ -210,18 +235,16 @@ ExpressionTransform
     MergeSortingTransform
       LimitsCheckingTransform
         PartialSortingTransform
-
               (Aggregating)
               Resize 4 → 4
                 AggregatingTransform × 4
                     MergeTreeSelect(pool: ReadPool, algorithm: Thread) × 4 0 → 1
-
-max_threads=1 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":505,"memory":"74.73 MiB"}
-max_threads=1 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":363,"memory":"43.22 MiB"}
-max_threads=1 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":352,"memory":"43.22 MiB"}
-max_threads=4 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":170,"memory":"166.11 MiB"}
-max_threads=4 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":186,"memory":"165.61 MiB"}
-max_threads=4 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":152,"memory":"165.61 MiB"}
+max_threads=1 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":454,"memory":"74.72 MiB"}
+max_threads=1 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":298,"memory":"43.22 MiB"}
+max_threads=1 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":359,"memory":"43.22 MiB"}
+max_threads=4 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":140,"memory":"166.11 MiB"}
+max_threads=4 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":141,"memory":"166.11 MiB"}
+max_threads=4 {"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":160,"memory":"166.11 MiB"}
 ```
 
 `max_threads=4`의 PIPELINE에는 `AggregatingTransform × 4`, `MergeTreeSelect(...) × 4`처럼 작업자가 4개씩 생깁니다. 결과:
@@ -245,10 +268,13 @@ chj "SELECT type, query_duration_ms, read_rows,
      ORDER BY event_time_microseconds" | jq -c .
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 20091
 {"type":"QueryStart","query_duration_ms":0,"read_rows":0,"parts":0,"marks":0,"rows":0,"bytes":0}
-{"type":"QueryFinish","query_duration_ms":3,"read_rows":65536,"parts":6,"marks":8,"rows":65536,"bytes":65756}
+{"type":"QueryFinish","query_duration_ms":4,"read_rows":65536,"parts":6,"marks":8,"rows":65536,"bytes":65756}
 ```
 
 - 한 쿼리당 `QueryStart`와 `QueryFinish`(실패 시 `ExceptionWhileProcessing`) 두 줄이 남습니다.
@@ -279,14 +305,15 @@ chj "SELECT ProfileEvents['ExternalAggregationWritePart'] AS spill_parts,
      FROM system.query_log WHERE query_id = '$ID' AND type = 'QueryFinish'" | jq -c .
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 8700145	9998
-{"read_rows":20000000,"read_bytes":"152.59 MiB","result_rows":3,"ms":1444,"memory":"641.17 MiB"}
-
+{"read_rows":20000000,"read_bytes":"228.88 MiB","result_rows":3,"ms":1461,"memory":"641.17 MiB"}
 Code: 241. DB::Exception: Query memory limit exceeded: would use 579.38 MiB (attempt to allocate chunk of 32.50 MiB), maximum: 572.20 MiB: While executing AggregatingTransform. (MEMORY_LIMIT_EXCEEDED) (version 26.8.56.12 (official build))
-
 8700145	9998
-{"spill_parts":35,"spill_bytes":"146.17 MiB","memory":"517.92 MiB","ms":3147}
+{"spill_parts":35,"spill_bytes":"146.17 MiB","memory":"517.92 MiB","ms":3329}
 ```
 
 - (2)는 **집계 도중(`AggregatingTransform`)** 한도를 넘어 쿼리 전체가 실패합니다. 일부 결과만 돌려주지 않습니다.
@@ -306,8 +333,11 @@ chq "KILL QUERY WHERE query_id = 'long1' SYNC"
 sleep 1; cat /tmp/long.out
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-{"query_id":"long1","sec":3,"read_rows":5312061117,"mem":"1.59 MiB"}
+{"query_id":"long1","sec":3,"read_rows":4814494854,"mem":"1.59 MiB"}
 finished	long1	lab	SELECT sum(cityHash64(number)) FROM numbers(100000000000)
 Code: 394. DB::Exception: Query was cancelled. (QUERY_WAS_CANCELLED) (version 26.8.56.12 (official build))
 ```

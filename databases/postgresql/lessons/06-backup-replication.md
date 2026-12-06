@@ -96,26 +96,26 @@ sequenceDiagram
 ## 5. LAB
 
 ```bash
-cd engineering-foundations-lab
-source databases/postgresql/labs/env.sh
-pg_up && pg_lab_schema
+source databases/postgresql/labs/env.sh   # 저장소 루트에서
+lab_up                                   # 기동 + Healthy 대기 + 실험 스키마 dd
 pg -qc "CREATE TABLE IF NOT EXISTS dd.crash (id int, at timestamptz DEFAULT now())"
 ```
 
 ### LAB 6-1. pg_dump로 백업하고 복원 검증
 
 ```bash
-pgsh 'pg_dump -U lab -d lab -n commerce -Fc -f /tmp/commerce.dump && ls -lh /tmp/commerce.dump'
+pgsh 'pg_dump -U lab -d lab -n commerce -Fc -f /tmp/commerce.dump && du -h --apparent-size /tmp/commerce.dump'
 pgsh 'dropdb -U lab --if-exists restore_test && createdb -U lab restore_test'
 pgsh 'pg_restore -U lab -d restore_test /tmp/commerce.dump'
 echo "원본: $(pg -Atc 'SELECT count(*), sum(total_amount) FROM commerce.orders')"
 echo "복원: $(pgsh "psql -X -U lab -d restore_test -Atc 'SELECT count(*), sum(total_amount) FROM commerce.orders'")"
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
--rw-r--r-- 1 root root 4.1M Dec  6 02:51 /tmp/commerce.dump
+4.1M	/tmp/commerce.dump
 원본: 100000|188203864.49
 복원: 100000|188203864.49
 ```
@@ -139,7 +139,7 @@ pg -Atc "SHOW wal_level" -c "SHOW max_wal_senders"
 ```bash
 docker rm -f pg-replica 2>/dev/null
 pg -Atc "SELECT pg_drop_replication_slot('replica1') FROM pg_replication_slots WHERE slot_name = 'replica1'"
-docker run -d --name pg-replica --network "$PG_NETWORK" -e PGPASSWORD=lab_password postgres:18 bash -c '
+docker run -d --name pg-replica --network "$PG_NETWORK" -e PGPASSWORD=lab_password postgres:18.7-trixie bash -c '
     D=/var/lib/postgresql/18/replica
     mkdir -p "$D" && chown postgres "$D" && chmod 700 "$D"
     gosu postgres pg_basebackup -h postgres -U lab -D "$D" -R -X stream -C -S replica1 -c fast
@@ -149,25 +149,28 @@ docker logs pg-replica 2>&1 | grep -E 'standby|streaming|ready'
 pg -x -c "SELECT application_name, state, sync_state, sent_lsn, replay_lsn, replay_lag FROM pg_stat_replication"
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-LOG:  entering standby mode
-LOG:  database system is ready to accept read-only connections
-LOG:  started streaming WAL from primary at 0/17000000 on timeline 1
+d7bef7b6fee9704b9a3b304aa0c5d61fe21008f6895234dd1188c074bd5983b3
+2026-12-06 08:23:23.586 UTC [27] LOG:  entering standby mode
+2026-12-06 08:23:23.587 UTC [1] LOG:  database system is ready to accept read-only connections
+2026-12-06 08:23:23.597 UTC [28] LOG:  started streaming WAL from primary at 0/15000000 on timeline 1
 -[ RECORD 1 ]----+----------------
 application_name | walreceiver
 state            | streaming
 sync_state       | async
-sent_lsn         | 0/17000060
-replay_lsn       | 0/17000060
-replay_lag       | 00:00:00.041951
+sent_lsn         | 0/15000000
+replay_lsn       | 0/15000000
+replay_lag       | 00:00:00.000115
 ```
 
 `pg_basebackup` 옵션: `-R`은 standby 설정 파일을 만들고, `-C -S replica1`은 슬롯을 만들며, `-c fast`는 체크포인트를 즉시 요청합니다(없으면 다음 정기 체크포인트까지 최대 5분 기다림).
 
 ### LAB 6-3. 복제 확인과 읽기 전용
 
+<!-- lab: expect-fail -->
 ```bash
 pg -c "INSERT INTO dd.crash(id) VALUES (2)"
 sleep 1
@@ -175,9 +178,11 @@ pgr -Atc "SELECT pg_is_in_recovery(), array_agg(id ORDER BY id) FROM dd.crash"
 pgr -c "INSERT INTO dd.crash(id) VALUES (99)"
 ```
 
-예상 출력(실측, 01강 LAB을 했다면 1이 이미 있음):
+예상 출력(01강 LAB을 했다면 `{1,2}`, 이 강의만 했다면 `{2}`):
 
+<!-- lab: expect -->
 ```text
+INSERT 0 1
 t|{1,2}
 ERROR:  cannot execute INSERT in a read-only transaction
 ```
@@ -193,15 +198,19 @@ docker start pg-replica >/dev/null; sleep 5
 pg -c "SELECT slot_name, active, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS retained_wal FROM pg_replication_slots"
 ```
 
-예상 출력(실측, 보관량은 실행마다 25~32MB 정도):
+예상 출력(보관량은 실행마다 25~32MB 정도):
 
+<!-- lab: expect -->
 ```text
  slot_name | active | retained_wal
 -----------+--------+--------------
- replica1  | f      | 32 MB
+ replica1  | f      | 25 MB
+(1 row)
+
  slot_name | active | retained_wal
 -----------+--------+--------------
  replica1  | t      | 0 bytes
+(1 row)
 ```
 
 복제본이 꺼진 동안 primary는 복제본이 받아 갈 WAL 약 30MB를 지우지 않고 보관했고, 복제본이 다시 붙자 따라잡아 0이 됐습니다. 복제본을 **영영 버리고 슬롯을 남겨 두면** primary의 `pg_wal`이 디스크가 찰 때까지 커집니다. `max_slot_wal_keep_size`로 상한을 둘 수 있습니다.
@@ -217,8 +226,9 @@ pgr -c "INSERT INTO dd.crash(id) VALUES (3)" \
 docker logs pg-replica 2>&1 | grep -E 'promote|new timeline'
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 t
 f
@@ -226,8 +236,10 @@ INSERT 0 1
  timeline
 ----------
  00000002
-LOG:  received promote request
-LOG:  selected new timeline ID: 2
+(1 row)
+
+2026-12-06 08:23:40.310 UTC [26] LOG:  received promote request
+2026-12-06 08:23:40.315 UTC [26] LOG:  selected new timeline ID: 2
 ```
 
 승격된 서버는 쓰기를 받고, WAL 파일 이름이 `00000002...`로 바뀌었습니다. 이제 원래 primary와 복제본은 **역사가 갈라졌습니다.** 옛 primary를 그대로 다시 켜서 쓰면 두 서버가 각자 쓰기를 받는 split-brain이 됩니다. 옛 primary는 버리고 새 primary에서 다시 복제본을 만들거나 `pg_rewind`로 되돌려 붙입니다.

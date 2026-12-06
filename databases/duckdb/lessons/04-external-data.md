@@ -81,8 +81,9 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: skip reason="대화형 CLI" -->
 ```bash
-cd ~/duckdb-lab && duckdb shop.duckdb
+cd "$DUCKDB_LAB" && duckdb shop.duckdb
 ```
 
 ### LAB 4-1. CSV 추측 결과 확인
@@ -106,7 +107,7 @@ TO 'bad.csv' (HEADER);
 
 타입을 지정해 읽으면 2번 행에서 멈춥니다.
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```sql
 SELECT * FROM read_csv('bad.csv', columns = {'id': 'INT', 'amount': 'INT', 'sold_on': 'DATE'});
 ```
@@ -165,7 +166,7 @@ SELECT * FROM glob('orders_by_city/*/*');
 ```
 
 ```bash
-find ~/duckdb-lab/orders_by_city -type f | sort    # city=busan/data_0.parquet ...
+find "$DUCKDB_LAB/orders_by_city" -type f | sort    # city=busan/data_0.parquet ...
 ```
 
 ```sql
@@ -190,7 +191,7 @@ FROM 'events.json';
 ```
 
 ```bash
-cat ~/duckdb-lab/events.json    # 한 줄에 객체 하나 (newline-delimited JSON)
+cat "$DUCKDB_LAB/events.json"    # 한 줄에 객체 하나 (newline-delimited JSON)
 ```
 
 JSON 객체는 `STRUCT`, 배열은 `LIST`로 추측되고 점(`.`)과 `[번호]`로 꺼냅니다(목록 번호는 1부터).
@@ -212,7 +213,7 @@ Parquet 직접 조회도 충분히 빠릅니다. 같은 데이터를 여러 번 
 
 ### LAB 4-7. 원격 파일 (인터넷 필요, 선택)
 
-<!-- check: skip -->
+<!-- lab: skip reason="인터넷·httpfs 확장 다운로드" -->
 ```sql
 SELECT count(*) FROM 'https://blobs.duckdb.org/data/taxi_2019_04.parquet';
 ```

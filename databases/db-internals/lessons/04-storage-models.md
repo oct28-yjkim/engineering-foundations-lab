@@ -85,6 +85,9 @@ source databases/db-internals/labs/env.sh
 dbi nsm
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 행 1000개, 행 크기 24B, 페이지 4096B
 [NSM 행 저장] 한 페이지에 행 170개. 두 컬럼만 필요해도 전 페이지 6개 읽음
@@ -101,6 +104,9 @@ source databases/db-internals/labs/env.sh
 dbi compress
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [1] RLE (run-length): 정렬된 city 컬럼
   원본 1000개 값 -> (값, 개수) [['Busan', 143], ['Seoul', 857]]. 정렬해야 효과가 큼

@@ -106,14 +106,15 @@ source databases/olap-internals/labs/env.sh
 python3 -I "$OLAP_LABS/pandas_scan.py"
 ```
 
-예상 결과(실행마다 수십 ms 정도 오차):
+예상 출력(실행마다 수십 ms 정도 오차):
 
+<!-- lab: expect -->
 ```text
-pandas groupby                      0.082초  12784457.09
-DuckDB가 df를 바로 쿼리(복사 없음)            0.041초  12784457.09
-DuckDB 테이블로 복사(적재)                  0.054초  (5000000,)
-복사한 테이블에서 쿼리                        0.008초  12784457.09
-결과를 다시 DataFrame으로                  0.014초  (200, 2)
+pandas groupby                      0.074초  12784457.09
+DuckDB가 df를 바로 쿼리(복사 없음)            0.040초  12784457.09
+DuckDB 테이블로 복사(적재)                  0.037초  (5000000,)
+복사한 테이블에서 쿼리                        0.012초  12784457.09
+결과를 다시 DataFrame으로                  0.012초  (200, 2)
 ```
 
 - 파이썬 변수 `df`를 SQL에서 테이블 이름처럼 썼습니다. DuckDB가 같은 프로세스의 메모리를 포인터로 읽기 때문에 적재 단계가 없습니다. 서버형 DB라면 이 500만 행을 네트워크로 보내야 합니다([09강](09-udf-networking.md)).
@@ -130,11 +131,12 @@ for c in uniq_s dict_s; do
 done
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-uniq_s: Run Time (s): real 0.222 user 0.214150 sys 0.007635
-dict_s: Run Time (s): real 0.031 user 0.026938 sys 0.003986
+uniq_s: Run Time (s): real 0.273 user 0.228540 sys 0.042309
+dict_s: Run Time (s): real 0.023 user 0.022222 sys 0.000448
 ```
 
 행 수도 함수도 같은데 7~15배 차이입니다. `dict_s`는 서로 다른 값이 1,000개뿐이라 DuckDB가 사전 압축으로 저장하고, 스캔 결과를 **dictionary vector**(사전 + 번호)로 넘깁니다. `upper`는 사전 값 1,000개에만 적용되고 번호는 그대로 둡니다. unified vector format이 "압축된 상태로 계산하기"를 가능하게 하는 예입니다.
@@ -147,7 +149,7 @@ cat /sys/kernel/mm/transparent_hugepage/defrag
 grep -i hugepages /proc/meminfo | head -3
 ```
 
-예상 결과(검증 머신):
+출력 예시(검증 머신):
 
 ```text
 always [madvise] never
@@ -168,14 +170,13 @@ chq "EXPLAIN indexes = 1 SELECT count() FROM sales
      WHERE sale_date BETWEEN '2025-03-01' AND '2025-03-07'" | grep -E 'Parts|Granules'
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 │        Parts: 1 | Granules: 7
-│            Parts: 1/5
-│            Granules: 135/612
 │            Parts: 1/1
-│            Granules: 7/135
+│            Granules: 7/611
 ```
 
 첫 단계(part의 min/max)에서 612개 granule 중 약 130개(part 하나, 백그라운드 병합 상태에 따라 다름)로, 두 번째 단계(정렬 키 인덱스)에서 7개로 줄었습니다. 전체의 1%만 읽습니다. Redshift의 정렬 키 + zone map, Snowflake의 micro-partition pruning([12강](12-cloud-warehouses.md) LAB 12-4)과 같은 생각입니다.
@@ -201,17 +202,18 @@ chq "SELECT name, formatReadableSize(data_uncompressed_bytes) AS raw,
      FORMAT PrettyCompactNoEscapes"
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
    ┌─name─────┬─raw───────┬─comp──────┬─ratio─┐
 1. │ id_lz4   │ 38.15 MiB │ 19.10 MiB │     2 │
 2. │ id_delta │ 38.15 MiB │ 1.85 MiB  │  20.6 │
-3. │ id_t64   │ 38.15 MiB │ 1.26 MiB  │  30.3 │
+3. │ id_t64   │ 38.15 MiB │ 1.25 MiB  │  30.6 │
 4. │ qty_lz4  │ 19.07 MiB │ 11.46 MiB │   1.7 │
 5. │ qty_t64  │ 19.07 MiB │ 1.81 MiB  │  10.5 │
-6. │ d_lz4    │ 19.07 MiB │ 91.35 KiB │ 213.8 │
-7. │ d_dd     │ 19.07 MiB │ 26.54 KiB │   736 │
+6. │ d_lz4    │ 19.07 MiB │ 91.37 KiB │ 213.8 │
+7. │ d_dd     │ 19.07 MiB │ 26.56 KiB │ 735.5 │
    └──────────┴───────────┴───────────┴───────┘
 ```
 

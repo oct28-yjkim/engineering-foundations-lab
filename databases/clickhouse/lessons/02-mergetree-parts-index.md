@@ -91,7 +91,7 @@ sequenceDiagram
 
 ## 5. LAB
 
-실측: ClickHouse 26.8.56.12, 4 vCPU 컨테이너. `read_rows`를 비교할 때는 `use_query_condition_cache=0`을 붙입니다. 26.8은 같은 WHERE 조건의 결과를 기억해 두 번째 실행부터 granule을 더 건너뛰기 때문에(LAB 2-6) 첫 실행과 숫자가 달라집니다.
+기준 버전: ClickHouse 26.8.56.12. `read_rows`를 비교할 때는 `use_query_condition_cache=0`을 붙입니다. 26.8은 같은 WHERE 조건의 결과를 기억해 두 번째 실행부터 granule을 더 건너뛰기 때문에(LAB 2-6) 첫 실행과 숫자가 달라집니다.
 
 ```bash
 docker compose -f databases/clickhouse/compose.yaml up -d --wait clickhouse
@@ -110,6 +110,9 @@ chq "SELECT name, partition, min_block_number AS min_blk, max_block_number AS ma
      FROM system.parts WHERE database='l02' AND table='visits' ORDER BY name FORMAT PrettyCompactMonoBlock"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
    ┌─name─────────┬─partition─┬─min_blk─┬─max_blk─┬─level─┬─rows─┬─active─┐
 1. │ 202601_1_1_0 │ 202601    │       1 │       1 │     0 │    2 │      1 │
@@ -131,6 +134,9 @@ chq "SELECT name, level, rows, active FROM system.parts
 chq "SELECT * FROM l02.visits ORDER BY user_id, day FORMAT PrettyCompactMonoBlock"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
    ┌─name─────────┬─level─┬─rows─┬─active─┐
 1. │ 202601_1_1_0 │     0 │    2 │      0 │
@@ -163,6 +169,9 @@ chq "SELECT part_name, mark_number, rows_in_granule, event_type, event_date
      FROM mergeTreeIndex('lab', 'events') WHERE part_name = '202601_4_4_0' LIMIT 4"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 500000	68	584.00 B	11.27 MiB
 202601_4_4_0	0	8192	add_to_cart	2026-01-01
@@ -186,15 +195,18 @@ for w in "event_type = 'purchase'" \
 done
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 event_type = 'purchase' => 20091
 {"read_rows":65536,"read_bytes":"64.21 KiB","result_rows":1,"ms":3,"memory":"5.23 MiB"}
 event_date = '2026-03-03' => 2780
-{"read_rows":32768,"read_bytes":"64.00 KiB","result_rows":1,"ms":1,"memory":"5.11 MiB"}
+{"read_rows":32768,"read_bytes":"64.00 KiB","result_rows":1,"ms":6,"memory":"5.13 MiB"}
 user_id = 4242 => 10
-{"read_rows":500000,"read_bytes":"1.91 MiB","result_rows":1,"ms":3,"memory":"5.21 MiB"}
+{"read_rows":500000,"read_bytes":"1.91 MiB","result_rows":1,"ms":4,"memory":"5.21 MiB"}
 event_type = 'purchase' AND user_id = 4242 => 0
-{"read_rows":65536,"read_bytes":"272.05 KiB","result_rows":1,"ms":3,"memory":"5.27 MiB"}
+{"read_rows":65536,"read_bytes":"272.05 KiB","result_rows":1,"ms":5,"memory":"5.27 MiB"}
 ```
 
 | 조건 | 정렬 키에서 위치 | 읽은 행 |
@@ -212,6 +224,9 @@ chq "EXPLAIN indexes = 1 SELECT count() FROM events WHERE event_type = 'purchase
   | grep -E 'Min-Max|Partition|PrimaryKey|Condition|Granules'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
          Parts: 6 | Granules: 8
            Min-Max
@@ -237,6 +252,9 @@ chq "EXPLAIN indexes = 1 SELECT count() FROM events
   | grep -E 'Min-Max|Partition|PrimaryKey|Parts:|Granules'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 19055
 {"read_rows":85045,"read_bytes":"332.21 KiB","result_rows":1,"ms":2,"memory":"5.12 MiB"}
@@ -275,11 +293,14 @@ chq "SELECT name, type_full, formatReadableSize(data_compressed_bytes) AS size
      FROM system.data_skipping_indices WHERE database='l02'"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 events => 5
-{"read_rows":500000,"read_bytes":"7.58 MiB","result_rows":1,"ms":8,"memory":"5.21 MiB"}
+{"read_rows":500000,"read_bytes":"7.58 MiB","result_rows":1,"ms":9,"memory":"5.21 MiB"}
 l02.events_bf => 5
-{"read_rows":16384,"read_bytes":"254.25 KiB","result_rows":1,"ms":2,"memory":"5.19 MiB"}
+{"read_rows":16384,"read_bytes":"254.25 KiB","result_rows":1,"ms":3,"memory":"5.19 MiB"}
 idx_session	bloom_filter(0.01)	337.56 KiB
 ```
 
@@ -293,9 +314,12 @@ for i in 1 2; do
 done
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-{"read_rows":500000,"read_bytes":"7.58 MiB","result_rows":1,"ms":8,"memory":"5.21 MiB"}
-{"read_rows":80485,"read_bytes":"1.22 MiB","result_rows":1,"ms":4,"memory":"5.11 MiB"}
+{"read_rows":500000,"read_bytes":"7.58 MiB","result_rows":1,"ms":6,"memory":"5.22 MiB"}
+{"read_rows":80485,"read_bytes":"1.22 MiB","result_rows":1,"ms":3,"memory":"5.11 MiB"}
 ```
 
 두 번째부터 읽는 행이 줄어듭니다. 26.8은 기본으로 켜진 query condition cache(`use_query_condition_cache=1`)에 "이 조건으로는 결과가 없던 granule"을 기억해 다음 실행에서 건너뜁니다. 인덱스 설계를 비교할 때는 이 캐시를 끄고 재야 공정합니다.

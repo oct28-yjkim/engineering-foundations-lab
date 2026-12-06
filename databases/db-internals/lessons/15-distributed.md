@@ -101,6 +101,9 @@ source databases/db-internals/labs/env.sh
 dbi partition --keys 10000 --nodes 4 --vnodes 64
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 키 10000개를 노드 4개 -> 5개로 늘릴 때 옮겨야 하는 키 비율
   hash mod N        :  80.5% (이론 N/(N+1) = 80.0%)
@@ -120,6 +123,9 @@ dbi 2pc --votes "N1=ok,N2=ok,N3=ok"
 dbi 2pc --votes "N1=ok,N2=timeout,N3=ok"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 코디네이터 N0, 참여자 ['N1', 'N2', 'N3']
 [1단계 준비] N0 -> 모두: PREPARE T7  (각자 WAL에 기록 후 투표)
@@ -146,6 +152,9 @@ dbi quorum --n 5 --alive 3
 dbi quorum --n 5 --alive 2
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 | 복제본 수 | 과반 | 견디는 장애 | 2PC(전원)로 견디는 장애 |
 | 1 | 1 | 0 | 0 |
@@ -170,6 +179,9 @@ source databases/db-internals/labs/env.sh
 dbi djoin --r 10000000 --s 50000 --nodes 8
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 R 10,000,000행, S 50,000행, 노드 8개 (둘 다 조인 키가 아닌 컬럼으로 분할된 상태)
   이미 조인 키로 같이 분할됨                전송            0행

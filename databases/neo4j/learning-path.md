@@ -25,7 +25,7 @@
 | --- | --- | --- |
 | 1 | [LAB 환경 준비](labs/README.md) | Ubuntu·Amazon Linux에 Docker 설치, Neo4j 2026.10.2 Community 컨테이너 실행, 실습 그래프 생성 (약 15분) |
 
-Cypher 블록은 `docker exec -it neo4j-lab cypher-shell -u neo4j -p neo4jlab-password` 프롬프트에, bash 블록은 호스트 터미널에서 실행합니다.
+Cypher 블록은 `docker exec -it neo4j-lab cypher-shell -u neo4j -p neo4jlab-password` 프롬프트에, bash 블록은 호스트 터미널에서 실행합니다. 환경은 저장소 루트에서 `source databases/neo4j/labs/env.sh && lab_up`으로 띄우고, 강의 전체 검증은 `python3 scripts/lab_run.py databases/neo4j`로 합니다.
 
 ## 3. 강의
 

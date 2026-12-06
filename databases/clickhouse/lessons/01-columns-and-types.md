@@ -90,7 +90,7 @@ sequenceDiagram
 
 ## 5. LAB
 
-실측: ClickHouse 26.8.56.12, 4 vCPU 컨테이너. 시간(`ms`)과 메모리는 실행마다 조금씩 달라집니다.
+기준 버전: ClickHouse 26.8.56.12. 시간(`ms`)과 메모리는 실행마다 조금씩 달라집니다.
 
 ```bash
 # 저장소 루트에서
@@ -110,15 +110,18 @@ for q in "SELECT count() FROM events" \
 done
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 SELECT count() FROM events
 {"read_rows":1,"read_bytes":"16.00 B","result_rows":1,"ms":1,"memory":"5.08 MiB"}
 SELECT sum(duration_ms) FROM events
 {"read_rows":500000,"read_bytes":"1.91 MiB","result_rows":1,"ms":4,"memory":"5.19 MiB"}
 SELECT sum(duration_ms), uniq(user_id) FROM events
-{"read_rows":500000,"read_bytes":"3.81 MiB","result_rows":1,"ms":10,"memory":"5.92 MiB"}
+{"read_rows":500000,"read_bytes":"3.81 MiB","result_rows":1,"ms":8,"memory":"5.92 MiB"}
 SELECT * FROM events FORMAT Null
-{"read_rows":500000,"read_bytes":"51.17 MiB","result_rows":500000,"ms":28,"memory":"17.75 MiB"}
+{"read_rows":500000,"read_bytes":"51.17 MiB","result_rows":500000,"ms":19,"memory":"18.50 MiB"}
 ```
 
 열 하나(UInt32)는 1.91MiB, 둘이면 3.81MiB, 전체는 51MiB입니다. **`SELECT *`는 같은 행 수를 읽어도 27배 많이 읽습니다.** `count()`는 part의 행 수 메타데이터로 답해서 거의 읽지 않습니다.
@@ -135,8 +138,11 @@ chq "SELECT name, part_type, rows, marks FROM system.parts
      WHERE database='lab' AND table='events' AND active ORDER BY name"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-/var/lib/clickhouse/store/95f/95f1a00c-.../202601_4_4_0/
+/var/lib/clickhouse/store/5f2/5f21d712-d8f4-4e2c-a19b-cc07b2c1c91a/202601_4_4_0/
 checksums.txt
 columns_substreams.txt
 columns.txt
@@ -147,7 +153,16 @@ country.dict.cmrk2
 count.txt
 default_compression_codec.txt
 device.bin
-...
+device.cmrk2
+device.dict.bin
+device.dict.cmrk2
+duration_ms.bin
+duration_ms.cmrk2
+event_date.bin
+event_date.cmrk2
+event_id.bin
+event_id.cmrk2
+event_time.bin
 202601_4_4_0	Wide	86545	12
 202602_6_6_0	Compact	77835	11
 202603_3_3_0	Compact	85045	11
@@ -169,6 +184,9 @@ chq "SELECT name, type,
      ORDER BY data_compressed_bytes DESC"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 event_id	UInt64	728.16 KiB	1.32 MiB	1.9
 session_id	String	713.09 KiB	3.44 MiB	4.9
@@ -208,6 +226,9 @@ chq "SELECT countIf(toDate(event_time) = '2026-01-01') AS utc_day,
      FROM events"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 100000.00000000528	100000
 0	0.30000000000000004	1
@@ -251,6 +272,9 @@ chq "SELECT name, type, compression_codec,
      FROM system.columns WHERE database='l01' AND table='types' ORDER BY position"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 id	UInt64		3.82 MiB	7.63 MiB
 country_str	String		71.66 KiB	15.07 MiB
@@ -277,11 +301,14 @@ done
 chq "SELECT count(score_null), count(), avg(score_null), avg(coalesce(score_null, 0)) FROM l01.types"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 country_str
-{"read_rows":1000000,"read_bytes":"10.30 MiB","result_rows":5,"ms":6,"memory":"5.99 MiB"}
+{"read_rows":1000000,"read_bytes":"10.30 MiB","result_rows":5,"ms":4,"memory":"6.00 MiB"}
 country_lc
-{"read_rows":1000000,"read_bytes":"976.56 KiB","result_rows":5,"ms":4,"memory":"1.60 MiB"}
+{"read_rows":1000000,"read_bytes":"976.56 KiB","result_rows":5,"ms":3,"memory":"1.75 MiB"}
 900000	1000000	500	450
 ```
 
@@ -295,13 +322,16 @@ ID=$(newid); chq "SELECT properties['campaign'], count() FROM events GROUP BY 1 
 ID=$(newid); chq "SELECT country, count() FROM events GROUP BY 1 FORMAT Null" query_id=$ID; qlog $ID
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 email	125665
 organic	126065
 search	124615
 social	123655
-{"read_rows":500000,"read_bytes":"32.43 MiB","result_rows":4,"ms":14,"memory":"16.55 MiB"}
-{"read_rows":500000,"read_bytes":"488.73 KiB","result_rows":5,"ms":4,"memory":"1.80 MiB"}
+{"read_rows":500000,"read_bytes":"32.43 MiB","result_rows":4,"ms":12,"memory":"17.97 MiB"}
+{"read_rows":500000,"read_bytes":"488.73 KiB","result_rows":5,"ms":21,"memory":"2.51 MiB"}
 ```
 
 키 하나(`campaign`)를 보려고 Map의 키 배열과 값 배열을 모두 읽어 32MiB가 됩니다. 같은 GROUP BY를 LowCardinality 열(`country`)로 하면 489KiB로, 약 66분의 1입니다. 자주 쓰는 키는 `campaign LowCardinality(String)`처럼 별도 열로 둡니다.

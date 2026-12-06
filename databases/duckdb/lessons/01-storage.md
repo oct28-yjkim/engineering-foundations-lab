@@ -82,8 +82,9 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: skip reason="대화형 CLI" -->
 ```bash
-cd ~/duckdb-lab && duckdb shop.duckdb
+cd "$DUCKDB_LAB" && duckdb shop.duckdb
 ```
 
 ### LAB 1-1. 파일 크기와 블록
@@ -103,7 +104,19 @@ SELECT count(DISTINCT row_group_id) AS row_groups,
 FROM pragma_storage_info('orders');
 ```
 
-예상: row group 9개, 그룹당 최대 122,880행. 1,000,000 ÷ 122,880 = 8.14…이므로 8개는 꽉 차고 마지막 1개는 일부만 찹니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+┌────────────┬────────────────┐
+│ row_groups │ rows_per_group │
+│   int64    │     int64      │
+├────────────┼────────────────┤
+│          9 │         122880 │
+└────────────┴────────────────┘
+```
+
+row group 9개, 그룹당 최대 122,880행. 1,000,000 ÷ 122,880 = 8.14…이므로 8개는 꽉 차고 마지막 1개는 일부만 찹니다.
 
 ### LAB 1-3. 열마다 어떤 압축이 골라졌나
 
@@ -198,7 +211,7 @@ DETACH compact;
 ```
 
 ```bash
-ls -lh ~/duckdb-lab/*.duckdb     # shop.duckdb와 compact.duckdb 크기 비교
+ls -lh "$DUCKDB_LAB"/*.duckdb     # shop.duckdb와 compact.duckdb 크기 비교
 ```
 
 ### LAB 1-6. 정리

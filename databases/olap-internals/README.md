@@ -38,7 +38,7 @@ Carnegie Mellon University의 **15-721 Advanced Database Systems**(Spring 2024, 
 ```bash
 cd engineering-foundations-lab
 source databases/olap-internals/labs/env.sh
-olap_data && olap_up && olap_ch_load   # 데이터 생성 + ClickHouse 시작·적재
+lab_up                                 # 데이터 생성 + ClickHouse 시작·적재 (끝나면 lab_down)
 olap models                            # 03강: 세 실행 모델 비교
 olap wcoj                              # 08강: 이진 조인 vs generic join
 ```

@@ -87,6 +87,9 @@ source databases/db-internals/labs/env.sh
 dbi crab --order 4 --keys "10 20 30 40 50 60 70" --find 60 --insert 45
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   깊이 0: N3[30, 50]
   깊이 1: N1[10, 20]  N2[30, 40]  N4[50, 60, 70]
@@ -113,6 +116,9 @@ source databases/db-internals/labs/env.sh
 dbi crab --order 4 --keys "10 20 30 40 50 60 70" --find 10 --insert 65
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   깊이 0: N3[30, 50]
   깊이 1: N1[10, 20]  N2[30, 40]  N4[50, 60, 70]

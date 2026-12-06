@@ -41,13 +41,13 @@ sudo dnf install -y git python3.11 python3.11-pip strace
 ## 2. DuckDB CLI
 
 ```bash
-curl https://install.duckdb.org | bash
+curl https://install.duckdb.org | DUCKDB_VERSION=2.0.1 bash
 echo 'export PATH="$HOME/.duckdb/cli/latest:$PATH"' >> ~/.bashrc
 source ~/.bashrc
-duckdb -c "SELECT version()"     # v2.0.1 이상
+duckdb -c "SELECT version()"     # v2.0.1
 ```
 
-설치 스크립트를 못 쓰는 환경이면 `pip install duckdb-cli`로도 같은 CLI가 설치됩니다. 자세한 내용은 [DuckDB 코스 LAB 안내](../../duckdb/labs/README.md)를 참고하세요.
+설치 스크립트를 못 쓰는 환경이면 `pip install duckdb-cli==2.0.1`로도 같은 CLI가 설치됩니다. 자세한 내용은 [DuckDB 코스 LAB 안내](../../duckdb/labs/README.md)를 참고하세요.
 
 ## 3. Python 패키지 (09강·13강)
 
@@ -55,7 +55,7 @@ duckdb -c "SELECT version()"     # v2.0.1 이상
 python3 -m venv ~/olap-venv            # Amazon Linux 2023은 python3.11 -m venv ~/olap-venv
 source ~/olap-venv/bin/activate
 pip install --upgrade pip
-pip install duckdb pyarrow pandas numpy
+pip install duckdb==2.0.1 pyarrow==26.0.1 pandas==3.0.5 numpy==2.5.3
 python3 -c "import duckdb, pyarrow, pandas; print(duckdb.__version__)"
 ```
 
@@ -77,12 +77,14 @@ docker compose version
 git clone https://github.com/oct28-yjkim/engineering-foundations-lab.git ~/engineering-foundations-lab
 cd ~/engineering-foundations-lab
 source databases/olap-internals/labs/env.sh   # OLAP_WORK 기본값: ~/olap-lab
-olap_data       # sales 500만 행, products 1만, stores 200, edges 29만 + Parquet (4코어 약 5초)
-olap_up         # ClickHouse 26.8 시작 (127.0.0.1:18123, 처음엔 이미지 내려받기)
-olap_ch_load    # 같은 Parquet을 ClickHouse 테이블로
+lab_up          # 아래 세 단계(이미 했으면 건너뜀)
+                #  olap_data    sales 500만 행, products 1만, stores 200, edges 29만 + Parquet (4코어 약 5초)
+                #  olap_up      ClickHouse 26.8 시작 (127.0.0.1:18123, 처음엔 이미지 내려받기)
+                #  olap_ch_load 같은 Parquet을 ClickHouse 테이블로
+lab_check       # OK: DuckDB·ClickHouse sales 5000000행
 ```
 
-예상 결과(마지막):
+`lab_up` 출력:
 
 ```text
 edges     292419
@@ -91,7 +93,7 @@ sales    5000000
 stores       200
 ```
 
-끝내려면 `olap_down`(컨테이너와 ClickHouse 볼륨 삭제). DuckDB 파일과 Parquet은 `$OLAP_WORK`에 남으니 필요 없으면 `rm -rf ~/olap-lab`.
+끝내려면 `lab_down`: ClickHouse 컨테이너·볼륨과 `$OLAP_WORK`(DuckDB 파일, Parquet)를 지웁니다. 옛 이름 `olap_down`도 같습니다.
 
 ## 6. env.sh 함수
 
@@ -104,7 +106,8 @@ stores       200
 | `chqz "SQL"` | zstd로 압축된 응답을 그대로 받음(전송량 비교) |
 | `cht "SQL" [설정=값...]` | 서버가 잰 실행 시간(ms)·읽은 행·읽은 크기·메모리 출력 |
 | `olap 명령` | `olap.py` 축소판 실험. `olap --help`로 목록 |
-| `olap_data` / `olap_up` / `olap_ch_load` / `olap_down` | 데이터 생성 / 서버 시작 / 적재 / 정리 |
+| `lab_up` / `lab_check` / `lab_down` | 표준 함수: 준비(아래 세 단계) / 두 엔진 행 수 확인 / 전부 삭제 |
+| `olap_data` / `olap_up` / `olap_ch_load` | 데이터 생성 / 서버 시작 / 적재 |
 
 `dq`는 DuckDB를 실행할 때 `AI_AGENT`·`CLAUDECODE` 환경 변수를 지웁니다. 이 변수가 있으면 DuckDB 2.0 CLI가 AI 에이전트용 출력 모드(JSON 오류, 압축된 표)로 바뀌어 예상 결과와 모양이 달라지기 때문입니다.
 
@@ -118,7 +121,7 @@ stores       200
 | [olap.py](olap.py) | 표준 라이브러리 축소판 실험 15개 |
 | [udf.py](udf.py) | 09강 UDF 비교(DuckDB Python API) |
 | [pandas_scan.py](pandas_scan.py) | 13강 DataFrame 직접 쿼리 |
-| [run_lessons.py](run_lessons.py) | 강의 문서의 bash 블록을 순서대로 실행해 검증 |
+| [lab.yaml](lab.yaml) | LAB 메타데이터(버전·검증 상태·CI·비교에서 가리는 값) |
 
 ## 8. 검증 기록
 
@@ -127,7 +130,7 @@ stores       200
 | 검증일 | 2026-12-06 |
 | 머신 | 4 vCPU(Intel Xeon 2.1GHz, AVX-512), 하이퍼스레드 없음, Ubuntu 24.04 컨테이너 |
 | 버전 | DuckDB 2.0.1(CLI·Python), ClickHouse 26.8.56.12, Python 3.13 |
-| 방법 | `python3 databases/olap-internals/labs/run_lessons.py`로 00~13강 bash 블록 전부 실행 |
-| 실행 안 한 것 | `sudo`가 들어간 줄(설치, THP 변경), `perf`(컨테이너에 없음) |
+| 방법 | 저장소 루트에서 `python3 scripts/lab_run.py databases/olap-internals`(00~13강 bash 블록 전부 실행, 예상 출력 비교, 약 1분 30초). 연속 2회 통과 |
+| 비교하지 않는 것 | CPU 플래그·THP·strace·전송 바이트처럼 장비에 따라 다른 출력(**출력 예시**로 표시), 시간·메모리 값(`lab.yaml`의 `masks`로 가림) |
 
 시간(ms, 초) 값은 머신마다 다릅니다. 같은 머신에서 설정을 바꿨을 때의 **비율**을 보세요. 행 수·크기·결과 값은 같은 데이터면 같게 나옵니다(병렬 `LIMIT`처럼 순서가 정해지지 않은 경우만 조금씩 다름).

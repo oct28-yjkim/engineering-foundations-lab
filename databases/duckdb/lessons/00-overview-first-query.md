@@ -102,11 +102,17 @@ sequenceDiagram
 
 모든 LAB은 Ubuntu 또는 Amazon Linux의 bash에서 실행합니다. 설치가 아직이면 [LAB 환경 준비](../labs/README.md)를 먼저 끝냅니다.
 
+<!-- lab: skip reason="러너는 env.sh와 lab_up을 미리 실행" -->
 ```bash
-mkdir -p ~/duckdb-lab && cd ~/duckdb-lab
-cp <저장소 경로>/databases/duckdb/labs/setup.sql .
-duckdb shop.duckdb < setup.sql       # 주문 100만 건, 고객 1,000명 생성 (수 초)
-duckdb shop.duckdb                    # 이후 SQL 블록은 이 프롬프트(D)에 붙여 넣기
+cd ~/engineering-foundations-lab          # 저장소를 받은 곳
+source databases/duckdb/labs/env.sh       # DUCKDB_LAB=~/duckdb-lab, lab_up/lab_check/lab_down
+lab_up                                    # ~/duckdb-lab에 shop.duckdb 생성(주문 100만 건, 고객 1,000명, 수 초)
+cd "$DUCKDB_LAB"
+```
+
+<!-- lab: skip reason="대화형 CLI" -->
+```bash
+duckdb shop.duckdb                        # 이후 SQL 블록은 이 프롬프트(D)에 붙여 넣기
 ```
 
 ### LAB 0-1. 무엇이 만들어졌나
@@ -116,6 +122,29 @@ SHOW TABLES;
 DESCRIBE orders;
 SELECT * FROM orders LIMIT 5;
 SUMMARIZE orders;
+```
+
+예상 출력(앞부분):
+
+<!-- lab: expect -->
+```text
+┌───────────┐
+│   name    │
+│  varchar  │
+├───────────┤
+│ customers │
+│ orders    │
+└───────────┘
+┌─────────────────────┐
+│       orders        │
+│                     │
+│ order_id    bigint  │
+│ customer_id bigint  │
+│ order_date  date    │
+│ city        varchar │
+│ amount      integer │
+└─────────────────────┘
+...
 ```
 
 `SUMMARIZE`는 열마다 최솟값·최댓값·고유값 추정·NULL 비율을 한 번에 보여 줍니다. 처음 보는 데이터의 모양을 파악할 때 가장 먼저 씁니다.
@@ -153,7 +182,7 @@ SELECT city, count(*) FROM 'orders.parquet' GROUP BY city ORDER BY city;
 ```
 
 ```bash
-ls -lh ~/duckdb-lab      # 다른 터미널에서: shop.duckdb, busan.csv, orders.parquet 크기 비교
+ls -lh "$DUCKDB_LAB"      # 다른 터미널에서: shop.duckdb, busan.csv, orders.parquet 크기 비교
 ```
 
 CSV는 가져오기(import) 없이 바로 조회됩니다. 열 이름과 타입은 DuckDB가 파일 앞부분을 보고 추측합니다(04강).
@@ -171,14 +200,36 @@ CLI를 끄고(`.exit`) 다시 `duckdb shop.duckdb`로 열면 `orders`는 남아 
 
 ### LAB 0-5. 일부러 틀려 보기
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```sql
 SELECT citty FROM orders;
 ```
 
-<!-- check: error -->
+예상 출력:
+
+<!-- lab: expect -->
+```text
+Binder Error: Referenced column "citty" not found in FROM clause!
+Candidate bindings: "city", "customer_id"
+
+LINE 1: SELECT citty FROM orders;
+               ^^^^^
+```
+
+<!-- lab: expect-fail -->
 ```sql
 SELECT city, sum(amount) FROM orders;
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+Binder Error: column "city" must appear in the GROUP BY clause or must be part of an aggregate function.
+Either add it to the GROUP BY list, or use ANY_VALUE("city") if the exact value of "city" is not important.
+
+LINE 1: SELECT city, sum(amount) FROM orders;
+               ^^^^
 ```
 
 첫 번째는 `Binder Error: Referenced column "citty" not found` 와 비슷한 후보(`city`)를 알려 줍니다. 두 번째는 `GROUP BY` 없이 일반 열과 집계를 섞어서 생기는 오류입니다. `GROUP BY ALL`을 붙이면 집계가 아닌 열을 자동으로 묶습니다.

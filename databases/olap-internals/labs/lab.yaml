@@ -1,15 +1,52 @@
 # databases/olap-internals LAB 메타데이터 — 규격: foundations/lab-standard.md
 schema: 1
 title: "OLAP 내부 구조(CMU 15-721)"
-lifecycle: beta           # draft | beta | stable | deprecated | retired
+lifecycle: stable         # draft | beta | stable | deprecated | retired
 runtime: compose            # none | cli | python | docker | compose | kind | vm | cloud
-platforms: [ubuntu-24.04, al2023]
-requires: [bash, docker, python3, curl]
+platforms: [ubuntu-24.04]
+requires: [bash, docker, python3, curl, strace]
+versions:                 # compose 밖 도구만 (compose 이미지 태그는 자동으로 읽음)
+  # renovate: datasource=pypi depName=duckdb-cli
+  duckdb-cli: "2.0.1"
+  # renovate: datasource=pypi depName=duckdb
+  duckdb: "2.0.1"
+  # renovate: datasource=pypi depName=pyarrow
+  pyarrow: "26.0.1"
+  # renovate: datasource=pypi depName=pandas
+  pandas: "3.0.5"
+  # renovate: datasource=pypi depName=numpy
+  numpy: "2.5.3"
 cost:
   tier: free               # free | api | cloud | gpu
   estimate: "$0"
-ci: none                 # none | smoke | full | manual
+duration: {setup: 3m, lesson: 30m}
+entry:                    # 러너는 학습자 폴더(~/olap-lab) 대신 고정 임시 폴더를 씀
+  up: "OLAP_WORK=/tmp/efl-olap-lab lab_up"
+  down: "OLAP_WORK=/tmp/efl-olap-lab lab_down"
+  check: "OLAP_WORK=/tmp/efl-olap-lab lab_check"
+runner:
+  before_lesson: "export OLAP_WORK=/tmp/efl-olap-lab"
+  timeout: 1200
+  masks:                   # 시간·메모리처럼 장비마다 바뀌는 값은 비교에서 가림(강의에는 실측값이 그대로 보임)
+    - {pattern: "Run Time \\(s\\): real [\\d.]+ user [\\d.]+ sys [\\d.]+", replace: "Run Time (s): <T>"}
+    - {pattern: "[\\d.]+초", replace: "<T>초"}
+    - {pattern: "→ [\\d.]+배", replace: "→ <X>배"}
+    - {pattern: "1\\. │\\s*\\d+\\s*│", replace: "1. │ <MS> │"}          # cht 첫 열(ms)
+    - {pattern: "(?m)│\\s*[\\d.]+ [KMG]?i?B\\s*│\\s*$", replace: "│ <MEM> │"}  # cht 마지막 열(메모리)
+    - {pattern: "(?m)^248655\\t[\\d.]+$", replace: "248655 <SUM>"}          # 07강 Float 합계 반올림 오차
+    - {pattern: "(CompileExpressionsMicroseconds|CompileExpressionsBytes|CompiledFunctionExecute|CompileFunction)\\t\\d+", replace: "\\1 <N>"}   # 컴파일 캐시 상태·CPU(기계어 크기)에 따라 다름
+    - {pattern: "Parts: (\\d+)/\\d+", replace: "Parts: \\1/<ALL>"}   # 전체 part 수는 merge 상태에 따라 다름
+    - {pattern: "Granules: \\d+/\\d+", replace: "Granules: <G>"}     # granule 경계도 merge 상태에 따라 다름
+    - {pattern: "(?m)│ [\\d.]+ [KMG]?i?B\\s*│\\s*[\\d.]+ │\\s*$", replace: "│ <COMP> │"}   # 13강 코덱 압축 크기·비율
+checks:
+  setup:
+    - "pip install -q duckdb-cli==$VERSION_DUCKDB_CLI duckdb==$VERSION_DUCKDB pyarrow==$VERSION_PYARROW pandas==$VERSION_PANDAS numpy==$VERSION_NUMPY"
+    - "command -v strace >/dev/null || sudo apt-get install -y -qq strace"
+ci: full                 # none | smoke | full | manual
 status:
-  level: design      # design | record-analysis | normal-verified | incident-reproduced | recovery-verified
-  review_by: 2027-03-06
-  notes: "ClickHouse 서버가 필요한 블록은 전환 때 lab_up으로 확인"
+  level: normal-verified      # design | record-analysis | normal-verified | incident-reproduced | recovery-verified
+  verified_at: 2026-12-06
+  verified_on: "클라우드 컨테이너(Ubuntu 24.04, Docker 29.9, 4 vCPU)"
+  verified_by: manual
+  review_by: 2027-06-04
+  notes: "lab_run.py 전체 강의 14개 연속 2회 통과. 장비마다 다른 출력 4곳은 출력 예시"

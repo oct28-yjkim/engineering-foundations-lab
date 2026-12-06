@@ -25,7 +25,7 @@ DuckDB는 하나의 프로세스 안에서 저장·실행·트랜잭션이 모�
 | --- | --- | --- |
 | 1 | [LAB 환경 준비](labs/README.md) | Ubuntu·Amazon Linux에 CLI(필수)와 Python 패키지(선택) 설치, 실습 데이터 생성 (약 10분) |
 
-모든 LAB은 `~/duckdb-lab` 폴더에서 `duckdb shop.duckdb`로 연 프롬프트(SQL 블록) 또는 bash(bash 블록)에서 실행합니다.
+모든 LAB은 `lab_up`이 만든 `~/duckdb-lab`(`$DUCKDB_LAB`) 폴더에서 `duckdb shop.duckdb`로 연 프롬프트(SQL 블록) 또는 bash(bash 블록)에서 실행합니다. 강의 전체를 한 번에 검증하려면 저장소 루트에서 `python3 scripts/lab_run.py databases/duckdb`를 실행합니다.
 
 ## 3. 강의
 

@@ -18,9 +18,12 @@ PostgreSQL을 **구성 요소 하나씩** 열어 봅니다. 프로세스 구조,
 ```bash
 cd engineering-foundations-lab
 source databases/postgresql/labs/env.sh
-pg_up
+lab_up                 # 기동 + Healthy 대기 + 실험 스키마 dd
 pg -c "SELECT version()"
+lab_down               # 끝나면 컨테이너·볼륨 삭제
 ```
+
+강의의 bash 블록 전체를 한 번에 실행하고 예상 출력과 비교하려면 저장소 루트에서 `python3 scripts/lab_run.py databases/postgresql`을 실행합니다([LAB 표준](../../foundations/lab-standard.md)).
 
 ## 기본 트랙: 구성 요소별 딥다이브
 
@@ -64,7 +67,7 @@ pg -c "SELECT version()"
 | 항목 | 내용 |
 | --- | --- |
 | Compose | [compose.yaml](compose.yaml), 프로젝트 이름 `engineering-foundations-postgresql-lab` (다른 제품과 network·volume 공유 안 함) |
-| 이미지 | `postgres:18` (`pg_stat_statements` 로드, `track_io_timing=on`) |
+| 이미지 | `postgres:18.7-trixie` (`pg_stat_statements` 로드, `track_io_timing=on`) |
 | 접속 | 컨테이너 안 `psql -U lab -d lab`, 호스트 `127.0.0.1:5432` (비밀번호 `lab_password`, 학습 전용) |
 | 초기 데이터 | [00_setup.sql](sql/00_setup.sql): 사용자 1만, 상품 1천, 주문 10만, 주문 항목 30만, 계좌 2 (새 volume에서만 자동 생성) |
 | 실험 객체 | 강의 LAB은 스키마 `dd`에만 테이블을 만들고 각 강의 끝에서 지움 |

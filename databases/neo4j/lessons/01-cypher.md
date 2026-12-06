@@ -70,6 +70,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: skip reason="대화형 셸" -->
 ```bash
 docker exec -it neo4j-lab cypher-shell -u neo4j -p neo4jlab-password
 ```

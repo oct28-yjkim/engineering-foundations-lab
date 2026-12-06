@@ -27,3 +27,39 @@ qlog() {
        FROM system.query_log
        WHERE query_id = '$1' AND type = 'QueryFinish'" | jq -c .
 }
+
+# ---- LAB 표준 함수 (foundations/lab-standard.md) ----
+CH_COMPOSE_FILE="${CH_COMPOSE_FILE:-databases/clickhouse/compose.yaml}"
+
+# 기동, Healthy 대기, seed(lab.events 50만 행) 확인. 두 번 불러도 안전합니다.
+lab_up() {
+  local out n i
+  out="$(docker compose -f "$CH_COMPOSE_FILE" up -d --wait clickhouse 2>&1)" || { echo "$out"; echo "FAIL: clickhouse 기동 실패"; return 1; }
+  for i in $(seq 1 60); do
+    n="$(chq "SELECT count() FROM lab.events" 2>/dev/null)"
+    [ "$n" = "500000" ] && break
+    sleep 1
+  done
+  [ "$n" = "500000" ] || { echo "FAIL: seed 확인 실패(lab.events: $n)"; return 1; }
+  echo "준비 완료: ClickHouse $(chq "SELECT version()"), lab.events ${n}행"
+}
+
+# 컨테이너·볼륨·네트워크를 모두 지웁니다.
+lab_down() {
+  docker compose -f "$CH_COMPOSE_FILE" down -v --remove-orphans >/dev/null 2>&1
+  local left
+  left="$(docker ps -aq --filter label=com.docker.compose.project=engineering-foundations-clickhouse-lab)$(docker volume ls -q --filter label=com.docker.compose.project=engineering-foundations-clickhouse-lab)"
+  [ -z "$left" ] && echo "남은 것 없음: 컨테이너·볼륨 삭제됨" || echo "남은 것: $left"
+}
+
+# seed 행 수, 쓰기·읽기, 오류 응답을 확인합니다.
+lab_check() {
+  local n
+  n="$(chq "SELECT count() FROM lab.events" 2>&1)" || { echo "FAIL: HTTP 8123 접속 실패: $n"; return 1; }
+  [ "$n" = "500000" ] || { echo "FAIL: lab.events 행 수가 500000이 아님: $n"; return 1; }
+  chq "CREATE TABLE IF NOT EXISTS lab.lab_check (x UInt8) ENGINE = Memory" >/dev/null || { echo "FAIL: CREATE 실패"; return 1; }
+  chq "INSERT INTO lab.lab_check VALUES (1)" >/dev/null
+  n="$(chq "SELECT count() FROM lab.lab_check")"; chq "DROP TABLE lab.lab_check" >/dev/null
+  [ "$n" = "1" ] || { echo "FAIL: 쓰기·읽기 불일치: $n"; return 1; }
+  echo "OK: lab.events 500000행, 쓰기·읽기 정상"
+}

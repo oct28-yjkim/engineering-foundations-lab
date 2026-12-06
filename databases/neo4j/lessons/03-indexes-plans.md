@@ -85,6 +85,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: skip reason="대화형 셸" -->
 ```bash
 docker exec -it neo4j-lab cypher-shell -u neo4j -p neo4jlab-password
 ```
@@ -110,7 +111,7 @@ PROFILE MATCH (u:User {id: 42}) RETURN u.name;
 
 계획이 `NodeUniqueIndexSeek` 하나로 바뀌고 **총 db hits가 2~3**이 됩니다. `SHOW CONSTRAINTS`의 `ownedIndex`를 보면 제약이 같은 이름의 range 인덱스를 자동으로 만들었습니다.
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```cypher
 CREATE (:User {id: 1, name: 'dup'});
 ```
@@ -134,12 +135,12 @@ PROFILE MATCH (u:User) WHERE u.name STARTS WITH 'user4' RETURN count(u);
 
 ### LAB 3-4. Community의 제약 한계
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```cypher
 CREATE CONSTRAINT product_name_exists IF NOT EXISTS FOR (p:Product) REQUIRE p.name IS NOT NULL;
 ```
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```cypher
 CREATE CONSTRAINT price_type IF NOT EXISTS FOR (p:Product) REQUIRE p.price IS :: INTEGER;
 ```

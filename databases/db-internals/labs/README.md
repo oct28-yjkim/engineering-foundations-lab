@@ -16,7 +16,7 @@ dbi list
 
 | 파일 | 내용 |
 | --- | --- |
-| `env.sh` | `dbi` 함수 정의(Ubuntu·Amazon Linux 공용) |
+| `env.sh` | `dbi` 함수와 표준 함수 `lab_up`·`lab_check`·`lab_down`(Ubuntu·Amazon Linux 공용) |
 | `dbi.py` | 명령 진입점. 옵션은 `dbi <명령> --help` |
 | `minidb/storage.py` | 슬롯 페이지, 튜플 레이아웃, 블룸 필터, LSM |
 | `minidb/buffer.py` | LRU, CLOCK, LRU-2, ARC 축약판, 순차 범람 |
@@ -29,7 +29,7 @@ dbi list
 | `minidb/recovery.py` | ARIES 3단계, steal/force, 그룹 커밋 |
 | `minidb/distributed.py` | hash mod N·일관 해싱·랑데부, 2PC, 과반, 분산 조인 |
 | `minidb/sqldemo.py` | sqlite3로 관계 대수·SQL |
-| `check_lessons.py` | 강의 문서의 bash 블록을 모두 실행해 검증(`--fill`이면 출력 칸 갱신) |
+| `lab.yaml` | LAB 메타데이터(검증 상태·비용·CI). 강의 검증은 저장소 루트에서 `python3 scripts/lab_run.py databases/db-internals` |
 
 ## 명령과 강의
 

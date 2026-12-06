@@ -17,7 +17,21 @@
 
 핵심 CPU oracle은 `-O`에서 제거되지 않는 예외 기반 검사입니다. 테스트 코드에 있는 assertion과 실제 lab의 runtime 검증을 구분합니다. 독립 리뷰에서 SQL literal 정답·동일 session의 commit/rollback·신규 DB 범위, read-view watermark·version 순서·2PC 가정을 대조했습니다.
 
-## 실제 엔진은 미검증
+## 실제 엔진 검증(2026-12-06)
+
+클라우드 컨테이너(Ubuntu 24.04, Docker 29.9)에서 `mysql:8.4.11` 이미지로 실제 엔진을 실행했습니다.
+
+| 검사 | 결과 |
+| --- | --- |
+| `python3 scripts/lab_run.py databases/mysql` | 통과. 강의 01~06의 `sql` 블록 12개, 예상 출력 비교 포함 |
+| `engine_lab.py --run-local` (`lab_check` 안에서 실행) | `status: PASS`, 신규 `efl_mysql_<UUID>` DB에서 잔액 8750/6250과 제약 오류 1062/1452/3819 확인 |
+| `lab_down` 뒤 잔여 리소스 | compose project의 컨테이너·볼륨 0개 |
+
+발견한 함정: Compose healthcheck가 초기화용 임시 서버(`skip_networking=ON`)에도 성공해서, 바로 접속하면 socket 오류가 납니다. `lab_up`은 `@@skip_networking`이 0이 될 때까지 기다립니다.
+
+아래 2026-10-04 기록의 "미검증" 항목 중 이미지 pull·컨테이너 생성·단일 세션 SQL 실행은 위 검증으로 해소됐습니다. 다중 세션 MVCC·deadlock/MDL 사건 재현·crash·backup/PITR·replica는 여전히 수동 실습 범위입니다.
+
+## 2026-10-04 기록: 실제 엔진 미검증
 
 Docker Linux 엔진 pipe `dockerDesktopLinuxEngine`이 없어 server에 연결할 수 없었습니다. 실제 이미지 pull·컨테이너 생성·MySQL SQL 실행은 **수행하지 않았습니다**. Docker Desktop을 자동 시작하거나 host 설정을 변경하지 않았고, DB·계정·클라우드 자원을 생성하지 않았습니다.
 

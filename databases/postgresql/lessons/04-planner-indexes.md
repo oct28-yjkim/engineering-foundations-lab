@@ -88,9 +88,8 @@ sequenceDiagram
 원본 `commerce.orders`는 그대로 두고 복사본 `dd.orders`에서 실험합니다.
 
 ```bash
-cd engineering-foundations-lab
-source databases/postgresql/labs/env.sh
-pg_up && pg_lab_schema
+source databases/postgresql/labs/env.sh   # 저장소 루트에서
+lab_up                                   # 기동 + Healthy 대기 + 실험 스키마 dd
 pg -q -c "DROP TABLE IF EXISTS dd.orders" \
       -c "CREATE TABLE dd.orders AS SELECT * FROM commerce.orders" \
       -c "VACUUM ANALYZE dd.orders"
@@ -104,23 +103,40 @@ pg -q -c "CREATE INDEX orders_user_idx ON dd.orders (user_id)"
 pg -c "EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) SELECT * FROM dd.orders WHERE user_id = 42;"
 ```
 
-예상 출력(실측, 요약):
+예상 출력(요약):
 
+<!-- lab: expect -->
 ```text
- Seq Scan on orders  (cost=0.00..2210.00 rows=10 width=40) (actual rows=10.00 loops=1)
+                                      QUERY PLAN
+---------------------------------------------------------------------------------------
+ Seq Scan on orders  (cost=0.00..2242.00 rows=10 width=40) (actual rows=10.00 loops=1)
    Filter: (user_id = 42)
    Rows Removed by Filter: 99990
-   Buffers: shared hit=960
- Execution Time: 3.684 ms
+   Buffers: shared hit=992
+ Planning:
+   Buffers: shared hit=41
+ Planning Time: 0.211 ms
+ Execution Time: 4.022 ms
+(8 rows)
 
- Bitmap Heap Scan on orders  (cost=4.37..41.43 rows=10 width=40) (actual rows=10.00 loops=1)
+                                                QUERY PLAN
+-----------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on orders  (cost=4.37..41.48 rows=10 width=40) (actual rows=10.00 loops=1)
    Recheck Cond: (user_id = 42)
    Heap Blocks: exact=10
    Buffers: shared hit=13 read=2
+   I/O Timings: shared read=0.019
    ->  Bitmap Index Scan on orders_user_idx  (cost=0.00..4.37 rows=10 width=0) (actual rows=10.00 loops=1)
          Index Cond: (user_id = 42)
          Index Searches: 1
- Execution Time: 0.076 ms
+         Buffers: shared hit=3 read=2
+         I/O Timings: shared read=0.019
+ Planning:
+   Buffers: shared hit=75 read=1
+   I/O Timings: shared read=0.027
+ Planning Time: 0.432 ms
+ Execution Time: 0.181 ms
+(15 rows)
 ```
 
 10행을 찾으려고 960페이지를 읽던 것이 15페이지로 줄었고 시간은 약 50배 빨라졌습니다. 추정 `rows=10`과 실제 `actual rows=10`이 맞으니 플래너가 올바르게 판단한 것입니다.
@@ -135,19 +151,28 @@ pg -c "SELECT count(*) FILTER (WHERE ordered_at < '2026-01-02') AS one_day,
               count(*) FILTER (WHERE ordered_at < '2026-05-01') AS four_months FROM dd.orders;"
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
+                                      QUERY PLAN
+---------------------------------------------------------------------------------------
  Bitmap Heap Scan on orders
    Recheck Cond: (ordered_at < '2026-01-02 00:00:00+00'::timestamp with time zone)
    ->  Bitmap Index Scan on orders_time_idx
+         Index Cond: (ordered_at < '2026-01-02 00:00:00+00'::timestamp with time zone)
+(4 rows)
 
+                                 QUERY PLAN
+-----------------------------------------------------------------------------
  Seq Scan on orders
    Filter: (ordered_at < '2026-05-01 00:00:00+00'::timestamp with time zone)
+(2 rows)
 
  one_day | four_months
 ---------+-------------
      515 |       66383
+(1 row)
 ```
 
 하루치(515행, 0.5%)는 인덱스를 쓰고, 4개월치(66,383행, 66%)는 인덱스가 있어도 Seq Scan을 고릅니다. 행의 3분의 2를 가져올 거라면 페이지를 순서대로 다 읽는 편이 무작위로 오가며 읽는 것보다 쌉니다. **인덱스가 안 쓰인다고 항상 잘못된 것은 아닙니다.**
@@ -160,15 +185,19 @@ pg -c "EXPLAIN (ANALYZE, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
        SELECT user_id, sum(total_amount) FROM dd.orders WHERE user_id BETWEEN 1 AND 50 GROUP BY user_id;"
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
- GroupAggregate  (cost=0.42..35.77 rows=508 width=40) (actual rows=50.00 loops=1)
+                                                           QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=0.42..77.99 rows=462 width=40) (actual rows=50.00 loops=1)
    Group Key: user_id
-   ->  Index Only Scan using orders_user_cover_idx on orders  (cost=0.42..26.82 rows=520 width=14) (actual rows=500.00 loops=1)
+   ->  Index Only Scan using orders_user_cover_idx on orders  (cost=0.42..69.86 rows=472 width=14) (actual rows=500.00 loops=1)
          Index Cond: ((user_id >= 1) AND (user_id <= 50))
          Heap Fetches: 0
          Index Searches: 1
+(6 rows)
 ```
 
 `Heap Fetches: 0`은 테이블을 한 번도 읽지 않았다는 뜻입니다. `INCLUDE`로 total_amount를 인덱스에 같이 넣었고, VACUUM이 Visibility Map을 채워 두었기 때문입니다. 테이블을 크게 수정한 직후(VACUUM 전)에는 Heap Fetches가 늘어납니다.
@@ -181,14 +210,18 @@ pg -c "EXPLAIN (ANALYZE, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
        SELECT count(*) FROM dd.orders WHERE ordered_at >= '2026-03-01' AND ordered_at < '2026-03-02';"
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
- Aggregate  (cost=39.45..39.46 rows=1 width=8) (actual rows=1.00 loops=1)
-   ->  Index Only Scan using orders_status_time_idx on orders  (cost=0.42..37.97 rows=593 width=0) (actual rows=569.00 loops=1)
+                                                                           QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=92.30..92.31 rows=1 width=8) (actual rows=1.00 loops=1)
+   ->  Index Only Scan using orders_status_time_idx on orders  (cost=0.42..90.94 rows=546 width=0) (actual rows=569.00 loops=1)
          Index Cond: ((ordered_at >= '2026-03-01 00:00:00+00'::timestamp with time zone) AND (ordered_at < '2026-03-02 00:00:00+00'::timestamp with time zone))
          Heap Fetches: 0
          Index Searches: 9
+(5 rows)
 ```
 
 조건에 첫 컬럼 `status`가 없는데도 `(status, ordered_at)` 인덱스를 썼습니다. `Index Searches: 9`는 status 값(4종류)마다 건너뛰며 인덱스를 여러 번 탐색했다는 뜻입니다. PG17 이하에서는 인덱스 전체를 훑거나 Seq Scan을 고릅니다. 첫 컬럼의 고유값이 적을 때만 효과가 있습니다.
@@ -204,14 +237,23 @@ pg -q -c "CREATE STATISTICS corr_ab (dependencies) ON a, b FROM dd.corr" -c "ANA
 pg -c "EXPLAIN (ANALYZE, TIMING OFF, SUMMARY OFF, BUFFERS OFF) SELECT * FROM dd.corr WHERE a = 1 AND b = 1;"
 ```
 
-예상 출력(실측, 추정 rows는 ANALYZE 표본에 따라 실행마다 조금씩 다름. 다시 돌렸을 때 8 → 920):
+예상 출력(추정 rows는 ANALYZE 표본에 따라 실행마다 조금씩 다름):
 
+<!-- lab: expect -->
 ```text
- Seq Scan on corr  (cost=0.00..1948.00 rows=11 width=8) (actual rows=1000.00 loops=1)
+                                      QUERY PLAN
+--------------------------------------------------------------------------------------
+ Seq Scan on corr  (cost=0.00..1948.00 rows=10 width=8) (actual rows=1000.00 loops=1)
    Filter: ((a = 1) AND (b = 1))
+   Rows Removed by Filter: 99000
+(3 rows)
 
- Seq Scan on corr  (cost=0.00..1948.00 rows=997 width=8) (actual rows=1000.00 loops=1)
+                                      QUERY PLAN
+---------------------------------------------------------------------------------------
+ Seq Scan on corr  (cost=0.00..1948.00 rows=953 width=8) (actual rows=1000.00 loops=1)
    Filter: ((a = 1) AND (b = 1))
+   Rows Removed by Filter: 99000
+(3 rows)
 ```
 
 a와 b는 항상 같은 값인데, 플래너는 기본적으로 컬럼을 **서로 독립**으로 보고 1% × 1% = 0.01% → 약 10행으로 추정했습니다(실제 1,000행, 100배 차이). 이 오차가 조인 위에 쌓이면 Nested Loop를 잘못 고르는 원인이 됩니다. `CREATE STATISTICS`로 "a가 정해지면 b도 정해진다"는 의존성을 알려 주자 약 1,000행으로 맞아졌습니다. 실제 서비스에서는 (도시, 우편번호), (국가, 통화) 같은 컬럼 쌍이 이런 경우입니다.

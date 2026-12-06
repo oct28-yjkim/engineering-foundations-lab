@@ -28,10 +28,9 @@ ClickHouse는 많은 행에서 필요한 열만 읽어 빠르게 집계하는 �
 | OS | Ubuntu 22.04/24.04, Amazon Linux 2023. Windows는 WSL2 Ubuntu 안에서 |
 | 도구 | Docker(Compose 포함), `curl`, `jq`, `python3` |
 | 자원 | 2 vCPU·4 GiB 이상 권장 (03의 메모리 실험은 1 GiB 정도 씀) |
-| 서버 | 저장소 루트에서 `docker compose -f databases/clickhouse/compose.yaml up -d --wait clickhouse` |
-| 공통 함수 | `source databases/clickhouse/labs/env.sh` ([LAB 도구](labs/README.md)) |
+| 서버·공통 함수 | 저장소 루트에서 `source databases/clickhouse/labs/env.sh` 후 `lab_up`(끝나면 `lab_down`) ([LAB 도구](labs/README.md)) |
 
-LAB 예상 출력은 ClickHouse **26.8.56.12**, 4 vCPU 컨테이너에서 실제로 실행한 값입니다. 시간·메모리는 장비마다 다르고, 행 수·결과값은 seed가 고정이라 같습니다.
+LAB **예상 출력**은 ClickHouse **26.8.56.12**에서 `python3 scripts/lab_run.py databases/clickhouse --fill`로 채운 실제 출력이고, 같은 러너가 매번 다시 비교합니다. 시간·메모리는 장비마다 달라 비교에서 가리고, 행 수·결과값은 seed가 고정이라 같습니다.
 
 ## 3. 기본 트랙: 구성 요소별 딥다이브
 

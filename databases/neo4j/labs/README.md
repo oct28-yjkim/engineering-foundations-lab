@@ -30,9 +30,17 @@ docker run --rm hello-world       # 동작 확인
 ## 2. Neo4j 컨테이너 시작
 
 ```bash
-mkdir -p ~/neo4j-lab/import && cd ~/neo4j-lab
+git clone https://github.com/oct28-yjkim/engineering-foundations-lab.git ~/engineering-foundations-lab
+cd ~/engineering-foundations-lab
+source databases/neo4j/labs/env.sh    # cyp, neo4j_run, neo4j_reset, lab_up/lab_check/lab_down
+lab_up                                # 컨테이너 생성 → 준비 대기 → setup.cypher 적재
+lab_check                             # OK: User 1000·FOLLOWS 4996, 쓰기·읽기 정상
+```
 
-docker run -d --name neo4j-lab \
+`lab_up`이 실행하는 `docker run`은 아래와 같습니다(`neo4j_run` 함수). `~/neo4j-lab/import`·`backups` 폴더도 이때 만듭니다.
+
+```bash
+docker run -d --name neo4j-lab --label efl.course=neo4j \
   -p 127.0.0.1:7474:7474 -p 127.0.0.1:7687:7687 \
   -e NEO4J_AUTH=neo4j/neo4jlab-password \
   -e NEO4J_server_memory_heap_max__size=1G \
@@ -40,8 +48,6 @@ docker run -d --name neo4j-lab \
   -v neo4j-lab-data:/data \
   -v "$HOME/neo4j-lab/import:/var/lib/neo4j/import" \
   neo4j:2026.10.2-community
-
-docker logs -f neo4j-lab          # "Started." 이 보이면 Ctrl+C
 ```
 
 | 옵션 | 뜻 |
@@ -58,33 +64,27 @@ EC2에서 내 PC 브라우저로 보려면 SSH 터널을 씁니다: `ssh -L 7474
 ## 3. 접속 확인과 실습 데이터
 
 ```bash
-alias cyp='docker exec -i neo4j-lab cypher-shell -u neo4j -p neo4jlab-password'
-echo "alias cyp='docker exec -i neo4j-lab cypher-shell -u neo4j -p neo4jlab-password'" >> ~/.bashrc
-
 cyp <<< "CALL dbms.components() YIELD name, versions, edition RETURN name, versions, edition;"
-
-git clone https://github.com/oct28-yjkim/engineering-foundations-lab.git ~/engineering-foundations-lab
-cp ~/engineering-foundations-lab/databases/neo4j/labs/setup.cypher ~/neo4j-lab/
-cyp < ~/neo4j-lab/setup.cypher
+neo4j_reset        # 실습 데이터를 처음 상태로(setup.cypher, 인덱스·제약은 남음)
 ```
 
-마지막에 `Category 5 / Product 200 / User 1000`, `BOUGHT 4000 / FOLLOWS 4996 / IN 200`이 나오면 준비 끝입니다.
+`neo4j_reset` 끝에 `Category 5 / Product 200 / User 1000`, `BOUGHT 4000 / FOLLOWS 4996 / IN 200`이 나오면 준비 끝입니다. `cyp`는 `docker exec -i neo4j-lab cypher-shell -u neo4j -p neo4jlab-password`를 줄인 함수입니다.
 
 강의의 Cypher 블록은 두 가지 방법으로 실행합니다.
 
 | 방법 | 명령 | 언제 |
 | --- | --- | --- |
 | 대화형 셸 | `docker exec -it neo4j-lab cypher-shell -u neo4j -p neo4jlab-password` 후 붙여 넣기 | 기본 |
-| 한 번에 | `cyp <<'EOF'` … `EOF` | 여러 문장을 스크립트로 |
+| 한 번에 | `cyp <<'EOF'` … `EOF` (env.sh를 source한 셸) | 여러 문장을 스크립트로 |
 | 웹 UI | 브라우저 `http://localhost:7474` | 결과를 그래프 그림으로 볼 때 |
 
 ## 4. 정리와 초기화
 
 ```bash
-cyp < ~/neo4j-lab/setup.cypher          # 데이터만 처음 상태로 (인덱스·제약은 남음)
+neo4j_reset                             # 데이터만 처음 상태로 (인덱스·제약은 남음)
 docker stop neo4j-lab                   # 중지 (데이터 보존)
-docker start neo4j-lab                  # 다시 시작
-docker rm -f neo4j-lab && docker volume rm neo4j-lab-data   # 완전 삭제
+lab_up                                  # 다시 시작(멈춰 있으면 start)
+lab_down                                # 완전 삭제: 컨테이너·볼륨·~/neo4j-lab
 ```
 
 ## 5. 파일과 검증 범위
@@ -92,11 +92,19 @@ docker rm -f neo4j-lab && docker volume rm neo4j-lab-data   # 완전 삭제
 | 파일 | 쓰는 곳 |
 | --- | --- |
 | [setup.cypher](setup.cypher) | 모든 강의: 사용자·상품·카테고리 그래프 생성 |
+| [env.sh](env.sh) | `cyp`·`neo4j_run`·`neo4j_reset`과 표준 함수 `lab_up`·`lab_check`·`lab_down` |
+| [lab.yaml](lab.yaml) | LAB 메타데이터(버전·검증 상태·CI) |
 
-| 항목 | 결과 (2026-12-06) |
+강의 전체 검증은 저장소 루트에서 공통 러너로 합니다([LAB 표준](../../../foundations/lab-standard.md)). 강의마다 `neo4j_reset`으로 데이터를 처음 상태로 돌린 뒤 `cypher`·`bash` 블록을 차례로 실행하고 **예상 출력**과 비교합니다. 학습자의 `~/neo4j-lab` 대신 `/tmp/efl-neo4j-lab`을 씁니다.
+
+```bash
+python3 scripts/lab_run.py databases/neo4j          # 00~05 전체(약 3분)
+python3 scripts/lab_run.py databases/neo4j --list   # 건너뛰는 블록과 사유
+```
+
+| 항목 | 결과 (2026-12-06, Docker 29.9, `neo4j:2026.10.2-community`) |
 | --- | --- |
-| setup.cypher와 00~05강의 Cypher 블록 | Neo4j 2026.10.2 Community 엔진(Java 21, 임베디드 모드)에서 강의마다 새 DB로 순서대로 실행해 통과 |
-| 일부러 실패시키는 블록 | 오류가 나는 것 확인 |
-| Docker 컨테이너·`docker` bash 명령, 웹 UI, 터미널 두 개 실습 | 저장소 검증 환경에 Docker가 없어 **미실행**. 명령은 공식 문서 기준 |
+| 00~05강 Cypher·bash 블록 | 러너로 전체 통과(05강 메모리 한도 재시작·LOAD CSV·dump/load 복원 포함) |
+| 대화형 셸, 터미널 두 개 실습, 일부러 오래 도는 쿼리, GDS 플러그인 | `skip` 마커(사유는 `--list`로 확인) |
 
-같은 엔진을 썼으므로 Cypher 결과는 컨테이너에서도 같아야 합니다. 실행 계획의 세부 숫자(db hits, 시간)는 환경에 따라 다릅니다.
+실행 계획의 세부 숫자(db hits, 시간)는 환경에 따라 다릅니다.

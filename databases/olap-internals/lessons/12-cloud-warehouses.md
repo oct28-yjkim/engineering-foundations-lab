@@ -106,12 +106,17 @@ olap shuffle
 olap shuffle --small 1000000
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 큰 테이블 5,000,000행, 작은 테이블 10,000행, 노드 8개
   shuffle join   전송      4,383,750행
   broadcast join 전송         70,000행  → broadcast가 유리
+  손익분기: 작은 쪽이 약 714,286행(= 큰 쪽 / (노드 수 - 1))보다 작으면 broadcast
+큰 테이블 5,000,000행, 작은 테이블 1,000,000행, 노드 8개
+  shuffle join   전송      5,250,000행
+  broadcast join 전송      7,000,000행  → shuffle가 유리
   손익분기: 작은 쪽이 약 714,286행(= 큰 쪽 / (노드 수 - 1))보다 작으면 broadcast
 ```
 
@@ -125,8 +130,9 @@ olap shuffle --small 1000000
 olap hashing
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 파일 10,000개, 워커 4 → 5개
   mod N                이동  8,018개 (80.2%)  새 워커 몫 2,026  최대/최소 부하 2026/1971
@@ -150,11 +156,12 @@ for c in ascii_s korean_s; do
 done
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-ascii_s: Run Time (s): real 0.222 user 0.214150 sys 0.007635
-korean_s: Run Time (s): real 0.568 user 0.513474 sys 0.047854
+ascii_s: Run Time (s): real 0.296 user 0.251289 sys 0.018073
+korean_s: Run Time (s): real 0.492 user 0.448943 sys 0.040088
 ```
 
 같은 행 수, 비슷한 글자 수인데 한국어 문자열이 약 2배(실행마다 2~2.5배) 느립니다. Photon 논문은 이런 데이터 특성(ASCII 여부, NULL 유무, 배치가 얼마나 비었는지)을 배치마다 확인해 경로를 바꾸는 것을 micro-adaptivity라고 부릅니다. 통계를 미리 모르는 데이터 레이크에서 특히 유용합니다.
@@ -168,10 +175,11 @@ dq "EXPLAIN ANALYZE SELECT count(*), sum(price) FROM 'data/sales.parquet'
     WHERE sale_date BETWEEN DATE '2025-03-01' AND DATE '2025-03-07'" | grep -E 'Total Time|Row Groups'
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-│ Total Time: 0.0077s │
+│ Total Time: 0.0069s │
 │ Row Groups Scanned: 2 / 41                                              │
 ```
 

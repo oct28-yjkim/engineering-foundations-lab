@@ -94,6 +94,9 @@ dbi serial --schedule "T1:R(A) T2:W(A) T2:R(B) T1:W(B)"
 dbi serial --schedule "T1:R(A) T1:W(A) T2:R(A) T2:W(A) T1:R(B) T1:W(B) T2:R(B) T2:W(B)"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 스케줄: T1:R(A) T2:W(A) T2:R(B) T1:W(B)
   충돌 T1:R(A) -> T2:W(A)  R-W(반복 불가 읽기)  => 간선 T1->T2
@@ -118,8 +121,10 @@ source databases/db-internals/labs/env.sh
 dbi 2pl --schedule "T1:W(A) T2:W(B) T1:W(B) T2:W(A)"
 ```
 
-```text
+예상 출력:
 
+<!-- lab: expect -->
+```text
 [detect] 시작 순서(우선순위) ['T1', 'T2']
   T1 X(A) 획득
   T2 X(B) 획득
@@ -164,6 +169,9 @@ b.execute("BEGIN IMMEDIATE"); print("첫 트랜잭션 커밋 후 두 번째 쓰�
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 두 번째 쓰기 트랜잭션: database is locked
 읽기는 가능: (0,)

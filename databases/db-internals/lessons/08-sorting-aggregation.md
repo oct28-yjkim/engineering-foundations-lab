@@ -83,6 +83,9 @@ dbi sort --pages 108 --buffers 5
 dbi sort --pages 1000000 --buffers 100
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 N=108페이지, B=5버퍼
   패스 0: B페이지씩 읽어 정렬 -> 길이 5의 정렬 run 22개
@@ -121,6 +124,9 @@ print("ORDER BY v LIMIT 4 =", sorted(-x for x in heap), "(데이터는 한 번�
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 3: 추가           힙=[3]
 4: 추가           힙=[3, 4]
@@ -151,6 +157,9 @@ for row in db.execute("SELECT cid, COUNT(*), ROUND(AVG(gpa), 2) FROM enrolled GR
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [(7, 0, 216, 'SCAN enrolled'), (12, 0, 0, 'USE TEMP B-TREE FOR DISTINCT')]
 ('15-445', 68, 3.03)

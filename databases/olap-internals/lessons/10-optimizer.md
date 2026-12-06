@@ -101,12 +101,13 @@ dqt "$CQ" | tail -3
 dq "EXPLAIN $CQ" | grep -oE '─ [A-Z][A-Za-z ]+ ─' | sort | uniq -c
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 │      1249754 │
 └──────────────┘
-Run Time (s): real 0.030 user 0.074032 sys 0.020041
+Run Time (s): real 0.037 user 0.078514 sys 0.020617
       1 ─ Hash Join ─
       1 ─ Perfect Hash Group By ─
       4 ─ Projection ─
@@ -116,6 +117,7 @@ Run Time (s): real 0.030 user 0.074032 sys 0.020041
 
 0.03초입니다. 계획에는 `sales` 스캔 2번, 매장별 평균을 한 번에 구하는 `Group By`, 그 결과와 원래 행을 잇는 `Hash Join`만 있습니다. 옵티마이저가 쿼리를 이렇게 바꾼 것입니다.
 
+<!-- lab: skip reason="옵티마이저가 바꾼 형태를 보여 주는 설명용 SQL" -->
 ```sql
 SELECT count(*) FROM sales s
 JOIN (SELECT store_id, avg(price) * 1.5 AS lim FROM sales GROUP BY store_id) a
@@ -145,13 +147,14 @@ echo "최적화 켬:"; dqt "$JQ" | tail -1
 echo "최적화 끔:"; dqt "SET disabled_optimizers = 'join_order,build_side_probe_side'; $JQ" | tail -1
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 최적화 켬:
-Run Time (s): real 0.013 user 0.015600 sys 0.019490
+Run Time (s): real 0.013 user 0.026187 sys 0.006906
 최적화 끔:
-Run Time (s): real 0.111 user 0.151571 sys 0.114946
+Run Time (s): real 0.100 user 0.173139 sys 0.078712
 ```
 
 결과(4970)는 같고 시간은 **8.5배** 차이입니다. 왜 그런지 계획을 봅니다.
@@ -169,8 +172,9 @@ DuckDB 계획에서 `Hash Join` 아래 왼쪽이 probe, 오른쪽이 build입니
 olap joinorder
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 DP(left-deep) 최적 순서: products ⋈ promo ⋈ sales ⋈ stores ⋈ dates  비용 15,312
 탐욕 순서:             stores ⋈ sales ⋈ products ⋈ promo ⋈ dates  비용 526,562

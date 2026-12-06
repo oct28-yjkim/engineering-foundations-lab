@@ -28,13 +28,13 @@ PostgreSQL을 **내부 구성 요소 하나씩** 열어 보는 **기본 트랙(�
 | OS | Ubuntu 22.04/24.04, Amazon Linux 2023, Windows는 WSL2(Ubuntu) + Docker Desktop |
 | 도구 | Docker Engine과 Compose 플러그인, bash. psql은 컨테이너 안의 것을 쓰므로 설치하지 않아도 됨 |
 | 자원 | CPU 2코어, RAM 2GB, 디스크 2GB 정도 |
-| 버전 | `postgres:18` 이미지 (검증: PostgreSQL 18.7, Docker 29.9, Compose v5.7) |
+| 버전 | `postgres:18.7-trixie` 이미지 (Docker 29.9, Compose v5.7에서 실행) |
 
 ```bash
 git clone https://github.com/oct28-yjkim/engineering-foundations-lab.git
 cd engineering-foundations-lab
-source databases/postgresql/labs/env.sh   # pg, pgsh, pgr, pg_up 함수
-pg_up                                      # 처음이면 초기 데이터 생성까지 약 10초
+source databases/postgresql/labs/env.sh   # pg, pgsh, pgr, lab_up 함수
+lab_up                                     # 처음이면 초기 데이터 생성까지 약 10초
 pg -c "SELECT count(*) FROM commerce.orders"   # 100000
 ```
 
@@ -47,8 +47,11 @@ Amazon Linux 2023에서 Docker 설치: `sudo dnf install -y docker && sudo syste
 | `pg` | 컨테이너 안의 `psql -X -U lab -d lab` 실행. `-c`, `-At`, heredoc 모두 사용 가능 |
 | `pgsh` | 컨테이너 안에서 셸 명령 실행 (`ps`, `pg_dump` 등) |
 | `pgr` | 06강 복제본 컨테이너의 psql |
-| `pg_up` | Compose 기동 후 Healthy까지 대기 |
-| `pg_lab_schema` | 실험용 스키마 `dd` 생성 (원본 `commerce` 데이터는 건드리지 않음) |
+| `lab_up` | Compose 기동, Healthy까지 대기, 실험용 스키마 `dd` 생성(원본 `commerce` 데이터는 건드리지 않음). 옛 이름 `pg_up`도 같음 |
+| `lab_check` | 초기 데이터와 `dd` 쓰기 확인. 통과면 `OK: ...`, 실패면 `FAIL: 이유` |
+| `lab_down` | 컨테이너·볼륨·06강 복제본(`pg-replica`)까지 삭제 |
+
+강의 전체 검증: 저장소 루트에서 `python3 scripts/lab_run.py databases/postgresql`(전체, 약 2분 30초) 또는 `python3 scripts/lab_run.py databases/postgresql 03`(한 강의). 강의의 **예상 출력** 블록은 이 러너가 실제 출력과 비교합니다. PID·XID·LSN·시간처럼 실행마다 바뀌는 숫자는 비교에서 가립니다.
 
 ## 3. 기본 트랙: 딥다이브 8강
 

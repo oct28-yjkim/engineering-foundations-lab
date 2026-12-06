@@ -93,8 +93,9 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: skip reason="대화형 CLI" -->
 ```bash
-cd ~/duckdb-lab && duckdb shop.duckdb
+cd "$DUCKDB_LAB" && duckdb shop.duckdb
 ```
 
 ### LAB 5-1. 기본 설정 확인
@@ -106,7 +107,7 @@ WHERE name IN ('memory_limit', 'threads', 'temp_directory',
 ```
 
 ```bash
-free -h      # 다른 터미널에서: 물리 메모리와 memory_limit(약 80%) 비교
+free -h      # 물리 메모리와 물리 메모리와 memory_limit(약 80%) 비교
 ```
 
 ### LAB 5-2. 메모리를 100MB로 줄이고 큰 집계
@@ -132,14 +133,14 @@ RESET enable_profiling;
 ```bash
 python3 - <<'EOF'
 import json, os
-d = json.load(open(os.path.expanduser("~/duckdb-lab/spill.json")))
+d = json.load(open(os.path.join(os.environ["DUCKDB_LAB"], "spill.json")))
 s = d["system"]
 for k in ("peak_buffer_memory", "total_bytes_spilled", "peak_temp_dir_size"):
     print(f"{k:22} {s[k] / 1024 / 1024:8.1f} MB")
 EOF
 ```
 
-예상 (환경에 따라 다름):
+출력 예시(환경에 따라 다름):
 
 ```text
 peak_buffer_memory         95.6 MB     ← 한도(100MB)를 넘지 않음
@@ -147,13 +148,13 @@ total_bytes_spilled       261.8 MB     ← 한도의 2배 이상을 디스크로
 peak_temp_dir_size        282.4 MB
 ```
 
-쿼리가 도는 동안 다른 터미널에서 `ls -lh ~/duckdb-lab/shop.duckdb.tmp/`를 실행하면 임시 파일이 생겼다 사라지는 것을 볼 수 있습니다.
+쿼리가 도는 동안 다른 터미널에서 `ls -lh "$DUCKDB_LAB/shop.duckdb.tmp/"`를 실행하면 임시 파일이 생겼다 사라지는 것을 볼 수 있습니다.
 
 ### LAB 5-3. 임시 폴더가 없으면
 
 `.exit`로 나갔다가 새로 엽니다. `temp_directory`는 **처음 쓰기 전에만** 바꿀 수 있기 때문입니다.
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```sql
 SET temp_directory = '';
 SET memory_limit = '100MB';
@@ -163,15 +164,23 @@ FROM (SELECT order_id + i * 1000000 AS k, amount FROM orders, range(10) r(i))
 GROUP BY k ORDER BY s DESC LIMIT 3;
 ```
 
-예상 오류:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-Out of Memory Error: failed to allocate data of size 32.0 MiB (77.4 MiB/95.3 MiB used)
-...
+Out of Memory Error: failed to allocate data of size
+Database is launched in in-memory mode and no temporary directory is specified.
+Unused blocks cannot be offloaded to disk.
+
+Launch the database with a persistent storage back-end
+Or set SET temp_directory='/path/to/tmp.tmp'
+
 Possible solutions:
 * Reducing the number of threads (SET threads=X)
 * Disabling insertion-order preservation (SET preserve_insertion_order=false)
 * Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
 ```
 
 **오류 메시지가 해결책 목록을 직접 알려 줍니다.** 메모리 DB(`duckdb`만 실행)는 기본 임시 폴더가 없어서 이 상황이 기본값입니다. 메모리 DB로 큰 작업을 할 때는 `SET temp_directory = '/tmp/duckdb_tmp';`를 먼저 실행합니다.
@@ -198,7 +207,7 @@ RESET enable_profiling;
 ```
 
 ```bash
-cd ~/duckdb-lab && for f in t1 t4; do
+cd "$DUCKDB_LAB" && for f in t1 t4; do
   python3 -c "import json;s=json.load(open('$f.json'))['system'];print('$f', round(s['total_bytes_spilled']/2**20), 'MB spilled')"
 done
 ```

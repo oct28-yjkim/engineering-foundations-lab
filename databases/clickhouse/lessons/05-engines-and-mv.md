@@ -120,6 +120,9 @@ chq "SELECT count() AS active_parts FROM system.parts WHERE database='l05' AND t
 chq "SELECT user_id, plan, ver, is_deleted FROM l05.users ORDER BY user_id, ver"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 4
 1	free	1	0
@@ -147,6 +150,9 @@ chq "SELECT user_id, plan, ver, is_deleted FROM l05.users ORDER BY user_id"
 chq "SELECT count() AS active_parts FROM system.parts WHERE database='l05' AND table='users' AND active"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 1	pro	2
 2	team	3
@@ -193,6 +199,9 @@ chq "SELECT toStartOfMonth(event_date) AS m, count() AS ev, uniq(user_id) AS u, 
      FROM l05.events GROUP BY m ORDER BY m"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 0
 2026-02-01	77835	14350	309684.54
@@ -221,6 +230,9 @@ chq "SELECT count() AS kr_in_source FROM l05.events WHERE country = 'KR'"
 chq "SELECT countMerge(events) AS kr_in_agg FROM l05.daily_agg WHERE country = 'KR'"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 2026-01-01	86545	15796	344949.82
 2026-02-01	77835	14350	309684.54
@@ -248,6 +260,9 @@ chq "SELECT * FROM l05.country_snapshot ORDER BY country"
 chq "SELECT view, status, last_success_time, next_refresh_time FROM system.view_refreshes WHERE database = 'l05'"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 DE	33090
 JP	32920
@@ -259,7 +274,7 @@ JP	32920
 KR	525
 SG	32860
 US	32710
-country_snapshot	Scheduled	2026-12-06 02:50:38	2026-12-06 02:51:00
+country_snapshot	Scheduled	2026-12-06 08:36:51	2026-12-06 08:37:00
 ```
 
 - 생성 즉시 한 번 계산됩니다. 삭제된 KR은 없고, 원본 상태 그대로입니다(증분 MV와 다른 점).
@@ -284,13 +299,16 @@ chq "SELECT projections FROM system.query_log WHERE query_id = '$ID' AND type = 
 chq "DELETE FROM l05.events WHERE user_id = 4241"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 10
 {"read_rows":164905,"read_bytes":"804.69 KiB","result_rows":1,"ms":3,"memory":"5.19 MiB"}
 10
 {"read_rows":16909,"read_bytes":"66.05 KiB","result_rows":1,"ms":3,"memory":"5.21 MiB"}
 ['l05.events.by_user']
-Code: 344. DB::Exception: DELETE query is not allowed for table l05.events because as it has projections and setting lightweight_mutation_projection_mode is set to THROW. ...
+Code: 344. DB::Exception: DELETE query is not allowed for table l05.events because as it has projections and setting lightweight_mutation_projection_mode is set to THROW. User should change lightweight_mutation_projection_mode OR drop all the projections manually before running the query. (SUPPORT_IS_DISABLED) (version 26.8.56.12 (official build))
 ```
 
 - 같은 답(10건)인데 읽은 행이 약 1/10로 줄었습니다. `query_log.projections`에 사용된 projection 이름이 남습니다.
