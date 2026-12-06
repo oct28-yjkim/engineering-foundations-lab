@@ -30,6 +30,8 @@
 
 세 클라우드 모두 "조직 → 결제 단위 → 리소스 묶음 → 리소스"의 네 층입니다. 이름과 경계가 조금씩 다릅니다.
 
+**그림 0-1. 논리 구조: 세 클라우드의 리소스 계층**
+
 ```mermaid
 flowchart TB
     subgraph AWS
@@ -44,6 +46,36 @@ flowchart TB
     end
 ```
 
+**그림 0-2. 물리 구조: 리전·가용 영역과 control plane·data plane의 위치**
+
+```mermaid
+flowchart TB
+    PC["작업 PC<br/>CLI · 자격 증명"]
+    subgraph CLOUD["클라우드"]
+        GLOBAL["전역 서비스 엔드포인트<br/>IAM · 결제 · DNS"]
+        subgraph REGION["리전 (예: us-east-1 · us-central1 · koreacentral)"]
+            RAPI["리전 API 엔드포인트<br/>control plane, 클라우드 운영"]
+            subgraph AZA["가용 영역 A (데이터센터)"]
+                VMA["VM · 노드 · DB 기본"]
+            end
+            subgraph AZB["가용 영역 B (데이터센터)"]
+                VMB["VM · 노드 · DB 대기"]
+            end
+        end
+    end
+    PC -->|"HTTPS 서명 요청"| GLOBAL
+    PC -->|"HTTPS 서명 요청"| RAPI
+    RAPI -.->|"생성·변경 제어"| VMA
+    RAPI -.->|"생성·변경 제어"| VMB
+    VMA -.->|"복제"| VMB
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class RAPI,GLOBAL ctrl
+    class VMA,VMB proc
+    class PC ext
+```
+
 | 질문 | AWS | GCP | Azure |
 | --- | --- | --- | --- |
 | 비용이 청구되는 단위 | Account (Organization이면 관리 계정이 통합 결제) | Billing account (여러 Project 연결) | Subscription (Billing account 아래) |
@@ -55,8 +87,11 @@ flowchart TB
 
 ## 3. 동작 흐름 — CLI 명령 하나가 리소스가 되기까지
 
+**그림 0-3. 동작 흐름: CLI 명령 하나가 리소스가 되기까지**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 나 (aws / gcloud / az)
     participant ID as 인증 (STS / OAuth / Entra ID)
     participant API as 리소스 API (control plane)

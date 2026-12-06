@@ -14,6 +14,48 @@
 | 예산 알림 | AWS Budgets |
 | 태그 검색 | Resource Groups Tagging API |
 
+**그림 0-1. 논리 구조: 계정·예산·태그의 관계**
+
+```mermaid
+flowchart LR
+    ORG["Organizations<br/>(있으면) OU · SCP"] -->|"상한선"| ACC["계정 12자리<br/>결제·리소스 경계"]
+    SSO["Identity Center 사용자"] -->|"권한 세트로 로그인"| ACC
+    ROOT["루트 사용자<br/>MFA 걸고 봉인"] -.->|"비상용"| ACC
+    ACC -->|"가짐"| BUD["Budget $10/월<br/>실제 50% · 예측 100%"]
+    BUD -->|"알림"| MAIL["이메일"]
+    ACC -->|"가짐"| RES["리소스<br/>LabId · Course 태그"]
+    TAGAPI["Resource Groups Tagging API"] -->|"태그로 찾기"| RES
+```
+
+**그림 0-2. 물리 구조: 명령이 닿는 엔드포인트**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        CLI["aws CLI<br/>AWS_REGION=us-east-1"]
+        CFG[("~/.aws/config · SSO 캐시")]
+    end
+    subgraph AWS["AWS"]
+        STS["STS<br/>get-caller-identity"]
+        BUDAPI["Budgets API (전역)<br/>us-east-1 엔드포인트"]
+        subgraph REG["리전 us-east-1"]
+            EC2API["EC2 API"]
+            RES["태그 붙은 리소스"]
+        end
+    end
+    CLI -->|"읽기"| CFG
+    CLI -->|"나는 누구"| STS
+    CLI -->|"예산 생성"| BUDAPI
+    CLI -->|"생성·조회·삭제"| EC2API
+    EC2API -->|"만듦"| RES
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class CLI,EC2API proc
+    class CFG store
+    class STS,BUDAPI ctrl
+```
+
 ## 2. 실습 비용
 
 | 리소스 | 요금 | 무료 혜택 | 공식 요금 |

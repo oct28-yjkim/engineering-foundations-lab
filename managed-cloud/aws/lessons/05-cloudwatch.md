@@ -15,6 +15,8 @@
 | 감사 | CloudTrail 이벤트 기록(90일, 무료) / Trail(S3 장기 보관) |
 | K8s control plane 로그 | EKS control plane logging (api·audit·authenticator 등, 켜면 과금) |
 
+**그림 5-1. 논리 구조: 지표·로그·경보·감사 기록의 경로**
+
 ```mermaid
 flowchart LR
     RDS[("RDS")] -- "CPUUtilization 1분" --> CW[("CloudWatch Metrics")]
@@ -23,6 +25,32 @@ flowchart LR
     AL --> SNS["SNS topic"] --> MAIL["이메일"]
     LG --> LI["Logs Insights 쿼리"]
     API["모든 AWS API 호출"] --> CT[("CloudTrail 이벤트 기록")]
+```
+
+**그림 5-2. 물리 구조: 신호가 저장되는 리전 서비스**
+
+```mermaid
+flowchart TB
+    subgraph REG["리전 us-east-1"]
+        RDS["RDS 인스턴스 (04)<br/>로그 내보내기 켬"]
+        MET[("CloudWatch 지표<br/>AWS/RDS 네임스페이스")]
+        LOGS[("로그 그룹<br/>/aws/rds/instance/.../postgresql")]
+        ALARM["경보 평가<br/>1분 × 3"]
+        SNS["SNS 토픽"]
+        CT[("CloudTrail 이벤트 기록")]
+    end
+    MAIL["이메일 구독자"]
+    RDS -->|"1분 지표"| MET
+    RDS -->|"로그 줄"| LOGS
+    ALARM -->|"읽기"| MET
+    ALARM -->|"ALARM 상태"| SNS
+    SNS -->|"전송"| MAIL
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class RDS,ALARM,SNS proc
+    class MET,LOGS,CT store
+    class MAIL ext
 ```
 
 ## 2. 실습 비용

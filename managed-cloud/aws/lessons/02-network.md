@@ -15,6 +15,8 @@
 | 방화벽 | Security Group(상태 저장, 리소스 단위) / NACL(상태 비저장, 서브넷 단위) | SG는 허용 규칙만 |
 | 흐름 기록 | VPC Flow Logs → S3 / CloudWatch Logs | |
 
+**그림 2-1. 물리 구조: 가용 영역 2개에 나눈 VPC 서브넷**
+
 ```mermaid
 flowchart TB
     IGW["Internet Gateway"]
@@ -33,6 +35,22 @@ flowchart TB
     end
     PUBa & PUBb -.-> RTpub --> IGW
     PRIVa & PRIVb -.-> RTpriv --> NAT --> IGW
+```
+
+**그림 2-2. 논리 구조: VPC 객체 사이의 연결**
+
+```mermaid
+flowchart LR
+    VPC["VPC 10.20.0.0/16"] -->|"4개로 나눔"| SUB["서브넷 public-a·b · private-a·b<br/>각자 AZ 하나"]
+    RTPUB["rt-public"] -->|"연결"| SUB
+    RTPRIV["rt-private"] -->|"연결"| SUB
+    RTPUB -->|"0.0.0.0/0"| IGW["Internet Gateway<br/>VPC에 1개 연결"]
+    RTPRIV -->|"0.0.0.0/0"| NAT["NAT Gateway<br/>+ Elastic IP"]
+    NAT -->|"놓인 곳"| SUB
+    SG["보안 그룹"] -->|"ENI에 적용"| SUB
+    TAG["kubernetes.io/role/elb 태그"] -.->|"03 EKS가 LB 서브넷 찾기"| SUB
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class TAG ctrl
 ```
 
 실습은 비용 때문에 NAT를 AZ a에 **하나만** 둡니다. 운영에서는 AZ마다 하나씩 둬야 AZ 장애 때 다른 AZ의 사설 서브넷이 함께 끊기지 않습니다.

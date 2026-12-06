@@ -17,6 +17,8 @@
 | 자동 업그레이드 | `--auto-upgrade-channel`(클러스터 버전), `--node-os-upgrade-channel`(노드 OS) + 유지보수 구성 |
 | 멈추기 | `az aks stop`(control plane·노드 과금 중단, 상태 보존) |
 
+**그림 3-1. 물리 구조: Microsoft 관리 control plane과 두 리소스 그룹**
+
 ```mermaid
 flowchart LR
     subgraph MS["Microsoft 관리"]
@@ -32,6 +34,18 @@ flowchart LR
     end
     VMSS -- "snet-aks 10.40.0.0/20<br/>Pod: 192.168.0.0/16 (overlay)" --> CP
     VMSS --> NAT
+```
+
+**그림 3-2. 논리 구조: AKS 클러스터를 이루는 객체**
+
+```mermaid
+flowchart LR
+    AKS["AKS 클러스터<br/>Free 티어"] -->|"가짐"| NP["노드 풀 nodepool1<br/>Standard_B2s × 2"]
+    NP -->|"구현"| VMSS["VMSS (MC_ 리소스 그룹)"]
+    AKS -->|"네트워크"| CNI["Azure CNI Overlay<br/>Pod 192.168.0.0/16"]
+    AKS -->|"OIDC issuer"| FED["페더레이션 자격 증명"]
+    FED -->|"KSA ns/default/sa/net-reader ↔"| MI["관리 ID efl...-mi"]
+    MI -->|"역할 할당"| RBAC["Reader @ RG"]
 ```
 
 ## 2. 실습 비용

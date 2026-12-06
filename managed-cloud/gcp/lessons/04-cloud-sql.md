@@ -17,11 +17,25 @@
 | 설정 | Database flags |
 | 운영 기록 | `gcloud sql operations list` |
 
+**그림 4-1. 물리 구조: Cloud SQL 인스턴스와 백업 저장소**
+
 ```mermaid
 flowchart LR
     ME["psql (내 IP만 허용)"] -- "공인 IP:5432, TLS" --> P[("efl...-pg<br/>db-f1-micro, us-central1")]
     P -- "매일 백업 + WAL" --> BK[("백업 저장소")]
     BK -- "clone --point-in-time" --> C[("efl...-pg-clone<br/>새 IP")]
+```
+
+**그림 4-2. 논리 구조: Cloud SQL 인스턴스와 딸린 객체**
+
+```mermaid
+flowchart LR
+    INST["인스턴스 efl...-pg<br/>POSTGRES · db-f1-micro"] -->|"설정"| FLAGS["데이터베이스 플래그"]
+    INST -->|"접근 허용"| AN["승인된 네트워크<br/>내 IP/32"]
+    INST -->|"가짐"| USERS["사용자 · 데이터베이스"]
+    INST -->|"매일"| BK["자동 백업 + PITR 로그"]
+    BK -->|"clone --point-in-time"| CLONE["새 인스턴스 efl...-pg-clone"]
+    INST -->|"옵션"| HA["REGIONAL 가용성 (대기본)"]
 ```
 
 ## 2. 실습 비용

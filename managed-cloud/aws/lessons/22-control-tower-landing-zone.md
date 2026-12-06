@@ -26,6 +26,8 @@
 
 ## 2. 구조
 
+**그림 22-1. 논리 구조: 조직·OU·계정과 통제**
+
 ```mermaid
 flowchart TB
     subgraph ORG["조직 (실습 전용)"]
@@ -44,10 +46,42 @@ flowchart TB
     IC["Identity Center 그룹<br/>sandbox-dev"] -- "권한 세트 PowerUser" --> S1
 ```
 
+**그림 22-2. 물리 구조: 홈 리전에 모이는 기록과 계정별 수집기**
+
+```mermaid
+flowchart TB
+    subgraph HOMEREG["홈 리전 = 거버넌스 리전 ($AWS_REGION)"]
+        subgraph MG["관리 계정"]
+            CT["Control Tower · Identity Center"]
+        end
+        subgraph LA["Log Archive 계정"]
+            LB[("S3: 조직 트레일 · Config 기록")]
+        end
+        subgraph AU["Audit 계정"]
+            AGG["Config 집계 · GuardDuty 위임 관리자"]
+        end
+        subgraph SB["Sandbox 계정"]
+            REC["Config 레코더 · CloudTrail<br/>(거버넌스 리전마다)"]
+        end
+    end
+    CT -.->|"StackSet으로 기준선 배포"| REC
+    REC -->|"기록 전달"| LB
+    REC -.->|"집계"| AGG
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CT ctrl
+    class REC,AGG proc
+    class LB store
+```
+
 ## 3. 동작 흐름
+
+**그림 22-3. 동작 흐름: 랜딩 존 설정과 계정 추가**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 나 (관리 계정)
     participant O as Organizations
     participant CT as Control Tower

@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 2-1. 물리 구조: VPC 안 서브넷 배치와 출구**
+
 ```mermaid
 flowchart TB
     INET(("인터넷"))
@@ -53,6 +55,22 @@ flowchart TB
     PRIV -.-> RT2
 ```
 
+**그림 2-2. 논리 구조: 네트워크 객체 사이의 연결**
+
+```mermaid
+flowchart LR
+    VPC["VPC / VNet<br/>CIDR 10.20.0.0/16"] -->|"1:N 나눔"| SUB["서브넷"]
+    RT["라우팅 표"] -->|"연결"| SUB
+    RT -->|"0.0.0.0/0 대상"| GW["인터넷 게이트웨이 · NAT"]
+    SG["보안 그룹 · 방화벽 규칙 · NSG"] -->|"적용"| NIC["네트워크 인터페이스<br/>VM · 노드 · 엔드포인트"]
+    SUB -->|"IP 할당"| NIC
+    PE["Private endpoint"] -->|"관리형 서비스를 VPC IP로"| NIC
+    FL["Flow log"] -.->|"허용·거부 기록"| NIC
+    PEER["Peering"] -->|"두 VPC 연결, 전이 안 됨"| VPC
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class FL ctrl
+```
+
 | 계층 | AWS | GCP | Azure |
 | --- | --- | --- | --- |
 | 가상 네트워크 범위 | 리전 | **전역** (서브넷만 리전) | 리전 |
@@ -64,8 +82,11 @@ flowchart TB
 
 ## 3. 동작 흐름 — 사설 노드가 외부 이미지를 받을 때
 
+**그림 2-3. 동작 흐름: 사설 노드가 외부 이미지를 받을 때**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant N as 노드 10.20.16.5
     participant SG as 보안 규칙 (egress)
     participant RT as 라우팅 표

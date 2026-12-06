@@ -19,6 +19,8 @@
 
 ## 2. 구조
 
+**그림 21-1. 논리 구조: 엣지·WAF·OAC·버킷 정책**
+
 ```mermaid
 flowchart LR
     U["사용자"] --> EDGE["CloudFront 엣지<br/>WAF Web ACL 평가"]
@@ -28,10 +30,40 @@ flowchart LR
     EDGE -. "규칙 일치 → 403" .-> U
 ```
 
+**그림 21-2. 물리 구조: 엣지 로케이션과 원본 리전**
+
+```mermaid
+flowchart TB
+    USER["사용자 브라우저"]
+    subgraph EDGE["CloudFront 전역 네트워크"]
+        POP["엣지 로케이션 (가까운 곳)<br/>WAF 평가 + 캐시"]
+        REC["리전 엣지 캐시"]
+    end
+    subgraph REG["원본 리전 us-east-1"]
+        S3O[("S3 버킷<br/>퍼블릭 차단")]
+    end
+    WAFCFG["WAF Web ACL<br/>CLOUDFRONT 범위는 us-east-1에서 관리"]
+    USER -->|"HTTPS"| POP
+    POP -->|"캐시 없음"| REC
+    REC -->|"SigV4 서명 (OAC)"| S3O
+    WAFCFG -.->|"규칙 배포"| POP
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class POP,REC proc
+    class S3O store
+    class WAFCFG ctrl
+    class USER ext
+```
+
 ## 3. 동작 흐름
+
+**그림 21-3. 동작 흐름: 요청 하나의 WAF 평가와 캐시 처리**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 사용자
     participant W as WAF (엣지)
     participant C as CloudFront 캐시

@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 물리 구조: 클라우드 계정의 control plane과 고객 계정의 노드**
+
 ```mermaid
 flowchart TB
     subgraph CP["클라우드 계정 (고객에게 안 보임)"]
@@ -53,6 +55,21 @@ flowchart TB
     N1 -.-> IAMR
 ```
 
+**그림 3-2. 논리 구조: Kubernetes 객체와 클라우드 리소스의 대응**
+
+```mermaid
+flowchart LR
+    SVC["Service<br/>type: LoadBalancer"] -->|"클라우드 컨트롤러가 생성"| CLB["클라우드 로드 밸런서"]
+    PVC["PVC"] -->|"CSI 드라이버가 생성"| PV["PV"] -->|"대응"| DISK["블록 디스크"]
+    SA["ServiceAccount"] -->|"워크로드 신원 연결"| ROLE["클라우드 IAM 역할 · 서비스 계정 · 관리 ID"]
+    NODE["Node"] -->|"대응"| VM["VM (노드 풀 구성원)"]
+    POOL["노드 풀"] -->|"구현"| GROUP["ASG · MIG · VMSS"]
+    GROUP -->|"만듦"| VM
+    ADDON["애드온<br/>CNI · CoreDNS · CSI"] -.->|"버전 관리"| NODE
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class ADDON ctrl
+```
+
 | 구성 요소 | EKS | GKE | AKS |
 | --- | --- | --- | --- |
 | 노드 묶음 | Managed node group (ASG) / Karpenter / Auto Mode | Node pool (MIG) / Autopilot | Node pool (VMSS) / Automatic |
@@ -64,8 +81,11 @@ flowchart TB
 
 ## 3. 동작 흐름 — 업그레이드 한 번
 
+**그림 3-3. 동작 흐름: 업그레이드 한 번**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant O as 운영자
     participant CP as Control plane
     participant AD as 애드온 (CNI·DNS·CSI)

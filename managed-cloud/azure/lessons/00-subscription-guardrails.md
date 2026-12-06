@@ -16,6 +16,8 @@
 | 예산 | Cost Management budgets |
 | 이름표 | Tag (RG의 태그는 안의 리소스에 자동 상속되지 않음) |
 
+**그림 0-1. 논리 구조: 테넌트·구독·리소스 그룹**
+
 ```mermaid
 flowchart TB
     T["Entra ID tenant"] --> MG["Management group (선택)"] --> S["Subscription"]
@@ -23,6 +25,33 @@ flowchart TB
     S --> RG["Resource group efl...-rg<br/>(tags: labid=...)"]
     RG --> R1["VNet · AKS · PostgreSQL · Log Analytics ..."]
     S --> MC["MC_efl...-rg_..._eastus<br/>(AKS가 만드는 노드 리소스 그룹)"]
+```
+
+**그림 0-2. 물리 구조: az가 닿는 엔드포인트**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        AZ["az CLI"]
+        PROF[("~/.azure<br/>로그인 토큰 · 기본 구독")]
+    end
+    subgraph AZURE["Azure"]
+        ENTRA["Entra ID<br/>login.microsoftonline.com"]
+        ARM["Azure Resource Manager<br/>management.azure.com (전역)"]
+        subgraph REG["리전 eastus"]
+            RG["리소스 그룹 efl...-rg 안 리소스"]
+        end
+    end
+    AZ -->|"읽기"| PROF
+    AZ -->|"az login 토큰"| ENTRA
+    AZ -->|"모든 관리 요청"| ARM
+    ARM -->|"리소스 공급자에 전달"| RG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class AZ,RG proc
+    class PROF store
+    class ENTRA,ARM ctrl
 ```
 
 ## 2. 실습 비용

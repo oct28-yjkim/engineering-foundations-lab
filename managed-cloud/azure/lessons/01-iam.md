@@ -16,6 +16,8 @@
 | 거부 | Deny assignment(관리형 앱·Blueprint), Azure Policy(`RequestDisallowedByPolicy`) |
 | 감사 | Activity log (90일) |
 
+**그림 1-1. 논리 구조: Entra ID 주체와 RBAC 역할 할당**
+
 ```mermaid
 flowchart LR
     subgraph ENTRA["Entra ID (디렉터리)"]
@@ -29,6 +31,31 @@ flowchart LR
     SP --> RA1 --> RG["리소스 그룹 efl...-rg"]
     RG --> OK["Microsoft.Network/virtualNetworks/read 허용"]
     RG --> NO["…/virtualNetworks/write 거부 (AuthorizationFailed)"]
+```
+
+**그림 1-2. 물리 구조: 토큰 발급과 권한 평가 위치**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        AZ["az login --service-principal"]
+        SECRET[("SP 비밀 · 인증서<br/>환경 변수")]
+    end
+    subgraph AZURE["Azure"]
+        ENTRA["Entra ID 토큰 엔드포인트"]
+        ARM["Resource Manager<br/>RBAC 평가"]
+        RA[("역할 할당<br/>범위: RG")]
+        ACT[("Activity log<br/>AuthorizationFailed")]
+    end
+    AZ -->|"읽기"| SECRET
+    AZ -->|"토큰 요청"| ENTRA
+    AZ -->|"토큰으로 호출"| ARM
+    ARM -->|"할당 조회"| RA
+    ARM -.->|"기록"| ACT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class AZ,ENTRA,ARM proc
+    class SECRET,RA,ACT store
 ```
 
 ## 2. 실습 비용

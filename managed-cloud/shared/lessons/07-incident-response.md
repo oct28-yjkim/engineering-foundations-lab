@@ -26,6 +26,8 @@
 
 ## 2. 구조 — 첫 5분 분기
 
+**그림 7-1. 논리 구조: 첫 5분 분기**
+
 ```mermaid
 flowchart TB
     S["증상: 서비스 오류율 급증"] --> H{"클라우드 상태<br/>(맞춤 상태) 이상?"}
@@ -40,6 +42,34 @@ flowchart TB
     E -- "노드/인스턴스 비정상" --> REP["노드 교체·DB 장애 조치·PITR"]
 ```
 
+**그림 7-2. 물리 구조: 장애가 어느 경계에서 났는지 보는 지도**
+
+```mermaid
+flowchart TB
+    STATUS["전역 상태 페이지<br/>서비스·리전 공지"]
+    HEALTH["맞춤 상태<br/>내 계정 리소스 영향"]
+    subgraph ACCOUNT["계정·프로젝트·구독 (할당량 경계)"]
+        subgraph REGION["리전 (리전 장애면 다른 리전으로)"]
+            subgraph AZA["가용 영역 A (존 장애·용량 부족)"]
+                NA["노드 · DB 기본"]
+            end
+            subgraph AZB["가용 영역 B"]
+                NB["노드 · DB 대기"]
+            end
+            NAT["NAT · LB (네트워크 경로)"]
+        end
+    end
+    STATUS -.->|"공지"| REGION
+    HEALTH -.->|"영향 알림"| NA
+    NA -->|"나가는 연결"| NAT
+    NB -->|"나가는 연결"| NAT
+    NA -.->|"장애 조치"| NB
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class STATUS,HEALTH ctrl
+    class NA,NB,NAT proc
+```
+
 | 도구 | AWS | GCP | Azure |
 | --- | --- | --- | --- |
 | 전역 상태 | AWS Health Dashboard (공개) | Google Cloud Service Health (공개) | Azure status |
@@ -50,8 +80,11 @@ flowchart TB
 
 ## 3. 동작 흐름 — Kubernetes 노드 하나가 사라질 때
 
+**그림 7-3. 동작 흐름: Kubernetes 노드 하나가 죽었을 때**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant VM as 노드 VM
     participant G as 노드 그룹 (ASG/MIG/VMSS)
     participant K as K8s control plane

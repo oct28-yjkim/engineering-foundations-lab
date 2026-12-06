@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 물리 구조: 존에 나뉜 DB 노드와 백업 저장소**
+
 ```mermaid
 flowchart LR
     APP["앱 (K8s Pod)"] -- "DNS 엔드포인트<br/>5432" --> EP["DB 엔드포인트 이름"]
@@ -44,10 +46,29 @@ flowchart LR
     P -- "비동기" --> RR[("읽기 복제본<br/>(선택)")]
 ```
 
+**그림 4-2. 논리 구조: 인스턴스·설정·백업·복원 객체**
+
+```mermaid
+flowchart LR
+    INST["DB 인스턴스<br/>엔진 · 버전 · 크기"] -->|"설정 참조"| PG["파라미터 그룹 · 플래그 · 서버 매개변수"]
+    INST -->|"매일 자동"| AUTO["자동 백업<br/>스냅샷 + WAL, 보존 기간"]
+    INST -->|"직접 찍음"| MAN["수동 스냅샷<br/>인스턴스 삭제 후에도 남음"]
+    AUTO -->|"PITR"| NEWI["새 인스턴스"]
+    MAN -->|"복원"| NEWI
+    INST -->|"HA 옵션"| STBY["대기본<br/>자동 전환"]
+    INST -->|"비동기"| RR["읽기 복제본<br/>자동 전환 아님"]
+    MW["유지보수 창"] -.->|"패치 시각 제한"| INST
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class MW ctrl
+```
+
 ## 3. 동작 흐름 — 실수로 테이블을 지웠을 때 PITR
+
+**그림 4-3. 동작 흐름: 실수로 테이블을 지웠을 때**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant O as 운영자
     participant API as DB 관리 API
     participant BK as 백업 저장소

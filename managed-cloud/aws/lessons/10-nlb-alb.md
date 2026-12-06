@@ -17,6 +17,8 @@
 
 ## 2. 구조
 
+**그림 10-1. 물리 구조: spoke-a에서 shared VPC의 NLB·ALB까지**
+
 ```mermaid
 flowchart LR
     subgraph A["spoke-a VPC"]
@@ -32,10 +34,29 @@ flowchart LR
     P -- "TGW" --> NLB --> TGALB --> ALB --> TGL --> BLUE
 ```
 
+**그림 10-2. 논리 구조: 리스너·대상 그룹·대상의 연결**
+
+```mermaid
+flowchart LR
+    NLB["NLB"] -->|"리스너 TCP 80"| TG1["대상 그룹 type=alb"]
+    TG1 -->|"대상"| ALB["ALB"]
+    ALB -->|"리스너 HTTP 80 → 규칙"| TG2["대상 그룹 type=lambda"]
+    TG2 -->|"대상"| FN["blue Lambda"]
+    SG["보안 그룹"] -->|"적용"| NLB
+    SG -->|"적용"| ALB
+    PL["prefix list internal"] -->|"출발지 참조"| SG
+    HC["상태 확인"] -.->|"대상 그룹마다"| TG1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class HC ctrl
+```
+
 ## 3. 동작 흐름
+
+**그림 10-3. 동작 흐름: NLB → ALB → Lambda 요청 하나**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant P as probe Lambda (10.31.x)
     participant N as NLB (10.30.x 고정)
     participant A as ALB (10.30.y, 바뀔 수 있음)

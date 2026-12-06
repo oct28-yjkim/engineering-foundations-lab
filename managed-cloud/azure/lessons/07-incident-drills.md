@@ -14,6 +14,46 @@
 | 한도 문제인가 | 사용량·할당량 | `az vm list-usage` |
 | 노드 복구가 되나 | AKS 노드 자동 복구, VMSS 인스턴스 상태 | `kubectl get nodes`, `az vmss list-instances` |
 
+**그림 7-1. 물리 구조: 장애 훈련 D0~D5가 건드리는 곳**
+
+```mermaid
+flowchart TB
+    subgraph SUB["구독"]
+        subgraph RG["efl...-rg (eastus)"]
+            PG["PostgreSQL<br/>D2 재시작"]
+            MI["관리 ID · 역할 할당<br/>D3 회수"]
+        end
+        subgraph MC["MC_ 리소스 그룹"]
+            VMSS["VMSS 노드 2대<br/>D1 전원 끄기"]
+        end
+        ACTLOG[("Activity log<br/>D3 · D5")]
+        QUOTA["사용량·할당량<br/>D4"]
+    end
+    SH["Service Health · Resource Health<br/>D0"]
+    VMSS -->|"5432"| PG
+    MI -.->|"거부 기록"| ACTLOG
+    SH -.->|"영향 알림"| RG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class PG,VMSS proc
+    class ACTLOG store
+    class MI,QUOTA,SH ctrl
+```
+
+**그림 7-2. 논리 구조: 질문 → 도구 → 증거**
+
+```mermaid
+flowchart LR
+    Q1["Azure 쪽 장애인가"] -->|"확인"| SH["Service Health"]
+    Q2["이 리소스가 건강한가"] -->|"확인"| RH["Resource Health"]
+    Q3["누가 바꿨나"] -->|"확인"| AL["activity-log list"]
+    Q4["한도 문제인가"] -->|"확인"| US["vm list-usage"]
+    Q5["노드 복구 중인가"] -->|"확인"| VM["vmss list-instances"]
+    AL -->|"결과"| REC["훈련 기록표"]
+    VM -->|"결과"| REC
+```
+
 ## 2. 실습 비용
 
 03(약 $0.15/시간)과 04(무료 계정이면 0원)를 켜 둔 시간만큼입니다. 훈련 1시간이면 약 **$0.15**입니다.

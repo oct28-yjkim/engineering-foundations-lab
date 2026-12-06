@@ -19,6 +19,8 @@
 
 ## 2. 구조
 
+**그림 13-1. 논리 구조: CloudTrail 기록이 흘러가는 곳**
+
 ```mermaid
 flowchart LR
     API["모든 API 호출"] --> CT["CloudTrail"]
@@ -30,10 +32,40 @@ flowchart LR
     GD --> EB["EventBridge → SNS 알림"]
 ```
 
+**그림 13-2. 물리 구조: 계정·리전별 저장 위치**
+
+```mermaid
+flowchart TB
+    CALLER["API 호출자<br/>CLI · 콘솔 · 서비스"]
+    subgraph ACC["내 계정"]
+        subgraph REG["리전 us-east-1"]
+            EH[("이벤트 기록<br/>리전별 90일")]
+            BUCKET[("S3 버킷<br/>AWSLogs/계정/CloudTrail/리전/...")]
+            ATH["Athena 작업 그룹<br/>결과는 S3로"]
+            GD["GuardDuty 탐지기<br/>리전마다 켬"]
+        end
+        TRAIL["추적 (다중 리전)"]
+    end
+    CALLER -->|"모든 리전의 API"| TRAIL
+    TRAIL -->|"약 5분 안에 파일 전달"| BUCKET
+    TRAIL -->|"자동"| EH
+    ATH -->|"SQL로 스캔"| BUCKET
+    GD -.->|"독립 분석"| EH
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class TRAIL,ATH,GD proc
+    class EH,BUCKET store
+    class CALLER ext
+```
+
 ## 3. 조사 흐름
+
+**그림 13-3. 동작 흐름: 누가 prefix list를 바꿨나 조사**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant Op as 조사자
     participant EH as 이벤트 기록
     participant S3 as 추적 버킷

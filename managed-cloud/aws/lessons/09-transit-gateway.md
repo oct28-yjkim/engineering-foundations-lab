@@ -18,6 +18,8 @@
 
 ## 2. 구조
 
+**그림 9-1. 물리 구조: VPC 3개와 Transit Gateway 연결**
+
 ```mermaid
 flowchart TB
     subgraph SH["shared VPC 10.30.0.0/16"]
@@ -41,12 +43,27 @@ flowchart TB
     RTH -- "10.32/16" --> B
 ```
 
+**그림 9-2. 논리 구조: 연결·연결 지정·전파의 관계**
+
+```mermaid
+flowchart LR
+    VPCX["VPC"] -->|"1:1"| ATT["TGW 연결 (attachment)<br/>AZ별 서브넷 ENI"]
+    ATT -->|"연결 지정 (association): 1개만"| RT["TGW 라우팅 표"]
+    ATT -->|"전파 (propagation): 여러 표 가능"| RT2["다른 TGW 라우팅 표"]
+    RT -->|"목적지 CIDR → 연결"| ROUTE["경로"]
+    VRT["VPC 라우팅 표"] -->|"목적지 → tgw-id"| ATT
+    PLIST["prefix list<br/>PL spokes"] -->|"참조"| VRT
+```
+
 스포크 VPC 라우팅 표에는 다른 스포크로 가는 경로도 TGW로 적어 두지만, **rt-spokes 표에 10.32/16이 없으므로** TGW에서 버려집니다. 구역 분리를 VPC가 아니라 TGW 한곳에서 하기 때문에, 나중에 스포크끼리 열어야 하면 TGW 전파 하나만 추가하면 됩니다.
 
 ## 3. 동작 흐름: spoke-a → shared 패킷 하나
 
+**그림 9-3. 동작 흐름: spoke-a → shared 패킷 하나**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant EA as spoke-a ENI 10.31.0.x
     participant RA as spoke-a VPC 라우팅 표
     participant T as TGW (rt-spokes)

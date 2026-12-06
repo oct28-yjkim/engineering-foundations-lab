@@ -15,6 +15,8 @@
 | 예산 | Cloud Billing budgets |
 | 이름표 | Label (소문자 key=value, 청구 데이터에 자동 포함) |
 
+**그림 0-1. 논리 구조: 결제 계정·프로젝트·예산·라벨**
+
 ```mermaid
 flowchart LR
     BA["Billing account<br/>(결제 수단)"] -- "연결" --> P["Project efl...-lab"]
@@ -22,6 +24,35 @@ flowchart LR
     P --> API["활성화한 API<br/>compute·container·sqladmin..."]
     P --> RES["리소스 (라벨 labid=...)"]
     DEL["gcloud projects delete"] -. "코스 끝" .-> P
+```
+
+**그림 0-2. 물리 구조: gcloud가 닿는 전역·리전 엔드포인트**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        GC["gcloud CLI"]
+        CONF[("~/.config/gcloud<br/>계정 · 기본 프로젝트")]
+    end
+    subgraph GOOGLE["Google Cloud"]
+        CRM["Resource Manager (전역)<br/>프로젝트 생성·삭제"]
+        BILLAPI["Cloud Billing API (전역)<br/>결제 연결 · 예산"]
+        SU["Service Usage<br/>API 활성화"]
+        subgraph REG["리전 us-central1"]
+            RES["라벨 붙은 리소스"]
+        end
+    end
+    GC -->|"읽기"| CONF
+    GC -->|"projects create · delete"| CRM
+    GC -->|"billing link · budgets create"| BILLAPI
+    GC -->|"services enable"| SU
+    GC -->|"생성"| RES
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class GC proc
+    class CONF store
+    class CRM,BILLAPI,SU ctrl
 ```
 
 ## 2. 실습 비용

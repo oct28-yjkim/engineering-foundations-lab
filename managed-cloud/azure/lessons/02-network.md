@@ -16,6 +16,8 @@
 | 관리형 서비스 사설 접근 | Private Endpoint / Service Endpoint | |
 | 흐름 기록 | VNet flow logs (Network Watcher) → Storage | NSG flow logs는 신규 생성 중단 |
 
+**그림 2-1. 물리 구조: eastus VNet 서브넷과 NAT Gateway**
+
 ```mermaid
 flowchart TB
     subgraph VNET["VNet efl...-vnet 10.40.0.0/16 (eastus)"]
@@ -25,6 +27,19 @@ flowchart TB
     NAT["NAT Gateway + 공인 IP"]
     AKS --> NAT --> INET(("인터넷"))
     NW["Network Watcher (리전별 자동)"] -. "VNet flow log" .-> ST[("스토리지 계정")]
+```
+
+**그림 2-2. 논리 구조: VNet 객체 사이의 연결**
+
+```mermaid
+flowchart LR
+    VNET["VNet 10.40.0.0/16"] -->|"나눔"| SN["서브넷 snet-aks · snet-db"]
+    NSG["NSG nsg-aks"] -->|"서브넷에 연결"| SN
+    NATG["NAT Gateway"] -->|"서브넷에 연결"| SN
+    PIP["공인 IP"] -->|"NAT에 연결"| NATG
+    NW["Network Watcher (리전)"] -->|"가짐"| FL["VNet flow log"]
+    FL -->|"저장"| ST["스토리지 계정"]
+    FL -->|"대상"| VNET
 ```
 
 ## 2. 실습 비용

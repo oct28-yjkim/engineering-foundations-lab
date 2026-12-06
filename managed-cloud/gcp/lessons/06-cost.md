@@ -15,6 +15,45 @@
 | 권장 사항 | Recommender (유휴 VM·디스크·IP, VM 크기 조정, 약정) |
 | 요금표 | Cloud Billing Catalog API |
 
+**그림 6-1. 논리 구조: 비용 확인 도구**
+
+```mermaid
+flowchart LR
+    RES["리소스<br/>labid 라벨"] -->|"검색"| CAI["Cloud Asset Inventory"]
+    RES -->|"사용량"| BILL["청구 데이터"]
+    BILL -->|"내보내기"| BQ["BigQuery 데이터 세트<br/>labels 열"]
+    BILL -->|"임계값"| BUD["예산 (00)"]
+    RES -->|"유휴 분석"| REC["Recommender"]
+    ORPH["붙지 않은 디스크 · 예약만 된 IP"] -->|"계속 과금"| BILL
+    CAT["Billing Catalog API"] -->|"SKU 단가"| EST["예상 비용"]
+```
+
+**그림 6-2. 물리 구조: 결제 계정과 내보내기 위치**
+
+```mermaid
+flowchart TB
+    GC["작업 PC gcloud · curl"]
+    subgraph BA["결제 계정"]
+        BILL[("청구 데이터")]
+    end
+    subgraph PROJ["프로젝트"]
+        DISK["남은 디스크 · IP · 클러스터 · DB"]
+        DS[("BigQuery 데이터 세트<br/>청구 내보내기")]
+    end
+    CATAPI["cloudbilling.googleapis.com<br/>Catalog API"]
+    GC -->|"asset search · disks list"| DISK
+    DISK -.->|"계량"| BILL
+    BILL -.->|"매일 여러 번 내보내기"| DS
+    GC -->|"bq query"| DS
+    GC -->|"SKU 조회"| CATAPI
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class GC,DISK proc
+    class BILL,DS store
+    class CATAPI ctrl
+```
+
 ## 2. 실습 비용
 
 | 항목 | 요금 | 공식 |
