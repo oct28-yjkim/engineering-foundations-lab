@@ -4,7 +4,19 @@
 
 검증일: **2026-10-05**. Windows, CPython **3.12.14**, 표준 라이브러리에서 실행했습니다. Python 3.10 문법 파싱도 확인했지만 Python 3.10 runtime·다른 OS에서 실행했다는 뜻은 아닙니다. 아래 명령은 저장소 루트 기준이며 `python`은 해당 환경의 Python 실행 파일입니다.
 
-## 실제 실행
+## 2026-12-06 강의 표준 재작성 후 실행
+
+Ubuntu 24.04 클라우드 컨테이너, Python 3.13.18. 강의 01~04를 [강의 표준](../../foundations/lesson-standard.md) 여덟 칸으로 다시 쓰면서 강의마다 LAB 5개(모두 20개)를 넣고 예상 출력을 실측값으로 채웠습니다.
+
+```text
+python3 scripts/lab_run.py ai-models/math        # 20개 블록 통과, lab_check OK
+python3 scripts/content_lint.py ai-models/math   # 경고 0개, 5요소·물리·논리 그림 4/4
+python3 -B -m unittest discover -s ai-models/math/labs -p test_lab.py
+```
+
+LAB 블록의 숫자는 플랫폼 libm 차이를 피하려고 대부분 IEEE 사칙연산·`fractions`·`statistics`로 계산합니다. `exp(709)`처럼 libm을 쓰는 값은 유효숫자 4자리까지만 비교합니다. mermaid 그림 16개는 mermaid 11로 렌더링해 오류가 없음을 확인했습니다.
+
+## 2026-10-05 실제 실행
 
 ```text
 python -B ai-models/math/labs/lab.py --lab all

@@ -1,10 +1,17 @@
 # 손계산과 연결하는 수학 검산 LAB
 
-[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+[← 학습 순서](../learning-path.md) · [수학 시작](../README.md) · [12문항 진단](../diagnostic.md) · [용어 사전](../glossary.md)
 
-[수학 시작](../README.md) · [12문항 진단](../diagnostic.md) · [보충 자료](../resources.md)
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 강의의 손계산(내적·행렬 곱·투영, 연쇄법칙, Bayes·분산·NLL, 경사 하강법·log-sum-exp)을 다른 숫자와 잘못된 입력으로 다시 확인 |
+| 관련 강의 | [01 벡터·행렬](../lessons/01-vectors-matrices.md) · [02 미분·연쇄법칙](../lessons/02-derivatives-chain-rule.md) · [03 확률·통계](../lessons/03-probability-statistics.md) · [04 최적화·수치 계산](../lessons/04-optimization-numerics.md) |
+| 구조 | `python3` 프로세스 하나가 `lab.py`를 실행하고 JSON 한 줄을 표준 출력에 씀. 파일·네트워크·설치 없음. 메모리 배치는 [그림 1-2](../lessons/01-vectors-matrices.md#2-구조), float64 한 칸은 [그림 3-3](../lessons/03-probability-statistics.md#2-구조) |
+| 제약 | Python 3.10 이상 표준 라이브러리, CPU, 1분 이내, 비용 $0. 작은 입력의 수식 검산이며 모델 학습·대규모 행렬 성능·실데이터 통계를 검증하지 않음 |
 
-Python 3.10 이상 표준 라이브러리만 사용합니다. 기본은 **CPU에서 작은 수를 계산하는 오프라인 수학 실험**이고 모델 학습이나 서비스 운영 실험은 아닙니다. 파일·네트워크·설치·데이터 다운로드가 없습니다. 계산 결과를 보기 전에 손으로 예상값을 적습니다.
+## 1. 실행
+
+저장소 루트에서 실행합니다.
 
 ```bash
 python3 -B ai-models/math/labs/lab.py --lab all
@@ -12,41 +19,27 @@ python3 -B ai-models/math/labs/lab.py --lab derivatives
 python3 -B -m unittest discover -s ai-models/math/labs -p test_lab.py -v
 ```
 
-강의 문서의 명령 블록을 공통 러너로 한 번에 실행하고 "예상 출력"(판정 줄)과 비교합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)).
+`--lab`에는 `vectors`, `derivatives`, `probability`, `optimization`, `all`만 씁니다. 결과의 `expected`와 `observed`를 비교하고, 차이가 허용되는 이유(부동소수점 오차 등)를 설명할 수 있어야 합니다.
+
+강의 문서의 명령 블록 전체(강의마다 LAB 5개)를 공통 러너로 실행하고 예상 출력과 비교합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)).
 
 ```bash
-python3 scripts/lab_run.py ai-models/math             # 전체 강의 + lab_check(실험 전부 PASS)
+python3 scripts/lab_run.py ai-models/math               # 강의 01~04 블록 20개 + lab_check
+python3 scripts/lab_run.py ai-models/math 03            # 03 강의만
 python3 scripts/lab_run.py ai-models/math --mode smoke  # lab_up → lab_check → lab_down
 ```
 
-저장소 루트에서 실행하며 `vectors`, `derivatives`, `probability`, `optimization` 또는 `all`만 선택합니다. 진단 문항과 다른 숫자로 같은 개념을 검산합니다. 결과의 `expected`와 `observed`를 비교하고 차이가 허용되는 이유까지 설명해야 합니다. PASS 출력을 진단 문제의 이해 여부와 동일시하지 않습니다.
+환경 함수는 `source ai-models/math/labs/env.sh` 후 `lab_up`(python3 3.10 이상 확인), `lab_check`(실험 4개 PASS 확인), `lab_down`(정리할 것 없음)입니다.
 
-## 1. Vectors
+## 2. 실험별로 확인하는 것
 
-내적 `[1,2]·[3,-1]=1`을 두 항으로 풀고, 행렬 X(2×2)와 W(2×3)의 결과가 2×3인지 먼저 적습니다. projection은 x=[3,4]를 축 [2,0]에 투영해 [3,0]을 얻습니다. 축을 단위벡터로 가정하지 않으므로 `(x·u)/(u·u)`가 필요합니다. 남은 residual=[0,4]와 축의 내적은 0이어야 합니다.
+| 실험 | 확인하는 값 | 일부러 넣은 반례 | 강의 |
+| --- | --- | --- | --- |
+| `vectors` | 내적 `[1,2]·[3,-1] = 1`, `X(2×2)·W(2×3)`의 결과 `2×3`, `[3,4]`를 축 `[2,0]`에 투영 = `[3,0]`, 잔차 `[0,4]`와 축의 내적 0 | 길이가 다른 벡터, 비정형 행렬, 0 방향, NaN·boolean 입력 거부 | [01](../lessons/01-vectors-matrices.md#5-lab) |
+| `derivatives` | `L(w) = (2w−3)²/2`의 `w=1` 기울기 −2, 공유 경로 `u=2w`, `L=u²+u`의 `w=3` 기울기 26, 두 표본 평균 half-MSE 기울기 `(−1.5, −1)` | h를 `1e-2`~`1e-8`로 바꾼 오차, ReLU 0의 중앙 차분 0.5(도함수 아님) | [02](../lessons/02-derivatives-chain-rule.md#5-lab) |
+| `probability` | 부품 10,000개·불량 100개·참양성률 0.9·거짓양성률 0.05에서 `90/(90+495) = 2/13`, `[1,3]`의 분산 1·표본분산 2, 정답 확률 `0.5, 0.25`의 perplexity `√8` | 확률 범위 밖·조건 확률 0 거부 | [03](../lessons/03-probability-statistics.md#5-lab) |
+| `optimization` | `(x² + 100y²)/2`의 `(1,1)` 손실 50.5, 학습률 0.01이면 첫 손실 0.49005, 0.03이면 200.47045, 100스텝 뒤 x = `0.99¹⁰⁰` | `exp(1000)` 오버플로, 최댓값을 뺀 log-sum-exp는 유한 | [04](../lessons/04-optimization-numerics.md#5-lab) |
 
-코드는 길이가 다른 벡터를 zip으로 조용히 자르지 않고 오류로 처리합니다. 비정형 행렬·0 방향·NaN·boolean 입력도 거부합니다. 이 계산은 embedding 의미 품질이나 실제 데이터의 PCA를 평가하는 실험이 아닙니다.
+## 3. 값이 다를 때
 
-## 2. Derivatives
-
-`L(w)=(2w−3)²/2`에서 w=1의 기울기는 −2입니다. `(L(w+h)−L(w−h))/(2h)`와 비교합니다. 공유 경로 `u=2w`, `L=u²+u`의 w=3 기울기 26도 검산합니다. 두 표본의 **평균 half-MSE**에서 w,b의 미분은 각각 −1.5,−1이며 sum/mean을 바꾸면 값도 달라집니다.
-
-h를 1e-2부터 1e-8까지 바꾼 오차를 관찰하되, 작은 h가 항상 좋은 것은 아닙니다. ReLU의 0에서 central difference는 0.5지만 좌/우 기울기는 0/1이므로 미분 가능하지 않습니다. 0.5를 수학적 도함수의 정답으로 채택하지 않습니다. 실제 autodiff와 신경망 학습은 [DL backprop](../../dl-paper-lab/labs/README.md)에서 이어집니다.
-
-## 3. Probability
-
-합성 부품 10,000개 중 실제 결함 100개, 검사의 true-positive rate 0.9, false-positive rate 0.05를 가정합니다. true positive 90, false positive 495이므로 양성 중 결함일 확률은 `90/(90+495)=2/13`입니다. 가정한 비율로 만든 수기 표이지 실제 관측 데이터가 아닙니다. 검사 민감도와 양성의 신뢰도를 같은 확률로 쓰지 않습니다.
-
-[1,3]의 population variance는 1, 표본 불편분산은 2입니다. 분모 n/n−1을 비교합니다. 정답 token 확률 0.5,0.25의 평균 NLL은 ln(8)/2 nats, perplexity는 √8입니다. 이 배열은 한 분포의 모든 확률이 아니라 서로 다른 평가 위치의 **정답 확률**입니다.
-
-## 4. Optimization
-
-`q(x,y)=(x²+100y²)/2`의 초기점 (1,1)에서 loss=50.5입니다. gradient step의 rate=0.01은 첫 loss를 0.49005로 줄이고 rate=0.03은 200.47045로 늘립니다. 두 방향의 curvature가 다른 상황이며 learning rate 숫자를 목적함수 scale과 분리해 고르지 않습니다.
-
-100회 반복의 x는 0.99¹⁰⁰, y는 0입니다. 한 방향이 느리게 줄어드는 이유를 설명합니다. `exp(1000)`의 overflow와 peak를 뺀 log-sum-exp의 유한 결과도 비교합니다. 이 작은 이차식은 실제 신경망의 수렴·최적화기 순위·GPU 성능을 입증하지 않습니다.
-
-## 오류와 제출
-
-정답을 먼저 예상하고, 값·shape·단위·계산 순서 중 무엇을 잘못 이해했는지 기록합니다. 값이 다르면 threshold부터 넓히지 않습니다. 손계산, 코드의 식, 독립 테스트를 순서대로 대조합니다. [진단](../diagnostic.md)의 해당 영역과 재검산 문제로 돌아가 설명까지 맞춘 뒤 ML/DL로 복귀합니다.
-
-수치 검산은 고정된 작은 입력 범위입니다. float64 기반 Python 실수의 한계, 극단 scale·큰 행렬·복잡한 모델·실데이터는 별도입니다. 실제 검사와 미검증 범위는 [검증 기록](../validation.md)에 남깁니다.
+정답을 먼저 예상하고, 값·크기·단위·계산 순서 중 무엇이 다른지 기록합니다. 허용 오차부터 넓히지 않습니다. 손계산, 코드의 식, 독립 테스트(`test_lab.py`)를 순서대로 대조한 뒤 [진단](../diagnostic.md)의 해당 영역과 강의 확인 문제(R01~R12)로 돌아갑니다. 실제 검사 범위는 [검증 기록](../validation.md)에 있습니다.
