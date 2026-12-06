@@ -71,7 +71,7 @@ TrafficExtension이 없거나 설치한 control plane/proxy가 지원하지 않�
 
 ## Lua로 waypoint 적용 위치를 먼저 확인한다
 
-[waypoint Lua YAML](examples/lua-waypoint-trafficextension.yaml)은 netlab의 echo Service를 targetRefs로 지정합니다. 기존 [I-L4](../istio/labs.md)에서 ambient 등록과 waypoint 경유를 확인한 별도 환경을 사용합니다. selector를 복사하는 예제가 아닙니다.
+[waypoint Lua YAML](examples/lua-waypoint-trafficextension.yaml)은 netlab의 echo Service를 targetRefs로 지정합니다. 기존 [I-L4](../istio/labs/README.md)에서 ambient 등록과 waypoint 경유를 확인한 별도 환경을 사용합니다. selector를 복사하는 예제가 아닙니다.
 
 1. sidecar Lua 예제가 적용되지 않은 환경에서 정상 요청을 기록합니다.
 2. echo Service를 처리하는 waypoint와 실제 client 경로를 확인합니다.

@@ -30,10 +30,10 @@ flowchart LR
 | 주 | 읽을 강의 | 실행할 LAB / 과제 | 끝났다는 증거 |
 | --- | --- | --- | --- |
 | 3 | [E-01 정적 프록시](envoy/lessons/01-static-proxy.md) | LAB 1-1~1-5 | access log에서 `NR` 404와 앱 404, `UF` 503 구분 |
-| 4 | [E-02 라우팅](envoy/lessons/02-routing.md) | LAB 2-1~2-5 + [E-L1](envoy/labs.md#e-l1--내-설정으로-정상-경로와-사건-두-개) | 1,000건 가중치 건수, `my-01.yaml` diff와 통과 출력 |
+| 4 | [E-02 라우팅](envoy/lessons/02-routing.md) | LAB 2-1~2-5 + [E-L1](envoy/labs/README.md#e-l1--내-설정으로-정상-경로와-사건-두-개) | 1,000건 가중치 건수, `my-01.yaml` diff와 통과 출력 |
 | 5 | [E-03 timeout·retry](envoy/lessons/03-timeout-retry.md) | LAB 3-1~3-4 | 504 `UT` 1초, 요청 20건 → backend 60건 |
-| 6 | [E-04 과부하 보호](envoy/lessons/04-protection.md) | LAB 4-1~4-4 + [E-L2](envoy/labs.md#e-l2--시간-예산재시도보호) | `UO` 건수와 overflow 통계, `failed_outlier_check` |
-| 7 | [E-05 TLS·동적 설정](envoy/lessons/05-tls-xds.md) 1~5-1 | LAB 5-1 + [E-L3](envoy/labs.md#e-l3--tls와-xds) TLS | 301 리다이렉트, mTLS 없이 거부·있으면 200 |
+| 6 | [E-04 과부하 보호](envoy/lessons/04-protection.md) | LAB 4-1~4-4 + [E-L2](envoy/labs/README.md#e-l2--시간-예산재시도보호) | `UO` 건수와 overflow 통계, `failed_outlier_check` |
+| 7 | [E-05 TLS·동적 설정](envoy/lessons/05-tls-xds.md) 1~5-1 | LAB 5-1 + [E-L3](envoy/labs/README.md#e-l3--tls와-xds) TLS | 301 리다이렉트, mTLS 없이 거부·있으면 200 |
 | 8 | [E-05](envoy/lessons/05-tls-xds.md) 5-2~7 | LAB 5-2~5-4 + E-L3 xDS | `update_rejected` 증가 후 이전 응답 유지, 회복 |
 
 ### Cilium Gateway API (9~16주) — [세부 계획](cilium-gateway/curriculum.md)의 C01~C08
@@ -44,9 +44,9 @@ flowchart LR
 | 10 | [C-01](cilium-gateway/lessons/01-gateway-api-first-route.md) 5~7절 | LAB 1-4~1-7 | 밖에서 20건, route 미연결 404와 backend 없음 503의 status 차이 |
 | 11 | [C-02](cilium-gateway/lessons/02-routing-tls.md) 1~4절 | LAB 2-1~2-2 | 100건 중 v2 건수, header 분기 결과 |
 | 12 | [C-02](cilium-gateway/lessons/02-routing-tls.md) 5~7절 | LAB 2-3~2-6 | curl exit 0/60, `ResolvedRefs` False → True |
-| 13 | C-01·C-02 복습 | [C-L1](cilium-gateway/labs.md#c-l1--설치와-정상-경로) + [C-L2](cilium-gateway/labs.md#c-l2--라우팅과-tls) | 두 번째 listener, 카나리 비율 변경, 인증서 교체 |
+| 13 | C-01·C-02 복습 | [C-L1](cilium-gateway/labs/README.md#c-l1--설치와-정상-경로) + [C-L2](cilium-gateway/labs/README.md#c-l2--라우팅과-tls) | 두 번째 listener, 카나리 비율 변경, 인증서 교체 |
 | 14 | [C-03](cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) 1~4절 | LAB 3-1~3-4 | `hubble observe`의 FORWARDED·DROPPED, L7 403 |
-| 15 | [C-03](cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) 5~7절 | LAB 3-5 + [C-L3](cilium-gateway/labs.md#c-l3--경계와-진단) | 사건 두 개의 4단계 추적 기록 |
+| 15 | [C-03](cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) 5~7절 | LAB 3-5 + [C-L3](cilium-gateway/labs/README.md#c-l3--경계와-진단) | 사건 두 개의 4단계 추적 기록 |
 | 16 | [운영 진단](project/operations.md#2-cilium-gateway-api) Cilium 행 | 클러스터를 지우고 기록만 보고 다시 만들기 | 새 클러스터에서 같은 정상 결과 |
 
 ### Istio (17~26주) — [세부 계획](istio/curriculum.md)의 I01~I10
@@ -57,11 +57,11 @@ flowchart LR
 | 18 | [I-01](istio/lessons/01-sidecar-traffic.md) 5~7절 | LAB 1-3~1-6 | `proxy-status` SYNCED, 밖에서 20건 |
 | 19 | [I-02](istio/lessons/02-traffic-policy.md) 1~4절 | LAB 2-1~2-2 | v1/v2 건수, `istioctl analyze` IST0101 |
 | 20 | [I-02](istio/lessons/02-traffic-policy.md) 5~7절 | LAB 2-3~2-6 | client 1건당 upstream 시도 수, 장애 주입 비율 |
-| 21 | I-01·I-02 복습 | [I-L1](istio/labs.md#i-l1--mesh-전후와-진입) + [I-L2](istio/labs.md#i-l2--분배와-실패-처리) | mesh 전후 비교 표, retry 예측과 실측 |
+| 21 | I-01·I-02 복습 | [I-L1](istio/labs/README.md#i-l1--mesh-전후와-진입) + [I-L2](istio/labs/README.md#i-l2--분배와-실패-처리) | mesh 전후 비교 표, retry 예측과 실측 |
 | 22 | [I-03](istio/lessons/03-security-mtls-authz.md) 1~4절 | LAB 3-1~3-2 | SPIFFE ID, STRICT 후 mesh 밖 요청 실패 |
-| 23 | [I-03](istio/lessons/03-security-mtls-authz.md) 5~7절 | LAB 3-3~3-5 + [I-L3](istio/labs.md#i-l3--보안) | 허용/거부 행렬, principal 오타 복구 |
+| 23 | [I-03](istio/lessons/03-security-mtls-authz.md) 5~7절 | LAB 3-3~3-5 + [I-L3](istio/labs/README.md#i-l3--보안) | 허용/거부 행렬, principal 오타 복구 |
 | 24 | [I-04](istio/lessons/04-ambient-ztunnel-waypoint.md) 1~4절 | LAB 4-1~4-3 | Pod 재시작 0, L4 거부 시 reset |
-| 25 | [I-04](istio/lessons/04-ambient-ztunnel-waypoint.md) 5~7절 | LAB 4-4~4-6 + [I-L4](istio/labs.md#i-l4--ambient) | waypoint 전후 L7 정책 결과 |
+| 25 | [I-04](istio/lessons/04-ambient-ztunnel-waypoint.md) 5~7절 | LAB 4-4~4-6 + [I-L4](istio/labs/README.md#i-l4--ambient) | waypoint 전후 L7 정책 결과 |
 | 26 | [운영 진단](project/operations.md#3-istio) Istio 행 | 클러스터 재생성, 버전 올리기 연습 | 새 클러스터에서 정상·거부 결과가 같음 |
 
 ### 프로젝트 (27~28주)

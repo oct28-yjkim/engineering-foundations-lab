@@ -1,6 +1,6 @@
 # E-05. TLS와 동적 설정(xDS) 딥다이브 — 인증서로 문 잠그고, 재시작 없이 규칙 바꾸기
 
-[← E-04 과부하 보호](04-protection.md) · [학습 순서](../../learning-path.md) · [다음: Envoy LAB 과제 →](../labs.md)
+[← E-04 과부하 보호](04-protection.md) · [학습 순서](../../learning-path.md) · [다음: Envoy LAB 과제 →](../labs/README.md)
 
 [TLS 설정](https://www.envoyproxy.io/docs/envoy/v1.40.2/start/quick-start/securing) · [동적 설정 개요](https://www.envoyproxy.io/docs/envoy/v1.40.2/intro/arch_overview/operations/dynamic_configuration) · [파일 기반 동적 설정](https://www.envoyproxy.io/docs/envoy/v1.40.2/start/quick-start/configuration-dynamic-filesystem) · [xDS 프로토콜](https://www.envoyproxy.io/docs/envoy/v1.40.2/api-docs/xds_protocol)
 
@@ -266,4 +266,4 @@ envoy_down; backends_down
 
 ---
 
-[← E-04 과부하 보호](04-protection.md) · [학습 순서](../../learning-path.md) · [다음: Envoy LAB 과제 →](../labs.md)
+[← E-04 과부하 보호](04-protection.md) · [학습 순서](../../learning-path.md) · [다음: Envoy LAB 과제 →](../labs/README.md)

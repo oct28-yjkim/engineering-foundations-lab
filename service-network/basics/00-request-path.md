@@ -86,7 +86,7 @@ sequenceDiagram
 
 ```bash
 export NO_PROXY=localhost,127.0.0.1,shop.local no_proxy=localhost,127.0.0.1,shop.local
-mkdir -p ~/netlab && cp service-network/envoy/lab/backend.py ~/netlab/ && cd ~/netlab
+mkdir -p ~/netlab && cp service-network/envoy/labs/backend.py ~/netlab/ && cd ~/netlab
 python3 backend.py --name v1 --port 18081 > v1.log 2>&1 &
 ```
 

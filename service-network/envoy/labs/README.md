@@ -1,10 +1,10 @@
 # Envoy 심화 과제 — 강의 설정을 내 손으로 바꿔 보기
 
-[전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › [Envoy](README.md) › 심화 과제
+[전체 지도](../../../STUDY_GUIDE.md) › [서비스 네트워킹](../../README.md) › [Envoy](../README.md) › 심화 과제
 
-[주차 계획](curriculum.md) · [환경](README.md#4-실습-환경-준비) · [운영 진단](../project/operations.md)
+[주차 계획](../curriculum.md) · [환경](../README.md#4-실습-환경-준비) · [운영 진단](../../project/operations.md)
 
-강의 LAB은 준비된 설정으로 결과를 확인했습니다. 여기서는 **설정을 직접 고치고, 고친 결과를 명령으로 증명**합니다. 모든 과제는 `~/netlab`에서 `source env.sh && backends_up` 상태로 시작합니다. 강의 LAB을 먼저 끝냅니다: [E-01](lessons/01-static-proxy.md#5-lab) · [E-02](lessons/02-routing.md#5-lab) · [E-03](lessons/03-timeout-retry.md#5-lab) · [E-04](lessons/04-protection.md#5-lab) · [E-05](lessons/05-tls-xds.md#5-lab).
+강의 LAB은 준비된 설정으로 결과를 확인했습니다. 여기서는 **설정을 직접 고치고, 고친 결과를 명령으로 증명**합니다. 모든 과제는 `~/netlab`에서 `source env.sh && backends_up` 상태로 시작합니다. 강의 LAB을 먼저 끝냅니다: [E-01](../lessons/01-static-proxy.md#5-lab) · [E-02](../lessons/02-routing.md#5-lab) · [E-03](../lessons/03-timeout-retry.md#5-lab) · [E-04](../lessons/04-protection.md#5-lab) · [E-05](../lessons/05-tls-xds.md#5-lab).
 
 | 과제 | 시작 설정 | 만드는 것 | 시간 |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@
 
 | 번호 | 바꿀 것 | 힌트 |
 | --- | --- | --- |
-| 1 | virtual host `admin.local` 추가: 모든 요청을 `app_v2`로 | `virtual_hosts`에 항목 추가, cluster `app_v2` 정의([02-routing.yaml](lab/02-routing.yaml) 참고) |
+| 1 | virtual host `admin.local` 추가: 모든 요청을 `app_v2`로 | `virtual_hosts`에 항목 추가, cluster `app_v2` 정의([02-routing.yaml](02-routing.yaml) 참고) |
 | 2 | `shop.local`에서 `/v2/`로 시작하면 `app_v2`로, 경로 앞 `/v2`는 떼고 | `prefix: "/v2/"` + `prefix_rewrite: "/"`, `/` route보다 위에 |
 | 3 | `shop.local` 나머지는 v1 80 : v2 20 | `weighted_clusters` |
 | 4 | 응답 header `x-served-by: <cluster 이름>` | `response_headers_to_add` 값에 `%UPSTREAM_CLUSTER%` |
@@ -157,4 +157,4 @@ curl -s localhost:10000/version | jq -r .version
 
 ---
 
-[← E-05 TLS·동적 설정](lessons/05-tls-xds.md) · [학습 순서](../learning-path.md) · [다음: Cilium Gateway API →](../cilium-gateway/README.md)
+[← E-05 TLS·동적 설정](../lessons/05-tls-xds.md) · [학습 순서](../../learning-path.md) · [다음: Cilium Gateway API →](../../cilium-gateway/README.md)

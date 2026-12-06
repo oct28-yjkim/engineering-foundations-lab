@@ -70,4 +70,4 @@
 
 ---
 
-[← Istio 심화 과제](../istio/labs.md) · [서비스 네트워킹](../README.md) · [다음: 평가 →](assessment.md)
+[← Istio 심화 과제](../istio/labs/README.md) · [서비스 네트워킹](../README.md) · [다음: 평가 →](assessment.md)

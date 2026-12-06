@@ -2,7 +2,7 @@
 
 [전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Istio
 
-[통합 과정](../README.md) · [주차 계획](curriculum.md) · [심화 과제](labs.md) · [Istio in Action 연결](istio-in-action.md) · [운영 진단](../project/operations.md)
+[통합 과정](../README.md) · [주차 계획](curriculum.md) · [심화 과제](labs/README.md) · [Istio in Action 연결](istio-in-action.md) · [운영 진단](../project/operations.md)
 
 **한 줄 요약:** Istio는 **앱 코드를 고치지 않고, 서비스와 서비스 사이에 프록시를 끼워 넣어 "누가 부르는지(신원)·어떻게 보낼지(트래픽 정책)·허락할지(인가)"를 한곳(istiod)에서 정하는 서비스 메시**입니다.
 
@@ -49,7 +49,7 @@ sidecar 모드는 Pod마다 Envoy를 붙이고, ambient 모드는 노드의 ztun
 | [I-03 mTLS·인가](lessons/03-security-mtls-authz.md) | SPIFFE 신원, PeerAuthentication, AuthorizationPolicy | STRICT 전후, 허용/거부 행렬, principal 오타 사건 |
 | [I-04 Ambient](lessons/04-ambient-ztunnel-waypoint.md) | ztunnel(L4)·waypoint(L7)·HBONE | 재시작 없는 편입, L4 reset vs L7 403 |
 
-강의마다 쉬운 말 → 구조 → 동작 흐름 → 기능 → 복사해 실행하는 LAB → 제약사항 → 문제 해결 → 확인 문제 순서입니다. 강의 YAML은 `istioctl analyze`(1.32.1)로 검사했습니다. 강의를 끝낸 뒤 [심화 과제](labs.md)에서 설정을 직접 바꿔 봅니다.
+강의마다 쉬운 말 → 구조 → 동작 흐름 → 기능 → 복사해 실행하는 LAB → 제약사항 → 문제 해결 → 확인 문제 순서입니다. 강의 YAML은 `istioctl analyze`(1.32.1)로 검사했습니다. 강의를 끝낸 뒤 [심화 과제](labs/README.md)에서 설정을 직접 바꿔 봅니다.
 
 ## 4. 실습 환경 준비
 
@@ -62,8 +62,8 @@ sidecar 모드는 Pod마다 Envoy를 붙이고, ambient 모드는 노드의 ztun
 | OS | Ubuntu·Amazon Linux, Windows는 WSL2 Ubuntu + Docker |
 
 ```bash
-# 짧은 방법: 리포의 lab/ 파일로 한 번에
-#   mkdir -p ~/netlab && cp -r service-network/istio/lab/* ~/netlab/ && cd ~/netlab
+# 짧은 방법: 리포의 labs/ 파일로 한 번에
+#   mkdir -p ~/netlab && cp -r service-network/istio/labs/* ~/netlab/ && cd ~/netlab
 #   source env.sh && tools_install && sidecar_up
 # 아래는 같은 내용을 한 줄씩 실행하는 방법입니다.
 mkdir -p ~/netlab/bin && cd ~/netlab
@@ -97,10 +97,10 @@ sidecar 실습(I-01~I-03)은 클러스터 `istio-lab`, ambient 실습(I-04)은 �
 
 | 과제 | 내용 |
 | --- | --- |
-| [I-L1 mesh 전후와 진입](labs.md#i-l1--mesh-전후와-진입) | mesh 밖 vs 안 응답 비교, 진입 route 오타 사건 |
-| [I-L2 분배와 실패 처리](labs.md#i-l2--분배와-실패-처리) | header 분기 + 가중치 조합, retry 예산 계산 후 실측 |
-| [I-L3 보안](labs.md#i-l3--보안) | namespace 단위 기본 거부, 허용/거부 행렬 5칸 채우기 |
-| [I-L4 ambient](labs.md#i-l4--ambient) | sidecar 앱과 ambient 앱 비교, waypoint 미경유 사건 |
+| [I-L1 mesh 전후와 진입](labs/README.md#i-l1--mesh-전후와-진입) | mesh 밖 vs 안 응답 비교, 진입 route 오타 사건 |
+| [I-L2 분배와 실패 처리](labs/README.md#i-l2--분배와-실패-처리) | header 분기 + 가중치 조합, retry 예산 계산 후 실측 |
+| [I-L3 보안](labs/README.md#i-l3--보안) | namespace 단위 기본 거부, 허용/거부 행렬 5칸 채우기 |
+| [I-L4 ambient](labs/README.md#i-l4--ambient) | sidecar 앱과 ambient 앱 비교, waypoint 미경유 사건 |
 
 [Istio in Action 연결](istio-in-action.md)에서 책의 장을 이 강의·과제에 맞춰 읽을 수 있습니다. 확장(Lua·Wasm·외부 인가)은 [프록시 확장 X02~X04](../extensions/README.md)로 이어집니다.
 
@@ -114,4 +114,4 @@ sidecar 실습(I-01~I-03)은 클러스터 `istio-lab`, ambient 실습(I-04)은 �
 
 ---
 
-[← Cilium 심화 과제](../cilium-gateway/labs.md) · [학습 순서](../learning-path.md) · [다음: I-01 Sidecar →](lessons/01-sidecar-traffic.md)
+[← Cilium 심화 과제](../cilium-gateway/labs/README.md) · [학습 순서](../learning-path.md) · [다음: I-01 Sidecar →](lessons/01-sidecar-traffic.md)

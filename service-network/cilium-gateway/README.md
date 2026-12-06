@@ -2,7 +2,7 @@
 
 [전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Cilium Gateway API
 
-[통합 과정](../README.md) · [주차 계획](curriculum.md) · [심화 과제](labs.md) · [운영 진단](../project/operations.md)
+[통합 과정](../README.md) · [주차 계획](curriculum.md) · [심화 과제](labs/README.md) · [운영 진단](../project/operations.md)
 
 **한 줄 요약:** Cilium Gateway API는 **"이 주소로 오는 요청은 이 Service로" 라는 Kubernetes 선언(Gateway·HTTPRoute)을 받아서, Cilium이 노드마다 띄운 Envoy와 eBPF 네트워크로 실제 길을 만들어 주는 것**입니다.
 
@@ -45,7 +45,7 @@ flowchart LR
 | [C-02 라우팅·TLS](lessons/02-routing-tls.md) | 경로·header·가중치, 필터, HTTPS 종료, ReferenceGrant | curl exit 60/35 구별, RefNotPermitted 복구 |
 | [C-03 정책·Hubble·장애 추적](lessons/03-policy-hubble-troubleshooting.md) | CiliumNetworkPolicy L3/L4·L7, Hubble 흐름, 4단계 추적 | Gateway 경유만 허용, L7 403과 L4 DROPPED 구별 |
 
-강의마다 쉬운 말 → 구조 → 동작 흐름 → 기능 → 복사해 실행하는 LAB → 제약사항 → 문제 해결 → 확인 문제 순서입니다. 강의를 끝낸 뒤 [심화 과제](labs.md)에서 설정을 직접 바꿔 봅니다.
+강의마다 쉬운 말 → 구조 → 동작 흐름 → 기능 → 복사해 실행하는 LAB → 제약사항 → 문제 해결 → 확인 문제 순서입니다. 강의를 끝낸 뒤 [심화 과제](labs/README.md)에서 설정을 직접 바꿔 봅니다.
 
 ## 4. 실습 환경 준비
 
@@ -58,8 +58,8 @@ flowchart LR
 | OS | Ubuntu·Amazon Linux, Windows는 WSL2 Ubuntu + Docker |
 
 ```bash
-# 짧은 방법: 리포의 lab/ 파일로 한 번에
-#   mkdir -p ~/netlab && cp -r service-network/cilium-gateway/lab/* ~/netlab/ && cd ~/netlab
+# 짧은 방법: 리포의 labs/ 파일로 한 번에
+#   mkdir -p ~/netlab && cp -r service-network/cilium-gateway/labs/* ~/netlab/ && cd ~/netlab
 #   source env.sh && tools_install && lab_up
 # 아래는 같은 내용을 한 줄씩 실행하는 방법입니다.
 mkdir -p ~/netlab/bin && cd ~/netlab
@@ -93,9 +93,9 @@ cilium-cli: v0.19.x compiled with go1.25.x on linux/amd64
 
 | 과제 | 내용 |
 | --- | --- |
-| [C-L1 설치·정상 경로](labs.md#c-l1--설치와-정상-경로) | 두 번째 listener·hostname 추가, 20건 검산, 클러스터 재생성으로 재현 |
-| [C-L2 라우팅·TLS](labs.md#c-l2--라우팅과-tls) | 카나리 비율 변경, 인증서 교체, 다른 namespace 참조 허락·회수 |
-| [C-L3 경계·진단](labs.md#c-l3--경계와-진단) | 정책으로 막고 Hubble로 찾기, 사건 두 개를 4단계 추적으로 복구 |
+| [C-L1 설치·정상 경로](labs/README.md#c-l1--설치와-정상-경로) | 두 번째 listener·hostname 추가, 20건 검산, 클러스터 재생성으로 재현 |
+| [C-L2 라우팅·TLS](labs/README.md#c-l2--라우팅과-tls) | 카나리 비율 변경, 인증서 교체, 다른 namespace 참조 허락·회수 |
+| [C-L3 경계·진단](labs/README.md#c-l3--경계와-진단) | 정책으로 막고 Hubble로 찾기, 사건 두 개를 4단계 추적으로 복구 |
 
 ## 6. 다른 제품과의 관계
 

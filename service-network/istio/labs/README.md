@@ -1,8 +1,8 @@
 # Istio 심화 과제
 
-[시작](README.md) · [주차 계획](curriculum.md) · [Istio in Action 연결](istio-in-action.md) · [운영 진단](../project/operations.md)
+[시작](../README.md) · [주차 계획](../curriculum.md) · [Istio in Action 연결](../istio-in-action.md) · [운영 진단](../../project/operations.md)
 
-강의 LAB을 따라 한 뒤, 이번에는 **설정을 직접 바꾸고 결과를 먼저 예측한 다음 확인**합니다. I-L1~I-L3는 [I-01](lessons/01-sidecar-traffic.md#5-lab)~[I-03](lessons/03-security-mtls-authz.md#5-lab) LAB이 끝난 클러스터 `istio-lab`의 namespace `netlab`(curl, other, nomesh, helloworld v1·v2, httpbin)에서, I-L4는 [I-04](lessons/04-ambient-ztunnel-waypoint.md#5-lab)의 `ambient-lab`에서 시작합니다.
+강의 LAB을 따라 한 뒤, 이번에는 **설정을 직접 바꾸고 결과를 먼저 예측한 다음 확인**합니다. I-L1~I-L3는 [I-01](../lessons/01-sidecar-traffic.md#5-lab)~[I-03](../lessons/03-security-mtls-authz.md#5-lab) LAB이 끝난 클러스터 `istio-lab`의 namespace `netlab`(curl, other, nomesh, helloworld v1·v2, httpbin)에서, I-L4는 [I-04](../lessons/04-ambient-ztunnel-waypoint.md#5-lab)의 `ambient-lab`에서 시작합니다.
 
 ```bash
 export PATH=$HOME/netlab/bin:$HOME/netlab/istio-1.32.1/bin:$PATH
@@ -224,4 +224,4 @@ kind delete cluster --name ambient-lab
 
 ---
 
-[← 주차 계획](curriculum.md) · [학습 순서](../learning-path.md) · [다음: 운영 진단 →](../project/operations.md)
+[← 주차 계획](../curriculum.md) · [학습 순서](../../learning-path.md) · [다음: 운영 진단 →](../../project/operations.md)

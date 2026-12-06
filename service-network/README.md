@@ -27,7 +27,7 @@
 | X00–X06 | [프록시 확장](extensions/README.md) | HCM·Lua·xDS 서버(Envoy 단독) → EnvoyFilter·Wasm·ext_authz(Istio) | 선택 |
 | P | [운영 진단](project/operations.md) → [평가](project/assessment.md) → [비교 프로젝트](project/capstone.md) | 세 제품 공통 사건 복구와 비교 | 앞 환경 재사용 |
 
-각 제품 폴더의 `curriculum.md`(주차 계획)와 `labs.md`(심화 과제)는 딥다이브 강의를 마친 뒤 이어서 씁니다.
+각 제품 폴더의 `curriculum.md`(주차 계획)와 `labs/README.md`(심화 과제)는 딥다이브 강의를 마친 뒤 이어서 씁니다.
 
 ## 폴더 구조
 
@@ -39,17 +39,17 @@ service-network/
 ├── environment.md         실습 환경 준비 (Envoy · Cilium · Istio 트랙)
 ├── basics/                공통 기초 00~04 — 제품 없이도 성립하는 개념
 ├── envoy/                 Envoy
-│   ├── README.md · curriculum.md · labs.md(심화 과제)
+│   ├── README.md · curriculum.md
 │   ├── lessons/           E-01~E-05 딥다이브 강의
-│   └── lab/               backend.py · env.sh · 강의별 YAML · xds/
+│   └── labs/              README.md(심화 과제) · backend.py · env.sh · 강의별 YAML · xds/
 ├── cilium-gateway/        Cilium Gateway API
-│   ├── README.md · curriculum.md · labs.md
+│   ├── README.md · curriculum.md
 │   ├── lessons/           C-01~C-03
-│   └── lab/               env.sh · kind-cilium.yaml
+│   └── labs/              README.md(심화 과제) · env.sh · kind-cilium.yaml
 ├── istio/                 Istio
-│   ├── README.md · curriculum.md · labs.md · istio-in-action.md
+│   ├── README.md · curriculum.md · istio-in-action.md
 │   ├── lessons/           I-01~I-04
-│   └── lab/               env.sh · kind-istio.yaml · kind-ambient.yaml
+│   └── labs/              README.md(심화 과제) · env.sh · kind-istio.yaml · kind-ambient.yaml
 ├── extensions/            X00~X06 프록시 확장 (Envoy 단독 → Istio 적용) + examples/
 ├── project/               운영 진단 · 평가 · 비교 프로젝트
 └── reference/             실습 규약 · 공식 출처 · 검증 기록
@@ -58,12 +58,12 @@ service-network/
 | 폴더 | 판단 기준 |
 | --- | --- |
 | `basics/` | 특정 제품 없이도 성립하는 개념 |
-| `envoy/`, `cilium-gateway/`, `istio/` | 그 제품 하나로 끝나는 강의·과제. 세 폴더 모두 `README → curriculum → lessons/ → labs.md`, 실행 파일은 `lab/` |
+| `envoy/`, `cilium-gateway/`, `istio/` | 그 제품 하나로 끝나는 강의·과제. 세 폴더 모두 `README → curriculum → lessons/ → labs/`(심화 과제 `labs/README.md`와 실행 파일을 한 폴더에 둠, 다른 코스와 같은 `labs/` 규칙) |
 | `extensions/` | Envoy 단독에서 시작해 Istio에 적용하는, 두 제품에 걸친 과정 |
 | `project/` | 세 제품을 다 배운 뒤 쓰는 운영·평가·비교 |
 | `reference/` | 모든 강의가 참고하는 규약·출처·기록 |
 
-2026-12-06 정리: 공통 강의 `lessons/`·`foundations.md` → `basics/`(번호 00~04로 재정렬), `istio/extensions/` → `extensions/`, 루트에 흩어져 있던 `operations·assessment·capstone` → `project/`, `lab-contract·references·validation` → `reference/`. Istio·Cilium에도 Envoy처럼 `lab/`(클러스터 설정과 `env.sh`)을 추가했습니다.
+2026-12-06 정리: 공통 강의 `lessons/`·`foundations.md` → `basics/`(번호 00~04로 재정렬), `istio/extensions/` → `extensions/`, 루트에 흩어져 있던 `operations·assessment·capstone` → `project/`, `lab-contract·references·validation` → `reference/`. Istio·Cilium에도 Envoy처럼 실행 파일 폴더(클러스터 설정과 `env.sh`)를 추가했습니다. 이후 2단계 정합성 정리에서 `lab/`·`labs.md`를 다른 코스와 같은 `labs/`(README=심화 과제)로 합쳤습니다.
 
 ## 다른 코스와의 경계
 
@@ -110,9 +110,9 @@ flowchart LR
 
 ## 선택해서 공부하기
 
-- Envoy 자체가 목적이면 basics → E-01~E-05 → [Envoy 과제](envoy/labs.md), 총 8주.
-- Cilium Gateway 운영이 목적이면 basics 00·E-01을 확인한 뒤 C-01~C-03 → [Cilium 과제](cilium-gateway/labs.md).
-- Istio와 책 스터디가 목적이면 basics 00·E-01·E-05를 확인한 뒤 I-01~I-04 → [Istio 과제](istio/labs.md).
+- Envoy 자체가 목적이면 basics → E-01~E-05 → [Envoy 과제](envoy/labs/README.md), 총 8주.
+- Cilium Gateway 운영이 목적이면 basics 00·E-01을 확인한 뒤 C-01~C-03 → [Cilium 과제](cilium-gateway/labs/README.md).
+- Istio와 책 스터디가 목적이면 basics 00·E-01·E-05를 확인한 뒤 I-01~I-04 → [Istio 과제](istio/labs/README.md).
 - Cilium과 Istio를 같은 클러스터에 결합하는 것은 마지막 선택 확장입니다. 기본 비교는 분리된 클러스터에서 합니다.
 
 ## 다른 카테고리와의 연결

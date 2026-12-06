@@ -1,8 +1,8 @@
 # Cilium Gateway API 심화 과제
 
-[시작](README.md) · [주차 계획](curriculum.md) · [운영 진단](../project/operations.md)
+[시작](../README.md) · [주차 계획](../curriculum.md) · [운영 진단](../../project/operations.md)
 
-강의 LAB을 따라 한 뒤, 이번에는 **설정을 직접 바꾸고 결과를 예측한 다음 확인**합니다. 모든 과제는 [C-01](lessons/01-gateway-api-first-route.md#5-lab)~[C-03](lessons/03-policy-hubble-troubleshooting.md#5-lab) LAB이 끝난 클러스터(`cilium-lab`, namespace `netlab`, Gateway `web-gw`)에서 시작합니다.
+강의 LAB을 따라 한 뒤, 이번에는 **설정을 직접 바꾸고 결과를 예측한 다음 확인**합니다. 모든 과제는 [C-01](../lessons/01-gateway-api-first-route.md#5-lab)~[C-03](../lessons/03-policy-hubble-troubleshooting.md#5-lab) LAB이 끝난 클러스터(`cilium-lab`, namespace `netlab`, Gateway `web-gw`)에서 시작합니다.
 
 ```bash
 export PATH=$HOME/netlab/bin:$PATH
@@ -218,4 +218,4 @@ kind delete cluster --name cilium-lab
 
 ---
 
-[← 주차 계획](curriculum.md) · [학습 순서](../learning-path.md) · [다음: Istio I-01 Sidecar →](../istio/lessons/01-sidecar-traffic.md)
+[← 주차 계획](../curriculum.md) · [학습 순서](../../learning-path.md) · [다음: Istio I-01 Sidecar →](../../istio/lessons/01-sidecar-traffic.md)

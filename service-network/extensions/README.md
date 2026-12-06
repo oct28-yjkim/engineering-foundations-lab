@@ -1,6 +1,6 @@
 # 프록시 확장 — Envoy HCM·Lua·xDS에서 Istio 적용까지
 
-[Istio LAB](../istio/labs.md) · [전체 읽기 순서](../learning-path.md)
+[Istio LAB](../istio/labs/README.md) · [전체 읽기 순서](../learning-path.md)
 
 원하는 동작을 어느 층에 넣을지 먼저 결정합니다. **xDS는 프록시 설정의 전달·갱신**, **HTTP handler는 요청/응답의 처리**, **TCP/application protocol 확장은 바이트 스트림 해석**에 관한 문제입니다. HTTP 요청마다 호출할 코드를 추가하려는 경우에는 보통 Lua·Wasm·외부 서비스부터 검토합니다.
 

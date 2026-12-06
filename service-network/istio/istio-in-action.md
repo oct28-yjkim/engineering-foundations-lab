@@ -1,6 +1,6 @@
 # 《Istio in Action》 읽기와 현재 실습 연결
 
-[Istio 시작](README.md) · [10주 계획](curriculum.md) · [심화 과제](labs.md)
+[Istio 시작](README.md) · [10주 계획](curriculum.md) · [심화 과제](labs/README.md)
 
 Christian E. Posta·Rinor Maloku, 《Istio in Action》(Manning, 2022). [출판사 소개](https://www.manning.com/books/istio-in-action) · [저자 예제 저장소](https://github.com/istioinaction/book-source-code). 책은 Istio 1.13 무렵 sidecar 모드를 기준으로 쓰였고, 이 과정은 Istio 1.32.1에서 실행합니다. 아래 장 번호와 제목은 영문판 기준입니다.
 
@@ -11,12 +11,12 @@ Christian E. Posta·Rinor Maloku, 《Istio in Action》(Manning, 2022). [출판�
 | 1 Introducing Istio service mesh | 서비스 메시가 푸는 문제 | [I-01](lessons/01-sidecar-traffic.md) 1~2절 | I01 |
 | 2 First steps with Istio | 설치, sidecar 주입, 첫 라우팅 | [I-01 LAB 1-0~1-3](lessons/01-sidecar-traffic.md#5-lab) | I01 |
 | 3 Istio's data plane: Envoy proxy | listener·route·cluster, admin | [Envoy E-01](../envoy/lessons/01-static-proxy.md), [I-01 LAB 1-4](lessons/01-sidecar-traffic.md#5-lab) | I02 |
-| 4 Istio gateways | 클러스터 밖에서 들어오기 | [I-01 LAB 1-5](lessons/01-sidecar-traffic.md#5-lab)(Gateway API), [I-L1](labs.md#i-l1--mesh-전후와-진입) | I02 |
-| 5 Traffic control | 가중치·header 라우팅, 미러링 | [I-02 LAB 2-1·2-6](lessons/02-traffic-policy.md#5-lab), [I-L2 2-A](labs.md#i-l2--분배와-실패-처리) | I03 |
+| 4 Istio gateways | 클러스터 밖에서 들어오기 | [I-01 LAB 1-5](lessons/01-sidecar-traffic.md#5-lab)(Gateway API), [I-L1](labs/README.md#i-l1--mesh-전후와-진입) | I02 |
+| 5 Traffic control | 가중치·header 라우팅, 미러링 | [I-02 LAB 2-1·2-6](lessons/02-traffic-policy.md#5-lab), [I-L2 2-A](labs/README.md#i-l2--분배와-실패-처리) | I03 |
 | 6 Resilience | timeout·retry·circuit breaking·outlier | [I-02 LAB 2-3~2-5](lessons/02-traffic-policy.md#5-lab), [Envoy E-03·E-04](../envoy/lessons/03-timeout-retry.md) | I04 |
 | 7 Observability: metrics | 표준 메트릭, Telemetry | [I-02](lessons/02-traffic-policy.md) access log 설정 | I04 |
 | 8 Observability: Grafana·Jaeger·Kiali | 시각화 도구 | 선택(이 과정은 access log와 `istioctl` 중심) | — |
-| 9 Securing microservice communication | mTLS, 인증, 인가 | [I-03](lessons/03-security-mtls-authz.md), [I-L3](labs.md#i-l3--보안) | I06~I07 |
+| 9 Securing microservice communication | mTLS, 인증, 인가 | [I-03](lessons/03-security-mtls-authz.md), [I-L3](labs/README.md#i-l3--보안) | I06~I07 |
 | 10 Troubleshooting the data plane | proxy-status, proxy-config, 로그 | [운영 진단](../project/operations.md) Istio 행, 각 강의 7절 | I10 |
 | 11 Performance-tuning the control plane | Sidecar 리소스, discovery 범위 | 선택 | — |
 | 12 Scaling Istio in your organization | 다중 클러스터 | 선택 확장 | — |
@@ -46,4 +46,4 @@ Christian E. Posta·Rinor Maloku, 《Istio in Action》(Manning, 2022). [출판�
 
 ---
 
-[← Cilium 심화 과제](../cilium-gateway/labs.md) · [학습 순서](../learning-path.md) · [다음: I-01 Sidecar →](lessons/01-sidecar-traffic.md)
+[← Cilium 심화 과제](../cilium-gateway/labs/README.md) · [학습 순서](../learning-path.md) · [다음: I-01 Sidecar →](lessons/01-sidecar-traffic.md)
