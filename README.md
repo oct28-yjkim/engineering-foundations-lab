@@ -59,7 +59,7 @@ OpenSearch에는 **선택 [3→4노드 Compose](search/opensearch/compose.cluste
 
 아래 명령은 **저장소 루트에서** 실행하는 읽기 전용 구성 확인입니다. 순서대로 `postgres`, `clickhouse`, `kafka` 한 서비스씩 표시합니다. 컨테이너나 이미지 다운로드를 시작하지 않습니다.
 
-```text
+```bash
 docker compose -f databases/postgresql/compose.yaml config --services
 docker compose -f databases/clickhouse/compose.yaml config --services
 docker compose -f streaming/kafka/compose.yaml config --services
@@ -161,9 +161,9 @@ OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심�
 
 ML·DL·LLM 논문 트랙은 **CPU 기본 + GPU/API 선택 확장**을 사용합니다. [새 ML/DL LAB](ai/models/roadmap.md)은 소규모 실제 학습을 포함하며, 기존 LLM 수학 모형·실제 대형 모델 학습·원논문 benchmark 재현과 구분합니다.
 
-```text
-python ai/models/llm-paper-lab/labs/lab.py --lab all
-python -B -m unittest discover -s ai/models/llm-paper-lab/labs -p test_lab.py -v
+```bash
+python3 ai/models/llm-paper-lab/labs/lab.py --lab all
+python3 -B -m unittest discover -s ai/models/llm-paper-lab/labs -p test_lab.py -v
 ```
 
 제품별 기존 `offline_lab.py`와 테스트는 삭제하지 않습니다. [원리 모형의 역할](operations/README.md)에 따라 필요한 개념의 보조 자료로 사용하고, 테스트 PASS나 모형의 속도를 제품 운영 숙련도·실제 처리량으로 보고하지 않습니다.

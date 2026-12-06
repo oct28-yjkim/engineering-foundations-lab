@@ -6,10 +6,10 @@
 
 구현 후 사용할 인터페이스 예시:
 
-```text
-python train_gpt.py --config /inputs/config.json --data-manifest /inputs/data.json --output-dir /outputs/run-001
-python train_gpt.py --config /inputs/config.json --data-manifest /inputs/data.json --output-dir /outputs/run-001 --resume /outputs/run-001/latest.pt
-python evaluate_gpt.py --checkpoint /outputs/run-001/latest.pt --data-manifest /inputs/validation.json --output /outputs/run-001/eval.json
+```bash
+python3 train_gpt.py --config /inputs/config.json --data-manifest /inputs/data.json --output-dir /outputs/run-001
+python3 train_gpt.py --config /inputs/config.json --data-manifest /inputs/data.json --output-dir /outputs/run-001 --resume /outputs/run-001/latest.pt
+python3 evaluate_gpt.py --checkpoint /outputs/run-001/latest.pt --data-manifest /inputs/validation.json --output /outputs/run-001/eval.json
 ```
 
 `--smoke`는 환경/정답 검사에만 사용합니다. 학습은 optimizer update를 실제로 수행하고 finite loss·global step·checkpoint artifact를 확인해야 성공합니다. 잘못된 config, 없는 데이터, NaN/Inf, checkpoint/tokenizer 불일치는 nonzero로 종료합니다. 아직 구현하지 않은 옵션을 무시하지 않습니다.

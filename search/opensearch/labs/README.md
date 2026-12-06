@@ -24,14 +24,14 @@
 
 **보안 경계:** 이 환경은 보안 플러그인·TLS·인증을 끕니다. HTTP는 `127.0.0.1:19200`에만 바인딩하고 transport/성능 포트와 Dashboards는 노출하지 않습니다. 그래도 같은 호스트 사용자·포트 포워딩·같은 컨테이너 네트워크로부터 보호하는 인증 경계는 아닙니다. 공유 서버·원격 VM·운영·실제 문서/개인정보에 사용하지 않습니다. tenant query filter도 인가가 아닙니다. 실제 DLS/FLS·역할·권한 음성 검증은 별도 보안 환경 과제입니다.
 
-```text
+```bash
 docker version
 docker compose -f search/opensearch/compose.yaml config --quiet
 docker compose -f search/opensearch/compose.yaml up -d --wait
 docker compose -f search/opensearch/compose.yaml ps
 docker compose -f search/opensearch/compose.yaml logs --tail=60 opensearch
-python -B search/opensearch/labs/engine_lab.py --help
-python -B search/opensearch/labs/engine_lab.py --run-local
+python3 -B search/opensearch/labs/engine_lab.py --help
+python3 -B search/opensearch/labs/engine_lab.py --run-local
 ```
 
 `up`은 이미지를 내려받고 로컬 컨테이너·network·named volume을 생성합니다. DB/Kafka의 제품별 Compose와 프로젝트·network·volume이 분리돼 있으며 제품 사이의 연결은 자동 구성하지 않습니다. 전체 위치는 [환경 지도](../../../README.md#실습-환경과-compose-위치)에서 확인합니다. Docker daemon이 꺼져 있으면 여기서 중단하고 사용자 환경에서 직접 준비합니다. healthcheck 통과는 아래 fixture 검증이나 HA 보장이 아닙니다.
@@ -80,16 +80,16 @@ python -B search/opensearch/labs/engine_lab.py --run-local
 
 위 정상 기능을 확인한 다음 [관측 LAB](observation.md)에서 query와 수집 방법·제약을 배우고, [단계형 사건](incidents.md) 중 서로 다른 계층의 최소 두 사건을 수행합니다. [운영 runbook](../operations.md)은 직접 API로 원인을 더 좁히는 자료입니다. 각 사건의 경쟁 가설, HTTP/item 오류, gauge/counter 차이, 조치·되돌림·정확한 문서 검산을 제출합니다. 정상 fixture PASS만으로 이 관문은 통과하지 않습니다.
 
-```text
-python -B search/opensearch/labs/observe_lab.py --plan
-python -B search/opensearch/labs/incident_lab.py --list
+```bash
+python3 -B search/opensearch/labs/observe_lab.py --plan
+python3 -B search/opensearch/labs/incident_lab.py --list
 ```
 
 위 명령은 네트워크 호출 없이 범위만 보여줍니다. 실제 호출은 각 문서의 `--run-local`을 별도로 선택합니다. 사건의 `prepare`는 증상 상태를 남기며 자동 복구하지 않습니다. `recover`와 `verify`를 구분해 원인 설명과 회복 검산을 수행합니다.
 
 ## 3. 보존·중지·재현
 
-```text
+```bash
 docker compose -f search/opensearch/compose.yaml images
 docker image inspect opensearchproject/opensearch:3.9.0 --format '{{json .RepoDigests}}'
 docker compose -f search/opensearch/compose.yaml stop
@@ -106,9 +106,9 @@ OS01–04는 analyzer·mapping·visibility, OS05–06은 explain/profile·정답
 
 Python 3.10 이상 표준 라이브러리만 필요합니다. 모형 학습을 생략해도 운영 과정의 진입에 문제가 없으며, 모형/HTTP mock 테스트의 PASS는 실제 엔진 성공을 의미하지 않습니다.
 
-```text
-python -B search/opensearch/labs/offline_lab.py --lab all
-python -B -m unittest discover -s search/opensearch/labs -p "test_*.py" -v
+```bash
+python3 -B search/opensearch/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s search/opensearch/labs -p "test_*.py" -v
 ```
 
 | 이름 | 검산할 원리 | 증명하지 않는 것 |

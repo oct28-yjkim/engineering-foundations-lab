@@ -61,8 +61,8 @@ query head 수 대신 KV head 수를 쓰는 이유를 설명한다. 실제 varia
 
 ### 12주차: CPU 모형 → 선택적 GPU serving
 
-```powershell
-python ai/models/llm-paper-lab/labs/lab.py --lab kv-cache
+```bash
+python3 ai/models/llm-paper-lab/labs/lab.py --lab kv-cache
 ```
 
 제공 모형은 KV head 수에 따른 **논리 cache payload 바이트 계산**이다. [실습 문서](../labs/README.md)와 코드를 함께 읽는다. 이 명령은 vLLM 서버·CUDA kernel·block allocator를 시작하지 않는다. 다음 block lifecycle simulator와 GPU 실험은 학습자 확장 과제다.

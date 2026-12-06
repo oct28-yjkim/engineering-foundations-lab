@@ -8,9 +8,9 @@
 
 ```bash
 # 저장소 루트
-python -B search/opensearch/labs/offline_lab.py --lab all
-python -B -m unittest discover -s search/opensearch/labs -p test_offline_lab.py -v
-python -B -O -m unittest discover -s search/opensearch/labs -p test_offline_lab.py -v
+python3 -B search/opensearch/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s search/opensearch/labs -p test_offline_lab.py -v
+python3 -B -O -m unittest discover -s search/opensearch/labs -p test_offline_lab.py -v
 ```
 
 각 실험의 정답 조건은 `assert`가 아니라 명시적인 `ValueError` 검사이므로 `-O`에서도 유지된다. `PASS`는 아래 모델의 계약이 성립했다는 뜻이며, 실제 클러스터·Lucene 점수·ANN recall·보안 정책·성능 검증 결과가 아니다.
@@ -25,7 +25,7 @@ python -B -O -m unittest discover -s search/opensearch/labs -p test_offline_lab.
 ## 1. BM25: 공식보다 먼저 통계의 모집단을 고정한다
 
 ```bash
-python -B search/opensearch/labs/offline_lab.py --lab bm25
+python3 -B search/opensearch/labs/offline_lab.py --lab bm25
 ```
 
 ### 모델 계약
@@ -73,7 +73,7 @@ Lucene의 공식 BM25 문서는 `docCount`, term statistics, length normalizatio
 ## 2. Refresh: 가시성만 모델링하고 내구성은 추론하지 않는다
 
 ```bash
-python -B search/opensearch/labs/offline_lab.py --lab refresh
+python3 -B search/opensearch/labs/offline_lab.py --lab refresh
 ```
 
 `VisibilityState`는 immutable tuple 두 개를 가진다. `realtime`은 최신 write가 반영된 상태, `searchable`은 마지막 명시적 refresh가 복사한 reader snapshot이다. `put`, `delete`, `refresh`는 새 상태를 반환하며 이전 상태를 수정하지 않는다.
@@ -98,7 +98,7 @@ OpenSearch의 realtime GET과 refresh 후 검색 가시성의 차이가 학습 �
 ## 3. Distributed top-k: 문서 순위와 bucket 집계는 다른 문제다
 
 ```bash
-python -B search/opensearch/labs/offline_lab.py --lab distributed-topk
+python3 -B search/opensearch/labs/offline_lab.py --lab distributed-topk
 ```
 
 ### 문서 top-k의 충분조건
@@ -134,7 +134,7 @@ python -B search/opensearch/labs/offline_lab.py --lab distributed-topk
 ## 4. Hybrid filter: 후보에서 잃은 문서는 fusion이 살리지 못한다
 
 ```bash
-python -B search/opensearch/labs/offline_lab.py --lab hybrid-filter
+python3 -B search/opensearch/labs/offline_lab.py --lab hybrid-filter
 ```
 
 lexical/vector 검색기는 실행하지 않는다. 같은 4개 문서 corpus에 대한 다음 두 **미리 주어진 순위 목록**만 사용한다.

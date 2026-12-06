@@ -14,9 +14,9 @@
 
 ## 먼저 실행하고 설명하기
 
-```text
-python -B ai/models/ml-paper-lab/labs/lab.py --lab all
-python -B -m unittest discover -s ai/models/ml-paper-lab/labs -p test_lab.py -v
+```bash
+python3 -B ai/models/ml-paper-lab/labs/lab.py --lab all
+python3 -B -m unittest discover -s ai/models/ml-paper-lab/labs -p test_lab.py -v
 ```
 
 저장소 루트, Python 3.10 이상, 표준 라이브러리만 사용합니다. CPU에서 실제 작은 모델을 fitting하고 수치·분할 계약을 검사합니다. 네트워크·데이터 다운로드·GPU/API·Docker는 필요 없습니다. [환경](../paper-labs-environment.md)과 [실제 검증 기록](../paper-labs-validation.md)을 확인합니다.

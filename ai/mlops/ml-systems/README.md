@@ -33,9 +33,9 @@ Stanford CS329S의 **Winter 2022 공개 자료**를 참고한 독자적 학습 �
 4. 관측만으로 설명할 수 있는 사실과 label 도착을 기다려야 하는 판단을 나눕니다.
 5. 같은 정상 요청을 다시 보내 복구를 확인하고, 회귀 테스트와 설계 결정을 기록합니다.
 
-```text
-python -B ai/mlops/ml-systems/labs/lab.py --plan
-python -B ai/mlops/ml-systems/labs/lab.py --run
+```bash
+python3 -B ai/mlops/ml-systems/labs/lab.py --plan
+python3 -B ai/mlops/ml-systems/labs/lab.py --run
 ```
 
 명령은 저장소 루트 기준입니다. 기본 동작은 계획 출력이며, 실행은 명시적으로 선택합니다. Python 표준 라이브러리·작은 합성 데이터·고정된 logistic 모델 버전으로 데이터/추론 계약을 검증하며 새 모델을 학습하는 LAB은 아닙니다. GPU·외부 모델 API·Docker·클라우드 계정은 필요 없습니다. 실행 중 loopback HTTP 서비스를 잠깐 시작하고 종료하는 구조이므로 일반적인 외부 endpoint나 운영 시스템에 요청을 보내는 LAB이 아닙니다.

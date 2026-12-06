@@ -41,11 +41,11 @@
 
 ## 시작
 
-저장소 루트에서 [ClickHouse 전용 Compose](compose.yaml)를 명시해 실행합니다. 프로젝트 `engineering-foundations-clickhouse-lab`은 PostgreSQL·다른 제품과 network·volume·수명 주기를 공유하지 않습니다. PowerShell과 일반 셸에서 동일하게 사용할 수 있도록 명령을 한 줄로 적었습니다.
+저장소 루트에서 [ClickHouse 전용 Compose](compose.yaml)를 명시해 실행합니다. 프로젝트 `engineering-foundations-clickhouse-lab`은 PostgreSQL·다른 제품과 network·volume·수명 주기를 공유하지 않습니다. 명령은 bash 기준이며 한 줄씩 실행합니다.
 
 이전에 루트 Compose를 사용했다면 **아래 기동 전에 [기존 환경 전환 안내](../shared/compose-migration.md)를 먼저 확인합니다.** 기본 구성은 새 프로젝트 volume을 사용하며 기존 데이터를 자동으로 옮기지 않습니다. 기존 컨테이너가 실행 중이면 같은 호스트 포트도 충돌할 수 있습니다.
 
-```text
+```bash
 docker compose -f databases/clickhouse/compose.yaml up -d --wait clickhouse
 docker compose -f databases/clickhouse/compose.yaml exec clickhouse clickhouse-client --user lab --password lab_password --database lab
 ```

@@ -14,14 +14,13 @@
 
 공통 환경의 새 사본에서 실행합니다. Terraform 1.16.5·Terragrunt 1.1.6을 확인하고 기존 환경의 TG/TF override를 가져오지 않습니다.
 
-```powershell
-$iacTerragrunt = (Get-Command terragrunt -CommandType Application -ErrorAction Stop).Source
-& $iacTerragrunt --version
-$iacLive = Join-Path $iacRun 'infrastructure/terragrunt/labs/local/live'
-Set-Location -LiteralPath $iacLive
-& $iacTerragrunt hcl fmt --check
-& $iacTerragrunt run --all --tf-path $iacTerraform --no-auto-provider-cache-dir -- plan -input=false -no-color -detailed-exitcode
-$LASTEXITCODE
+```bash
+TERRAGRUNT=${TERRAGRUNT:-$(command -v terragrunt)}
+"$TERRAGRUNT" --version
+IAC_LIVE=$IAC_RUN/infrastructure/terragrunt/labs/local/live
+cd "$IAC_LIVE"
+"$TERRAGRUNT" hcl fmt --check
+"$TERRAGRUNT" run --all --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- plan -input=false -no-color -detailed-exitcode; echo "exit=$?"
 ```
 
 최초 aggregate exit는 **2**이고 각 unit에 3개 create가 계획됩니다. foundation은 아직 output이 없으므로 application의 upstream_unit은 **mock-foundation**입니다. 이것은 실제 foundation 계획의 미래 output이 아닙니다. 초기 mock 계획은 저장하거나 적용하지 않습니다. `--tf-path`로 Terraform을 명시하고 OpenTofu 자동 선택을 가정하지 않습니다.
@@ -32,41 +31,40 @@ $LASTEXITCODE
 
 아래 각 단계의 오류 시 중단합니다. plan exit 2와 정확히 3개 built-in create, upstream_unit=none을 확인합니다.
 
-```powershell
-Set-Location -LiteralPath (Join-Path $iacLive 'foundation')
-$iacPlan = Join-Path (Get-Location) 'reviewed.tfplan'
-& $iacTerragrunt run --tf-path $iacTerraform --no-auto-provider-cache-dir -- plan -input=false -no-color -detailed-exitcode ("-out=" + $iacPlan)
-& $iacTerraform show -no-color $iacPlan
+```bash
+cd "$IAC_LIVE/foundation"
+PLAN=$PWD/reviewed.tfplan
+"$TERRAGRUNT" run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- plan -input=false -no-color -detailed-exitcode "-out=$PLAN"; echo "exit=$?"
+"$TERRAFORM" show -no-color "$PLAN"
 ```
 
 검토한 뒤에만 saved plan을 적용합니다. 절대 plan 경로를 써서 Terragrunt의 cache 작업 디렉터리와 혼동하지 않습니다.
 
-```powershell
-& $iacTerragrunt run --tf-path $iacTerraform --no-auto-provider-cache-dir -- apply -input=false -no-color $iacPlan
-& $iacTerragrunt run --tf-path $iacTerraform --no-auto-provider-cache-dir -- output -json
+```bash
+"$TERRAGRUNT" run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- apply -input=false -no-color "$PLAN"
+"$TERRAGRUNT" run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- output -json
 ```
 
 정답은 foundation, revision 1, upstream none, ingest 1, serve 2입니다. unit 디렉터리의 `terraform.tfstate`가 생기고 cache에만 보존된 상태가 아니어야 합니다.
 
 ## 3. application을 새로 계획·검토·적용
 
-```powershell
-Set-Location -LiteralPath (Join-Path $iacLive 'application')
-$iacPlan = Join-Path (Get-Location) 'reviewed.tfplan'
-& $iacTerragrunt run --tf-path $iacTerraform --no-auto-provider-cache-dir -- plan -input=false -no-color -detailed-exitcode ("-out=" + $iacPlan)
-& $iacTerraform show -no-color $iacPlan
+```bash
+cd "$IAC_LIVE/application"
+PLAN=$PWD/reviewed.tfplan
+"$TERRAGRUNT" run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- plan -input=false -no-color -detailed-exitcode "-out=$PLAN"; echo "exit=$?"
+"$TERRAFORM" show -no-color "$PLAN"
 ```
 
 이번에는 정확히 3개 create, unit_name=application, **upstream_unit=foundation**이어야 합니다. mock-foundation이면 중단합니다. 앞 단계에서 만든 application 계획이 있다면 그것을 재사용하지 않습니다.
 
 검토 후에만 다음을 실행합니다.
 
-```powershell
-& $iacTerragrunt run --tf-path $iacTerraform --no-auto-provider-cache-dir -- apply -input=false -no-color $iacPlan
-& $iacTerragrunt run --tf-path $iacTerraform --no-auto-provider-cache-dir -- output -json
-Set-Location -LiteralPath $iacLive
-& $iacTerragrunt run --all --tf-path $iacTerraform --no-auto-provider-cache-dir -- plan -input=false -no-color -detailed-exitcode
-$LASTEXITCODE
+```bash
+"$TERRAGRUNT" run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- apply -input=false -no-color "$PLAN"
+"$TERRAGRUNT" run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- output -json
+cd "$IAC_LIVE"
+"$TERRAGRUNT" run --all --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- plan -input=false -no-color -detailed-exitcode; echo "exit=$?"
 ```
 
 최종 두 unit의 변경 없음 aggregate exit는 0입니다. application의 capacity는 ingest 1/serve 2이고 upstream은 foundation입니다. 두 state lineage와 unit_id는 서로 달라야 합니다. state 분리는 접근 권한 분리나 여러 state 간 원자적 commit을 의미하지 않습니다.

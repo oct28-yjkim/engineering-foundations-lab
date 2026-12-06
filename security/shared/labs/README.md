@@ -12,7 +12,7 @@
 
 로컬 대상부터 확인합니다. `docker context inspect` 결과의 `Endpoints.docker.Host`가 개인 로컬 Unix socket 또는 Windows named pipe인지 확인하고, 임의 `DOCKER_HOST`/`DOCKER_CONTEXT` override와 혼동하지 않습니다. runner는 shell의 `DOCKER_*`, `COMPOSE_*`, `BAO_*`, `VAULT_*` override를 제거하고 **기본 Docker 설정에 저장된 context**를 읽은 뒤 로컬 endpoint를 고정합니다. context를 바꾸지 않으며 remote endpoint를 거절합니다.
 
-```text
+```bash
 docker context inspect
 docker compose -f security/openbao/compose.yaml config --quiet
 docker compose -f security/vault/compose.yaml config --quiet
@@ -22,18 +22,18 @@ docker compose -f security/vault/compose.yaml config --quiet
 
 ### OpenBao 선택
 
-```text
+```bash
 docker --host npipe:////./pipe/dockerDesktopLinuxEngine compose -f security/openbao/compose.yaml up -d
 docker --host npipe:////./pipe/dockerDesktopLinuxEngine compose -f security/openbao/compose.yaml exec -T openbao bao status -format=json
-python -B security/shared/labs/engine_lab.py --product openbao --run-local
+python3 -B security/shared/labs/engine_lab.py --product openbao --run-local
 ```
 
 ### Vault 선택
 
-```text
+```bash
 docker --host npipe:////./pipe/dockerDesktopLinuxEngine compose -f security/vault/compose.yaml up -d
 docker --host npipe:////./pipe/dockerDesktopLinuxEngine compose -f security/vault/compose.yaml exec -T vault vault status -format=json
-python -B security/shared/labs/engine_lab.py --product vault --run-local
+python3 -B security/shared/labs/engine_lab.py --product vault --run-local
 ```
 
 둘 다 실행할 필요는 없습니다. `up -d`는 readiness의 증거가 아닙니다. status가 `initialized:true`, `sealed:false`, `storage_type:"inmem"`이고 제품별 정확한 version을 반환한 뒤 runner를 실행합니다. 준비 중 connection failure면 잠시 뒤 status만 재확인합니다. image tag·서버 version이 달라졌다면 guard를 제거하지 말고 릴리스/보안 공지와 fixture를 다시 검토합니다.
@@ -65,14 +65,14 @@ fixture는 audit·transit·PKI·auth provider·외부 DB를 구성하지 않습�
 
 실측 결과에서 비밀을 제거하고 image digest/version·stage·기대값·실제값·미검증 경계만 남깁니다. image digest 조회는 원문 secret을 포함하지 않는 다음 명령을 사용합니다.
 
-```text
+```bash
 docker --host npipe:////./pipe/dockerDesktopLinuxEngine image inspect openbao/openbao:2.7.1 --format '{{json .RepoDigests}}'
 docker --host npipe:////./pipe/dockerDesktopLinuxEngine image inspect hashicorp/vault:2.1.1 --format '{{json .RepoDigests}}'
 ```
 
 다음은 해당 제품 실습 컨테이너를 제거하는 **선택 폐기 명령**입니다. 실행한 제품에 대해서만 사용하며, memory의 모든 실습 데이터를 잃습니다. `stop/start`나 `restart`도 이 dev 데이터는 보존하지 않습니다. 운영 backup이나 credential을 이 fixture에 넣지 않습니다.
 
-```text
+```bash
 docker --host npipe:////./pipe/dockerDesktopLinuxEngine compose -f security/openbao/compose.yaml down
 docker --host npipe:////./pipe/dockerDesktopLinuxEngine compose -f security/vault/compose.yaml down
 ```
@@ -81,11 +81,11 @@ logging driver `none`은 dev bootstrap 키가 console log로 보존되는 것을
 
 ## 선택 원리 부록: 설치·과금 없는 모형
 
-```text
-python -B security/shared/labs/offline_lab.py --list
-python -B security/shared/labs/offline_lab.py --lab all
-python -B -m unittest discover -s security/shared/labs -p "test_*.py" -v
-python -B -O -m unittest discover -s security/shared/labs -p "test_*.py" -v
+```bash
+python3 -B security/shared/labs/offline_lab.py --list
+python3 -B security/shared/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s security/shared/labs -p "test_*.py" -v
+python3 -B -O -m unittest discover -s security/shared/labs -p "test_*.py" -v
 ```
 
 | 모형 | 검산할 것 | 구현하지 않는 것 |

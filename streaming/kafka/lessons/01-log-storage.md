@@ -20,7 +20,7 @@ key는 직렬화된 bytes와 partition 선택 정책을 거쳐 배치 위치에 
 
 먼저 [제공 smoke 실습](../labs/local-lab.md)을 수행해 설치 문제와 개념 실험을 분리합니다. 다음 명령은 **저장소 루트**에서 별도 topic을 생성합니다. 이미 같은 이름이 있으면 새 suffix를 선택합니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --topic k01-orders-exp1 --partitions 3 --replication-factor 1
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --describe --topic k01-orders-exp1
 docker compose -f streaming/kafka/compose.yaml exec kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:19092 --topic k01-orders-exp1 --reader-property parse.key=true --reader-property key.separator="|"
@@ -28,7 +28,7 @@ docker compose -f streaming/kafka/compose.yaml exec kafka /opt/kafka/bin/kafka-c
 
 마지막 명령은 대화형 입력입니다. `order-1|event-001,version=1,created`처럼 `|` 왼쪽에 key, 오른쪽에 값을 입력합니다. 주문 3개 × 변경 4개, 총 12개 event를 입력하고 EOF 또는 세션 종료로 producer를 마칩니다. 원장에는 각 event_id와 예상 주문별 version 순서를 미리 적습니다. 마지막 event를 **별도의 새 send로 한 번 더** 넣어 business duplicate도 만듭니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:19092 --topic k01-orders-exp1 --from-beginning --max-messages 13 --timeout-ms 10000 --formatter-property print.key=true --formatter-property print.partition=true --formatter-property print.offset=true --formatter-property print.timestamp=true
 ```
 
@@ -60,7 +60,7 @@ delete retention은 보관 기간/크기에 따라 segment를 제거하는 정�
 
 LOCAL에서는 직접 만든 별도 topic에 짧은 segment/retention 설정을 사용하고 시간별 시작/끝 offset과 `kafka-log-dirs.sh --describe`의 크기를 관찰합니다. 이 실험의 입력은 잃어도 되는 합성 데이터만 사용합니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --topic k02-retention-exp1 --partitions 1 --replication-factor 1 --config cleanup.policy=delete --config retention.ms=60000 --config segment.ms=10000 --config segment.bytes=1048576
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-log-dirs.sh --bootstrap-server kafka:19092 --describe --topic-list k02-retention-exp1
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server kafka:19092 --topic k02-retention-exp1 --time earliest

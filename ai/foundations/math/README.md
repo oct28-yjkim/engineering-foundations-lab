@@ -42,9 +42,9 @@
 
 저장소 루트에서 Python 3.10 이상으로 실행합니다.
 
-```text
-python -B ai/foundations/math/labs/lab.py --lab all
-python -B -m unittest discover -s ai/foundations/math/labs -p test_lab.py -v
+```bash
+python3 -B ai/foundations/math/labs/lab.py --lab all
+python3 -B -m unittest discover -s ai/foundations/math/labs -p test_lab.py -v
 ```
 
 LAB은 CPU·오프라인·Python 표준 라이브러리만 사용합니다. GPU, API 키, Docker, 패키지 설치나 외부 자료 다운로드가 필요하지 않습니다. 외부 강의는 사용자가 선택해 브라우저에서 열어 보는 자료입니다. 개별 실행과 실제 제공 범위는 [LAB 안내](labs/README.md)를 확인합니다.

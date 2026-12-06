@@ -9,9 +9,9 @@
 Python 3.10 이상과 표준 라이브러리만 필요하다. 실행 코드는 파일 쓰기·네트워크·외부 프로세스·인증정보를 사용하지 않는다. `-B`는 bytecode cache 생성도 방지한다. 아래 명령은 저장소 루트 기준이다.
 
 ```bash
-python -B databases/mysql/labs/offline_lab.py --lab all
-python -B -m unittest discover -s databases/mysql/labs -p test_offline_lab.py -v
-python -B -O -m unittest discover -s databases/mysql/labs -p test_offline_lab.py -v
+python3 -B databases/mysql/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s databases/mysql/labs -p test_offline_lab.py -v
+python3 -B -O -m unittest discover -s databases/mysql/labs -p test_offline_lab.py -v
 ```
 
 모델의 핵심 정답 조건은 `assert`가 아닌 명시적인 `ValueError` 검사라서 `-O`에서도 유지된다. JSON의 `PASS`는 모델 계약만 뜻한다. 실제 MySQL 쿼리·페이지 I/O·동시성·crash recovery·replication은 여기서 **미검증**이다.
@@ -26,7 +26,7 @@ python -B -O -m unittest discover -s databases/mysql/labs -p test_offline_lab.py
 ## 1. Index lookup: tuple에서 얻는 값과 추가 조회를 구분한다
 
 ```bash
-python -B databases/mysql/labs/offline_lab.py --lab index-lookup
+python3 -B databases/mysql/labs/offline_lab.py --lab index-lookup
 ```
 
 ### 모델 계약
@@ -73,7 +73,7 @@ python -B databases/mysql/labs/offline_lab.py --lab index-lookup
 ## 2. Read view: ID 크기는 commit 시각이 아니다
 
 ```bash
-python -B databases/mysql/labs/offline_lab.py --lab read-view
+python3 -B databases/mysql/labs/offline_lab.py --lab read-view
 ```
 
 일반 consistent `SELECT`의 version visibility만 다룬다. MySQL의 RC는 statement마다 새 snapshot을 얻고 RR은 transaction의 첫 consistent read에서 만든 snapshot을 재사용한다. 이전 statement의 own write는 보일 수 있다. `BEGIN`과 첫 consistent read를 같은 시점이라고 가정하지 않는다. [Consistent Nonlocking Reads](https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html)
@@ -129,7 +129,7 @@ history는 `(trx25, "new") -> (trx8, "old")`이며 **물리적으로 최신 vers
 ## 3. Deadlock: wait edge와 cycle을 분리한다
 
 ```bash
-python -B databases/mysql/labs/offline_lab.py --lab deadlock
+python3 -B databases/mysql/labs/offline_lab.py --lab deadlock
 ```
 
 자원은 `account:1`처럼 이름 붙인 **record 하나**다. 이미 부여된 lock 목록과 transaction당 최대 한 개의 pending request를 입력한다. 같은 자원의 서로 다른 transaction 사이에서 `S/S`만 호환되고 `S/X`, `X/S`, `X/X`는 호환되지 않는다. 같은 transaction의 자기 lock은 자기 대기를 만들지 않는다. 실제 shared/exclusive record locking 개념의 출발점은 공식 문서에서 확인한다. [InnoDB Locking](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html)
@@ -159,7 +159,7 @@ cycle:    T1 -> T2 -> T1
 ## 4. Commit recovery: durable decision과 client 관측을 구분한다
 
 ```bash
-python -B databases/mysql/labs/offline_lab.py --lab commit-recovery
+python3 -B databases/mysql/labs/offline_lab.py --lab commit-recovery
 ```
 
 이 모델은 **binlog를 사용하는 한 InnoDB transaction의 internal two-phase commit에 관한 evidence 표**다. external XA coordinator, distributed consensus, replication ACK, GTID 집합, DDL, 여러 engine, torn page, log parser, checksum, WAL bytes 또는 fsync를 구현하지 않는다.

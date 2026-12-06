@@ -21,10 +21,10 @@
 ```bash
 python3 -m venv ai/serving/vllm/runs/gpt-venv
 source ai/serving/vllm/runs/gpt-venv/bin/activate
-python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r ai/serving/vllm/gpt2/requirements.txt
-python -m unittest discover -s ai/serving/vllm/gpt2 -p 'test_*.py' -v
-python ai/serving/vllm/gpt2/train.py --steps 200 --out ai/serving/vllm/runs/my-tiny-001
+python3 -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+python3 -m pip install -r ai/serving/vllm/gpt2/requirements.txt
+python3 -m unittest discover -s ai/serving/vllm/gpt2 -p 'test_*.py' -v
+python3 ai/serving/vllm/gpt2/train.py --steps 200 --out ai/serving/vllm/runs/my-tiny-001
 ```
 
 [`data.txt`](data.txt)는 이 LAB을 위해 작성한 합성 영어 문장입니다. 마지막 4줄은 validation으로 분리하고 tokenizer는 train split만 봅니다. 기본은 2 layer·2 head·128 hidden·128 context, 학습 sequence 32·batch 4입니다. 출력은 `checkpoint.pt`, `tokenizer.json`, `training.json`이며 seed·token 수·corpus hash·train/val loss가 기록됩니다. 작은 고정 validation batch의 loss이며 대규모 언어 이해/일반화 성능 척도가 아닙니다.
@@ -34,7 +34,7 @@ python ai/serving/vllm/gpt2/train.py --steps 200 --out ai/serving/vllm/runs/my-t
 ## G03: checkpoint → HF GPT-2 형식·3h
 
 ```bash
-python ai/serving/vllm/gpt2/export_hf.py --run ai/serving/vllm/runs/my-tiny-001 \
+python3 ai/serving/vllm/gpt2/export_hf.py --run ai/serving/vllm/runs/my-tiny-001 \
   --out ai/serving/vllm/runs/my-tiny-hf-001
 cat ai/serving/vllm/runs/my-tiny-hf-001/parity.json
 ```
@@ -56,7 +56,7 @@ python3 ai/serving/common/client.py --prompt 'The lab' --max-tokens 16 --stream 
 같은 export·prompt를 HF에서도 읽어 첫 greedy token과 top-k를 비교합니다:
 
 ```bash
-python - <<'PY'
+python3 - <<'PY'
 import torch
 from transformers import AutoTokenizer, GPT2LMHeadModel
 p = 'ai/serving/vllm/runs/my-tiny-hf-001'

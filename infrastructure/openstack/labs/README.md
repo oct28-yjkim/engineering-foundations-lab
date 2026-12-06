@@ -19,15 +19,15 @@
 
 아래 명령은 **저장소 루트**에서 실행합니다. 환경에 따라 `python` 대신 `python3`를 사용합니다. 첫 명령은 인증·네트워크 접근·CLI 실행을 하지 않습니다.
 
-```text
-python infrastructure/openstack/labs/observe.py
-python -B -m unittest discover -s infrastructure/openstack/labs -p test_observe.py -v
+```bash
+python3 infrastructure/openstack/labs/observe.py
+python3 -B -m unittest discover -s infrastructure/openstack/labs -p test_observe.py -v
 ```
 
 실제 조회는 UUID를 채운 후 명시적으로 선택합니다. `--expect-project-id`는 cloud alias 오입력을 발견하기 위한 검사이며 endpoint 자체의 신뢰성을 검증하는 기능은 아닙니다.
 
-```text
-python infrastructure/openstack/labs/observe.py --run --cloud openstack-lab --expect-project-id PROJECT_UUID --server SERVER_UUID --network NETWORK_UUID --volume VOLUME_UUID
+```bash
+python3 infrastructure/openstack/labs/observe.py --run --cloud openstack-lab --expect-project-id PROJECT_UUID --server SERVER_UUID --network NETWORK_UUID --volume VOLUME_UUID
 ```
 
 수집기는 `token issue`의 project_id만 받아 scope를 확인하고, 지정 자원의 ID·상태와 허용된 소수 필드만 반환합니다. 인증 token 자체·user-data·전체 server show·stderr 원문을 출력하지 않습니다. `OS_*` 환경 변수는 `OS_CLIENT_CONFIG_FILE`을 제외하고 자식 CLI에서 제거하므로 cloud 설정에 region·CA 등을 명시합니다. 자원 목록 전체 수집·생성·삭제·상태 강제 변경·자동 재시도는 없습니다. 한 명령당 timeout을 적용합니다. 인증 실패/프로젝트 불일치는 중단하며 일부 조회 실패는 JSON에 남기고 exit 1을 반환합니다.

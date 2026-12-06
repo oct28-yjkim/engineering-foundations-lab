@@ -18,7 +18,7 @@
 | 신규 observation 계약 테스트 21개 | fixture/정답, CLI 무통신, 샘플 집계·reset·누락, 범위/예산, HTTP double 비교 흐름 | 실제 script 비용·지연 개선·429/GC 압력 |
 | 기존 테스트 139개 | 원리 모형 96 + 기존 REST 계약 43 회귀 통과 | 실제 제품 운영 숙련·HA |
 | Compose `config` | 기존 단일 노드와 신규 cluster 파일, 선택 expansion profile 구성 검사 통과 | image 다운로드·container 기동·node join·복제 |
-| 확장 문서 PowerShell | 10개 코드 블록 구문, helper의 소유권/ack/설정 검산 및 성공·사건 실패·재기동 실패 경로를 함수 mock으로 검사 | 실제 Docker/HTTP 실행, 강제 셸 종료 시 자동 복구 |
+| 확장 문서 bash(2026-12-06 PowerShell에서 전환) | 코드 블록 `bash -n` 구문 (이전 PowerShell판은 helper 경로를 함수 mock으로 검사했으나 bash판은 구문 검사만 수행) | 실제 Docker/HTTP 실행, 강제 셸 종료 시 자동 복구 |
 | Markdown 경로·anchor·fence 및 `git diff --check` | 정적 검사 통과 | 외부 링크의 영구성·각 명령의 런타임 성공 |
 
 테스트는 네트워크 없이 Python HTTP double/mock으로 실행합니다. `-O` 통과는 `assert` 제거로 핵심 검산이 사라지지 않는지 확인하는 보조 증거입니다. 기대 응답과 실제 OpenSearch 응답이 같다는 증거로 취급하지 않습니다.

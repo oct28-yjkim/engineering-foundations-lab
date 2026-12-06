@@ -24,8 +24,8 @@ Spark는 실행 엔진입니다. Parquet은 파일 형식이고 Delta Lake는 �
 
 선택 원리 부록이 필요할 때만 다음 교육용 모형을 실행합니다. Spark 실행이 아니며 선수 과정이나 운영 수료 조건이 아닙니다.
 
-```text
-python data-processing/spark/labs/offline_lab.py --lab all
+```bash
+python3 data-processing/spark/labs/offline_lab.py --lab all
 ```
 
 기본 실무 경로는 실제 PySpark `batch`·`streaming` 실행 → 지표·계획 비교 → 장애 진단 → 복구 검증입니다. Java·PySpark 준비 및 출력 경로는 [실습 안내](labs/README.md)를 따릅니다. 환경이 없으면 정제된 실제 UI/event log 증거 분석으로 시작하되 실제 실행 성공을 주장하지 않습니다.

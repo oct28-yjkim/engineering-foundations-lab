@@ -16,9 +16,9 @@ binary logistic의 손실을 vocabulary 분류로 넓히면 softmax cross entrop
 
 기본 DL `sequence`는 실제 tiny RNN 학습입니다. 기존 LLM `attention`은 **주어진 작은 값의 attention 수학/불변식 모형**이고 Transformer 학습기가 아닙니다. 두 실행의 차이를 먼저 구분합니다.
 
-```text
-python -B ai/models/dl-paper-lab/labs/lab.py --lab sequence
-python -B ai/models/llm-paper-lab/labs/lab.py --lab attention
+```bash
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab sequence
+python3 -B ai/models/llm-paper-lab/labs/lab.py --lab attention
 ```
 
 ## Transformer를 읽을 때 추적할 shape

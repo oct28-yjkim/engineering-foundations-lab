@@ -46,6 +46,6 @@ OS14는 **2주 안에 끝낼 한 가지 작은 연구**입니다. DB·Kafka·검
 
 [오프라인 모형](labs/offline.md)은 수식·반례 이해가 필요할 때 선택합니다. 필수 선행 과정이나 운영 완료 조건이 아닙니다.
 
-```text
-python -B search/opensearch/labs/offline_lab.py --lab all
+```bash
+python3 -B search/opensearch/labs/offline_lab.py --lab all
 ```

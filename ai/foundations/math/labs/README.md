@@ -6,10 +6,10 @@
 
 Python 3.10 이상 표준 라이브러리만 사용합니다. 기본은 **CPU에서 작은 수를 계산하는 오프라인 수학 실험**이고 모델 학습이나 서비스 운영 실험은 아닙니다. 파일·네트워크·설치·데이터 다운로드가 없습니다. 계산 결과를 보기 전에 손으로 예상값을 적습니다.
 
-```text
-python -B ai/foundations/math/labs/lab.py --lab all
-python -B ai/foundations/math/labs/lab.py --lab derivatives
-python -B -m unittest discover -s ai/foundations/math/labs -p test_lab.py -v
+```bash
+python3 -B ai/foundations/math/labs/lab.py --lab all
+python3 -B ai/foundations/math/labs/lab.py --lab derivatives
+python3 -B -m unittest discover -s ai/foundations/math/labs -p test_lab.py -v
 ```
 
 저장소 루트에서 실행하며 `vectors`, `derivatives`, `probability`, `optimization` 또는 `all`만 선택합니다. 진단 문항과 다른 숫자로 같은 개념을 검산합니다. 결과의 `expected`와 `observed`를 비교하고 차이가 허용되는 이유까지 설명해야 합니다. PASS 출력을 진단 문제의 이해 여부와 동일시하지 않습니다.

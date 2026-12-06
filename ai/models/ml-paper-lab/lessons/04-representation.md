@@ -16,8 +16,8 @@
 
 cluster 번호 0과 1이 바뀌어도 같은 partition일 수 있습니다. 평가에서는 번호 자체보다 함께 묶이는 관계나 적절한 label 정렬을 비교합니다. k가 커지면 inertia가 줄 수 있으므로 작은 inertia만으로 k를 고르거나 업무 의미가 좋다고 하지 않습니다.
 
-```text
-python -B ai/models/ml-paper-lab/labs/lab.py --lab representation
+```bash
+python3 -B ai/models/ml-paper-lab/labs/lab.py --lab representation
 ```
 
 제공 코드는 **2차원 PCA와 작은 k-means**입니다. eigenvector 부호 불변·재구성/분산 관계와 cluster label 순열 불변을 확인합니다. high-dimensional randomized SVD·density clustering·대규모 최적화 구현은 아닙니다. ML08/ML09의 아이디어와 이 축소 구현의 선택을 구분합니다.

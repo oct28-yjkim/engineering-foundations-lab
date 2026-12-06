@@ -56,6 +56,6 @@ DDL은 implicit commit을 일으킬 수 있고, `EXPLAIN ANALYZE`는 대상 쿼�
 
 [오프라인 원리 모형](labs/offline.md)은 인덱스·가시성·대기·commit 경계를 작은 입력으로 검산할 때 사용합니다. 필수 선행 과정이 아니며 코드와 기존 검증 기록은 보존합니다.
 
-```text
-python -B databases/mysql/labs/offline_lab.py --lab all
+```bash
+python3 -B databases/mysql/labs/offline_lab.py --lab all
 ```

@@ -1,4 +1,4 @@
-# 환경 설정 — Windows → Vagrant → kind → Kubeflow
+# 환경 설정 — 호스트 → Vagrant → kind → Kubeflow
 
 [코스 홈](README.md) · [공식 출처](source-reading.md) · [문제 해결](operations.md)
 
@@ -17,22 +17,22 @@
 
 KCD commit과 kind node digest는 고정합니다. Ubuntu box는 기본적으로 조회 시 선택되는 버전, Docker는 Ubuntu apt 저장소 패키지이므로 **모든 바이트가 잠긴 환경은 아닙니다**. 첫 성공 시 box 버전·Docker 패키지·실제 imageID와 `runs/versions.txt`를 기록하고 다음 실행에서는 `KF_BOX_VERSION`을 지정합니다. Python 이미지 태그도 필요하면 검증한 digest로 잠급니다. 버전 변경 시 새 VM에서 전체 실습을 재검증합니다.
 
-## 2. 호스트 PowerShell에서 VM 만들기
+## 2. 호스트 터미널에서 VM 만들기
 
-이 절의 명령은 **저장소 루트에서 시작하는 Windows PowerShell**입니다. Vagrant·VirtualBox를 설치하고 BIOS/UEFI 가상화가 켜져 있어야 합니다. Hyper-V/VBS와 VirtualBox의 공존 문제는 호스트 설정별로 다릅니다. 이 과정은 Windows 보안 기능을 자동으로 끄지 않습니다.
+이 절의 명령은 **저장소 루트에서 시작하는 호스트 bash**입니다(Ubuntu 데스크톱 등 Linux 호스트, macOS 터미널, Windows는 PowerShell에서 같은 `vagrant` 명령). Vagrant·VirtualBox를 설치하고 BIOS/UEFI 가상화가 켜져 있어야 합니다. Ubuntu 호스트는 `sudo apt-get install -y virtualbox` 후 [Vagrant 공식 설치](https://developer.hashicorp.com/vagrant/install)의 apt 저장소를 씁니다. Windows는 Hyper-V/VBS와 VirtualBox의 공존 문제가 호스트 설정별로 다르며, 이 과정은 Windows 보안 기능을 자동으로 끄지 않습니다. 클라우드 VM 안에서는 VirtualBox 중첩이 어렵기 때문에 [WSL2 경로](wsl2.md)처럼 Docker가 있는 Ubuntu에서 게스트 스크립트를 직접 쓰는 방식을 고려합니다.
 
-```powershell
+```bash
 cd ai/mlops/kubeflow/vagrant
 vagrant --version
 vagrant validate
 # 기존 성공 기록의 box 버전이 있을 때만 설정:
-# $env:KF_BOX_VERSION = "기록한 실제 버전"
+# export KF_BOX_VERSION="기록한 실제 버전"     # Windows PowerShell: $env:KF_BOX_VERSION = "..."
 vagrant up --provider=virtualbox
 vagrant box list
 vagrant ssh
 ```
 
-기본값을 바꾸려면 `vagrant up` 전에 `$env:KF_CPUS = "8"`, `$env:KF_MEMORY_MB = "24576"`을 지정합니다. 설치 전 검사는 이보다 작은 VM을 거부합니다. 24GiB를 VM에 줄 수 없다면 아래 축소 경로를 사용합니다.
+기본값을 바꾸려면 `vagrant up` 전에 `export KF_CPUS=8 KF_MEMORY_MB=24576`을 지정합니다(PowerShell은 `$env:KF_CPUS = "8"`). 설치 전 검사는 이보다 작은 VM을 거부합니다. 24GiB를 VM에 줄 수 없다면 아래 축소 경로를 사용합니다.
 
 Vagrant는 새 `kubeflow-data` 디스크를 붙입니다. provision은 **VM의 `/dev/sdb`가 130GB 이상이고 서명·파티션·mount가 없는 경우만** ext4로 초기화합니다. 이미 `kubeflow-data` label이 있으면 재사용합니다. 장치 순서가 다르거나 다른 데이터가 있으면 중단하므로 `lsblk -f`로 확인하고 임의로 다른 디스크에 재실행하지 않습니다. Docker 데이터는 `/srv/kubeflow/docker`에 저장합니다. 이 초기화는 호스트 디스크를 포맷하는 명령이 아닙니다.
 
@@ -77,9 +77,9 @@ kubectl get pvc -A
 bash /workspace/scripts/04-dashboard.sh
 ```
 
-**새 호스트 PowerShell 터미널 B**, `ai/mlops/kubeflow/vagrant`에서:
+**새 호스트 터미널 B**, `ai/mlops/kubeflow/vagrant`에서:
 
-```powershell
+```bash
 vagrant ssh -- -L 8080:127.0.0.1:8080
 ```
 
@@ -91,7 +91,7 @@ vagrant ssh -- -L 8080:127.0.0.1:8080
 
 호스트의 **이 코스 `vagrant` 디렉터리**에서 실행합니다.
 
-```powershell
+```bash
 vagrant halt       # VM 정지, 디스크 유지
 vagrant up         # 같은 VM 재개
 vagrant ssh        # 상태 확인 후 Dashboard port-forward/터널 다시 실행

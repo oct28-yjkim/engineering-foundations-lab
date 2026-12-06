@@ -44,7 +44,7 @@ Kafka를 설정하거나 연결하는 수준에서 출발해, **한 이벤트가
 
 모든 명령은 저장소 루트에서 실행합니다. 데이터베이스 Compose와 별도의 파일입니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml up -d --wait
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/00-inspect.sh
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/01-smoke.sh

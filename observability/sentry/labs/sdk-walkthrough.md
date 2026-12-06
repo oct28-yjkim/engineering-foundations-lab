@@ -10,19 +10,19 @@
 
 ## 2. 새 실행 폴더 준비
 
-저장소 루트의 PowerShell에서 수행합니다. `lab-workspaces/sentry-sdk`가 이미 있으면 새 이름을 쓰고 아래 경로도 함께 바꿉니다.
+저장소 루트의 bash(Ubuntu·Amazon Linux·WSL2)에서 수행합니다. Node.js 20.19 이상이 필요합니다(Ubuntu는 [NodeSource](https://github.com/nodesource/distributions) 또는 `nvm`, Amazon Linux 2023은 `sudo dnf install -y nodejs20`). `lab-workspaces/sentry-sdk`가 이미 있으면 새 이름을 쓰고 아래 경로도 함께 바꿉니다.
 
-```powershell
-New-Item -ItemType Directory -Path lab-workspaces/sentry-sdk -ErrorAction Stop
-Copy-Item -LiteralPath observability/sentry/labs/sdk-memory.mjs -Destination lab-workspaces/sentry-sdk/sdk-memory.mjs
-Set-Location -LiteralPath lab-workspaces/sentry-sdk
+```bash
+mkdir lab-workspaces/sentry-sdk
+cp observability/sentry/labs/sdk-memory.mjs lab-workspaces/sentry-sdk/
+cd lab-workspaces/sentry-sdk
 npm init -y
 npm install --save-exact --ignore-scripts @sentry/node@11.23.0
 node --version
 npm ls @sentry/node
 ```
 
-WSL/Linux에서는 같은 순서를 `mkdir`, `cp`, `cd`로 수행하고 npm/node 명령은 동일하게 사용합니다. SDK는 복사한 script 옆의 node_modules에서 읽습니다. package-lock.json과 버전을 결과와 함께 보존합니다.
+`mkdir`가 이미 있다는 오류로 멈추면 새 이름을 씁니다. SDK는 복사한 script 옆의 node_modules에서 읽습니다. package-lock.json과 버전을 결과와 함께 보존합니다.
 
 ## 3. 정상 이벤트를 예측하고 실행
 

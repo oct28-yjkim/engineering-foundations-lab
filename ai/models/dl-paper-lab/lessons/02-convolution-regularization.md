@@ -10,8 +10,8 @@
 
 1차원 valid 연산의 예로 x=[1,2,3,4], k=[1,−1]이면 출력은 [−1,−1,−1]입니다. `Σoutput`의 k에 대한 gradient는 [1+2+3,2+3+4]=[6,9]입니다. 위치마다 별도의 k를 만들면 공유 모델과 다른 함수가 됩니다.
 
-```text
-python -B ai/models/dl-paper-lab/labs/lab.py --lab convolution
+```bash
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab convolution
 ```
 
 기본은 **공유 선형 1D 필터 한 층을 실제 학습**하는 실험입니다. forward/gradient oracle, 학습 MSE, 보류 입력, 이동과 경계의 차이를 확인합니다. pooling·여러 channel·2D image·LeNet 전체·MNIST 성능을 제공한다고 해석하지 않습니다.

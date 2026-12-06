@@ -20,11 +20,11 @@ CPU 결과를 실제 서버 측정으로, 단일 서버의 성공을 HA·전원 
 
 저장소 루트에서 실행합니다. Python 이름은 자신의 환경에 맞춥니다.
 
-```text
-python -B streaming/nats/labs/offline_lab.py --lab all
-python -B -m unittest discover -s streaming/nats/labs -p "test_*.py" -v
-python -B -O -m unittest discover -s streaming/nats/labs -p "test_*.py" -v
-python -B streaming/nats/labs/native_lab.py
+```bash
+python3 -B streaming/nats/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s streaming/nats/labs -p "test_*.py" -v
+python3 -B -O -m unittest discover -s streaming/nats/labs -p "test_*.py" -v
+python3 -B streaming/nats/labs/native_lab.py
 ```
 
 마지막 명령은 실행 계획만 출력합니다. 실제 SDK import·네트워크 연결·서버 시작·저장 디렉터리 생성은 opt-in 실행에서만 수행합니다. `-O`에서도 검사 조건이 사라지지 않아야 합니다.
@@ -33,36 +33,42 @@ python -B streaming/nats/labs/native_lab.py
 
 설치는 네트워크를 사용합니다. 패키지·실행 파일을 전역 설치하거나 기존 MCP/LLM venv에 섞지 않습니다. 다음 디렉터리가 이미 존재하면 먼저 내용을 확인하고 새로 만들지 않습니다.
 
-```text
-python -m venv lab-workspaces/nats-sdk-2.16.0
+```bash
+python3 -m venv lab-workspaces/nats-sdk-2.16.0
 ```
 
-Windows PowerShell:
+bash (Ubuntu, Amazon Linux, macOS, WSL2):
 
-```powershell
-& ./lab-workspaces/nats-sdk-2.16.0/Scripts/python.exe -m pip --isolated install --only-binary=:all: --index-url https://pypi.org/simple -r streaming/nats/labs/requirements.txt
-& ./lab-workspaces/nats-sdk-2.16.0/Scripts/python.exe -m pip check
-& ./lab-workspaces/nats-sdk-2.16.0/Scripts/python.exe -m pip freeze
+```bash
+./lab-workspaces/nats-sdk-2.16.0/bin/python -m pip --isolated install --only-binary=:all: --index-url https://pypi.org/simple -r streaming/nats/labs/requirements.txt
+./lab-workspaces/nats-sdk-2.16.0/bin/python -m pip check
+./lab-workspaces/nats-sdk-2.16.0/bin/python -m pip freeze
 ```
 
-Linux/macOS에서는 해당 실행 파일을 `./lab-workspaces/nats-sdk-2.16.0/bin/python`으로 바꿉니다. 활성화는 필수가 아닙니다. Python import 이름은 `nats`, 배포 패키지 이름은 `nats-py`입니다. 같은 repository의 새로운 `nats-core` 등 다른 패키지와 이 fixture의 SDK를 혼합하지 않습니다.
+venv 활성화는 필수가 아니며 `bin/python`을 직접 실행합니다. Amazon Linux 2023에서 venv가 없다면 `sudo dnf install -y python3 python3-pip`를 먼저 실행합니다. Python import 이름은 `nats`, 배포 패키지 이름은 `nats-py`입니다. 같은 repository의 새로운 `nats-core` 등 다른 패키지와 이 fixture의 SDK를 혼합하지 않습니다.
 
 ## 선택 서버 준비
 
 [공식 v2.15.0 릴리스](https://github.com/nats-io/nats-server/releases/tag/v2.15.0)에서 OS/CPU에 맞는 archive와 `SHA256SUMS`를 받아 전용 `lab-workspaces/nats-server-2.15.0` 아래에 보관합니다. 공식 배포처와 checksum을 확인하고 안전한 하위 경로로만 압축을 풉니다. 서비스 등록·PATH 변경·방화벽 변경·관리자 설치는 필요하지 않습니다. 이 저장소의 runner는 바이너리를 자동 다운로드하지 않습니다.
 
-2026-10-04에 확인한 Windows amd64 archive의 공식 release API digest:
+2026-12-06에 공식 `SHA256SUMS`에서 확인한 Linux archive digest:
 
 ```text
-asset: nats-server-v2.15.0-windows-amd64.zip
-SHA256: 2d0861dc2ca3567d17f7d19611d7b346cc2ccbd7086a0a77cc957a2c71663200
+nats-server-v2.15.0-linux-amd64.tar.gz  5d2c51caca950333aba84911df7d377f826f3a59ec36061c6539105084f65c92
+nats-server-v2.15.0-linux-arm64.tar.gz  cdc208f5a3f42963a52b6ab06ef65626bb870315dc936e26ba571780c6351112
 ```
 
-위 값은 **zip 파일**의 digest이며 추출한 exe나 Linux/macOS archive의 digest가 아닙니다. [고정 릴리스 API](https://api.github.com/repos/nats-io/nats-server/releases/tags/v2.15.0)와 [SHA256SUMS](https://github.com/nats-io/nats-server/releases/download/v2.15.0/SHA256SUMS)를 교차 확인합니다. 같은 배포처의 digest 일치는 전송/파일 일치 검사이지 독립적인 공급망 보안 증명이 아닙니다.
+위 값은 **tar.gz 파일**의 digest이며 추출한 실행 파일의 digest가 아닙니다. 아래 명령은 내려받은 `SHA256SUMS`로 같은 검사를 자동으로 합니다. [고정 릴리스 API](https://api.github.com/repos/nats-io/nats-server/releases/tags/v2.15.0)와 [SHA256SUMS](https://github.com/nats-io/nats-server/releases/download/v2.15.0/SHA256SUMS)를 교차 확인합니다. 같은 배포처의 digest 일치는 전송/파일 일치 검사이지 독립적인 공급망 보안 증명이 아닙니다.
 
-```powershell
-Get-FileHash -Algorithm SHA256 ./lab-workspaces/nats-server-2.15.0/nats-server-v2.15.0-windows-amd64.zip
-& ./lab-workspaces/nats-server-2.15.0/nats-server-v2.15.0-windows-amd64/nats-server.exe -v
+```bash
+mkdir -p lab-workspaces/nats-server-2.15.0 && cd lab-workspaces/nats-server-2.15.0
+ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')    # amd64 또는 arm64
+curl -fLO "https://github.com/nats-io/nats-server/releases/download/v2.15.0/nats-server-v2.15.0-linux-$ARCH.tar.gz"
+curl -fLO https://github.com/nats-io/nats-server/releases/download/v2.15.0/SHA256SUMS
+grep " nats-server-v2.15.0-linux-$ARCH.tar.gz\$" SHA256SUMS | sha256sum -c -    # OK가 나와야 함
+tar -xzf "nats-server-v2.15.0-linux-$ARCH.tar.gz"
+./nats-server-v2.15.0-linux-$ARCH/nats-server -v
+cd -
 ```
 
 확인 후 [실제 실습](labs/native.md)의 opt-in 명령을 사용합니다. 서버를 미리 시작할 필요가 없으며 현재 실행 중인 NATS에 접속하는 runner가 아닙니다.

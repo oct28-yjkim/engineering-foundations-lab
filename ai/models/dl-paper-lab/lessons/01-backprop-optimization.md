@@ -10,8 +10,8 @@
 
 같은 parameter가 두 경로에 쓰이면 gradient도 두 경로의 기여를 더합니다. 수기 예로 `u=w*x`, `L=u*u+u`, x=2,w=3이면 u=6,L=42, `dL/dw=(2u+1)x=26`입니다. graph traversal에서 같은 node를 두 번 갱신하거나, 부모의 gradient를 덮어쓰면 잘못된 값이 됩니다. 제공 scalar graph의 테스트에서 이 공유 구조와 central difference를 확인합니다.
 
-```text
-python -B ai/models/dl-paper-lab/labs/lab.py --lab backprop
+```bash
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab backprop
 ```
 
 코드는 XOR용 작은 MLP를 실제로 학습합니다. forward → loss → gradient 초기화 → backward → optimizer step의 순서를 추적하고 초기/최종 loss, parameter 변화, gradient error를 기록합니다. 알려진 네 점의 정확도는 fitting 증거이고 주변 합성 좌표의 평가는 그 생성 규칙에 한정됩니다. 일상 데이터의 일반화를 검증한 것이 아닙니다.
@@ -22,8 +22,8 @@ SGD는 gradient 방향을 사용하고 momentum은 이전 갱신의 상태를 �
 
 Adam의 대표 convention은 `mₜ=β₁mₜ₋₁+(1−β₁)gₜ`, `vₜ=β₂vₜ₋₁+(1−β₂)gₜ²`, `m̂=mₜ/(1−β₁ᵗ)`, `v̂=vₜ/(1−β₂ᵗ)`, `θ←θ−ηm̂/(sqrt(v̂)+ε)`입니다. epsilon 위치와 momentum 식은 구현별 convention을 확인합니다. [원문 Algorithm 1](https://arxiv.org/abs/1412.6980)과 실제 코드를 대조합니다.
 
-```text
-python -B ai/models/dl-paper-lab/labs/lab.py --lab optimization
+```bash
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab optimization
 ```
 
 기본 비교는 작은 고정 목적함수의 계산·상태·수렴 경로입니다. 같은 learning rate 숫자가 optimizer 간 동등한 tuning 예산을 뜻하지 않으며, 이 결과로 Adam이 SGD보다 항상 좋다고 하지 않습니다. Adam과 decoupled weight decay를 쓰는 AdamW도 구분합니다. scheduler·AdamW·checkpoint 복원은 추가 구현 과제입니다.

@@ -2,7 +2,7 @@
 
 [코스](README.md) · [LAB](labs/README.md)
 
-명령은 **Ubuntu 24.04 WSL2 또는 Linux의 Bash**, 저장소 루트 기준입니다. Windows PowerShell에 그대로 붙여 넣지 않습니다. 소스/모델은 가능하면 WSL Linux filesystem에 둡니다. GPU 실습에는 Docker Desktop WSL2 backend 또는 NVIDIA Container Toolkit이 구성된 Linux Docker가 필요합니다.
+명령은 **Ubuntu 24.04 WSL2 또는 Linux의 Bash**, 저장소 루트 기준입니다. 소스/모델은 가능하면 WSL Linux filesystem에 둡니다. GPU 실습에는 Docker Desktop WSL2 backend 또는 NVIDIA Container Toolkit이 구성된 Linux Docker가 필요합니다.
 
 ## 1. 환경 선택과 사전 확인
 
@@ -36,8 +36,8 @@ CUDA tensor 결과가 `8.0`이고 장치가 의도한 GPU인지 확인합니다.
 ```bash
 python3 -m venv ai/serving/vllm/.venv
 source ai/serving/vllm/.venv/bin/activate
-python -m pip install huggingface-hub==0.36.2 transformers==4.57.3 tokenizers==0.22.1
-python ai/serving/vllm/scripts/download_model.py \
+python3 -m pip install huggingface-hub==0.36.2 transformers==4.57.3 tokenizers==0.22.1
+python3 ai/serving/vllm/scripts/download_model.py \
   --revision 607a30d783dfa663caf39e06633721c8d4cfcd7e --out ai/serving/vllm/runs/gpt2-public
 sha256sum ai/serving/vllm/runs/gpt2-public/config.json ai/serving/vllm/runs/gpt2-public/tokenizer.json \
   ai/serving/vllm/runs/gpt2-public/model.safetensors > ai/serving/vllm/runs/model-hashes.txt
@@ -53,7 +53,7 @@ GPU driver와 공식 wheel 조건을 만족하는 **새 Linux venv**에서만 �
 ```bash
 python3 -m venv ai/serving/vllm/runs/engine-venv
 source ai/serving/vllm/runs/engine-venv/bin/activate
-python -m pip install 'vllm==0.34.0' --extra-index-url https://download.pytorch.org/whl/cu129
+python3 -m pip install 'vllm==0.34.0' --extra-index-url https://download.pytorch.org/whl/cu129
 vllm download-kernels
 vllm --version
 vllm serve ai/serving/vllm/runs/gpt2-public --served-model-name lab-model \

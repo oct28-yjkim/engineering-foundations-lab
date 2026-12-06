@@ -2,8 +2,9 @@
 set -euo pipefail
 LAB_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 [[ $(uname -m) == x86_64 ]] || { echo 'This lab requires x86_64.' >&2; exit 1; }
-grep -qi microsoft /proc/sys/kernel/osrelease || { echo 'Use this preparation only inside WSL2.' >&2; exit 1; }
-[[ $(id -u) -ne 0 ]] || { echo 'Run as your normal WSL user, not root.' >&2; exit 1; }
+# Works in WSL2 Ubuntu and on native Linux hosts (Ubuntu, Amazon Linux) with a local Docker engine.
+[[ $(uname -s) == Linux ]] || { echo 'Run inside WSL2 or on a Linux host.' >&2; exit 1; }
+[[ $(id -u) -ne 0 ]] || { echo 'Run as your normal user, not root.' >&2; exit 1; }
 case "$LAB_ROOT" in
   /mnt/*) echo 'Clone the repository into the WSL Linux filesystem, for example ~/src.' >&2; exit 1 ;;
 esac

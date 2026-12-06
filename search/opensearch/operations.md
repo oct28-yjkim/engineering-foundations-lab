@@ -42,14 +42,15 @@ curl.exe --noproxy "*" --max-time 10 "http://127.0.0.1:19200/_cat/shards?format=
 
 ## 2. 명시적으로 선택한 개인 fixture
 
-아래 쓰기는 **개인 로컬 합성 index 실습을 선택한 경우만** 수행합니다. `ops-os-01`이 있으면 중단하고 새 이름으로 모든 요청을 바꿉니다. 기존 index를 덮어쓰거나 DELETE하지 않습니다. 최대 문서 10개·동시 요청 1개·요청 10초·사건 60초가 상한입니다. PowerShell의 JSON 인자 escape 차이를 피하기 위해 `Invoke-RestMethod`를 사용합니다.
+아래 쓰기는 **개인 로컬 합성 index 실습을 선택한 경우만** 수행합니다. `ops-os-01`이 있으면 중단하고 새 이름으로 모든 요청을 바꿉니다. 기존 index를 덮어쓰거나 DELETE하지 않습니다. 최대 문서 10개·동시 요청 1개·요청 10초·사건 60초가 상한입니다. bash에서 `curl`로 요청하며, JSON 본문은 작은따옴표로 감싸 escape 문제를 피합니다.
 
-```powershell
-$opsEndpoint = 'http://127.0.0.1:19200'
-$opsIndex = 'ops-os-01'
-$opsDefinition = '{"settings":{"number_of_shards":1,"number_of_replicas":0,"refresh_interval":"-1"},"mappings":{"dynamic":"strict","properties":{"title":{"type":"text"},"price":{"type":"integer","coerce":false}}}}'
-Invoke-RestMethod -Method Put -Uri "$opsEndpoint/$opsIndex" -ContentType 'application/json' -Body $opsDefinition -TimeoutSec 10
-Invoke-RestMethod -Method Put -Uri "$opsEndpoint/$opsIndex/_create/1" -ContentType 'application/json' -Body '{"title":"diagnostic fixture","price":10}' -TimeoutSec 10
+```bash
+EP=http://127.0.0.1:19200
+IDX=ops-os-01
+c() { curl -sS --noproxy '*' -m 10 "$@"; echo; }   # 응답 끝에 줄바꿈
+c -X PUT "$EP/$IDX" -H 'Content-Type: application/json' \
+  -d '{"settings":{"number_of_shards":1,"number_of_replicas":0,"refresh_interval":"-1"},"mappings":{"dynamic":"strict","properties":{"title":{"type":"text"},"price":{"type":"integer","coerce":false}}}}'
+c -X PUT "$EP/$IDX/_create/1" -H 'Content-Type: application/json' -d '{"title":"diagnostic fixture","price":10}'
 ```
 
 대상 식별은 앞의 GET `/`에서 cluster `engineering-foundations-opensearch-lab`·node `opensearch-lab`·3.9.0을 확인한 후 수행합니다. 식별 문자열은 실수 방지이며 인증이 아닙니다. 프록시를 설정한 환경에서는 loopback 우회를 확인하고 이 수동 예시를 원격 URL로 바꾸지 않습니다.
@@ -58,32 +59,33 @@ Invoke-RestMethod -Method Put -Uri "$opsEndpoint/$opsIndex/_create/1" -ContentTy
 
 ### A. 쓰기는 성공했는데 search에 문서가 없다
 
-```powershell
-Invoke-RestMethod -Uri "$opsEndpoint/$opsIndex/_doc/1" -TimeoutSec 10
-Invoke-RestMethod -Uri "$opsEndpoint/$opsIndex/_search" -TimeoutSec 10
-Invoke-RestMethod -Method Post -Uri "$opsEndpoint/$opsIndex/_refresh" -TimeoutSec 10
-Invoke-RestMethod -Uri "$opsEndpoint/$opsIndex/_search" -TimeoutSec 10
+```bash
+c "$EP/$IDX/_doc/1"
+c "$EP/$IDX/_search"
+c -X POST "$EP/$IDX/_refresh"
+c "$EP/$IDX/_search"
 ```
 
 **가설:** refresh 지연, 잘못된 index/alias/routing, mapping/query 불일치. realtime GET과 search·index UUID/settings로 나눕니다. **조치:** 이 fixture에서만 명시적 refresh 후 비교하고 업무의 freshness SLO에 맞게 정책을 정합니다. 매 write마다 global refresh를 수행하지 않습니다. **롤백:** 자신의 index에만 원래 의도한 `refresh_interval`을 복원하거나 진단 fixture임을 기록해 보존합니다. **회복:** 정확한 ID=1·price=10 검색, shard 실패 0, timed_out=false. 가시성 회복이 전원 상실 내구성 증명은 아닙니다. 근거: [Refresh API](https://docs.opensearch.org/latest/api-reference/index-apis/refresh/).
 
 ### B. 색인 오류: mapping인가, 자원 거부인가?
 
-```powershell
-# 의도적 HTTP 400; PowerShell이 예외를 내는 것이 예상 결과
-Invoke-RestMethod -Method Put -Uri "$opsEndpoint/$opsIndex/_create/2" -ContentType 'application/json' -Body '{"title":"invalid type","price":"not-an-integer"}' -TimeoutSec 10
+```bash
+# 의도적 HTTP 400: 상태 코드와 오류 본문이 예상 결과
+c -w 'HTTP %{http_code}\n' -X PUT "$EP/$IDX/_create/2" -H 'Content-Type: application/json' \
+  -d '{"title":"invalid type","price":"not-an-integer"}'
 ```
 
 **가설:** schema/type 오류 400, version conflict 409, overload 429, 연결 실패. HTTP status와 error type을 먼저 분리하고 retries로 숨기지 않습니다. mapping을 읽어 coerce/dynamic 계약을 확인합니다. **조치:** 입력을 `price:20`으로 수정해 같은 새 ID=2를 1회 create하고 refresh합니다. **롤백:** 기존 ID=1을 수정하지 않았음을 확인하고 잘못된 입력은 별도 오류 원장으로 보존합니다. **회복:** 문서 정확히 2개, price=10/20, 신규 오류 0. bulk에서는 최상위 HTTP 200이어도 item별 같은 분류가 필요합니다. 근거: [Bulk API](https://docs.opensearch.org/latest/api-reference/document-apis/bulk/).
 
 ### C. single node가 yellow: 데이터 손실인가?
 
-```powershell
-Invoke-RestMethod -Method Put -Uri "$opsEndpoint/$opsIndex/_settings" -ContentType 'application/json' -Body '{"index":{"number_of_replicas":1}}' -TimeoutSec 10
-Invoke-RestMethod -Uri "$opsEndpoint/_cluster/health/$opsIndex" -TimeoutSec 10
-Invoke-RestMethod -Method Post -Uri "$opsEndpoint/_cluster/allocation/explain" -ContentType 'application/json' -Body '{"index":"ops-os-01","shard":0,"primary":false}' -TimeoutSec 10
+```bash
+c -X PUT "$EP/$IDX/_settings" -H 'Content-Type: application/json' -d '{"index":{"number_of_replicas":1}}'
+c "$EP/_cluster/health/$IDX"
+c -X POST "$EP/_cluster/allocation/explain" -H 'Content-Type: application/json' -d '{"index":"ops-os-01","shard":0,"primary":false}'
 # 이 fixture의 원래 replica=0으로만 복원
-Invoke-RestMethod -Method Put -Uri "$opsEndpoint/$opsIndex/_settings" -ContentType 'application/json' -Body '{"index":{"number_of_replicas":0}}' -TimeoutSec 10
+c -X PUT "$EP/$IDX/_settings" -H 'Content-Type: application/json' -d '{"index":{"number_of_replicas":0}}'
 ```
 
 새 suffix를 썼다면 explain body의 index도 일치시킵니다. **가설:** 동일 노드에 replica를 둘 수 없음, disk watermark, allocation filter, recovery 실패. allocation decider의 이유로 구분하고 색깔만 보지 않습니다. **조치/롤백:** 여기서는 자기 fixture 원래 replica=0만 복원합니다. 운영의 가용성 요구를 replica=0으로 낮춰 green을 만드는 대응과 다릅니다. **회복:** 자기 index primary STARTED·미할당 0·문서 2개, 다른 index 상태 불변. 별도 multi-node 환경이 없으므로 failover 검증은 미완료입니다. 근거: [Allocation Explain](https://docs.opensearch.org/latest/api-reference/cluster-api/cluster-allocation/).

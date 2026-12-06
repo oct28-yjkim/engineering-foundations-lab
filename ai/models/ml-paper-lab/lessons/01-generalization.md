@@ -18,9 +18,9 @@
 
 ## 실행하고 관측하기
 
-```text
-python -B ai/models/ml-paper-lab/labs/lab.py --lab ridge
-python -B ai/models/ml-paper-lab/labs/lab.py --lab classification
+```bash
+python3 -B ai/models/ml-paper-lab/labs/lab.py --lab ridge
+python3 -B ai/models/ml-paper-lab/labs/lab.py --lab classification
 ```
 
 첫 실험에서 train-only scaler와 의도적으로 test 값을 포함한 scaler를 비교합니다. 누출한 경로가 반드시 더 좋은 점수를 내야 하는 것은 아닙니다. 확인할 불변식은 **test 값 변경이 학습된 전처리 상태를 바꾸지 않아야 한다**는 정보 경계입니다. 이 비교를 real-data 성능 개선 실험으로 보고하지 않습니다.

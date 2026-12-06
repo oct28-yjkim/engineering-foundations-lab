@@ -6,8 +6,8 @@
 
 ## 실제 서버 정확성 fixture: 운영 실습 준비
 
-```text
-python -B streaming/nats/labs/native_lab.py
+```bash
+python3 -B streaming/nats/labs/native_lab.py
 ```
 
 계획 확인 후 [고정 SDK/바이너리 준비](../environment.md)와 [native 실행](native.md)을 따릅니다. runner는 opt-in으로 자신의 loopback 서버를 시작·종료합니다. 기존 클러스터·DB·Docker·현재 앱 MCP 설정에는 연결하지 않습니다.
@@ -32,14 +32,14 @@ python -B streaming/nats/labs/native_lab.py
 
 ## 선택 부록: 설치·계정·GPU 없는 원리 모형
 
-```text
-python -B streaming/nats/labs/offline_lab.py --lab all
-python -B streaming/nats/labs/offline_lab.py --lab subject-routing
-python -B streaming/nats/labs/offline_lab.py --lab publish-dedup
-python -B streaming/nats/labs/offline_lab.py --lab ack-redelivery
-python -B streaming/nats/labs/offline_lab.py --lab retention-gates
-python -B -m unittest discover -s streaming/nats/labs -p "test_*.py" -v
-python -B -O -m unittest discover -s streaming/nats/labs -p "test_*.py" -v
+```bash
+python3 -B streaming/nats/labs/offline_lab.py --lab all
+python3 -B streaming/nats/labs/offline_lab.py --lab subject-routing
+python3 -B streaming/nats/labs/offline_lab.py --lab publish-dedup
+python3 -B streaming/nats/labs/offline_lab.py --lab ack-redelivery
+python3 -B streaming/nats/labs/offline_lab.py --lab retention-gates
+python3 -B -m unittest discover -s streaming/nats/labs -p "test_*.py" -v
+python3 -B -O -m unittest discover -s streaming/nats/labs -p "test_*.py" -v
 ```
 
 | 실험 | 손으로 먼저 계산할 것 | 이 결과로 증명하지 않는 것 |

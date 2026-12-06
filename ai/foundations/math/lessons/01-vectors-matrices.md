@@ -113,8 +113,8 @@ PCA나 최소제곱에서는 이런 “남는 성분”이 중요해집니다. �
 
 ## 코드로 확인하고 다음으로 연결
 
-```text
-python -B ai/foundations/math/labs/lab.py --lab vectors
+```bash
+python3 -B ai/foundations/math/labs/lab.py --lab vectors
 ```
 
 LAB은 이 문제와 다른 작은 값으로 내적·행렬 곱·투영과 잘못된 입력을 확인합니다. 숫자 출력 전에 결과의 크기부터 예측하세요. 코드 통과는 대규모 행렬 계산 성능이나 embedding 품질의 증거가 아닙니다.

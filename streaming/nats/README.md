@@ -23,9 +23,9 @@ Core NATS와 JetStream을 **라우팅·전달 보장·저장·복제·업무 부
 
 선택 부록인 [원리 모형](labs/offline.md)이 필요할 때만 아래 명령을 사용합니다. 필수 선수 과정이나 운영 수료 조건이 아닙니다.
 
-```powershell
-python -B streaming/nats/labs/offline_lab.py --lab all
-python -B -m unittest discover -s streaming/nats/labs -p 'test_*.py'
+```bash
+python3 -B streaming/nats/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s streaming/nats/labs -p 'test_*.py'
 ```
 
 실제 실습의 의존성 설치와 실행 명령은 [실습 안내](labs/README.md)를 따릅니다. 외부 broker, 조직 자격 증명, 클라우드 자원에 자동 연결하지 않습니다.

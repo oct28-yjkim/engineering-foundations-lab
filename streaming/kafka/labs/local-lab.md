@@ -6,7 +6,7 @@
 
 이 환경은 **Apache Kafka 4.3.1 JVM 이미지의 단일 combined KRaft 노드**입니다. broker와 controller가 같은 프로세스에서 동작하며, topic·key·partition·offset·클라이언트 요청을 작은 입력으로 관찰합니다. 복제 가용성, controller 다수결 상실, 호스트 장애 내구성을 검증하는 환경은 아닙니다. Kafka Connect/CDC connector, Streams 애플리케이션, Schema Registry, 모니터링 서버는 포함하지 않습니다.
 
-모든 명령은 `engineering-foundations-lab` **저장소 루트**에서 실행합니다. 이 페이지의 `docker ...` 명령은 PowerShell/Bash에서 한 줄씩 사용할 수 있습니다. shell script는 호스트가 아닌 컨테이너의 Bash에서 실행하므로 Windows에 WSL이나 로컬 Java를 설치할 필요가 없습니다.
+모든 명령은 `engineering-foundations-lab` **저장소 루트**에서 실행합니다. 이 페이지의 `docker ...` 명령은 bash에서 한 줄씩 사용할 수 있습니다. shell script는 호스트가 아닌 컨테이너의 Bash에서 실행하므로 Windows에 WSL이나 로컬 Java를 설치할 필요가 없습니다.
 
 ## 1. 구성과 실제 주소
 
@@ -28,7 +28,7 @@ Kafka 4.3.1 자체의 KRaft 기능과 Docker entrypoint의 선택을 구별합�
 
 Docker Desktop의 Linux 컨테이너 엔진과 Compose v2가 필요합니다. broker의 JVM heap은 256–768MiB, 컨테이너 메모리 제한은 2GiB입니다. heap 외 native memory, page cache, 함께 실행하는 CLI도 예산에 포함됩니다. 이것은 모든 학습 workload의 최소 메모리 보장이 아닙니다.
 
-```text
+```bash
 docker version
 docker compose -f streaming/kafka/compose.yaml config --quiet
 docker compose -f streaming/kafka/compose.yaml up -d --wait --wait-timeout 180
@@ -44,13 +44,13 @@ docker image inspect apache/kafka:4.3.1 --format '{{json .RepoDigests}}'
 
 ## 3. 결정적 smoke와 exact oracle
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/01-smoke.sh
 ```
 
 자동 생성한 `RUN_ID`와 `TOPIC`을 출력합니다. 이름을 직접 정하려면 아래처럼 **이번 실행에 새 이름**을 전달합니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/01-smoke.sh lesson01-run01
 ```
 
@@ -78,13 +78,13 @@ producer는 `--sync`, `acks=all`, `enable.idempotence=true`, `max.in.flight.requ
 
 아래 topic 이름을 자신의 smoke 출력으로 바꿉니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/02-observe.sh efl-smoke-lesson01-run01-events
 ```
 
 `02-observe.sh`는 topic metadata/config, earliest/latest offset, log directory metadata를 조회합니다. 자체적으로 consume하지 않습니다. 이후 강의에서 만든 `efl-` 접두사 consumer group을 추가 인자로 주면 group state와 committed offset도 조회합니다. 아직 commit이 없거나 group이 없는 결과를 lag 0으로 해석하지 않습니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/02-observe.sh efl-smoke-lesson01-run01-events efl-lesson-group01
 ```
 
@@ -98,7 +98,7 @@ named volume `kafka-data`는 `/var/lib/kafka/data`에 연결되며 그 아래 `l
 
 일반 종료·재개는 다음과 같습니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml stop
 docker compose -f streaming/kafka/compose.yaml up -d --wait --wait-timeout 180
 docker compose -f streaming/kafka/compose.yaml ps

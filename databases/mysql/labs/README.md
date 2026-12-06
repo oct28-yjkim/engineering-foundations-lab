@@ -14,14 +14,14 @@
 
 root 비밀번호 `local_mysql_root_not_for_production`은 공개된 학습용 dummy입니다. 실제 비밀이 아니며 운영·공유 호스트·개인정보에는 사용할 수 없습니다. root는 실습 편의를 위한 고권한 계정이고 앱 권한 설계가 아닙니다. 호스트 포트가 없다고 다른 컨테이너·Docker 관리자·로컬 사용자로부터 완전한 보안 격리가 생기지는 않습니다.
 
-```text
+```bash
 docker version
 docker compose -f databases/mysql/compose.yaml config --quiet
 docker compose -f databases/mysql/compose.yaml up -d --wait
 docker compose -f databases/mysql/compose.yaml ps
 docker compose -f databases/mysql/compose.yaml logs --tail=60 mysql
-python -B databases/mysql/labs/engine_lab.py --help
-python -B databases/mysql/labs/engine_lab.py --run-local
+python3 -B databases/mysql/labs/engine_lab.py --help
+python3 -B databases/mysql/labs/engine_lab.py --run-local
 ```
 
 `up`은 이미지·컨테이너·network·named volume을 생성합니다. Docker를 원격 context로 연결해 둔 환경에서 위 명령을 그대로 실행하지 말고 먼저 `docker context show`와 `docker context inspect`로 개인 로컬 대상을 확인합니다. 아래 runner의 guard가 수동 Docker 명령까지 대신 보호하지는 않습니다.
@@ -74,7 +74,7 @@ client는 option/login 파일·재접속·local infile·대화형 system command
 
 ## 4. 필수 운영 실습: 다중 세션·관측·회복
 
-```text
+```bash
 docker compose -f databases/mysql/compose.yaml exec mysql mysql --no-defaults --no-login-paths --protocol=socket --socket=/var/run/mysqld/mysqld.sock -uroot -p
 ```
 
@@ -86,7 +86,7 @@ docker compose -f databases/mysql/compose.yaml exec mysql mysql --no-defaults --
 
 ## 5. 보존과 재현
 
-```text
+```bash
 docker compose -f databases/mysql/compose.yaml images
 docker image inspect mysql:8.4.11 --format '{{json .RepoDigests}}'
 docker compose -f databases/mysql/compose.yaml stop
@@ -103,9 +103,9 @@ stop/start는 named volume을 보존합니다. 기존 volume에는 환경변수 
 
 Python 3.10 이상 표준 라이브러리만 사용하며 서버·네트워크가 필요 없습니다. 필수 선행 과정이 아니고 실제 운영 검증을 대체하지 않습니다.
 
-```text
-python -B databases/mysql/labs/offline_lab.py --lab all
-python -B -m unittest discover -s databases/mysql/labs -p "test_*.py" -v
+```bash
+python3 -B databases/mysql/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s databases/mysql/labs -p "test_*.py" -v
 ```
 
 | 실험 | 검산할 질문 | 증명하지 않는 것 |

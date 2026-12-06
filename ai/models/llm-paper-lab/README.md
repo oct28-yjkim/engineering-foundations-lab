@@ -16,9 +16,9 @@ attention의 행렬·gradient 또는 NLL에서 막히면 [수학 진단·보충]
 
 저장소 루트에서 Python 3.10 이상으로 실행합니다. Python 자체를 제외한 추가 패키지가 필요하지 않습니다.
 
-```text
-python ai/models/llm-paper-lab/labs/lab.py --lab all
-python -B -m unittest discover -s ai/models/llm-paper-lab/labs -p test_lab.py -v
+```bash
+python3 ai/models/llm-paper-lab/labs/lab.py --lab all
+python3 -B -m unittest discover -s ai/models/llm-paper-lab/labs -p test_lab.py -v
 ```
 
 `python`이 설치되지 않았거나 Windows Store 별칭이라 실행되지 않으면 보유한 실제 Python 실행 파일의 경로를 사용합니다. 자세한 내용은 [환경과 비용 경계](environment.md), 개별 명령과 검증 범위는 [실습 안내](labs/README.md)를 봅니다. 이 명령은 API 키·Docker·GPU 없이 합성 데이터와 수치 모형을 검사합니다.

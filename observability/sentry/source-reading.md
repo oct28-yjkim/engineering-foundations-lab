@@ -18,7 +18,7 @@ S13의 목표는 파일을 많이 읽는 것이 아니라 **관찰한 현상을 
 
 SaaS에서는 서버의 정확한 commit을 알 수 없을 수 있습니다. 그 경우 SDK·API 관측 시각·공개 계약을 기록하고 서버 구현은 **이 snapshot에서의 설명 가설**로 표시합니다. 모르는 runtime SHA를 읽기 SHA로 채우지 않습니다. self-hosted의 Compose가 참조하는 image들을 위 HEAD 다섯 개로 임의 교체하지 않습니다.
 
-PowerShell/Bash에서 다음 명령은 원격 ref만 조회합니다. 오늘의 HEAD가 아래 지도와 달라도 자동 업그레이드하지 말고 차이를 기록합니다.
+bash에서 다음 명령은 원격 ref만 조회합니다. 오늘의 HEAD가 아래 지도와 달라도 자동 업그레이드하지 말고 차이를 기록합니다.
 
 ~~~text
 git ls-remote https://github.com/getsentry/sentry.git HEAD

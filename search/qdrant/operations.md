@@ -21,18 +21,18 @@ collection 설정→point/vector/payload→인덱스와 query→원래 ID/점수
 
 ## 직접 수집하는 최소 관측
 
-아래 collection은 **본인 runner가 출력한 이름**만 입력합니다. 다른 트랙/회사 endpoint를 사용하지 않습니다. PowerShell 7에서 실행하며 query 없이 상태를 먼저 읽습니다.
+아래 collection은 **본인 runner가 출력한 이름**만 입력합니다. 다른 트랙/회사 endpoint를 사용하지 않습니다. bash에서 실행하며 query 없이 상태를 먼저 읽습니다.
 
-```powershell
-$qdObserved = Read-Host '이번 실행의 efl_qdrant_<32hex> 이름'
-if ($qdObserved -notmatch '^efl_qdrant_[0-9a-f]{32}$') { throw 'runner collection 이름만 허용' }
-$qdInfo = Invoke-RestMethod -Uri "http://127.0.0.1:16333/collections/$qdObserved" -NoProxy -TimeoutSec 10
-$qdInfo.result | Select-Object status,optimizer_status,points_count,indexed_vectors_count,segments_count,payload_schema
-$qdMetrics = (Invoke-WebRequest -Uri 'http://127.0.0.1:16333/metrics' -NoProxy -TimeoutSec 10).Content
-$qdMetrics -split "`n" | Select-String '^(# (HELP|TYPE) (rest_responses|memory_|snapshot_)|rest_responses|memory_|snapshot_)'
+```bash
+read -rp '이번 실행의 efl_qdrant_<32hex> 이름: ' QD_OBSERVED
+[[ $QD_OBSERVED =~ ^efl_qdrant_[0-9a-f]{32}$ ]] || echo 'runner collection 이름만 허용: 다시 입력합니다.'
+curl -sS --noproxy '*' -m 10 "http://127.0.0.1:16333/collections/$QD_OBSERVED" \
+  | jq '.result | {status, optimizer_status, points_count, indexed_vectors_count, segments_count, payload_schema}'
+curl -sS --noproxy '*' -m 10 http://127.0.0.1:16333/metrics \
+  | grep -E '^(# (HELP|TYPE) (rest_responses|memory_|snapshot_)|rest_responses|memory_|snapshot_)'
 ```
 
-```text
+```bash
 docker compose -f search/qdrant/compose.yaml logs --tail 80 qdrant
 docker compose -f search/qdrant/compose.yaml stats --no-stream
 ```

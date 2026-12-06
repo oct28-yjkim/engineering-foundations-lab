@@ -32,8 +32,10 @@
 
 이미 실행 중이고 loopback으로 안전하게 접근 가능한 UI의 읽기 전용 예입니다. 다른 host/공유 UI로 자동 전환하지 않습니다.
 
-```powershell
-Invoke-RestMethod 'http://127.0.0.1:4040/api/v1/applications'
+```bash
+curl -sS --noproxy '*' http://127.0.0.1:4040/api/v1/applications | jq .
+APP=$(curl -sS --noproxy '*' http://127.0.0.1:4040/api/v1/applications | jq -r '.[0].id')
+curl -sS --noproxy '*' "http://127.0.0.1:4040/api/v1/applications/$APP/stages" | jq '.[] | {stageId, name, numTasks, executorRunTime}'
 ```
 
 응답의 자신의 application ID를 URL-encode하여 `/api/v1/applications/{app-id}/jobs`, `/stages`, `/executors`를 조회합니다. History Server에서 attempt가 있는 앱은 해당 attempt 경로를 사용합니다. UI/event log에는 SQL literal·파일 URI·사용자 정보가 포함될 수 있으므로 원본 전체 공개는 금지합니다. 환경에 Java/Spark가 없으면 정제된 실제 UI/event log 자료를 받아 분석하고 실행 관문은 미완료로 남깁니다.

@@ -50,7 +50,7 @@
 학습은 [운영 runbook](operations.md)의 읽기 전용 preflight로 시작합니다. 환경이 없으면 미준비·설계 상태로 남기며 실제 운영 통과로 표시하지 않습니다. 원리 반례를 보충할 때만 아래 선택 모형을 실행합니다.
 
 ```bash
-python -B security/shared/labs/offline_lab.py --lab all
+python3 -B security/shared/labs/offline_lab.py --lab all
 ```
 
 Community/Enterprise/HCP의 기능·운영 책임을 분리하고, 지원되지 않는 Enterprise API를 Community 성공 사례로 보고하지 않습니다. 잘못된 정책·폐기·복원은 접근 상실이나 데이터 손실을 일으킬 수 있으므로 강의의 파괴적 과제는 전용 합성 자산에만 적용합니다. 실행하지 않은 보안·복구는 설계 완료 또는 미검증으로 남깁니다.

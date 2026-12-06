@@ -14,9 +14,9 @@ shape/내적은 [벡터·행렬 보충](../../foundations/math/lessons/01-vector
 
 ## 바로 실행
 
-```text
-python -B ai/models/dl-paper-lab/labs/lab.py --lab all
-python -B -m unittest discover -s ai/models/dl-paper-lab/labs -p test_lab.py -v
+```bash
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab all
+python3 -B -m unittest discover -s ai/models/dl-paper-lab/labs -p test_lab.py -v
 ```
 
 Python 표준 라이브러리 CPU 경로입니다. 모델·dataset·framework를 내려받지 않으며 실제 작은 network의 parameter를 업데이트합니다. [환경](../paper-labs-environment.md)·[실행 안내](labs/README.md)·[검증 기록](../paper-labs-validation.md)을 먼저 확인합니다.

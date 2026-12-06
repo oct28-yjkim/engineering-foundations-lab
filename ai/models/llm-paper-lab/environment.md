@@ -8,13 +8,13 @@
 
 Python 3.10 이상과 이 저장소만 사용합니다. 코드의 합성 fixture와 숫자는 교육용이며 논문 원본 dataset이 아닙니다. 출력은 표준 출력의 JSON입니다. 파일 기록을 원할 때만 비밀이 없는지 검토한 뒤 사용자가 별도로 보관합니다.
 
-```text
-python --version
-python ai/models/llm-paper-lab/labs/lab.py --lab all
-python -B -m unittest discover -s ai/models/llm-paper-lab/labs -p test_lab.py -v
+```bash
+python3 --version
+python3 ai/models/llm-paper-lab/labs/lab.py --lab all
+python3 -B -m unittest discover -s ai/models/llm-paper-lab/labs -p test_lab.py -v
 ```
 
-PowerShell에서 공백이 포함된 실행 파일 경로를 쓸 때는 `& "C:\path\to\python.exe"` 형태로 `python`을 대체합니다. 특정 개발자의 절대 경로를 저장소 공용 명령에 넣지 않습니다. `python --version`이 Store를 열거나 실패하면 실제 설치/실행 경로를 먼저 확인합니다.
+Ubuntu는 기본 `python3`, Amazon Linux 2023은 `sudo dnf install -y python3`로 준비합니다. Windows는 WSL2 Ubuntu에서 같은 명령을 씁니다.
 
 `-B`는 단위 테스트의 bytecode cache 작성을 막습니다. 실험 코드는 별도 네트워크 요청·모델 다운로드·외부 명령 실행을 하지 않습니다. 출력 수치가 다른 경우 코드/런타임/입력 차이를 확인하고 기대값을 결과에 맞춰 고치지 않습니다. 검증한 Python 버전과 테스트 결과는 [검증 기록](validation.md)에 남깁니다.
 

@@ -17,26 +17,20 @@
 
 아래는 학습자가 **설치를 선택했을 때만** 실행하는 수동 명령이다. `pip install`은 패키지 다운로드와 디스크 사용을 동반한다. Java는 조직에서 승인한 JDK 배포판으로 별도 설치한다. 이 저장소가 설치하지 않는다.
 
-PowerShell:
-
-```powershell
-python -m venv lab-workspaces/spark-venv
-& .\lab-workspaces\spark-venv\Scripts\python.exe -m pip install "pyspark==4.0.4"
-java -version
-& .\lab-workspaces\spark-venv\Scripts\python.exe data-processing/spark/labs/spark_runner.py --help
-& .\lab-workspaces\spark-venv\Scripts\python.exe data-processing/spark/labs/spark_runner.py --lab all --explain
-```
-
-Linux/macOS/WSL:
+Ubuntu · Amazon Linux · WSL2 (bash):
 
 ```bash
+# Java 17 (Spark 4.0은 Java 17/21 필요)
+# Ubuntu:        sudo apt-get install -y openjdk-17-jre-headless python3-venv
+# Amazon Linux:  sudo dnf install -y java-17-amazon-corretto-headless python3
 python3 -m venv lab-workspaces/spark-venv
 lab-workspaces/spark-venv/bin/python -m pip install 'pyspark==4.0.4'
 java -version
+lab-workspaces/spark-venv/bin/python data-processing/spark/labs/spark_runner.py --help
 lab-workspaces/spark-venv/bin/python data-processing/spark/labs/spark_runner.py --lab all --explain
 ```
 
-처음에는 전용 환경이 새 경로인지 확인하고, 기존 venv가 있다면 재사용 여부와 버전을 검토한다. Windows에서 Hadoop native/filesystem 관련 문제가 나면 traceback을 보존하고 승인된 Linux/WSL 환경과 비교한다. 출처 불명의 `winutils.exe`를 내려받거나 시스템 권한을 느슨하게 만드는 것을 해결책으로 삼지 않는다.
+처음에는 전용 환경이 새 경로인지 확인하고, 기존 venv가 있다면 재사용 여부와 버전을 검토한다. Windows에서는 WSL2 Ubuntu에서 실행한다. Windows native는 Hadoop `winutils.exe` 문제가 생기므로 이 코스의 실행 경로가 아니다.
 
 ### 실행 전·후 경계
 
@@ -72,8 +66,8 @@ dimension의 key가 `a,b,NULL`일 때 ordinary equality inner join의 row ID는 
 작성 시점의 실행 결과와 미검증 범위는 [검증 기록](validation.md)에 남겼다.
 
 ```bash
-python -m unittest discover -s data-processing/spark/labs -p "test_*.py" -v
-python data-processing/spark/labs/spark_runner.py --help
+python3 -m unittest discover -s data-processing/spark/labs -p "test_*.py" -v
+python3 data-processing/spark/labs/spark_runner.py --help
 ```
 
 `test_runner_contract.py`는 실제 Spark를 실행하지 않는다. 작은 파일쓰기 테스트는 저장소의 `lab-workspaces/spark-contract-tests/test-*` 새 폴더만 사용하고 해당 테스트가 만든 파일만 정리한다. 일부 Windows 제한 sandbox는 Python `tempfile`의 전용 ACL 때문에 생성 직후의 폴더 접근을 거부할 수 있다. 이를 제품 코드 통과로 숨기지 말고 권한/환경 실패로 기록한다. 승인된 일반 사용자 환경에서 같은 테스트를 다시 실행해 구분한다.
@@ -92,8 +86,8 @@ python data-processing/spark/labs/spark_runner.py --help
 저장소 루트에서 Python 3.10 이상으로 실행한다. 전체 데이터는 합성이며 원리 실험은 파일을 읽거나 쓰지 않고 네트워크를 사용하지 않는다. Python 자체의 일반적인 import 캐시는 별개다.
 
 ```bash
-python data-processing/spark/labs/offline_lab.py --lab all
-python -m unittest discover -s data-processing/spark/labs -p "test_offline_lab.py" -v
+python3 data-processing/spark/labs/offline_lab.py --lab all
+python3 -m unittest discover -s data-processing/spark/labs -p "test_offline_lab.py" -v
 ```
 
 선택 실행값은 `partition-skew`, `merge`, `watermark`, `budget`, `all`이다. `assert` 최적화 제거에 의존하지 않으므로 `python -O`에서도 실험의 핵심 검사 조건은 실행한다.

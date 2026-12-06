@@ -10,14 +10,14 @@ Python 3.10+ 표준 라이브러리만 사용합니다. CPU에서 짧게 실행�
 
 저장소 루트에서 실행합니다.
 
-```text
-python ai/models/ml-paper-lab/labs/lab.py --lab all
-python ai/models/ml-paper-lab/labs/lab.py --lab ridge
-python ai/models/ml-paper-lab/labs/lab.py --lab classification --seed 17 --epochs 120
-python ai/models/ml-paper-lab/labs/lab.py --lab ensembles --seed 17 --trees 31
-python ai/models/ml-paper-lab/labs/lab.py --lab representation --seed 17 --iterations 50
-python -m unittest discover -s ai/models/ml-paper-lab/labs -p test_lab.py -v
-python -O -m unittest discover -s ai/models/ml-paper-lab/labs -p test_lab.py
+```bash
+python3 ai/models/ml-paper-lab/labs/lab.py --lab all
+python3 ai/models/ml-paper-lab/labs/lab.py --lab ridge
+python3 ai/models/ml-paper-lab/labs/lab.py --lab classification --seed 17 --epochs 120
+python3 ai/models/ml-paper-lab/labs/lab.py --lab ensembles --seed 17 --trees 31
+python3 ai/models/ml-paper-lab/labs/lab.py --lab representation --seed 17 --iterations 50
+python3 -m unittest discover -s ai/models/ml-paper-lab/labs -p test_lab.py -v
+python3 -O -m unittest discover -s ai/models/ml-paper-lab/labs -p test_lab.py
 ```
 
 | 인자 | 기본값 | 허용 범위·의미 |

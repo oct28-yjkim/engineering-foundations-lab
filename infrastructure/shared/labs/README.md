@@ -10,12 +10,12 @@ Python 3.10 이상과 표준 라이브러리만 사용한다. Terraform/Terragru
 
 ## 실행
 
-저장소 루트에서 실행한다. Windows에서 `python`이 설치 안내만 표시하면 실제 Python 실행 파일 또는 설치된 `py -3`를 사용한다. 이 명령은 도구를 자동 설치하지 않는다.
+저장소 루트에서 실행한다(Ubuntu·Amazon Linux bash, Windows는 WSL2). Amazon Linux에 python3가 없으면 `sudo dnf install -y python3`. 이 명령은 도구를 자동 설치하지 않는다.
 
 ```bash
-python -B infrastructure/shared/labs/offline_lab.py --lab all
-python -B -m unittest discover -s infrastructure/shared/labs -p "test_*.py" -v
-python -B -O -m unittest discover -s infrastructure/shared/labs -p "test_*.py" -v
+python3 -B infrastructure/shared/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s infrastructure/shared/labs -p "test_*.py" -v
+python3 -B -O -m unittest discover -s infrastructure/shared/labs -p "test_*.py" -v
 ```
 
 첫 명령은 `status: PASS`인 JSON 4줄을 출력한다. 나머지 두 명령은 각각 82개 테스트를 실행한다. 핵심 검증은 `assert` 문이 아닌 `ValueError`를 사용하므로 최적화 모드 `-O`에서도 사라지지 않는다. 테스트는 정상 경로뿐 아니라 잘못된 입력, 변경 전 데이터 보존, 실패 후 부분 상태, 독립적인 리터럴 정답을 검증한다. 실제 HCL·provider·원격 state·클라우드는 실행하지 않는다.
@@ -30,7 +30,7 @@ python -B -O -m unittest discover -s infrastructure/shared/labs -p "test_*.py" -
 ## 1. Dependency graph — 순서와 실패를 분리하기
 
 ```bash
-python -B infrastructure/shared/labs/offline_lab.py --lab graph
+python3 -B infrastructure/shared/labs/offline_lab.py --lab graph
 ```
 
 `graph[unit]`에는 그 unit이 의존하는 선행 unit 이름을 넣는다. `topological_layers()`의 결과는 실행 가능 계층이며, 실제 스레드 수·시작 시각·작업 시간은 아니다.
@@ -58,7 +58,7 @@ network, telemetry, dashboard = SUCCEEDED
 ## 2. Plan policy — unknown을 승인으로 바꾸지 않기
 
 ```bash
-python -B infrastructure/shared/labs/offline_lab.py --lab plan-policy
+python3 -B infrastructure/shared/labs/offline_lab.py --lab plan-policy
 ```
 
 `evaluate_plan()`의 입력은 **의도적으로 만든 작은 JSON 형식**이다. 실제 plan JSON 파일을 그대로 읽는 기능은 없으며, 전체 Terraform JSON envelope를 넘기면 거부한다.
