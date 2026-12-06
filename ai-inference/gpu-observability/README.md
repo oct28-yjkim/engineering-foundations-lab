@@ -52,18 +52,18 @@ GPU가 바쁜지 보는 데서 시작해 **사용자가 느끼는 지연 → 서
 
 ```mermaid
 flowchart LR
-    C[클라이언트: 요청·TTFT·완료·오류] --> A[API·대기열·tokenizer]
-    A --> R[모델 runtime: batch·KV cache·allocator]
-    R --> G[GPU: 연산·VRAM·대역폭·전력]
-    A --> T[애플리케이션 metrics·trace·log]
+    C["클라이언트: 요청·TTFT·완료·오류"] --> A["API·대기열·tokenizer"]
+    A --> R["모델 runtime: batch·KV cache·allocator"]
+    R --> G["GPU: 연산·VRAM·대역폭·전력"]
+    A --> T["애플리케이션 metrics·trace·log"]
     R --> T
-    G --> D[DCGM Exporter]
-    H[호스트 CPU·RAM·디스크·네트워크] --> N[Node Exporter]
-    T --> P[Prometheus / trace·log 저장소]
+    G --> D["DCGM Exporter"]
+    H["호스트 CPU·RAM·디스크·네트워크"] --> N["Node Exporter"]
+    T --> P["Prometheus / trace·log 저장소"]
     D --> P
     N --> P
-    P --> F[Grafana: 동일 시간대·대상 비교]
-    P --> Q[알림 규칙·Alertmanager]
+    P --> F["Grafana: 동일 시간대·대상 비교"]
+    P --> Q["알림 규칙·Alertmanager"]
 ```
 
 위 그림은 학습용 구성도입니다. Prometheus는 지표를 수집하며, trace/log는 별도 수집·저장 구성이 필요합니다. GPU 장치 지표만으로 요청별 지연이나 임베딩 의미 품질을 알 수 없으므로 서버·클라이언트 계측을 함께 둡니다. NVIDIA의 [GPU telemetry 안내](https://docs.nvidia.com/datacenter/cloud-native/gpu-telemetry/latest/about-telemetry.html)와 모델별 [공식 출처](references.md)를 연결합니다.

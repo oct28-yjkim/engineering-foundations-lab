@@ -30,15 +30,15 @@
 
 ```mermaid
 flowchart TB
-    C1[curl / 브라우저] -->|HTTP 8123| IF
-    C2[clickhouse-client / 드라이버] -->|Native 9000| IF
-    subgraph Server[clickhouse-server 프로세스 하나]
-        IF[접속 창구<br/>인증·설정·쿼리 ID]
-        IF --> Q[쿼리 처리기<br/>파서 → Analyzer → 계획 → Pipeline]
-        Q --> E[테이블 엔진<br/>MergeTree 계열, MV, Dictionary]
-        E --> S[(저장소<br/>/var/lib/clickhouse<br/>part 디렉터리 · 열 파일)]
-        BG[백그라운드 작업<br/>merge · mutation · TTL] --> S
-        SYS[system 테이블<br/>parts · query_log · merges · mutations]
+    C1["curl / 브라우저"] -->|HTTP 8123| IF
+    C2["clickhouse-client / 드라이버"] -->|Native 9000| IF
+    subgraph Server["clickhouse-server 프로세스 하나"]
+        IF["접속 창구<br/>인증·설정·쿼리 ID"]
+        IF --> Q["쿼리 처리기<br/>파서 → Analyzer → 계획 → Pipeline"]
+        Q --> E["테이블 엔진<br/>MergeTree 계열, MV, Dictionary"]
+        E --> S[("저장소<br/>/var/lib/clickhouse<br/>part 디렉터리 · 열 파일")]
+        BG["백그라운드 작업<br/>merge · mutation · TTL"] --> S
+        SYS["system 테이블<br/>parts · query_log · merges · mutations"]
         Q -.기록.-> SYS
         BG -.기록.-> SYS
     end

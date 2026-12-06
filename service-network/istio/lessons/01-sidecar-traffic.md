@@ -30,19 +30,19 @@
 
 ```mermaid
 flowchart LR
-    U[클러스터 밖 curl] --> GW[Gateway Pod<br/>Envoy]
-    subgraph CP[control plane: istio-system]
-        ISTIOD[istiod<br/>xDS + CA]
+    U["클러스터 밖 curl"] --> GW["Gateway Pod<br/>Envoy"]
+    subgraph CP["control plane: istio-system"]
+        ISTIOD["istiod<br/>xDS + CA"]
     end
-    subgraph NS[namespace netlab · istio-injection=enabled]
-        subgraph P1[curl Pod]
-            C[curl 컨테이너] --> S1[istio-proxy]
+    subgraph NS["namespace netlab · istio-injection=enabled"]
+        subgraph P1["curl Pod"]
+            C["curl 컨테이너"] --> S1["istio-proxy"]
         end
-        subgraph P2[helloworld-v1 Pod]
-            S2[istio-proxy] --> A2[앱 :5000]
+        subgraph P2["helloworld-v1 Pod"]
+            S2["istio-proxy"] --> A2["앱 :5000"]
         end
-        subgraph P3[helloworld-v2 Pod]
-            S3[istio-proxy] --> A3[앱 :5000]
+        subgraph P3["helloworld-v2 Pod"]
+            S3["istio-proxy"] --> A3["앱 :5000"]
         end
     end
     GW -->|mTLS| S2
@@ -143,8 +143,7 @@ kind create cluster --config kind-istio.yaml --image kindest/node:v1.35.0
 kubectl get nodes
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 client version: 1.32.1
 ...
@@ -166,8 +165,7 @@ kubectl -n istio-system get pods
 kubectl get crd | grep -c istio.io
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 ✔ Istio core installed ⛵️
 ✔ Istiod installed 🧠
@@ -191,8 +189,7 @@ kubectl -n netlab wait --for=condition=Ready pod --all --timeout=180s
 kubectl -n netlab get pods
 ```
 
-예상 출력 (아직 label 없음 → 컨테이너 1개):
-
+출력 예시 (아직 label 없음 → 컨테이너 1개):
 ```text
 NAME                             READY   STATUS    RESTARTS   AGE
 curl-6b9c8d7f8d-abcde            1/1     Running   0          20s
@@ -209,8 +206,7 @@ POD=$(kubectl -n netlab get pod -l app=helloworld,version=v1 -o jsonpath='{.item
 kubectl -n netlab get pod "$POD" -o jsonpath='{.spec.initContainers[*].name}{"\n"}{.spec.containers[*].name}{"\n"}'
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 NAME                             READY   STATUS    RESTARTS   AGE
 curl-7f9d6c8b5f-pqrst            2/2     Running   0          15s
@@ -233,8 +229,7 @@ for i in $(seq 1 20); do
 done | awk '{print $3}' | sort | uniq -c
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 Hello version: v1, instance: helloworld-v1-5b8c9d7f6c-uvwxy
      10 v1,
@@ -264,8 +259,7 @@ istioctl proxy-config clusters "$CURL.netlab" --fqdn helloworld.netlab.svc.clust
 istioctl proxy-config endpoints "$CURL.netlab" --cluster "outbound|5000||helloworld.netlab.svc.cluster.local"
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 NAME                              CLUSTER      ISTIOD                    VERSION   SUBSCRIBED TYPES
 curl-7f9d6c8b5f-pqrst.netlab      Kubernetes   istiod-5d9c8d7b9f-q8m2l   1.32.1    4 (CDS,LDS,EDS,RDS)
@@ -326,8 +320,7 @@ kubectl -n netlab get gateway,httproute
 kubectl -n netlab get httproute hello -o json | jq '.status.parents[0].conditions[] | {type,status,reason}'
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 gateway.gateway.networking.k8s.io/hello-gw programmed
 NAME                                         CLASS   ADDRESS   PROGRAMMED   AGE
@@ -412,7 +405,7 @@ kubeadmConfigPatches:
   failCgroupV1: false
 ```
 
-이 리포 작성 환경(cgroup v1 VM)에서 실제로 이 오류가 났습니다. 패치 후에도 중첩 컨테이너 실행(`runc ... can't get final child's PID`)이 막혀 있으면 그 호스트에서는 kind를 쓸 수 없으니 일반 Ubuntu VM·WSL2로 옮깁니다.
+cgroup v1 VM에서는 실제로 이 오류가 납니다. 패치 후에도 중첩 컨테이너 실행(`runc ... can't get final child's PID`)이 막혀 있으면 그 호스트에서는 kind를 쓸 수 없으니 일반 Ubuntu VM·WSL2로 옮깁니다.
 
 ## 확인 문제
 

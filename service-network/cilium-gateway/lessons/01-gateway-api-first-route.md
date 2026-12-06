@@ -30,19 +30,19 @@
 
 ```mermaid
 flowchart LR
-    U[curl<br/>localhost:8080] --> N[kind 노드 :8080]
-    subgraph K8S[Kubernetes 선언]
-        GC[GatewayClass cilium] --> GW[Gateway web-gw<br/>listener http :8080]
-        HR[HTTPRoute web] -->|parentRefs| GW
-        HR -->|backendRefs| SVC[Service echo-v1]
+    U["curl<br/>localhost:8080"] --> N["kind 노드 :8080"]
+    subgraph K8S["Kubernetes 선언"]
+        GC["GatewayClass cilium"] --> GW["Gateway web-gw<br/>listener http :8080"]
+        HR["HTTPRoute web"] -->|parentRefs| GW
+        HR -->|backendRefs| SVC["Service echo-v1"]
     end
-    subgraph NODE[노드 데이터 경로]
-        N --> BPF[Cilium eBPF<br/>TPROXY로 Envoy에 넘김]
-        BPF --> E[cilium-envoy<br/>L7 route]
-        E --> P[echo-v1 Pod]
+    subgraph NODE["노드 데이터 경로"]
+        N --> BPF["Cilium eBPF<br/>TPROXY로 Envoy에 넘김"]
+        BPF --> E["cilium-envoy<br/>L7 route"]
+        E --> P["echo-v1 Pod"]
     end
-    OP[cilium-operator] -. Gateway/HTTPRoute 읽기 .-> K8S
-    OP -. CiliumEnvoyConfig 생성 .-> AG[cilium-agent]
+    OP["cilium-operator"] -. Gateway/HTTPRoute 읽기 .-> K8S
+    OP -. CiliumEnvoyConfig 생성 .-> AG["cilium-agent"]
     AG -. 설정 전달 .-> E
 ```
 
@@ -110,8 +110,7 @@ mkdir -p ~/netlab/bin && cd ~/netlab
 export PATH=$HOME/netlab/bin:$PATH
 curl -sLo bin/kubectl https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl
 curl -sLo bin/kind https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-amd64
-CILIUM_CLI_VERSION=$(curl -s https://raw.githubusercontent.com/cilium/cilium-cli/main/stable.txt)
-curl -sL https://github.com/cilium/cilium-cli/releases/download/${CILIUM_CLI_VERSION}/cilium-linux-amd64.tar.gz | tar xz -C bin
+curl -sL https://github.com/cilium/cilium-cli/releases/download/v0.20.3/cilium-linux-amd64.tar.gz | tar xz -C bin
 chmod +x bin/*
 
 cat > kind-cilium.yaml <<'EOF'
@@ -134,8 +133,7 @@ kind create cluster --config kind-cilium.yaml --image kindest/node:v1.35.0
 kubectl get nodes
 ```
 
-예상 출력 (CNI가 없어서 아직 NotReady):
-
+출력 예시 (CNI가 없어서 아직 NotReady):
 ```text
 NAME                       STATUS     ROLES           AGE   VERSION
 cilium-lab-control-plane   NotReady   control-plane   40s   v1.35.0
@@ -163,8 +161,7 @@ kubectl get nodes
 kubectl get gatewayclass
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
     /¯¯\
  /¯¯\__/¯¯\    Cilium:             OK
@@ -202,7 +199,7 @@ spec:
     spec:
       containers:
       - name: echo
-        image: hashicorp/http-echo:1.0
+        image: hashicorp/http-echo:1.0.0
         args: ["-listen=:8080", "-text=echo-v1"]
         ports: [{containerPort: 8080}]
 ---
@@ -218,8 +215,7 @@ kubectl -n netlab run tmp --rm -i --image=curlimages/curl:8.23.0 --restart=Never
   curl -s echo-v1:8080/
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 deployment "echo-v1" successfully rolled out
 echo-v1
@@ -271,8 +267,7 @@ kubectl -n netlab get httproute web -o json | jq -c '.status.parents[0].conditio
 kubectl -n netlab get ciliumenvoyconfig,svc
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 gateway.gateway.networking.k8s.io/web-gw condition met
 NAME     CLASS    ADDRESS      PROGRAMMED   AGE
@@ -300,8 +295,7 @@ for i in $(seq 1 20); do curl -s localhost:8080/; done | sort | uniq -c
 curl -sI localhost:8080/ | grep -iE '^HTTP|server|x-envoy'
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
      20 echo-v1
 HTTP/1.1 200 OK
@@ -321,8 +315,7 @@ kubectl -n netlab get httproute web -o json | jq -c '.status.parents[0].conditio
 curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 {"type":"Accepted","status":"False","reason":"NoMatchingParent"}
 {"type":"ResolvedRefs","status":"True","reason":"ResolvedRefs"}
@@ -347,8 +340,7 @@ curl -s -w '\n%{http_code}\n' localhost:8080/
 kubectl -n netlab scale deploy/echo-v1 --replicas=2
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 {"type":"Accepted","status":"True"}
 {"type":"ResolvedRefs","status":"True"}

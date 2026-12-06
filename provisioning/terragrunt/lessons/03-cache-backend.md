@@ -29,6 +29,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 물리 구조: unit 폴더와 캐시 작업 폴더의 파일**
+
 ```mermaid
 flowchart LR
     subgraph unit["with-state/ (unit 폴더)"]
@@ -48,6 +50,24 @@ flowchart LR
     BT -- "path = .../terraform.tfstate" --> ST
 ```
 
+**그림 3-2. 논리 구조: 설정 블록과 생성 결과**
+
+```mermaid
+flowchart LR
+    HCL["terragrunt.hcl"]
+    HCL -->|"terraform.source"| SRC["모듈 복사<br/>main.tf"]
+    HCL -->|"remote_state"| BE["backend.tf<br/>state 위치"]
+    HCL -->|"generate"| GEN["*.tf 생성<br/>versions_override.tf"]
+    HCL -->|"inputs"| VARS["TF_VAR_* 환경 변수"]
+    SRC -->|"함께 실행"| RUN["terraform init · plan"]
+    BE -->|"함께 실행"| RUN
+    GEN -->|"함께 실행"| RUN
+    VARS -->|"함께 실행"| RUN
+    RUN -->|"backend가 가리키는 곳에"| STATE[("state")]
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class STATE store
+```
+
 | 위치 | 들어 있는 것 | 지워도 되나 |
 | --- | --- | --- |
 | unit 폴더 | `terragrunt.hcl`, (설정했다면) `terraform.tfstate` | 아니요. 설정의 원본 |
@@ -59,6 +79,8 @@ flowchart LR
 
 <a id="tg06"></a>
 ## 3. 동작 흐름: terragrunt plan 한 번에 일어나는 일
+
+**그림 3-3. 동작 흐름: terragrunt plan 한 번이 캐시를 만드는 순서**
 
 ```mermaid
 sequenceDiagram

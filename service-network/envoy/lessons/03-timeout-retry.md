@@ -29,17 +29,17 @@
 
 ```mermaid
 flowchart LR
-    C[client 요청 1번] --> R[router filter]
+    C["client 요청 1번"] --> R["router filter"]
     subgraph 전체 예산 route timeout
-      R --> T1[시도 1<br/>per_try_timeout]
-      T1 -->|5xx 또는 per-try 초과| BO1[backoff 25ms~]
-      BO1 --> T2[시도 2]
-      T2 -->|실패| BO2[backoff]
-      BO2 --> T3[시도 3]
+      R --> T1["시도 1<br/>per_try_timeout"]
+      T1 -->|5xx 또는 per-try 초과| BO1["backoff 25ms~"]
+      BO1 --> T2["시도 2"]
+      T2 -->|실패| BO2["backoff"]
+      BO2 --> T3["시도 3"]
     end
-    T1 & T2 & T3 --> B[(backend)]
-    R -->|예산 소진| X[504 UT]
-    R -->|횟수 소진| Y[마지막 응답 + URX]
+    T1 & T2 & T3 --> B[("backend")]
+    R -->|예산 소진| X["504 UT"]
+    R -->|횟수 소진| Y["마지막 응답 + URX"]
 ```
 
 `03-timeout-retry.yaml`의 route 4개:
@@ -74,7 +74,7 @@ sequenceDiagram
     participant C as client
     participant E as Envoy
     participant B as backend
-    C->>E: GET /fail (rid=retry-test-1)
+    C->>E: GET /fail (rid=retry-test-a)
     E->>B: 시도 1
     B-->>E: 503
     Note over E: retry_on 5xx 해당 → backoff
@@ -119,13 +119,14 @@ curl -s -w '\nproxy %{http_code} %{time_total}s\n' -H 'Host: shop.local' localho
 access_log 1
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-direct 200 2.001266s
+direct 200 2.001177s
 upstream request timeout
-proxy 504 0.998628s
-shop.local /delay/2000 code=504 flags=UT details=response_timeout upstream=127.0.0.1:18081 rid=c0c9cfe2-... ms=997
+proxy 504 1.000940s
+shop.local /delay/2000 code=504 flags=UT details=response_timeout upstream=127.0.0.1:18081 rid=a186f9ba-672d-4311-8951-0365f8d5fe54 ms=999
 ```
 
 client는 1초에 504를 받았지만 **backend는 2초 동안 일을 끝까지 했습니다**(`tail -1 v1.log`에 요청이 있음). timeout은 기다림을 멈출 뿐 backend 작업을 취소하지 않습니다.
@@ -133,16 +134,17 @@ client는 1초에 504를 받았지만 **backend는 2초 동안 일을 끝까지 
 ### LAB 3-2. retry — 1번 요청, 3번 도착
 
 ```bash
-curl -s -w '\n%{http_code}\n' -H 'Host: shop.local' -H 'x-request-id: retry-test-1' localhost:10000/fail
-grep -c 'rid=retry-test-1' v1.log
+curl -s -w '\n%{http_code}\n' -H 'Host: shop.local' -H 'x-request-id: retry-test-a' localhost:10000/fail
+grep -c 'rid=retry-test-a' v1.log
 stat 'cluster.app_v1.upstream_rq_(retry|retry_success|retry_limit_exceeded|timeout|per_try_timeout)$'
 access_log 1
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-{"version": "v1", "request_id": "retry-test-1", "host": "shop.local", "error": "fail"}
+{"version": "v1", "request_id": "retry-test-a", "host": "shop.local", "error": "fail"}
 
 503
 3
@@ -151,7 +153,7 @@ cluster.app_v1.upstream_rq_retry: 2
 cluster.app_v1.upstream_rq_retry_limit_exceeded: 1
 cluster.app_v1.upstream_rq_retry_success: 0
 cluster.app_v1.upstream_rq_timeout: 1
-shop.local /fail code=503 flags=URX details=via_upstream upstream=127.0.0.1:18081 rid=retry-test-1 ms=56
+shop.local /fail code=503 flags=URX details=via_upstream upstream=127.0.0.1:18081 rid=retry-test-a ms=38
 ```
 
 - backend 로그에 같은 ID가 **3번**: 첫 시도 + retry 2번.
@@ -163,20 +165,21 @@ shop.local /fail code=503 flags=URX details=via_upstream upstream=127.0.0.1:1808
 먼저 계산합니다: 전체 2초, 시도당 0.5초, backend는 0.7초 걸림 → 시도마다 0.5초에 끊김 → backoff를 더하면 2초 안에 **3~4번**.
 
 ```bash
-curl -s -o /dev/null -w 'slow-retry %{http_code} %{time_total}s\n' -H 'Host: shop.local' -H 'x-request-id: slow-1' localhost:10000/slow-retry/700
-grep -c 'rid=slow-1' v1.log
+curl -s -o /dev/null -w 'slow-retry %{http_code} %{time_total}s\n' -H 'Host: shop.local' -H 'x-request-id: slow-a' localhost:10000/slow-retry/700
+grep -c 'rid=slow-a' v1.log
 curl -s -o /dev/null -w 'slow-retry-ok %{http_code} %{time_total}s\n' -H 'Host: shop.local' localhost:10000/slow-retry/100
 access_log 2
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-slow-retry 504 2.000364s
+slow-retry 504 2.000206s
 4
-slow-retry-ok 200 0.103530s
-shop.local /delay/700 code=504 flags=UT details=response_timeout upstream=127.0.0.1:18081 rid=slow-1 ms=1999
-shop.local /delay/100 code=200 flags=- details=via_upstream upstream=127.0.0.1:18081 rid=... ms=102
+slow-retry-ok 200 0.101969s
+shop.local /delay/700 code=504 flags=UT details=response_timeout upstream=127.0.0.1:18081 rid=slow-a ms=1999
+shop.local /delay/100 code=200 flags=- details=via_upstream upstream=127.0.0.1:18081 rid=05a24974-3a5f-4c25-8295-6da0391bcea0 ms=101
 ```
 
 - `num_retries: 5`로 최대 6번이지만 실제로는 4번 만에 **전체 예산 2초가 먼저** 끝났습니다.
@@ -190,8 +193,9 @@ for i in $(seq 20); do curl -s -o /dev/null -H 'Host: shop.local' -H "x-request-
 echo "client 20건 → backend $(grep -c 'rid=amp-' v1.log)건"
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 client 20건 → backend 60건
 ```

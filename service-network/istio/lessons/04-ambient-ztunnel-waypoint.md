@@ -29,18 +29,18 @@
 
 ```mermaid
 flowchart LR
-    subgraph N1[노드 A]
-        C[curl Pod<br/>1/1, sidecar 없음] --> Z1[ztunnel<br/>L4 · mTLS]
+    subgraph N1["노드 A"]
+        C["curl Pod<br/>1/1, sidecar 없음"] --> Z1["ztunnel<br/>L4 · mTLS"]
     end
-    subgraph N2[노드 B]
-        Z2[ztunnel] --> H[httpbin Pod<br/>1/1]
-        W[waypoint Pod<br/>Envoy · L7]
+    subgraph N2["노드 B"]
+        Z2["ztunnel"] --> H["httpbin Pod<br/>1/1"]
+        W["waypoint Pod<br/>Envoy · L7"]
     end
     Z1 -->|HBONE :15008<br/>waypoint 없음| Z2
     Z1 -->|HBONE| W
     W -->|HBONE| Z2
-    ISTIOD[istiod] -. 워크로드 정보·인증서 .-> Z1
-    ISTIOD -. .-> Z2
+    ISTIOD["istiod"] -. 워크로드 정보·인증서 .-> Z1
+    ISTIOD -. 워크로드 정보·인증서 .-> Z2
     ISTIOD -. xDS .-> W
 ```
 
@@ -126,8 +126,7 @@ istioctl install --set profile=ambient --skip-confirmation
 kubectl -n istio-system get ds,deploy
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 ✔ Istio core installed ⛵️
 ✔ Istiod installed 🧠
@@ -156,8 +155,7 @@ kubectl -n ambient-lab get pods
 istioctl ztunnel-config workloads | grep -E 'NAMESPACE|ambient-lab'
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 namespace/ambient-lab labeled
 NAME                       READY   STATUS    RESTARTS   AGE
@@ -217,8 +215,7 @@ k curl -s -o /dev/null -w 'curl  %{http_code}\n' httpbin:8000/get
 kubectl -n ambient-lab exec other -- curl -s -o /dev/null -w 'other %{http_code}\n' httpbin:8000/get; echo "exit=$?"
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 curl  200
 other 000
@@ -238,8 +235,7 @@ k curl -s -o /dev/null -w 'curl GET %{http_code}\n' httpbin:8000/get; echo "exit
 kubectl -n istio-system logs ds/ztunnel --all-containers --since=1m | grep -m1 -E 'policy rejection|RBAC'
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 curl GET 000
 command terminated with exit code 56
@@ -261,8 +257,7 @@ kubectl -n ambient-lab get gateway,pods
 istioctl ztunnel-config workloads | grep -E 'NAMESPACE|httpbin'
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 ✅ waypoint ambient-lab/waypoint applied
 ✅ namespace ambient-lab labeled with "istio.io/use-waypoint: waypoint"
@@ -309,8 +304,7 @@ kubectl -n ambient-lab exec other -- curl -s -o /dev/null -w 'other GET  %{http_
 k curl -s -X POST httpbin:8000/post; echo
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 curl GET   200
 curl POST  403
@@ -351,8 +345,7 @@ sleep 5
 for i in $(seq 1 100); do k curl -s helloworld:5000/hello; done | awk '{print $3}' | sort | uniq -c
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
      92 v1,
       8 v2,

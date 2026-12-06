@@ -30,18 +30,49 @@
 
 이 강의 LAB에서 만드는 4-unit 구성입니다. `side`는 아무와도 연결되지 않은 unit입니다.
 
+**그림 6-1. 논리 구조: 의존 관계와 실패 전파 예시**
+
 ```mermaid
 flowchart LR
-    base[base<br/>state: base/terraform.tfstate] --> app[app<br/>dependency base]
-    app --> web[web<br/>dependency app]
-    side[side<br/>독립]
+    base["base<br/>state: base/terraform.tfstate"] --> app["app<br/>dependency base"]
+    app --> web["web<br/>dependency app"]
+    side["side<br/>독립"]
     subgraph 실행 결과 예시: app 실패
         direction LR
-        s1[base ✓ Succeeded]
-        s2[side ✓ Succeeded]
-        s3[app ✗ Failed]
-        s4[web ⏭ Early Exit]
+        s1["base ✓ Succeeded"]
+        s2["side ✓ Succeeded"]
+        s3["app ✗ Failed"]
+        s4["web ⏭ Early Exit"]
     end
+```
+
+**그림 6-2. 물리 구조: unit별 state 파일과 실패 후 남는 것**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC 또는 CI 러너"]
+        TG["terragrunt run --all apply"]
+        subgraph U1["base/"]
+            S1[("terraform.tfstate<br/>적용 완료")]
+        end
+        subgraph U2["app/"]
+            S2[("terraform.tfstate<br/>일부만 적용될 수 있음")]
+            LK[("잠금 파일<br/>강제 종료 시 남음")]
+        end
+        subgraph U3["web/"]
+            S3[("terraform.tfstate<br/>그대로")]
+        end
+        REP[("실행 보고서<br/>--report-file")]
+    end
+    TG -->|"apply 성공"| S1
+    TG -->|"apply 실패"| S2
+    TG -.->|"잠금"| LK
+    TG -.->|"Early Exit, 실행 안 함"| S3
+    TG -->|"unit별 결과"| REP
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class TG proc
+    class S1,S2,S3,LK,REP store
 ```
 
 | 구성 | 하는 일 | 위치 |
@@ -54,6 +85,8 @@ flowchart LR
 
 <a id="tg11"></a>
 ## 3. 동작 흐름: `run --all apply` 중 app이 실패하면
+
+**그림 6-3. 동작 흐름: `run --all apply`가 실패를 전파하는 순서**
 
 ```mermaid
 sequenceDiagram

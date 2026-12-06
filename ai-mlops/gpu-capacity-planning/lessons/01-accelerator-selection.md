@@ -42,7 +42,7 @@ flowchart TB
 ## 3. 동작 흐름 — 선택 절차
 
 ```mermaid
-flowchart TD
+flowchart TB
     Q1{"학습인가?"} -- 예 --> Q2{"모델이 GPU 1장에<br/>학습 상태째 들어가나?"}
     Q2 -- "예 (LoRA·소형)" --> A1["g6e / g5 단일 노드"]
     Q2 -- 아니오 --> Q3{"노드 1대(8 GPU)에 들어가나?"}

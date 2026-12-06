@@ -86,6 +86,7 @@ sequenceDiagram
 
 Docker가 필요합니다.
 
+<!-- lab: skip reason="패키지 설치(배포판마다 다름)" -->
 ```bash
 # Ubuntu
 sudo apt-get install -y docker.io docker-compose-v2
@@ -100,9 +101,9 @@ sudo usermod -aG docker "$USER"   # 다시 로그인하면 sudo 없이 docker �
 저장소 루트에서:
 
 ```bash
-cd ~/engineering-foundations-lab
 sudo docker compose -f observability/ebpf/labs/prometheus/compose.yaml up -d
-sudo docker compose -f observability/ebpf/labs/prometheus/compose.yaml ps
+until curl -s localhost:9435/metrics >/dev/null; do sleep 1; done   # exporter가 뜰 때까지
+sudo docker compose -f observability/ebpf/labs/prometheus/compose.yaml ps --format '{{.Service}} {{.State}}'
 sudo docker compose -f observability/ebpf/labs/prometheus/compose.yaml logs ebpf-exporter | tail
 ```
 
@@ -116,7 +117,7 @@ curl -s localhost:9435/metrics | grep '^ebpf_exporter_bio_latency_seconds_count'
 curl -s localhost:9435/metrics | grep '^ebpf_exporter_timer_starts_total' | sort -t' ' -k2 -n | tail -5
 ```
 
-예상:
+출력 예시:
 
 ```text
 ebpf_exporter_enabled_configs{name="biolatency"} 1
@@ -137,15 +138,16 @@ q 'up'
 q 'sum by (device, operation) (rate(ebpf_exporter_bio_latency_seconds_count[1m]))'
 ```
 
-다른 터미널에서 디스크 부하를 줍니다.
+디스크 부하를 뒤에서 60초 줍니다(다른 터미널에서 `&` 없이 실행해도 됩니다).
 
 ```bash
-bash observability/ebpf/labs/load.sh disk 120
+bash observability/ebpf/labs/load.sh disk 60 >/dev/null 2>&1 &
 ```
 
-부하 중에 p50·p99를 계산합니다.
+부하가 30초쯤 쌓인 뒤 p50·p99를 계산합니다.
 
 ```bash
+sleep 30
 q 'histogram_quantile(0.50, sum by (le, device) (rate(ebpf_exporter_bio_latency_seconds_bucket[1m])))'
 q 'histogram_quantile(0.99, sum by (le, device) (rate(ebpf_exporter_bio_latency_seconds_bucket[1m])))'
 ```

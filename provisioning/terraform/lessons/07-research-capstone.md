@@ -30,20 +30,47 @@
 
 ## 2. 구조
 
+**그림 7-1. 논리 구조: 소스 패키지와 호출 관계**
+
 ```mermaid
 flowchart TB
-    CLI[internal/command<br>plan.go, apply.go] --> CFG[internal/configs<br>HCL 파일 읽기, 모듈 트리]
-    CLI --> BE[internal/backend/local<br>opPlan, opApply]
-    BE --> SM[internal/states/statemgr<br>잠금, 읽기, 쓰기]
-    BE --> CTX[internal/terraform<br>Context.Plan / Apply]
-    CTX --> GB[graph_builder_plan.go<br>transform_*.go]
-    GB --> WALK[internal/dag<br>병렬 walk]
-    WALK --> NODE[node_resource_plan_instance.go<br>node_resource_apply_instance.go]
-    NODE --> PI[internal/providers<br>provider Interface]
-    PI --> G6[internal/plugin6<br>GRPCProvider]
-    G6 -- gRPC --> EXT[외부 provider 프로세스<br>예: AWS]
-    PI --> BUILTIN[internal/builtin/providers/terraform<br>terraform_data - 같은 프로세스 안]
-    CTX --> PLAN[internal/plans + plans/planfile<br>변경 목록, plan 파일]
+    CLI["internal/command<br>plan.go, apply.go"] --> CFG["internal/configs<br>HCL 파일 읽기, 모듈 트리"]
+    CLI --> BE["internal/backend/local<br>opPlan, opApply"]
+    BE --> SM["internal/states/statemgr<br>잠금, 읽기, 쓰기"]
+    BE --> CTX["internal/terraform<br>Context.Plan / Apply"]
+    CTX --> GB["graph_builder_plan.go<br>transform_*.go"]
+    GB --> WALK["internal/dag<br>병렬 walk"]
+    WALK --> NODE["node_resource_plan_instance.go<br>node_resource_apply_instance.go"]
+    NODE --> PI["internal/providers<br>provider Interface"]
+    PI --> G6["internal/plugin6<br>GRPCProvider"]
+    G6 -- gRPC --> EXT["외부 provider 프로세스<br>예: AWS"]
+    PI --> BUILTIN["internal/builtin/providers/terraform<br>terraform_data - 같은 프로세스 안"]
+    CTX --> PLAN["internal/plans + plans/planfile<br>변경 목록, plan 파일"]
+```
+
+**그림 7-2. 물리 구조: plan 한 번에 뜨는 프로세스와 파일**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        subgraph TFP["terraform 프로세스 (Go)"]
+            CORE["Core<br/>그래프 walk 고루틴 N개"]
+            BUILTIN["builtin provider<br/>terraform_data"]
+        end
+        EXTP["외부 provider 프로세스<br/>terraform-provider-*"]
+        ST[("terraform.tfstate<br/>flock 잠금")]
+        PLAN[("plan 파일 (zip)<br/>tfplan · tfstate · tfconfig/")]
+        LOG[("TF_LOG=trace 로그<br/>stderr")]
+    end
+    CORE -->|"함수 호출"| BUILTIN
+    CORE -->|"gRPC (로컬 소켓)"| EXTP
+    CORE -->|"잠금·읽기"| ST
+    CORE -->|"-out 쓰기"| PLAN
+    CORE -.->|"추적 기록"| LOG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CORE,BUILTIN,EXTP proc
+    class ST,PLAN,LOG store
 ```
 
 | 폴더(v1.16.5) | 하는 일 | 먼저 읽을 곳 |
@@ -59,6 +86,8 @@ flowchart TB
 | `internal/moduletest` | `terraform test` 실행기 | `run.go`, `suite.go` |
 
 ## 3. 동작 흐름: `terraform plan -out` 한 번
+
+**그림 7-3. 동작 흐름: `terraform plan -out` 한 번**
 
 ```mermaid
 sequenceDiagram

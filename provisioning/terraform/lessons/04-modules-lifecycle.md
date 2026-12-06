@@ -30,6 +30,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 논리 구조: root module과 자식 모듈의 주소**
+
 ```mermaid
 flowchart LR
     subgraph Root["root module (작업 폴더)"]
@@ -38,10 +40,35 @@ flowchart LR
         MB["module.billing"]
     end
     subgraph Child["modules/service (자식 모듈)"]
-        V[variable name, replicas] --> R[terraform_data.this] --> O[output id]
+        V["variable name, replicas"] --> R["terraform_data.this"] --> O["output id"]
     end
     MB -.source.-> Child
     MB --> A["주소: module.billing.terraform_data.this"]
+```
+
+**그림 4-2. 물리 구조: 모듈 파일과 state가 놓이는 곳**
+
+```mermaid
+flowchart TB
+    subgraph DIR["작업 폴더 (root module)"]
+        MAIN[("main.tf<br/>module billing → ./modules/service")]
+        subgraph MODS["modules/service/"]
+            MTF[("main.tf · variables.tf · outputs.tf")]
+        end
+        subgraph DOT[".terraform/modules/"]
+            MJ[("modules.json<br/>모듈 키 → 경로")]
+        end
+        ST[("terraform.tfstate<br/>module.billing.terraform_data.this")]
+    end
+    CLI["terraform 프로세스"]
+    CLI -->|"init: source 해석"| MJ
+    CLI -->|"읽기"| MAIN
+    CLI -->|"읽기"| MTF
+    CLI -->|"주소별로 저장"| ST
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CLI proc
+    class MAIN,MTF,MJ,ST store
 ```
 
 | lifecycle 설정 | 하는 일 | plan 표시 |
@@ -54,6 +81,8 @@ flowchart LR
 [lifecycle 공식 문서](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle)
 
 ## 3. 동작 흐름: 주소가 바뀔 때 Terraform이 판단하는 순서
+
+**그림 4-3. 동작 흐름: 주소가 바뀔 때 Terraform이 판단하는 순서**
 
 ```mermaid
 sequenceDiagram

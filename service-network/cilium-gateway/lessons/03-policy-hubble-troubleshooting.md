@@ -29,15 +29,15 @@
 
 ```mermaid
 flowchart LR
-    U[밖 curl] --> GW[cilium-envoy<br/>Gateway<br/>identity: ingress]
-    T[tmp Pod<br/>identity: 12345] -. 직접 호출 .-> EP
-    GW --> EP[echo-v1 Pod<br/>identity: 23456]
-    subgraph NODE[각 노드]
-        BPF[eBPF datapath<br/>정책 판정] --> HB[Hubble 서버<br/>flow 기록]
+    U["밖 curl"] --> GW["cilium-envoy<br/>Gateway<br/>identity: ingress"]
+    T["tmp Pod<br/>identity: 12345"] -. 직접 호출 .-> EP
+    GW --> EP["echo-v1 Pod<br/>identity: 23456"]
+    subgraph NODE["각 노드"]
+        BPF["eBPF datapath<br/>정책 판정"] --> HB["Hubble 서버<br/>flow 기록"]
     end
     EP --- BPF
-    HB --> RELAY[hubble-relay] --> CLI[hubble observe]
-    CNP[CiliumNetworkPolicy<br/>fromEntities: ingress] -. agent가 eBPF map에 반영 .-> BPF
+    HB --> RELAY["hubble-relay"] --> CLI["hubble observe"]
+    CNP["CiliumNetworkPolicy<br/>fromEntities: ingress"] -. agent가 eBPF map에 반영 .-> BPF
 ```
 
 | 구성 | 하는 일 | 확인 명령 |
@@ -101,8 +101,7 @@ sleep 3
 hubble status
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
  \__/¯¯\__/    Hubble Relay:       OK
 Healthcheck (via localhost:4245): Ok
@@ -121,8 +120,7 @@ kubectl -n netlab exec tmp -- curl -s -m 3 echo-v1:8080/
 hubble observe -n netlab --to-label app=echo --last 4
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 echo-v1
 echo-v1
@@ -161,8 +159,7 @@ kubectl -n netlab exec tmp -- curl -s -m 3 echo-v1:8080/; echo "exit=$?"
 hubble observe -n netlab --verdict DROPPED --last 2
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 echo-v1 200
 command terminated with exit code 28
@@ -207,8 +204,7 @@ kubectl -n netlab exec tmp -- curl -s -o /dev/null -w 'POST /headers %{http_code
 hubble observe -n netlab --protocol http --last 4
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 GET /headers 200
 Access denied
@@ -255,8 +251,7 @@ kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg service list
 hubble observe -n netlab --last 5 --to-label app=echo
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 {"gw":"http","c":[{"type":"Accepted","status":"True","reason":"Accepted"},{"type":"ResolvedRefs","status":"False","reason":"BackendNotFound"}]}
 netlab/echo-v2

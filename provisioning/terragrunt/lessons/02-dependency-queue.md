@@ -31,12 +31,49 @@
 
 이 강의 LAB에서 만드는 unit 4개입니다. 화살표는 "먼저 실행돼야 하는 쪽"을 향합니다.
 
+**그림 2-1. 논리 구조: unit 의존 그래프**
+
 ```mermaid
 flowchart BT
     app["app<br/>dependency: database, cache"] --> database["database<br/>dependency: network"]
     app --> cache["cache<br/>dependency: network"]
     database --> network["network<br/>(의존 없음)"]
     cache --> network
+```
+
+**그림 2-2. 물리 구조: run --all이 띄우는 프로세스와 state**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC (live/ 폴더)"]
+        TG["terragrunt run --all<br/>큐 관리 프로세스 1개"]
+        subgraph NET["network/"]
+            TF1["terraform"]
+            S1[("state")]
+        end
+        subgraph DB["database/"]
+            TF2["terraform"]
+            S2[("state")]
+        end
+        subgraph APP["app/"]
+            TF3["terraform"]
+            S3[("state")]
+        end
+    end
+    TG -->|"1 먼저 실행"| TF1
+    TG -->|"2 network 끝난 뒤"| TF2
+    TG -->|"3 마지막"| TF3
+    TF2 -.->|"dependency output 읽기"| S1
+    TF3 -.->|"dependency output 읽기"| S2
+    TF1 -->|"쓰기"| S1
+    TF2 -->|"쓰기"| S2
+    TF3 -->|"쓰기"| S3
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class TG ctrl
+    class TF1,TF2,TF3 proc
+    class S1,S2,S3 store
 ```
 
 | 구성 | 하는 일 | 확인 명령 |
@@ -48,6 +85,8 @@ flowchart BT
 | 실행 보고서 | unit별 결과(succeeded/failed/early exit)와 원인 | `--report-file report.json --report-format json` |
 
 ## 3. 동작 흐름: run --all plan이 4개 unit을 처리하는 과정
+
+**그림 2-3. 동작 흐름: run --all plan이 큐를 도는 순서**
 
 ```mermaid
 sequenceDiagram

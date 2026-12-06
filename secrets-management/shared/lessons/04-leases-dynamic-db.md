@@ -105,7 +105,7 @@ lab_up
 
 ```bash
 docker rm -f seclab-pg 2>/dev/null
-docker run -d --name seclab-pg --network "$LAB_NET" -e POSTGRES_PASSWORD=rootpw postgres:17-alpine
+docker run -d --name seclab-pg --network "$LAB_NET" -e POSTGRES_PASSWORD=rootpw postgres:17.12-alpine
 until docker exec seclab-pg pg_isready -U postgres -q; do sleep 1; done; sleep 2
 
 psql_q() { docker exec seclab-pg psql -U postgres -tAc "$1"; }            # 관리자로 조회
@@ -116,7 +116,7 @@ psql_q "CREATE ROLE vaultadmin WITH LOGIN SUPERUSER PASSWORD 'adminpw';"
 psql_q "CREATE ROLE app_static LOGIN PASSWORD 'initial';"
 ```
 
-Docker Hub에서 `429 Too Many Requests`가 나면 `docker pull mirror.gcr.io/library/postgres:17-alpine && docker tag mirror.gcr.io/library/postgres:17-alpine postgres:17-alpine`로 받습니다.
+Docker Hub에서 `429 Too Many Requests`가 나면 `docker pull mirror.gcr.io/library/postgres:17.12-alpine && docker tag mirror.gcr.io/library/postgres:17.12-alpine postgres:17.12-alpine`로 받습니다.
 
 `pg_login`은 `-h seclab-pg`로 **네트워크를 거쳐** 접속합니다. 공식 postgres 이미지는 컨테이너 안 `127.0.0.1` 접속을 비밀번호 없이 허용(trust)하므로, 비밀번호 검사를 보려면 이 방식이어야 합니다.
 
@@ -137,8 +137,9 @@ api POST database/roles/readonly '{
   "default_ttl": "1h", "max_ttl": "2h"}'
 ```
 
-예상 출력 (실측, OpenBao):
+예상 출력 (OpenBao):
 
+<!-- lab: expect -->
 ```text
 Success! Enabled the database secrets engine at: database/
 {"plugin_name":"postgresql-database-plugin","allowed_roles":["readonly","short","app-static"],"verify_connection":null}
@@ -159,12 +160,13 @@ pg_login "$U" "$P"
 pg_login "$U" "$P" "create table t(x int);"
 ```
 
-예상 출력 (실측, 이름·비밀번호·시각은 매번 다름):
+예상 출력 (이름·비밀번호·시각은 매번 다름):
 
+<!-- lab: expect -->
 ```text
-{"lease_id":"database/creds/readonly/63YXXt0nD7ZTr6sze1XO8ngY","lease_duration":3600,"renewable":true,"data":{"password":"iBW-UB2WmuMVA2QoTyxw","username":"v-token-readonly-68ybXyFfvfDEVtrILZ5L-1796525502"}}
-v-token-readonly-68ybXyFfvfDEVtrILZ5L-1796525502|2026-12-06 03:51:47+00
-v-token-readonly-68ybXyFfvfDEVtrILZ5L-1796525502
+{"lease_id":"database/creds/readonly/jG92ZqzQZdnwoYXyW4SIwWYm","lease_duration":3600,"renewable":true,"data":{"password":"Fax-nsz5BmUODdbaNneN","username":"v-token-readonly-HmiyfI7FNOwtpbX0SKNl-1796545929"}}
+v-token-readonly-HmiyfI7FNOwtpbX0SKNl-1796545929|2026-12-06 09:32:14+00
+v-token-readonly-HmiyfI7FNOwtpbX0SKNl-1796545929
                      ^
 ```
 
@@ -178,12 +180,13 @@ api PUT sys/leases/renew  "{\"lease_id\":\"$L\",\"increment\":\"90m\"}" | jq -c 
 api PUT sys/leases/renew  "{\"lease_id\":\"$L\",\"increment\":\"5h\"}"  | jq -c '{lease_duration, warnings}'
 ```
 
-예상 출력 (실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-{"ttl":3600,"issue_time":"2026-12-06T02:51:42.127058361Z","expire_time":"2026-12-06T03:51:42.127058545Z","renewable":true}
+{"ttl":3599,"issue_time":"2026-12-06T08:32:09.705595302Z","expire_time":"2026-12-06T09:32:09.705595509Z","renewable":true}
 {"lease_duration":5400,"warnings":null}
-{"lease_duration":7200,"warnings":["TTL of \"5h\" exceeded the effective max_ttl of \"2h\"; TTL value is capped accordingly"]}
+{"lease_duration":7199,"warnings":["TTL of \"5h\" exceeded the effective max_ttl of \"1h59m59s\"; TTL value is capped accordingly"]}
 ```
 
 발급 후 1초가 지나면 `3599`·`7199`, 경고 문구의 `1h59m59s`처럼 1초 적게 보일 수 있습니다(Vault 실측). 5시간을 요청했지만 **max_ttl 2시간으로 잘렸고 경고**가 붙었습니다. 2시간이 지나면 연장할 수 없으므로 애플리케이션은 새 계정을 발급받아야 합니다.
@@ -196,12 +199,13 @@ psql_q "SELECT count(*) FROM pg_roles WHERE rolname='$U';"
 pg_login "$U" "$P"
 ```
 
-예상 출력 (실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 204
 0
-psql: error: connection to server at "seclab-pg" (172.22.0.3), port 5432 failed: FATAL:  password authentication failed for user "v-token-readonly-…"
+psql: error: connection to server at "seclab-pg" (172.18.0.3), port 5432 failed: FATAL:  password authentication failed for user "v-token-readonly-HmiyfI7FNOwtpbX0SKNl-1796545929"
 ```
 
 revoke 응답 직후 `pg_roles`에서 계정이 없어졌습니다(IP는 환경마다 다름).
@@ -220,8 +224,9 @@ sleep 30
 psql_q "SELECT count(*) FROM pg_roles WHERE rolname='$SU';"
 ```
 
-예상 출력 (실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"lease_duration":20}
 1
@@ -247,8 +252,9 @@ API_TOKEN=$T code POST auth/token/revoke-self
 sleep 1; psql_q "SELECT count(*) FROM pg_roles WHERE rolname='$TU';"
 ```
 
-예상 출력 (실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 3
 3
@@ -275,8 +281,9 @@ P2=$(api GET database/static-creds/app-static | jq -r .data.password)
 pg_login app_static "$P2"
 ```
 
-예상 출력 (실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"lease_id":"","data":{"username":"app_static","ttl":3600,"rotation_period":3600}}
 204
@@ -294,12 +301,13 @@ pg_login vaultadmin adminpw                                   # 사람이 알던
 api GET database/creds/readonly | jq -r .data.username        # 서버는 계속 발급 가능
 ```
 
-예상 출력 (실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 204
-psql: error: connection to server at "seclab-pg" (172.22.0.3), port 5432 failed: FATAL:  password authentication failed for user "vaultadmin"
-v-token-readonly-N89820THqmqn5oSQjAOp-1796525533
+psql: error: connection to server at "seclab-pg" (172.18.0.3), port 5432 failed: FATAL:  password authentication failed for user "vaultadmin"
+v-token-readonly-0YSwd1PuimHkbm1e9KV2-1796545962
 ```
 
 ### 정리

@@ -8,8 +8,8 @@ backend가 만든 응답은 proxy를 거쳐 client로 돌아옵니다. 이때 **
 
 ```mermaid
 flowchart LR
-    C[Client] -->|Request| P[Proxy]
-    P -->|변경된 Request| A[Application]
+    C["Client"] -->|Request| P["Proxy"]
+    P -->|변경된 Request| A["Application"]
     A -->|Response| P
     P -->|변경된 Response| C
 ```

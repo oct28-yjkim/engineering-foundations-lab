@@ -125,6 +125,7 @@ Vault·OpenBao는 토큰이 틀려도 401이 아니라 **403**을 돌려줍니�
 
 준비물: Docker가 되는 Linux (Ubuntu·Amazon Linux, Windows는 WSL2 Ubuntu), `curl`, `jq`. 모든 명령은 저장소 루트에서 실행합니다.
 
+<!-- lab: skip reason="패키지 설치(배포판마다 다름)" -->
 ```bash
 sudo apt-get install -y jq curl     # Ubuntu
 # sudo dnf install -y jq            # Amazon Linux 2023
@@ -141,8 +142,9 @@ source secrets-management/shared/labs/env.sh
 lab_up
 ```
 
-예상 출력 (실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 openbao 준비 완료: http://127.0.0.1:8200 (2.7.3)
 ```
@@ -155,6 +157,9 @@ dev 모드는 **연습용**입니다. 메모리에만 저장하고, 시작할 �
 cli status
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 Key             Value
 ---             -----
@@ -164,8 +169,11 @@ Sealed          false
 Total Shares    1
 Threshold       1
 Version         2.7.3
+Commit Date     2026-11-19T20:06:41Z
 Storage Type    inmem
-...
+Cluster Name    vault-cluster-34d78f0d
+Cluster ID      d3dafea4-258e-a118-e4b4-aa77a955f773
+HA Enabled      false
 ```
 
 ### LAB 0-2. 어떤 서랍장이 붙어 있나
@@ -191,6 +199,9 @@ cli kv put secret/hello msg=world
 api GET secret/data/hello | jq '.data.data'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 == Secret Path ==
 secret/data/hello
@@ -198,7 +209,7 @@ secret/data/hello
 ======= Metadata =======
 Key                Value
 ---                -----
-created_time       2026-12-06T03:11:08.606187115Z
+created_time       2026-12-06T08:30:53.516889787Z
 custom_metadata    <nil>
 deletion_time      n/a
 destroyed          false
@@ -217,6 +228,9 @@ curl -s --noproxy '*' -H "X-Vault-Token: lab-root" \
   http://127.0.0.1:8200/v1/secret/data/hello | jq '.data.data.msg'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 "world"
 ```
@@ -235,6 +249,7 @@ api GET auth/token/lookup-self | jq -c '.data | {display_name, policies, ttl}'
 
 예상 출력 (두 제품 동일):
 
+<!-- lab: expect -->
 ```text
 200
 403
@@ -252,6 +267,9 @@ docker restart "$LAB_NAME" >/dev/null; sleep 4
 code GET secret/data/hello
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 404
 ```

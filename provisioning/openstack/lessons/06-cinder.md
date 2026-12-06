@@ -29,6 +29,8 @@
 
 ## 2. 구조: 누가 무엇을 하나
 
+**그림 6-1. 논리 구조: 볼륨 요청이 처리되는 경로**
+
 ```mermaid
 flowchart LR
     U["사용자 / nova-compute"] --> API["cinder-api<br/>(c-api)<br/>접수·상태 기록"]
@@ -39,6 +41,37 @@ flowchart LR
     VOL --> TGT["iSCSI target<br/>(LIO)"]
     TGT -. "iSCSI 연결" .-> BRICK["os-brick<br/>(Compute 노드)"]
     BRICK --> VIRT["libvirt<br/>VM에 /dev/vdb로 연결"]
+```
+
+**그림 6-2. 물리 구조: Controller·스토리지·Compute 노드 배치**
+
+```mermaid
+flowchart TB
+    subgraph CTRL["Controller 노드"]
+        CAPI["cinder-api (c-api)"]
+        CSCH["cinder-scheduler (c-sch)"]
+        CDB[("MySQL cinder DB")]
+    end
+    subgraph STOR["스토리지 노드 (DevStack에선 같은 VM)"]
+        CVOL["cinder-volume (c-vol)"]
+        VG[("LVM VG<br/>stack-volumes-lvmdriver-1")]
+        LIO["LIO iSCSI target<br/>:3260"]
+    end
+    subgraph CMP["Compute 노드"]
+        NCPU["nova-compute + os-brick"]
+        VM["게스트 VM<br/>/dev/vdb"]
+    end
+    CAPI -->|"SQL"| CDB
+    CAPI -.->|"RPC (RabbitMQ)"| CSCH
+    CSCH -.->|"RPC (RabbitMQ)"| CVOL
+    CVOL -->|"lvcreate"| VG
+    CVOL -->|"target 설정"| LIO
+    NCPU -->|"iSCSI 로그인"| LIO
+    NCPU -->|"libvirt로 연결"| VM
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CAPI,CSCH,CVOL,LIO,NCPU,VM proc
+    class CDB,VG store
 ```
 
 | 구성 | 하는 일 | DevStack에서 확인 |
@@ -55,6 +88,8 @@ DevStack의 LVM 볼륨 그룹은 **실제 디스크가 아니라 `/opt/stack/dat
 ## 3. 동작 흐름
 
 ### 3-1. 볼륨 상태 변화
+
+**그림 6-3. 상태 변화: 볼륨 상태**
 
 ```mermaid
 stateDiagram-v2
@@ -82,6 +117,8 @@ stateDiagram-v2
 | `attaching`/`detaching`에 멈춤 | Nova·os-brick·iSCSI 중간 실패 | 7절 문제 해결 순서 |
 
 ### 3-2. 볼륨을 VM에 꽂기까지
+
+**그림 6-4. 동작 흐름: 볼륨을 VM에 연결하기**
 
 ```mermaid
 sequenceDiagram

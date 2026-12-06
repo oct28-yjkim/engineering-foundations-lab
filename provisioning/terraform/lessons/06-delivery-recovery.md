@@ -30,19 +30,55 @@
 
 ## 2. 구조
 
+**그림 6-1. 논리 구조: 배포 파이프라인의 판단 순서**
+
 ```mermaid
 flowchart LR
-    DEV[코드 변경] --> FMT[fmt -check]
-    FMT --> VAL[validate]
-    VAL --> PLAN[plan -detailed-exitcode -out]
-    PLAN -- 0 --> DONE[배포 없음]
-    PLAN -- 1 --> STOP[중단]
-    PLAN -- 2 --> GATE{show -json 정책 검사}
-    GATE -- 삭제/교체 있음 --> HUMAN[사람 승인]
+    DEV["코드 변경"] --> FMT["fmt -check"]
+    FMT --> VAL["validate"]
+    VAL --> PLAN["plan -detailed-exitcode -out"]
+    PLAN -- 0 --> DONE["배포 없음"]
+    PLAN -- 1 --> STOP["중단"]
+    PLAN -- 2 --> GATE{"show -json 정책 검사"}
+    GATE -- 삭제/교체 있음 --> HUMAN["사람 승인"]
     GATE -- 생성/수정만 --> APPLY
-    HUMAN --> APPLY[apply 저장된 plan]
-    APPLY -- 성공 --> VERIFY[재계획 exit 0 확인]
-    APPLY -- 실패 --> RECOVER[state list/show로 현황 파악 후 재계획]
+    HUMAN --> APPLY["apply 저장된 plan"]
+    APPLY -- 성공 --> VERIFY["재계획 exit 0 확인"]
+    APPLY -- 실패 --> RECOVER["state list/show로 현황 파악 후 재계획"]
+```
+
+**그림 6-2. 물리 구조: CI 러너, plan 아티팩트, 원격 state의 위치**
+
+```mermaid
+flowchart TB
+    DEVPC["개발자 PC<br/>git push"]
+    subgraph CI["CI 러너 (VM·컨테이너, 작업마다 새로 만듦)"]
+        JOB["terraform plan / apply 작업"]
+        WS[("작업 폴더<br/>errored.tfstate가 남을 수 있음")]
+    end
+    ART[("CI 아티팩트 저장소<br/>tfplan (비밀 포함)")]
+    APPROVER["승인자<br/>삭제·교체가 있을 때"]
+    subgraph BACKEND["원격 backend"]
+        ST[("state + 버전 기록")]
+        LK[("잠금")]
+    end
+    API["클라우드 API"]
+    DEVPC -->|"트리거"| JOB
+    JOB -->|"plan 업로드"| ART
+    APPROVER -.->|"승인"| JOB
+    JOB -->|"같은 plan 내려받아 apply"| ART
+    JOB -->|"잠금·읽기·쓰기"| ST
+    JOB -->|"잠금"| LK
+    JOB -->|"쓰기 실패 시 저장"| WS
+    JOB -->|"생성·수정·삭제"| API
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class JOB proc
+    class WS,ART,ST,LK store
+    class APPROVER ctrl
+    class DEVPC,API ext
 ```
 
 | 단계 | 사용하는 것 | 막는 실수 |
@@ -54,6 +90,8 @@ flowchart LR
 | 재계획 | 같은 입력 | 적용이 반쯤 끝났는데 성공으로 착각하는 것 |
 
 ## 3. 동작 흐름: 적용 중 실패하면 무엇이 남나
+
+**그림 6-3. 동작 흐름: 적용 중 실패하면 무엇이 남나**
 
 ```mermaid
 sequenceDiagram

@@ -30,6 +30,8 @@
 
 ## 2. 구조: 누가 무엇을 하나
 
+**그림 5-1. 논리 구조: 네트워크 설정이 OVN 규칙으로 번역되는 경로**
+
 ```mermaid
 flowchart LR
     U["사용자<br/>openstack network create"] --> QS["neutron-server<br/>(q-svc)<br/>API + DB 기록"]
@@ -42,6 +44,41 @@ flowchart LR
     OVS1 --- VM1["VM tap 포트"]
     OVS1 --- BREX["br-ex<br/>외부망 연결"]
     SB --> META["OVN metadata agent<br/>169.254.169.254 응답"]
+```
+
+**그림 5-2. 물리 구조: Controller와 Compute 노드에 놓이는 것**
+
+```mermaid
+flowchart TB
+    subgraph CTRL["Controller 노드 (DevStack에선 같은 VM)"]
+        QS["neutron-server<br/>devstack@q-svc"]
+        NB[("OVN NB DB<br/>ovsdb-server :6641")]
+        NORTHD["ovn-northd"]
+        SB[("OVN SB DB<br/>ovsdb-server :6642")]
+    end
+    subgraph CMP["Compute 노드"]
+        OC["ovn-controller"]
+        subgraph OVSD["Open vSwitch"]
+            BRINT["br-int"]
+            BREX["br-ex"]
+        end
+        TAP["tapXXXX<br/>VM 가상 NIC"]
+    end
+    EXT["외부망<br/>floating IP"]
+    QS -->|"OVSDB 쓰기"| NB
+    NORTHD -->|"읽기"| NB
+    NORTHD -->|"logical flow 쓰기"| SB
+    OC -.->|"구독 :6642"| SB
+    OC -->|"OpenFlow 설치"| BRINT
+    TAP -->|"패킷"| BRINT
+    BRINT -->|"패치 포트"| BREX
+    BREX -->|"NAT"| EXT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class QS,NORTHD,OC,BRINT,BREX,TAP proc
+    class NB,SB store
+    class EXT ext
 ```
 
 | 구성 | 하는 일 | DevStack에서 확인 |
@@ -60,6 +97,8 @@ flowchart LR
 ## 3. 동작 흐름
 
 ### 3-1. VM에 NIC가 붙기까지
+
+**그림 5-3. 동작 흐름: 포트를 만들고 VM이 통신하기까지**
 
 ```mermaid
 sequenceDiagram

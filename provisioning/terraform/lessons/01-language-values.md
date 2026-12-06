@@ -29,21 +29,54 @@
 
 ## 2. 구조
 
+**그림 1-1. 논리 구조: 블록 사이의 값 흐름**
+
 ```mermaid
 flowchart LR
     subgraph 입력
-        V[variable<br/>-var · tfvars · TF_VAR_]
+        V["variable<br/>-var · tfvars · TF_VAR_"]
     end
     subgraph 코드["주문서 (.tf)"]
-        L[locals<br/>중간 계산]
-        R[resource<br/>관리 대상]
-        O[output<br/>영수증]
+        L["locals<br/>중간 계산"]
+        R["resource<br/>관리 대상"]
+        O["output<br/>영수증"]
     end
-    S[(state<br/>장부)]
-    P[provider<br/>실제 API 담당]
+    S[("state<br/>장부")]
+    P["provider<br/>실제 API 담당"]
     V --> L --> R --> O
     R <-->|읽기·쓰기| S
     R -->|생성·수정 요청| P
+```
+
+**그림 1-2. 물리 구조: 작업 PC에서 실행되는 것과 저장되는 것**
+
+```mermaid
+flowchart TB
+    USER["사용자 셸"]
+    subgraph PC["작업 PC (LAB 컨테이너·VM)"]
+        subgraph DIR["작업 폴더 = root module"]
+            TF[("*.tf · *.tfvars<br/>주문서")]
+            DOT[(".terraform/<br/>provider 실행 파일")]
+            LOCK[(".terraform.lock.hcl")]
+            ST[("terraform.tfstate<br/>장부")]
+        end
+        CLI["terraform 프로세스"]
+        PROV["provider 프로세스<br/>(자식 프로세스)"]
+    end
+    API["실제 대상 API<br/>클라우드·로컬 파일 등"]
+    USER -->|"명령 실행"| CLI
+    CLI -->|"읽기"| TF
+    CLI -->|"init 때 설치"| DOT
+    CLI -->|"init 때 기록"| LOCK
+    CLI -->|"plan 읽기 · apply 쓰기"| ST
+    CLI -->|"실행 후 gRPC 호출"| PROV
+    PROV -->|"생성·조회·삭제"| API
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class CLI,PROV proc
+    class TF,DOT,LOCK,ST store
+    class USER,API ext
 ```
 
 | 블록 | 하는 일 | 예 |
@@ -67,6 +100,8 @@ flowchart LR
 [타입 공식 문서](https://developer.hashicorp.com/terraform/language/expressions/types) · [참조 표현식](https://developer.hashicorp.com/terraform/language/expressions/references)
 
 ## 3. 동작 흐름: init → validate → plan → apply
+
+**그림 1-3. 동작 흐름: init → validate → plan → apply**
 
 ```mermaid
 sequenceDiagram

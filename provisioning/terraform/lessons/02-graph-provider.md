@@ -28,18 +28,34 @@
 
 ## 2. 구조
 
+**그림 2-1. 물리 구조: terraform 본체와 provider 프로세스**
+
 ```mermaid
 flowchart LR
     subgraph Core["terraform (본체)"]
-        C[구성 읽기] --> G[그래프 만들기]
-        G --> W[그래프 순회<br/>병렬 작업자]
+        C["구성 읽기"] --> G["그래프 만들기"]
+        G --> W["그래프 순회<br/>병렬 작업자"]
     end
-    W <-->|gRPC| P1[provider 프로세스<br/>terraform-provider-aws 등]
-    W <-->|프로세스 안 호출| B[built-in provider<br/>terraform.io/builtin/terraform]
-    P1 --> API[(클라우드 API)]
-    I[terraform init] --> D[.terraform/providers/]
-    I --> LK[.terraform.lock.hcl]
+    W <-->|gRPC| P1["provider 프로세스<br/>terraform-provider-aws 등"]
+    W <-->|프로세스 안 호출| B["built-in provider<br/>terraform.io/builtin/terraform"]
+    P1 --> API[("클라우드 API")]
+    I["terraform init"] --> D[".terraform/providers/"]
+    I --> LK[".terraform.lock.hcl"]
     D -.실행.-> P1
+```
+
+**그림 2-2. 논리 구조: 설정이 그래프의 노드와 선이 되는 방식**
+
+```mermaid
+flowchart LR
+    REQ["required_providers<br/>주소·버전 범위"] -->|"고름"| PCFG["provider 설정 블록"]
+    PCFG -->|"담당"| RN["resource 노드<br/>network · db · cache · app"]
+    REF["값 참조<br/>a.output"] -->|"암묵 의존 선"| RN
+    DEP["depends_on"] -->|"명시 의존 선"| RN
+    RN -->|"순환 없는 그래프(DAG)"| WALK["순회 순서<br/>생성은 앞→뒤, 삭제는 뒤→앞"]
+    PAR["-parallelism=10"] -.->|"동시 작업 수 제한"| WALK
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class PAR ctrl
 ```
 
 | 구성 | 하는 일 | 어디에 |
@@ -52,6 +68,8 @@ flowchart LR
 | built-in provider | `terraform_data` 등 | 본체에 내장, 설치·잠금 없음 |
 
 ## 3. 동작 흐름: init부터 그래프 순회까지
+
+**그림 2-3. 동작 흐름: init부터 그래프 순회까지**
 
 ```mermaid
 sequenceDiagram
@@ -141,6 +159,8 @@ EOF
   cache -> network
   db -> network
 ```
+
+**그림 2-4. 논리 구조: LAB 2-1 의존 그래프**
 
 ```mermaid
 flowchart RL

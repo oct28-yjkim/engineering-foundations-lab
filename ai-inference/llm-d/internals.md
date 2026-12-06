@@ -4,13 +4,13 @@
 
 ```mermaid
 flowchart LR
-  C[client completion·SSE] --> P[standalone Envoy proxy]
-  P <-->|ext_proc| E[EPP request parsing·plugins]
-  I[InferencePool: labels·ports] --> E
-  M[backend metrics·prefix estimate] --> E
-  E --> D[destination endpoint]
+  C["client completion·SSE"] --> P["standalone Envoy proxy"]
+  P <-->|ext_proc| E["EPP request parsing·plugins"]
+  I["InferencePool: labels·ports"] --> E
+  M["backend metrics·prefix estimate"] --> E
+  E --> D["destination endpoint"]
   D --> P
-  P --> V[vLLM or simulator]
+  P --> V["vLLM or simulator"]
   V --> C
 ```
 

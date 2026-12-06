@@ -135,14 +135,15 @@ cli auth list
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Success! Enabled userpass auth method at: userpass/
 Success! Enabled approle auth method at: approle/
 Path         Type        Accessor                  Description                Version
 ----         ----        --------                  -----------                -------
-approle/     approle     auth_approle_ef33e206     n/a                        n/a
-token/       token       auth_token_fa022c1f       token based credentials    n/a
-userpass/    userpass    auth_userpass_6be0834b    n/a                        n/a
+approle/     approle     auth_approle_637a5846     n/a                        n/a
+token/       token       auth_token_019dc322       token based credentials    n/a
+userpass/    userpass    auth_userpass_0f6824ed    n/a                        n/a
 ```
 
 `token/`은 끌 수 없는 기본 auth method입니다. Accessor 값은 실행마다 다릅니다.
@@ -183,6 +184,7 @@ ALICE=$(echo "$LOGIN" | jq -r .auth.client_token)
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"token_policies":["default","team-a-read"],"lease_duration":3600,"renewable":true,"token_type":"service"}
 ```
@@ -207,6 +209,7 @@ api GET secret/data/team-b/db | jq -c .
 
 예상 출력 (두 제품 동일):
 
+<!-- lab: expect -->
 ```text
 data  team-a/db    read  : 200
 data  team-a/admin read  : 403
@@ -240,9 +243,10 @@ unset API_TOKEN
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"a":["read"],"admin":["deny"],"b":["deny"],"meta_b":["read"]}
-{"display_name":"userpass-alice","policies":["default","team-a-read"],"ttl":3599,"type":"service","orphan":true,"path":"auth/userpass/login/alice"}
+{"display_name":"userpass-alice","policies":["default","team-a-read"],"ttl":3600,"type":"service","orphan":true,"path":"auth/userpass/login/alice"}
 ```
 
 규칙이 없는 경로도 `deny`로 표시됩니다. 로그인 토큰은 `orphan: true`입니다. 부모 토큰이 없으므로 다른 토큰을 폐기해도 영향받지 않습니다.
@@ -267,7 +271,9 @@ CLI_TOKEN=$C cli token lookup | grep -E '^(orphan|policies|ttl) '
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
+Success! Uploaded policy: token-maker
 * child policies must be subset of parent
 orphan              false
 policies            [default team-a-read]
@@ -283,6 +289,7 @@ for t in P C O; do eval v=\$$t; echo "$t: $(API_TOKEN=$v code GET auth/token/loo
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Success! Revoked token (if it existed)
 P: 403
@@ -304,11 +311,14 @@ API_TOKEN=$B api POST auth/token/renew-self | jq -c .
 
 예상 출력 (OpenBao / Vault):
 
+<!-- lab: expect -->
 ```text
-batch=b.AA  service=s.Em          # Vault: batch=hvb.  service=hvs.
+batch=b.AA  service=s.If
 read: 200
 {"errors":["batch tokens cannot be renewed"]}
 ```
+
+Vault에서는 앞부분이 `batch=hvb.`, `service=hvs.`로 나옵니다. 토큰 앞글자만 봐도 종류를 알 수 있습니다.
 
 토큰 원문 대신 accessor로 조회·폐기할 수 있습니다. 감사 로그와 관리 도구는 accessor를 씁니다.
 
@@ -336,6 +346,7 @@ curl -s --noproxy '*' -X POST -d "$BODY" "$ADDR/v1/auth/approle/login" | jq -c .
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Success! Data written to: auth/approle/role/ci
 {"policies":["default","team-a-read"],"lease_duration":1200,"token_type":"service"}
@@ -353,12 +364,12 @@ api GET identity/entity/id/$EID | jq -c '.data | {name, aliases: [.aliases[] | {
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
-{"name":"entity_695fde9f.root","aliases":[{"name":"alice","mount_type":"userpass"}]}   # OpenBao
-{"name":"entity_5728a7e4","aliases":[{"name":"alice","mount_type":"userpass"}]}        # Vault
+{"name":"entity_78aac9a8.root","aliases":[{"name":"alice","mount_type":"userpass"}]}
 ```
 
-alice가 첫 로그인할 때 entity가 자동 생성되고 `alice@userpass`가 alias로 붙었습니다. 나중에 같은 사람이 OIDC로도 로그인하게 하려면 OIDC alias를 이 entity에 추가하고, 정책은 entity나 group에 붙이면 로그인 방법과 무관하게 같은 권한을 받습니다. OpenBao는 이름 끝에 namespace(`.root`)가 붙습니다.
+alice가 첫 로그인할 때 entity가 자동 생성되고 `alice@userpass`가 alias로 붙었습니다. 나중에 같은 사람이 OIDC로도 로그인하게 하려면 OIDC alias를 이 entity에 추가하고, 정책은 entity나 group에 붙이면 로그인 방법과 무관하게 같은 권한을 받습니다. OpenBao는 이름 끝에 namespace(`.root`)가 붙고, Vault는 `entity_5728a7e4`처럼 붙지 않습니다.
 
 ### LAB 2-8. 제품 차이 확인: deny와 대소문자
 

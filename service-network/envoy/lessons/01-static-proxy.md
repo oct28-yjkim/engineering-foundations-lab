@@ -30,16 +30,16 @@
 
 ```mermaid
 flowchart LR
-    C[curl<br/>Host: shop.local] --> L[Listener :10000]
+    C["curl<br/>Host: shop.local"] --> L["Listener :10000"]
     subgraph Envoy
-      L --> H[HCM<br/>stat_prefix web]
-      H --> V{virtual host<br/>domains: shop.local}
-      V -->|prefix /| R[route → app_v1]
-      H --> F[router filter]
-      R --> CL[cluster app_v1]
-      A[admin :9901]
+      L --> H["HCM<br/>stat_prefix web"]
+      H --> V{"virtual host<br/>domains: shop.local"}
+      V -->|prefix /| R["route → app_v1"]
+      H --> F["router filter"]
+      R --> CL["cluster app_v1"]
+      A["admin :9901"]
     end
-    CL --> E[endpoint 127.0.0.1:18081<br/>backend.py v1]
+    CL --> E["endpoint 127.0.0.1:18081<br/>backend.py v1"]
 ```
 
 | 설정 위치 (`01-static.yaml`) | 하는 일 |
@@ -120,14 +120,16 @@ sequenceDiagram
 ```bash
 mkdir -p ~/netlab && cp -r service-network/envoy/labs/* ~/netlab/ && cd ~/netlab
 source env.sh
-docker pull "$ENVOY_IMAGE"
+docker pull -q "$ENVOY_IMAGE"
 backends_up
 curl -s localhost:18081/version; curl -s localhost:18082/version
 ```
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
+docker.io/envoyproxy/envoy:v1.40.2
 {"version": "v1", "request_id": "-", "host": "localhost:18081"}
 {"version": "v2", "request_id": "-", "host": "localhost:18082"}
 ```
@@ -143,6 +145,7 @@ envoy_up 01-static.yaml
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 configuration '/lab/01-static.yaml' OK
 LIVE
@@ -156,12 +159,13 @@ for i in $(seq 20); do curl -s -H 'Host: shop.local' localhost:10000/version | j
 access_log 1
 ```
 
-실측 출력(Envoy 1.40.2):
+예상 출력(Envoy 1.40.2):
 
+<!-- lab: expect -->
 ```text
-{"version": "v1", "request_id": "3c4b0d0e-76a5-4577-8820-5cbcff6ac7c9", "host": "shop.local"}
+{"version": "v1", "request_id": "0e91b427-699c-4881-8c53-12ec1da6906d", "host": "shop.local"}
      20 v1
-shop.local /version code=200 flags=- details=via_upstream upstream=127.0.0.1:18081 rid=... ms=0
+shop.local /version code=200 flags=- details=via_upstream upstream=127.0.0.1:18081 rid=35d7617f-a1cf-4577-8746-f4e4abb29774 ms=0
 ```
 
 직접 요청 때는 `request_id`가 `-`였는데, Envoy를 거치니 UUID가 붙었습니다. Envoy가 만든 값입니다. `grep <그 UUID> v1.log`로 backend 로그에서 같은 요청을 찾을 수 있습니다.
@@ -175,8 +179,9 @@ curl -s localhost:9901/config_dump | jq -c '.configs[] | select(."@type"|test("L
 stat '^http.web.downstream_rq_[0-9]xx'
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 app_v1::127.0.0.1:18081::cx_active::4
 app_v1::127.0.0.1:18081::rq_total::21
@@ -205,14 +210,15 @@ curl -s -w '%{http_code}\n' -H 'Host: shop.local' localhost:10000/missing
 access_log 2
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 404
-{"version": "v1", "request_id": "bdf96952-...", "host": "shop.local", "error": "not found"}
+{"version": "v1", "request_id": "276c5c52-dfe9-49d9-82ac-15e1931d50e3", "host": "shop.local", "error": "not found"}
 404
-wrong.local /version code=404 flags=NR details=route_not_found upstream=- rid=ccd3d498-... ms=6
-shop.local /missing code=404 flags=- details=via_upstream upstream=127.0.0.1:18081 rid=bdf96952-... ms=1
+wrong.local /version code=404 flags=NR details=route_not_found upstream=- rid=ec47b255-acd6-47c6-a16c-5d83f3bd23f6 ms=0
+shop.local /missing code=404 flags=- details=via_upstream upstream=127.0.0.1:18081 rid=276c5c52-dfe9-49d9-82ac-15e1931d50e3 ms=0
 ```
 
 둘 다 404지만 완전히 다릅니다.
@@ -236,12 +242,13 @@ backends_up
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: shop.local' localhost:10000/version
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 upstream connect error or disconnect/reset before headers. reset reason: remote connection failure
 503
-shop.local /version code=503 flags=UF details=upstream_reset_before_response_started{remote_connection_failure|delayed_connect_error:_Connection_refused} upstream=127.0.0.1:18081 rid=... ms=0
+shop.local /version code=503 flags=UF details=upstream_reset_before_response_started{remote_connection_failure|delayed_connect_error:_Connection_refused} upstream=127.0.0.1:18081 rid=d38533d8-c52a-44e5-ba63-845b05e85590 ms=0
 app_v1::127.0.0.1:18081::cx_connect_fail::1
 app_v1::127.0.0.1:18081::health_flags::healthy
 200

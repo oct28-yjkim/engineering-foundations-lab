@@ -59,7 +59,7 @@ sequenceDiagram
     Li-->>O: [weight, bias] (Parameter면 [v])
     loop 매 스텝
         O->>O: reset_grad()
-        Note over M: loss = loss_fn(model(x), y); loss.backward()
+        Note over M: loss = loss_fn(model(x), y)#59; loss.backward()
         O->>Li: p.cached_data ← p − lr·u (그래프 밖, 제자리)
     end
 ```
