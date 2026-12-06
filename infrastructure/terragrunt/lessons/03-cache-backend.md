@@ -1,56 +1,375 @@
-# 03. Source, 실행 디렉터리, State 소유권
+# 03. cache와 backend 딥다이브 — Terraform은 사실 다른 폴더에서 실행된다
 
-[← 이전 강의](02-dependency-queue.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-stacks-blast-radius.md)
+[← 02 dependency와 실행 큐](02-dependency-queue.md) · [학습 순서](../learning-path.md) · [다음: 04 stack과 실행 범위 →](04-stacks-blast-radius.md)
 
-[과정](../README.md) · [로컬 실습](../labs/README.md)
+[과정](../README.md) · [로컬 실습](../labs/README.md) · [공식 문서: .terragrunt-cache](https://docs.terragrunt.com/features/units/terragrunt-cache/) · [state backend](https://docs.terragrunt.com/features/units/state-backend/)
+
+**한 줄 요약:** `terraform.source`가 있으면 Terragrunt는 모듈을 **`.terragrunt-cache` 안의 작업 폴더로 복사**하고, `backend.tf` 같은 파일을 그 자리에 **만들어 넣은 뒤** Terraform을 그 폴더에서 실행합니다. 그래서 state를 어디에 두는지가 매우 중요합니다.
+
+이 강의를 마치면:
+
+- `.terragrunt-cache` 폴더 구조와 그 안에 무엇이 복사·생성되는지 설명합니다.
+- `generate`와 `remote_state`가 파일을 만드는 방식과 `if_exists` 규칙을 구분합니다.
+- state를 cache 안에 두면 cache 삭제와 함께 state가 사라지는 것을 직접 확인합니다.
+- 모듈 소스가 바뀌었을 때 cache가 어떻게 갱신되는지, provider cache가 무엇을 아끼는지 설명합니다.
 
 <a id="tg05"></a>
-## TG05 — cache는 실행 산출물이지 항상 버려도 되는 데이터가 아니다
+## 1. 쉬운 말로 먼저
 
-Terragrunt 1.x는 source block이 없는 경우에도 `.terragrunt-cache`에서 engine을 실행합니다. source URL의 다운로드 루트와 `//subdir`, 호출 unit 경로, 실제 작업 경로를 분리합니다. 상대 경로가 cache 기준으로 해석되는지 unit 기준으로 계산된 절대 경로인지 확인해야 합니다. [1.0 변경](https://github.com/gruntwork-io/terragrunt/discussions/5765), [cache 설명](https://docs.terragrunt.com/features/units/terragrunt-cache/)
-
-특히 local backend의 state가 cache 안에 있으면 일반적인 cache 삭제가 state 손실이 됩니다. 이 과정은 local state를 명시적으로 식별 가능한 실습 경로에 두고, state·plan·generated config의 위치를 확인하기 전 어떤 cache도 재귀 삭제하지 않습니다. cloud backend를 쓴다는 이유만으로 cache에 민감 정보가 없다고 가정하지 않습니다.
-
-### Identity 분해 실험
-
-| 대상 | 재현에 필요한 identity | 바뀌었을 때 질문 |
+| 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| module source | 저장소·immutable commit·subdir | 같은 URL이 다른 코드를 가리키는가? |
-| unit | 정규화된 경로·입력·include | rename이 backend key를 바꾸는가? |
-| engine | executable·version·provider selection | 같은 source가 다른 plan을 만드는가? |
-| cache | 실제 경로·source fingerprint | stale source나 다른 생성물이 섞였는가? |
-| backend | 유형·account/project·container·key/workspace | 다른 unit과 같은 state를 공유하는가? |
+| `terraform.source` | 설계도 원본 위치 | 모듈을 가져올 곳. 로컬 경로, Git URL(`git::https://...//modules/vpc?ref=v1.2.0`), 레지스트리 등 |
+| `.terragrunt-cache` | 작업대 | unit 폴더 아래 생기는 임시 작업 폴더. 모듈 복사본 + 생성 파일 + `.terraform` |
+| 작업 폴더 (working dir) | 실제로 공사하는 자리 | `.terragrunt-cache/<해시1>/<해시2>/`. Terraform이 여기서 실행됨 |
+| `generate` 블록 | 현장에서 쪽지 써 붙이기 | 작업 폴더에 임의의 `.tf` 파일을 만들어 넣음 (provider·버전 설정 등) |
+| `remote_state` 블록 | 장부 보관소 지정 | backend 설정. `generate`를 쓰면 `backend.tf`를 만들어 넣음 |
+| `if_exists` | 같은 이름 파일이 있으면? | `overwrite_terragrunt`(Terragrunt가 만든 파일만 덮어씀) / `overwrite` / `skip` / `error` |
+| state | 장부 | 관리 중인 리소스 목록. **backend가 가리키는 곳**에 저장 |
+| provider cache | 공구 창고 공유 | 여러 unit이 같은 provider 바이너리를 한 번만 받아 공유 (`--provider-cache`) |
 
-제공 fixture를 새로운 run 경로에 복사해 두 번 실행합니다. cache hit/miss 자체가 아니라 effective `.tf`·generated config·inputs·lock file fingerprint가 동일한지 비교합니다. 정리 대신 기존 run을 보존하고 새 run을 만드는 것이 기본입니다.
+## 2. 구조
 
-`.terraform.lock.hcl`은 provider selection과 checksum을 기록하며 module source commit이나 전체 dependency graph를 잠그는 파일이 아닙니다. Terragrunt는 기본적으로 unit 쪽 lock file을 engine 작업 경로에 복사하고 결과를 다시 unit 쪽으로 복사합니다. `copy_terraform_lock_file=false`로 결과 복사를 끌 수 있으므로 실제 설정·변경 diff를 검토하고 source pin과 provider lock을 각각 관리합니다. [lock file handling](https://docs.terragrunt.com/features/units/lock-files/)
+```mermaid
+flowchart LR
+    subgraph unit["with-state/ (unit 폴더)"]
+        H["terragrunt.hcl"]
+        ST[("terraform.tfstate<br/>진짜 state")]
+        subgraph cache[".terragrunt-cache/해시1/해시2/ (작업 폴더)"]
+            MT["main.tf<br/>(모듈 복사본)"]
+            BT["backend.tf<br/>(remote_state가 생성)"]
+            VT["versions_override.tf<br/>(generate가 생성)"]
+            HC["terragrunt.hcl 등<br/>(unit 폴더 파일도 복사)"]
+            DT[".terraform/<br/>(init 결과)"]
+        end
+    end
+    SRC["modules/contract<br/>(source)"] -- 복사 --> MT
+    H -- 생성 --> BT
+    H -- 생성 --> VT
+    BT -- "path = .../terraform.tfstate" --> ST
+```
 
-**반례:** branch ref만 고정한 source, checksum이 없는 provider 신뢰, unit 밖 상대경로 파일 누락, 이름은 같은데 backend key가 바뀐 rename을 하나씩 검사합니다. local fixture에는 외부 provider가 없을 수 있으므로 “lock file이 안 생김”과 “lock 보호가 검증됨”을 구별합니다.
+| 위치 | 들어 있는 것 | 지워도 되나 |
+| --- | --- | --- |
+| unit 폴더 | `terragrunt.hcl`, (설정했다면) `terraform.tfstate` | 아니요. 설정의 원본 |
+| `.terragrunt-cache/해시1/해시2/` | 모듈 복사본, 생성 파일, unit 폴더 파일 복사본, `.terraform` | **state가 여기 없다면** 예. 다음 실행 때 다시 만들어짐 |
+| `.terragrunt-source-version` 등 manifest | 어떤 소스를 복사했는지 기록 | cache와 함께 지워짐 |
+| backend 위치 (local 경로, S3 버킷 등) | 진짜 state | 아니요 |
 
-**소스:** `internal/runner/run/download_source.go`, `internal/tf/source.go`, `internal/runner/run/run.go`의 source 준비와 lock 복사 경계를 추적합니다. cache 구현의 이름만으로 보안 무결성을 보증하지 않습니다.
+해시 두 단계는 각각 **unit 위치**와 **source 주소**로 정해집니다. 같은 모듈을 쓰는 두 unit의 두 번째 해시가 같은 이유입니다(LAB 3-1).
 
 <a id="tg06"></a>
-## TG06 — Backend 초기화와 리소스 생성은 별도 권한이다
+## 3. 동작 흐름: terragrunt plan 한 번에 일어나는 일
 
-backend 설정 파일 생성, engine init, 기존 state 읽기, state lock 획득, 저장소 bootstrap은 각각 다른 효과입니다. remote backend 구성은 credential·기존 리소스·정책에 따라 추가 작업을 요구하며, bootstrap 명령은 계정에 실제 리소스를 만들 수 있습니다. 기본 CPU/local 과정은 cloud backend를 사용하지 않습니다. [State Backend](https://docs.terragrunt.com/features/units/state-backend/), [backend bootstrap](https://docs.terragrunt.com/reference/cli/commands/backend/bootstrap/)
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant TG as Terragrunt
+    participant S as source (모듈)
+    participant C as 작업 폴더 (cache)
+    participant TF as Terraform
+    participant B as backend (state 위치)
+    U->>TG: terragrunt run -- plan
+    TG->>TG: 설정 파싱, source 주소로 작업 폴더 경로 계산
+    TG->>S: 모듈 파일 가져오기 (로컬은 매번 복사, 원격은 버전이 바뀔 때만)
+    S-->>C: main.tf 등 복사
+    TG->>C: unit 폴더의 파일도 복사 (숨김 파일 제외)
+    TG->>C: generate → versions_override.tf, remote_state → backend.tf
+    TG->>TF: (필요하면) terraform init 자동 실행
+    TF->>B: backend.tf가 가리키는 곳에서 state 읽기·잠금
+    TG->>TF: terraform plan (작업 폴더에서, TF_VAR_* 와 함께)
+    TF-->>U: 결과
+```
 
-### 설계 과제: identity와 권한 matrix
+- **Terraform 입장에서는 작업 폴더가 root module입니다.** 그래서 `remote_state`를 설정하지 않으면 local backend 기본값에 따라 state가 **작업 폴더 안**(`terraform.tfstate`)에 생깁니다. cache를 지우면 state도 사라집니다(LAB 3-3).
+- **unit 폴더의 파일도 작업 폴더로 복사됩니다.** unit 폴더에 state를 둔 경우 cache 안에 `terraform.tfstate` **사본**이 보일 수 있습니다. 진짜는 `backend.tf`의 `path`가 가리키는 파일입니다.
+- **로컬 경로 source는 실행할 때마다 다시 복사**되므로 모듈을 고치면 바로 반영됩니다. 원격 source(Git 태그 등)는 주소가 같으면 다시 받지 않으므로 강제로 받으려면 `--source-update`를 씁니다.
+- **자동 init**: 작업 폴더가 새로 생겼거나 backend 설정이 바뀌면 Terragrunt가 `init`을 먼저 실행합니다(끄려면 `--no-auto-init`).
 
-두 환경 dev/prod, 두 unit network/app에 대해 backend identity tuple을 작성합니다. 동일 key 충돌, 대소문자·경로 정규화, 디렉터리 rename, workspace 이름 변경, 다른 account지만 같은 표시 이름을 음성 대조군으로 둡니다. “prod” 문자열을 포함한 key는 IAM 격리 증거가 아닙니다.
+## 4. 기능 한눈에
 
-다음은 실제 cloud 실행이 아닌 기본 설계 제출물입니다.
+| 기능 | 명령·문법 예 |
+| --- | --- |
+| 작업 폴더에서 명령 실행 | `terragrunt exec --in-download-dir -- ls -A` |
+| cache 위치 바꾸기 | `terragrunt run --download-dir /tmp/tg -- plan` (`TG_DOWNLOAD_DIR`) |
+| 원격 소스 강제 재다운로드 | `terragrunt run --source-update -- plan` |
+| 소스를 로컬 사본으로 바꿔 시험 | `terragrunt run --source ../my-module-fork -- plan` |
+| 여러 unit의 소스 주소 일괄 치환 | `--source-map git::https://github.com/org/modules.git=../modules` |
+| 파일 생성 | `generate "provider" { path = "provider.tf", if_exists = "overwrite_terragrunt", contents = "..." }` |
+| backend 설정 생성 | `remote_state { backend = "s3", generate = { path = "backend.tf", if_exists = "overwrite_terragrunt" }, config = {...} }` |
+| backend 저장소 만들기 (S3 버킷 등) | `terragrunt backend bootstrap` 또는 `run --backend-bootstrap` |
+| state 위치 옮기기 | `terragrunt backend migrate <from-unit> <to-unit>` |
+| provider 공유 캐시 | `terragrunt run --all --provider-cache -- plan` |
 
-- reader, planner, applier, backend administrator의 읽기·쓰기·lock·생성·정책 변경 권한을 분리합니다. Terraform provider 신원과 Terragrunt backend 작업 신원도 대조합니다.
-- 존재하지 않는 backend는 기본적으로 중단하도록 조직 절차를 정합니다. 실습 편의를 이유로 자동 bootstrap 권한을 모든 CI job에 주지 않습니다.
-- object versioning/암호화/접근 로그와 lock은 다른 문제를 해결합니다. versioning이 동시 writer 충돌을 막거나 민감 정보 접근을 차단하지 않습니다.
-- 이름 변경 전 기존 state→새 구성 address의 소유권 mapping을 만듭니다. 이동과 복제는 다르며, 동일 실제 객체를 두 state가 소유하지 않도록 검사합니다.
+S3 backend는 아래처럼 씁니다. **이 강의 LAB에서는 실행하지 않습니다**(클라우드 계정 필요). `key`에 `path_relative_to_include()`를 넣어 unit마다 다른 state 파일이 되게 하는 것이 핵심입니다.
 
-공통 `state-cas` 모형에서 stale version 쓰기 거부를 확인합니다. 이것은 실제 backend lock 프로토콜·네트워크 분할·lease 회수의 구현이 아닙니다. backend migration/복원은 별도 승인된 격리 환경에서 backup fingerprint·lineage·serial·실제 객체 identity를 대조해야 하며, 강제 unlock/push를 일반 복구 명령으로 제공하지 않습니다.
+```hcl
+# root.hcl (예시)
+remote_state {
+  backend = "s3"
+  generate = {
+    path      = "backend.tf"
+    if_exists = "overwrite_terragrunt"
+  }
+  config = {
+    bucket       = "my-company-tfstate"
+    key          = "${path_relative_to_include()}/terraform.tfstate"
+    region       = "ap-northeast-2"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+```
 
-**독립 oracle:** unit→backend identity는 일대일이어야 한다는 이 실습의 정책을 검사합니다. 의도적인 state 공유라는 예외를 두려면 ownership과 동시 실행 계약을 별도 작성해야 합니다. key 충돌을 잡지 못한 정책은 미통과입니다.
+## 5. LAB
 
-**구술:** snapshot을 이전 버전으로 되돌리면 원격 객체도 되돌아가는가? 삭제된 state object의 version이 남아 있어도 키/권한/region 손실 때 복구 가능한가? Terraform init 성공은 backend 재해 복구 시험을 대신하는가?
+[환경 준비](../../shared/environment.md)의 새 실습 사본 터미널에서 진행합니다. 모듈 원본을 건드리지 않도록 `tg-lab/cache/modules`에 복사본을 만들어 씁니다.
+
+### LAB 3-1. state 위치만 다른 unit 두 개
+
+```bash
+C=$IAC_RUN/tg-lab/cache
+mkdir -p "$C/modules" "$C/no-state" "$C/with-state" && cd "$C"
+cp -r "$IAC_RUN/infrastructure/shared/modules/contract" modules/
+
+cat > no-state/terragrunt.hcl <<'EOF'
+terraform {
+  source = "../modules/contract"
+}
+inputs = { unit_name = "no-state" }
+EOF
+
+cat > with-state/terragrunt.hcl <<'EOF'
+terraform {
+  source = "../modules/contract"
+}
+remote_state {
+  backend = "local"
+  generate = {
+    path      = "backend.tf"
+    if_exists = "overwrite_terragrunt"
+  }
+  config = {
+    path = "${get_terragrunt_dir()}/terraform.tfstate"
+  }
+}
+generate "versions" {
+  path      = "versions_override.tf"
+  if_exists = "overwrite_terragrunt"
+  contents  = <<-HCL
+    terraform {
+      required_version = ">= 1.16.0"
+    }
+  HCL
+}
+inputs = { unit_name = "with-state" }
+EOF
+
+TG_RUN="--tf-path $TERRAFORM --no-auto-provider-cache-dir"
+for u in no-state with-state; do
+  (cd "$u" && "$TERRAGRUNT" --log-format bare run $TG_RUN -- apply -input=false -no-color -auto-approve 2>&1 | grep 'Apply complete')
+done
+find no-state with-state -name '.terraform' -prune -o -type f -print | sort
+```
+
+예상 출력(해시는 실행 위치마다 다름):
+
+```text
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+no-state/.terragrunt-cache/zN5WdCMCMQqdtoNIyJJGwg6lIGc/ZpvD7zklh-BthmpqSkmbHdl5HBw/.terragrunt-module-manifest
+no-state/.terragrunt-cache/zN5WdCMCMQqdtoNIyJJGwg6lIGc/ZpvD7zklh-BthmpqSkmbHdl5HBw/.terragrunt-source-manifest
+no-state/.terragrunt-cache/zN5WdCMCMQqdtoNIyJJGwg6lIGc/ZpvD7zklh-BthmpqSkmbHdl5HBw/.terragrunt-source-version
+no-state/.terragrunt-cache/zN5WdCMCMQqdtoNIyJJGwg6lIGc/ZpvD7zklh-BthmpqSkmbHdl5HBw/main.tf
+no-state/.terragrunt-cache/zN5WdCMCMQqdtoNIyJJGwg6lIGc/ZpvD7zklh-BthmpqSkmbHdl5HBw/terraform.tfstate
+no-state/.terragrunt-cache/zN5WdCMCMQqdtoNIyJJGwg6lIGc/ZpvD7zklh-BthmpqSkmbHdl5HBw/terragrunt.hcl
+no-state/terragrunt.hcl
+with-state/.terragrunt-cache/1_YBTuYvSX73Yj7gkttFQAeumaU/ZpvD7zklh-BthmpqSkmbHdl5HBw/.terragrunt-module-manifest
+with-state/.terragrunt-cache/1_YBTuYvSX73Yj7gkttFQAeumaU/ZpvD7zklh-BthmpqSkmbHdl5HBw/.terragrunt-source-manifest
+with-state/.terragrunt-cache/1_YBTuYvSX73Yj7gkttFQAeumaU/ZpvD7zklh-BthmpqSkmbHdl5HBw/.terragrunt-source-version
+with-state/.terragrunt-cache/1_YBTuYvSX73Yj7gkttFQAeumaU/ZpvD7zklh-BthmpqSkmbHdl5HBw/backend.tf
+with-state/.terragrunt-cache/1_YBTuYvSX73Yj7gkttFQAeumaU/ZpvD7zklh-BthmpqSkmbHdl5HBw/main.tf
+with-state/.terragrunt-cache/1_YBTuYvSX73Yj7gkttFQAeumaU/ZpvD7zklh-BthmpqSkmbHdl5HBw/terragrunt.hcl
+with-state/.terragrunt-cache/1_YBTuYvSX73Yj7gkttFQAeumaU/ZpvD7zklh-BthmpqSkmbHdl5HBw/versions_override.tf
+with-state/terraform.tfstate
+with-state/terragrunt.hcl
+```
+
+- no-state의 state는 **cache 안**에 있습니다. with-state의 state는 unit 폴더에 있습니다.
+- 두 unit의 두 번째 해시(`ZpvD7...`)가 같습니다. 같은 source 주소이기 때문입니다.
+- `terragrunt.hcl`도 작업 폴더로 복사되어 있습니다.
+
+### LAB 3-2. 작업 폴더 안을 들여다보기
+
+```bash
+cd "$C/with-state"
+"$TERRAGRUNT" --log-format bare exec --in-download-dir --tf-path "$TERRAFORM" \
+  -- sh -c 'pwd; ls -A; cat backend.tf versions_override.tf' 2>/dev/null
+```
+
+예상 출력:
+
+```text
+/.../tg-lab/cache/with-state/.terragrunt-cache/1_YBTuYvSX73Yj7gkttFQAeumaU/ZpvD7zklh-BthmpqSkmbHdl5HBw
+.terraform
+.terragrunt-module-manifest
+.terragrunt-source-manifest
+.terragrunt-source-version
+backend.tf
+main.tf
+terraform.tfstate
+terragrunt.hcl
+versions_override.tf
+# Generated by Terragrunt. Sig: nIlQXj57tbuaRZEa
+terraform {
+  backend "local" {
+    path = "/.../tg-lab/cache/with-state/terraform.tfstate"
+  }
+}
+# Generated by Terragrunt. Sig: nIlQXj57tbuaRZEa
+terraform {
+  required_version = ">= 1.16.0"
+}
+```
+
+- 생성된 파일 첫 줄의 `Generated by Terragrunt. Sig:`가 표시입니다. `overwrite_terragrunt`는 이 표시가 있는 파일만 덮어씁니다.
+- 이번에는 `terraform.tfstate`가 작업 폴더에도 보입니다. 3-1 이후 unit 폴더에 생긴 state가 **복사된 사본**입니다. Terraform은 `backend.tf`의 `path`(unit 폴더)를 씁니다.
+
+### LAB 3-3. cache를 지우면
+
+```bash
+cd "$C"
+for u in no-state with-state; do
+  rm -rf "$u/.terragrunt-cache"
+  (cd "$u" && "$TERRAGRUNT" --log-format bare run $TG_RUN -- plan -input=false -no-color -detailed-exitcode 2>&1 \
+     | grep -E '^Plan:|^No changes'; echo "$u exit=${PIPESTATUS[0]}")
+done
+```
+
+예상 출력:
+
+```text
+Plan: 3 to add, 0 to change, 0 to destroy.
+no-state exit=2
+No changes. Your infrastructure matches the configuration.
+with-state exit=0
+```
+
+no-state는 장부를 잃어버려서 "이미 만든 3개"를 모르고 **다시 만들겠다**고 합니다. 실제 클라우드라면 같은 리소스가 중복 생성되거나 이름 충돌로 실패합니다. with-state는 그대로입니다. **state는 항상 cache 밖(remote_state)에 둡니다.**
+
+### LAB 3-4. 로컬 모듈을 고치면 바로 반영된다
+
+```bash
+printf '\noutput "lab_marker" {\n  value = "v2"\n}\n' >> "$C/modules/contract/main.tf"
+cd "$C/with-state"
+"$TERRAGRUNT" --log-format bare run $TG_RUN -- plan -input=false -no-color 2>&1 | grep -E 'lab_marker'
+ls .terragrunt-cache/*/
+```
+
+예상 출력:
+
+```text
+  + lab_marker = "v2"
+ZpvD7zklh-BthmpqSkmbHdl5HBw
+```
+
+로컬 경로 source는 매번 다시 복사되므로 `--source-update` 없이 새 output이 보입니다. 작업 폴더는 같은 해시 그대로 하나입니다.
+
+### LAB 3-5. generate의 if_exists 규칙
+
+모듈에 같은 이름 파일이 이미 있는 상황을 만들고 `if_exists = "error"`로 바꿉니다.
+
+```bash
+printf 'terraform {\n}\n' > "$C/modules/contract/versions_override.tf"
+sed -i '/generate "versions"/,/contents/ s/overwrite_terragrunt/error/' terragrunt.hcl
+grep -A2 'generate "versions"' terragrunt.hcl
+"$TERRAGRUNT" --log-format bare run $TG_RUN -- plan -input=false -no-color 2>&1 | grep -m1 'already exists'
+sed -i '/generate "versions"/,/contents/ s/"error"/"skip"/' terragrunt.hcl
+"$TERRAGRUNT" --log-format bare exec --in-download-dir --tf-path "$TERRAFORM" -- cat versions_override.tf 2>/dev/null
+```
+
+예상 출력:
+
+```text
+generate "versions" {
+  path      = "versions_override.tf"
+  if_exists = "error"
+ERRO[0000] Can not generate terraform file: .../versions_override.tf already exists
+terraform {
+}
+```
+
+`error`는 충돌 시 멈추고, `skip`은 모듈 파일을 그대로 둡니다(생성 안 함). `overwrite_terragrunt`는 Terragrunt 표시가 없는 이 파일을 만나면 덮어쓰지 않고 오류를 냅니다. 모듈 작성자의 파일을 몰래 덮어쓰지 않도록 기본값으로 이것을 씁니다.
+
+### LAB 3-6. cache 위치 옮기기
+
+```bash
+"$TERRAGRUNT" --log-format bare run --download-dir "$C/.tg-download" $TG_RUN -- plan -input=false -no-color >/dev/null 2>&1; echo "exit=$?"
+find "$C/.tg-download" -maxdepth 2 -type d | sed "s|$C/||"
+```
+
+예상 출력:
+
+```text
+exit=0
+.tg-download
+.tg-download/1_YBTuYvSX73Yj7gkttFQAeumaU
+.tg-download/1_YBTuYvSX73Yj7gkttFQAeumaU/ZpvD7zklh-BthmpqSkmbHdl5HBw
+```
+
+CI에서 cache를 빠른 디스크나 정리하기 쉬운 곳에 둘 때 씁니다. 위치가 바뀌어도 해시 구조는 같습니다.
+
+### 정리
+
+```bash
+cd "$IAC_RUN" && rm -rf "$C"
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
+| --- | --- | --- |
+| `remote_state` 없으면 state가 cache 안 | cache 삭제·CI 새 작업대에서 state 유실 → 중복 생성 | 모든 unit에 `remote_state` (보통 root.hcl에 한 번) |
+| unit 폴더 파일도 복사됨 | 큰 파일·비밀 파일이 cache로 복사, state 사본이 헷갈림 | unit 폴더에는 설정만, 진짜 state 위치는 `backend.tf`로 확인 |
+| 원격 source는 같은 주소면 재다운로드 안 함 | 브랜치(`ref=main`)를 쓰면 예전 코드가 계속 쓰일 수 있음 | 태그로 고정(`ref=v1.2.0`), 필요하면 `--source-update` |
+| `key`가 겹치면 state 공유 | 서로 다른 unit이 같은 state를 덮어씀 | `key = "${path_relative_to_include()}/terraform.tfstate"` |
+| `generate` 파일과 모듈 파일 이름 충돌 | `already exists` 오류 또는 의도치 않은 skip | `_override.tf` 접미사나 고유한 파일 이름 사용 |
+| cache가 계속 쌓임 | unit마다 `.terraform` 포함 수십 MB | `find . -type d -name .terragrunt-cache -prune -exec rm -rf {} +` (state가 밖에 있을 때만) |
+| provider cache 서버는 레지스트리 provider용 | built-in provider만 쓰는 이 LAB에서는 효과 없음 | 실제 provider를 여러 unit이 쓸 때 `--provider-cache` |
+| backend 버킷 자동 생성 | `--backend-bootstrap`은 실제 S3 버킷·DynamoDB 등을 만들 수 있음 | 권한·태그·암호화 정책 확인 후 사용 |
+
+## 7. 문제 해결
+
+| 증상 | 먼저 볼 것 |
+| --- | --- |
+| cache를 지웠더니 전부 새로 만든다고 함 | `exec --in-download-dir -- cat backend.tf`. backend가 없거나 cache 안을 가리킴 |
+| 모듈을 고쳤는데 반영 안 됨 | 원격 source인가 → `--source-update`. 로컬이면 source 경로가 맞는가 |
+| `Can not generate terraform file ... already exists` | 모듈에 같은 이름 파일이 있음. `if_exists` 값이나 파일 이름 변경 |
+| `already exists and was not generated by terragrunt` | `overwrite_terragrunt`가 Terragrunt 표시 없는 모듈 파일을 보호한 것. 파일 이름을 바꾸기 |
+| `Backend initialization required` | backend 설정이 바뀜. `terragrunt run -- init -reconfigure` 또는 `-migrate-state` |
+| 디스크가 가득 참 | `du -sh $(find . -type d -name .terragrunt-cache)`, `--download-dir`로 한곳에 모으기 |
+
+## 8. 소스·공식 문서로 더 보기
+
+- [.terragrunt-cache 동작](https://docs.terragrunt.com/features/units/terragrunt-cache/) · [state backend 설정](https://docs.terragrunt.com/features/units/state-backend/)
+- [HCL 블록: terraform·remote_state·generate](https://docs.terragrunt.com/reference/hcl/blocks/) · [backend bootstrap](https://docs.terragrunt.com/reference/cli/commands/backend/bootstrap/)
+- [lock 파일 처리](https://docs.terragrunt.com/features/units/lock-files/) · [Terraform local backend](https://developer.hashicorp.com/terraform/language/backend/local)
+- 소스: [Terragrunt v1.1.6](https://github.com/gruntwork-io/terragrunt/tree/v1.1.6)의 소스 다운로드·`codegen` 부분, 이 코스의 [소스 지도](../source-reading.md)
+
+## 확인 문제
+
+1. `remote_state`가 없는 unit에서 CI가 매번 새 컨테이너로 `terragrunt apply`를 하면 두 번째 실행에서 무슨 일이 생기나요?
+2. 작업 폴더에 `terraform.tfstate`가 보이는데 이게 진짜 state인지 어떻게 확인하나요?
+3. `source = "git::https://...//vpc?ref=main"`으로 쓰면 어떤 문제가 생길 수 있나요?
+
+<details><summary>답 보기</summary>
+
+1. 새 컨테이너에는 이전 cache(=state)가 없으니 Terraform은 리소스가 하나도 없다고 보고 모두 다시 만들려 합니다. 중복 생성이나 이름 충돌이 납니다.
+2. 같은 폴더의 `backend.tf`를 봅니다. backend의 `path`(또는 S3 `key`)가 가리키는 곳이 진짜 state입니다. unit 폴더에서 복사된 사본일 수 있습니다.
+3. 주소가 같으면 다시 받지 않으므로 main 브랜치가 바뀌어도 예전 코드가 쓰이거나, 반대로 사람마다 다른 시점의 코드를 쓰게 됩니다. 태그로 고정합니다.
+
+</details>
 
 ---
 
-[← 이전 강의](02-dependency-queue.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-stacks-blast-radius.md)
+[← 02 dependency와 실행 큐](02-dependency-queue.md) · [학습 순서](../learning-path.md) · [다음: 04 stack과 실행 범위 →](04-stacks-blast-radius.md)

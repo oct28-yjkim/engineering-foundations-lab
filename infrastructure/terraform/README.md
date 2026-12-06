@@ -8,6 +8,20 @@ HCL을 처음 읽는 단계에서 시작해 **어떤 주소의 객체가 왜 변
 
 Terraform은 구성·관측 상태·provider를 연결하는 엔진입니다. [Terragrunt](../terragrunt/README.md)는 여러 root module의 실행·구성 재사용을 조정하는 별도 도구이며, Terraform의 resource graph와 Terragrunt의 unit graph는 같은 그래프가 아닙니다. OpenTofu도 별도 프로젝트이므로 한 도구의 통과 결과를 다른 도구로 자동 일반화하지 않습니다.
 
+## 딥다이브 강의 (컴포넌트 → 동작 흐름 → LAB)
+
+강의마다 **쉬운 말 표 → 구조 그림 → 동작 순서 → 기능 표 → 복사해 실행하는 LAB(실측 예상 출력) → 제약사항 → 문제 해결 → 확인 문제** 순서입니다. LAB은 bash(Ubuntu·Amazon Linux, Windows는 WSL2)와 Terraform 1.16.5의 built-in 기능만 쓰므로 cloud 계정이 없어도 됩니다. 먼저 [환경 준비](../shared/environment.md)로 CLI와 실습 사본을 만듭니다.
+
+| 강의 | 무엇을 보나 |
+| --- | --- |
+| [01 HCL 구성 요소와 값](lessons/01-language-values.md) | 코드(주문서)·state(장부)·plan(할 일 목록), 타입, null과 unknown, 입력 우선순위 |
+| [02 그래프와 provider](lessons/02-graph-provider.md) | 참조로 생기는 실행 순서, 병렬 실행, provider 플러그인 설치와 잠금 파일 |
+| [03 state와 plan](lessons/03-state-plan.md) | state JSON, serial·lineage·backup, 잠금 충돌, 저장된 plan과 stale plan, sensitive |
+| [04 모듈·주소·lifecycle](lessons/04-modules-lifecycle.md) | count/for_each 주소, `moved`, lifecycle 4종, `import`, `removed` |
+| [05 테스트와 drift](lessons/05-testing-drift.md) | validation·조건·check·`terraform test`, mock/override, `plan -refresh-only` |
+| [06 배포 흐름과 복구](lessons/06-delivery-recovery.md) | exit code로 분기하는 배포 스크립트, 중간 실패, state 수술, `-replace`, lock |
+| [07 내부 구조와 캡스톤](lessons/07-research-capstone.md) | TRACE 로그와 v1.16.5 소스로 plan 한 번의 경로 추적 |
+
 ## 기본 LAB 입구
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 실제 로컬 fixture의 plan→검토→apply→no-op를 먼저 익히고 입력·주소·state·오류를 연결합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.

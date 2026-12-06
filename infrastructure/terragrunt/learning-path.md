@@ -17,15 +17,15 @@ Terragrunt는 여러 Terraform unit의 공통 설정·입력·실행 순서를 �
 
 제공 코드는 저장소 파일을 실행하는 단계, 수동 절차는 문서의 명령/화면을 따라가는 단계입니다. 직접 구현은 강의 명세로 앱·실험을 작성하는 과제이고, 별도 환경은 장비·계정·추가 토폴로지가 필요합니다. 기능의 제품 지원 여부와 이 코스의 제공 수준은 다릅니다.
 
-| 순서 | 기능과 동작 설명 | 읽을 문서 | 이어서 할 실습 | 완료 증거 | 제공 수준 |
-| --- | --- | --- | --- | --- | --- |
-| 01 | 평가·include: 공통 설정과 실행 unit을 구분한다 | [설명 1](lessons/01-evaluation-composition.md) |root.hcl과 두 unit의 최종 입력 추적 — [실습으로 이동](labs/README.md) | 각 unit_name과 버전 조건 | 제공 코드 + 수동 절차 |
-| 02 | dependency·queue: 미래 계획과 현재 output은 다르다 | [설명 2](lessons/02-dependency-queue.md) |기본 LAB을 순서대로 실행하고 mock-foundation→foundation 비교 — [실습으로 이동](labs/README.md) | application의 실제 upstream, aggregate exit 0 | 제공 코드 + 수동 절차 |
-| 03 | cache·backend: 작업 cache와 보존할 state를 구분한다 | [설명 3](lessons/03-cache-backend.md) |두 unit의 cache 밖 state와 lineage 확인 — [실습으로 이동](labs/README.md) | 서로 다른 state/ID, 실제 backend 경로 | 제공 코드 + 수동 절차 |
-| 04 | stack·영향 범위: 변경 파일과 영향받는 unit은 다르다 | [설명 4](lessons/04-stacks-blast-radius.md) |별도 사본에서 stack 생성/영향 unit matrix 작성 — [실습으로 이동](lessons/04-stacks-blast-radius.md) | 생성 규칙·unit 집합·실행 큐 대조 | 직접 구현 |
-| 05 | hook·권한: 설정 평가에도 외부 효과가 있을 수 있다 | [설명 5](lessons/05-effects-security.md) |hook/run_cmd 과제의 실행 시점과 identity 설계 — [실습으로 이동](lessons/05-effects-security.md) | 실행 원장과 최소 권한 검토 | 직접 구현 + 별도 환경 |
-| 06 | 배포·부분 실패: 앞 unit의 성공이 자동 rollback되지 않는다 | [설명 6](lessons/06-delivery-recovery.md) |두 unit의 부분 성공을 만들고 현재 state에서 재계획 — [실습으로 이동](lessons/06-delivery-recovery.md) | 반영된 변경 목록과 회복 후 두 state 정답 | 직접 구현 |
-| 07 | 소스·연구: 두 단계 변경을 검토 가능하게 만든다 | [설명 7](lessons/07-research-capstone.md) |실제 실행 경로와 실패 분기를 추적 — [실습으로 이동](lessons/07-research-capstone.md) | 변경 전후 plan·unit 원장·회귀 | 직접 구현 |
+| 순서 | 강의(딥다이브) | 핵심 LAB | 완료 증거 |
+| --- | --- | --- | --- |
+| 01 | [unit·include·inputs](lessons/01-evaluation-composition.md) — 설정 병합·`TF_VAR_` 전달·평가 순서 | 1-2 deep 병합 → 1-3 `TF_VAR_` 확인 → 1-6 평가 순서 오류 | `render` 결과, 우선순위 확인 |
+| 02 | [dependency와 실행 큐](lessons/02-dependency-queue.md) — DAG·mock_outputs·`run --all` | 2-2 `dag graph` → 2-3 mock 값 → 2-5 가운데 unit 실패 | 실행 순서, 실패 시 건너뛴 unit |
+| 03 | [cache와 backend](lessons/03-cache-backend.md) — `.terragrunt-cache` 작업 폴더·generate·state 위치 | 3-2 작업 폴더 → 3-3 cache 삭제 → 3-5 `if_exists` | state 위치별 결과 차이 |
+| 04 | [stack과 실행 범위](lessons/04-stacks-blast-radius.md) — `terragrunt.stack.hcl`·`--filter` | 4-2 stack generate → 4-5 영향 범위 → 4-7 prod만 실행 | 필터 결과 unit 목록 |
+| 05 | [hook·run_cmd·errors](lessons/05-effects-security.md) — 부수효과가 있는 기능과 비밀 경로 | 5-1 hook 순서 → 5-2 run_cmd 횟수 → 5-4 비밀이 남는 곳 | 실행 기록 파일, retry/ignore 결과 |
+| 06 | [배포 흐름과 부분 실패](lessons/06-delivery-recovery.md) — 합계 exit code·보고서·복구 | 6-2 합계 exit → 6-4 부분 apply 실패 → 6-5 남은 부분 재계획 | unit별 state 점검표, mock 함정 확인 |
+| 07 | [내부 구조와 캡스톤](lessons/07-research-capstone.md) — 설정 읽기→큐→cache→Terraform 실행 | 7-2 핵심 함수 → 7-4 debug 로그 → 7-5 검사 스크립트 | 로그 줄과 소스 함수 대응, PASS/FAIL |
 
 ## 4. 어디까지 제공되는가
 

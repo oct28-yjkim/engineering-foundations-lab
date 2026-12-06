@@ -9,8 +9,8 @@
 | 경로 | 학습 범위 |
 | --- | --- |
 | [OpenStack](openstack/README.md) | 28주·14모듈·7강: VM·인증·Nova/Placement·Neutron/OVN·Cinder·Kolla·복구 |
-| [Terraform](terraform/README.md) | 28주·14모듈·7강: HCL/unknown, graph, provider, plan/apply, state, 모듈, 테스트·복구 |
-| [Terragrunt](terragrunt/README.md) | 28주·14모듈·7강: include, unit/stack, dependency, 실행 순서, cache/backend, CI·부분 실패 |
+| [Terraform](terraform/README.md) | 7강 딥다이브: HCL·값, 그래프·provider, state·plan, 모듈·lifecycle, 테스트·drift, 배포·복구, 내부 구조 |
+| [Terragrunt](terragrunt/README.md) | 7강 딥다이브: unit·include, dependency·큐, cache·backend, stack·필터, hook·run_cmd, 부분 실패, 내부 구조 |
 | [실제 CLI 환경](shared/environment.md) | Terraform 1.16.5·Terragrunt 1.1.6, built-in provider만 쓰는 로컬 실습 |
 | [Terraform 진단](terraform/operations.md) / [Terragrunt 진단](terragrunt/operations.md) | plan/state·lock·실행 로그·unit별 실패와 회복 검증 |
 | [선택 원리 부록](shared/labs/README.md) | graph·plan-policy·state-CAS·변경 영향 범위; 실제 CLI의 대체물 아님 |

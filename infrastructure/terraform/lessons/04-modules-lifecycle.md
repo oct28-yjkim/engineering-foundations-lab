@@ -1,45 +1,510 @@
-# 04. Module API, identity, 안전한 이관
+# 04. 모듈과 lifecycle 딥다이브 — 주소를 지키며 고치고, 옮기고, 데려오기
 
-[← 이전 강의](03-state-plan.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-testing-drift.md)
+[← 03 state와 plan](03-state-plan.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-testing-drift.md)
 
-[과정](../curriculum.md) · [소스 지도](../source-reading.md)
+[과정](../curriculum.md) · [소스 지도](../source-reading.md) · [환경 준비](../../shared/environment.md)
+
+**한 줄 요약:** Terraform은 resource를 **주소**로 기억합니다. 주소가 바뀌면 "옛것 삭제 + 새것 생성"으로 봅니다. `moved`·`import`·`removed` 블록과 `lifecycle` 설정으로 주소와 교체 방식을 직접 제어합니다.
+
+이 강의를 마치면:
+
+- 모듈 주소(`module.이름.타입.이름`)와 `count`·`for_each` 주소(`[0]`, `["web"]`)를 읽습니다.
+- `count` 목록에서 항목 하나를 빼면 왜 엉뚱한 것이 바뀌는지 보고, `moved`로 `for_each`로 안전하게 옮깁니다.
+- `create_before_destroy`, `prevent_destroy`, `ignore_changes`, `replace_triggered_by`를 하나씩 실행해 봅니다.
+- 기존 객체를 `import` 블록으로 데려오고, `removed` 블록으로 지우지 않고 관리만 끊습니다.
 
 <a id="tf07"></a>
-## TF07 — module은 복사 방지가 아니라 변경 계약이다
+## 1. 쉬운 말로 먼저
 
-### 원리
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| Module | 조립 키트 | 변수(입력)·resource·output을 묶은 폴더. `module "billing" { source = "./modules/service" }` |
+| Root module | 작업대 | `terraform`을 실행하는 폴더 자체 |
+| 주소 (address) | 사물함 번호 | `module.billing.terraform_data.this`, `terraform_data.server["web"]` |
+| `count` | 번호표 | 0, 1, 2…로 여러 개. 중간을 빼면 뒤 번호가 당겨짐 |
+| `for_each` | 이름표 | 키(`"web"`, `"api"`)로 여러 개. 하나 빼도 다른 것은 그대로 |
+| `moved` 블록 | 사물함 이사 신고 | "옛 주소 = 새 주소"라고 알려 삭제·생성 대신 이름만 바꿈 |
+| `import` 블록 | 전입 신고 | 이미 존재하는 객체를 state에 등록 |
+| `removed` 블록 | 전출 신고 | state에서 빼되 실제 객체는 남김(`destroy = false`) |
+| `lifecycle` | 취급 주의 스티커 | 교체 순서, 삭제 금지, 변경 무시, 교체 연동 규칙 |
 
-resource의 구성 이름, instance key, provider 원격 ID, 업무 key는 서로 다릅니다. `count`의 index는 입력 list의 업무 의미를 기억하지 않습니다. `for_each`의 stable key는 재정렬에 강하지만 key 자체 변경이 자동 rename을 뜻하지도 않습니다. module path도 주소 일부이므로 디렉터리 정리처럼 보이는 리팩터링이 상태 주소 변경을 만들 수 있습니다. [reference 의미](https://developer.hashicorp.com/terraform/language/expressions/references)와 [module composition](https://developer.hashicorp.com/terraform/language/modules/develop/composition)을 연결합니다.
+## 2. 구조
 
-module API에는 type, validation, nullable/default, output 의미, provider alias 계약, 허용 upgrade 경로를 포함합니다. provider configuration은 root에서 관리하고 필요한 alias를 명시적으로 전달하는 설계를 검토합니다. child가 받을 provider requirement와 실제 configuration을 혼동하지 않습니다. registry module의 버전 또는 Git source의 불변 revision을 별도로 고정해야 하며 provider lock file이 module source를 모두 잠그지는 않습니다.
+```mermaid
+flowchart LR
+    subgraph Root["root module (작업 폴더)"]
+        S0["terraform_data.server[0]"]
+        S1["terraform_data.server[1]"]
+        MB["module.billing"]
+    end
+    subgraph Child["modules/service (자식 모듈)"]
+        V[variable name, replicas] --> R[terraform_data.this] --> O[output id]
+    end
+    MB -.source.-> Child
+    MB --> A["주소: module.billing.terraform_data.this"]
+```
 
-### Identity 실험
+| lifecycle 설정 | 하는 일 | plan 표시 |
+| --- | --- | --- |
+| `create_before_destroy = true` | 교체할 때 새것 먼저 만들고 옛것 삭제 | `+/-` (기본은 `-/+`) |
+| `prevent_destroy = true` | 이 resource를 지우는 plan 자체를 오류로 막음 | `Error: Instance cannot be destroyed` |
+| `ignore_changes = [속성]` | 그 속성의 코드 변경·외부 변경을 무시 | 변경 없음 |
+| `replace_triggered_by = [주소]` | 지정한 대상이 바뀌면 나도 교체 | `will be replaced due to changes in replace_triggered_by` |
 
-1. 합성 tenant `alpha`, `beta`, `gamma`를 `count` 방식으로 모델링하고 첫 항목을 제거합니다. 주소, 업무 tenant, input 변화, 계획 action을 각각 적습니다. 모든 resource가 반드시 교체된다고 단정하지 않습니다.
-2. 같은 입력을 key map으로 표현하고 순서만 바꿉니다. 이후 `beta`를 `delta`로 key 변경해 안정성의 한계를 관찰합니다.
-3. 단일 root의 두 module call에 같은 local module을 전달합니다. `path.module`에 쓰는 설계가 공유 source 경로에서 충돌할 수 있음을 설명하고, output/state와 artifact 저장 위치를 분리합니다.
-4. 정상 입력·알 수 없는 key·선택 속성 null·중복 업무 ID의 계약 테스트를 설계합니다. address만 다르면 중복 업무 객체가 안전하다는 주장을 기각합니다.
+[lifecycle 공식 문서](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle)
 
-제출은 변경 전후 3종 identity 매핑과 version upgrade 계약입니다. SOURCE에서는 instance expansion과 address 구조를 읽습니다. 기본 fixture를 넘는 module API 실험은 학습자 구현 과제이며 제공 CLI 예제의 자동 검증 범위가 아닙니다.
+## 3. 동작 흐름: 주소가 바뀔 때 Terraform이 판단하는 순서
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 새 코드
+    participant T as terraform plan
+    participant S as state
+    T->>S: 기존 주소 목록 읽기
+    T->>C: 새 주소 목록 계산 (count / for_each 펼치기)
+    T->>T: moved 블록 적용 → state 주소 이름 바꾸기
+    T->>T: import 블록 → 새 주소에 기존 객체 연결
+    T->>T: removed 블록 → state에서 뺄 주소 표시
+    alt 같은 주소가 양쪽에 있음
+        T->>T: 속성 비교 → no-op / update / replace
+    else state에만 있음
+        T->>T: delete (prevent_destroy면 오류)
+    else 코드에만 있음
+        T->>T: create
+    end
+    T->>T: lifecycle 규칙 반영 (ignore_changes, CBD, replace_triggered_by)
+```
+
+- **판단 기준은 주소입니다.** 내용이 같아도 주소가 바뀌면 삭제+생성입니다. `moved`가 이것을 "이름 변경"으로 바꿉니다. [Refactoring](https://developer.hashicorp.com/terraform/language/modules/develop/refactoring)
+- **`create_before_destroy`는 의존하는 쪽으로 번집니다.** 내가 CBD면 내가 의존하는 resource도 CBD 순서로 교체됩니다(LAB 4-4에서 확인).
 
 <a id="tf08"></a>
-## TF08 — lifecycle과 소유권 이동
+## 4. 기능 한눈에
 
-### 원리
+| 기능 | 명령·코드 예 |
+| --- | --- |
+| 로컬 모듈 사용 | `module "billing" { source = "./modules/service" }` 후 `terraform init` |
+| 모듈 설치 목록 | `cat .terraform/modules/modules.json \| jq .` |
+| 주소 이름 바꾸기 | `moved { from = terraform_data.server[0]  to = terraform_data.server["web"] }` |
+| 모듈 이름 바꾸기 | `moved { from = module.billing  to = module.payments }` |
+| 기존 객체 데려오기 | `import { to = terraform_data.legacy  id = "legacy-0001" }` |
+| import용 코드 자동 생성 | `terraform plan -generate-config-out=generated.tf` |
+| 관리만 끊기 | `removed { from = terraform_data.legacy  lifecycle { destroy = false } }` |
+| 하나만 강제 교체 | `terraform apply -replace='terraform_data.web'` |
+| (옛 방식) CLI로 이동 | `terraform state mv`, `terraform state rm`, `terraform import` |
 
-`create_before_destroy`는 graph의 순서를 바꾸지만 quota·고유 이름 충돌·데이터 이관을 해결하지 않습니다. `prevent_destroy`는 해당 규칙이 구성에 존재할 때의 보호이며 모든 외부 삭제나 구성 제거를 영구 차단하는 방패가 아닙니다. `ignore_changes`는 소유권 공유를 의도적으로 설계할 때 쓰고 drift를 숨기는 만능 해결책으로 쓰지 않습니다. [lifecycle](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle)을 확인합니다.
+## 5. LAB
 
-import는 기존 객체를 관리 주소에 연결하는 과정입니다. import 후 구성과 원격 값이 다르면 후속 plan에 변경이 생길 수 있습니다. `moved`는 state 주소 이관을 기록하지만 원격 데이터 복사나 모든 resource type 변환을 보장하지 않습니다. `removed`에서는 destroy 여부를 명시적으로 검토합니다. `destroy = false`는 실물을 보존한 채 관리에서 제외하는 의도이며 “리소스가 사라졌다”와 반대일 수 있습니다. [import](https://developer.hashicorp.com/terraform/language/import), [moved](https://developer.hashicorp.com/terraform/language/modules/develop/refactoring), [removed](https://developer.hashicorp.com/terraform/language/block/removed)를 대조합니다.
+[환경 준비](../../shared/environment.md)의 새 사본 터미널(`$IAC_RUN`, `$TERRAFORM`)에서 진행합니다.
 
-### 이관 실험
+### LAB 4-1. 모듈과 count 주소 만들기
 
-1. 별도 local fixture 사본의 기존 `terraform_data` 주소를 변경하는 과제를 만듭니다. 먼저 moved 없는 계획을 읽고 적용하지 않습니다. moved를 추가한 계획의 이전/새 주소와 예상 원격 또는 합성 ID 보존을 확인합니다.
-2. 이름 변경과 속성 변경을 같은 단계에 섞지 않습니다. 주소 이관만 한 baseline 뒤 별도 입력 변경을 계획해 원인을 구분합니다.
-3. 제거 과제는 local state의 내장 resource에 한정하거나 설계로 남깁니다. removed 여부·destroy 설정·잔존 binding을 검산합니다. 운영 객체에 state rm/destroy를 연습하지 않습니다.
-4. import 확장은 실제 resource type이 지원하는 ID/identity를 먼저 확인합니다. 기존 객체를 두 state가 동시에 소유하지 않도록 freeze→검증→소유권 이동→후속 계획을 설계합니다.
+```bash
+mkdir -p "$IAC_RUN/tf-lab/modules/modules/service" && cd "$IAC_RUN/tf-lab/modules"
+cat > modules/service/main.tf <<'EOF'
+variable "name" {
+  type = string
+}
 
-산출물은 객체별 `old address → new address → same identity? → action → owner` 원장입니다. “리팩터링이라 안전” 대신 의도하지 않은 delete/replacement 0건과 실제 binding 보존을 검산해야 합니다. 다른 state로 이동하는 과제는 단일 moved block의 효과로 일반화하지 않고 별도 승인된 migration으로 취급합니다.
+variable "replicas" {
+  type    = number
+  default = 1
+}
+
+resource "terraform_data" "this" {
+  input = {
+    name     = var.name
+    replicas = var.replicas
+  }
+}
+
+output "id" {
+  value = terraform_data.this.id
+}
+EOF
+cat > main.tf <<'EOF'
+variable "servers" {
+  type    = list(string)
+  default = ["web", "api"]
+}
+
+resource "terraform_data" "server" {
+  count = length(var.servers)
+  input = var.servers[count.index]
+}
+
+module "billing" {
+  source   = "./modules/service"
+  name     = "billing"
+  replicas = 2
+}
+EOF
+"$TERRAFORM" init -input=false -no-color | grep -E 'Initializing modules|billing'
+"$TERRAFORM" apply -input=false -no-color -auto-approve | tail -1
+"$TERRAFORM" state list
+```
+
+예상 출력:
+
+```text
+Initializing modules...
+- billing in modules/service
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+terraform_data.server[0]
+terraform_data.server[1]
+module.billing.terraform_data.this
+```
+
+### LAB 4-2. count의 함정: 앞 항목을 빼면
+
+`web`을 빼고 `api`만 남기면 어떻게 될지 먼저 예측하고 plan만 실행합니다.
+
+```bash
+"$TERRAFORM" plan -input=false -no-color -var='servers=["api"]' | grep -E '^  # |Plan:|~ input|- input'
+```
+
+예상 출력:
+
+```text
+  # terraform_data.server[0] will be updated in-place
+      ~ input  = "web" -> "api"
+  # terraform_data.server[1] will be destroyed
+  # (because index [1] is out of range for count)
+      - input  = "api" -> null
+Plan: 0 to add, 1 to change, 1 to destroy.
+```
+
+`web`을 지우는 대신 **0번(web)을 api로 고치고 1번(api)을 삭제**합니다. 실제 서버였다면 api 서버가 지워지고 web 서버가 api로 바뀝니다. 그래서 이름이 있는 여러 개는 `for_each`가 맞습니다.
+
+### LAB 4-3. moved로 count → for_each 옮기기
+
+```bash
+cat > main.tf <<'EOF'
+variable "servers" {
+  type    = set(string)
+  default = ["web", "api"]
+}
+
+resource "terraform_data" "server" {
+  for_each = var.servers
+  input    = each.key
+}
+
+module "billing" {
+  source   = "./modules/service"
+  name     = "billing"
+  replicas = 2
+}
+EOF
+"$TERRAFORM" plan -input=false -no-color | grep -E '^  # |Plan:'
+```
+
+예상 출력(moved 없이):
+
+```text
+  # terraform_data.server[0] will be destroyed
+  # (because resource does not use count)
+  # terraform_data.server[1] will be destroyed
+  # (because resource does not use count)
+  # terraform_data.server["api"] will be created
+  # terraform_data.server["web"] will be created
+Plan: 2 to add, 0 to change, 2 to destroy.
+```
+
+이사 신고를 추가합니다.
+
+```bash
+cat > moved.tf <<'EOF'
+moved {
+  from = terraform_data.server[0]
+  to   = terraform_data.server["web"]
+}
+
+moved {
+  from = terraform_data.server[1]
+  to   = terraform_data.server["api"]
+}
+EOF
+"$TERRAFORM" plan -input=false -no-color | grep -E '^  # |Plan:'
+"$TERRAFORM" apply -input=false -no-color -auto-approve | tail -1
+"$TERRAFORM" state list
+"$TERRAFORM" plan -input=false -no-color -var='servers=["api"]' | grep -E '^  # |Plan:'
+```
+
+예상 출력:
+
+```text
+  # terraform_data.server[1] has moved to terraform_data.server["api"]
+  # terraform_data.server[0] has moved to terraform_data.server["web"]
+Plan: 0 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+terraform_data.server["api"]
+terraform_data.server["web"]
+module.billing.terraform_data.this
+  # terraform_data.server["web"] will be destroyed
+  # (because key ["web"] is not in for_each map)
+Plan: 0 to add, 0 to change, 1 to destroy.
+```
+
+이제 `web`을 빼면 정확히 `web`만 지워집니다.
+
+모듈 이름 변경도 같습니다. 이름만 바꾸면 `Module not installed` 오류가 먼저 나므로 `init`을 다시 합니다.
+
+```bash
+sed -i 's/module "billing"/module "payments"/' main.tf
+cat >> moved.tf <<'EOF'
+
+moved {
+  from = module.billing
+  to   = module.payments
+}
+EOF
+"$TERRAFORM" init -input=false -no-color > /dev/null
+"$TERRAFORM" plan -input=false -no-color | grep -E '^  # |Plan:'
+"$TERRAFORM" apply -input=false -no-color -auto-approve | tail -1
+```
+
+예상 출력:
+
+```text
+  # module.billing.terraform_data.this has moved to module.payments.terraform_data.this
+Plan: 0 to add, 0 to change, 0 to destroy.
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+```
+
+`moved` 블록은 다른 사람·다른 환경이 아직 옛 주소 state를 갖고 있을 수 있으므로 한동안 남겨 둡니다.
+
+### LAB 4-4. lifecycle 네 가지
+
+```bash
+mkdir -p "$IAC_RUN/tf-lab/lifecycle" && cd "$IAC_RUN/tf-lab/lifecycle"
+cat > main.tf <<'EOF'
+variable "version_tag" {
+  type    = string
+  default = "v1"
+}
+
+variable "note" {
+  type    = string
+  default = "first"
+}
+
+resource "terraform_data" "database" {
+  input = "orders-db"
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "terraform_data" "release" {
+  input            = var.version_tag
+  triggers_replace = var.version_tag
+}
+
+resource "terraform_data" "web" {
+  input = "web-${var.version_tag}"
+  lifecycle {
+    create_before_destroy = true
+    replace_triggered_by  = [terraform_data.release]
+  }
+}
+
+resource "terraform_data" "label" {
+  input = var.note
+  lifecycle {
+    ignore_changes = [input]
+  }
+}
+EOF
+"$TERRAFORM" init -input=false -no-color > /dev/null
+"$TERRAFORM" apply -input=false -no-color -auto-approve | tail -1
+```
+
+예상 출력: `Apply complete! Resources: 4 added, 0 changed, 0 destroyed.`
+
+**ignore_changes** — 코드 값을 바꿔도 변경이 없습니다.
+
+```bash
+"$TERRAFORM" plan -input=false -no-color -var=note=second -detailed-exitcode > /dev/null; echo "exit=$?"
+```
+
+예상 출력: `exit=0`
+
+**replace_triggered_by + create_before_destroy** — release가 교체되면 web도 교체되고, 새것을 먼저 만듭니다.
+
+```bash
+"$TERRAFORM" plan -input=false -no-color -var=version_tag=v2 -out=v2.tfplan | grep -E '^  # |^[+-/]+ |Plan:'
+"$TERRAFORM" show -json v2.tfplan | jq -c '.resource_changes[] | [.address, .change.actions]'
+"$TERRAFORM" apply -input=false -no-color v2.tfplan | grep -E 'Creating|Destroying|complete'
+```
+
+예상 출력(ID는 다름):
+
+```text
++/- create replacement and then destroy
+  # terraform_data.release must be replaced
++/- resource "terraform_data" "release" {
+  # terraform_data.web will be replaced due to changes in replace_triggered_by
++/- resource "terraform_data" "web" {
+Plan: 2 to add, 0 to change, 2 to destroy.
+["terraform_data.database",["no-op"]]
+["terraform_data.label",["no-op"]]
+["terraform_data.release",["create","delete"]]
+["terraform_data.web",["create","delete"]]
+terraform_data.release: Creating...
+terraform_data.release: Creation complete after 0s [id=fe47418a-...]
+terraform_data.web: Creating...
+terraform_data.web: Creation complete after 0s [id=02d01365-...]
+terraform_data.web (deposed object d29a7b3a): Destroying... [id=445d73ee-...]
+terraform_data.web: Destruction complete after 0s
+terraform_data.release (deposed object 83cdd819): Destroying... [id=5a0928fa-...]
+terraform_data.release: Destruction complete after 0s
+Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+```
+
+- release에는 CBD를 쓰지 않았는데도 `+/-`(새것 먼저)입니다. CBD인 web이 release에 의존하기 때문에 순서가 맞춰집니다.
+- **deposed object**는 "새것으로 대체되어 곧 지워질 옛 객체"입니다. 삭제 단계에서 실패하면 state에 deposed로 남고, 다음 apply가 다시 지웁니다.
+
+**prevent_destroy** — 삭제 plan 자체가 실패합니다.
+
+```bash
+"$TERRAFORM" plan -destroy -input=false -no-color 2>&1 | sed -n '/Error/,$p'
+```
+
+예상 출력:
+
+```text
+Error: Instance cannot be destroyed
+
+  on main.tf line 11:
+  11: resource "terraform_data" "database" {
+
+Resource terraform_data.database has lifecycle.prevent_destroy set, but the
+plan calls for this resource to be destroyed. To avoid this error and
+continue with the plan, either disable lifecycle.prevent_destroy or reduce
+the scope of the plan using the -target option.
+```
+
+### LAB 4-5. import 블록으로 기존 객체 데려오기
+
+`terraform_data`는 임의 ID로 import할 수 있어 연습용으로 좋습니다. 실제 provider에서는 클라우드 객체 ID(예: 버킷 이름)를 넣습니다.
+
+```bash
+mkdir -p "$IAC_RUN/tf-lab/import" && cd "$IAC_RUN/tf-lab/import"
+cat > main.tf <<'EOF'
+import {
+  to = terraform_data.legacy
+  id = "legacy-0001"
+}
+EOF
+"$TERRAFORM" init -input=false -no-color > /dev/null
+"$TERRAFORM" plan -input=false -no-color -generate-config-out=generated.tf 2>&1 | grep -E 'config will be generated|Plan:|Warning'
+cat generated.tf
+"$TERRAFORM" apply -input=false -no-color -auto-approve | tail -1
+"$TERRAFORM" state list
+```
+
+예상 출력:
+
+```text
+  # (config will be generated)
+Plan: 1 to import, 0 to add, 0 to change, 0 to destroy.
+Warning: Config generation is experimental
+# __generated__ by Terraform
+# Please review these resources and move them into your main configuration files.
+
+# __generated__ by Terraform from "legacy-0001"
+resource "terraform_data" "legacy" {
+  input            = null
+  triggers_replace = null
+}
+Apply complete! Resources: 1 imported, 0 added, 0 changed, 0 destroyed.
+terraform_data.legacy
+```
+
+생성된 코드는 초안입니다. 검토해 본 코드로 옮긴 뒤 plan이 변경 없음이 될 때까지 다듬습니다.
+
+### LAB 4-6. removed 블록으로 관리만 끊기
+
+```bash
+rm generated.tf
+cat > main.tf <<'EOF'
+removed {
+  from = terraform_data.legacy
+  lifecycle {
+    destroy = false
+  }
+}
+EOF
+"$TERRAFORM" plan -input=false -no-color 2>&1 | grep -E '^ *# |Plan:'
+"$TERRAFORM" apply -input=false -no-color -auto-approve 2>&1 | grep -E 'Warning|complete'
+"$TERRAFORM" state list | wc -l
+```
+
+예상 출력:
+
+```text
+ # terraform_data.legacy will no longer be managed by Terraform, but will not be destroyed
+ # (destroy = false is set in the configuration)
+Plan: 0 to add, 0 to change, 0 to destroy.
+Warning: Some objects will no longer be managed by Terraform
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+0
+```
+
+resource 블록을 그냥 지웠다면 실제 객체 **삭제**가 계획됩니다. 다른 state로 넘기거나 수동 관리로 돌릴 때는 `removed`를 씁니다.
+
+## 6. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
+| --- | --- | --- |
+| 주소가 바뀌면 삭제+생성 | 이름 정리·모듈 분리만 해도 실제 객체 교체 | 리팩터링 때 항상 `moved`, plan에 `has moved`만 있는지 확인 |
+| `count` 중간 삭제 | 뒤 항목이 당겨져 엉뚱한 객체 수정·삭제 | 이름 있는 묶음은 `for_each` |
+| `for_each` 키는 plan 때 알아야 함 | `Invalid for_each argument` | 키는 코드·변수로 고정(01강) |
+| `prevent_destroy`는 코드에 있을 때만 동작 | resource 블록을 통째로 지우면 보호도 사라짐 | 중요한 자원은 클라우드 쪽 삭제 보호도 함께 |
+| `ignore_changes`는 모든 변경을 숨김 | 의도한 코드 변경도 반영 안 됨 | 외부 도구가 바꾸는 속성에만 좁게 |
+| `create_before_destroy`는 이름 충돌 가능 | 고유 이름 자원은 새것을 먼저 못 만듦 | `name_prefix` 등 고유 이름 생성 |
+| import는 state만 채움 | 코드가 실제와 다르면 다음 apply가 실제를 코드대로 바꿈 | import 후 plan이 변경 없음인지 확인 |
+| `moved`는 같은 state 안에서만 | 다른 state(다른 root module)로 옮길 수 없음 | `removed` + 새 쪽 `import` 조합 |
+
+## 7. 문제 해결
+
+| 증상 | 먼저 볼 것 |
+| --- | --- |
+| 이름만 바꿨는데 destroy/create 계획 | `moved` 블록 누락, from/to 주소 오타 |
+| `Module not installed` | 모듈 추가·이름 변경 후 `terraform init` |
+| `Instance cannot be destroyed` | 정말 지울 것인지 확인, 맞으면 `prevent_destroy`를 먼저 제거하는 별도 변경 |
+| plan에 계속 같은 변경 | 외부 도구가 바꾸는 속성인지 → `ignore_changes` 검토 |
+| import 후 plan에 변경이 생김 | 생성된 코드와 실제 값 차이. 코드 수정 후 재plan |
+| `deposed object`가 state에 남음 | CBD 교체의 삭제 단계 실패. 원인 해결 후 다시 apply |
+
+## 8. 공식 문서·소스로 더 보기
+
+- 모듈: [Modules](https://developer.hashicorp.com/terraform/language/modules) · [Module composition](https://developer.hashicorp.com/terraform/language/modules/develop/composition)
+- `count`·`for_each`: [count](https://developer.hashicorp.com/terraform/language/meta-arguments/count) · [for_each](https://developer.hashicorp.com/terraform/language/meta-arguments/for_each)
+- 리팩터링: [moved 블록](https://developer.hashicorp.com/terraform/language/modules/develop/refactoring) · [import 블록](https://developer.hashicorp.com/terraform/language/import) · [removed 블록](https://developer.hashicorp.com/terraform/language/block/removed)
+- [lifecycle](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle) · [terraform_data와 triggers_replace](https://developer.hashicorp.com/terraform/language/resources/terraform-data)
+- 소스: `internal/refactoring`(moved 처리) — [소스 지도](../source-reading.md)
+
+## 확인 문제
+
+1. `count = 3`인 서버 목록에서 첫 번째를 빼면 plan은 어떻게 나오나요?
+2. resource 이름을 `server`에서 `web_server`로 바꿨습니다. 실제 객체를 그대로 두려면?
+3. `create_before_destroy`를 web에만 줬는데 release도 새것을 먼저 만든 이유는?
+4. resource 블록을 지우는 것과 `removed { destroy = false }`의 차이는?
+5. import 직후 plan에 update가 나왔습니다. 무엇을 해야 하나요?
+
+<details><summary>답 보기</summary>
+
+1. 0번·1번이 뒤 항목 값으로 수정되고 마지막 2번이 삭제됩니다. 지우려던 것이 아닌 객체들이 바뀝니다.
+2. `moved { from = terraform_data.server  to = terraform_data.web_server }`를 추가합니다.
+3. CBD인 web이 release에 의존하므로, 순서가 꼬이지 않도록 release 교체도 "생성 먼저" 순서로 맞춰집니다.
+4. 블록만 지우면 실제 객체 삭제가 계획됩니다. `removed { destroy = false }`는 state에서만 빼고 실제 객체는 남깁니다.
+5. 코드가 실제 값과 다르다는 뜻입니다. 그대로 apply하면 실제 객체가 코드대로 바뀝니다. 코드를 실제에 맞게 고쳐 plan이 변경 없음이 되게 합니다.
+
+</details>
 
 ---
 
-[← 이전 강의](03-state-plan.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-testing-drift.md)
+[← 03 state와 plan](03-state-plan.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-testing-drift.md)

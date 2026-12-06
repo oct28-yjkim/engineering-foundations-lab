@@ -84,8 +84,8 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | Supabase | [순서·기능·실습·지원 범위](platforms/supabase/learning-path.md) | Postgres·API: 요청이 거치는 역할과 데이터 경계를 그린다 → 운영/평가 또는 다음 학습 |
 | Apache Spark | [순서·기능·실습·지원 범위](data-processing/spark/learning-path.md) | 실행 모델: lazy plan과 실행 attempt를 구분한다 → 운영/평가 또는 다음 학습 |
 | Databricks | [순서·기능·실습·지원 범위](data-processing/databricks/learning-path.md) | 플랫폼·runtime: 실행 주체와 runtime 지문을 고정한다 → 운영/평가 또는 다음 학습 |
-| Terraform | [순서·기능·실습·지원 범위](infrastructure/terraform/learning-path.md) | HCL·값: 선언·타입·unknown을 구별한다 → 운영/평가 또는 다음 학습 |
-| Terragrunt | [순서·기능·실습·지원 범위](infrastructure/terragrunt/learning-path.md) | 평가·include: 공통 설정과 실행 unit을 구분한다 → 운영/평가 또는 다음 학습 |
+| Terraform | [순서·기능·실습·지원 범위](infrastructure/terraform/learning-path.md) | 01 HCL·값 → 그래프·provider·state·plan·모듈·테스트·복구 딥다이브 → 07 내부 구조 |
+| Terragrunt | [순서·기능·실습·지원 범위](infrastructure/terragrunt/learning-path.md) | 01 unit·include → dependency·cache·stack·hook·부분 실패 딥다이브 → 07 내부 구조 |
 | OpenStack | [순서·기능·실습·지원 범위](infrastructure/openstack/learning-path.md) | 00 구조·첫 VM → Keystone·Glance·Nova·Placement·Neutron·Cinder 딥다이브 → 07 운영·장애 훈련 → 심화 |
 | OpenSearch | [순서·기능·실습·지원 범위](search/opensearch/learning-path.md) | schema·분석기: text와 keyword는 검색 계약이 다르다 → 운영/평가 또는 다음 학습 |
 | Qdrant | [순서·기능·실습·지원 범위](search/qdrant/learning-path.md) | 벡터·filter: 표현 계약과 검색 자격 조건을 고정한다 → 운영/평가 또는 다음 학습 |

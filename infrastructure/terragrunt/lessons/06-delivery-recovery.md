@@ -1,59 +1,444 @@
-# 06. 승인 가능한 변경과 복구 가능한 운영
+# 06. 배포 흐름과 부분 실패 복구 딥다이브 — 여러 unit 중 하나가 깨졌을 때
 
 [← 이전 강의](05-effects-security.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
 
-[과정](../README.md) · [로컬 실습](../labs/README.md)
+[과정](../README.md) · [로컬 실습](../labs/README.md) · [공식 문서: Run Queue](https://docs.terragrunt.com/features/stacks/run-queue)
+
+**한 줄 요약:** `run --all`은 unit을 의존 순서대로 줄 세워(queue) 실행합니다. 하나가 실패하면 **그 unit에 기대는 unit만 멈추고, 상관없는 unit은 끝까지 갑니다.** 그래서 실패 후에는 "어느 state까지 반영됐는가"를 unit별로 확인하고, 처음부터가 아니라 남은 부분을 다시 계획합니다.
+
+이 강의를 마치면:
+
+- `run --all plan`의 합계 exit code(0/1/2) 규칙과 실행 보고서(`--report-file`)를 읽습니다.
+- 일부러 실패하는 unit으로 Succeeded / Failed / Early Exit을 재현하고, `--queue-ignore-errors`와의 차이를 봅니다.
+- 부분 apply 후 state를 unit별로 점검하고, mock 값이 실제 state에 들어가는 함정을 직접 겪고 고칩니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| Run queue | 줄 서기 | `run --all`이 의존 관계(DAG)로 정한 unit 실행 순서 |
+| Succeeded | 통과 | 그 unit의 Terraform 명령이 끝까지 성공 |
+| Failed | 탈락 | 그 unit의 명령이 실패 |
+| Early Exit | 앞사람이 넘어져서 못 감 | 의존하는 unit이 실패해서 **아예 실행하지 않음** |
+| 합계 exit code | 반 전체 성적표 | unit별 exit code를 하나로 합친 값. 하나라도 1이면 1 |
+| `--report-file` | 출석부 | unit별 결과·이유·시간을 JSON/CSV로 저장 |
+| `--out-dir` | 계획서 보관함 | unit별 saved plan을 `<폴더>/<unit>/tfplan.tfplan`으로 저장하고 apply 때 다시 사용 |
+| mock_outputs | 임시 번호표 | 의존 unit에 아직 output이 없을 때 plan용으로 쓰는 가짜 값 |
+| `--filter` | 명단 고르기 | `app...`(app과 그 의존 대상), `...app`(app과 app에 기대는 unit)처럼 대상 선택 |
+
+## 2. 구조
+
+이 강의 LAB에서 만드는 4-unit 구성입니다. `side`는 아무와도 연결되지 않은 unit입니다.
+
+```mermaid
+flowchart LR
+    base[base<br/>state: base/terraform.tfstate] --> app[app<br/>dependency base]
+    app --> web[web<br/>dependency app]
+    side[side<br/>독립]
+    subgraph 실행 결과 예시: app 실패
+        direction LR
+        s1[base ✓ Succeeded]
+        s2[side ✓ Succeeded]
+        s3[app ✗ Failed]
+        s4[web ⏭ Early Exit]
+    end
+```
+
+| 구성 | 하는 일 | 위치 |
+| --- | --- | --- |
+| discovery | 폴더에서 `terragrunt.hcl`을 찾고 dependency를 읽어 DAG 생성 | `internal/discovery` |
+| queue | unit마다 상태(pending → running → succeeded/failed/early exit) 관리 | `internal/queue/queue.go` |
+| runner pool | `--parallelism` 개수만큼 unit을 동시에 실행 | `internal/runner` |
+| 합계 exit code | unit별 `-detailed-exitcode`를 합침 | `internal/tf/detailed_exitcode.go` |
+| state | **unit마다 따로** 존재. 여러 unit을 한 번에 되돌리는 기능 없음 | 각 unit의 backend |
 
 <a id="tg11"></a>
-## TG11 — 승인한 것은 commit인가, 특정 plan인가?
+## 3. 동작 흐름: `run --all apply` 중 app이 실패하면
 
-commit 승인, 선택 unit 승인, 정책 통과, plan artifact 승인, 실제 apply identity는 서로 다른 증거입니다. 이 과정은 새로운 local fixture에서 **foundation plan 검토·단위별 적용 → 실제 output 확인 → application 새 plan 검토·단위별 적용** 흐름을 사용합니다. 최초 mock 기반 application plan을 실제 배포 승인으로 승격하지 않습니다.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant Q as queue
+    participant B as base
+    participant S as side
+    participant A as app
+    participant W as web
+    U->>Q: run --all -- apply
+    Q->>Q: DAG 계산 (base→app→web, side)
+    par 의존 없는 unit 동시 실행
+        Q->>B: apply
+        B-->>Q: 성공 (state 기록)
+    and
+        Q->>S: apply
+        S-->>Q: 성공 (state 기록)
+    end
+    Q->>A: apply (base output 읽음)
+    A-->>Q: 실패
+    Q->>Q: FailEntry: app에 기대는 unit을 Early Exit 처리
+    Q--xW: 실행 안 함
+    Q-->>U: Succeeded 2 · Failed 1 · Early Exits 1, exit 1
+```
 
-**위험한 기본값:** `terragrunt run --all`로 apply/destroy를 전달하면 `-auto-approve`가 자동 추가됩니다. 전체 실행과 개별 unit의 interactive 승인 기대를 결합하지 않습니다. 본 과정은 광범위 apply 명령 대신 [실습 문서](../labs/README.md)의 검토된 단일-unit 흐름만 제공합니다. [공식 run](https://docs.terragrunt.com/reference/cli/commands/run/)
+- **base와 side의 변경은 그대로 남습니다.** Terragrunt는 성공한 unit을 되돌리지 않습니다. 다시 실행하면 base·side는 "변경 없음", app·web만 계획됩니다.
+- 7단계 규칙은 소스 [`FailEntry`](https://github.com/gruntwork-io/terragrunt/blob/v1.1.6/internal/queue/queue.go#L457)에 있습니다. `--fail-fast`면 아직 시작 안 한 **모든** unit을 Early Exit, `--queue-ignore-errors`면 아무도 Early Exit 처리하지 않습니다.
+- 합계 exit code 규칙([`GetFinalDetailedExitCode`](https://github.com/gruntwork-io/terragrunt/blob/v1.1.6/internal/tf/detailed_exitcode.go#L58)): 하나라도 1 이상 오류면 그 값, 오류 없이 하나라도 2면 2, 모두 0이면 0.
 
-### Artifact 승인 계약
+## 4. 기능 한눈에
 
-| 항목 | 저장할 비밀 없는 식별자 | 바뀌면 필요한 행동 |
-| --- | --- | --- |
-| 입력 코드 | repo commit·source commit·generated config hash | 다시 계획·정책 검사 |
-| 실행 범위 | exact unit set·canonical paths·backend identities | 범위 재승인 |
-| 실행 도구 | engine·Terragrunt·provider lock | 호환·공급망 검토와 새 계획 |
-| dependency inputs | 실제 output의 schema·비밀 없는 fingerprint | 소비자 재계획 |
-| plan | unit별 artifact hash·정책 버전·생성 시각 | 새 artifact 검토 |
-| 신원 | planner/applier의 허용된 역할·환경 | 새 권한 검토 |
+| 기능 | 명령 예 |
+| --- | --- |
+| 실행 순서 보기 | `terragrunt list --dag --tree`, `terragrunt dag graph` |
+| 전체 계획 + 변경 여부 | `terragrunt run --all -- plan -detailed-exitcode` |
+| 대상 좁히기 | `terragrunt run --all --filter 'app...' -- plan` |
+| 실행 보고서 | `terragrunt run --all --report-file report.json -- plan` |
+| 실패해도 계속 | `terragrunt run --all --queue-ignore-errors -- plan` |
+| 첫 실패에 전부 중단 | `terragrunt run --all --fail-fast -- plan` |
+| 동시 실행 수 제한 | `terragrunt run --all --parallelism 1 -- plan` |
+| unit별 saved plan 저장/적용 | `run --all --out-dir plans -- plan` → `run --all --out-dir plans -- apply` |
+| 한 unit만 검토 후 적용 | `cd app && terragrunt run -- plan -out=$PWD/x.tfplan` → `terragrunt run -- apply $PWD/x.tfplan` |
+| 자동 승인 끄기 | `run --all --no-auto-approve -- apply` (`run --all apply`는 기본으로 `-auto-approve`를 붙임) |
 
-saved plan은 한 unit의 Terraform 계획입니다. upstream state가 바뀌어도 다른 unit의 saved plan이 자동으로 적절히 갱신되지 않습니다. dependency output은 다른 state이므로 consumer 자신의 state stale 검사만으로 producer 변화가 모두 검출된다고 가정하면 안 됩니다. deployment 직전 dependency contract freshness와 환경 관측을 별도 확인합니다.
+## 5. LAB
 
-### 부정 시험
+[환경 준비](../../shared/environment.md)의 터미널(`$IAC_RUN`, `$TERRAFORM`, `$TERRAGRUNT`)에서 실행합니다. 모든 unit은 built-in `terraform_data`만 쓰는 공용 모듈을 사용하고 state는 각 unit 폴더에 둡니다.
 
-- 승인 후 plan 파일 한 byte가 바뀌면 실행 전 integrity gate가 거부해야 합니다.
-- 같은 commit이지만 다른 root include/env/engine으로 생성한 plan을 승인 artifact로 인정하지 않습니다.
-- foundation schema v2를 적용한 뒤 v1 입력으로 저장한 application plan의 재사용을 자체 정책에서 거부합니다.
-- units A/B 중 A만 승인했는데 filter가 B까지 선택하면 gate가 실패해야 합니다.
-- 정책 검사 오류·unknown value·누락된 policy result를 기본 허용으로 처리하지 않습니다. 공통 `plan-policy` 모형의 범위와 실제 Terraform JSON schema를 구분합니다.
+```bash
+TGF=(--no-color --no-tips run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir)
+D=$IAC_RUN/tg-lab/deploy
+mkdir -p "$D"/{base,app,web,side} && cd "$D"
+```
 
-`-detailed-exitcode`는 plan의 무변경/변경/오류를 구분하는 도구이지 승인 정책이 아닙니다. 여러 unit 실행의 aggregate code만 저장하지 말고 unit별 코드·상태를 보존합니다. [Run Report](https://docs.terragrunt.com/features/stacks/run-report/)를 실제 버전에서 대조합니다.
+### LAB 6-1. 4-unit 스택 만들고 실행 순서 확인
+
+```bash
+cat > root.hcl <<'EOF'
+terraform {
+  source = "${get_parent_terragrunt_dir()}/../../infrastructure/shared/modules/contract"
+}
+
+remote_state {
+  backend = "local"
+  generate = {
+    path      = "backend.tf"
+    if_exists = "overwrite_terragrunt"
+  }
+  config = {
+    path = "${get_terragrunt_dir()}/terraform.tfstate"
+  }
+}
+EOF
+for u in base side; do
+cat > $u/terragrunt.hcl <<EOF
+include "root" {
+  path = find_in_parent_folders("root.hcl")
+}
+
+inputs = {
+  unit_name = "$u"
+}
+EOF
+done
+cat > app/terragrunt.hcl <<'EOF'
+include "root" {
+  path = find_in_parent_folders("root.hcl")
+}
+
+dependency "base" {
+  config_path                             = "../base"
+  mock_outputs                            = { unit_name = "mock-base" }
+  mock_outputs_allowed_terraform_commands = ["plan"]
+}
+
+inputs = {
+  unit_name     = get_env("APP_NAME", "app")
+  upstream_unit = dependency.base.outputs.unit_name
+}
+EOF
+cat > web/terragrunt.hcl <<'EOF'
+include "root" {
+  path = find_in_parent_folders("root.hcl")
+}
+
+dependency "app" {
+  config_path                             = "../app"
+  mock_outputs                            = { unit_name = "mock-app" }
+  mock_outputs_allowed_terraform_commands = ["plan"]
+}
+
+inputs = {
+  unit_name     = "web"
+  upstream_unit = dependency.app.outputs.unit_name
+}
+EOF
+"$TERRAGRUNT" --no-color list --dag --tree
+for f in 'app...' '...app'; do echo "$f → $("$TERRAGRUNT" --no-color list --filter "$f" | xargs)"; done
+```
+
+예상 출력:
+
+```text
+.
+├── side
+╰── base
+    ╰── app
+        ╰── web
+app... → app base
+...app → app web
+```
+
+`app...`은 "app과 app이 기대는 것", `...app`은 "app과 app에 기대는 것"입니다. app을 고쳤을 때 다시 계획할 범위는 `...app`입니다.
+
+### LAB 6-2. 전체 계획과 합계 exit code
+
+```bash
+"$TERRAGRUNT" "${TGF[@]}" --all -- plan -input=false -no-color -detailed-exitcode </dev/null > plan-all.log 2>&1; echo "exit=$?"
+grep -A4 'Run Summary' plan-all.log
+grep -E 'upstream_unit = ' plan-all.log | sed 's/^[0-9:. ]*//'
+```
+
+예상 출력:
+
+```text
+exit=2
+❯❯ Run Summary  4 units  360ms
+   ────────────────────────────
+   Succeeded    4
+
+STDOUT [app] terraform:           + upstream_unit = "mock-base"
+STDOUT [web] terraform:           + upstream_unit = "mock-app"
+```
+
+(base·side의 `upstream_unit = "none"` 줄도 함께 나옵니다. 시간 값은 환경마다 다릅니다.) 네 unit 모두 "변경 있음(2)"이라 합계도 2입니다. app·web은 앞 unit이 아직 apply되지 않아 **mock 값으로 계획**됐습니다. 이 계획은 미리보기일 뿐 그대로 적용할 계획이 아닙니다.
+
+### LAB 6-3. plan 단계의 실패: 보고서와 Early Exit
+
+app 이름을 모듈 검사에 걸리는 값으로 바꿔 실패시킵니다.
+
+```bash
+export APP_NAME="BAD NAME"
+"$TERRAGRUNT" "${TGF[@]}" --all --report-file "$D/report.json" -- plan -input=false -no-color -detailed-exitcode </dev/null > plan-bad.log 2>&1; echo "exit=$?"
+grep -A6 'Run Summary' plan-bad.log
+jq -r '.[] | "\(.Name)\t\(.Result)\t\(.Reason // "-")\t\(.Cause // "-" | split("\n")[0])"' report.json
+```
+
+예상 출력:
+
+```text
+exit=1
+❯❯ Run Summary  4 units  205ms
+   ────────────────────────────
+   Succeeded    2
+   Failed       1
+   Early Exits  1
+
+base	succeeded	-	-
+side	succeeded	-	-
+app	failed	run error	error occurred:
+web	early exit	ancestor error	app
+```
+
+동시에 실행되는 base·side의 순서는 바뀔 수 있습니다. web은 실행조차 되지 않았고, 보고서에 원인(`Cause: app`)이 남았습니다. 같은 실패를 `--queue-ignore-errors`로 돌려 봅니다.
+
+```bash
+"$TERRAGRUNT" "${TGF[@]}" --all --queue-ignore-errors -- plan -input=false -no-color -detailed-exitcode </dev/null > plan-ign.log 2>&1; echo "exit=$?"
+grep -A4 'Run Summary' plan-ign.log
+grep -E '\[web\].*upstream_unit' plan-ign.log | sed 's/^[0-9:. ]*//'
+```
+
+예상 출력:
+
+```text
+exit=1
+❯❯ Run Summary  4 units  418ms
+   ────────────────────────────
+   Succeeded    3
+   Failed       1
+STDOUT [web] terraform:           + upstream_unit = "mock-app"
+```
+
+web이 실행됐지만 **실패한 app 대신 mock 값**으로 계획했습니다. `--queue-ignore-errors`는 "나머지 unit의 오류도 한 번에 모아 보기"에 쓰고, 그 결과를 승인용 계획으로 쓰지 않습니다. 이 구성에서 `--fail-fast`와 `--parallelism 1`을 붙여도 결과(2/1/1)는 같습니다. base·side가 app보다 먼저 끝나기 때문입니다.
 
 <a id="tg12"></a>
-## TG12 — 부분 성공 후 운영은 정합성 문제다
+### LAB 6-4. 부분 apply 실패 재현과 unit별 state 점검
 
-network와 application 두 state가 다를 때 복구 목표는 “명령이 다시 성공”이 아니라 “실제 객체와 각 state의 소유권·output 계약이 일치”입니다. rollback, roll-forward, 재관측, 수동 보상은 선택 가능한 전략이며 자동 동의어가 아닙니다. state backup 복원이 이미 변경된 cloud 객체를 원복하지 않습니다.
+`run --all apply`는 각 unit에 `-auto-approve`를 자동으로 붙입니다. 합성 자원만 있는 이 실습에서만 일부러 그대로 씁니다.
 
-### 복구 tabletop과 선택 실습
+```bash
+"$TERRAGRUNT" "${TGF[@]}" --all -- apply -input=false -no-color </dev/null > apply-bad.log 2>&1; echo "exit=$?"
+grep -A6 'Run Summary' apply-bad.log
+grep 'Apply complete' apply-bad.log | sed 's/^[0-9:. ]*//'
+for u in base app web side; do
+  if [ -f $u/terraform.tfstate ]; then echo "$u: 객체 $(jq '[.resources[].instances[]]|length' $u/terraform.tfstate)개, serial $(jq .serial $u/terraform.tfstate)"
+  else echo "$u: state 없음"; fi
+done
+```
 
-1. 실패 직전/직후 unit 상태, state fingerprint·lineage·serial, 실제 object identity, dependency output schema를 보존합니다. 비밀 원문은 공개 기록에서 제외합니다.
-2. A가 성공하고 B가 실패한 사례에서 B만 재계획할지, A의 호환 output을 유지할지, 별도 보상이 필요한지 결정합니다. A를 즉시 destroy하는 것을 일반 해결법으로 삼지 않습니다.
-3. configuration rename과 backend key 변경이 섞인 사례를 분석합니다. 소유권 이전·중복 관리·orphan을 각각 검사합니다.
-4. local fixture에서는 작은 state backup을 별도 복구 경로에서 검산하는 과제를 설계합니다. cloud 복구는 명시된 대상·권한·비용·중단 조건이 있는 별도 승인 없이는 실행하지 않습니다.
-5. RTO는 장애 인지부터 정합성 oracle 재통과까지, RPO는 잃은 변경/상태 정보의 범위로 정의합니다. 목표값과 실측값을 분리합니다.
+예상 출력:
 
-### 시간·비용·관측
+```text
+exit=1
+❯❯ Run Summary  4 units  265ms
+   ────────────────────────────
+   Succeeded    2
+   Failed       1
+   Early Exits  1
 
-대기 시간, source/provider 준비, HCL 평가·dependency 조회, plan/apply, retry를 나눠 측정합니다. 병렬도가 커져 전체 latency가 줄어도 API throttle·state contention·실패 확률·CI 분 단위 비용이 늘 수 있습니다. 최소 세 가지 그래프 모양(chain, wide, diamond)을 같은 unit 수에서 비교합니다.
+STDOUT [base] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+STDOUT [side] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+base: 객체 3개, serial 4
+app: state 없음
+web: state 없음
+side: 객체 3개, serial 4
+```
 
-예산은 `허용 unit 수 × unit별 최대 실행/재시도 시간`의 상한부터 설계하고 provider별 생성 자원 한도를 별도로 둡니다. CPU 모형의 가상 비용이나 실행 종료가 실제 cloud 청구 종료를 보장하지 않습니다. 실행 후에도 존재하는 리소스와 retained storage가 있는지 확인해야 합니다.
+명령은 실패(exit 1)했지만 **base와 side는 이미 적용**됐습니다. "실패했으니 아무것도 안 바뀌었다"고 보고하면 틀립니다.
 
-**제출물:** run ID→unit→engine PID/attempt→state→effect 원장, 정합성 검사, recovery decision tree, 남은 수동 조치입니다. cloud 없이 완료한 경우 IAM/실제 백엔드 장애/청구는 미검증으로 적습니다. [8주 통합 캡스톤](../../../capstones/reproducible-infrastructure.md)은 별도 선택입니다.
+### LAB 6-5. 복구: 남은 부분만 다시 계획하기 — 그리고 mock 함정
+
+원인(잘못된 이름)을 고치고 unit별 saved plan을 만듭니다.
+
+```bash
+unset APP_NAME
+"$TERRAGRUNT" "${TGF[@]}" --all --out-dir "$D/plans" -- plan -input=false -no-color -detailed-exitcode </dev/null > plan-fix.log 2>&1; echo "exit=$?"
+grep -E 'Plan:|No changes|\[(app|web)\].*upstream_unit' plan-fix.log | sed 's/^[0-9:. ]*//'
+find plans -type f | sort
+```
+
+예상 출력:
+
+```text
+exit=2
+STDOUT [base] terraform: No changes. Your infrastructure matches the configuration.
+STDOUT [side] terraform: No changes. Your infrastructure matches the configuration.
+STDOUT [app] terraform:           + upstream_unit = "base"
+STDOUT [app] terraform: Plan: 3 to add, 0 to change, 0 to destroy.
+STDOUT [web] terraform:           + upstream_unit = "mock-app"
+STDOUT [web] terraform: Plan: 3 to add, 0 to change, 0 to destroy.
+plans/app/tfplan.tfplan
+plans/base/tfplan.tfplan
+plans/side/tfplan.tfplan
+plans/web/tfplan.tfplan
+```
+
+base·side는 이미 반영돼 "변경 없음"입니다. app은 진짜 base output을 받았지만, **web 계획에는 `mock-app`이 들어 있습니다.** app이 아직 apply 전이기 때문입니다. 이 계획 묶음을 그대로 적용하면 어떻게 되는지 확인합니다.
+
+```bash
+"$TERRAGRUNT" "${TGF[@]}" --all --out-dir "$D/plans" -- apply -input=false -no-color </dev/null > apply-plans.log 2>&1; echo "exit=$?"
+grep 'Apply complete' apply-plans.log | sed 's/^[0-9:. ]*//'
+jq -c '.resources[] | select(.name=="unit") | .instances[0].attributes.input.value' web/terraform.tfstate
+```
+
+예상 출력:
+
+```text
+exit=0
+STDOUT [side] terraform: Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+STDOUT [base] terraform: Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+STDOUT [app] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+STDOUT [web] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+{"revision":1,"unit_name":"web","upstream_unit":"mock-app"}
+```
+
+모두 성공(exit 0)인데 **web의 실제 state에 가짜 값 `mock-app`이 저장**됐습니다. `mock_outputs_allowed_terraform_commands = ["plan"]`은 apply 단계에서 mock을 막지만, plan 단계에 이미 mock이 들어간 saved plan은 막지 못합니다. 다시 계획하면 드러납니다.
+
+```bash
+"$TERRAGRUNT" "${TGF[@]}" --all -- plan -input=false -no-color -detailed-exitcode </dev/null > plan-after.log 2>&1; echo "exit=$?"
+grep -E '\[web\].*(~ upstream_unit|Plan:)' plan-after.log | sed 's/^[0-9:. ]*//'
+```
+
+예상 출력:
+
+```text
+exit=2
+STDOUT [web] terraform:           ~ upstream_unit = "mock-app" -> "app"
+STDOUT [web] terraform: Plan: 0 to add, 3 to change, 0 to destroy.
+```
+
+web 하나만 새로 계획·검토·적용해 고칩니다.
+
+```bash
+cd "$D/web"
+"$TERRAGRUNT" --no-color --no-tips --log-level warn run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir --tf-forward-stdout \
+  -- plan -input=false -no-color -out="$PWD/fix.tfplan" </dev/null | grep -E '~ upstream_unit|Plan:'
+"$TERRAGRUNT" --no-color --no-tips --log-level warn run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir --tf-forward-stdout \
+  -- apply -input=false -no-color "$PWD/fix.tfplan" </dev/null | grep 'Apply complete'
+cd "$D"
+"$TERRAGRUNT" "${TGF[@]}" --all -- plan -input=false -no-color -detailed-exitcode </dev/null >/dev/null 2>&1; echo "최종 exit=$?"
+for u in base app web side; do echo "$u lineage=$(jq -r .lineage $u/terraform.tfstate | cut -c1-8) serial=$(jq .serial $u/terraform.tfstate)"; done
+```
+
+예상 출력(lineage·serial 값과 unit 순서는 실행마다 조금씩 다를 수 있음):
+
+```text
+          ~ upstream_unit = "mock-app" -> "app"
+Plan: 0 to add, 3 to change, 0 to destroy.
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+최종 exit=0
+base lineage=676b0294 serial=4
+app lineage=80c47319 serial=4
+web lineage=fc0e4929 serial=6
+side lineage=7f319c10 serial=4
+```
+
+plan은 "3 to change"였는데 실제 변경은 1개입니다. 두 component는 unit의 output을 참조해 "바뀔 수도 있음"으로 표시됐지만, apply 후 실제 값이 같아 변경되지 않았습니다. 최종 exit 0이면 네 unit 모두 코드와 state가 일치합니다. lineage가 모두 다른 것은 state가 unit마다 독립이라는 뜻입니다.
+
+**올바른 순서:** 의존 체인이 있으면 `run --all --out-dir`로 한 번에 계획·적용하지 말고, 앞 unit(app) 적용 → 뒤 unit(web) **새로** 계획 → 검토 → 적용 순으로 갑니다.
+
+### 정리
+
+```bash
+cd "$IAC_RUN" && rm -rf "$IAC_RUN/tg-lab/deploy"
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
+| --- | --- | --- |
+| unit 간 rollback 없음 | 실패해도 앞서 성공한 unit의 변경은 남음 | 실패 후 unit별 state·`report.json` 확인, 남은 범위만 재계획 |
+| `run --all apply`는 자동 승인 | 각 unit에 `-auto-approve`가 붙어 확인 없이 적용 | 운영은 unit별 saved plan, 또는 `--no-auto-approve` |
+| mock이 saved plan에 남음 | 성공(exit 0)인데 state에 가짜 값 | 의존 체인은 앞 unit apply 후 뒤 unit 재계획, plan에서 `mock-` 문자열 검사 |
+| `--queue-ignore-errors` | 실패한 unit 뒤도 실행, mock이나 옛 output으로 계획 | 오류 수집용으로만, 승인 계획으로 쓰지 않기 |
+| 합계 exit code | 0/2가 섞이면 2, 하나라도 오류면 1 → 어느 unit인지 모름 | `--report-file`로 unit별 결과 저장 |
+| plan 표시와 실제 변경 수 차이 | unknown 전파로 "3 to change"가 실제 1개 | apply 결과의 `Resources:` 줄과 재계획 exit 0으로 확인 |
+| state는 unit마다 따로 | 여러 unit을 한 번에 원자적으로 바꿀 수 없음 | 같이 바뀌어야 하는 자원은 같은 unit에 둠 |
+| `--fail-fast`의 효과는 타이밍에 좌우 | 이미 끝난 unit은 그대로 성공 | 중단 범위를 기대하지 말고 결과 보고서로 판단 |
+
+## 7. 문제 해결
+
+| 증상 | 먼저 볼 것 |
+| --- | --- |
+| `run --all`이 exit 1인데 어떤 unit이 문제인지 모름 | `Run Summary`, `--report-file` JSON의 `Result`·`Reason`·`Cause` |
+| unit이 실행되지 않음(Early Exit) | `Cause`에 적힌 앞 unit의 실패, `list --dag --tree`로 의존 경로 |
+| 다시 실행했더니 일부 unit이 "No changes" | 정상. 이전 실행에서 이미 적용된 unit |
+| state에 `mock-` 값이 보임 | mock이 들어간 saved plan을 적용했는가. 해당 unit 재계획 후 적용 |
+| apply 후에도 재계획이 계속 2 | 의존 output이 바뀌어 뒤 unit이 갱신 필요. `...<unit>` 필터로 영향 범위 재계획 |
+| 계획 파일이 어디 있는지 모름 | `--out-dir` 사용 시 `<폴더>/<unit 경로>/tfplan.tfplan` |
+
+## 8. 소스·공식 문서로 더 보기
+
+- queue 동작과 실패 전파: [Run Queue](https://docs.terragrunt.com/features/stacks/run-queue)
+- 실행 보고서 형식: [Run Report](https://docs.terragrunt.com/features/stacks/run-report)
+- `--all`, `--out-dir`, `--queue-ignore-errors`, `--fail-fast`, `--no-auto-approve`: [run 명령](https://docs.terragrunt.com/reference/cli/commands/run)
+- 대상 선택: [Filter — graph](https://docs.terragrunt.com/features/filter/graph)
+- mock 사용 범위: [Blocks — dependency](https://docs.terragrunt.com/reference/hcl/blocks#dependency)
+- 소스(v1.1.6): `internal/queue/queue.go`(`FailEntry`, `earlyExitDependents`), `internal/tf/detailed_exitcode.go`(합계 규칙), `internal/runner/runall/runall.go`
+
+## 확인 문제
+
+1. `run --all plan -detailed-exitcode` 결과 unit별 exit가 0, 2, 0, 2라면 합계는? 0, 2, 1, 0이라면?
+2. LAB 6-4에서 exit 1이 나온 직후 "배포 실패, 변경 없음"이라고 보고하면 무엇이 틀렸나요?
+3. LAB 6-5에서 모든 명령이 exit 0인데도 web state가 틀린 이유는?
+4. app 코드를 바꿨을 때 다시 계획해야 하는 unit 목록을 뽑는 `list` 명령은?
+
+<details><summary>답 보기</summary>
+
+1. 첫 번째는 2(오류 없음, 변경 있음). 두 번째는 1(오류가 하나라도 있음).
+2. base와 side는 이미 적용돼 state가 바뀌었습니다. unit별 state와 보고서를 근거로 "base·side 적용, app 실패, web 미실행"이라고 보고해야 합니다.
+3. web의 saved plan이 app 적용 **전**에 만들어져 `mock-app`이 들어 있었습니다. apply는 저장된 계획을 그대로 실행하므로 mock 값이 실제 state에 기록됐습니다.
+4. `terragrunt list --filter '...app'` (app과 app에 기대는 unit: app, web).
+
+</details>
 
 ---
 
