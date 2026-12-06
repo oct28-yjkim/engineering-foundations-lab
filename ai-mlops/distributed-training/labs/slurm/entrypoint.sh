@@ -5,7 +5,8 @@ set -euo pipefail
 # "no internal processes" 규칙 때문에 slurmd가 subtree_control을 켜지 못해 기동에 실패합니다.
 # docker-in-docker처럼 지금 프로세스를 하위 cgroup(init)으로 옮기고 컨트롤러를 켭니다. v1이면 건너뜁니다.
 if [ -f /sys/fs/cgroup/cgroup.controllers ]; then
-  mkdir -p /sys/fs/cgroup/init
+  # IgnoreSystemd=yes일 때 slurmd는 system.slice/<노드>_slurmstepd.scope만 mkdir하므로 부모를 미리 만듭니다.
+  mkdir -p /sys/fs/cgroup/init /sys/fs/cgroup/system.slice
   xargs -rn1 < /sys/fs/cgroup/cgroup.procs > /sys/fs/cgroup/init/cgroup.procs 2>/dev/null || :
   sed -e 's/ / +/g' -e 's/^/+/' < /sys/fs/cgroup/cgroup.controllers > /sys/fs/cgroup/cgroup.subtree_control 2>/dev/null || :
 fi
