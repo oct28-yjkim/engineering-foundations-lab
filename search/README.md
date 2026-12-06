@@ -33,3 +33,7 @@ OpenSearch와 Qdrant를 단순 우열로 묶지 않습니다. 필요한 text/vec
 | [통합 연구](../capstones/README.md) | 검색 품질·복구 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)
+
+## 벤치마크
+
+**벤치마크:** [Qdrant 벤치마크 LAB](qdrant/labs/benchmark.md)(ANN-Benchmarks 방식 recall↔QPS)과 [OpenSearch 벤치마크 LAB](opensearch/labs/benchmark.md)(OpenSearch Benchmark). 공통 해설은 [DB 벤치마크 지도](../databases/benchmarks/README.md).

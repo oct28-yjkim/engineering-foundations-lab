@@ -18,6 +18,8 @@
 | [OLAP 내부 구조(CMU 15-721)](olap-internals/README.md) | 15-445 다음 단계 14강: Parquet·인코딩·벡터화·SIMD·코드 생성·morsel·병렬 해시 조인·WCOJ·옵티마이저·카디널리티·클라우드 웨어하우스 6종 | [DuckDB·ClickHouse 실측 LAB](olap-internals/labs/README.md) |
 | [Neo4j](neo4j/README.md) | 그래프 모델·Cypher·index-free adjacency·인덱스/실행 계획·경로·잠금/교착 | [Docker 컨테이너와 실습 그래프](neo4j/labs/README.md) |
 
+**공식 벤치마크와 재현 LAB:** TPC·pgbench·sysbench·ClickBench·SSB·db-benchmark·LDBC SNB 등 공식 벤치마크의 목적·지표·함정은 [DB 벤치마크](benchmarks/README.md)에 정리했고, 각 코스의 `labs/benchmark.md`에서 로컬 Docker로 재현합니다.
+
 PostgreSQL·ClickHouse·MySQL은 각각 **28주·14모듈·336시간** 선택 과정입니다. PostgreSQL은 그 앞에 딥다이브 기본 트랙(8강, 약 40시간)이 있습니다. DuckDB(7강, 약 26시간), Neo4j(6강, 약 24시간), DB 내부 구조(15강, 약 44시간), OLAP 내부 구조(14강, 약 36시간)는 컴포넌트 딥다이브 형식의 단기 트랙이며 아래 기간에 합산하지 않습니다. 아래 72주 표는 기존 PostgreSQL+ClickHouse 경로이며 MySQL을 자동 가산하지 않습니다. MySQL 중심이면 공통 8주 + MySQL 28주를 먼저 진행하고 [선택 연구 8주](../capstones/mysql-transaction-recovery.md)를 추가합니다. 세 DB를 모두 순차 이수할 때는 공통 8주 + 트랙 84주 + 선택 연구 8주 = **100주·약 1,200시간**입니다. 모든 DB 이수가 실무 적용의 전제는 아닙니다.
 
 ## 시작점 진단

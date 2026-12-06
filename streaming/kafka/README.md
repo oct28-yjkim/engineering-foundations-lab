@@ -73,3 +73,7 @@ docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/0
 - replication, MirrorMaker, 백업, 애플리케이션의 재처리 가능 기간은 같은 보장이 아닙니다.
 
 각 실험은 가설 → 예상 불변식 → 실행 → 원시 증거 → 실패 반례 → 설계 결정으로 작성합니다. 이 자료의 처리량·RPO·RTO 숫자는 입력 규모나 학습용 목표이며 측정 결과를 주장하는 값이 아닙니다.
+
+## 벤치마크 재현 LAB
+
+[벤치마크 재현 LAB](labs/benchmark.md): perf-test로 목표 처리량별 지연 곡선과 포화점, `acks=all` vs `acks=1`을 3노드 클러스터에서 잽니다. OpenMessaging Benchmark 워크로드와의 대응 포함. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../../databases/benchmarks/README.md)에 있습니다.

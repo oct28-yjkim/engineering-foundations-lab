@@ -81,3 +81,7 @@ Kafka Compose는 DB Compose와 독립적이며 로컬 loopback에만 포트를 �
 | [통합 연구](../capstones/README.md) | PG → Kafka → CH, NATS 전달·업무 복구 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)
+
+## 벤치마크
+
+**벤치마크:** [Kafka 벤치마크 LAB](kafka/labs/benchmark.md)(처리량-지연 곡선, OpenMessaging Benchmark). 공통 해설은 [DB 벤치마크 지도](../databases/benchmarks/README.md).

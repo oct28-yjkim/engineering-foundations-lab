@@ -113,3 +113,7 @@ docker compose -f databases/clickhouse/compose.yaml exec -T clickhouse clickhous
 - insert 응답, replica 반영, 사용자 읽기, 매체 내구성, 백업 복구는 각각 별도 보장입니다.
 
 공식 문서의 보장과 실험 결과가 다르면 숨기지 말고 버전·설정·재현 조건부터 비교합니다. 각 강의 말미에 근거를 연결했습니다.
+
+## 벤치마크 재현 LAB
+
+[벤치마크 재현 LAB](labs/benchmark.md): 공식 SSB `lineorder_flat` 13쿼리를 ClickBench 규칙(3회, cold/hot)으로 실행하고 SF1·SF10, `max_threads`에 따른 시간과 읽은 행 수를 비교합니다. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../benchmarks/README.md)에 있습니다.

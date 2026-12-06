@@ -40,3 +40,7 @@ Qdrant는 원본 업무 DB, embedding 모델, LLM 답변 평가기를 대신하�
 - [PostgreSQL](../../databases/postgresql/README.md) / [Kafka](../../streaming/kafka/README.md): 업무 원장→검색 projection의 version·삭제·중복·재처리를 대조합니다.
 - [LLM 논문](../../ai-models/llm-paper-lab/README.md): retrieval Recall@k와 생성 답변의 근거 충실도·권한·최신성을 별도로 평가합니다. embedding 생성부터 시작할 필요는 없습니다.
 - [Sentry](../../observability/sentry/README.md): client timeout과 서버 응답·실제 반영 여부를 연결하되 원문 벡터·사용자 payload를 오류 로그에 싣지 않습니다.
+
+## 벤치마크 재현 LAB
+
+[벤치마크 재현 LAB](labs/benchmark.md): ANN-Benchmarks 방식으로 `hnsw_ef`·`m`·int8 양자화에 따른 recall@10 ↔ QPS 곡선을 그립니다. ANN-Benchmarks HDF5 파일을 그대로 넣을 수 있습니다. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../../databases/benchmarks/README.md)에 있습니다.
