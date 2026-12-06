@@ -11,6 +11,7 @@
 | [ML 논문 실험](ml-paper-lab/README.md) | 16주·8모듈, 핵심 논문 11편 | [학습 순서](ml-paper-lab/learning-path.md) | 수학 진단 통과 |
 | [DL 논문 실험](dl-paper-lab/README.md) | 20주·10모듈, 핵심 논문 12편 | [학습 순서](dl-paper-lab/learning-path.md) | ML 논문 실험 |
 | [CME295 트랜스포머·LLM](cme295/README.md) | 4주·강의 8개 (Stanford 2026 가을) | [학습 순서](cme295/learning-path.md) | 행렬·확률 기초 |
+| [CS25 트랜스포머 연구 강연](cs25/README.md) | 3주·강연 9개 (Stanford 2026 봄 V6) | [학습 순서](cs25/learning-path.md) | CME295 또는 트랜스포머 기초 |
 | [LLM 논문 실험](llm-paper-lab/README.md) | 28주·14모듈, 핵심 논문 20편 | [학습 순서](llm-paper-lab/learning-path.md) | DL 논문 실험 |
 
 ML·DL 공통 문서: [실행 환경](shared/environment.md) · [평가](shared/assessment.md) · [검증 기록](shared/validation.md)
