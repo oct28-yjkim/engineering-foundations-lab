@@ -1,0 +1,63 @@
+# DB 내부 구조 LAB 안내
+
+[코스 개요](../README.md) · [학습 순서](../learning-path.md)
+
+원 과정 CMU 15-445의 교육용 DBMS **BusTub**(C++)이 다루는 개념을 python3 표준 라이브러리만으로 축소해 옮겼습니다. 설치·Docker·클라우드가 필요 없어 **비용 0원**이고, 각 명령은 1초 안에 끝납니다. 출력은 결정적(난수 시드 고정)이라 문서의 예상 출력과 그대로 비교할 수 있습니다.
+
+## 준비
+
+```bash
+cd engineering-foundations-lab
+source databases/db-internals/labs/env.sh   # dbi 함수 정의
+dbi list
+```
+
+## 파일
+
+| 파일 | 내용 |
+| --- | --- |
+| `env.sh` | `dbi` 함수 정의(Ubuntu·Amazon Linux 공용) |
+| `dbi.py` | 명령 진입점. 옵션은 `dbi <명령> --help` |
+| `minidb/storage.py` | 슬롯 페이지, 튜플 레이아웃, 블룸 필터, LSM |
+| `minidb/buffer.py` | LRU, CLOCK, LRU-2, ARC 축약판, 순차 범람 |
+| `minidb/layout.py` | NSM·DSM 읽기량, 컬럼 압축 |
+| `minidb/hashing.py` | 선형 탐사, 로빈 후드, 쿠쿠, 확장 해싱, 선형 해싱 |
+| `minidb/btree.py` | B+트리 삽입·분할·검색·범위, 래치 크래빙 추적 |
+| `minidb/execution.py` | 외부 정렬, 조인 비용·실행, 처리 모델 |
+| `minidb/optimizer.py` | 히스토그램, 독립 가정, Selinger 동적 계획법 |
+| `minidb/txn.py` | 선행 그래프, 2PL 교착 탐지·예방, OCC, MVCC 쓰기 치우침 |
+| `minidb/recovery.py` | ARIES 3단계, steal/force, 그룹 커밋 |
+| `minidb/distributed.py` | hash mod N·일관 해싱·랑데부, 2PC, 과반, 분산 조인 |
+| `minidb/sqldemo.py` | sqlite3로 관계 대수·SQL |
+| `check_lessons.py` | 강의 문서의 bash 블록을 모두 실행해 검증(`--fill`이면 출력 칸 갱신) |
+
+## 명령과 강의
+
+| 강의 | 명령 |
+| --- | --- |
+| 01 관계 모델과 SQL | `sql` |
+| 02 디스크 저장소 | `page`, `tuple`, `lsm` |
+| 03 버퍼 풀 | `buffer`, `flood` |
+| 04 저장 모델과 압축 | `nsm`, `compress` |
+| 05 해시 테이블 | `probe`, `extendible`, `linear` |
+| 06 B+트리와 인덱스 | `btree`, `fanout` |
+| 07 인덱스 동시성 | `crab` |
+| 08 정렬과 집계 | `sort` |
+| 09 조인 알고리즘 | `joincost`, `join` |
+| 10 쿼리 실행 | `model` |
+| 11 쿼리 최적화 | `hist`, `indep`, `selinger` |
+| 12 동시성 제어와 2PL | `serial`, `2pl` |
+| 13 낙관적 제어와 MVCC | `occ`, `mvcc` |
+| 14 로깅과 복구 | `aries`, `policy` |
+| 15 분산 데이터베이스 | `partition`, `2pc`, `quorum`, `djoin` |
+
+## BusTub 프로젝트와의 관계
+
+| BusTub 프로젝트 | 이 LAB에서 대응하는 것 | 빠진 것 |
+| --- | --- | --- |
+| P1 버퍼 풀 관리자(ARC 교체, 디스크 스케줄러) | `buffer`, `flood` | 실제 페이지 I/O, 스레드 안전성, 비동기 디스크 스케줄러 |
+| P2 B+트리 인덱스 | `btree`, `crab` | 삭제·병합, 실제 latch, 반복자 |
+| P3 쿼리 실행 | `join`, `model`, `sort` | SQL 바인딩, 옵티마이저 규칙, 실행기 구현 |
+| P4 동시성 제어 | `serial`, `2pl`, `occ`, `mvcc` | 실제 MVCC 저장소, 워터마크, GC |
+
+C++로 직접 구현해 보려면 [BusTub 저장소](https://github.com/cmu-db/bustub)를 받아 과정 홈페이지의 프로젝트 설명을 따르세요. 공개 저장소에는 과제 뼈대만 있고 채점기는 CMU 학생용입니다.

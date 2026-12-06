@@ -9,7 +9,7 @@
 | 카테고리 | 다루는 계층 | 코스 |
 | --- | --- | --- |
 | [공통 기초](foundations/README.md) | 모든 영역의 선수 기초·실험 방법·LAB 규격·보고서 양식 | — |
-| [데이터베이스](databases/README.md) | 저장·트랜잭션·실행 엔진·복구 | PostgreSQL · ClickHouse · MySQL · DuckDB · Neo4j |
+| [데이터베이스](databases/README.md) | 저장·트랜잭션·실행 엔진·복구 | PostgreSQL · ClickHouse · MySQL · DuckDB · Neo4j · DB 내부 구조(CMU 15-445) |
 | [이벤트 스트리밍](streaming/README.md) | 로그·전달·재처리·복제 | Kafka · NATS |
 | [검색](search/README.md) | 색인·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
 | [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
@@ -81,6 +81,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | ClickHouse | [순서·기능·실습](databases/clickhouse/learning-path.md) | 00 구조·첫 쿼리 → 열 저장·MergeTree·쿼리 실행·쓰기 경로·엔진/MV·JOIN 딥다이브 → 07 운영·장애 훈련 |
 | MySQL | [순서·기능·실습·지원 범위](databases/mysql/learning-path.md) | SQL·clustered index: PK와 secondary index의 접근 비용이 다르다 → 운영/평가 또는 다음 학습 |
 | DuckDB | [순서·기능·실습](databases/duckdb/learning-path.md) | 00 구조·첫 쿼리 → 저장·실행·트랜잭션·외부 파일·메모리 딥다이브 → 06 Python·장애 훈련 |
+| DB 내부 구조(CMU 15-445) | [학습 순서](databases/db-internals/learning-path.md) | 01 관계 모델 → 저장·버퍼 풀·압축 → 해시·B+트리·인덱스 동시성 → 정렬·조인·실행·최적화 → 2PL·MVCC·ARIES → 15 분산 (Fall 2025 영상, 무료 python3 LAB, PostgreSQL·MySQL 대응표) |
 | Neo4j | [순서·기능·실습](databases/neo4j/learning-path.md) | 00 그래프 모델 → Cypher·저장 구조·인덱스/실행 계획·경로 딥다이브 → 05 트랜잭션·운영 |
 | Apache Kafka | [순서·기능·실습·지원 범위](streaming/kafka/learning-path.md) | log·partition: 순서는 partition 안에서 정의된다 → 운영/평가 또는 다음 학습 |
 | NATS | [순서·기능·실습·지원 범위](streaming/nats/learning-path.md) | Core·subject: 이름이 라우팅과 권한의 입력이다 → 운영/평가 또는 다음 학습 |
