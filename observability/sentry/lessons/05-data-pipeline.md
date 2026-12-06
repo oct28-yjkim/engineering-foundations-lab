@@ -8,7 +8,7 @@
 
 ### 선수 조건과 원리
 
-S04, queue·consumer·batch의 기초가 필요합니다. Kafka 전체 과정을 마치지 않았다면 [Kafka 로그·복제](../../../streaming/kafka/lessons/02-producer-replication.md)의 ACK/복제 경계와 [consumer](../../../streaming/kafka/lessons/03-consumer-groups.md)의 offset만 보충합니다. ClickHouse는 batch 저장과 비동기 조회 가시성의 개념부터 시작합니다.
+S04, queue·consumer·batch의 기초가 필요합니다. Kafka 전체 과정을 마치지 않았다면 [Kafka 로그·복제](../../../streaming/kafka/lessons/02-producer.md)의 ACK/복제 경계와 [consumer](../../../streaming/kafka/lessons/04-consumer-group.md)의 offset만 보충합니다. ClickHouse는 batch 저장과 비동기 조회 가시성의 개념부터 시작합니다.
 
 Sentry backend, Relay, Snuba, Symbolicator는 서로 다른 책임을 가집니다. Relay는 수집·검증·정규화·제한 등 ingress 경로에 관여하고, Kafka는 처리 단계를 분리하는 로그/queue 역할을 맡습니다. 오류 전처리와 symbolication은 stack을 해석하고 grouping에 필요한 정보를 보완합니다. Snuba는 특정 분석 데이터의 수집/조회 경로와 ClickHouse를 연결합니다. 사용자·조직·프로젝트 등 메타데이터와 일부 원본 저장, 첨부파일·artifact 등 blob은 모두 같은 테이블에 저장되는 것이 아닙니다. [Architecture overview](https://develop.sentry.dev/application-architecture/overview/)
 

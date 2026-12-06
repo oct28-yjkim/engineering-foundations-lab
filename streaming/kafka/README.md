@@ -16,18 +16,22 @@ Kafka를 설정하거나 연결하는 수준에서 출발해, **한 이벤트가
 
 ## 읽는 순서
 
-공통 기초가 필요하면 [자료구조·OS·분산 원리](../../foundations/systems-foundations.md)부터 시작하고, [공통 실험 방법](../../foundations/experiment-method.md)을 적용합니다.
+**기본 트랙**: 구성 요소별 딥다이브 8강. 3노드 KRaft 클러스터([compose.cluster.yaml](compose.cluster.yaml))에서 복사해 실행하는 bash LAB과 실제 실행으로 확인한 예상 출력이 들어 있습니다. [학습 순서](learning-path.md) · [쉬운 용어 사전](glossary.md)
 
-1. [28주 커리큘럼](curriculum.md): K01–K14의 선수 조건·산출물·통과 기준.
-2. [운영 관측·트러블슈팅](operations.md): 정상 baseline → lag·ISR·latency 진단 → 복구 증거. [로컬 실습 안내](labs/local-lab.md)에서 실제 명령과 검증 범위를 확인합니다.
-3. [로그·저장 구조](lessons/01-log-storage.md): K01–K02.
-4. [Producer·복제](lessons/02-producer-replication.md): K03–K04.
-5. [Consumer·그룹 프로토콜](lessons/03-consumer-groups.md): K05–K06.
-6. [전달 의미·트랜잭션](lessons/04-transactions.md): K07–K08.
-7. [KRaft·운영·보안·복구](lessons/05-kraft-operations.md): K09–K10.
-8. [Streams·Connect·CDC](lessons/06-streams-connect.md): K11–K12.
-9. [소스 연구·통합 캡스톤](lessons/07-research-capstone.md): K13–K14.
-10. [버전별 소스 읽기](source-reading.md), [평가와 구술 리뷰](assessment.md).
+| 강의 | 구성 요소 |
+| --- | --- |
+| [00](lessons/00-overview-first-message.md) | 전체 구조 + 첫 메시지 |
+| [01](lessons/01-topic-partition-log.md) | Topic·Partition·로그 저장 |
+| [02](lessons/02-producer.md) | Producer |
+| [03](lessons/03-replication-isr.md) | 복제·ISR·리더 선출 |
+| [04](lessons/04-consumer-group.md) | Consumer·Consumer Group·Share Group |
+| [05](lessons/05-transactions.md) | 트랜잭션·정확히 한 번 |
+| [06](lessons/06-kraft-controller.md) | KRaft controller |
+| [07](lessons/07-operations.md) | 운영·장애 훈련 |
+
+**심화 트랙**: 프로토콜 세부, Java 구현 과제, Streams·Connect·CDC, 소스 연구. [심화 트랙 안내](advanced/README.md)
+
+참고: [28주 커리큘럼](curriculum.md) · [운영 관측·트러블슈팅](operations.md) · [버전별 소스 읽기](source-reading.md) · [평가와 구술 리뷰](assessment.md)
 
 ## 제공 환경과 추가 구현 과제
 

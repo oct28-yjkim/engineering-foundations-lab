@@ -67,7 +67,7 @@ Transactional outbox를 사용하는 경우에는 source DB의 업무 변경과 
 
 ## K14의 2주 미니 캡스톤
 
-[K13–14 강의](lessons/07-research-capstone.md)의 Kafka consume-transform-produce 최소 슬라이스를 구현합니다. 외부 DB를 요구하지 않는 결정적 입력과 독립 oracle을 사용하고, 정상·abort·재시작/재처리 중 강의에서 정한 실패 경계를 검증합니다. 입력 event ID, 변환 출력, transaction/consumer offset의 관계를 확인하고 K03–K13에서 이미 얻은 장애·소스 증거를 재사용합니다.
+[K13–14 강의](advanced/07-research-capstone.md)의 Kafka consume-transform-produce 최소 슬라이스를 구현합니다. 외부 DB를 요구하지 않는 결정적 입력과 독립 oracle을 사용하고, 정상·abort·재시작/재처리 중 강의에서 정한 실패 경계를 검증합니다. 입력 event ID, 변환 출력, transaction/consumer offset의 관계를 확인하고 K03–K13에서 이미 얻은 장애·소스 증거를 재사용합니다.
 
 새 다중 노드·CDC·분석 DB를 모두 2주 안에 처음부터 구축하는 과제가 아닙니다. PostgreSQL→Kafka→ClickHouse 흐름은 이 단계에서는 schema/offset/중복/삭제/복구 경계의 설계로 제출할 수 있습니다. 두 DB 트랙을 먼저 이수하지 않았더라도 K14의 Kafka 범위를 완수할 수 있습니다.
 
