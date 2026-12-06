@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 바인더 | 이름표를 사번으로 | 테이블·컬럼 이름을 카탈로그 내부 ID로 바꿈(PostgreSQL oid) |
+| 바인더 | 이름표를 사번으로 | 테이블·열 이름을 카탈로그 내부 ID로 바꿈(PostgreSQL oid) |
 | 논리 계획 | 무엇을 할지 | 관계 대수 연산자 트리 |
 | 물리 계획 | 어떻게 할지 | 해시 조인, 인덱스 스캔처럼 구체 알고리즘 |
 | 규칙 기반 재작성 | 늘 옳은 정리 | 필터 내리기, 투영 내리기, 상수 계산. 비용과 무관하게 적용 |
@@ -29,6 +29,8 @@
 
 ## 2. 구조
 
+**그림 11-1. 논리 구조: 파서에서 물리 계획까지 옵티마이저 단계**
+
 ```mermaid
 flowchart LR
     SQL["SQL"] --> PARSE["파서<br/>문법 트리"]
@@ -40,9 +42,13 @@ flowchart LR
     SEARCH --> PHYS["물리 계획"] --> EXEC["실행 엔진"]
 ```
 
+**물리 구조: 해당 없음** — 옵티마이저는 메모리 안 계산이라 놓이는 위치가 주제가 아닙니다. 통계가 저장되는 카탈로그는 [PostgreSQL 04강](../../postgresql/lessons/04-planner-indexes.md)에서 봅니다.
+
 ## 3. 동작 흐름: emp⋈dept 예제 (강의)
 
 `SELECT DISTINCT ename FROM emp E JOIN dept D ON E.did = D.did WHERE D.dname = 'Toy'` (emp 1,000페이지, dept 50페이지)
+
+**그림 11-2. 동작 흐름: emp⋈dept 예제 (강의)**
 
 ```mermaid
 sequenceDiagram
@@ -178,8 +184,8 @@ SELECT * FROM xxx ORDER BY val + 0 LIMIT 20 -> ['SCAN xxx', 'USE TEMP B-TREE FOR
 
 | 증상 | 원인 | 처방 |
 | --- | --- | --- |
-| EXPLAIN ANALYZE에서 rows 추정 1, 실제 10만 | 과소 추정 → 중첩 루프 선택 | ANALYZE, 다중 컬럼 통계, 쿼리 재작성 |
-| 인덱스가 있는데 seq scan | 컬럼에 함수·식 적용, 선택도가 높음, 통계상 대부분 행이 해당 | 식 인덱스, 조건 재작성, 통계 확인 |
+| EXPLAIN ANALYZE에서 rows 추정 1, 실제 10만 | 과소 추정 → 중첩 루프 선택 | ANALYZE, 다중 열 통계, 쿼리 재작성 |
+| 인덱스가 있는데 seq scan | 열에 함수·식 적용, 선택도가 높음, 통계상 대부분 행이 해당 | 식 인덱스, 조건 재작성, 통계 확인 |
 | 테이블 13개 조인 계획이 매번 바뀜 | GEQO(무작위 요소) 작동 | geqo_threshold 조정, 조인 줄이기 |
 
 ## 8. 확인 문제

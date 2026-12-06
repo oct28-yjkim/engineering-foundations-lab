@@ -29,6 +29,8 @@
 
 ## 2. 구조: Froid가 UDF를 인라인하는 법
 
+**그림 9-1. 논리 구조: Froid가 UDF를 쿼리로 인라인하는 과정**
+
 ```mermaid
 flowchart LR
     subgraph U["절차형 UDF"]
@@ -46,6 +48,31 @@ flowchart LR
     Q -- "3. 옵티마이저가 상수 접기·<br/>죽은 코드 제거·decorrelation" --> P["보통 쿼리처럼 벡터화·병렬 실행"]
 ```
 
+**그림 9-2. 물리 구조: 결과가 서버에서 클라이언트로 가는 길**
+
+```mermaid
+flowchart TB
+    subgraph SRV["DB 서버 프로세스"]
+        EX["실행 엔진<br/>열 벡터 결과"]
+        SER["직렬화<br/>행 단위(PG 프로토콜) 또는 열 단위(Arrow)"]
+        EX --> SER
+    end
+    SER --> SK["커널 소켓 버퍼"]
+    SK -- "네트워크" --> CK["클라이언트 소켓"]
+    subgraph CLI["클라이언트 프로세스"]
+        DRV["드라이버<br/>역직렬화"]
+        DF["DataFrame"]
+        DRV --> DF
+    end
+    CK --> DRV
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class EX,SER,DRV proc
+    class SK,CK store
+    class DF ext
+```
+
 | UDF 종류 | 인라인 가능? | 강의 포인트 |
 | --- | --- | --- |
 | SQL 식 함수(매크로) | 쉬움 | 사실상 텍스트 치환 |
@@ -55,6 +82,8 @@ flowchart LR
 | 외부 언어(Python, Java) | 불가 | 벡터 단위 호출(Arrow)로 호출 횟수라도 줄임 |
 
 ## 3. 동작 흐름: 결과가 클라이언트에 도착하기까지
+
+**그림 9-3. 동작 흐름: 결과가 클라이언트에 도착하기까지**
 
 ```mermaid
 sequenceDiagram

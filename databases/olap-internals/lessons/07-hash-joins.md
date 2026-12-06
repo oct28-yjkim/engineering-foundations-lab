@@ -28,6 +28,8 @@
 
 ## 2. 구조: radix 파티션 해시 조인
 
+**그림 7-1. 논리 구조: radix 파티션 해시 조인 단계**
+
 ```mermaid
 flowchart LR
     subgraph R["작은 테이블 R"]
@@ -43,6 +45,25 @@ flowchart LR
     HT --> OUT["조인 결과"]
 ```
 
+**그림 7-2. 물리 구조: 파티션을 CPU 캐시에 맞추는 이유**
+
+```mermaid
+flowchart TB
+    subgraph CORE["CPU 코어"]
+        L1[("L1 캐시 · TLB")]
+        L2[("L2 캐시<br/>파티션 하나의 해시 테이블")]
+    end
+    L3[("L3 캐시 (코어 공유)")]
+    DRAM[("메모리<br/>R·S 파티션 전체")]
+    DRAM -- "파티션 i 하나만 올림" --> L3 --> L2
+    L2 -- "probe가 캐시 안에서 끝남" --> L1
+    NP["파티션 안 한 큰 해시 테이블"] -. "무작위 접근마다 캐시·TLB 미스" .-> DRAM
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class L1,L2,L3,DRAM store
+    class NP ext
+```
+
 | 방식 | 대표 | 장점 | 단점 |
 | --- | --- | --- | --- |
 | No-partition(공유 해시 테이블) | Blanas 2011, 대부분 시스템 기본 | 단순, 추가 패스 없음 | 테이블이 캐시보다 크면 probe마다 캐시·TLB 미스 |
@@ -52,6 +73,8 @@ flowchart LR
 Umbra 팀(Bandle 2021)은 "radix가 전체 시스템 안에서도 빠를 수 있지만 **언제 켤지 판단하기가 어렵다**"고 결론 냈습니다. 실제 TPC-H에서 조인이 차지하는 시간 비중도 생각보다 작습니다.
 
 ## 3. 동작 흐름: radix 파티셔닝이 래치 없이 병렬로 쓰는 법
+
+**그림 7-3. 동작 흐름: radix 파티셔닝이 래치 없이 병렬로 쓰는 법**
 
 ```mermaid
 sequenceDiagram

@@ -22,11 +22,13 @@
 | Row group | 반 | PAX의 행 묶음. Parquet 용어(ORC는 stripe) |
 | Column chunk | 반 안의 한 과목 성적표 | row group 안 한 열의 데이터 |
 | Page | 성적표 한 장 | column chunk를 다시 나눈 단위, 인코딩·압축 단위 |
-| Footer | 책 뒤쪽 색인 | 파일 끝에 있는 메타데이터: 스키마, row group 위치, 통계 |
+| Footer | 책 뒤쪽 인덱스 | 파일 끝에 있는 메타데이터: 스키마, row group 위치, 통계 |
 | Zone map | 반별 최고점·최저점 | 묶음마다 min/max. 조건과 범위가 안 겹치면 건너뜀 |
 | Tuple reconstruction(stitch) | 과목별 성적표를 학생별로 다시 합치기 | 열로 나눠 둔 값을 같은 행끼리 다시 붙이기 |
 
 ## 2. 구조: 세 가지 배치와 Parquet 파일
+
+**그림 1-1. 물리 구조: NSM·DSM·PAX의 바이트 배치**
 
 ```mermaid
 flowchart LR
@@ -43,6 +45,23 @@ flowchart LR
         g1["row group 0<br/>[id 묶음][날짜 묶음][가격 묶음]"] --- g2["row group 1<br/>[id 묶음][날짜 묶음][가격 묶음]"] --- ft["footer<br/>스키마·위치·min/max"]
     end
 ```
+
+**그림 1-2. 논리 구조: 같은 표 sales를 세 배치가 묶는 단위**
+
+```mermaid
+flowchart LR
+    T["표 sales<br/>id · sale_date · price"] --> R["행 단위로 묶기"] --> NSM["NSM"]
+    T --> C["열 단위로 묶기"] --> DSM["DSM"]
+    T --> RC["행 그룹으로 자른 뒤<br/>그 안에서 열 단위"] --> PAX["PAX (Parquet·ORC)"]
+    PAX --> ST["row group마다 열 통계<br/>min · max · null 수"]
+    ST -. "조건과 안 겹치면 건너뜀" .-> RC
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class T store
+    class NSM,DSM,PAX proc
+```
+
+**그림 1-3. 물리 구조: Parquet 파일 내부 (row group·column chunk·footer)**
 
 ```mermaid
 flowchart TB
@@ -64,6 +83,8 @@ flowchart TB
 **왜 footer가 끝에 있나?** Parquet은 HDFS 시절에 태어났고, HDFS는 파일 끝에 덧붙이기만 됩니다. 데이터를 다 쓴 뒤에야 위치·통계를 알 수 있으니 맨 끝에 씁니다. 읽을 때는 마지막 8바이트(footer 길이 4바이트 + `PAR1`)부터 봅니다.
 
 ## 3. 동작 흐름: `WHERE sale_date = '2025-06-01'`을 S3의 Parquet에서
+
+**그림 1-4. 동작 흐름: `WHERE sale_date = '2025-06-01'`을 S3의 Parquet에서**
 
 ```mermaid
 sequenceDiagram

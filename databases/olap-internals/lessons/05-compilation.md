@@ -27,6 +27,8 @@
 
 ## 2. 구조: 해석 vs 생성 코드
 
+**그림 5-1. 논리 구조: 해석 실행과 코드 생성 비교**
+
 ```mermaid
 flowchart TB
     subgraph I["해석: 행마다 트리 순회"]
@@ -45,6 +47,26 @@ flowchart TB
     C -- "디스패치 0, 레지스터에 값 유지" --> Y["CPU는 비교·곱셈만 실행"]
 ```
 
+**그림 5-2. 물리 구조: 생성 코드가 만들어져 실행되는 곳**
+
+```mermaid
+flowchart TB
+    Q["물리 계획"] --> GEN["코드 생성기<br/>계획 → LLVM IR"]
+    GEN --> CC{"컴파일 캐시에<br/>같은 계획?"}
+    CC -- "없음" --> JIT["LLVM 컴파일<br/>수~수백 ms"]
+    CC -- "있음" --> MC
+    JIT --> MC[("실행 가능한 기계어<br/>프로세스 메모리")]
+    MC --> W1["워커 스레드 1"]
+    MC --> W2["워커 스레드 2"]
+    JIT -. "끝날 때까지 해석기로<br/>먼저 실행(적응형)" .-> W1
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class GEN,JIT,W1,W2 proc
+    class MC store
+    class CC ctrl
+```
+
 | 방식 | 대표 | 장점 | 단점 |
 | --- | --- | --- | --- |
 | Transpilation | HIQUE(2010), Redshift(C++) | 생성 코드를 사람이 읽고 디버깅 가능 | gcc 프로세스 실행·링크로 수백 ms |
@@ -56,6 +78,8 @@ flowchart TB
 ## 3. 동작 흐름: HyPer의 push 기반 컴파일과 적응형 실행
 
 HyPer는 파이프라인(블로킹 연산자 사이 구간)마다 중첩 for 루프 하나를 만듭니다. 튜플은 다음 연산자로 "push"되는 동안 CPU 레지스터에 머무르고 메모리에 다시 쓰이지 않습니다.
+
+**그림 5-3. 동작 흐름: HyPer의 push 기반 컴파일과 적응형 실행**
 
 ```mermaid
 sequenceDiagram

@@ -27,6 +27,8 @@
 
 ## 2. 구조: 쿼리 계획과 파이프라인
 
+**그림 10-1. 논리 구조: 쿼리 계획과 파이프라인**
+
 ```mermaid
 flowchart BT
     SR["scan R"] --> F1["filter"]
@@ -38,9 +40,34 @@ flowchart BT
     PROJ --> OUT["결과"]
 ```
 
+**그림 10-2. 물리 구조: 병렬 실행 스레드와 공유 메모리**
+
+```mermaid
+flowchart TB
+    subgraph NODE["DB 서버 한 대"]
+        W1["워커 1 (코어 1)"]
+        W2["워커 2 (코어 2)"]
+        W3["워커 3 (코어 3)"]
+        MEM[("공유 메모리<br/>해시 테이블 · exchange 버퍼")]
+        BP[("버퍼 풀<br/>테이블 페이지")]
+    end
+    BP -- "조각 나눠 읽기" --> W1
+    BP --> W2
+    BP --> W3
+    W1 --> MEM
+    W2 --> MEM
+    W3 --> MEM
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class W1,W2,W3 proc
+    class MEM,BP store
+```
+
 파이프라인 1: scan R → filter → build. 파이프라인 2: scan S → filter → probe → projection. 파이프라인 2는 1이 끝나야 시작합니다.
 
 ## 3. 동작 흐름: 반복자 모델 vs 병렬 실행
+
+**그림 10-3. 동작 흐름: 반복자 모델의 next() 호출**
 
 ```mermaid
 sequenceDiagram
@@ -58,6 +85,8 @@ sequenceDiagram
     R-->>J: 튜플 하나 → 탐사, 일치하면
     J-->>P: 결과 튜플 하나
 ```
+
+**그림 10-4. 논리 구조: 조각·exchange·공유 해시 테이블로 나눈 병렬 실행**
 
 ```mermaid
 flowchart LR
@@ -86,7 +115,7 @@ flowchart LR
 | 순차 스캔 최적화 | 프리페치·스캔 공유, 버퍼 풀 우회, 병렬화, zone map, 늦은 실체화, 벡터화, 코드 특화 |
 | 핼러윈 문제(System R 1976) | `UPDATE ... salary+100 WHERE salary < 1100`을 salary 인덱스로 스캔하면 갱신된 행을 또 만남 → 수정한 record ID 추적 |
 | 식 평가 | 식 트리 순회는 느림 → 평탄화, JIT. 상수 접기, 공통 부분식 제거 |
-| PostgreSQL JIT 데모 | 5천만 행 집계 jit=off 약 4초 → jit=on 약 2.7초. DuckDB 단일 스레드는 1초 미만(JIT 없이 push·컬럼·벡터화) |
+| PostgreSQL JIT 데모 | 5천만 행 집계 jit=off 약 4초 → jit=on 약 2.7초. DuckDB 단일 스레드는 1초 미만(JIT 없이 push·열·벡터화) |
 | 프로세스 모델 | 워커당 프로세스(PostgreSQL), 워커당 스레드(현대 표준), 임베디드(SQLite, RocksDB) |
 | 쿼리 간 병렬 | MySQL은 쿼리 하나를 코어 하나로. PostgreSQL은 쿼리 간 + 쿼리 내 |
 | 쿼리 내 병렬 | 수평(같은 연산자 여러 인스턴스, 가장 흔함), 수직(파이프라인), 부시(둘 다) |
@@ -173,7 +202,7 @@ PY
 
 | 항목 | 내용 |
 | --- | --- |
-| 한 엔진 한 모델 | 처리 모델을 섞으면 유지보수 지옥. Oracle·SQL Server는 행 엔진과 별도 컬럼 엔진 |
+| 한 엔진 한 모델 | 처리 모델을 섞으면 유지보수 지옥. Oracle·SQL Server는 행 엔진과 별도 열 엔진 |
 | 반복자 모델 | 튜플당 호출 비용 때문에 대규모 스캔에 불리 |
 | 프로세스 모델 | 프로세스 간 공유 메모리·IPC 비용. PostgreSQL은 스레드 전환 논의 중 |
 | 병렬 쿼리 | 작은 쿼리는 병렬화 오버헤드가 더 큼 |
@@ -185,7 +214,7 @@ PY
 | --- | --- | --- |
 | PostgreSQL에서 병렬 워커가 안 뜸 | 테이블이 작거나 max_parallel_workers_per_gather=0 | EXPLAIN에서 Gather 노드 확인 |
 | JIT 켰더니 짧은 쿼리가 더 느림 | 컴파일 시간 오버헤드(데모에서 약 0.38초) | jit_above_cost 조정 |
-| 같은 쿼리가 DuckDB에서 훨씬 빠름 | 컬럼 저장 + 벡터화 + push | 분석 쿼리는 OLAP 엔진으로([DuckDB 코스](../../duckdb/README.md)) |
+| 같은 쿼리가 DuckDB에서 훨씬 빠름 | 열 저장 + 벡터화 + push | 분석 쿼리는 OLAP 엔진으로([DuckDB 코스](../../duckdb/README.md)) |
 
 ## 8. 확인 문제
 

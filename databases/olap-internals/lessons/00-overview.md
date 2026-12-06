@@ -24,10 +24,12 @@
 | 레이크하우스 | 창고 + 재고 장부 | 레이크 파일 위에 카탈로그·트랜잭션·통계를 얹은 것 |
 | Shared-nothing | 각자 자기 서랍만 씀 | 노드마다 CPU·메모리·디스크를 갖고 데이터 일부를 책임 |
 | Shared-disk | 공용 창고 하나 | 모든 노드가 같은 저장소(S3)를 읽고, 노드는 계산만 |
-| 카탈로그 | 도서관 색인 카드 | 어떤 테이블이 어떤 파일·스키마·통계로 되어 있는지 기록 |
+| 카탈로그 | 도서관 인덱스 카드 | 어떤 테이블이 어떤 파일·스키마·통계로 되어 있는지 기록 |
 | 물리 계획 | 작업 지시서 | 어떤 알고리즘(해시 조인 등)으로 어떤 순서로 실행할지 정한 트리 |
 
 ## 2. 구조: 레이크하우스형 OLAP 시스템
+
+**그림 0-1. 논리 구조: 레이크하우스형 OLAP 시스템의 구성 요소**
 
 ```mermaid
 flowchart TB
@@ -46,6 +48,34 @@ flowchart TB
     W1 & W2 & W3 <-.중간 결과 교환.-> W2
 ```
 
+**그림 0-2. 물리 구조: 클라우드에 놓인 코디네이터·워커·저장소**
+
+```mermaid
+flowchart TB
+    CL["클라이언트"] --> CO["코디네이터 노드<br/>파서 · 옵티마이저 · 스케줄러"]
+    CO --- CAT[("카탈로그 서비스<br/>별도 DB")]
+    subgraph WK["워커 VM 여러 대"]
+        W1["워커 1<br/>로컬 NVMe 캐시"]
+        W2["워커 2"]
+        W3["워커 N"]
+    end
+    CO --> W1
+    CO --> W2
+    CO --> W3
+    W1 <-- "셔플 (네트워크)" --> W2
+    W1 -- "HTTP range 요청" --> S3[("객체 저장소<br/>다른 서비스 · 다른 장애 영역")]
+    W2 --> S3
+    W3 --> S3
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CL ext
+    class CO ctrl
+    class W1,W2,W3 proc
+    class CAT,S3 store
+```
+
 | 부품 | 하는 일 | 이 코스에서 |
 | --- | --- | --- |
 | 파일 형식 | 디스크 위 데이터 배치와 압축 | [01](01-storage-layout.md), [02](02-encoding-compression.md) |
@@ -57,6 +87,8 @@ flowchart TB
 | 실제 시스템 | BigQuery·Photon·Snowflake·DuckDB·Yellowbrick·Redshift | [12](12-cloud-warehouses.md), [13](13-duckdb-yellowbrick-redshift.md) |
 
 ## 3. 동작 흐름: SQL 한 줄의 여행
+
+**그림 0-3. 동작 흐름: SQL 한 줄의 여행**
 
 ```mermaid
 sequenceDiagram

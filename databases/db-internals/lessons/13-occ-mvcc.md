@@ -4,13 +4,13 @@
 
 [용어 사전](../glossary.md#13-낙관적-제어와-mvcc) · 원 강의 [#19 Timestamp Ordering](https://www.youtube.com/watch?v=risHwKeWbBM) · [#20 MVCC](https://www.youtube.com/watch?v=tUFha9-DuSk) · 노트 [20-timestampordering.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/20-timestampordering.pdf) · [21-multiversioning.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/21-multiversioning.pdf)
 
-**한 줄 요약:** 대부분의 트랜잭션은 짧고 충돌이 드물다. 그래서 **잠그지 않고 실행한 뒤 커밋 때 검사**(OCC)하거나, **값을 덮어쓰지 않고 버전을 여러 개 남겨**(MVCC) 읽기와 쓰기가 서로를 막지 않게 한다. MVCC 위의 스냅숏 격리(SI)는 대부분의 이상을 막지만 **쓰기 치우침**은 못 막는다.
+**한 줄 요약:** 대부분의 트랜잭션은 짧고 충돌이 드물다. 그래서 **잠그지 않고 실행한 뒤 커밋 때 검사**(OCC)하거나, **값을 덮어쓰지 않고 버전을 여러 개 남겨**(MVCC) 읽기와 쓰기가 서로를 막지 않게 한다. MVCC 위의 스냅샷 격리(SI)는 대부분의 이상을 막지만 **쓰기 치우침**은 못 막는다.
 
 이 강의를 마치면:
 
 - OCC의 세 단계와 검증 조건을 설명합니다.
 - 팬텀 문제와 해법(인덱스 잠금, gap 잠금)을 설명합니다.
-- SQL 격리 수준 4개와 각 DBMS 기본값, 스냅숏 격리의 쓰기 치우침을 설명합니다.
+- SQL 격리 수준 4개와 각 DBMS 기본값, 스냅샷 격리의 쓰기 치우침을 설명합니다.
 - MVCC 버전 저장 방식 3가지(추가 전용, 시간 여행, 델타)와 GC를 비교합니다.
 
 ## 1. 쉬운 말로 먼저
@@ -22,11 +22,13 @@
 | 팬텀 | 세는 동안 손님이 들어옴 | 조건 조회를 두 번 했더니 새 행이 나타남 |
 | gap 잠금 | 빈자리 예약 | 인덱스 키 사이 빈 구간에 삽입을 막는 잠금 |
 | MVCC | 문서 버전 기록 | 갱신마다 새 버전, 트랜잭션은 자기 시점에 맞는 버전만 봄 |
-| 스냅숏 격리 | 시작 시점 사진 | 시작할 때 커밋된 것만 보고, 같은 객체를 동시에 쓰면 먼저 커밋한 쪽이 이김 |
+| 스냅샷 격리 | 시작 시점 사진 | 시작할 때 커밋된 것만 보고, 같은 객체를 동시에 쓰면 먼저 커밋한 쪽이 이김 |
 | 쓰기 치우침 | 당직 두 명이 동시에 "다른 사람 있으니 난 빠질게" | 서로 다른 객체를 써서 SI 검사를 통과하지만 직렬로는 불가능한 결과 |
 | GC(VACUUM) | 옛 버전 파쇄 | 어떤 활성 트랜잭션도 볼 수 없는 버전 회수 |
 
 ## 2. 구조: 버전 저장 방식
+
+**그림 13-1. 물리 구조: 버전을 저장하는 세 가지 방식**
 
 ```mermaid
 flowchart LR
@@ -37,11 +39,30 @@ flowchart LR
         M["메인 테이블: A 최신"] --> H["별도 테이블: 옛 버전 전체"]
     end
     subgraph DL["델타(MySQL undo, Oracle)"]
-        D["메인: A 최신"] --> U1["undo: 바뀐 컬럼만"] --> U2["undo: 그 전"]
+        D["메인: A 최신"] --> U1["undo: 바뀐 열만"] --> U2["undo: 그 전"]
     end
 ```
 
+**그림 13-2. 논리 구조: 버전 체인과 타임스탬프 가시성**
+
+```mermaid
+flowchart LR
+    V3["A v3<br/>begin 30 · end ∞"] -- "이전 버전" --> V2["A v2<br/>begin 20 · end 30"]
+    V2 --> V1["A v1<br/>begin 10 · end 20"]
+    T25["트랜잭션 ts=25"] -. "20 ≤ 25 < 30" .-> V2
+    T35["트랜잭션 ts=35"] -. "30 ≤ 35" .-> V3
+    GC["GC·VACUUM"] -. "아무도 못 보는 v1 정리" .-> V1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class V1,V2,V3 store
+    class T25,T35 proc
+    class GC ctrl
+```
+
 ## 3. 동작 흐름: OCC와 MVCC
+
+**그림 13-3. 동작 흐름: OCC의 읽기·검증·쓰기**
 
 ```mermaid
 sequenceDiagram
@@ -56,6 +77,8 @@ sequenceDiagram
     T1->>DB: 3) 쓰기 단계: 작업 공간 변경을 원자적으로 반영
     Note over T1,T2: 물리적으론 T1이 먼저 시작했지만 논리 순서는 T2 → T1
 ```
+
+**그림 13-4. 동작 흐름: MVCC 버전 읽기와 쓰기**
 
 ```mermaid
 sequenceDiagram
@@ -107,7 +130,7 @@ dbi occ
 
 T2는 A를 읽었는데, T2가 시작한 뒤 T1이 A를 쓰고 먼저 커밋했습니다. T2가 읽은 A는 낡은 값이므로 중단합니다. T3는 겹치는 객체가 없어 그대로 커밋합니다.
 
-### 5-2. 스냅숏 격리의 쓰기 치우침(Jim Gray의 구슬 예제)
+### 5-2. 스냅샷 격리의 쓰기 치우침(Jim Gray의 구슬 예제)
 
 ```bash
 source databases/db-internals/labs/env.sh
@@ -130,7 +153,7 @@ dbi mvcc
   오래된 버전은 아무 활성 트랜잭션도 못 볼 때 GC(PostgreSQL VACUUM, MySQL purge)
 ```
 
-### 5-3. SQLite에서 스냅숏 읽기 확인(WAL 모드)
+### 5-3. SQLite에서 스냅샷 읽기 확인(WAL 모드)
 
 ```bash
 python3 - <<'PY'
@@ -174,7 +197,7 @@ PostgreSQL에서 직접 확인하려면 [PostgreSQL 코스 02 MVCC·격리 수�
 | --- | --- | --- |
 | PostgreSQL 테이블이 계속 커짐 | 긴 트랜잭션·복제 슬롯이 VACUUM을 막음 | pg_stat_activity의 오래된 xact_start 확인 |
 | `could not serialize access due to read/write dependencies` | SSI가 위험한 구조 감지 | 애플리케이션에서 재시도 |
-| MySQL에서 같은 쿼리를 두 번 읽었는데 다른 트랜잭션 커밋이 안 보임 | 기본이 REPEATABLE READ(스냅숏 유지) | 의도한 동작. 최신 값이 필요하면 새 트랜잭션 또는 잠금 읽기 |
+| MySQL에서 같은 쿼리를 두 번 읽었는데 다른 트랜잭션 커밋이 안 보임 | 기본이 REPEATABLE READ(스냅샷 유지) | 의도한 동작. 최신 값이 필요하면 새 트랜잭션 또는 잠금 읽기 |
 | MySQL undo(history list)가 커짐 | 오래된 읽기 뷰가 purge를 막음 | 긴 트랜잭션 종료 |
 
 ## 8. 확인 문제

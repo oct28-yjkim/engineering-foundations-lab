@@ -29,6 +29,8 @@
 
 ## 2. 구조
 
+**그림 15-1. 물리 구조: shared nothing과 shared disk**
+
 ```mermaid
 flowchart TB
     subgraph SN["shared nothing"]
@@ -40,6 +42,25 @@ flowchart TB
     end
 ```
 
+**그림 15-2. 논리 구조: 테이블 분할과 노드 배치**
+
+```mermaid
+flowchart LR
+    T["테이블 accounts"] --> H{"분할 방식"}
+    H -- "해시(id)" --> P1["파티션 1"]
+    H -- "범위(id)" --> P2["파티션 2"]
+    H --> P3["파티션 3"]
+    P1 --> N1["노드 1 (리더)<br/>+ 복제본"]
+    P2 --> N2["노드 2"]
+    P3 --> N3["노드 3"]
+    Q["쿼리"] -- "키로 파티션 찾기<br/>여러 파티션이면 2PC" --> N1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class T store
+    class P1,P2,P3 store
+    class N1,N2,N3 proc
+```
+
 | 아키텍처 | 장점 | 단점 | 예 |
 | --- | --- | --- | --- |
 | shared nothing | 성능 최고(데이터가 로컬) | 노드 추가 시 데이터 이동·카탈로그 갱신 | 1980~2000년대 표준, Spanner(Colossus 위) |
@@ -48,6 +69,8 @@ flowchart TB
 강사가 꼽은 Snowflake의 결정: 분산 저장소를 직접 만들지 않고 S3 앞에 캐시를 두어 엔지니어링을 실행 엔진에 집중했고, S3가 좋아질수록 공짜로 이득을 봤습니다. OLAP에는 맞지만 지연에 민감한 OLTP에는 덜 맞습니다.
 
 ## 3. 동작 흐름: 2PC와 과반 합의
+
+**그림 15-3. 동작 흐름: 2PC와 과반 합의**
 
 ```mermaid
 sequenceDiagram

@@ -29,6 +29,8 @@
 
 ## 2. 구조: 세 시스템 한 장 비교
 
+**그림 12-1. 물리 구조: BigQuery·Photon·Snowflake의 실행 노드와 저장소**
+
 ```mermaid
 flowchart TB
     subgraph BQ["BigQuery (Dremel)"]
@@ -48,6 +50,22 @@ flowchart TB
     end
 ```
 
+**그림 12-2. 논리 구조: 세 시스템이 공유하는 처리 계층**
+
+```mermaid
+flowchart LR
+    SQL["SQL"] --> OPT["옵티마이저<br/>BigQuery 루트 · Catalyst · Cloud services"]
+    OPT --> ST["stage·태스크로 나눈 계획"]
+    ST --> EXE["벡터화 실행<br/>Dremel 워커 · Photon · warehouse"]
+    EXE <--> SH["셔플·교환"]
+    EXE --> FILE["열 지향 파일<br/>Capacitor · Parquet · micro-partition"]
+    META["메타데이터<br/>파일 목록 · 통계"] -. "읽을 파일 줄이기" .-> ST
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class OPT,ST,EXE,SH proc
+    class FILE,META store
+```
+
 | 항목 | BigQuery | Photon | Snowflake |
 | --- | --- | --- | --- |
 | 실행 | 벡터화, 단계마다 셔플 | pull 기반 벡터화 C++ kernel | push 기반 벡터화, 미리 컴파일된 primitive |
@@ -60,6 +78,8 @@ flowchart TB
 공통점은 [00강](00-overview.md)에서 본 "현대 OLAP의 기본"입니다. 공유 디스크(객체 저장소), 열 저장, 벡터화, 해시 조인, 그리고 **통계가 부족하다는 가정**입니다. 파일이 DB 바깥에서 올라오기 때문에 옵티마이저가 믿을 통계가 없습니다. 그래서 세 시스템 모두 실행 중 적응을 중요하게 다룹니다.
 
 ## 3. 동작 흐름: BigQuery 셔플이 "저장 지점"이 되는 법
+
+**그림 12-3. 동작 흐름: BigQuery 셔플이 "저장 지점"이 되는 법**
 
 ```mermaid
 sequenceDiagram

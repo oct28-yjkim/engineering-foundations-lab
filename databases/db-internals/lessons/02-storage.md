@@ -21,7 +21,7 @@
 | 힙 파일 | 순서 없이 끼워 넣은 바인더 | 순서 없는 페이지 모음. 페이지 디렉터리로 위치를 찾음 |
 | 슬롯 페이지 | 목차가 앞에 있는 장 | 앞쪽 슬롯 배열이 뒤쪽 튜플 위치를 가리킴 |
 | record ID | 주소(장 번호, 줄 번호) | (페이지, 슬롯). PostgreSQL ctid 6바이트 |
-| NULL 비트맵 | 결석 체크 칸 | 튜플 헤더의 비트 하나가 컬럼 하나의 NULL 여부 |
+| NULL 비트맵 | 결석 체크 칸 | 튜플 헤더의 비트 하나가 열 하나의 NULL 여부 |
 | 오버플로 페이지 | 별지 | 페이지에 안 들어가는 큰 값. PostgreSQL TOAST(2KB 초과) |
 | LSM 트리 | 메모장에 적고 밤에 정리 | 쓰기를 메모리에 모았다가 정렬된 파일로 내리고 주기적으로 병합 |
 | SSTable | 정리된 사본 | 키로 정렬된 불변 파일 |
@@ -30,6 +30,8 @@
 Jim Gray의 비유(1ns를 1초로 바꾸면): L1 캐시 1초, DRAM 100초, SSD 약 4.4시간, HDD 약 3.3주, 테이프 31년. 그래서 DBMS의 목표는 **디스크 I/O를 줄이고, 해야 한다면 순차 I/O로** 하는 것입니다.
 
 ## 2. 구조: 디스크 지향 DBMS의 층
+
+**그림 2-1. 물리 구조: 디스크 지향 DBMS의 층과 슬롯 페이지**
 
 ```mermaid
 flowchart TB
@@ -44,9 +46,26 @@ flowchart TB
     end
 ```
 
+**그림 2-2. 논리 구조: 레코드 ID로 튜플 찾기**
+
+```mermaid
+flowchart LR
+    RID["레코드 ID<br/>(page 2, slot 3)"] --> PD["페이지 디렉터리<br/>page 2 → 파일 위치"]
+    PD --> PG["page 2"]
+    PG --> SL["슬롯 배열 3번 칸<br/>오프셋 · 길이"]
+    SL --> TU["튜플"]
+    TU -. "옮겨도 슬롯만 고침<br/>레코드 ID는 그대로" .-> SL
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class RID ctrl
+    class PD,PG,SL,TU store
+```
+
 슬롯 배열은 앞에서 뒤로, 튜플은 뒤에서 앞으로 자라고 둘이 만나면 페이지가 가득 찬 것입니다. 인덱스는 (페이지, 슬롯)만 기억하므로 페이지 **안에서** 튜플을 옮겨도 인덱스는 바뀌지 않습니다. 강사의 표현으로 "변경의 폭발 반경이 페이지 하나"입니다.
 
 ## 3. 동작 흐름: 페이지 하나를 읽고 고치기, 그리고 LSM 쓰기
+
+**그림 2-3. 동작 흐름: 페이지 하나를 읽고 고치기**
 
 ```mermaid
 sequenceDiagram
@@ -64,6 +83,8 @@ sequenceDiagram
 ```
 
 LSM은 다른 길을 택합니다.
+
+**그림 2-4. 동작 흐름: LSM 쓰기**
 
 ```mermaid
 sequenceDiagram
@@ -88,7 +109,7 @@ sequenceDiagram
 | 원자적 쓰기 | 하드웨어는 4KB만 원자적. DB 페이지가 더 크면 찢어진 쓰기(torn write) 대비 필요(MySQL doublewrite, PostgreSQL full_page_writes) |
 | 페이지 헤더 | 크기, 체크섬, 버전, 압축 정보. Oracle은 스키마까지 넣어 페이지가 자급자족 |
 | 튜플 헤더 | 가시성 정보(MVCC, 13강), NULL 비트맵 |
-| 정렬(alignment) | 컬럼을 8바이트 경계에 맞추려 패딩. 컬럼 순서에 따라 튜플 크기가 달라짐 |
+| 정렬(alignment) | 열을 8바이트 경계에 맞추려 패딩. 열 순서에 따라 튜플 크기가 달라짐 |
 | 숫자 | float는 근사(0.1+0.2≠0.3). PostgreSQL numeric은 정확하지만 느림 |
 | 큰 값 | 오버플로 페이지 체인, 압축, 접두사만 인라인(German string). 외부 파일(Oracle BFILE) |
 | record ID | 앱이 의존하면 안 됨. 압축·VACUUM으로 바뀜 |
@@ -200,7 +221,7 @@ dbi tuple
   전체 25B: 01 00 cd ab 0a 02 00 00 00 10 00 00 00 52 61 65 6b 07 00 00 00 78 00 00 00
 ```
 
-NULL인 컬럼은 비트맵에 1로만 표시되고 공간을 차지하지 않습니다. 첫 행에서 `gpa`(8바이트 double) 앞에 5바이트 패딩이 들어간 것도 보세요. 컬럼 순서를 바꾸면 패딩이 줄어듭니다.
+NULL인 열은 비트맵에 1로만 표시되고 공간을 차지하지 않습니다. 첫 행에서 `gpa`(8바이트 double) 앞에 5바이트 패딩이 들어간 것도 보세요. 열 순서를 바꾸면 패딩이 줄어듭니다.
 
 ### 5-3. LSM 트리
 
@@ -244,7 +265,7 @@ dbi lsm --memtable 4 --fanout 3
 | 항목 | 내용 |
 | --- | --- |
 | 단일 사본 | 저장소 관리자는 페이지 사본을 하나만 관리. 복제는 아래(RAID)나 위(복제, 15강)에서 |
-| 컬럼 수 | PostgreSQL 테이블 최대 1600컬럼([공식 문서 Appendix K](https://www.postgresql.org/docs/current/limits.html)) |
+| 열 수 | PostgreSQL 테이블 최대 1600열([공식 문서 Appendix K](https://www.postgresql.org/docs/current/limits.html)) |
 | 제자리 갱신 | 새 값이 자리에 안 맞으면 삭제 후 다른 곳에 삽입. 단편화와 임의 I/O |
 | 클라우드 객체 저장소 | S3·HDFS는 덮어쓰기가 안 됨 → 추가 전용 설계가 필요 |
 | LSM 읽기 | 여러 레벨을 봐야 함. 블룸 필터(06강)로 줄이지만 거짓 양성은 남음 |
@@ -256,7 +277,7 @@ dbi lsm --memtable 4 --fanout 3
 | --- | --- | --- |
 | 삭제했는데 테이블 파일 크기가 그대로 | 슬롯만 비우고 공간은 페이지 안에 남음 | PostgreSQL은 VACUUM이 재사용 표시, 반환은 VACUUM FULL |
 | ctid가 바뀌었다 | 갱신·VACUUM으로 튜플 위치 이동 | 앱은 PK를 쓰고 record ID에 의존하지 않기 |
-| 컬럼 순서만 바꿨는데 테이블이 작아짐 | 정렬 패딩이 줄어듦 | 큰 고정 길이 컬럼을 앞에 |
+| 열 순서만 바꿨는데 테이블이 작아짐 | 정렬 패딩이 줄어듦 | 큰 고정 길이 열을 앞에 |
 | RocksDB 디스크 사용량이 들쭉날쭉 | 병합 중에는 옛 파일과 새 파일이 같이 존재 | 병합 여유 공간 확보, 압축 방식 조정 |
 
 ## 8. 확인 문제

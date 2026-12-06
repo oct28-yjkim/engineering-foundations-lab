@@ -34,6 +34,8 @@
 
 ## 2. 구조: ARIES의 상태
 
+**그림 14-1. 물리 구조: ARIES의 메모리 표와 디스크 로그**
+
 ```mermaid
 flowchart LR
     subgraph MEM["메모리"]
@@ -51,7 +53,24 @@ flowchart LR
     PAGES -. "pageLSN ≤ flushedLSN 일 때만 기록 가능" .- FL
 ```
 
+**그림 14-2. 논리 구조: 로그 레코드의 LSN 연결**
+
+```mermaid
+flowchart LR
+    L10["LSN 10<br/>T1 BEGIN"] --> L20["LSN 20<br/>T1 UPDATE A<br/>prevLSN 10"]
+    L20 --> L30["LSN 30<br/>T2 UPDATE B"]
+    L30 --> L40["LSN 40<br/>CLR: T1 UPDATE A 되돌림<br/>undoNext 10"]
+    L40 -. "prevLSN" .-> L20
+    CK["체크포인트<br/>ATT·DPT 사본"] -.-> L30
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class L10,L20,L30,L40 store
+    class CK ctrl
+```
+
 ## 3. 동작 흐름: 커밋과 복구
+
+**그림 14-3. 동작 흐름: 커밋**
 
 ```mermaid
 sequenceDiagram
@@ -66,6 +85,8 @@ sequenceDiagram
     L-->>A: 커밋 성공 응답
     T->>LB: TXN-END (즉시 flush 불필요)
 ```
+
+**그림 14-4. 동작 흐름: 장애 뒤 복구(분석·redo·undo)**
 
 ```mermaid
 sequenceDiagram
