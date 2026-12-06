@@ -224,7 +224,7 @@ pg -c "SELECT pid, application_name AS app, state, wait_event_type AS wait, pg_b
        ORDER BY xact_start;"
 ```
 
-예상 출력(PID와 api 순서는 실행마다 다름):
+예상 출력(PID와 api 순서는 실행마다 다름). 보통 5줄이지만, 빠른 CPU에서는 `report`가 2초 안에 끝나 4줄일 수 있습니다:
 
 <!-- lab: expect -->
 ```text
@@ -232,7 +232,6 @@ pg -c "SELECT pid, application_name AS app, state, wait_event_type AS wait, pg_b
 -----+---------------+--------+---------+------------+-----------------+----------------------------------------------------
   79 | forgot-commit | active | Timeout | {}         | 00:00:02.514346 | SET application_name = 'forgot-commit'; BEGIN; UPD
 ...
-(5 rows)
 ```
 
 - `api-*` 세 개가 `Lock` 대기입니다. 사슬(107 → 105·106 → 105 → 80)을 따라가면 맨 앞은 `forgot-commit`입니다. 이 세션을 정리합니다.
