@@ -18,20 +18,20 @@
 
 | 모듈 / 주 | 선수 조건 | 핵심 질문·실험 | 산출물과 통과 조건 |
 | --- | --- | --- | --- |
-| K01 / 1–2 | 없음; 셸 보충 | [로그와 partition](lessons/01-log-storage.md#k01-이벤트와-partition의-계약-local): 어떤 순서를 보장하는가? | 12개 event 원장, key/partition/offset 대조; 전역 순서 반례 |
-| K02 / 3–4 | K01, 파일·배열 | [segment·index·retention](lessons/01-log-storage.md#k02-segment-index-retention-compaction-local-build) | segment 경계와 크기/논리 offset 구별, retention/compaction 비동기 증거 |
-| K03 / 5–6 | K02, Java Future | [producer 경로](lessons/02-producer-replication.md#k03-producer-buffer부터-ack까지-local-build) | callback 원장, batch/linger 3조건, retries/timeout 분류 |
-| K04 / 7–8 | K03, 장애 모델 | [복제·ISR·ELR](lessons/02-producer-replication.md#k04-복제-가시성과-리더-전환-cluster-design) | RF3/minISR2의 4개 장애와 ACK 대조; 단일 노드는 미검증 표시 |
-| K05 / 9–10 | K03, 처리 상태 | [consumer position·commit](lessons/03-consumer-groups.md#k05-poll-처리-완료-offset-commit-local-build) | 처리/commit 사이 crash 3조건, 누락·중복 검출 |
-| K06 / 11–12 | K05, coordination | [group와 rebalance](lessons/03-consumer-groups.md#k06-classic과-consumer-group-protocol-local-build) | 3partition/1·2·4consumer, ownership timeline, 두 protocol 비교 |
-| K07 / 13–14 | K05–K06 | [전달 의미](lessons/04-transactions.md#k07-idempotence와-업무-멱등성-build) | producer retry와 앱 재전송 분리; DB side effect 중복 반례 |
-| K08 / 15–16 | K07, atomicity | [transaction·LSO](lessons/04-transactions.md#k08-kafka-transaction과-read_committed-build) | commit/abort/open/fencing 4조건, read_committed oracle, offset 원자성 |
-| K09 / 17–18 | K04, quorum | [KRaft metadata](lessons/05-kraft-operations.md#k09-kraft는-어떤-상태에-합의하는가-local-cluster-design) | metadata와 data plane 구분, controller 1/2개 장애 증거 |
-| K10 / 19–20 | K08–K09 | [운영·보안·복구](lessons/05-kraft-operations.md#k10-관측-보안-용량과-복구-cluster-design) | SLO·disk·권한·재해복구 검증, RPO/RTO 실측 |
-| K11 / 21–22 | K08, 집계·시간 | [Streams](lessons/06-streams-connect.md#k11-streams의-시간-state-store와-복구-build) | event-time oracle, grace/late event, state 복원, topology 테스트 |
-| K12 / 23–24 | K10–K11, PG WAL | [Connect·CDC](lessons/06-streams-connect.md#k12-connect-cdc와-외부-sink의-경계-integration-design) | snapshot/stream 경계, task retry, source/sink offset·commit 대조 |
-| K13 / 25–26 | K01–K12, Java 내부 | [최소 재현과 source](lessons/07-research-capstone.md#k13-현상에서-내부-구현까지-build) | 5symbol·2자료구조·오류 경계 trace, 회귀/teaching 구현 |
-| K14 / 27–28 | K13; DB 지식은 선택 | [최소 시스템과 통합 설계](lessons/07-research-capstone.md#k14-최소-시스템과-통합-설계-build-integration-design) | Kafka 최소 슬라이스·실패 2종·설계 구술; 전체 DB 통합은 후속 8주 |
+| K01 / 1–2 | 없음; 셸 보충 | [로그와 partition](advanced/01-log-storage.md#k01-이벤트와-partition의-계약-local): 어떤 순서를 보장하는가? | 12개 event 원장, key/partition/offset 대조; 전역 순서 반례 |
+| K02 / 3–4 | K01, 파일·배열 | [segment·index·retention](advanced/01-log-storage.md#k02-segment-index-retention-compaction-local-build) | segment 경계와 크기/논리 offset 구별, retention/compaction 비동기 증거 |
+| K03 / 5–6 | K02, Java Future | [producer 경로](advanced/02-producer-replication.md#k03-producer-buffer부터-ack까지-local-build) | callback 원장, batch/linger 3조건, retries/timeout 분류 |
+| K04 / 7–8 | K03, 장애 모델 | [복제·ISR·ELR](advanced/02-producer-replication.md#k04-복제-가시성과-리더-전환-cluster-design) | RF3/minISR2의 4개 장애와 ACK 대조; 단일 노드는 미검증 표시 |
+| K05 / 9–10 | K03, 처리 상태 | [consumer position·commit](advanced/03-consumer-groups.md#k05-poll-처리-완료-offset-commit-local-build) | 처리/commit 사이 crash 3조건, 누락·중복 검출 |
+| K06 / 11–12 | K05, coordination | [group와 rebalance](advanced/03-consumer-groups.md#k06-classic과-consumer-group-protocol-local-build) | 3partition/1·2·4consumer, ownership timeline, 두 protocol 비교 |
+| K07 / 13–14 | K05–K06 | [전달 의미](advanced/04-transactions.md#k07-idempotence와-업무-멱등성-build) | producer retry와 앱 재전송 분리; DB side effect 중복 반례 |
+| K08 / 15–16 | K07, atomicity | [transaction·LSO](advanced/04-transactions.md#k08-kafka-transaction과-read_committed-build) | commit/abort/open/fencing 4조건, read_committed oracle, offset 원자성 |
+| K09 / 17–18 | K04, quorum | [KRaft metadata](advanced/05-kraft-operations.md#k09-kraft는-어떤-상태에-합의하는가-local-cluster-design) | metadata와 data plane 구분, controller 1/2개 장애 증거 |
+| K10 / 19–20 | K08–K09 | [운영·보안·복구](advanced/05-kraft-operations.md#k10-관측-보안-용량과-복구-cluster-design) | SLO·disk·권한·재해복구 검증, RPO/RTO 실측 |
+| K11 / 21–22 | K08, 집계·시간 | [Streams](advanced/06-streams-connect.md#k11-streams의-시간-state-store와-복구-build) | event-time oracle, grace/late event, state 복원, topology 테스트 |
+| K12 / 23–24 | K10–K11, PG WAL | [Connect·CDC](advanced/06-streams-connect.md#k12-connect-cdc와-외부-sink의-경계-integration-design) | snapshot/stream 경계, task retry, source/sink offset·commit 대조 |
+| K13 / 25–26 | K01–K12, Java 내부 | [최소 재현과 source](advanced/07-research-capstone.md#k13-현상에서-내부-구현까지-build) | 5symbol·2자료구조·오류 경계 trace, 회귀/teaching 구현 |
+| K14 / 27–28 | K13; DB 지식은 선택 | [최소 시스템과 통합 설계](advanced/07-research-capstone.md#k14-최소-시스템과-통합-설계-build-integration-design) | Kafka 최소 슬라이스·실패 2종·설계 구술; 전체 DB 통합은 후속 8주 |
 
 ## 측정과 증거
 
