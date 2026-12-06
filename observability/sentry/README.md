@@ -4,7 +4,7 @@
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 강의 순서·준비물·LAB 범위를 한 장에 정리했습니다.
 
-Sentry는 앱 안의 SDK가 오류·트레이스·로그를 모아 보내고, 서버가 이를 이슈로 묶어 보여 주는 관측 도구입니다. 이 코스의 목표는 SDK를 설치하는 데서 멈추지 않고, **신호 하나가 SDK → Relay → Kafka → 컨슈머 → 저장소를 지나며 어디서 바뀌고, 어디서 버려지고, 어디서 조용히 사라지는지 설명하고 직접 확인하는 것**입니다.
+Sentry는 앱 안의 SDK가 오류·트레이스·로그를 모아 보내고, 서버가 이를 이슈로 묶어 보여 주는 관측 도구입니다. 이 코스의 목표는 SDK를 설치하는 데서 멈추지 않고, **신호 하나가 SDK → Relay → Kafka → 소비자(consumer) → 저장소를 지나며 어디서 바뀌고, 어디서 버려지고, 어디서 조용히 사라지는지 설명하고 직접 확인하는 것**입니다.
 
 기준 버전은 **`@sentry/node` 11.23.0**(Node.js 20.19 이상)과 **getsentry/self-hosted 26.11.0**입니다. 11.x는 스팬 스트리밍이 기본(`traceLifecycle: 'stream'`)이라 10.x 이전 예제의 트랜잭션 중심 설명과 다릅니다. 버전은 [labs/lab.yaml](labs/lab.yaml)에 고정합니다.
 
@@ -20,7 +20,7 @@ Sentry는 앱 안의 SDK가 오류·트레이스·로그를 모아 보내고, �
 | [03](lessons/03-transport-rate-limits.md) | 전송·속도 제한·클라이언트 리포트 | 429·200+헤더·503 비교, `sampleRate`, flush 시간 초과 |
 | [04](lessons/04-grouping-sourcemaps-releases.md) | 그룹화·소스 맵·릴리스 | 핑거프린트, esbuild 축소 코드 → 원본 줄, 틀린 맵 탐지 |
 | [05](lessons/05-tracing-sampling.md) | 트레이싱·샘플링 | 스팬 트리, 트레이스 이어받기, 샘플러·`ignoreSpans`, 가중 계산 |
-| [06](lessons/06-ingestion-pipeline.md) | 서버 파이프라인(self-hosted) | 26.11.0 구성 파일 분석, 컨슈머 정지 시 손실 계산 |
+| [06](lessons/06-ingestion-pipeline.md) | 서버 파이프라인(self-hosted) | 26.11.0 구성 파일 분석, 소비자 정지 시 손실 계산 |
 | [07](lessons/07-operations-privacy.md) | 운영·개인정보·복구 | 신호별 개인정보 누출 검사, 숨은 손실 찾기 |
 
 ## 심화 트랙과 운영
@@ -48,7 +48,7 @@ Sentry는 앱 안의 SDK가 오류·트레이스·로그를 모아 보내고, �
 
 - `event_id`, 오류 이벤트, 이슈, 엔벌로프, 트레이스, 스팬, 세션은 같은 단위가 아닙니다. 이슈 수로 오류 횟수를 세지 않습니다([01강](lessons/01-data-model.md)).
 - SDK capture, 트랜스포트 수락, Relay 200, Kafka 기록, 저장, 검색 가능, 이슈 갱신, 알림은 각각 다른 상태입니다([00강](lessons/00-overview-first-event.md), [06강](lessons/06-ingestion-pipeline.md)).
-- SDK가 버린 것은 클라이언트 리포트에 개수가 남지만, 5xx 유실과 서버 컨슈머 손실은 Sentry 안에서 보이지 않습니다([03강](lessons/03-transport-rate-limits.md), [07강](lessons/07-operations-privacy.md)).
+- SDK가 버린 것은 클라이언트 리포트에 개수가 남지만, 5xx 유실과 서버 소비자 손실은 Sentry 안에서 보이지 않습니다([03강](lessons/03-transport-rate-limits.md), [07강](lessons/07-operations-privacy.md)).
 - 헤드 샘플링으로 보내지 않은 데이터는 서버에서 되살릴 수 없습니다([05강](lessons/05-tracing-sampling.md)).
 - `beforeSend` 하나로 로그·스팬·메트릭·첨부의 개인정보까지 지워지지 않습니다([07강](lessons/07-operations-privacy.md)).
 - self-hosted는 단일 호스트 구성이며 SaaS와 기능·규모·운영 보장이 같지 않습니다. 설정 JSON 내보내기는 전체 백업이 아닙니다([공식 self-hosted 안내](https://develop.sentry.dev/self-hosted/)).

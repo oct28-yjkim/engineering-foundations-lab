@@ -105,7 +105,7 @@ flowchart LR
     TOPIC["토픽 orders"] -->|"1:N 나눔"| PART["파티션 0..2"]
     PART -->|"1:N 가짐"| REP["복제본<br/>리더 1 + 팔로워 2"]
     PART -->|"순서대로 쌓임"| SEG[("세그먼트 파일")]
-    GROUP["컨슈머 그룹"] -.->|"오프셋 커밋"| PART
+    GROUP["소비자 그룹"] -.->|"오프셋 커밋"| PART
     classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
     class SEG store
 ```
@@ -115,7 +115,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     autonumber
-    participant P as 프로듀서
+    participant P as 생산자
     participant L as 브로커 1 (리더)
     participant F as 브로커 2 (팔로워)
     P->>L: 쓰기 요청 (acks=all)

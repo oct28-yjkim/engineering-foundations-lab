@@ -50,6 +50,6 @@ python3 scripts/lab_run.py data-processing/spark    # 강의 00~07의 LAB 블록
 ## 무엇과 연결하는가
 
 - PostgreSQL의 실행 계획 읽기를 분산 계획과 셔플 비용으로 넓힙니다([02](lessons/02-sql-catalyst.md), [03](lessons/03-shuffle-joins.md)).
-- Kafka의 오프셋·멱등 프로듀서를 Spark 체크포인트·`foreachBatch` 멱등 쓰기와 대조합니다([05](lessons/05-structured-streaming.md)).
+- Kafka의 오프셋·멱등 생산자(producer)를 Spark 체크포인트·`foreachBatch` 멱등 쓰기와 대조합니다([05](lessons/05-structured-streaming.md)).
 - ClickHouse의 열 저장·정렬 키와 Parquet의 행 그룹 통계·열 가지치기를 비교합니다([04](lessons/04-memory-io.md)).
 - [LLM 논문 실험](../../ai-models/llm-paper-lab/README.md)의 학습·평가 데이터 전처리에 07 캡스톤의 중복 제거·분할 누수 검사를 적용합니다.

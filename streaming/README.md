@@ -10,13 +10,13 @@
 
 | 질문 | Kafka | Core NATS | NATS JetStream |
 | --- | --- | --- | --- |
-| 기본 사고 단위 | partition log·offset·consumer group | subject·interest·subscription·queue group | stream·subject·stateful consumer |
-| 기본 전달/재처리 | 보존 log와 consumer 위치, 설정별 ACK/transaction 경계 | best-effort at-most-once; 서버 영속 replay 없음 | 보존 정책·ACK·재전달·dedup 조건을 설계 |
-| 소비자 분배 | partition ownership 기반 기본 consumer 모델 | queue group 안에서 matching subscriber 선택 | pull/push consumer와 delivery/ACK 상태; Core queue와 동일하지 않음 |
+| 기본 사고 단위 | partition log·offset·소비자 그룹(consumer group) | subject·interest·subscription·queue group | stream·subject·stateful 소비자(consumer) |
+| 기본 전달/재처리 | 보존 log와 소비자 위치, 설정별 ACK/transaction 경계 | best-effort at-most-once; 서버 영속 replay 없음 | 보존 정책·ACK·재전달·dedup 조건을 설계 |
+| 소비자 분배 | partition ownership 기반 기본 소비자 모델 | queue group 안에서 matching subscriber 선택 | pull/push 소비자와 delivery/ACK 상태; Core queue와 동일하지 않음 |
 | 업무 결과 확정 | 외부 DB transaction까지 자동 원자화하지 않음 | request reply/flush가 업무 성공을 자동 보장하지 않음 | PubAck/double ACK가 외부 업무 exactly-once를 자동 보장하지 않음 |
 | 실습 시작 | 독립 단일 KRaft Compose와 실제 지표 | owned loopback server와 client 관측 | 같은 서버의 stream/consumer 관측·ACK/재전달 진단 |
 
-이 비교는 동일한 durability·replication·payload 조건의 성능 순위가 아닙니다. NATS의 subject를 Kafka partition으로, consumer ACK를 committed offset과 같은 상태 구조로 치환하지 않습니다. 제품별 보장은 고정 버전·설정·실패 모델에서 검증합니다. [Core 개념](https://docs.nats.io/learn/core-nats/), [JetStream 개념](https://docs.nats.io/concepts/jetstream).
+이 비교는 동일한 durability·replication·payload 조건의 성능 순위가 아닙니다. NATS의 subject를 Kafka partition으로, 소비자 ACK를 committed offset과 같은 상태 구조로 치환하지 않습니다. 제품별 보장은 고정 버전·설정·실패 모델에서 검증합니다. [Core 개념](https://docs.nats.io/learn/core-nats/), [JetStream 개념](https://docs.nats.io/concepts/jetstream).
 
 ## NATS 트랙 구성
 
@@ -30,7 +30,7 @@ NATS는 **28주·14모듈·7강·336시간**의 선택 과정입니다. 아래 �
 
 ## 학습 경로
 
-Kafka만 집중할 때는 [공통 기초](../foundations/systems-foundations.md) 8주 + Kafka 28주를 기준으로 합니다. SQL·OS·네트워크·분산 시스템 진단을 통과한 부분은 줄일 수 있습니다. Java source를 읽고 작은 producer/consumer를 구현하는 준비도 필요합니다. 언어·빌드 기초가 부족하면 준비 시간을 추가합니다.
+Kafka만 집중할 때는 [공통 기초](../foundations/systems-foundations.md) 8주 + Kafka 28주를 기준으로 합니다. SQL·OS·네트워크·분산 시스템 진단을 통과한 부분은 줄일 수 있습니다. Java source를 읽고 작은 생산자(producer)/consumer를 구현하는 준비도 필요합니다. 언어·빌드 기초가 부족하면 준비 시간을 추가합니다.
 
 세 기술을 처음부터 순차 학습하는 확장 경로는 다음과 같습니다. 주 12시간 기준이며 모든 실험을 한 번에 성공한다는 보장은 없습니다.
 
@@ -59,9 +59,9 @@ Kafka만 집중할 때는 [공통 기초](../foundations/systems-foundations.md)
 
 | 질문 | PostgreSQL | Kafka | ClickHouse |
 | --- | --- | --- | --- |
-| 어디까지 진행했는가? | WAL LSN, transaction 상태 | topic-partition offset, consumer commit, LSO 등 | 적재 batch·part, 업무 version, 조회 가시성 |
+| 어디까지 진행했는가? | WAL LSN, transaction 상태 | topic-partition offset, 소비자 commit, LSO 등 | 적재 batch·part, 업무 version, 조회 가시성 |
 | 성공 응답이 무엇을 증명하는가? | transaction/동기 복제 설정의 응답 조건 | acks·ISR·transaction·실패 모델에 따른 조건 | insert/복제·적재 설정에 따른 조건 |
-| 재처리가 무엇을 바꾸는가? | constraint·transaction·멱등성 키 설계에 따름 | producer 중복 제거와 업무 중복은 별개 | latest state·dedup 범위·집계 모델에 따름 |
+| 재처리가 무엇을 바꾸는가? | constraint·transaction·멱등성 키 설계에 따름 | 생산자 중복 제거와 업무 중복은 별개 | latest state·dedup 범위·집계 모델에 따름 |
 | 무엇으로 맞음을 판단하는가? | 원본 업무 상태·금액·제약 | event identity, partition별 이력·처리 기록 | 동일 기준점의 상태·순매출 대조 |
 
 위 위치들은 서로 같은 숫자 체계가 아닙니다. PG의 LSN, Kafka offset, 업무 version을 변환식 하나로 일치시키지 않습니다. 이벤트에 매핑을 보존하고, 전체 파이프라인의 검증 기준점을 명시합니다. Kafka offset commit만으로 ClickHouse 반영을 증명할 수도 없습니다.

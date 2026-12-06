@@ -15,10 +15,10 @@
 | NT01 / 1–2 | TCP·프로세스·pub/sub | [Core·JetStream·프로토콜 경계](advanced/01-architecture-subjects.md#nt01) | wire/저장/업무 완료의 서로 다른 시점과 반례 |
 | NT02 / 3–4 | 01, 집합·트리 | [subject·wildcard·interest routing](advanced/01-architecture-subjects.md#nt02) | 수작업 matching 표·다중 subscription·queue oracle |
 | NT03 / 5–6 | 02, 비동기 처리 | [fan-out·queue·request/reply](advanced/02-delivery-clients.md#nt03) | 요청/응답/업무 원장·timeout의 불확실 결과 |
-| NT04 / 7–8 | 03, TCP·버퍼·event loop | [framing·reconnect·drain·backpressure](advanced/02-delivery-clients.md#nt04) | 분할 입력·buffer 한계·slow consumer·종료 증거 |
+| NT04 / 7–8 | 03, TCP·버퍼·event loop | [framing·reconnect·drain·backpressure](advanced/02-delivery-clients.md#nt04) | 분할 입력·buffer 한계·slow 소비자(consumer)·종료 증거 |
 | NT05 / 9–10 | 04, 파일·인덱스 | [stream·retention·file/memory store](advanced/03-streams-publishing.md#nt05) | 보관 집합·정책별 삭제 원인·disk 경계 |
 | NT06 / 11–12 | 05, 재시도·트랜잭션 | [PubAck·dedup·기대 sequence](advanced/03-streams-publishing.md#nt06) | 유한 window·응답 유실·잘못 재사용한 ID 반례 |
-| NT07 / 13–14 | 06, 상태 기계 | [pull/push·durable·consumer 상태](advanced/04-consumers-ack.md#nt07) | stream/consumer sequence·ACK floor·filter 비교 |
+| NT07 / 13–14 | 06, 상태 기계 | [pull/push·durable·소비자 상태](advanced/04-consumers-ack.md#nt07) | stream/consumer sequence·ACK floor·filter 비교 |
 | NT08 / 15–16 | 07, 실패 모델 | [ACK·backoff·재전달·업무 원장](advanced/04-consumers-ack.md#nt08) | commit/ACK 사이 실패·MaxDeliver·격리 재처리 결과 |
 | NT09 / 17–18 | 05–08, 합의 기초 | [Raft 그룹·quorum·토폴로지](advanced/05-raft-recovery.md#nt09) | 그룹별 leader/voter 지도·분할의 진행/거부 원장 |
 | NT10 / 19–20 | 09, backup·RPO/RTO | [snapshot·restore·이전·복구](advanced/05-raft-recovery.md#nt10) | 원본과 분리한 복구·메시지/consumer/업무 검산 |
@@ -44,7 +44,7 @@ offered+accepted+delivered+committed+acked counts / error+latency+resource use
 source symbols / test commands / sanitized evidence / untested boundaries
 ```
 
-publish ID, stream sequence, consumer sequence, 업무 operation key는 서로 다른 축입니다. count가 같아도 ID 집합·payload digest·중복 부작용이 다를 수 있으므로 독립 원장으로 확인합니다. 출력이나 로그에 실제 토큰·JWT credential·NKey seed·인증서 private key·업무 개인정보를 남기지 않습니다.
+publish ID, stream sequence, 소비자 sequence, 업무 operation key는 서로 다른 축입니다. count가 같아도 ID 집합·payload digest·중복 부작용이 다를 수 있으므로 독립 원장으로 확인합니다. 출력이나 로그에 실제 토큰·JWT credential·NKey seed·인증서 private key·업무 개인정보를 남기지 않습니다.
 
 시간 경계는 CPU 가상 시각, client monotonic 시각, 서버 시각, 관측 시각을 구분합니다. ACK deadline 직전/직후의 실제 서버 실험에는 허용 오차와 반복 횟수를 명시합니다. CPU 모형의 정확한 등호 경계를 실제 scheduler의 정시 실행 보장으로 해석하지 않습니다.
 
@@ -52,12 +52,12 @@ publish ID, stream sequence, consumer sequence, 업무 operation key는 서로 �
 
 기준은 server **2.15.0**, Python client **2.16.0**입니다. [소스 지도](source-reading.md)의 고정 tag와 시험을 사용합니다. 공식 rolling 문서, 특정 릴리스 구현, 이 저장소의 CPU 추상화를 세 층으로 구분합니다. 최신 문서에 있는 필드가 해당 서버/SDK 조합에서 지원되는지 실제 설정 조회와 최소 재현으로 확인합니다.
 
-모든 소스 과제는 진입점·상태 자료구조·mutation 시점·오류 경로·실제 시험을 제출합니다. 함수 이름을 나열하는 것으로 완료하지 않습니다. storage write, Raft commit, disk sync, publish response, consumer ACK, 업무 DB commit의 상대 순서를 그리되 관측하지 못한 순서는 미확인으로 남깁니다.
+모든 소스 과제는 진입점·상태 자료구조·mutation 시점·오류 경로·실제 시험을 제출합니다. 함수 이름을 나열하는 것으로 완료하지 않습니다. storage write, Raft commit, disk sync, publish response, 소비자 ACK, 업무 DB commit의 상대 순서를 그리되 관측하지 못한 순서는 미확인으로 남깁니다.
 
 ## 단계별 Gate
 
 - G1, NT01–04: wildcard 경계·관심 등록·queue의 역할·timeout·reconnect·drain. Core queue를 durable queue로 보거나 `flush`를 subscriber 업무 완료로 해석하면 미통과입니다.
-- G2, NT05–08: retention·PubAck·유한 dedup·consumer 상태·재전달. MaxDeliver를 자동 DLQ 이동으로 보거나 ACK와 외부 DB commit을 원자적이라고 설명하면 미통과입니다.
+- G2, NT05–08: retention·PubAck·유한 dedup·소비자 상태·재전달. MaxDeliver를 자동 DLQ 이동으로 보거나 ACK와 외부 DB commit을 원자적이라고 설명하면 미통과입니다.
 - G3, NT09–12: 그룹별 quorum·독립 복구·권한·관측. R=3을 backup으로 보거나 loopback 평문 fixture를 운영 보안 검증으로 표시하면 미통과입니다.
 - G4, NT13–14: 소스·KV/Object Store·비교·반증. CPU 결과를 실제 처리량으로 쓰거나 한 구현/장애의 결과를 전체 NATS 보장으로 일반화하면 미통과입니다.
 

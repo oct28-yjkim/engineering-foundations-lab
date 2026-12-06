@@ -8,10 +8,10 @@
 | --- | --- | --- |
 | 00 개요·첫 메시지 | 5 | `max_payload=1048576`, 구독자 없는 서브젝트 발행은 오류 없이 사라짐 |
 | 01 아키텍처·서브젝트 | 5 | 와일드카드 `*`·`>` 매칭, `max_payload` 초과는 클라이언트가 보내기 전에 거부 |
-| 02 전달·클라이언트 | 7 | 큐 그룹 분배, 느린 소비자 버림(SlowConsumer), drain과 close의 처리 건수 차이 |
+| 02 전달·클라이언트 | 7 | 큐 그룹 분배, 느린 소비자(consumer) 버림(SlowConsumer), drain과 close의 처리 건수 차이 |
 | 03 스트림·발행 | 11 | 중복 제거 창 2분, workqueue 보존, Core 발행도 서브젝트가 맞으면 저장 |
-| 04 컨슈머·ACK | 11 | explicit `ack_wait=30s`·`max_ack_pending=1000`·`max_waiting=512`, nak 지연·term·in_progress |
-| 05 Raft·복구 | 8 | 노드당 라우트 8개, R3 스트림 = Raft 그룹(메타·스트림·컨슈머), 리더 장애 뒤 자동 선출·재연결, 과반 상실 시 즉시 no responders·`/healthz` 503, 백업·복원 뒤 컨슈머 ack_floor 유지 |
+| 04 소비자·ACK | 11 | explicit `ack_wait=30s`·`max_ack_pending=1000`·`max_waiting=512`, nak 지연·term·in_progress |
+| 05 Raft·복구 | 8 | 노드당 라우트 8개, R3 스트림 = Raft 그룹(메타·스트림·소비자), 리더 장애 뒤 자동 선출·재연결, 과반 상실 시 즉시 no responders·`/healthz` 503, 백업·복원 뒤 소비자 ack_floor 유지 |
 | 06 보안·운영 | 6 | 계정 격리, 권한 위반 `-ERR`, `/connz?auth=true` |
 | 07 KV·Object Store·소스 | 7 | KV 리비전은 버킷 전체 공유, Object Store 조각 128KiB, v2.15.0 소스 상수 위치 |
 
@@ -60,8 +60,8 @@
 3. 새 file-backed stream이 비어 있는 상태로 생성됨.
 4. 두 publish의 `Nats-Msg-Id`가 같으면 sequence는 둘 다 **1**, 두 번째 duplicate 표시가 참.
 5. 두 번째 body가 달라도 저장 body는 첫 합성 주문의 **amount=7**.
-6. 첫 pull은 stream sequence **1**, consumer sequence **1**, delivery count **1**, pending ACK **1**.
-7. NAK 후 pull은 stream sequence **1**, consumer sequence **2**, delivery count **2**.
+6. 첫 pull은 stream sequence **1**, 소비자 sequence **1**, delivery count **1**, pending ACK **1**.
+7. NAK 후 pull은 stream sequence **1**, 소비자 sequence **2**, delivery count **2**.
 8. 두 delivery의 단순 업무 합계 **14**, 메모리 멱등 원장의 합계 **7**, 적용 key **1**.
 9. `ack_sync` 이후 pending ACK **0**, 남은 미전달 메시지 **0**.
 10. Limits retention에서는 ACK 뒤에도 stream 메시지 **1**이 남음.
@@ -72,6 +72,6 @@
 
 ## 검증하지 않은 것
 
-실제 multi-node Raft, network partition, route/gateway/leaf, 전원 장애/fsync·장치 내구성, snapshot/restore, 업그레이드/downgrade, JWT/NKey/TLS/account 권한, queue fairness, reconnect/drain/slow consumer, AckWait/backoff timer 경계, MaxDeliver 고갈·DLQ 운영, Interest/WorkQueue 실제 삭제, KV/Object Store, cross-SDK, DB outbox/inbox, 장시간 부하·성능 수치, upstream 전체 suite는 실행하지 않았습니다.
+실제 multi-node Raft, network partition, route/gateway/leaf, 전원 장애/fsync·장치 내구성, snapshot/restore, 업그레이드/downgrade, JWT/NKey/TLS/account 권한, queue fairness, reconnect/drain/slow 소비자, AckWait/backoff timer 경계, MaxDeliver 고갈·DLQ 운영, Interest/WorkQueue 실제 삭제, KV/Object Store, cross-SDK, DB outbox/inbox, 장시간 부하·성능 수치, upstream 전체 suite는 실행하지 않았습니다.
 
 [커리큘럼](../curriculum.md)과 [실험 지도](README.md)의 가설·예상값을 이 기록의 실측 결과로 읽지 않습니다. CPU·mock·실제 single-node·별도 확장·설계만 완료한 범위를 최종 보고서에서도 구분합니다.

@@ -4,7 +4,7 @@
 
 ## 1. 이 코스의 구성
 
-Sentry는 SDK(앱 안), Relay(수집 입구), Kafka와 컨슈머(처리), 저장소(PostgreSQL·ClickHouse·SeaweedFS), web(UI)이 이어진 시스템입니다. 그래서 이 코스는 **신호 하나가 지나는 순서대로 구성 요소를 하나씩 파고드는 기본 트랙(00~07)**과, 그 위에서 계약·반례·소스를 다루는 **심화 트랙(S01~S14)**으로 나뉩니다.
+Sentry는 SDK(앱 안), Relay(수집 입구), Kafka와 소비자(처리), 저장소(PostgreSQL·ClickHouse·SeaweedFS), web(UI)이 이어진 시스템입니다. 그래서 이 코스는 **신호 하나가 지나는 순서대로 구성 요소를 하나씩 파고드는 기본 트랙(00~07)**과, 그 위에서 계약·반례·소스를 다루는 **심화 트랙(S01~S14)**으로 나뉩니다.
 
 기본 트랙의 모든 강의는 같은 틀입니다([강의 표준](../../foundations/lesson-standard.md)).
 
@@ -44,7 +44,7 @@ Sentry는 SDK(앱 안), Relay(수집 입구), Kafka와 컨슈머(처리), 저장
 | [03](lessons/03-transport-rate-limits.md) | 전송·속도 제한 | 보냈는데 왜 안 들어왔나? | 429·200+헤더·503 비교, `sampleRate`, flush 시간 초과 | 3시간 |
 | [04](lessons/04-grouping-sourcemaps-releases.md) | 그룹화·소스 맵·릴리스 | 어떤 오류가 한 이슈가 되고, 스택은 어느 줄을 가리키나? | 핑거프린트, 축소 코드 → 원본 줄, 틀린 맵 탐지 | 3시간 |
 | [05](lessons/05-tracing-sampling.md) | 트레이싱·샘플링 | 서비스 사이를 어떻게 잇고, 남긴 표본은 무엇을 대표하나? | 스팬 트리, 트레이스 이어받기, 샘플러, 가중 계산 | 3시간 |
-| [06](lessons/06-ingestion-pipeline.md) | 서버 파이프라인 | Relay 200 뒤에 무슨 일이 일어나고, 어디서 사라지나? | self-hosted 26.11.0 구성 분석, 컨슈머 정지 손실 계산 | 3시간 |
+| [06](lessons/06-ingestion-pipeline.md) | 서버 파이프라인 | Relay 200 뒤에 무슨 일이 일어나고, 어디서 사라지나? | self-hosted 26.11.0 구성 분석, 소비자(consumer) 정지 손실 계산 | 3시간 |
 | [07](lessons/07-operations-privacy.md) | 운영·개인정보·복구 | 무엇이 새 나가고, 무엇이 조용히 사라지나? | 신호별 누출 검사, 스크러빙 결함 회복, 숨은 손실 찾기 | 3시간 |
 
 ## 4. 기본 트랙 다음

@@ -1,6 +1,6 @@
 # 01. Topic·Partition·로그 저장 딥다이브 — 장부는 디스크에 어떻게 쌓이나
 
-[← 00 한눈에 보기](00-overview-first-message.md) · [학습 순서](../learning-path.md) · [다음: 02 Producer →](02-producer.md)
+[← 00 한눈에 보기](00-overview-first-message.md) · [학습 순서](../learning-path.md) · [다음: 02 생산자 →](02-producer.md)
 
 [용어 사전](../glossary.md#토픽과-저장) · [공식 문서: Topic Configs](https://kafka.apache.org/43/configuration/topic-configs/)
 
@@ -51,9 +51,9 @@ flowchart LR
         O0["offset 0"] --> O1["1"] --> O2["…"] --> OL["LEO<br/>다음에 쓸 자리"]
     end
     LSO["log start offset<br/>보존 기간이 지나면 앞에서 삭제"] -.-> O0
-    HW["high watermark<br/>consumer가 읽을 수 있는 끝"] -.-> O2
-    P["producer"] -- "끝에 추가만" --> OL
-    C["consumer"] -- "자기 offset부터 읽기" --> O1
+    HW["high watermark<br/>소비자가 읽을 수 있는 끝"] -.-> O2
+    P["생산자"] -- "끝에 추가만" --> OL
+    C["소비자"] -- "자기 offset부터 읽기" --> O1
     classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
     classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
     classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
@@ -79,7 +79,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     autonumber
-    participant P as Producer
+    participant P as 생산자
     participant L as 리더 broker
     participant A as active segment
     P->>L: 배치 (레코드 N개)
@@ -164,7 +164,7 @@ baseOffset: 0 lastOffset: 3 count: 4 baseSequence: 0 lastSequence: 3 producerId:
 | offset: 3 CreateTime: 1796545101395 keySize: 6 valueSize: 8 sequence: 3 headerKeys: [] key: user-3 payload: 주문 D
 ```
 
-4개 레코드가 **배치 하나**(`count: 4`)로 저장됐습니다. Kafka는 레코드를 하나씩이 아니라 배치 단위로 저장하고 복제합니다. `producerId`와 `sequence`는 [02 Producer](02-producer.md)의 중복 방지에 쓰입니다.
+4개 레코드가 **배치 하나**(`count: 4`)로 저장됐습니다. Kafka는 레코드를 하나씩이 아니라 배치 단위로 저장하고 복제합니다. `producerId`와 `sequence`는 [02 생산자](02-producer.md)의 중복 방지에 쓰입니다.
 
 ### LAB 1-2. segment가 넘어가는 순간 보기
 
@@ -235,7 +235,7 @@ seg-lab:0:10000
 00000000000000028416.log
 ```
 
-가장 오래된 offset이 0에서 10000으로 바뀝니다. 이제 offset 0~9999를 요청하는 consumer는 데이터를 받을 수 없습니다. `0000…0000.log` 파일은 곧바로 사라지거나, 잠시 `.deleted` 이름으로 남았다가 삭제됩니다.
+가장 오래된 offset이 0에서 10000으로 바뀝니다. 이제 offset 0~9999를 요청하는 소비자(consumer)는 데이터를 받을 수 없습니다. `0000…0000.log` 파일은 곧바로 사라지거나, 잠시 `.deleted` 이름으로 남았다가 삭제됩니다.
 
 retention(시간 기준 삭제)도 같은 원리로 log start offset을 앞으로 옮깁니다. 차이는 **누가 언제 옮기느냐**입니다. retention은 broker가 주기적으로(기본 5분, `log.retention.check.interval.ms`) 검사해서 기준을 넘은 닫힌 segment를 지웁니다.
 
@@ -316,10 +316,10 @@ kafka-configs.sh --bootstrap-server $B --entity-type topics --entity-name orders
 | --- | --- | --- |
 | 삭제·정리는 닫힌 segment 단위 | `retention.ms`를 줄여도 active segment의 데이터는 남음 | `segment.ms`/`segment.bytes`도 함께 고려. 정확한 시각 삭제를 기대하지 않음 |
 | retention 검사는 주기적 | 설정 변경 직후 바로 지워지지 않음 (기본 5분 주기) | 디스크가 급할 때는 `kafka-delete-records.sh` |
-| compaction은 "최종적으로" 정리 | 같은 key의 예전 값이 한동안 함께 보임 | consumer는 같은 key가 여러 번 와도 마지막 값으로 덮어쓰도록 작성 |
+| compaction은 "최종적으로" 정리 | 같은 key의 예전 값이 한동안 함께 보임 | 소비자는 같은 key가 여러 번 와도 마지막 값으로 덮어쓰도록 작성 |
 | offset은 재사용되지 않음 | compaction·삭제 후 번호 사이가 비어 있음 | "offset 차이 = 레코드 수"로 계산하지 않음 |
 | 파티션은 늘리기만 가능 | 줄이려면 새 토픽을 만들어 옮겨야 함. 늘리면 key → 파티션 매핑이 바뀜 | 예상 처리량의 여유를 두고 처음에 결정 |
-| 파티션 수 = 병렬 처리 상한 | 한 group 안에서 consumer를 파티션 수보다 많이 띄워도 남는 consumer는 놂 | consumer 최대 수를 고려해 파티션 수 결정 |
+| 파티션 수 = 병렬 처리 상한 | 한 group 안에서 소비자를 파티션 수보다 많이 띄워도 남는 소비자는 놂 | 소비자 최대 수를 고려해 파티션 수 결정 |
 | 파티션이 많을수록 부담 | 파일 핸들·메모리·리더 선출 시간·메타데이터 증가 | broker당 파티션 수를 모니터링 |
 | `segment.bytes` 최소 1MB | 더 작게 설정하면 거부됨 | 실습에서도 1MB(1048576) 이상 사용 |
 
@@ -328,7 +328,7 @@ kafka-configs.sh --bootstrap-server $B --entity-type topics --entity-name orders
 | 증상 | 먼저 볼 것 |
 | --- | --- |
 | 디스크가 계속 참 | `kafka-log-dirs.sh`로 큰 토픽 찾기 → `retention.ms`/`retention.bytes` 확인 → active segment 크기 |
-| consumer가 `OffsetOutOfRange` | 읽으려던 offset이 log start offset보다 앞(retention으로 삭제됨). `auto.offset.reset` 동작 확인 |
+| 소비자가 `OffsetOutOfRange` | 읽으려던 offset이 log start offset보다 앞(retention으로 삭제됨). `auto.offset.reset` 동작 확인 |
 | compact 토픽에 예전 값이 남아 있음 | active segment에 있는지, `min.cleanable.dirty.ratio`, broker 로그의 log cleaner 오류 |
 | 토픽을 지웠는데 같은 이름으로 생성 실패 | 삭제가 끝나지 않았을 수 있음. 잠시 후 재시도, `kafka-topics.sh --list` 확인 |
 
@@ -348,4 +348,4 @@ kafka-configs.sh --bootstrap-server $B --entity-type topics --entity-name orders
 
 ---
 
-[← 00 한눈에 보기](00-overview-first-message.md) · [학습 순서](../learning-path.md) · [다음: 02 Producer →](02-producer.md)
+[← 00 한눈에 보기](00-overview-first-message.md) · [학습 순서](../learning-path.md) · [다음: 02 생산자 →](02-producer.md)

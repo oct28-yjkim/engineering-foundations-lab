@@ -43,7 +43,7 @@ PostgreSQL 업무 transaction + outbox 또는 WAL 기반 CDC
 | 경계 | 반드시 결정할 것 | 금지하는 추론 |
 | --- | --- | --- |
 | PG → publisher | transaction commit, snapshot/WAL 위치, outbox ack/retry | DB commit이면 자동 publish 완료 |
-| publisher → Kafka | stable event ID, key 직렬화, acks/ISR, producer 재시작 | idempotent producer면 업무 중복도 영구 제거 |
+| publisher → Kafka | stable event ID, key 직렬화, acks/ISR, 생산자(producer) 재시작 | idempotent 생산자면 업무 중복도 영구 제거 |
 | Kafka 내부 처리 | partition/offset, isolation, transaction ID와 fencing 범위 | 여러 topic의 모든 관측이 한 번에 갱신 |
 | Kafka → ClickHouse | sink write 확인과 offset commit 순서, 중복·역순·부분 batch | Kafka transaction이면 외부 DB 쓰기도 원자적 |
 | replay/restore | 보존 시작 위치, 기준 watermark, schema 호환, dedup 수명 | retention/compaction이면 백업 불필요 |
@@ -68,7 +68,7 @@ Kafka 경로에서는 commit offset을 “처리 완료로 안전하게 인정�
 
 | 주입 조건 | 검증할 질문 |
 | --- | --- |
-| source commit 직후 consumer 중단 | 재개 시 누락·중복이 있는가? |
+| source commit 직후 소비자(consumer) 중단 | 재개 시 누락·중복이 있는가? |
 | sink write 성공 후 offset ack 이전 중단 | 동일 batch 재처리가 매출을 두 번 늘리는가? |
 | source/consumer 사이 일시 단절 | backlog와 WAL/slot 보관량을 감당하는가? |
 | 늦은 update와 삭제 뒤 과거 이벤트 | 삭제/최신 상태가 되살아나는가? |
@@ -83,8 +83,8 @@ Kafka 확장 경로에는 다음도 추가합니다. broker/controller 장애는
 | publisher 응답 유실 후 프로세스 재시작 | 동일 event ID가 새 offset으로 도착해도 업무 효과는 한 번인가? |
 | sink batch 일부 성공 후 crash | 성공한 일부 행의 재처리가 최종 상태·집계를 훼손하지 않는가? |
 | 미완료 transaction 유지 | LSO와 처리 신선도 변화를 기록하고 timeout/abort 후 수렴을 확인했는가? |
-| consumer rebalance 중 처리 완료·commit 경합 | 취소/회수한 partition의 늦은 작업과 누락 없는 재처리를 검증했는가? |
-| retention보다 긴 consumer 중단 | offset 범위 이탈을 경보하고, 조용한 건너뛰기 없이 snapshot/rebuild하는가? |
+| 소비자 재조정(rebalance) 중 처리 완료·commit 경합 | 취소/회수한 partition의 늦은 작업과 누락 없는 재처리를 검증했는가? |
+| retention보다 긴 소비자 중단 | offset 범위 이탈을 경보하고, 조용한 건너뛰기 없이 snapshot/rebuild하는가? |
 | broker leader 또는 metadata quorum 장애 | data plane와 control plane 영향, 실제 안전 조건·복구 시간을 나눴는가? |
 
 commit lag, 처리 완료 lag, event-to-query 신선도를 분리합니다. commit을 먼저 하면 lag 수치가 낮아져도 데이터가 반영되지 않을 수 있습니다. retention 예산에는 예상 최대 중단 + 복구 + backlog 해소 + 안전 여유를 넣고, compaction으로 변경 이력이 사라지는 topic은 전체 감사 이력의 대체품으로 사용하지 않습니다.

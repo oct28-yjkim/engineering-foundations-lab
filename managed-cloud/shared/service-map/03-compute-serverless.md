@@ -73,7 +73,7 @@ LAB: [AWS 08 멀티 계정 IAM](../../aws/lessons/08-multi-account-iam.md#lab-8-
 | --- | --- | --- | --- |
 | 기반 | 이벤트(SQS·S3·EventBridge·ALB·API Gateway)가 오면 실행 환경을 띄워 함수 실행. 메모리에 비례해 CPU 배정. VPC 연결 시 Hyperplane ENI 공유 | Cloud Run 위에서 함수 단위 배포, 이벤트는 Eventarc | Flex Consumption·Premium·전용 플랜, 트리거·바인딩 |
 | 제약 | 최대 15분, 메모리 10GB, 동시 실행 리전당 1,000(기본). 콜드 스타트. VPC 함수를 지워도 ENI 정리에 수십 분 | 요청 타임아웃(HTTP 60분) | 플랜별 타임아웃·VNet 통합 차이 |
-| 사용 사례 | 큐 컨슈머, 파일 업로드 후처리, 운영 자동화, ALB 대상 | 동일 | 동일 |
+| 사용 사례 | 큐 소비자(consumer), 파일 업로드 후처리, 운영 자동화, ALB 대상 | 동일 | 동일 |
 | 요금 | 요청 백만 건당 $0.20 + GB-초(월 100만 요청·40만 GB-초 무료) | 요청·vCPU·메모리 초 | 실행·GB-초(무료 허용량) |
 | 공식 문서 | [Lambda](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html) | [Cloud Run functions](https://cloud.google.com/functions/docs/concepts/overview) | [Functions](https://learn.microsoft.com/azure/azure-functions/functions-overview) |
 

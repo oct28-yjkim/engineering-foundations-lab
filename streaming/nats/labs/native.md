@@ -91,9 +91,9 @@ macOS는 해당 OS archive를 사용하고 executable 경로를 실제 추출한
 | Core | SUB를 flush한 뒤 합성 PUB | 지정 subject·payload 수신. flush는 업무 처리 ACK가 아님 |
 | no responder | 아무 subscriber도 없는 request subject | NoResponders 오류. 일반 timeout을 같은 성공으로 취급하지 않음 |
 | publish dedup | 같은 `Nats-Msg-Id`로 두 번 publish, body는 다르게 | 두 PubAck의 stream sequence 동일, 두 번째 duplicate 표시, 저장 body는 처음 것 |
-| delivery | explicit ACK durable pull consumer로 첫 fetch | stream sequence와 첫 delivery attempt 확인 |
+| delivery | explicit ACK durable pull 소비자(consumer)로 첫 fetch | stream sequence와 첫 delivery attempt 확인 |
 | retry | 첫 메시지 NAK 뒤 다시 fetch | 같은 stream sequence, 증가한 delivery count; 새 메시지가 아니라 재전달 |
-| ACK 확인 | 재전달 메시지 `ack_sync` | consumer pending ACK가 0으로 수렴 |
+| ACK 확인 | 재전달 메시지 `ack_sync` | 소비자 pending ACK가 0으로 수렴 |
 | 저장과 소비 분리 | ACK 후 Limits stream 상태 조회 | 메시지 1건이 여전히 보존됨. ACK가 모든 정책의 삭제 조건은 아님 |
 | 업무 처리 비교 | 같은 합성 업무 key를 두 delivery에서 처리 | 단순 횟수 2, 중복 방지 집합 기반 effect 1 |
 
@@ -110,4 +110,4 @@ runner는 새 이름의 stream/consumer를 자기 서버에만 생성하며 기�
 
 ## 이 실습 밖의 보장
 
-재연결 buffer, Core queue fairness, dedup window 만료의 실제 경계, AckWait timer, MaxDeliver 고갈, retention별 삭제, consumer 재시작, fsync/전원 장애, Raft 복제, route/gateway/leaf node, TLS/accounts/JWT, cross-language, KV/Object Store, backup/restore, DB 통합, 장시간 부하를 검증하지 않습니다. 이 항목은 [추가 실험](README.md)과 강의에서 독립적으로 수행합니다.
+재연결 buffer, Core queue fairness, dedup window 만료의 실제 경계, AckWait timer, MaxDeliver 고갈, retention별 삭제, 소비자 재시작, fsync/전원 장애, Raft 복제, route/gateway/leaf node, TLS/accounts/JWT, cross-language, KV/Object Store, backup/restore, DB 통합, 장시간 부하를 검증하지 않습니다. 이 항목은 [추가 실험](README.md)과 강의에서 독립적으로 수행합니다.

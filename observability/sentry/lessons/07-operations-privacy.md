@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 필터링](https://docs.sentry.io/platforms/javascript/configuration/filtering/) · [공식 문서: self-hosted 백업](https://develop.sentry.dev/self-hosted/backup/) · [공식 문서: 리플레이 개인정보](https://docs.sentry.io/platforms/javascript/session-replay/privacy/)
 
-**한 줄 요약:** 개인정보는 **신호마다 다른 훅**으로 지워야 합니다. `beforeSend`는 오류 이벤트만, 로그·스팬·메트릭·첨부는 각각 `beforeSendLog`·`beforeSendSpan`·`beforeSendMetric`·`hint.attachments`를 거칩니다. 운영에서는 **Sentry가 알려 주지 못하는 손실**(5xx 유실, 컨슈머 정지)을 앱 쪽 독립 카운터로 찾고, 백업은 PostgreSQL·ClickHouse·SeaweedFS 볼륨을 같은 시점으로 맞춰야 복구가 됩니다.
+**한 줄 요약:** 개인정보는 **신호마다 다른 훅**으로 지워야 합니다. `beforeSend`는 오류 이벤트만, 로그·스팬·메트릭·첨부는 각각 `beforeSendLog`·`beforeSendSpan`·`beforeSendMetric`·`hint.attachments`를 거칩니다. 운영에서는 **Sentry가 알려 주지 못하는 손실**(5xx 유실, 소비자(consumer) 정지)을 앱 쪽 독립 카운터로 찾고, 백업은 PostgreSQL·ClickHouse·SeaweedFS 볼륨을 같은 시점으로 맞춰야 복구가 됩니다.
 
 이 강의를 마치면:
 
@@ -112,7 +112,7 @@ sequenceDiagram
 1. 앱은 오류마다 Sentry와 무관한 카운터를 올립니다. 이 카운터가 "실제로 일어난 일"의 기준입니다.
 2. SDK 전송이 5xx로 실패하면 그 이벤트는 사라지고, 속도 제한이 아니므로 클라이언트 리포트에도 남지 않습니다(03강 LAB 3-2).
 3. 카운터와 Sentry의 수신 수(사용량 통계·프로젝트 통계)를 시간대별로 비교하면 차이로 손실을 찾습니다.
-4. 같은 방법으로 컨슈머 정지(06강)도 찾습니다. Sentry의 화면만으로는 "안 일어났다"와 "못 받았다"를 구별할 수 없습니다.
+4. 같은 방법으로 소비자 정지(06강)도 찾습니다. Sentry의 화면만으로는 "안 일어났다"와 "못 받았다"를 구별할 수 없습니다.
 
 ## 4. 기능 한눈에
 
@@ -274,7 +274,7 @@ node gap.mjs
 | `beforeSendSpan`은 스팬을 버리지 못함 | 반환 타입이 스팬 | 버리기는 `ignoreSpans` |
 | 서버 측 스크러버는 받은 뒤에 동작 | SDK→Relay 구간에는 원문 | 금지 데이터는 SDK에서 지우기 |
 | 해시는 익명화가 아님 | 값의 종류가 적으면 사전 대입으로 되돌림 | 꼭 필요할 때만, 솔트와 함께 |
-| 5xx·컨슈머 손실은 Sentry 안에서 안 보임 | 클라이언트 리포트는 SDK가 버린 것만(LAB 7-3) | 독립 카운터와 수신률 경보 |
+| 5xx·소비자 손실은 Sentry 안에서 안 보임 | 클라이언트 리포트는 SDK가 버린 것만(LAB 7-3) | 독립 카운터와 수신률 경보 |
 | `sentry export` JSON은 전체 백업이 아님 | 설정·사용자 등 일부만([공식 백업 문서](https://develop.sentry.dev/self-hosted/backup/)) | 볼륨 단위 사본을 같은 시점에 |
 | 볼륨을 따로따로 복사하면 서로 어긋남 | PostgreSQL(이슈)과 ClickHouse(이벤트)·SeaweedFS(원문)가 다른 시점 | 쓰기를 멈추고 함께 복사, 복원은 격리 환경에서 먼저 시험 |
 | 업그레이드 되돌리기 어려움 | 스키마 마이그레이션이 함께 실행됨 | 업그레이드 직전 백업, 복원으로 되돌림 |
@@ -299,7 +299,7 @@ node gap.mjs
 <summary>답</summary>
 
 1. 로그는 `beforeSend`를 거치지 않습니다. `beforeSendLog`에서 지워야 합니다.
-2. 같은 시간대의 독립 카운터(요청·오류 수)와 비교합니다. 카운터는 그대로인데 Sentry만 줄었다면 5xx 유실·속도 제한·컨슈머 정지를 의심하고, 클라이언트 리포트와 컨슈머 랙을 봅니다.
+2. 같은 시간대의 독립 카운터(요청·오류 수)와 비교합니다. 카운터는 그대로인데 Sentry만 줄었다면 5xx 유실·속도 제한·소비자 정지를 의심하고, 클라이언트 리포트와 소비자 랙을 봅니다.
 3. 이슈 목록은 보이지만 이벤트 상세(원문은 SeaweedFS)나 검색·그래프(ClickHouse)가 비어 있거나 어긋난 화면이 나올 수 있습니다.
 
 </details>

@@ -9,7 +9,7 @@
 | [01](01-architecture-subjects.md) | 메시지를 보냈다는 말의 여러 의미, 서브젝트 계약 (NT01–NT02) | [01](../lessons/01-architecture-subjects.md) |
 | [02](02-delivery-clients.md) | 전달 패턴과 업무 실행 의미, 경계가 명확한 클라이언트 (NT03–NT04) | [02](../lessons/02-delivery-clients.md) |
 | [03](03-streams-publishing.md) | 보관 기간과 저장 사실, PubAck 유실과 중복 제거 범위 (NT05–NT06) | [03](../lessons/03-streams-publishing.md) |
-| [04](04-consumers-ack.md) | 상태 기계로서의 컨슈머, 커밋 경계와 업무 중복 (NT07–NT08) | [04](../lessons/04-consumers-ack.md) |
+| [04](04-consumers-ack.md) | 상태 기계로서의 소비자(consumer), 커밋 경계와 업무 중복 (NT07–NT08) | [04](../lessons/04-consumers-ack.md) |
 | [05](05-raft-recovery.md) | 합의 그룹 단위 장애 분석, 기대 상태를 되찾는 복구 (NT09–NT10) | [05](../lessons/05-raft-recovery.md) |
 | [06](06-security-operations.md) | 인증된 연결의 거부 작업, 증명 가능한 운영 한계 (NT11–NT12) | [06](../lessons/06-security-operations.md) |
 | [07](07-source-research.md) | 편의 API의 계약, 2주 미니 연구 (NT13–NT14) | [07](../lessons/07-source-research.md) |

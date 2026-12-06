@@ -58,9 +58,9 @@ API 조회의 rate-limit 헤더와 SDK ingestion의 제한/폐기를 혼동하�
 | 배포 뒤 오류율 급증 | 실제 결함 / SDK 중복 계측 / grouping·sampling 변화 | 업무 실패율과 event 수 차이, release별 stack, 동일 request ID 중복, 설정 diff | 시험 앱의 문제 release 또는 계측 변경 하나만 이전 revision으로 되돌림; 배포 rollback의 schema 호환성 확인 | 동일 요청 원장의 실패 감소, 중복 event 제거, 정상·음성 요청 모두 설명 |
 | 앱은 실패하는데 issue가 줄거나 없음 | SDK 미활성·필터 / quota·client discard / 수집 또는 조회 지연 / 잘못된 environment | 합성 원장→SDK transport→Stats outcome→검색 시각, category와 기간 일치 | 원인 확인된 시험 앱 설정만 수정; quota 증액·PII 활성화·무조건 sampling 100%는 진단으로 사용하지 않음; 원래 설정 지문 복구 | 합성 ID가 의도대로 수집/제외되고 정한 관찰 시간 내 가시화; 미확인 유실은 남김 |
 | p95 급증, error는 안정 | DB/외부 의존 지연 / async 문맥 단절 / 트래픽 구성 또는 sampling 편향 | route별 요청 수·p50/p95, 느린 trace와 독립 latency, 단절된 parent, release diff | 시험 의존성의 제한된 지연 설정 또는 계측 revision을 하나씩 원복; timeout 증가는 별도 설계 | 같은 workload·sampling에서 latency baseline 복귀, trace 연결 정상, 오류율 악화 없음 |
-| self-hosted ingest는 응답하지만 조회가 늦음 | 소비 backlog / 저장소·쿼리 지연 / UI 시간·filter 오류 | 해당 revision의 ingest→consumer→Snuba/저장소→query 신호, 독립 event ID | 운영자의 승인된 구성 변경만 적용; offset reset·데이터 삭제·전체 재시작 금지 | backlog와 freshness 동시 회복, 입력 ID별 누락/중복 대조; health green 하나로 완료하지 않음 |
+| self-hosted ingest는 응답하지만 조회가 늦음 | 소비 backlog / 저장소·쿼리 지연 / UI 시간·filter 오류 | 해당 revision의 ingest→소비자(consumer)→Snuba/저장소→query 신호, 독립 event ID | 운영자의 승인된 구성 변경만 적용; offset reset·데이터 삭제·전체 재시작 금지 | backlog와 freshness 동시 회복, 입력 ID별 누락/중복 대조; health green 하나로 완료하지 않음 |
 
-self-hosted를 이미 운영하는 학습 환경에 한해서 정확한 배포 폴더에서 `docker compose ps`와 `docker compose config --services`로 실제 서비스 이름을 확인합니다. 그 이름을 확인한 후에만 `docker compose logs --since 5m --tail 100 <확인한-service>`로 제한 조회합니다. 로그에는 개인정보가 있을 수 있으므로 원문을 제출하지 않습니다. `config` 전체 출력은 secret을 노출할 수 있어 사용하지 않습니다. 서비스·consumer 명칭은 버전별로 달라지며 본 저장소가 전체 Sentry stack을 제공하는 것은 아닙니다. [공식 self-hosted 구성](https://develop.sentry.dev/self-hosted/)
+self-hosted를 이미 운영하는 학습 환경에 한해서 정확한 배포 폴더에서 `docker compose ps`와 `docker compose config --services`로 실제 서비스 이름을 확인합니다. 그 이름을 확인한 후에만 `docker compose logs --since 5m --tail 100 <확인한-service>`로 제한 조회합니다. 로그에는 개인정보가 있을 수 있으므로 원문을 제출하지 않습니다. `config` 전체 출력은 secret을 노출할 수 있어 사용하지 않습니다. 서비스·소비자 명칭은 버전별로 달라지며 본 저장소가 전체 Sentry stack을 제공하는 것은 아닙니다. [공식 self-hosted 구성](https://develop.sentry.dev/self-hosted/)
 
 ## 4. 안전한 재현과 운영 gate
 

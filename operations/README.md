@@ -47,8 +47,8 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 | [MySQL](../databases/mysql/operations.md) | Performance Schema·lock·InnoDB·statement digest·복제 |
 | [OpenSearch](../search/opensearch/operations.md) | shard allocation·heap/GC·rejection·index/search latency |
 | [Qdrant](../search/qdrant/operations.md) | query/filter 계약·index/optimizer·메모리/IO·replica/consistency·snapshot 복구 |
-| [Kafka](../streaming/kafka/operations.md) | lag·ISR·offline partition·request latency·producer 오류 |
-| [NATS](../streaming/nats/operations.md) | consumer pending/ACK·redelivery·slow consumer·stream/storage·quorum |
+| [Kafka](../streaming/kafka/operations.md) | lag·ISR·offline partition·request latency·생산자(producer) 오류 |
+| [NATS](../streaming/nats/operations.md) | 소비자(consumer) pending/ACK·redelivery·slow 소비자·stream/storage·quorum |
 | [Spark](../data-processing/spark/operations.md) | SQL/DAG/Stage·task skew·shuffle/spill·GC·streaming backlog |
 | [Databricks](../data-processing/databricks/operations.md) | query profile·job timeline·권한·compute·freshness·비용 |
 | [Sentry](../observability/sentry/operations.md) | 사용자 영향·오류·trace·release·ingestion/drop·sampling |

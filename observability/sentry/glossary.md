@@ -60,13 +60,13 @@
 | `tracesSampler` | tracesSampler | 스팬 이름 등으로 비율을 정함. `inheritOrSampleWith(기본값)`은 부모 결정을 우선 | [05](lessons/05-tracing-sampling.md) |
 | `ignoreSpans` | ignoreSpans | 이름이 맞는 스팬을 버림(헬스 체크 등). 이유 `ignored` | [05](lessons/05-tracing-sampling.md) |
 | 스팬 스트리밍 | span streaming | 11.x 기본값(`traceLifecycle: 'stream'`). 끝난 스팬을 묶어 `span` 항목으로 | [05](lessons/05-tracing-sampling.md) |
-| 수집 컨슈머 | ingest consumer | `sentry run consumer ingest-events` 등. Kafka에서 원시 이벤트를 꺼내 전처리 작업을 시작 | [06](lessons/06-ingestion-pipeline.md) |
+| 수집 소비자 | ingest consumer | `sentry run consumer ingest-events` 등. Kafka에서 원시 이벤트를 꺼내 전처리 작업을 시작 | [06](lessons/06-ingestion-pipeline.md) |
 | taskbroker·taskworker | taskbroker · taskworker | Kafka 토픽에 쌓인 작업(전처리·저장·메일)을 나눠 실행. 26.x의 비동기 작업 실행기 | [06](lessons/06-ingestion-pipeline.md) |
 | nodestore | nodestore | 이벤트 JSON 전문 저장소. 26.11.0 self-hosted 기본은 S3 호환 SeaweedFS | [06](lessons/06-ingestion-pipeline.md) |
-| Snuba | Snuba | ClickHouse 앞의 쿼리·적재 서비스. 컨슈머가 Kafka에서 읽어 ClickHouse에 씀 | [06](lessons/06-ingestion-pipeline.md) |
+| Snuba | Snuba | ClickHouse 앞의 쿼리·적재 서비스. 소비자가 Kafka에서 읽어 ClickHouse에 씀 | [06](lessons/06-ingestion-pipeline.md) |
 | 후처리 포워더 | post-process-forwarder | Snuba가 저장을 마친 이벤트에 대해 이슈 갱신·알림 작업을 시작 | [06](lessons/06-ingestion-pipeline.md) |
-| 커밋 로그 | commit log | Snuba 컨슈머가 어디까지 썼는지 기록하는 토픽. 후처리는 이 장부를 보고 따라감 | [06](lessons/06-ingestion-pipeline.md) |
-| 백로그 | backlog | 토픽 끝 오프셋 - 컨슈머가 커밋한 오프셋. 컨슈머 랙(lag)이라고도 함 | [06](lessons/06-ingestion-pipeline.md) |
+| 커밋 로그 | commit log | Snuba 소비자가 어디까지 썼는지 기록하는 토픽. 후처리는 이 장부를 보고 따라감 | [06](lessons/06-ingestion-pipeline.md) |
+| 백로그 | backlog | 토픽 끝 오프셋 - 소비자가 커밋한 오프셋. 소비자 랙(lag)이라고도 함 | [06](lessons/06-ingestion-pipeline.md) |
 | 보존 | retention | Kafka는 3시간, 이벤트 데이터는 90일(`SENTRY_EVENT_RETENTION_DAYS`) | [06](lessons/06-ingestion-pipeline.md) |
 | 프로필 | profile | `errors-only`(오류만, 프로필 없는 28개) 또는 `feature-complete`(53개 전부) | [06](lessons/06-ingestion-pipeline.md) |
 | PII | PII | 이름·이메일·IP·카드 번호처럼 사람을 특정할 수 있는 정보 | [07](lessons/07-operations-privacy.md) |

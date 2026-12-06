@@ -26,7 +26,7 @@
 | create | 빈 서랍일 때만 넣기 | 키가 없을 때만 쓰기. 분산 잠금·선착순에 씀 |
 | 삭제 표식(DEL) | "비었음" 쪽지 | 삭제도 메시지 하나(헤더 `KV-Operation: DEL`). 이전 값은 history에 남음 |
 | purge(키) | 서랍 통째로 비우기 | 그 키의 이전 값을 모두 지우고 표식 하나만 남김(`PURGE`) |
-| watch | 서랍 감시 카메라 | 키 변화를 실시간으로 받음. 내부적으로 순서 보장 컨슈머 |
+| watch | 서랍 감시 카메라 | 키 변화를 실시간으로 받음. 내부적으로 순서 보장 소비자(consumer) |
 | TTL | 유통기한 | 버킷의 `max_age`. 지나면 값이 사라짐 |
 | Object Store | 큰 짐 보관소 | 스트림 `OBJ_<버킷>`. 파일을 조각(chunk) 메시지로 나누고 메타데이터 메시지 하나를 따로 둠 |
 | 다이제스트(digest) | 짐 무게·지문 | 파일 전체의 SHA-256. 내려받은 뒤 같은지 비교 |
@@ -75,7 +75,7 @@ flowchart LR
     V["값 + revision 3"] -->|"= 메시지 + 순번 3"| MSG["순번 3의 메시지"]
     H["history 5"] -->|"= 서브젝트별 한도"| LIM["max_msgs_per_subject=5"]
     D["삭제"] -->|"= 헤더 KV-Operation: DEL 메시지"| MSG
-    W["watch"] -->|"= 순서 보장 컨슈머"| SUBJ
+    W["watch"] -->|"= 순서 보장 소비자"| SUBJ
     classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
     class S,MSG store
 ```

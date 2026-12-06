@@ -24,7 +24,7 @@
 | `$G` | 공용 로비 | 계정을 설정하지 않았을 때 모두 속하는 전역 계정 |
 | 시스템 계정(`$SYS`) | 관리실 | 서버 내부 이벤트·관리 요청용 계정 |
 | 운영자 모드(operator/JWT) | 중앙 출입 관리 시스템 | `nsc` 도구로 운영자→계정→사용자 JWT를 서명해 발급. 서버 설정을 바꾸지 않고 계정·사용자를 추가 |
-| 계정 JetStream 한도 | 층별 창고 크기 | 계정이 쓸 수 있는 메모리·디스크·스트림 수·컨슈머 수 |
+| 계정 JetStream 한도 | 층별 창고 크기 | 계정이 쓸 수 있는 메모리·디스크·스트림 수·소비자(consumer) 수 |
 | 모니터링 엔드포인트 | 관리실 계기판 | 8222 포트의 `/varz`·`/connz`·`/subsz`·`/routez`·`/accountz`·`/jsz`·`/healthz` |
 | 권한 위반(permissions violation) | 출입 거부 | 허용 안 된 서브젝트에 발행·구독하면 서버가 `-ERR`을 보냄. 연결은 유지 |
 
@@ -131,7 +131,7 @@ sequenceDiagram
 | 발행·구독 권한 | 서브젝트 allow·deny | `permissions: {publish: {allow, deny}, subscribe: {...}}` |
 | 응답 권한 | 받은 요청에만 응답 허용 | `permissions: {allow_responses: true}` |
 | export/import | 계정 간 공유 | `exports: [{stream: s}]`·`[{service: s}]`, `imports: [...]` |
-| 계정 JetStream 한도 | 저장소·스트림·컨슈머 수 | `jetstream: {max_mem, max_file, max_streams, max_consumers}` |
+| 계정 JetStream 한도 | 저장소·스트림·소비자 수 | `jetstream: {max_mem, max_file, max_streams, max_consumers}` |
 | 서버 지표 | 연결·메시지·느린 구독자·메모리 | `mon /varz` |
 | 연결 목록 | 연결별 계정·사용자·구독·대기 바이트 | `mon /connz`, `?subs=1`, `?sort=pending_bytes` |
 | 계정 목록 | 설정된 계정 | `mon /accountz` |
@@ -309,7 +309,7 @@ bgwait c1 > /dev/null; bgwait c2 > /dev/null
 | --- | --- |
 | `/varz` | `connections`(현재)·`total_connections`(누적)·`slow_consumers`·`in_msgs`/`out_msgs`·`mem`·`cpu` |
 | `/connz` | 연결별 계정·사용자(`auth=true`일 때)·구독 수·`pending_bytes`(서버 쓰기 버퍼)·`rtt`. 느린 구독자 후보 찾기 |
-| `/jsz` | 계정·스트림별 메시지·바이트·컨슈머. 디스크 사용 추이 |
+| `/jsz` | 계정·스트림별 메시지·바이트·소비자. 디스크 사용 추이 |
 | `/healthz` | 로드 밸런서·쿠버네티스 준비 상태 검사 |
 
 Prometheus로 수집할 때는 이 엔드포인트를 읽어 지표로 바꾸는 공식 `prometheus-nats-exporter`를 씁니다.

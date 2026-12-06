@@ -9,11 +9,11 @@
 <a id="nt01"></a>
 ## NT01: 메시지를 보냈다는 말의 여러 의미
 
-선수 조건: TCP byte stream, process memory, 비동기 callback, pub/sub. Core NATS의 관심 기반 전달과 JetStream의 저장·consumer 상태를 같은 동작으로 취급하지 않습니다. 과거 STAN의 별도 서버·client 동작은 이 과정의 JetStream 구현 근거가 아닙니다. [Core NATS 개념](https://docs.nats.io/learn/core-nats/), [JetStream 개념](https://docs.nats.io/concepts/jetstream)
+선수 조건: TCP byte stream, process memory, 비동기 callback, pub/sub. Core NATS의 관심 기반 전달과 JetStream의 저장·소비자(consumer) 상태를 같은 동작으로 취급하지 않습니다. 과거 STAN의 별도 서버·client 동작은 이 과정의 JetStream 구현 근거가 아닙니다. [Core NATS 개념](https://docs.nats.io/learn/core-nats/), [JetStream 개념](https://docs.nats.io/concepts/jetstream)
 
 ### 원리와 내부동작
 
-한 publish의 경로를 application→SDK buffer→socket→server parser→account/subject routing→subscription→callback으로 나눕니다. JetStream에서는 여기에 stream 수락·저장·replication·PubAck와 별도의 consumer 전달 상태가 추가됩니다. callback 시작은 업무 commit이 아닙니다. TCP 연결 성공은 subscription interest가 모든 필요한 경로에 반영됐다는 증거가 아닙니다.
+한 publish의 경로를 application→SDK buffer→socket→server parser→account/subject routing→subscription→callback으로 나눕니다. JetStream에서는 여기에 stream 수락·저장·replication·PubAck와 별도의 소비자 전달 상태가 추가됩니다. callback 시작은 업무 commit이 아닙니다. TCP 연결 성공은 subscription interest가 모든 필요한 경로에 반영됐다는 증거가 아닙니다.
 
 wire protocol에서는 `INFO`, `CONNECT`, `PING/PONG`, `SUB/UNSUB`, `PUB/MSG`, header가 있는 `HPUB/HMSG`를 분리합니다. payload는 선언된 byte 길이로 해석하므로 payload 속 줄바꿈을 명령 구분자로 사용하는 parser는 잘못입니다. TCP 한 번의 read와 NATS 메시지 하나는 일대일 관계가 아닙니다. [공식 client protocol](https://docs.nats.io/reference/protocols/client)
 
@@ -23,7 +23,7 @@ wire protocol에서는 `INFO`, `CONNECT`, `PING/PONG`, `SUB/UNSUB`, `PUB/MSG`, h
 
 1. 20개의 합성 ID를 미리 만든 뒤 송신 시도·publish 반환·수신 callback·업무 완료를 별도 목록에 적습니다. Core subscriber가 없는 경우와 등록 후 동기화한 경우를 비교합니다.
 2. subscriber callback에 제한된 지연을 넣고 publish 반환과 `flush` 반환 시점의 업무 완료 목록을 비교합니다. 동기화 신호가 어느 연결까지 확인했는지 적습니다.
-3. 같은 업무 ID를 JetStream에 publish하고 PubAck의 stream/sequence와 독립 consumer가 읽은 payload digest를 비교합니다. Core publish 경로와 JetStream publish API의 응답 계약을 구별합니다.
+3. 같은 업무 ID를 JetStream에 publish하고 PubAck의 stream/sequence와 독립 소비자가 읽은 payload digest를 비교합니다. Core publish 경로와 JetStream publish API의 응답 계약을 구별합니다.
 4. 종료·응답 유실을 주입할 때는 소유한 전용 프로세스만 사용합니다. 정확한 유실 시점 제어 장치가 없다면 timeout 관측을 “서버가 저장하지 않았다”는 증거로 바꾸지 않습니다.
 
 독립 oracle: 실행 전에 만든 ID→digest 표와 별도의 완료 원장입니다. server의 메시지 수와 SDK 성공 횟수만 서로 비교하면 같은 누락을 놓칠 수 있습니다. 기대값에는 “수신되지 않아도 Core 계약 위반이 아님”과 “업무 미완료”를 따로 표시합니다.

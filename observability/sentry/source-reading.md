@@ -13,7 +13,7 @@ S13의 목표는 파일을 많이 읽는 것이 아니라 **관찰한 현상을 
 | Sentry application | [1db2b52455f11f0d86828c47d1c538e179695540](https://github.com/getsentry/sentry/tree/1db2b52455f11f0d86828c47d1c538e179695540) | 서버 image tag/digest, 기능 설정, grouping config |
 | JavaScript SDK | [ec4931e61d7572ff08450944da84cd0a869cad14](https://github.com/getsentry/sentry-javascript/tree/ec4931e61d7572ff08450944da84cd0a869cad14) | 실제 사용 package·version·lockfile, framework integration |
 | Relay | [c4e9930349068039dd6ecd06cf338c527ee90165](https://github.com/getsentry/relay/tree/c4e9930349068039dd6ecd06cf338c527ee90165) | image digest, relay mode, processing/PII/rate-limit 설정 |
-| Snuba | [869ddcfb0e400e752bed798705faad9366750b22](https://github.com/getsentry/snuba/tree/869ddcfb0e400e752bed798705faad9366750b22) | image digest, consumer/storage/dataset 설정, migrations |
+| Snuba | [869ddcfb0e400e752bed798705faad9366750b22](https://github.com/getsentry/snuba/tree/869ddcfb0e400e752bed798705faad9366750b22) | image digest, 소비자(consumer)/storage/dataset 설정, migrations |
 | self-hosted 배포 | [bcc168f5555f2a99dfc3f4b598887d24f67b7f3b](https://github.com/getsentry/self-hosted/tree/bcc168f5555f2a99dfc3f4b598887d24f67b7f3b) | 배포 tag/commit, rendered Compose의 image 목록, 외부 storage |
 
 SaaS에서는 서버의 정확한 commit을 알 수 없을 수 있습니다. 그 경우 SDK·API 관측 시각·공개 계약을 기록하고 서버 구현은 **이 snapshot에서의 설명 가설**로 표시합니다. 모르는 runtime SHA를 읽기 SHA로 채우지 않습니다. self-hosted의 Compose가 참조하는 image들을 위 HEAD 다섯 개로 임의 교체하지 않습니다.
@@ -54,9 +54,9 @@ git ls-remote https://github.com/getsentry/self-hosted.git HEAD
 | S05 fingerprint rules | [fingerprinting/rules.py](https://github.com/getsentry/sentry/blob/1db2b52455f11f0d86828c47d1c538e179695540/src/sentry/grouping/fingerprinting/rules.py) | 사용자 fingerprint와 기본 grouping을 섞는 계약은 무엇인가? |
 | S05 ingest hash | [grouping/ingest/hashing.py](https://github.com/getsentry/sentry/blob/1db2b52455f11f0d86828c47d1c538e179695540/src/sentry/grouping/ingest/hashing.py) | hash 계산·캐시·group 선택을 한 함수의 보장으로 오해하지 않았는가? |
 | S05/S06 event lifecycle | [event_manager.py](https://github.com/getsentry/sentry/blob/1db2b52455f11f0d86828c47d1c538e179695540/src/sentry/event_manager.py) | event 수용, issue의 발생 상태, release 관련 업데이트의 경계를 찾을 수 있는가? |
-| S09 application ingest | [ingest/consumer/processors.py](https://github.com/getsentry/sentry/blob/1db2b52455f11f0d86828c47d1c538e179695540/src/sentry/ingest/consumer/processors.py) | consumer 입력·처리 결과·재시도 경로를 어떤 단위로 추적할 것인가? |
+| S09 application ingest | [ingest/consumer/processors.py](https://github.com/getsentry/sentry/blob/1db2b52455f11f0d86828c47d1c538e179695540/src/sentry/ingest/consumer/processors.py) | 소비자 입력·처리 결과·재시도 경로를 어떤 단위로 추적할 것인가? |
 | S09/S10 queued store | [tasks/store.py](https://github.com/getsentry/sentry/blob/1db2b52455f11f0d86828c47d1c538e179695540/src/sentry/tasks/store.py) | queue 작업 완료와 UI query에서 보이는 완료는 같은 순간인가? |
-| S09 analytics consumer | [Snuba consumers/consumer.py](https://github.com/getsentry/snuba/blob/869ddcfb0e400e752bed798705faad9366750b22/snuba/consumers/consumer.py) | 처리·commit·shutdown 경계는 어디이며 어떤 consumer 설정이 경로를 선택하는가? |
+| S09 analytics 소비자 | [Snuba consumers/consumer.py](https://github.com/getsentry/snuba/blob/869ddcfb0e400e752bed798705faad9366750b22/snuba/consumers/consumer.py) | 처리·commit·shutdown 경계는 어디이며 어떤 소비자 설정이 경로를 선택하는가? |
 | S10 failed records | [Snuba consumers/dlq.py](https://github.com/getsentry/snuba/blob/869ddcfb0e400e752bed798705faad9366750b22/snuba/consumers/dlq.py) | DLQ는 누락을 없애는가, 격리하는가? replay 중 중복 기여는 누가 통제하는가? |
 | S09 analytics query | [Snuba web/query.py](https://github.com/getsentry/snuba/blob/869ddcfb0e400e752bed798705faad9366750b22/snuba/web/query.py) | 논리 query와 실제 storage/query processor 선택을 어떻게 연결하는가? |
 | S12 deployment graph | [self-hosted docker-compose.yml](https://github.com/getsentry/self-hosted/blob/bcc168f5555f2a99dfc3f4b598887d24f67b7f3b/docker-compose.yml) | 서비스별 image·volume·dependency·healthcheck·외부 endpoint를 분해할 수 있는가? |

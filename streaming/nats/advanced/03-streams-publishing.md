@@ -9,11 +9,11 @@
 <a id="nt05"></a>
 ## NT05: 저장됐다는 사실과 언제까지 남는지를 구별한다
 
-선수 조건: NT04, 파일·인덱스·시간 제한. stream은 subject 선택과 저장·제한·retention을 관리합니다. consumer의 읽기 진행과 stream의 보관 집합은 같은 상태가 아닙니다. [첫 stream](https://docs.nats.io/learn/jetstream/your-first-stream), [Retention policies](https://docs.nats.io/learn/jetstream/retention-policies)
+선수 조건: NT04, 파일·인덱스·시간 제한. stream은 subject 선택과 저장·제한·retention을 관리합니다. 소비자(consumer)의 읽기 진행과 stream의 보관 집합은 같은 상태가 아닙니다. [첫 stream](https://docs.nats.io/learn/jetstream/your-first-stream), [Retention policies](https://docs.nats.io/learn/jetstream/retention-policies)
 
 ### 원리와 내부동작
 
-Limits는 보관 한계 중심, Interest는 관련 consumer의 관심/ACK 중심, WorkQueue는 작업을 ACK한 뒤 제거하는 정책입니다. Interest에서 관심 있는 consumer가 없는 메시지, WorkQueue에서 겹치는 consumer filter, ACK된 Limits 메시지의 차이를 직접 확인합니다. stream의 나이·개수·byte 제한은 retention과 별개이며, discard-old와 discard-new의 결과를 구분합니다.
+Limits는 보관 한계 중심, Interest는 관련 소비자의 관심/ACK 중심, WorkQueue는 작업을 ACK한 뒤 제거하는 정책입니다. Interest에서 관심 있는 소비자가 없는 메시지, WorkQueue에서 겹치는 소비자 filter, ACK된 Limits 메시지의 차이를 직접 확인합니다. stream의 나이·개수·byte 제한은 retention과 별개이며, discard-old와 discard-new의 결과를 구분합니다.
 
 memory store와 file store의 자료구조, stream sequence, 삭제된 sequence의 빈 구간, subject별 인덱스, block/cache, 만료 검사, flush/sync와 snapshot 경로를 조사합니다. 파일이 존재한다는 것, process restart 후 읽힌다는 것, 전원 장애에 견딘다는 것은 서로 다른 증거입니다.
 
@@ -22,14 +22,14 @@ memory store와 file store의 자료구조, stream sequence, 삭제된 sequence�
 ### 실험
 
 1. 합성 ID A–F를 만들고 policy·필터·ACK·시간·크기 한계가 결정하는 expected retained ID 집합을 손으로 계산합니다. [CPU `retention-gates`](../labs/offline.md)는 제공된 추상화 범위에서만 비교합니다.
-2. 실제 서버의 별도 stream들에 동일 payload를 넣습니다. Limits에서 ACK 후 replay, Interest에서 관심 없음/한 consumer 미ACK, WorkQueue에서 정상 ACK 전후의 메시지 존재를 검사합니다.
+2. 실제 서버의 별도 stream들에 동일 payload를 넣습니다. Limits에서 ACK 후 replay, Interest에서 관심 없음/한 소비자 미ACK, WorkQueue에서 정상 ACK 전후의 메시지 존재를 검사합니다.
 3. MaxMsgs를 작게 고정하고 discard-old/new를 각각 시험합니다. “새 publish가 거부됐다”와 “이전 message가 축출됐다”를 PubAck/error와 retained IDs에서 독립 구별합니다.
-4. WorkQueue consumer filter가 겹치는 설정의 거부 여부를 확인합니다. 한 consumer를 여러 worker가 공유하는 것과 겹치는 여러 consumer를 생성하는 것을 혼동하지 않습니다.
+4. WorkQueue 소비자 filter가 겹치는 설정의 거부 여부를 확인합니다. 한 소비자를 여러 worker가 공유하는 것과 겹치는 여러 소비자를 생성하는 것을 혼동하지 않습니다.
 5. file store의 프로세스 재시작을 별도 확장으로 수행합니다. 시험 전 manifest를 보관하고 재시작 후 ID/digest를 비교합니다. store 파일을 손으로 삭제·편집하지 않습니다.
 
 독립 oracle: input IDs−명시적으로 예상한 expiry/eviction/retention 삭제입니다. stream count만 보지 말고 ID와 digest, 첫/마지막 sequence, gap을 확인합니다. 비동기 만료가 관측되는 실제 시간은 bounded polling과 timeout으로 기록합니다.
 
-실패 조건: 늦은 consumer 생성, 수신되지 않은 메시지의 age expiry, discard-new 수락 거부, filter 겹침, 저장 공간 압박. 기본 실습에서는 호스트 디스크를 실제로 채우지 않고 작은 전용 quota 또는 설계 과제로 대체합니다.
+실패 조건: 늦은 소비자 생성, 수신되지 않은 메시지의 age expiry, discard-new 수락 거부, filter 겹침, 저장 공간 압박. 기본 실습에서는 호스트 디스크를 실제로 채우지 않고 작은 전용 quota 또는 설계 과제로 대체합니다.
 
 소스 과제: `server/stream.go`, `server/store.go`, `server/filestore.go`, `server/memstore.go`에서 append→limit 검사→삭제/index 갱신→복구의 경로를 찾습니다. 삭제와 물리 공간 회수가 반드시 같은 순간인지 시험/소스로 답합니다.
 
@@ -44,7 +44,7 @@ memory store와 file store의 자료구조, stream sequence, 삭제된 sequence�
 
 서버 수락과 client의 확인을 분리하면 `성공/실패` 외에 `결과 불명`이 필요합니다. ACK 응답이 유실된 publish를 같은 ID로 retry하는 이유와, window가 끝난 뒤 동일 retry가 새 메시지가 될 수 있는 이유를 설명합니다. dedup이 payload의 의미적 동일성이나 DB의 operation key 충돌을 자동 검사한다고 가정하지 않습니다.
 
-stream sequence는 수락된 메시지의 순서를 설명하지만 여러 publisher의 업무 인과관계·consumer 완료 순서를 자동 정의하지 않습니다. expected-stream/expected-sequence 계열 조건부 publish는 사용하는 header와 서버/SDK 지원을 확인하고 적용 범위를 한 stream 또는 subject로 정확히 한정합니다.
+stream sequence는 수락된 메시지의 순서를 설명하지만 여러 publisher의 업무 인과관계·소비자 완료 순서를 자동 정의하지 않습니다. expected-stream/expected-sequence 계열 조건부 publish는 사용하는 header와 서버/SDK 지원을 확인하고 적용 범위를 한 stream 또는 subject로 정확히 한정합니다.
 
 가설 H6: “message ID만 부여하면 어느 시점·어느 stream·어느 DB에서도 중복이 사라진다.”
 
@@ -62,7 +62,7 @@ stream sequence는 수락된 메시지의 순서를 설명하지만 여러 publi
 
 소스 과제: `server/stream.go`의 message ID 추출·dedup 조회/만료·sequence 조건 검사·PubAck 반환 경로와 관련 시험을 찾습니다. client의 async publish pending future 정리, 제한 초과, timeout cleanup을 함께 추적합니다.
 
-제출물·통과: ID/본문/window 조합의 truth table, 응답 불명 처리 정책, source 기반 가설 하나, 잘못된 대조군. publisher dedup과 consumer의 확인 ACK를 합쳐 외부 결제/DB 작업의 end-to-end exactly-once라고 부르면 미통과입니다.
+제출물·통과: ID/본문/window 조합의 truth table, 응답 불명 처리 정책, source 기반 가설 하나, 잘못된 대조군. publisher dedup과 소비자의 확인 ACK를 합쳐 외부 결제/DB 작업의 end-to-end exactly-once라고 부르면 미통과입니다.
 
 ---
 

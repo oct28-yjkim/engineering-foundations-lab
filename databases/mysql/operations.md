@@ -16,7 +16,7 @@
 | --- | --- |
 | 정상 기능부터 | 아래 §2의 새 fixture에서 accounts `1:100, 2:100`, events 1,000행을 확인합니다. 짧은 transaction의 자기 행 UPDATE→조회→ROLLBACK을 수행하고 원래 잔액으로 돌아오는지 검산합니다. `customer=42`의 정확한 10개 ID를 baseline으로 저장합니다. |
 | 동작 원리 | InnoDB transaction·row lock, DDL의 metadata lock, index 접근 경로를 구분합니다. SELECT 성공·transaction 종료·DDL 완료는 서로 다른 경계이며 같은 timeout 메시지만으로 원인을 정하지 않습니다. |
-| 직접 볼 지표·방법 | §1 SQL로 `data_locks/data_lock_waits`의 thread→transaction을 보고 `metadata_locks`와 구분합니다. 같은 digest의 rows examined/sent·timer delta 및 `EXPLAIN ANALYZE`를 대조합니다. timer 단위·관측 consumer 활성 여부를 확인합니다. |
+| 직접 볼 지표·방법 | §1 SQL로 `data_locks/data_lock_waits`의 thread→transaction을 보고 `metadata_locks`와 구분합니다. 같은 digest의 rows examined/sent·timer delta 및 `EXPLAIN ANALYZE`를 대조합니다. timer 단위·관측 소비자(consumer) 활성 여부를 확인합니다. |
 | 먼저 확인할 제약 | 단일 노드 Compose이며 GTID/binlog 설정이 replica 환경을 만드는 것은 아닙니다. host port 없이 container 내부 접속을 사용합니다. DDL implicit commit과 lock timeout의 rollback 범위를 아래 지침대로 확인합니다. |
 | 자주 마주치는 사건 2개 | §3 A: 동일 행 UPDATE 대기를 만들고 row lock wait와 deadlock/CPU 지연을 구별합니다. §3 C: 같은 SELECT를 자기 fixture index 생성 전후 비교합니다. 작은 데이터에서 scan이 선택되어도 엔진 오류로 보지 않습니다. |
 | 조치와 회복 oracle | 대기 transaction 둘을 명시적으로 ROLLBACK해 wait edge 0·잔액 100/100을 확인합니다. SELECT 전후 10개 ID/값이 같고 오류가 없어야 하며 index의 쓰기 비용·변경 상태를 기록합니다. session 설정은 세션 종료로 해제합니다. |
@@ -49,7 +49,7 @@ FROM performance_schema.events_statements_summary_by_digest
 WHERE SCHEMA_NAME LIKE 'ops_my_%' ORDER BY SUM_TIMER_WAIT DESC LIMIT 10;
 ```
 
-기준선은 같은 부하에서 10초 간격·5분, 대기 재현은 1초 간격·최대 20초입니다. consumer/instrument가 꺼져 있거나 권한이 없으면 **관측 불가**이며 정상 0이 아닙니다. summary를 TRUNCATE하거나 `FLUSH STATUS`로 사건 흔적을 지우지 않습니다.
+기준선은 같은 부하에서 10초 간격·5분, 대기 재현은 1초 간격·최대 20초입니다. 소비자/instrument가 꺼져 있거나 권한이 없으면 **관측 불가**이며 정상 0이 아닙니다. summary를 TRUNCATE하거나 `FLUSH STATUS`로 사건 흔적을 지우지 않습니다.
 
 | 지표 | 형식·단위·계산 | 주의점 |
 | --- | --- | --- |

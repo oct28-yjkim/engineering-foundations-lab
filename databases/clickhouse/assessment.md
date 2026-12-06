@@ -44,7 +44,7 @@
 
 **필수 gate:** 독립적인 latest-state oracle과 논리 결과 mismatch 0; timeout의 unknown 상태를 누락하지 않는 ACK 원장; duplicate event_id의 효과 설명; 원복 후 replica/aggregate 대조. `FINAL`을 붙인 것 자체는 정확성 증명이 아닙니다.
 
-**제출물:** 작은 hand-calculated history, 실제 대규모 입력과 oracle, ACK timeline, 재시도와 삭제 ADR, 장애 보고서. 동일 key/version의 충돌을 자동으로 최신이라고 포장하지 않고 producer 계약 또는 충돌 처리 정책을 제시합니다.
+**제출물:** 작은 hand-calculated history, 실제 대규모 입력과 oracle, ACK timeline, 재시도와 삭제 ADR, 장애 보고서. 동일 key/version의 충돌을 자동으로 최신이라고 포장하지 않고 생산자(producer) 계약 또는 충돌 처리 정책을 제시합니다.
 
 ## 프로젝트 C: 독립 복구와 성능 방어 OPS-DESIGN + SOURCE
 

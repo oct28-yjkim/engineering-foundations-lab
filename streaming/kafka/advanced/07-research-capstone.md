@@ -12,7 +12,7 @@
 
 최상위 숙련도의 목표는 source 파일을 많이 읽은 사람이 아니라 **새 현상을 줄여 재현하고 보장·구현·측정의 불일치를 설명하는 사람**입니다. 문서 문장을 먼저 결론으로 정해 로그를 끼워 맞추지 않습니다. 사용 runtime과 client·broker source tag/commit·feature level을 맞추고, 어느 경로가 실제 선택되는지 확인합니다. [고정 버전 소스 지도](../source-reading.md)를 탐색 출발점으로 사용합니다.
 
-먼저 한 현상을 선택합니다. 예를 들어 “read_committed lag는 있는데 output이 멈춘다”, “rejoin 때 중복 효과가 발생한다”, “batch 크기를 늘려도 네트워크 요청이 줄지 않는다”, “controller 복구 후에도 topic 변경이 실패한다” 중 하나입니다. producer·topic·payload·partition·client 수를 줄이고 현상을 유지하는 최소 조건을 찾습니다. 이 단계에서 문제가 사라지는 조건도 중요한 결과입니다.
+먼저 한 현상을 선택합니다. 예를 들어 “read_committed lag는 있는데 output이 멈춘다”, “rejoin 때 중복 효과가 발생한다”, “batch 크기를 늘려도 네트워크 요청이 줄지 않는다”, “controller 복구 후에도 topic 변경이 실패한다” 중 하나입니다. 생산자(producer)·topic·payload·partition·client 수를 줄이고 현상을 유지하는 최소 조건을 찾습니다. 이 단계에서 문제가 사라지는 조건도 중요한 결과입니다.
 
 세 층의 설명을 분리합니다. API의 보장은 모든 지원 조건에 대한 계약이고, source 한 경로는 특정 버전의 구현이며, 실행 trace는 그 실험이 지나간 경로의 표본입니다. 스택에서 못 봤다고 호출이 불가능하다는 뜻은 아니고, 코드에 분기가 있다고 현재 설정에서 반드시 실행되는 것도 아닙니다. 오류 경로와 정상 경로를 둘 다 읽습니다.
 
@@ -46,7 +46,7 @@ broker version / client version / source commit / feature level:
 
 ### 반증 실험
 
-예를 들어 open transaction 가설을 택했다면 transaction을 닫는 변인과 consumer 처리 속도 변인을 분리합니다. LSO가 움직여도 handler가 멈출 수 있고, handler가 빨라도 LSO가 막히면 visible output이 없을 수 있습니다. 두 조건을 만들고 서로 다른 metrics/원장으로 구분해야 합니다. test timeout을 무한히 늘려 가설을 참으로 만들지 않습니다.
+예를 들어 open transaction 가설을 택했다면 transaction을 닫는 변인과 소비자(consumer) 처리 속도 변인을 분리합니다. LSO가 움직여도 handler가 멈출 수 있고, handler가 빨라도 LSO가 막히면 visible output이 없을 수 있습니다. 두 조건을 만들고 서로 다른 metrics/원장으로 구분해야 합니다. test timeout을 무한히 늘려 가설을 참으로 만들지 않습니다.
 
 **기대 증거:** 최소 재현, 실행 당시 설정·로그, source trace, 독립 oracle, 실패했던 입력 또는 반례, 수정/설계 선택 근거. build를 못 했다면 정적 trace와 runtime 검증 완료를 따로 표시합니다.
 
@@ -60,7 +60,7 @@ broker version / client version / source commit / feature level:
 
 ### 2주 실행 범위
 
-K08에서 만든 consume-transform-produce를 작은 서비스로 정리합니다. input topic → validation/transform → output topic의 흐름에 producer 원장, consumer group offsets, read_committed 결과 검증기를 붙입니다. 별도 완성 애플리케이션은 제공되지 않으며 앞 모듈의 구현과 실행 증거를 재사용합니다.
+K08에서 만든 consume-transform-produce를 작은 서비스로 정리합니다. input topic → validation/transform → output topic의 흐름에 생산자 원장, 소비자 그룹(consumer group) offsets, read_committed 결과 검증기를 붙입니다. 별도 완성 애플리케이션은 제공되지 않으며 앞 모듈의 구현과 실행 증거를 재사용합니다.
 
 입력은 stable event_id 10,000개와 source_version·business_key·정수 cents를 포함합니다. 변환은 `output.cents = input.cents * 2`처럼 독립적으로 계산 가능한 것으로 시작하고, overflow를 막을 입력 범위를 정합니다. “최신 상태”와 “모든 이벤트 합”은 다른 산출물이므로 이번 실험의 지표를 고정합니다. malformed 입력은 오류로 분류하되 조용히 사라지지 않도록 ID·사유를 추적합니다.
 
@@ -109,7 +109,7 @@ K12의 다섯 CDC 실험을 후속 계획으로 연결하고, 각 실험의 inpu
 - PG→Kafka→CH 계약·위험·대안·후속 8주 실험 계획.
 - 아직 구현하지 않은 client/cluster/security/CDC/restore 항목.
 
-90분 구술은 흐름과 보장 20분, 리뷰어가 고른 장애 30분, 소스 추적 20분, 예상과 다른 결과 20분으로 진행합니다. 리뷰어가 “consumer는 처리했는데 lag가 0이 아니다”, “ACK가 없는데 데이터가 있다”, “복구한 topic offset이 다르다” 등의 입력을 바꾸었을 때 어떤 증거가 필요한지 답합니다.
+90분 구술은 흐름과 보장 20분, 리뷰어가 고른 장애 30분, 소스 추적 20분, 예상과 다른 결과 20분으로 진행합니다. 리뷰어가 “소비자는 처리했는데 lag가 0이 아니다”, “ACK가 없는데 데이터가 있다”, “복구한 topic offset이 다르다” 등의 입력을 바꾸었을 때 어떤 증거가 필요한지 답합니다.
 
 **필수 gate:** 정상 및 두 실패의 Kafka output oracle, 실제 source trace, 실행하지 않은 통합 과제를 명확히 표시한 설계. 상세 점수는 [assessment.md](../assessment.md)를 따릅니다. 전체 통합의 5종 장애·독립 복구·RPO/RTO 실측은 후속 8주 과정에서 수행하며 이 2주 리뷰로 대체하지 않습니다.
 

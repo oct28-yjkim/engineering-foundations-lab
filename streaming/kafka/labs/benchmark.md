@@ -19,7 +19,7 @@
 | `--throughput -1` | 벨트 최고 속도 | 제한 없이 최대한 빨리 보냄 |
 | 포화점 | 벨트가 밀리기 시작하는 속도 | 목표 속도를 더 올려도 실제 처리량이 안 늘고 지연만 느는 지점 |
 | 발행 지연 | 택배 접수 확인까지 | `send()`부터 broker 응답(acks)까지 |
-| 종단 간(e2e) 지연 | 택배 도착까지 | 발행부터 consumer가 받기까지. OMB가 따로 기록 |
+| 종단 간(e2e) 지연 | 택배 도착까지 | 발행부터 소비자(consumer)가 받기까지. OMB가 따로 기록 |
 | `acks=all` | 모든 창고에 도착 확인 | ISR 전체 복제 후 응답 |
 
 ## 2. 구조
@@ -90,7 +90,7 @@ done
 300000 records sent, 51715.221514 records/sec (50.50 MB/sec), 528.27 ms avg latency, 1620.00 ms max latency, 402 ms 50th, 1375 ms 95th, 1567 ms 99th, 1606 ms 99.9th.
 ```
 
-목표 10만에서도 실제는 5~6만에서 멈췄고, **p50이 400ms대**가 됐습니다. 포화 상태에서 producer 안의 버퍼(`buffer.memory`)에 메시지가 줄을 서고, 그 대기 시간이 지연에 들어간 것입니다. 벤더 자료의 "최대 처리량 X MB/s"는 이런 지연을 같이 적지 않으면 운영에 쓸 수 없는 숫자입니다. OMB가 **고정 속도**로 돌리고 그 속도에서의 지연을 보고하는 이유입니다. [결과 읽는 법 4절](../../../databases/benchmarks/reading-results.md#4-closed-loop와-coordinated-omission)
+목표 10만에서도 실제는 5~6만에서 멈췄고, **p50이 400ms대**가 됐습니다. 포화 상태에서 생산자(producer) 안의 버퍼(`buffer.memory`)에 메시지가 줄을 서고, 그 대기 시간이 지연에 들어간 것입니다. 벤더 자료의 "최대 처리량 X MB/s"는 이런 지연을 같이 적지 않으면 운영에 쓸 수 없는 숫자입니다. OMB가 **고정 속도**로 돌리고 그 속도에서의 지연을 보고하는 이유입니다. [결과 읽는 법 4절](../../../databases/benchmarks/reading-results.md#4-closed-loop와-coordinated-omission)
 
 ### LAB 4. acks=1과 비교
 

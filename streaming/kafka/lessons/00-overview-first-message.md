@@ -4,13 +4,13 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Design](https://kafka.apache.org/43/design/design/)
 
-**한 줄 요약:** Kafka는 **"일어난 일"을 순서대로 적어 두는 공유 장부**입니다. 보내는 쪽(producer)은 장부 끝에 한 줄씩 덧붙이고, 읽는 쪽(consumer)은 각자 자기 책갈피(offset)를 들고 원하는 위치부터 읽습니다. 읽어도 지워지지 않기 때문에 여러 팀이 같은 기록을 각자 다른 속도로 읽을 수 있습니다.
+**한 줄 요약:** Kafka는 **"일어난 일"을 순서대로 적어 두는 공유 장부**입니다. 보내는 쪽(생산자, producer)은 장부 끝에 한 줄씩 덧붙이고, 읽는 쪽(소비자, consumer)은 각자 자기 책갈피(offset)를 들고 원하는 위치부터 읽습니다. 읽어도 지워지지 않기 때문에 여러 팀이 같은 기록을 각자 다른 속도로 읽을 수 있습니다.
 
 이 강의를 마치면:
 
-- broker, controller, topic, partition, producer, consumer가 각각 무엇을 하는지 한 장의 그림으로 설명합니다.
+- broker, controller, topic, partition, 생산자, 소비자가 각각 무엇을 하는지 한 장의 그림으로 설명합니다.
 - 3대짜리 Kafka 클러스터를 Docker로 띄우고 첫 메시지를 보내고 읽습니다.
-- "메시지를 보냈다"부터 "consumer가 읽었다"까지 어떤 일이 일어나는지 순서대로 말합니다.
+- "메시지를 보냈다"부터 "소비자가 읽었다"까지 어떤 일이 일어나는지 순서대로 말합니다.
 
 ## 1. 쉬운 말로 먼저
 
@@ -22,16 +22,16 @@
 | Offset | 각 권의 줄 번호 | 파티션 안의 위치. 0부터 증가하고 바뀌지 않음 |
 | Broker | 장부를 보관하는 사서 | 기록을 디스크에 저장하고 읽기·쓰기 요청을 처리하는 서버 |
 | Controller | 도서관 관리 사무소 | 토픽 목록, 파티션 리더, broker 상태 같은 메타데이터를 관리 |
-| Producer | 기록을 적는 사람 | 레코드를 보내는 클라이언트 |
-| Consumer group | 같은 장부를 나눠 읽는 팀 | 팀 안에서 파티션 하나는 한 명만 읽음 |
+| 생산자 | 기록을 적는 사람 | 레코드를 보내는 클라이언트 |
+| 소비자 그룹(consumer group) | 같은 장부를 나눠 읽는 팀 | 팀 안에서 파티션 하나는 한 명만 읽음 |
 
 ## 2. 구조: 한 장으로 보기
 
-**그림 0-1. 논리 구조: producer·파티션 리더·consumer group 관계**
+**그림 0-1. 논리 구조: 생산자·파티션 리더·소비자 그룹 관계**
 
 ```mermaid
 flowchart LR
-    P["Producer<br/>(주문 서비스)"] -->|"orders 토픽에 쓰기"| B1
+    P["생산자<br/>(주문 서비스)"] -->|"orders 토픽에 쓰기"| B1
     P --> B2
     P --> B3
     subgraph Cluster["Kafka 클러스터 (이 강의: 3대)"]
@@ -50,9 +50,9 @@ flowchart LR
         C1 <-. "Raft 합의<br/>(메타데이터)" .-> C2
         C2 <-.-> C3
     end
-    B1 --> G1["Consumer group A<br/>(정산 서비스)"]
+    B1 --> G1["소비자 그룹 A<br/>(정산 서비스)"]
     B2 --> G1
-    B3 --> G2["Consumer group B<br/>(알림 서비스)"]
+    B3 --> G2["소비자 그룹 B<br/>(알림 서비스)"]
     B1 --> G2
 ```
 
@@ -86,8 +86,8 @@ flowchart TB
 | --- | --- | --- |
 | Broker | 파티션 데이터를 디스크에 저장, produce/fetch 요청 처리 | `kafka-1`~`kafka-3` 컨테이너 |
 | Controller | 메타데이터(토픽, 파티션 리더, ISR) 결정. 3대가 Raft로 합의 | 같은 컨테이너가 겸임 (combined mode) |
-| Producer | 레코드를 어느 파티션에 보낼지 정하고 묶어서 전송 | `kafka-console-producer.sh`, `kafka-producer-perf-test.sh` |
-| Consumer | 파티션에서 레코드를 가져가고 어디까지 읽었는지 기록 | `kafka-console-consumer.sh` |
+| 생산자 | 레코드를 어느 파티션에 보낼지 정하고 묶어서 전송 | `kafka-console-producer.sh`, `kafka-producer-perf-test.sh` |
+| 소비자 | 파티션에서 레코드를 가져가고 어디까지 읽었는지 기록 | `kafka-console-consumer.sh` |
 
 운영 환경에서는 controller 전용 노드 3대와 broker 여러 대를 따로 두는 경우가 많습니다. 학습용으로는 한 노드가 둘 다 맡는 combined mode로 충분합니다.
 
@@ -98,10 +98,10 @@ flowchart TB
 ```mermaid
 sequenceDiagram
     autonumber
-    participant P as Producer
+    participant P as 생산자
     participant L as 파티션 리더 broker
     participant F as 팔로워 broker들
-    participant C as Consumer
+    participant C as 소비자
     P->>L: (처음 한 번) 메타데이터 요청: orders 파티션별 리더는?
     P->>P: key를 해시해서 파티션 결정, 배치에 담기
     P->>L: Produce 요청 (배치)
@@ -113,9 +113,9 @@ sequenceDiagram
     C->>C: 처리 후 "offset 4까지 읽음" 커밋
 ```
 
-- Producer는 **리더 broker에게 직접** 보냅니다. 그래서 처음에 메타데이터(누가 리더인지)를 받아 옵니다.
+- 생산자는 **리더 broker에게 직접** 보냅니다. 그래서 처음에 메타데이터(누가 리더인지)를 받아 옵니다.
 - 레코드는 디스크 파일 끝에 덧붙여지고 번호(offset)를 받습니다. **중간 수정이나 삭제는 없습니다.**
-- Consumer는 **복제가 끝난 범위(high watermark)까지만** 읽습니다. 리더에만 있고 아직 복제되지 않은 기록은 보이지 않습니다.
+- 소비자는 **복제가 끝난 범위(high watermark)까지만** 읽습니다. 리더에만 있고 아직 복제되지 않은 기록은 보이지 않습니다.
 - 읽은 뒤 레코드는 지워지지 않습니다. 보존 기간(기본 7일)이 지나야 지워집니다.
 
 ## 4. 기능 한눈에
@@ -163,7 +163,7 @@ kafka-3 healthy
 | `kx 노드번호 명령` | 지정한 컨테이너 안에서 아무 명령이나 실행 (예: `kx 1 ls /var/lib/kafka/data/logs`) |
 | `B` | 컨테이너 안에서 쓰는 bootstrap 주소 `kafka-1:19092,kafka-2:19092,kafka-3:19092` |
 
-함수들은 CLI 도구(JVM)의 메모리를 `-Xms32m -Xmx128m`로 작게 잡습니다. 컨테이너 환경변수의 broker용 힙(512MiB)을 CLI가 그대로 물려받으면 consumer를 여러 개 띄울 때 컨테이너 메모리 상한(1GiB)을 넘어 broker가 함께 강제 종료(exit 137)되기 때문입니다.
+함수들은 CLI 도구(JVM)의 메모리를 `-Xms32m -Xmx128m`로 작게 잡습니다. 컨테이너 환경변수의 broker용 힙(512MiB)을 CLI가 그대로 물려받으면 소비자를 여러 개 띄울 때 컨테이너 메모리 상한(1GiB)을 넘어 broker가 함께 강제 종료(exit 137)되기 때문입니다.
 
 컨테이너 안에 직접 들어가서 같은 명령을 쳐 보고 싶다면 이렇게 합니다. 이 경우 들어간 뒤 `export PATH=/opt/kafka/bin:$PATH KAFKA_HEAP_OPTS="-Xms32m -Xmx128m"`와 `B=kafka-1:19092,kafka-2:19092,kafka-3:19092`를 먼저 실행합니다.
 
@@ -259,11 +259,11 @@ orders:1:0
 orders:2:4
 ```
 
-세 key가 모두 2번 파티션에 들어갔습니다. 파티션은 key의 해시값으로 정해지므로, key가 몇 개 없으면 이렇게 한쪽으로 몰릴 수 있습니다. 이 현상은 [02 Producer](02-producer.md)에서 자세히 봅니다.
+세 key가 모두 2번 파티션에 들어갔습니다. 파티션은 key의 해시값으로 정해지므로, key가 몇 개 없으면 이렇게 한쪽으로 몰릴 수 있습니다. 이 현상은 [02 생산자](02-producer.md)에서 자세히 봅니다.
 
 ### LAB 0-4. "읽었는데 안 지워진다" 확인
 
-같은 consumer 명령을 한 번 더 실행합니다.
+같은 소비자 명령을 한 번 더 실행합니다.
 
 ```bash
 kafka-console-consumer.sh --bootstrap-server $B --topic orders --from-beginning \
@@ -281,7 +281,7 @@ Offset:3	주문 D
 Processed a total of 4 messages
 ```
 
-같은 4개가 다시 나옵니다. Kafka는 큐처럼 꺼내 가면 사라지는 구조가 아니라 **장부**입니다. 누가 어디까지 읽었는지는 consumer 쪽 책갈피(offset)가 따로 기억합니다.
+같은 4개가 다시 나옵니다. Kafka는 큐처럼 꺼내 가면 사라지는 구조가 아니라 **장부**입니다. 누가 어디까지 읽었는지는 소비자 쪽 책갈피(offset)가 따로 기억합니다.
 
 ### LAB 0-5. `--from-beginning`을 빼면?
 
@@ -298,7 +298,7 @@ org.apache.kafka.common.errors.TimeoutException
 Processed a total of 0 messages
 ```
 
-메시지는 하나도 나오지 않고 8초 뒤 끝납니다. 새 consumer group은 책갈피가 없으면 기본값(`auto.offset.reset=latest`)에 따라 **지금 이후에 들어오는 메시지부터** 읽기 때문입니다. "consumer를 붙였는데 데이터가 안 보인다"는 문의의 가장 흔한 원인입니다.
+메시지는 하나도 나오지 않고 8초 뒤 끝납니다. 새 소비자 그룹은 책갈피가 없으면 기본값(`auto.offset.reset=latest`)에 따라 **지금 이후에 들어오는 메시지부터** 읽기 때문입니다. "소비자를 붙였는데 데이터가 안 보인다"는 문의의 가장 흔한 원인입니다.
 
 ### 정리
 
@@ -326,14 +326,14 @@ lab_down
 | --- | --- |
 | `lab_up`이 끝나지 않음 | `$KC logs kafka-1` 마지막 50줄, Docker 메모리 설정 |
 | `kafka-topics.sh: command not found` | 이 터미널에서 `source streaming/kafka/labs/env.sh`를 실행했는가 (새 터미널마다 필요) |
-| consumer가 아무것도 출력 안 함 | `--from-beginning` 여부, 토픽 이름 오타, `kafka-get-offsets.sh`로 데이터가 있는지 |
+| 소비자가 아무것도 출력 안 함 | `--from-beginning` 여부, 토픽 이름 오타, `kafka-get-offsets.sh`로 데이터가 있는지 |
 | `UNKNOWN_TOPIC_OR_PARTITION` | 이 환경은 토픽 자동 생성을 꺼 두었음. 먼저 `--create` |
 
 ## 확인 문제
 
 1. `orders` 토픽에 파티션이 3개이고 replication factor가 3이면, 디스크에 저장된 파티션 복제본은 모두 몇 개인가요?
-2. consumer가 메시지를 읽은 뒤 다른 consumer group이 같은 메시지를 다시 읽을 수 있나요? 이유는?
-3. 같은 사용자의 주문 이벤트가 순서대로 처리돼야 합니다. producer에서 무엇을 해야 하나요?
+2. 소비자가 메시지를 읽은 뒤 다른 소비자 그룹이 같은 메시지를 다시 읽을 수 있나요? 이유는?
+3. 같은 사용자의 주문 이벤트가 순서대로 처리돼야 합니다. 생산자에서 무엇을 해야 하나요?
 
 <details><summary>답 보기</summary>
 

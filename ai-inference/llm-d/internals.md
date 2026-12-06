@@ -20,7 +20,7 @@ flowchart LR
 
 **Proxy와 EPP:** Envoy는 요청을 받아 ext_proc로 EPP와 통신합니다. EPP는 model/prompt 등 요청 정보를 해석하고 plugin pipeline에서 후보를 필터링·평가·선택합니다. proxy가 선택된 modelserver로 실제 HTTP body/stream을 전달합니다. EPP가 GPU 연산을 수행하거나 vLLM의 token scheduler를 대체하지 않습니다.
 
-**Plugin 구성:** 기본 `random-picker`는 후보 중 하나를 선택해 경로의 기준선을 만듭니다. prefix 구성은 approximate prefix producer·inflight producer·affinity filter·token-load scorer를 연결합니다. 추정 prefix locality와 현재 부하가 모두 중요합니다. cache 친화도가 높아도 한 replica로 몰리면 지연이 커질 수 있어 saturation 조건을 조정해야 합니다.
+**Plugin 구성:** 기본 `random-picker`는 후보 중 하나를 선택해 경로의 기준선을 만듭니다. prefix 구성은 approximate prefix 생산자(producer)·inflight 생산자·affinity filter·token-load scorer를 연결합니다. 추정 prefix locality와 현재 부하가 모두 중요합니다. cache 친화도가 높아도 한 replica로 몰리면 지연이 커질 수 있어 saturation 조건을 조정해야 합니다.
 
 **두 cache 지식의 차이:** approximate prefix는 관측한 요청 흐름에서 locality를 추정합니다. precise KV-events 방식은 backend가 내보낸 block 이벤트·tokenization·전송 경로가 필요합니다. 이름이 'prefix'라고 실제 GPU KV block의 현재 상태를 항상 정확히 알고 있는 것은 아닙니다. 이번 기본 설정은 ZMQ 기반 exact cache inventory를 구성하지 않습니다.
 

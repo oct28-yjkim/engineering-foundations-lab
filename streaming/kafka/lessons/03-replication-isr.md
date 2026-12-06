@@ -1,6 +1,6 @@
 # 03. 복제·ISR·리더 선출 딥다이브 — broker가 죽어도 데이터가 남는 이유
 
-[← 02 Producer](02-producer.md) · [학습 순서](../learning-path.md) · [다음: 04 Consumer·Group →](04-consumer-group.md)
+[← 02 생산자](02-producer.md) · [학습 순서](../learning-path.md) · [다음: 04 소비자 그룹 →](04-consumer-group.md)
 
 [용어 사전](../glossary.md#복제) · [공식 문서: Design — Replication](https://kafka.apache.org/43/design/design/)
 
@@ -20,7 +20,7 @@
 | Leader | 원본 담당 사서 | produce·fetch 요청을 받는 복제본 |
 | Follower | 원본을 베껴 쓰는 사서 | 리더에게 Fetch 요청을 보내 복사 |
 | ISR | "지금 원본과 같은" 사서 명단 | `replica.lag.time.max.ms`(기본 30초) 안에 리더를 따라잡은 복제본 |
-| High watermark (HW) | "모두 베껴 쓴 줄"까지 표시 | ISR 전체에 복제된 마지막 경계. consumer는 여기까지만 읽음 |
+| High watermark (HW) | "모두 베껴 쓴 줄"까지 표시 | ISR 전체에 복제된 마지막 경계. 소비자(consumer)는 여기까지만 읽음 |
 | min.insync.replicas | 최소 사서 수 | `acks=all` 쓰기에 필요한 최소 ISR 수 (이 환경 2) |
 | Preferred leader | 평소 원본 담당 | Replicas 목록의 첫 번째 broker |
 | ELR | 잠시 명단에서 빠졌지만 믿을 수 있는 사서 | ISR이 min ISR보다 줄 때 빠진 복제본 중 데이터 손실 없이 리더가 될 수 있는 목록 (Kafka 4.x) |
@@ -32,7 +32,7 @@
 
 ```mermaid
 flowchart LR
-    P["Producer"] -->|"쓰기"| L
+    P["생산자"] -->|"쓰기"| L
     subgraph Part["orders 파티션 0 (Replicas: 2,3,1)"]
         L["kafka-2<br/>리더<br/>offset 0..105"]
         F1["kafka-3<br/>팔로워<br/>offset 0..105"]
@@ -40,7 +40,7 @@ flowchart LR
     end
     F1 -->|"Fetch"| L
     F2 -->|"Fetch"| L
-    L -->|"HW = 104까지만"| C["Consumer"]
+    L -->|"HW = 104까지만"| C["소비자"]
     CTRL["Controller"] -. "ISR 변경 기록<br/>리더 선출" .-> Part
 ```
 
@@ -77,7 +77,7 @@ flowchart TB
 | 팔로워 broker | 리더에게 Fetch를 보내 같은 순서로 로그에 추가 |
 | Controller | ISR 변경을 메타데이터에 기록. broker가 죽으면 그 broker가 리더였던 파티션의 새 리더를 ISR(또는 ELR)에서 선출 |
 
-위 그림에서 kafka-1은 103까지만 복제했으므로 HW는 104(=모두 가진 마지막 offset 103의 다음)입니다. consumer는 offset 103까지만 받을 수 있습니다.
+위 그림에서 kafka-1은 103까지만 복제했으므로 HW는 104(=모두 가진 마지막 offset 103의 다음)입니다. 소비자는 offset 103까지만 받을 수 있습니다.
 
 ## 3. 동작 흐름
 
@@ -97,7 +97,7 @@ sequenceDiagram
     CT->>CT: 파티션 0의 ISR {2,3,1}에서 새 리더 선택 → kafka-3
     CT->>B3: 메타데이터 갱신: 너가 리더, ISR={3,1}
     CT->>B1: 메타데이터 갱신: 리더는 kafka-3
-    Note over B3,B1: producer·consumer는 메타데이터를 다시 받아 kafka-3로 이동
+    Note over B3,B1: 생산자·소비자는 메타데이터를 다시 받아 kafka-3로 이동
     Note over B2: 재시작
     B2->>B3: Fetch로 따라잡기
     B3->>CT: kafka-2가 따라잡았음 → ISR={3,1,2}
@@ -110,7 +110,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | 3 | 충족 | 성공 | 성공 |
 | 2 | 충족 | 성공 (두 곳에 저장) | 성공 |
-| 1 | 미달 | **`NotEnoughReplicasException`으로 거절** | 리더는 받아 주지만 **HW가 올라가지 않아 consumer에게 안 보임** (4.x, LAB 3-3) |
+| 1 | 미달 | **`NotEnoughReplicasException`으로 거절** | 리더는 받아 주지만 **HW가 올라가지 않아 소비자에게 안 보임** (4.x, LAB 3-3) |
 
 `min.insync.replicas`는 "적어도 이만큼 복제되지 않으면 성공이라고 말하지 않겠다"는 약속입니다. 가용성(쓰기를 계속 받기)보다 내구성(유실 없음)을 택한 설정입니다.
 
@@ -252,7 +252,7 @@ org.apache.kafka.common.errors.TimeoutException
 Processed a total of 0 messages
 ```
 
-producer는 성공 응답을 받았지만 **consumer에게는 보이지 않고, 끝 offset도 0**입니다. Kafka 4.x는 ISR이 `min.insync.replicas`보다 적으면 high watermark를 올리지 않기 때문입니다. 리더 디스크에는 있지만 "확정"되지 않은 상태입니다.
+생산자(producer)는 성공 응답을 받았지만 **소비자에게는 보이지 않고, 끝 offset도 0**입니다. Kafka 4.x는 ISR이 `min.insync.replicas`보다 적으면 high watermark를 올리지 않기 때문입니다. 리더 디스크에는 있지만 "확정"되지 않은 상태입니다.
 
 ```bash
 kafka-topics.sh --bootstrap-server $B --describe --under-min-isr-partitions --exclude-internal
@@ -352,7 +352,7 @@ kafka-topics.sh --bootstrap-server $B --delete --topic strict
 | --- | --- | --- |
 | 리더 하나만 쓰기를 받음 | 리더 broker가 그 파티션의 병목. 리더가 몰리면 특정 broker 과부하 | preferred leader 선출, 리더 분포 모니터링 |
 | RF=3, min ISR=2는 "1대 장애"까지만 | 2대가 동시에 빠지면 `acks=all` 쓰기 중단 | 더 큰 장애 허용이 필요하면 RF·랙 분산 설계 |
-| min ISR 미달 시 `acks=1` 쓰기는 안 보임 (4.x) | 성공 응답을 받았는데 consumer가 못 읽음 | 중요한 데이터는 `acks=all`로 실패를 명확히 받기 |
+| min ISR 미달 시 `acks=1` 쓰기는 안 보임 (4.x) | 성공 응답을 받았는데 소비자가 못 읽음 | 중요한 데이터는 `acks=all`로 실패를 명확히 받기 |
 | ISR 판단은 시간 기준 (30초) | 느린 팔로워가 늦게 빠지고 늦게 들어옴 | 네트워크·디스크 지연 모니터링 |
 | Unclean 선출은 유실을 감수 | 켜면 ISR 밖 복제본이 리더가 되어 확정된 데이터가 사라질 수 있음 | 기본값(false) 유지. 켤 때는 유실 감수 여부를 결정한 뒤 |
 | 리더 이동 중 잠깐 오류 | 클라이언트가 `NOT_LEADER_OR_FOLLOWER`를 받고 메타데이터를 갱신하는 동안 지연 | 클라이언트 재시도 기본값 유지 |
@@ -366,23 +366,23 @@ kafka-topics.sh --bootstrap-server $B --delete --topic strict
 | under-replicated 파티션이 계속 있음 | 빠진 broker가 살아 있는가, 디스크·네트워크 지연, broker 로그 |
 | `NotEnoughReplicasException` | `--under-min-isr-partitions`, 토픽·broker의 `min.insync.replicas` |
 | 특정 broker만 CPU·네트워크 높음 | 리더 분포 (`--describe`), preferred leader 선출 |
-| 쓰기는 성공하는데 consumer가 못 읽음 | ISR 수 < min ISR인지 (LAB 3-3 상황) |
+| 쓰기는 성공하는데 소비자가 못 읽음 | ISR 수 < min ISR인지 (LAB 3-3 상황) |
 | 파티션 리더가 `none` | `--unavailable-partitions`. 복제본을 가진 broker가 모두 죽었는지 |
 
 ## 확인 문제
 
-1. RF=3, `min.insync.replicas=2`에서 broker 2대가 동시에 죽으면 `acks=all` producer와 consumer는 각각 어떻게 되나요?
+1. RF=3, `min.insync.replicas=2`에서 broker 2대가 동시에 죽으면 `acks=all` 생산자와 소비자는 각각 어떻게 되나요?
 2. broker가 복구된 뒤에도 리더가 한 broker에 몰려 있습니다. 왜 그런가요? 어떻게 해결하나요?
-3. "producer가 성공 응답을 받았으면 consumer는 반드시 읽을 수 있다"는 말이 틀린 경우를 이 강의의 LAB에서 찾아 설명해 보세요.
+3. "생산자가 성공 응답을 받았으면 소비자는 반드시 읽을 수 있다"는 말이 틀린 경우를 이 강의의 LAB에서 찾아 설명해 보세요.
 
 <details><summary>답 보기</summary>
 
-1. ISR이 1개가 되어 `acks=all` 쓰기는 `NotEnoughReplicasException`으로 거절됩니다. consumer는 이미 확정된(HW까지의) 데이터는 남은 리더에서 계속 읽을 수 있습니다.
+1. ISR이 1개가 되어 `acks=all` 쓰기는 `NotEnoughReplicasException`으로 거절됩니다. 소비자는 이미 확정된(HW까지의) 데이터는 남은 리더에서 계속 읽을 수 있습니다.
 2. broker가 죽을 때 리더가 다른 broker로 옮겨 갔고, 돌아와도 자동으로 되돌리기까지 최대 5분이 걸립니다. `kafka-leader-election.sh --election-type preferred`로 바로 되돌립니다.
-3. LAB 3-3: ISR이 min ISR보다 적을 때 `acks=1`로 보낸 레코드는 성공 응답을 받지만 HW가 올라가지 않아 broker가 복구될 때까지 consumer에게 보이지 않습니다.
+3. LAB 3-3: ISR이 min ISR보다 적을 때 `acks=1`로 보낸 레코드는 성공 응답을 받지만 HW가 올라가지 않아 broker가 복구될 때까지 소비자에게 보이지 않습니다.
 
 </details>
 
 ---
 
-[← 02 Producer](02-producer.md) · [학습 순서](../learning-path.md) · [다음: 04 Consumer·Group →](04-consumer-group.md)
+[← 02 생산자](02-producer.md) · [학습 순서](../learning-path.md) · [다음: 04 소비자 그룹 →](04-consumer-group.md)

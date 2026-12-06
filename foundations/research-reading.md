@@ -16,7 +16,7 @@
 
 X100의 과거 벤치마크 배수를 현재 PostgreSQL/ClickHouse의 성능 배수로 재사용하지 않습니다. HyperLogLog의 오차 공식을 모든 `uniq*` 함수의 공식으로 적용하지 않습니다. 논문 시점의 ClickHouse 기능을 현재 릴리스의 기능 목록으로 취급하지 않습니다.
 
-KIP는 설계 논의를 포함하므로 accepted 표시만 보고 전체가 구현됐다고 판정하지 않습니다. KIP-848의 미구현·대체된 부분은 실제 [consumer protocol 문서](https://kafka.apache.org/43/operations/consumer-rebalance-protocol/) 및 [소스 지도](../streaming/kafka/source-reading.md)와 대조합니다. Raft 논문을 읽었다고 Kafka 데이터 topic의 ISR 복제가 Raft와 동일하다고 설명하지 않습니다.
+KIP는 설계 논의를 포함하므로 accepted 표시만 보고 전체가 구현됐다고 판정하지 않습니다. KIP-848의 미구현·대체된 부분은 실제 [소비자 protocol 문서](https://kafka.apache.org/43/operations/consumer-rebalance-protocol/) 및 [소스 지도](../streaming/kafka/source-reading.md)와 대조합니다. Raft 논문을 읽었다고 Kafka 데이터 topic의 ISR 복제가 Raft와 동일하다고 설명하지 않습니다.
 
 ## 구현 A: page와 append log
 
@@ -47,6 +47,6 @@ exact distinct는 set union으로 구현한 후, 선택 과제로 원문에 따�
 
 ## 논문 리뷰 제출 형식
 
-Kafka 확장 구현은 append log 과제에 producer identity/epoch/sequence 상태를 더하는 작은 state machine을 선택할 수 있습니다. 정상·중복 재요청·낡은 epoch·순서가 비는 요청에 대해 수락/거절/재응답 계약을 먼저 정의하고 model-based test를 만듭니다. 다른 logical event가 같은 payload를 갖는 경우도 포함합니다. 이 구현은 교육용 모델이며 Kafka의 실제 producer state 보존·복구·transaction 프로토콜을 대체하지 않습니다.
+Kafka 확장 구현은 append log 과제에 생산자(producer) identity/epoch/sequence 상태를 더하는 작은 state machine을 선택할 수 있습니다. 정상·중복 재요청·낡은 epoch·순서가 비는 요청에 대해 수락/거절/재응답 계약을 먼저 정의하고 model-based test를 만듭니다. 다른 logical event가 같은 payload를 갖는 경우도 포함합니다. 이 구현은 교육용 모델이며 Kafka의 실제 생산자 state 보존·복구·transaction 프로토콜을 대체하지 않습니다.
 
 원문의 주장 한 가지, 그 가정, 실험 가능한 예측, 사용한 구현 revision, 지지/반박하는 데이터, 제품에서의 적용 한계를 2–4쪽으로 정리합니다. 구현을 제출하면 build/run/test 명령과 의도적으로 생략한 범위를 붙입니다. 공개 PR이나 이슈 전송은 과제 완료의 필수 조건이 아닙니다.

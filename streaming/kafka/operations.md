@@ -15,10 +15,10 @@
 | 단계 | 실행·관측·판정 |
 | --- | --- |
 | 정상 기능부터 | [로컬 실습](labs/local-lab.md)의 소유 topic/group으로 합성 이벤트를 produce하고 consume합니다. event ID·key·partition·offset·처리 결과를 대조해 정상 전달 집합과 committed offset을 먼저 기록합니다. |
-| 동작 원리 | partition 순서, producer 수락, consumer 처리, offset commit이 서로 다른 시점임을 한 이벤트로 추적합니다. 같은 key 분포·partition 수에서 consumer 병렬성이 어떻게 제한되는지 예상한 뒤 실제 assignment를 봅니다. |
+| 동작 원리 | partition 순서, 생산자(producer) 수락, 소비자(consumer) 처리, offset commit이 서로 다른 시점임을 한 이벤트로 추적합니다. 같은 key 분포·partition 수에서 소비자 병렬성이 어떻게 제한되는지 예상한 뒤 실제 assignment를 봅니다. |
 | 직접 볼 지표·방법 | §1의 group describe로 partition별 CURRENT-OFFSET/LOG-END-OFFSET/LAG와 assignment를 관측합니다. client의 callback/handler 시간·오류·업무 완료를 같은 5분 창에 붙입니다. 요청 latency와 ISR JMX는 별도 수집 경로가 준비된 경우만 읽습니다. |
 | 먼저 확인할 제약 | 제공 Compose는 RF=1 단일 broker/controller이며 HA·ISR 축소 실습이 아닙니다. JMX exporter와 지연/부하를 제어할 완성 client는 미제공입니다. 최대 1,000개·1KiB 메시지, 5분, 소유 topic/group 경계를 지킵니다. |
-| 자주 마주치는 사건 2개 | §3의 group lag 카드: 학습 consumer에만 bounded 처리 지연을 넣어 유입 증가/hot partition/downstream 가설을 나눕니다. produce 지연 카드: 같은 총량에서 producer concurrency 한 변수만 바꿉니다. 관측 경로·client 준비 전이면 해당 사건은 미실행입니다. |
+| 자주 마주치는 사건 2개 | §3의 group lag 카드: 학습 소비자에만 bounded 처리 지연을 넣어 유입 증가/hot partition/downstream 가설을 나눕니다. produce 지연 카드: 같은 총량에서 생산자 concurrency 한 변수만 바꿉니다. 관측 경로·client 준비 전이면 해당 사건은 미실행입니다. |
 | 조치와 회복 oracle | 지연/발생기를 원래대로 복원한 뒤 lag 추세·handler/callback 시간·오류가 baseline으로 돌아오는지 확인합니다. 입력 ID→업무 결과 누락/중복, 성공/실패/불확실 요청을 검산합니다. lag 0만으로 처리 완료를 판정하지 않습니다. |
 | 제공물·추가 준비 | 기본 CLI·Compose·정확성 smoke는 제공하고 사건은 아래 수동 실행학습 과제입니다. 별도 bounded client/계측 준비가 필요합니다. RF=3·controller quorum·CDC/Streams는 확장 LAB이며 28주 전체 수료를 요구하지 않습니다. |
 
@@ -43,14 +43,14 @@ docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafk
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:19092 --describe --group lab-owned-group
 ```
 
-동일 합성 workload에서 15초 간격으로 5분간 baseline을 잡고 workload·partition·key 분포를 고정합니다. 이는 교육용 관측 창이지 운영 경보 임계값이 아닙니다. 지표 수집 실패, 재시작, consumer 부재는 별도 이벤트로 표시합니다. JMX 수집기는 제공 Compose에 설치되어 있지 않습니다. JMX가 필요한 과제는 인증·접근 제한된 별도 수집 경로를 준비하고, 외부에 무인증 JMX/RMI 포트를 열지 않습니다.
+동일 합성 workload에서 15초 간격으로 5분간 baseline을 잡고 workload·partition·key 분포를 고정합니다. 이는 교육용 관측 창이지 운영 경보 임계값이 아닙니다. 지표 수집 실패, 재시작, 소비자 부재는 별도 이벤트로 표시합니다. JMX 수집기는 제공 Compose에 설치되어 있지 않습니다. JMX가 필요한 과제는 인증·접근 제한된 별도 수집 경로를 준비하고, 외부에 무인증 JMX/RMI 포트를 열지 않습니다.
 
 ## 2. 지표 사전과 해석
 
 | 신호·수집 위치 | 타입·단위·관측 창 | 함께 확인할 것 |
 | --- | --- | --- |
 | group CLI의 CURRENT-OFFSET/LOG-END-OFFSET/LAG | partition별 시점 snapshot; lag는 offset 차이 | 누적 counter도 정확한 업무 미처리 건수도 아님. compaction·transaction·commit 시차·업무 원장 확인 |
-| consumer JMX `records-lag-max` | consumer client의 현재 최대 fetch lag, records | committed group lag와 다른 관측점. client-id·partition·수집 창 기록 |
+| 소비자 JMX `records-lag-max` | 소비자 client의 현재 최대 fetch lag, records | committed group lag와 다른 관측점. client-id·partition·수집 창 기록 |
 | `kafka.server:type=ReplicaManager,name=UnderReplicatedPartitions` | broker별 gauge, partitions | ISR이 할당 replica보다 작은 partition 수. rollout과 지속 장애 구분 |
 | 같은 type의 `UnderMinIsrPartitionCount` | gauge, partitions | 실제 min.insync.replicas·acks·ELR feature 설정과 produce 오류 대조 |
 | `kafka.controller:type=KafkaController,name=OfflinePartitionsCount` | controller gauge, partitions | active controller 역할과 leader 없는 partition 식별; scrape 부재를 0 처리하지 않음 |
@@ -65,12 +65,12 @@ docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafk
 
 | 증상·안전한 재현 | 경쟁 가설과 검증 순서 | 완화·원복 | 복구 증거 |
 | --- | --- | --- | --- |
-| group lag 증가: 학습 consumer 처리에만 제한된 지연 삽입 | 입력 증가 / hot partition / downstream 지연 / rebalance. partition별 lag, 처리·commit 시각, assignment, handler p95와 broker produce latency를 같은 창에서 대조 | 지연 제거, 원래 concurrency로 원복. partition 수보다 무조건 consumer 증설하지 않음 | lag 감소뿐 아니라 입력 ID→업무 결과 누락/중복 검산, 처리 tail이 baseline 범위로 회복 |
+| group lag 증가: 학습 소비자 처리에만 제한된 지연 삽입 | 입력 증가 / hot partition / downstream 지연 / 재조정(rebalance). partition별 lag, 처리·commit 시각, assignment, handler p95와 broker produce latency를 같은 창에서 대조 | 지연 제거, 원래 concurrency로 원복. partition 수보다 무조건 소비자 증설하지 않음 | lag 감소뿐 아니라 입력 ID→업무 결과 누락/중복 검산, 처리 tail이 baseline 범위로 회복 |
 | URP·UnderMinISR 증가: 별도 RF=3 격리 환경에서 follower 하나만 중단 | follower disk/network / ISR catch-up / 계획된 이동. leader·ISR·replica별 로그와 produce 오류·RemoteTimeMs 대조 | 중단한 동일 follower 복귀. min ISR 낮춰 성공처럼 만들지 않음 | ISR 회복, 승인된 event ID 보존, produce 오류·latency 정상화. RF=1이면 미실행 |
 | offline partition 또는 metadata 명령 timeout: 승인된 다중 노드 fixture만 | data leader 부재 / controller quorum 부재 / client endpoint 오류. metadata quorum과 topic leader를 별도 확인 | 마지막 변경 취소, 원래 voter/노드 복구. metadata 디렉터리 재포맷 금지 | leader와 quorum뿐 아니라 produce/consume 및 ID 원장 검산. healthcheck만으로 종료하지 않음 |
-| produce p99 증가: 동일 총량에서 학습 producer concurrency만 제한적으로 증가 | broker queue / replica wait / quota / client batch 대기. 요청 분해·producer callback·throttle·disk/GC 대조 | 부하를 baseline으로 낮추고 batch/concurrency 설정 원복; 원인 확인 후 한 설정씩 재평가 | 오류 포함 전체 요청 분모, 성공/실패/불확실 요청 원장, p95/p99·처리량·queue 회복 |
+| produce p99 증가: 동일 총량에서 학습 생산자 concurrency만 제한적으로 증가 | broker queue / replica wait / quota / client batch 대기. 요청 분해·생산자 callback·throttle·disk/GC 대조 | 부하를 baseline으로 낮추고 batch/concurrency 설정 원복; 원인 확인 후 한 설정씩 재평가 | 오류 포함 전체 요청 분모, 성공/실패/불확실 요청 원장, p95/p99·처리량·queue 회복 |
 
-이 표는 진단을 위한 실험 설계입니다. 실제 실행값을 예상값으로 채우지 않습니다. [consumer 운영 명령](https://kafka.apache.org/43/operations/basic-kafka-operations/), [KRaft 운영](https://kafka.apache.org/43/operations/kraft/)을 설치 버전과 대조합니다.
+이 표는 진단을 위한 실험 설계입니다. 실제 실행값을 예상값으로 채우지 않습니다. [소비자 운영 명령](https://kafka.apache.org/43/operations/basic-kafka-operations/), [KRaft 운영](https://kafka.apache.org/43/operations/kraft/)을 설치 버전과 대조합니다.
 
 ## 4. 모듈별 운영 증거
 
@@ -82,7 +82,7 @@ docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafk
 | K04 | leader/ISR/min ISR 타임라인과 ACK·오류 대조 |
 | K05 | committed offset·처리 위치·업무 commit 분리 |
 | K06 | assignment/rebalance 로그와 partition lag 변화 |
-| K07 | 앱 재시도와 업무 중복 원장, consumer 오류 분모 |
+| K07 | 앱 재시도와 업무 중복 원장, 소비자 오류 분모 |
 | K08 | transaction 상태·read_committed 가시성·LSO 경계 |
 | K09 | controller quorum·epoch·data leader 별도 지도 |
 | K10 | 위 장애 카드 2개·runbook·원복·복구 증거 |
