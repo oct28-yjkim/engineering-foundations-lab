@@ -4,7 +4,7 @@
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
-[AI 기초 안내](four-week-plan.md) · [ML → DL → LLM 경로](../roadmap.md)
+[용어 사전](glossary.md) · [LAB 안내](labs/README.md) · [AI 기초 안내](four-week-plan.md) · [ML → DL → LLM 경로](../roadmap.md)
 
 수학을 잘해야 시작할 수 있다는 뜻이 아닙니다. 논문의 식을 만났을 때 **기호의 뜻을 말하고, 작은 숫자로 계산하고, 코드의 결과와 비교할 수 있게** 만드는 보충 과정입니다. 처음부터 증명을 모두 외우거나 대학 수학 전 과정을 끝낼 필요는 없습니다.
 
@@ -33,7 +33,9 @@
 
 ## 네 강의와 실험 연결
 
-| 강의 | 진단 → 재검산 | 제공 LAB 선택지 | 다음 과정에서 쓰는 곳 |
+강의는 모두 [강의 표준](../../foundations/lesson-standard.md)의 여덟 칸으로 씁니다. 쉬운 말 표로 용어를 잡고, 논리 구조(계산이 무엇과 이어지나)와 물리 구조(값이 메모리 어디에 어떻게 놓이나) 그림을 본 뒤, 동작 흐름 → 기능 표 → 복사해 실행하는 LAB 5개 → 제약 → 문제 해결 → 확인 문제 순서로 읽습니다.
+
+| 강의 | 진단 → 확인 문제 | `lab.py` 실험 | 다음 과정에서 쓰는 곳 |
 | --- | --- | --- | --- |
 | [벡터·행렬](lessons/01-vectors-matrices.md) | Q01~03 → R01~03 | `vectors` | 선형회귀의 `Xw`, PCA, embedding·attention의 크기 |
 | [미분·연쇄법칙](lessons/02-derivatives-chain-rule.md) | Q04~06 → R04~06 | `derivatives` | loss의 gradient, 역전파, 공유 parameter |
