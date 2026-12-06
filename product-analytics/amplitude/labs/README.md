@@ -61,3 +61,12 @@ dedup는 유한 조건의 ingestion 동작이며 모든 업무 중복이나 영�
 4명/10건의 totals·unique 차이와 `4→3→2=50%` 퍼널은 [HTTP 보조 fixture](http-lab.md)로 확인합니다. 웹의 1명/3건과 source/run을 섞지 않습니다. retention/cohort는 [분석 의미 강의](../lessons/04-analysis-semantics.md)의 별도 입력/관측 기간을 사용합니다. 오늘 보낸 3건으로 D1 retention 완료를 주장하지 않습니다.
 
 기본 완료에는 정상 결과·원리·직접 관측·제약과 서로 다른 사건 두 개의 진단/복구 보고서가 필요합니다. [공통 기록 양식](../../../foundations/templates/incident-report.md)을 재사용하고 실제 실행 여부는 [검증 기록](validation.md)과 별도 실측 원장에 남깁니다.
+
+## 6. 로컬 검사 한 번에 돌리기
+
+네트워크·API 키 없이 합성 원장 계약(10건, `4→3→2`, 네트워크 0)과 웹 controller 테스트(fake SDK)를 공통 러너로 확인합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)). 실제 전송 블록은 `skip` 마커가 있어 실행하지 않습니다.
+
+```bash
+python3 scripts/lab_run.py product-analytics/amplitude              # http-lab 블록 + lab_check
+python3 scripts/lab_run.py product-analytics/amplitude --mode unit  # Python·Node 단위 테스트
+```

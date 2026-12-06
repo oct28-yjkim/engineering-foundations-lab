@@ -14,6 +14,13 @@ Python 3.10+ 표준 라이브러리로 저장소 루트에서 실행합니다. �
 python3 -B product-analytics/amplitude/labs/http_lab.py --plan
 ```
 
+예상 출력(run ID·시각은 실행마다 달라 판정 필드만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"ordered_funnel_users": \[4, 3, 2\].*"total_events": 10.*"network_calls": 0.*"status": "PLAN"
+```
+
 계획에는 새 `run_id`, `start_time_ms`, 합성 payload와 기대값이 있습니다. event time은 기본적으로 실행 직전 9초 구간입니다. 시각·IDs를 원장에 보존합니다. 재현 시 같은 run ID뿐 아니라 **동일한 시작 시각도** 지정해야 입력이 같습니다.
 
 | 사용자 | View | Checkout | Purchase | total |
@@ -32,6 +39,7 @@ python3 -B product-analytics/amplitude/labs/http_lab.py --plan
 
 bash 예시입니다(Ubuntu·Amazon Linux·WSL2). 실제 key를 명령행에 적지 않고 화면에 보이지 않는 입력(`read -s`)으로 받습니다. 직전에 확인한 plan의 run/time을 입력하며, 전송 목적·대상을 확인하기 전에는 실행하지 않습니다.
 
+<!-- lab: skip reason="대화형 입력·실제 Amplitude 테스트 프로젝트 API 키 필요(되돌릴 수 없는 전송)" -->
 ```bash
 # 개인 세션에서 허가된 테스트 프로젝트만 선택; key는 history에 직접 쓰지 않습니다.
 read -rp 'Reviewed plan run_id (32 lowercase hex): ' AMP_RUN_ID
