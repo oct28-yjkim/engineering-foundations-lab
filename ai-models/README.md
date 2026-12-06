@@ -10,13 +10,14 @@
 | [ML → DL → LLM 로드맵](roadmap.md) | 64주·768시간 (선택 기초 포함 68주) | [로드맵](roadmap.md) | [AI 선수 기초](math/four-week-plan.md) |
 | [ML 논문 실험](ml-paper-lab/README.md) | 16주·8모듈, 핵심 논문 11편 | [학습 순서](ml-paper-lab/learning-path.md) | 수학 진단 통과 |
 | [DL 논문 실험](dl-paper-lab/README.md) | 20주·10모듈, 핵심 논문 12편 | [학습 순서](dl-paper-lab/learning-path.md) | ML 논문 실험 |
+| [CME295 트랜스포머·LLM](cme295/README.md) | 4주·강의 8개 (Stanford 2026 가을) | [학습 순서](cme295/learning-path.md) | 행렬·확률 기초 |
 | [LLM 논문 실험](llm-paper-lab/README.md) | 28주·14모듈, 핵심 논문 20편 | [학습 순서](llm-paper-lab/learning-path.md) | DL 논문 실험 |
 
 ML·DL 공통 문서: [실행 환경](shared/environment.md) · [평가](shared/assessment.md) · [검증 기록](shared/validation.md)
 
 ## 권장 순서
 
-[AI 선수 기초](math/four-week-plan.md) → ML → DL → LLM. 각 단계 진입 기준은 [로드맵](roadmap.md)에 있습니다.
+[AI 선수 기초](math/four-week-plan.md) → ML → DL → LLM. LLM 전체 그림을 먼저 잡고 싶다면 [CME295](cme295/README.md)를 LLM 논문 실험 전에 봅니다. 각 단계 진입 기준은 [로드맵](roadmap.md)에 있습니다.
 
 ## 다른 카테고리와의 연결
 
