@@ -1,10 +1,13 @@
 # HTTP 수집·분석 진단 보조 LAB
 
-[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+[← 학습 순서](../learning-path.md) · [기본 LAB](README.md) · [runner](http_lab.py) · [합성 입력](fixture.json)
 
-[웹·모바일 기본 경로](README.md) · [runner](http_lab.py) · [합성 입력](fixture.json)
-
-SDK 경로에서 이상이 있을 때 **같은 테스트 프로젝트의 수집/차트 경계**를 별도로 확인하는 도구입니다. SDK queue·앱 lifecycle·사용자 merge를 구현하거나 검증하는 모형이 아닙니다. 계정/송신 허가가 없으면 계획만 검토합니다.
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | SDK 없이 고정 합성 원장 10건(사용자 4명)을 HTTP V2로 한 번 보내, 테스트 프로젝트의 차트가 정답 `4 → 3 → 2`와 맞는지 확인 |
+| 관련 강의 | [04 분석 정의 LAB 4-4](../lessons/04-analysis-semantics.md#lab-4-4-http-합성-원장-10건의-정답), [06 백필 LAB 6-3·6-5](../lessons/06-backfill-operations.md) |
+| 구조 | 내 PC의 `http_lab.py` → HTTPS POST 1회 → `api2.amplitude.com/2/httpapi`(EU는 `api.eu.amplitude.com`) |
+| 제약 | 자동 재시도 없음, 요청 1회·10건, 미래 이벤트와 7일 지난 이벤트 거절(LAB 자체 규칙). SDK 큐·식별 동작은 검증하지 않음. Free 플랜 안이라 비용 0원 |
 
 ## 1. 무송신 계획과 독립 정답
 
@@ -64,4 +67,4 @@ raw 응답에는 입력/ID/비밀이 섞일 수 있어 stdout은 status와 허�
 
 실제 통과는 동일 프로젝트의 User Activity/Event Explorer와 차트에서 10건의 원장, 이벤트별 ID/속성, 정확한 사용자 집합과 `4→3→2`를 확인한 경우입니다. replay는 최초 수신 상태 확인 후 같은 run/time으로 최대 한 번만 별도 선택하고, 서버 dedup가 어떻게 관측됐는지 기록합니다. HTTP runner는 이 수동 횟수 제한을 여러 프로세스 사이에서 강제하지 않습니다.
 
-현재 실제 SaaS 전송은 수행하지 않았습니다. [코드 검증과 미실행 범위](validation.md)를 함께 읽습니다.
+실행 여부와 범위는 [검증 기록](validation.md)에 있습니다.

@@ -1,57 +1,279 @@
-# 7강 — 공개 SDK 연구와 2주 미니 캡스톤
+# 07. 운영 딥다이브 — 숫자가 틀렸을 때의 진단 순서, 장애 훈련, SDK 소스 읽기
 
-[← 이전 강의](06-backfill-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 06 백필·한도 운영](06-backfill-operations.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
 
-[커리큘럼](../curriculum.md) · AM13–AM14 · [소스 지도](../source-reading.md) · [평가](../assessment.md)
+[용어 사전](../glossary.md#운영과-진단) · [공식 문서: SDK 디버깅](https://amplitude.com/docs/sdks/sdk-debugging) · [Event Explorer](https://amplitude.com/docs/analytics/charts/event-explorer) · [SDK 소스(2.47.2 고정)](https://github.com/amplitude/Amplitude-TypeScript/tree/21b55e2576a33ca7b64d0136bc83e0389a9098ad)
 
-## 목표와 범위
+**한 줄 요약:** "전환율이 떨어졌다"는 신고를 받으면 차트부터 고치지 않고 **앞에서부터** 확인합니다. ① 앱이 몇 번 불렀나(호출) ② SDK가 무엇을 보냈나(요청·결과 code) ③ 서버가 받았나(Ingestion Debugger) ④ 누구로 묶였나(User Lookup) ⑤ 차트 정의가 같은가. 앞 단계가 맞으면 뒤 단계로 넘어가며, 단계마다 **정답 집합**과 비교합니다.
 
-한 웹 또는 모바일 SDK 경로를 골라 **정상 기능→원리→관측→제약→두 문제→회복**을 독립 재현 가능한 evidence로 묶습니다. 기본 LAB의 선수 과정이 아니며 전체 mobile 앱·회사 tracking plan·모든 chart·backfill/개인정보 삭제를 2주 안에 구현하는 과제가 아닙니다.
+이 강의를 마치면:
 
-웹 기본 앱의 Browser SDK 고정 버전으로 시작할 수 있습니다. 모바일은 [수동 LAB](../labs/mobile-lab.md)의 준비가 끝난 플랫폼 하나를 고릅니다. Swift/Kotlin SDK·OS·앱 source·lockfile·실기기/simulator 여부를 따로 기록합니다. HTTP API fixture만 실행했다면 SDK lifecycle 연구가 아닌 HTTP 전달 계약 연구로 범위를 낮춰 명시합니다.
+- 다섯 단계 진단 순서로 사건 세 가지(중복 계측, 전송 실패, 차트 정의 차이)를 구분합니다.
+- 각 사건을 재현 → 원인 증거 → 복구 → 새 실행으로 검증까지 마칩니다.
+- SDK 소스에서 큐·재시도·식별이 구현된 파일을 찾아 LAB 결과와 연결합니다.
 
-## 1주차 — 반증 가능한 가설과 정상 단면
+## 1. 쉬운 말로 먼저
 
-1. **경계 하나 선택:** queue에 identity가 결합되는 시점, flush/종료 의미, offline/reconnect, consent/storage, duplicate instrumentation 중 하나를 고릅니다.
-2. **공개 계약 읽기:** [소스 지도](../source-reading.md)의 고정 package·SHA와 공식 문서 확인일을 기록합니다. 공개 source/test와 서버 black-box 계약을 나눕니다.
-3. **정상 fixture:** 기본 수동 event 또는 소수 합성 업무 event의 ID·속성·user/device·시각·기대 chart를 전송 전에 작성합니다.
-4. **실제 source 추적:** API entry→config/identity→queue/transport→결과 분기 중 필요한 구현 두 군데 이상, 관련 테스트 두 개 이상을 permalink로 연결합니다.
-5. **관측 준비:** SDK 호출/attempt, sanitized 오류, User Lookup/품질/차트 상태, 독립 업무 원장을 같은 source/run으로 묶습니다. 원시 비밀/개인정보는 수집하지 않습니다.
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 관측 지점 | 검문소 | 단계마다 숫자를 볼 수 있는 곳: 앱 로그, DevTools Network, Ingestion Debugger, User Lookup, 차트 |
+| Ingestion Debugger | 입고 기록부 | 프로젝트가 받은 요청·이벤트 수와 오류(요청 단위)를 보여 주는 화면 |
+| User Lookup / User Activity | 손님 한 명의 기록 | Amplitude ID 하나의 이벤트를 시간순으로 실시간 확인 |
+| 정답 집합(oracle) | 채점표 | 작은 입력에서 손으로 구한 사람·이벤트 집합 |
+| 기준선(baseline) | 평소 체온 | 정상일 때 같은 입력의 결과 |
+| 새 실행으로 검증 | 재검사 | 고친 뒤 새 ID로 다시 보내 정답과 맞는지 확인. 과거 잘못된 데이터는 그대로 남음 |
 
-가설 예: “이 선택 버전/설정에서 background 후 flush 요청을 했으므로 모든 chart가 즉시 같아질 것이다.” 이 주장은 과도하므로 SDK가 관측하는 완료점과 SaaS 가시성·분석의 완료점을 나누어 반증합니다. 항상 실패하도록 결론을 정해두지 말고 실제 조건과 반례를 기록합니다.
+## 2. 구조
 
-## 2주차 — 문제 두 개와 회복
+| 관측 지점 | 볼 수 있는 것 | LAB에서 대신하는 것 |
+| --- | --- | --- |
+| 앱 로그 | 사용자 행동·`track` 호출 수·결과 code | `amp steps`, `amp ledger` |
+| DevTools Network | 요청 수·상태 코드·본문 | `amp reqs`, `amp events` |
+| Ingestion Debugger | 서버가 받은 요청·이벤트, 오류 종류 | (기록 서버의 상태 코드) |
+| User Lookup | 사용자별 이벤트·디바이스·속성 | `amp oracle`의 사용자 목록 |
+| 차트 | 정의대로 계산한 숫자 | `amp oracle --funnel ... --window ...` |
 
-| 선택 사건 | 정상 대조군 | 확인할 경쟁 가설 | 회복 oracle |
-| --- | --- | --- | --- |
-| SDK lifecycle/네트워크 문제 | 같은 행동의 foreground/online run | 호출 누락·queue·transport·UI 필터 | 원장 event ID·업무 값·unknown 처리·정상 새 run |
-| login/logout identity 혼입 | 사용자별 분리한 새 synthetic ID | user/device 전이·instance·과거 merge·query 범위 | 사용자별 marker 집합·교차 귀속 없음 |
-| manual/autocapture 중복 | manual only·동일 합성 행동 수 | publisher 중복·서로 다른 event 의미·retry | 목적별 기대 event 수·SDK/config 원복 |
-| chart 정의 차이 | 고정 totals/unique/funnel/시간 조건 | 계측 변화·분모/창·cohort·timezone | 정확한 event/user 집합·분자/분모 |
+**그림 7-1. 물리 구조: 단계별 관측 지점이 있는 곳**
 
-기본 권장은 SDK/계측 문제 하나와 분석 정의 문제 하나입니다. 과금·429·실제 개인정보 유출·운영 데이터 삭제는 재현 목표가 아닙니다. 외부 송신 권한이 없으면 local SDK/문서 분석 범위로 완료하고 SaaS gate는 미실행으로 남깁니다.
+```mermaid
+flowchart TB
+    subgraph DEV["사용자·개발자 PC"]
+        APPLOG[("앱 로그<br/>호출 · 결과 code")]
+        NET["DevTools Network<br/>요청 · 상태 코드"]
+    end
+    subgraph SAAS["Amplitude 프로젝트"]
+        IDBG["Ingestion Debugger<br/>받은 요청 · 오류"]
+        LOOK["User Lookup<br/>사용자별 이벤트"]
+        CHART["차트<br/>정의 · 기간 · 시간대"]
+    end
+    subgraph LAB["이 코스 LAB"]
+        LEDGER["amp steps · ledger"]
+        REQ["amp reqs · events"]
+        ORA["amp oracle"]
+    end
+    APPLOG -->|"1 호출 수"| NET
+    NET -->|"2 전송"| IDBG
+    IDBG -->|"3 수락"| LOOK
+    LOOK -->|"4 사용자 묶음"| CHART
+    LEDGER -.->|"대신 확인"| APPLOG
+    REQ -.->|"대신 확인"| NET
+    ORA -.->|"정답 비교"| CHART
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class NET,IDBG,LOOK proc
+    class APPLOG store
+    class CHART ext
+    class LEDGER,REQ,ORA proc
+```
 
-각 사건을 시작하기 전에 event/request/시간·금액 상한과 중단 버튼/담당자를 확인합니다. 예상과 다른 project·payload·목적지·사용자 영향이 보이면 발생기를 중단합니다. 조치 이후 새 run의 정확한 결과를 비교하고 기존 잘못된 데이터를 “원복되었다”고 숨기지 않습니다.
+**그림 7-2. 논리 구조: 진단 갈림길**
 
-## 제출 디렉터리의 논리 구성
+```mermaid
+flowchart LR
+    S["숫자가 이상함"] -->|"앱 호출 수 = 행동 수?"| Q1{"호출"}
+    Q1 -->|"많음"| D1["중복 계측<br/>핸들러 두 번 · 자동+수동"]
+    Q1 -->|"맞음"| Q2{"요청·결과 code"}
+    Q2 -->|"0·400·500"| D2["전송 단계<br/>opt-out · 잘못된 필드 · 서버 오류"]
+    Q2 -->|"200"| Q3{"User Lookup"}
+    Q3 -->|"다른 사람에게"| D3["식별<br/>로그아웃 · ID 체계"]
+    Q3 -->|"맞음"| D4["차트 정의<br/>순서 · 창 · 기간 · 시간대 · 필터"]
+```
 
-- `manifest`: 실제 package/lockfile·app/OS·source SHA·project 별칭/region·권한·설정·chart revision·확인일.
-- `contract`: taxonomy·event/user/time 의미·정확 oracle·허용/금지 정보.
-- `baseline`: 정상 원장·정제 관측·expected/actual 차이.
-- `incident-a`, `incident-b`: 재현·가설·증거·조치·원복·회복·unknown.
-- `source-note`: 구현/테스트 permalink, 실행 여부, mock과 SaaS 경계.
-- `handoff`: 다른 학습자가 시작·중지·검산하는 방법, 미구현/미실행·추가 권한.
+## 3. 동작 흐름
 
-이는 제출 구조이며 실제 key·token·raw 고객 export를 저장하라는 뜻이 아닙니다. 실행 산출물은 저장소의 무시 경로와 조직의 보존 규칙을 따릅니다. 기존 evidence를 덮어쓰지 않습니다.
+### 3-1. 사건 대응
 
-## 연구 깊이와 완료 판정
+**그림 7-3. 동작 흐름: 전환율 하락 신고부터 검증까지**
 
-전문가는 내부를 그럴듯하게 추정하는 대신 **공개된 SDK의 정확한 상태 전이, API/분석 계약의 반례, 미관측 경계**를 분리합니다. 한 줄짜리 count 비교보다 ID/속성/시간·사용자 집합·SDK/서버 단계의 근거가 중요합니다.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as 신고자
+    participant O as 담당자
+    participant A as 앱·SDK 관측
+    participant P as 프로젝트 화면
+    R->>O: 어제부터 구매 전환율 절반
+    O->>O: 같은 기간·정의로 기준선과 비교 범위 고정
+    O->>A: 호출 수·요청·결과 code 확인
+    alt 앞 단계에서 차이
+        A-->>O: 원인 단계 확인 (중복·누락·opt-out)
+    else 앞 단계 정상
+        O->>P: User Lookup·차트 정의 비교
+        P-->>O: 정의·식별 차이 확인
+    end
+    O->>O: 원인 하나만 고침 (코드·설정·임시 차트)
+    O->>A: 새 실행으로 같은 입력 재전송
+    A-->>O: 정답 집합과 일치
+    O->>R: 원인·영향 기간·남은 잘못된 데이터 보고
+```
 
-통과는 [기본 관문과 선택 심화 평가](../assessment.md)에 따릅니다. source를 읽기만 했는지 실제 SDK로 재현했는지, local mock인지 허가 test project인지, 웹인지 모바일인지 모두 표시합니다. 평균 latency가 줄었다고 정확성·privacy 저하를 상쇄하지 못합니다.
+### 3-2. SDK 소스에서 LAB 결과 찾기
 
-공식 출발점: [TypeScript SDK](https://github.com/amplitude/Amplitude-TypeScript), [Swift SDK](https://github.com/amplitude/Amplitude-Swift), [Kotlin SDK](https://github.com/amplitude/Amplitude-Kotlin), [Amplitude 문서](https://amplitude.com/docs). 외부 issue/지원 요청·회사 배포·프로젝트 관리 변경은 이 캡스톤의 자동 수행 범위가 아닙니다.
+| LAB에서 본 것 | 소스(2.47.2 고정) | 확인할 곳 |
+| --- | --- | --- |
+| ID가 처리 시점에 붙음(LAB 3-2) | [analytics-browser/src/plugins/context.ts](https://github.com/amplitude/Amplitude-TypeScript/blob/21b55e2576a33ca7b64d0136bc83e0389a9098ad/packages/analytics-browser/src/plugins/context.ts) | `execute()`에서 `this.config.userId`를 읽음 |
+| 다음 턴에 처리(LAB 3-2) | [analytics-core/src/timeline.ts](https://github.com/amplitude/Amplitude-TypeScript/blob/21b55e2576a33ca7b64d0136bc83e0389a9098ad/packages/analytics-core/src/timeline.ts) | `scheduleApply(0)`의 `setTimeout` |
+| 재시도·413 절반·429(LAB 2-3~2-6, 6-1) | [analytics-core/src/plugins/destination.ts](https://github.com/amplitude/Amplitude-TypeScript/blob/21b55e2576a33ca7b64d0136bc83e0389a9098ad/packages/analytics-core/src/plugins/destination.ts) | `handleResponse`, `retryTimeout = 1000`, `throttleTimeout = 30000` |
+| 세션 끊김(LAB 3-3) | [analytics-core/src/session.ts](https://github.com/amplitude/Amplitude-TypeScript/blob/21b55e2576a33ca7b64d0136bc83e0389a9098ad/packages/analytics-core/src/session.ts) | `sessionTimeout` 비교 |
+| `track`·`reset`·`setOptOut`(LAB 3-1, 5-1) | [analytics-browser/src/browser-client.ts](https://github.com/amplitude/Amplitude-TypeScript/blob/21b55e2576a33ca7b64d0136bc83e0389a9098ad/packages/analytics-browser/src/browser-client.ts) | `reset()`이 새 디바이스 ID를 만드는 부분 |
 
----
+더 넓은 소스 지도와 모바일 SDK는 [소스 읽기](../source-reading.md)를 봅니다.
 
-[← 이전 강의](06-backfill-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+## 4. 기능 한눈에
+
+| 진단 질문 | 실제 서비스에서 | LAB 명령 |
+| --- | --- | --- |
+| 행동 수 대비 호출 수 | 앱 로그 | `amp ledger`의 1번 |
+| 무엇을 보냈나 | DevTools Network | `amp events` |
+| 받았나 | Ingestion Debugger | `amp reqs`의 status |
+| 누구로 묶였나 | User Lookup | `amp oracle` 사용자 목록 |
+| 정의 차이 | 차트 설정 비교 | `amp oracle --window`·`--order`·`--tz` |
+| 소스 확인 | GitHub 고정 커밋 | 위 3-2 표의 링크 |
+
+## 5. LAB
+
+사건마다 **재현 → 증거 → 복구 → 새 실행 검증** 순서입니다. 정상 기준선은 [LAB 0-2](00-overview-first-event.md#lab-0-2-첫-이벤트-3개)의 `1 → 1 → 1`입니다.
+
+```bash
+source product-analytics/amplitude/labs/env.sh
+lab_up >/dev/null
+amp_mode ok >/dev/null
+STEPS='Product Viewed>Checkout Started>Purchase Completed'
+```
+
+### LAB 7-1. 사건 A: 상품 조회가 두 배로 보인다
+
+재현: 화면이 다시 그려질 때 핸들러가 두 번 등록돼 View를 두 번 부릅니다.
+
+```bash
+amp_sdk 'user:lab-user-a;track:Product Viewed;track:Product Viewed;track:Checkout Started;track:Purchase Completed' >/dev/null
+amp ledger | head -1
+amp oracle --funnel "$STEPS" | sed -n '3,5p'
+```
+
+<!-- lab: expect -->
+```text
+1. 앱이 부른 track: 4
+총수(totals): Product Viewed=2, Checkout Started=1, Purchase Completed=1
+고유 사용자(uniques): Product Viewed=1, Checkout Started=1, Purchase Completed=1
+퍼널(this order, 전환 창 86400초): 1 -> 1 -> 1, 전체 전환 1/1 = 100.0%
+```
+
+증거: 사용자는 상품을 한 번 봤는데 앱 호출은 4번(View 2번)이고, 두 View의 `insert_id`가 다르므로 Amplitude 중복 제거로도 지워지지 않습니다. View 총수가 2로 부풀었고, 퍼널(고유 사용자 기준)은 그대로 `1 → 1 → 1`이라 "총수 차트만 이상"한 것이 단서입니다.
+
+복구와 검증: 핸들러를 한 번만 등록하도록 고친 뒤 새 실행에서 정답(총수 각 1)을 확인합니다. 이미 들어온 중복 View는 지워지지 않으므로 영향 기간을 기록합니다.
+
+```bash
+amp_sdk 'user:lab-user-a;track:Product Viewed;track:Checkout Started;track:Purchase Completed' >/dev/null
+amp oracle --funnel "$STEPS" | sed -n '3,5p'
+```
+
+<!-- lab: expect -->
+```text
+총수(totals): Product Viewed=1, Checkout Started=1, Purchase Completed=1
+고유 사용자(uniques): Product Viewed=1, Checkout Started=1, Purchase Completed=1
+퍼널(this order, 전환 창 86400초): 1 -> 1 -> 1, 전체 전환 1/1 = 100.0%
+```
+
+### LAB 7-2. 사건 B: 구매가 0건이 됐다
+
+재현: 수집 쪽 장애(LAB에서는 기록 서버 500)가 시도 5회보다 길게 이어집니다.
+
+```bash
+amp_mode 500 >/dev/null
+amp_sdk 'user:lab-user-a;track:Product Viewed;track:Checkout Started;track:Purchase Completed' >/dev/null
+amp ledger
+```
+
+<!-- lab: expect -->
+```text
+1. 앱이 부른 track: 3
+2. SDK가 건너뜀(code 0, opt-out): 0
+3. 전송한 이벤트(고유 insert_id): 3
+   HTTP 요청 수(재시도 포함): 5
+4. 수락된 이벤트(상태 200 요청): 0
+5. 거부·버림(code 400·500): 3
+6. 결과 미확정(아직 큐): 0
+```
+
+증거: 호출 3 → 전송 3 → 수락 0 → 버림 3. 사용자 행동은 정상이고 **전송 단계**에서 사라졌습니다. 실제 서비스라면 DevTools·앱 로그의 결과 code 500 "exceeded retry count"와 Ingestion Debugger의 오류 구간이 같은 시간대에 나타납니다.
+
+복구와 검증: 수집이 정상화되면 새 이벤트는 다시 들어옵니다. 버려진 이벤트는 SDK가 다시 보내지 않으므로, 중요한 업무 이벤트(결제 등)는 서버 원장에서 백필([06 강의](06-backfill-operations.md))할지 결정합니다.
+
+```bash
+amp_mode ok >/dev/null
+amp_sdk 'user:lab-user-a;track:Product Viewed;track:Checkout Started;track:Purchase Completed' >/dev/null
+amp ledger | sed -n '4,5p'
+```
+
+<!-- lab: expect -->
+```text
+   HTTP 요청 수(재시도 포함): 1
+4. 수락된 이벤트(상태 200 요청): 3
+```
+
+### LAB 7-3. 사건 C: 두 대시보드의 전환율이 다르다
+
+재현: 같은 데이터([퍼널 데이터](../labs/fixtures/funnel.jsonl))로 팀 A는 전환 창 10분, 팀 B는 1분을 씁니다.
+
+```bash
+F=product-analytics/amplitude/labs/fixtures/funnel.jsonl
+amp oracle --input $F --funnel "$STEPS" --window 600 | sed -n 5p
+amp oracle --input $F --funnel "$STEPS" --window 60 | sed -n 5p
+```
+
+<!-- lab: expect -->
+```text
+퍼널(this order, 전환 창 600초): 4 -> 2 -> 1, 전체 전환 1/4 = 25.0%
+퍼널(this order, 전환 창 60초): 4 -> 1 -> 0, 전체 전환 0/4 = 0.0%
+```
+
+증거: 수집·식별은 같고 **정의만** 다릅니다. 이 경우 SDK나 데이터를 건드리지 않고 두 차트의 설정(순서·창·기간·시간대·필터)을 표로 나란히 놓아 하나로 맞춥니다.
+
+### LAB 7-4. 정리
+
+```bash
+lab_down
+```
+
+<!-- lab: expect -->
+```text
+정리 완료: 기록 서버 종료, /tmp/efl-amplitude 삭제(남은 리소스 없음)
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 저장된 이벤트는 고칠 수 없음 | 수집 데이터는 수정·삭제 불가(개인정보 삭제 API 제외) | 영향 기간을 기록하고 차트에 주석, 필요하면 새 이벤트 이름 |
+| Ingestion Debugger는 요청 단위 | 이벤트 하나의 상세는 User Lookup | 요청 수와 이벤트 수를 다른 분모로 기록 |
+| 서버 내부 상태는 안 보임 | SaaS 비공개 | 앞 단계 기록과 공개 문서 규칙으로 좁힘 |
+| SDK 소스와 SaaS 동작은 다름 | 소스는 클라이언트까지만 | 서버 동작(병합·중복 제거)은 테스트 프로젝트로 확인 |
+| 운영 프로젝트에서 재현 금지 | 데이터 오염은 되돌릴 수 없음 | 별도 테스트 프로젝트·합성 ID·작은 입력 |
+| 한 번에 원인 하나만 바꿈 | 여러 개를 바꾸면 무엇이 고쳤는지 모름 | 바꾼 것과 검증 결과를 사건 기록에 남김 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| 총수만 늘고 고유 사용자는 그대로 | 중복 계측(핸들러 두 번, 자동+수동) | `amp ledger`, `amp events`의 `insert` 열 |
+| 특정 시간대 이벤트 0 | 수집 장애·잘못된 키·리전 불일치 | `amp reqs`의 status, 결과 code |
+| 공용 기기 사용자 기록이 섞임 | 로그아웃에서 `reset()` 누락 | [LAB 3-1](03-identity-sessions.md#lab-3-1-사용자-id만-비우면-다음-사람이-a로-세어진다) |
+| 같은 데이터, 다른 전환율 | 차트 정의 차이 | `amp oracle --window`·`--order`·`--tz` |
+| 배포 뒤 이름이 다른 이벤트 등장 | 계약 위반 | `amp validate` ([01 강의](01-event-contracts.md)) |
+
+## 확인 문제
+
+1. 총수 차트는 두 배인데 퍼널은 그대로다. 어느 단계부터 확인하나?
+2. 결과 code 500 "exceeded retry count"가 몇 시간 동안 보였다. 장애가 끝나면 그 이벤트들은 다시 들어오나?
+3. 두 대시보드의 숫자가 다를 때 SDK 코드를 먼저 고치면 안 되는 이유는?
+
+<details>
+<summary>답</summary>
+
+1. 앱 호출 수부터 확인합니다. 같은 행동에 `insert_id`가 다른 이벤트가 두 개면 중복 계측입니다.
+2. 아닙니다. SDK는 시도 횟수를 넘긴 이벤트를 버립니다. 필요하면 서버 원장에서 백필합니다.
+3. 수집·식별이 같고 정의만 다를 수 있기 때문입니다. 정의를 먼저 비교하고, 원인이 확인된 단계만 고칩니다.
+
+</details>

@@ -1,6 +1,6 @@
 # Amplitude 커리큘럼 — 기본 LAB에서 제품 분석 운영 심화까지
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+> **처음이면 [학습 순서](learning-path.md)와 기본 강의 00~07부터** 진행합니다. 이 문서는 기본 강의 뒤에 고르는 28주 심화 계획입니다.
 
 [시작](README.md) · [기본 운영 LAB](operations.md) · [실습](labs/README.md) · [평가](assessment.md) · [소스 지도](source-reading.md)
 
@@ -33,15 +33,20 @@ Amplitude는 **제품·행동 분석 SaaS**로 다룹니다. 목표는 event를 
 | AM13 / 25–26 | 공개 SDK 호출 경로·문서 계약·source/test 연구 | moving main·버전 혼합·SDK mock을 서버 보장으로 확대 | 실제 package와 대응 SHA, 구현/테스트 permalink, 한 반례 및 공개되지 않은 경계 |
 | AM14 / 27–28 | 작은 end-to-end 제품 분석 단면 | 계측 오류 1개+분석 정의 오류 1개 | 정상 fixture·두 사건·회복 oracle·privacy·handoff; 모든 managed 기능/DR를 완성했다는 주장 금지 |
 
-## 7강과 학습 전환
+## 기본 강의 8개와 심화 모듈
 
-1. [Event 계약](lessons/01-event-contracts.md), AM01–02: 질문·행동·전송 객체·분석 분모를 연결합니다. 정상 사용자 집합을 설명하지 못하면 차트 튜닝부터 하지 않습니다.
-2. [SDK·전달](lessons/02-sdk-delivery.md), AM03–04: SDK 호출 반환, transport 결과, 수락, 최종 가시성을 분리합니다. timeout은 실패 확정도 성공 확정도 아닙니다.
-3. [Identity·시간·세션](lessons/03-identity-sessions.md), AM05–06: 실제 사람·제품 로그인·분석 identity가 같다는 가정을 제거합니다. identity 변화와 시간 범위를 고정한 뒤 count를 비교합니다.
-4. [분석 의미](lessons/04-analysis-semantics.md), AM07–08: 정상 작은 집합의 정확한 oracle로 차트를 검산합니다. event 총수, user 집합, 전환 기회, 성숙 cohort를 섞지 않습니다.
-5. [품질·거버넌스](lessons/05-quality-governance.md), AM09–10: 수집 감소를 제품 개선으로 오판하지 않고 관측 사각과 금지 데이터 경로를 진단합니다.
-6. [Backfill·확장 운영](lessons/06-backfill-operations.md), AM11–12: 서버 노드 증설이 아니라 sender·quota·identity 편중·분석 계약·변경 통제를 운영합니다.
-7. [소스·미니 연구](lessons/07-research-capstone.md), AM13–14: 알려진 SDK 경계 하나를 깊게 추적하고 원인·수정·한계를 다른 사람이 재검산하게 만듭니다.
+기본 강의는 [00~07](learning-path.md#3-강의-순서)이고, 각 강의의 LAB은 실제 Browser SDK를 로컬 기록 서버로 보내 실측합니다. 심화 모듈은 강의를 마친 뒤 같은 주제를 실제 테스트 프로젝트·모바일 SDK·소스 연구로 넓힙니다.
+
+| 강의 | 심화 모듈 | 심화에서 더할 것 |
+| --- | --- | --- |
+| [00 한눈에](lessons/00-overview-first-event.md) | — | 실제 테스트 프로젝트에서 같은 3개 확인 |
+| [01 이벤트 계약](lessons/01-event-contracts.md) | AM01–02 | 소스별(web·iOS·Android) 스키마 호환 행렬, 소비 차트 영향표 |
+| [02 SDK 전송](lessons/02-sdk-delivery.md) | AM03–04 | 모바일 SDK의 백그라운드·오프라인·저장소, 탭 종료 뒤 미전송분 |
+| [03 사용자 식별·세션](lessons/03-identity-sessions.md) | AM05–06 | 두 사용자·두 기기 행렬을 실제 User Lookup으로 대조 |
+| [04 분석 정의](lessons/04-analysis-semantics.md) | AM07–08 | 정답 집합과 실제 차트 비교, 코호트 계산 시점 |
+| [05 품질·동의](lessons/05-quality-governance.md) | AM09–10 | Observe·Schema 설정, CMP 연동, 자동 수집 비교 |
+| [06 백필·한도 운영](lessons/06-backfill-operations.md) | AM11–12 | 파티션 원장을 갖춘 백필 송신기, 테스트 프로젝트 시험 |
+| [07 운영·장애 훈련](lessons/07-research-capstone.md) | AM13–14 | SDK 소스 반례 하나를 재현하는 미니 연구 |
 
 ## 실행 범위
 

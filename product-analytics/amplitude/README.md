@@ -1,46 +1,53 @@
-# Amplitude — 웹·모바일 계측에서 신뢰할 수 있는 제품 분석까지
+# Amplitude — 클릭 한 번이 차트의 숫자가 되기까지
 
 [전체 지도](../../STUDY_GUIDE.md) › [제품 분석](../README.md) › Amplitude
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+> **처음이면 [학습 순서](learning-path.md)부터** 읽고 [00 강의](lessons/00-overview-first-event.md)의 LAB으로 첫 이벤트를 보냅니다.
 
-목표는 차트를 만드는 데서 그치지 않고 **사용자의 행동 → SDK 계측 → 전송/수집 → 사용자 식별 → 분석 정의 → 의사결정**의 어느 경계에서 숫자가 달라졌는지 증거로 설명하는 것입니다. 회사의 웹·모바일 SDK 중심 사용을 기준으로 정상 기능, 내부 SDK 동작, 관측, 제약, 대표 문제와 복구를 연결합니다.
+Amplitude는 앱이 보낸 이벤트를 사용자별로 묶어 퍼널·리텐션을 계산하는 **제품 분석 SaaS**입니다. 이 코스는 **앱 호출 → SDK 큐·전송 → 수집 → 사용자 식별 → 차트 정의**의 각 단계에서 숫자가 어떻게 바뀌고 어디서 틀어지는지를, 실제 Browser SDK를 로컬에서 돌려 확인합니다. 서버 모니터링(관측)과 달리 "사용자가 기대한 행동을 했는가"를 셉니다.
 
-Amplitude는 이 과정에서 **제품·행동 분석 SaaS**로 다룹니다. Sentry의 오류/trace나 DB·broker의 서버 지표와 역할이 다릅니다. Amplitude 서버의 CPU·shard·비공개 저장 엔진을 임의로 추정하거나 로컬 Compose가 SaaS를 재현한다고 하지 않습니다.
+## 강의
 
-## 기본 LAB 입구
-
-**정상 기능 → 동작 원리 → 모니터링 → 제약 → 진단·복구** 순서입니다. 28주 심화 이수는 선수 조건이 아닙니다.
-
-1. [환경과 권한](environment.md): 테스트 프로젝트·region·동의·데이터 범위·관측 권한·비용을 확인합니다. 회사 운영 프로젝트에는 실습 이벤트를 보내지 않습니다.
-2. [기본 LAB](labs/README.md): 제공된 웹 SDK 앱의 정상 3단계 행동과 프로젝트의 실제 이벤트·퍼널을 비교합니다.
-3. [모바일 LAB](labs/mobile-lab.md): iOS/Android 시험 앱에서 foreground/background·offline/reconnect·login/logout·동의를 같은 원장으로 관측합니다.
-4. [운영 runbook](operations.md#basic-lab): SDK 호출·Network·Ingestion Debugger·User Activity·차트의 차이를 좁히고 사건 최소 두 개를 복구합니다.
-5. [HTTP 진단 보조](labs/http-lab.md): SDK와 무관한 10개 합성 이벤트의 정답으로 수집/분석 문제를 분리합니다. SDK 계측 성공의 대체물이 아닙니다.
-6. [28주·14모듈 심화](curriculum.md), [SDK 소스 지도](source-reading.md), [평가](assessment.md)로 필요한 영역을 깊게 확장합니다.
-
-## 무엇이 제공되는가
-
-| 경로 | 제공물 | 직접 준비하거나 별도로 검증할 것 |
+| 강의 | 다루는 것 | 대표 LAB |
 | --- | --- | --- |
-| 조사·계약 검토 | tracking/identity/분석 계약, 합성 입력·정답, 지표·사건 카드 | 실제 회사 앱의 계측 구현/동의·원본 업무 분모 |
-| WEB-SDK | [최소 Browser SDK 앱](labs/browser/index.html), SDK 2.47.2 고정·수동 행동/사건 버튼·로컬 원장 | 허가된 테스트 프로젝트·실제 Network/UI 관측; SDK/CDN 로드와 실제 전송은 별도 선택 |
-| MOBILE-SDK | [iOS/Android 절차](labs/mobile-lab.md), lifecycle·동의·식별·복구 체크리스트 | 앱·SDK dependency pin·simulator/device·개발자 계측; 완성 모바일 앱은 미제공 |
-| HTTP-DIAGNOSTIC | [합성 10건 runner](labs/http-lab.md), 기본 무송신·명시적 1회 전송 | 수집/차트/병합/dedup를 실제 프로젝트에서 확인 |
-| 심화 | 7강·14모듈, 공개 SDK 소스·원리·운영 연구 | SaaS 비공개 내부는 확인 불가; paid governance/group/export 기능은 실제 권한/계약 확인 |
+| [00 한눈에](lessons/00-overview-first-event.md) | 전체 구조, 첫 이벤트 3개 | 이벤트 3개가 요청 1개로 나가는 것 확인 |
+| [01 이벤트 계약](lessons/01-event-contracts.md) | 이름·속성·타입·사용자 속성 시점 | 트래킹 플랜으로 이름·타입 위반 찾기 |
+| [02 SDK 전송](lessons/02-sdk-delivery.md) | 큐·배치·플러시·재시도, 응답 코드별 반응 | 500·429·413·400에서 SDK 동작 비교 |
+| [03 사용자 식별·세션](lessons/03-identity-sessions.md) | 디바이스 ID·사용자 ID·Amplitude ID, 로그아웃, 세션 | `setUserId(undefined)` vs `reset()` |
+| [04 분석 정의](lessons/04-analysis-semantics.md) | 총수·고유·퍼널·리텐션, 순서·창·시간대 | 같은 데이터로 전환율 25% → 0% |
+| [05 품질·동의](lessons/05-quality-governance.md) | 품질 원장, opt-out, 금지 속성 | 철회 직전 큐 이벤트가 나가는 것 확인 |
+| [06 백필·한도 운영](lessons/06-backfill-operations.md) | Batch API, 429, 재개, 새 사용자 날짜 | 새 `insert_id` 재전송이 두 배가 되는 것 |
+| [07 운영·장애 훈련](lessons/07-research-capstone.md) | 진단 순서, 사건 3개, SDK 소스 읽기 | 중복 계측·전송 실패·정의 차이 |
 
-**CPU 모형을 기본 실습으로 두지 않습니다.** 네트워크 없는 fixture/단위 검사는 입력과 코드 계약을 검산하며 실제 SDK 전송·Amplitude 분석 결과를 증명하지 않습니다. 실제 수행과 미검증은 [검증 기록](labs/validation.md)에 구분합니다.
+[용어 사전](glossary.md)
 
-## 버전·제품 경계
+## LAB 구성
 
-웹 앱은 Browser SDK **2.47.2**, 공개 소스 revision `21b55e2576a33ca7b64d0136bc83e0389a9098ad`를 기준으로 합니다. 확인일은 2026-10-04이며 영구적인 최신 버전이라는 뜻은 아닙니다. 모바일 SDK/OS/app build와 회사 SDK 버전은 별도 기록합니다. SaaS backend revision·plan·UI·quota는 npm 버전과 같지 않습니다. [고정 소스 정책](source-reading.md)
+| 구성 | 하는 일 | 필요한 것 |
+| --- | --- | --- |
+| [env.sh](labs/env.sh) | `lab_up`·`lab_down`·`lab_check`, `amp_sdk`·`amp_mode`·`amp` | bash, python3, curl, Chrome |
+| [sdk/harness.mjs](labs/sdk/harness.mjs) | 실제 `@amplitude/analytics-browser` 2.47.2를 헤드리스 Chrome에서 실행 | 패키지는 `lab_up`이 npm 레지스트리에서 받아 SHA-1 확인 |
+| [capture_server.py](labs/capture_server.py) | SDK 요청을 기록하고 정한 상태 코드(200·500·429·413·400·끊김)로 응답 | python3 표준 라이브러리 |
+| [amp.py](labs/amp.py) | 요청·이벤트·결과 코드 읽기, 트래킹 플랜 검사, 정답 계산(퍼널·리텐션) | python3 표준 라이브러리 |
+| [http_lab.py](labs/http_lab.py) | 고정 합성 원장 10건, 선택 시 테스트 프로젝트로 1회 전송 | (전송 시) 테스트 프로젝트 API 키 |
+| [browser/](labs/browser/index.html) | 실제 테스트 프로젝트로 보내는 웹 앱 | 테스트 프로젝트 API 키 |
 
-기본 앱은 autocapture·remote config·diagnostic telemetry·Replay를 끄고 메모리 저장만 사용합니다. 이것은 회사의 운영 권장 설정이 아니라 **정상 명시적 이벤트와 원인을 분리하기 위한 학습 조건**입니다. 지속 저장·autocapture·CMP·Replay·외부 destination·Experiments는 별도 승인·설정 검토 이후 확장합니다.
+기본 LAB은 외부로 아무것도 보내지 않아 **비용 0원**입니다. 실제 프로젝트로 보내는 선택 실습도 Amplitude Free 플랜(월 이벤트 200만 건) 안의 합성 이벤트 3~10건이라 0원입니다. 한 번에 확인하려면 저장소 루트에서:
 
-## 다른 트랙과 연결
+```bash
+python3 scripts/lab_run.py product-analytics/amplitude              # 모든 강의 LAB 실행·비교
+python3 scripts/lab_run.py product-analytics/amplitude --mode unit  # 도구 단위 테스트
+```
 
-- [Sentry](../../observability/sentry/README.md): 실제 앱 결함 때문에 전환율이 떨어졌는지, 계측 누락 때문에 그렇게 보이는지 대조합니다. 사용자 원문·세션 replay를 무분별하게 공유하지 않습니다.
-- [PostgreSQL](../../databases/postgresql/README.md) / [Supabase](../../platforms/supabase/README.md): 결제·가입 업무 원장과 분석 event의 차이를 ID·시간·취소/환불 정의로 설명합니다. 분석 차트는 결제 정산 원장의 대체물이 아닙니다.
-- [Kafka](../../streaming/kafka/README.md) / [ClickHouse](../../databases/clickhouse/README.md): 전송·중복·late event·backfill·warehouse 대사를 연구합니다. 외부 시스템의 exactly-once가 사용자 행동의 단 한 번 계측까지 보장하지 않습니다.
+## 더 보기
 
-공식 입구: [Amplitude 시작](https://amplitude.com/docs/data/data-get-started), [Browser SDK](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2), [SDK 진단](https://amplitude.com/docs/sdks/sdk-debugging). 기능/제한을 조사한 사실과 직접 관측한 결과를 별도 칸에 기록합니다.
+- [기본 LAB 안내](labs/README.md) · [HTTP 보조 LAB](labs/http-lab.md) · [모바일 LAB](labs/mobile-lab.md) · [검증 기록](labs/validation.md)
+- [환경·권한](environment.md) · [운영 지침](operations.md) · [소스 읽기](source-reading.md) · [28주 심화 커리큘럼](curriculum.md) · [평가](assessment.md)
+
+## 다른 코스와 연결
+
+- [Sentry](../../observability/sentry/README.md): 전환율이 떨어졌을 때 앱 오류 때문인지 계측 누락 때문인지 함께 봅니다.
+- [PostgreSQL](../../databases/postgresql/README.md): 결제 원장과 분석 이벤트의 차이를 ID·시각·취소 정의로 대조합니다.
+- [Kafka](../../streaming/kafka/README.md) · [ClickHouse](../../databases/clickhouse/README.md): 수집 파이프라인의 중복·지연·재처리를 직접 만들어 봅니다.
+
+공식 문서: [Amplitude 시작](https://amplitude.com/docs/data/data-get-started) · [Browser SDK 2](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2) · [HTTP V2](https://amplitude.com/docs/apis/analytics/http-v2) · [SDK 소스](https://github.com/amplitude/Amplitude-TypeScript)
