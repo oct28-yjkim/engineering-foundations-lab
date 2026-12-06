@@ -15,10 +15,49 @@
 
 교재 기준은 **Apache Spark/PySpark 4.0.4 + Java 17 또는 21 + 이 코드의 Python 3.10 이상**이다. Spark upstream의 Python 지원 하한과 이 코드의 문법 하한은 다른 계약이다. Databricks Runtime 번호와 Apache Spark 버전을 동일시하지 않는다. 다른 버전은 먼저 별도 환경에서 지원 매트릭스와 실패 결과를 기록하고 교재 핀을 변경한다. [Spark 4.0.4 공식 문서](https://spark.apache.org/docs/4.0.4/), [PySpark 설치](https://spark.apache.org/docs/4.0.4/api/python/getting_started/install.html)를 확인한다.
 
-아래는 학습자가 **설치를 선택했을 때만** 실행하는 수동 명령이다. `pip install`은 패키지 다운로드와 디스크 사용을 동반한다. Java는 조직에서 승인한 JDK 배포판으로 별도 설치한다. 이 저장소가 설치하지 않는다.
+`env.sh`의 `lab_up`이 Java 17/21을 확인하고 격리 venv(`lab-workspaces/spark-venv`)에 PySpark 4.0.4를 설치한다(약 320MB 다운로드). 이미 설치돼 있으면 그대로 둔다. Java는 조직에서 승인한 JDK 배포판으로 별도 설치한다.
 
-Ubuntu · Amazon Linux · WSL2 (bash):
+```bash
+source data-processing/spark/labs/env.sh
+lab_up
+sparkpy data-processing/spark/labs/spark_runner.py --lab all --explain
+```
 
+예상 출력(`...`은 줄인 부분):
+
+<!-- lab: expect -->
+```text
+== Physical Plan ==
+AdaptiveSparkPlan (11)
++- == Final Plan ==
+   ResultQueryStage (8)
+   +- * HashAggregate (7)
+      +- AQEShuffleRead (6)
+...
+{
+  "versions": {
+...
+    "pyspark": "4.0.4",
+...
+  },
+  "spark": "4.0.4",
+...
+  "labs": {
+    "batch": {
+      "status": "PASS",
+      "scope": "actual local Spark batch on six synthetic rows",
+...
+    "streaming": {
+      "status": "PASS",
+      "scope": "local file source + parquet sink, normal stop/restart, same checkpoint",
+...
+  "status": "PASS"
+}
+```
+
+`lab_up` 없이 직접 준비할 때의 명령은 다음과 같다(Ubuntu · Amazon Linux · WSL2).
+
+<!-- lab: skip reason="lab_up과 같은 설치 단계" -->
 ```bash
 # Java 17 (Spark 4.0은 Java 17/21 필요)
 # Ubuntu:        sudo apt-get install -y openjdk-17-jre-headless python3-venv
@@ -72,7 +111,7 @@ python3 data-processing/spark/labs/spark_runner.py --help
 
 `test_runner_contract.py`는 실제 Spark를 실행하지 않는다. 작은 파일쓰기 테스트는 저장소의 `lab-workspaces/spark-contract-tests/test-*` 새 폴더만 사용하고 해당 테스트가 만든 파일만 정리한다. 일부 Windows 제한 sandbox는 Python `tempfile`의 전용 ACL 때문에 생성 직후의 폴더 접근을 거부할 수 있다. 이를 제품 코드 통과로 숨기지 말고 권한/환경 실패로 기록한다. 승인된 일반 사용자 환경에서 같은 테스트를 다시 실행해 구분한다.
 
-작성 시점 검증 환경에는 Java와 PySpark가 없어 **`LOCAL-SPARK` 실제 엔진 실행은 미검증**이다. 오프라인 실험과 정적/mock 계약 테스트 통과는 그 범위로만 보고한다. 실제 실행을 완료하면 `manifest.json`, 명령, exit code, stdout/stderr, 물리 계획, resource 관측값, 실패 사례를 함께 제출한다. 로그에는 합성 데이터만 있어야 하며 환경 변수나 credential 전체를 수집하지 않는다.
+실제 실행을 완료하면 `manifest.json`, 명령, exit code, stdout/stderr, 물리 계획, resource 관측값, 실패 사례를 함께 제출한다. 로그에는 합성 데이터만 있어야 하며 환경 변수나 credential 전체를 수집하지 않는다.
 
 ## 3. 다음 실험 설계
 

@@ -1,5 +1,18 @@
 # Spark·Databricks 추가분의 검증 기록
 
+## 2026-12-06 실제 엔진 실측 (Ubuntu 24.04)
+
+`python3 scripts/lab_run.py data-processing/spark`로 `lab_up` → [labs/README.md](README.md)의 bash 블록 → `lab_check` → `lab_down`을 실행해 **통과**했다. Java 21(OpenJDK 21.0.13), PySpark 4.0.4, Python 3.13.
+
+| 단계 | 결과 |
+| --- | --- |
+| `lab_up` | Java 21 확인, `lab-workspaces/spark-venv`에 `pyspark==4.0.4` 설치 |
+| `spark_runner.py --lab all --explain` | AQE 물리 계획(`AQEShuffleRead`·`coalesced`) 출력, batch `PASS`(그룹 3개, 일반 조인 1·2·3·5, null-safe 조인 1~6), streaming `PASS`(같은 query ID로 1단계 3행 → 재시작 후 6행) |
+| 단위 테스트·CPU 모형 | `test_*.py` 전체 통과, `offline_lab.py --lab all` 통과 |
+| `lab_down` | venv와 `lab-workspaces/spark` 실행 폴더 삭제 |
+
+아래는 2026-10-04 Windows에서 PySpark 없이 한 첫 검증 기록이다.
+
 검증일: 2026-10-04. Windows, CPython 3.12.14. 아래는 이 저장소에서 수행한 검증이며 학습자가 앞으로 수행할 과제와 구분한다.
 
 | 검사 | 결과 | 의미와 한계 |

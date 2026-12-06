@@ -94,22 +94,17 @@ sequenceDiagram
 
 ## 5. LAB
 
-06 강의처럼 **호스트 터미널(저장소 루트)**에서 진행합니다. broker를 재시작하기 때문입니다.
+06 강의처럼 `env.sh`의 `kx 노드번호 명령`으로 노드를 골라 실행합니다. broker를 하나씩 재시작하므로, 재시작하지 않는 노드에 요청해야 합니다.
 
 ```bash
-KC="docker compose -f streaming/kafka/compose.cluster.yaml"
-kx() {  # 사용법: kx 노드번호 명령...
-  local n=$1; shift
-  $KC exec -T -e KAFKA_HEAP_OPTS="-Xms32m -Xmx128m" kafka-$n bash -c 'export PATH=/opt/kafka/bin:$PATH; "$@"' _ "$@"
-}
-B=kafka-1:19092,kafka-2:19092,kafka-3:19092
-$KC up -d --wait
+source streaming/kafka/labs/env.sh
+lab_up
 ```
 
 ### LAB 7-1. 건강 점검 함수
 
 ```bash
-health() {  # 사용법: health [질의할 노드번호, 기본 1]
+health() {  # 사용법: health [요청할 노드번호, 기본 1]
   local n=${1:-1}
   echo "[quorum]";  kx $n kafka-metadata-quorum.sh --bootstrap-server $B describe --replication | awk 'NR>1 {print "  node", $1, $NF, "lag="$4}'
   echo "[brokers]"; kx $n kafka-broker-api-versions.sh --bootstrap-server $B 2>/dev/null | grep -oE '^kafka-[0-9]:19092 \(id: [0-9]+ rack: [^ ]+ isFenced: [a-z]+\)' | sed 's/^/  /'
@@ -122,10 +117,11 @@ health
 
 예상 출력 (건강한 상태):
 
+<!-- lab: expect -->
 ```text
 [quorum]
-  node 1 Leader lag=0
-  node 2 Follower lag=0
+  node 2 Leader lag=0
+  node 1 Follower lag=0
   node 3 Follower lag=0
 [brokers]
   kafka-2:19092 (id: 2 rack: null isFenced: false)
@@ -149,7 +145,7 @@ kx 1 kafka-console-consumer.sh --bootstrap-server $B --topic clicks --group dash
 kx 1 kafka-consumer-groups.sh --bootstrap-server $B --describe --group dashboard | awk 'NR>1 && NF {print $3, $4, $5, $6}'
 ```
 
-예상 출력 (파티션별 개수는 조금 다름):
+출력 예시(파티션별 개수는 조금 다름):
 
 ```text
 30000 records sent, 2996.404315 records/sec (0.57 MB/sec), 15.45 ms avg latency, ...
@@ -173,7 +169,7 @@ kx 1 kafka-log-dirs.sh --bootstrap-server $B --describe --topic-list clicks | gr
   | jq -r '.brokers[] | .broker as $b | .logDirs[].partitions[] | "broker \($b) \(.partition) size=\(.size)"'
 ```
 
-예상 출력:
+출력 예시:
 
 ```text
 broker 1 clicks-2 size=2120772
@@ -190,13 +186,13 @@ RF=3이라 같은 파티션이 세 broker에 같은 크기로 있습니다. 쓰�
 broker를 3 → 2 → 1 순서로 재시작합니다. 각 재시작 뒤 URP가 0이 될 때까지 기다리고 다음으로 넘어갑니다.
 
 ```bash
-wait_urp_zero() {  # 사용법: wait_urp_zero 질의할노드
+wait_urp_zero() {  # 사용법: wait_urp_zero 요청할노드
   local start=$(date +%s)
   until [ -z "$(kx $1 kafka-topics.sh --bootstrap-server $B --describe --under-replicated-partitions 2>/dev/null)" ]; do sleep 3; done
   echo "  under-replicated 0 (기다린 시간 $(( $(date +%s) - start ))초)"
 }
 for n in 3 2 1; do
-  q=$(( n == 1 ? 2 : 1 ))   # 재시작하지 않는 노드로 질의
+  q=$(( n == 1 ? 2 : 1 ))   # 재시작하지 않는 노드에 요청
   echo "kafka-$n 재시작"
   $KC restart kafka-$n > /dev/null 2>&1
   wait_urp_zero $q
@@ -204,7 +200,7 @@ done
 kx 1 kafka-topics.sh --bootstrap-server $B --describe --topic clicks | awk '/Partition:/ {print $4, $6, $8, $10}'
 ```
 
-예상 출력:
+출력 예시:
 
 ```text
 kafka-3 재시작
@@ -225,7 +221,7 @@ kx 1 kafka-leader-election.sh --bootstrap-server $B --election-type preferred --
 kx 1 kafka-topics.sh --bootstrap-server $B --describe --topic clicks | awk '/Partition:/ {print $4, $6, $8}'
 ```
 
-예상 출력:
+출력 예시:
 
 ```text
 Successfully completed leader election (PREFERRED) for partitions keytest-2, __share_group_state-44, __con
@@ -246,7 +242,7 @@ kx 1 kafka-producer-perf-test.sh --topic moves --num-records 20000 --throughput 
 kx 1 kafka-topics.sh --bootstrap-server $B --describe --topic moves | awk '/Partition:/ {print $4, $8}'
 ```
 
-예상 출력 (`파티션 Replicas`):
+출력 예시(`파티션 Replicas`):
 
 ```text
 0 1,2
@@ -264,7 +260,7 @@ sed -n '/Proposed/{n;p}' /tmp/moves-generate.txt > /tmp/moves-plan.json
 sed -n '/Current/{n;p}' /tmp/moves-generate.txt > /tmp/moves-rollback.json
 ```
 
-예상 출력:
+출력 예시:
 
 ```text
 Current partition replica assignment
@@ -283,7 +279,7 @@ kx 1 kafka-reassign-partitions.sh --bootstrap-server $B --reassignment-json-file
 kx 1 kafka-reassign-partitions.sh --bootstrap-server $B --reassignment-json-file /tmp/moves-plan.json --verify
 ```
 
-예상 출력:
+출력 예시:
 
 ```text
 ...
@@ -305,7 +301,7 @@ kx 1 kafka-reassign-partitions.sh --bootstrap-server $B --reassignment-json-file
 kx 1 kafka-topics.sh --bootstrap-server $B --describe --topic moves | awk '/Partition:/ {print $4, $6, $8, $10}'
 ```
 
-예상 출력:
+출력 예시:
 
 ```text
 Status of partition reassignment:
@@ -329,11 +325,14 @@ kx 1 kafka-topics.sh --bootstrap-server $B --delete --topic moves
 kx 1 kafka-consumer-groups.sh --bootstrap-server $B --delete --group dashboard
 ```
 
-실습을 모두 마쳤다면 클러스터와 데이터를 지웁니다. `-v`는 볼륨(저장된 모든 토픽)까지 삭제합니다.
+실습을 모두 마쳤다면 클러스터와 데이터를 지웁니다. `lab_down`은 컨테이너와 볼륨(저장된 모든 토픽)까지 지우고 남은 개수를 출력합니다.
 
+<!-- lab: skip reason="러너는 lab_check 다음에 lab_down을 따로 실행" -->
 ```bash
-$KC down -v
+lab_down
 ```
+
+마지막 줄이 `남은 Kafka LAB 컨테이너·볼륨: 0`이면 모두 지워진 것입니다.
 
 ## 6. 제약사항과 주의점
 

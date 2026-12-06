@@ -1,5 +1,18 @@
 # NATS 검증 기록
 
+## 2026-12-06 공통 러너 실측 (Ubuntu 24.04)
+
+`python3 scripts/lab_run.py streaming/nats`로 `lab_up` → labs 페이지의 bash 블록 전체 → `lab_check` → `lab_down`을 실행해 **통과**했습니다(Python 3.13, x86_64).
+
+| 단계 | 결과 |
+| --- | --- |
+| `lab_up` | 공식 `nats-server-v2.15.0-linux-amd64.tar.gz`의 SHA256이 [환경 안내](../environment.md)의 digest와 일치, venv에 nats-py 2.16.0 설치 |
+| [native.md](native.md) `--run-local` | 일반·`-O` 모두 `"mode": "verified-local"`, 검사 10개 통과, 소유 서버 종료·임시 저장소 삭제 |
+| `lab_check` | 같은 native runner를 다시 실행해 통과 |
+| `lab_down` | venv·바이너리 폴더 삭제, nats-server 프로세스 0개 |
+
+아래는 2026-10-04 Windows에서 처음 검증한 기록입니다.
+
 확인일 **2026-10-04**, Windows·CPython **3.12.14**에서 검사했습니다. 소스/문서는 Python 3.10+를 대상으로 하며 모든 minor/OS에서 실행한 것은 아닙니다. 실행 범위를 아래와 같이 분리합니다.
 
 ## 실행한 검사

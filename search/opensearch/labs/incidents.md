@@ -6,15 +6,21 @@
 
 이 실습의 목표는 장애를 많이 만드는 것이 아니라 **정상 기능 확인 → 동작 원리 이해 → 정상 상태 관측 → 제약 확인 → 증상 진단 → 조치·복구 검증**을 한 번 경험하는 것입니다. 작은 합성 데이터로 실제 OpenSearch REST API를 사용합니다. Python에서 엔진 동작을 흉내 내는 CPU 모형이나 처리량 벤치마크가 아닙니다.
 
-작성 시점에 아래 신규 시나리오를 실제 서버에서 실행하지 않았습니다. HTTP double 테스트는 요청 범위·단계 순서·검산 로직만 검증하며, 실서비스 동작의 실행 증거가 아닙니다. 사용자가 실행한 JSON 출력과 환경 정보를 별도 기록해야 합니다.
+아래 다섯 사건은 2026-12-06 OpenSearch 3.9.0 단일 노드에서 공통 러너로 실제 실행해 모두 `PREPARED → OBSERVED → RECOVERED → VERIFIED`를 확인했습니다(`python3 scripts/lab_run.py search/opensearch incidents`). HTTP double 테스트는 요청 범위·단계 순서·검산 로직만 검증합니다. 자신의 실행 JSON 출력과 환경 정보는 따로 기록합니다.
 
 ## 1. 정상 기능과 관측부터 시작
 
-먼저 [로컬 환경 준비](README.md#1-실제-로컬-opensearch-390-준비)를 따라 제품별 Compose를 준비합니다. 아래 명령은 저장소 루트 기준이며, 컨테이너 시작이나 환경 변경을 runner가 대신하지 않습니다.
+먼저 [로컬 환경 준비](README.md#1-실제-로컬-opensearch-390-준비)를 따라 단일 노드를 띄웁니다. 아래 명령은 저장소 루트 기준입니다. `lab_up`은 이미 떠 있으면 그대로 두고 healthy만 확인합니다.
 
 ```bash
-python3 -B search/opensearch/labs/engine_lab.py --help
-python3 -B search/opensearch/labs/engine_lab.py --run-local
+source search/opensearch/labs/env.sh
+lab_up
+python3 -B search/opensearch/labs/engine_lab.py --run-local | jq -c '{status, mode}'
+```
+
+<!-- lab: expect -->
+```text
+{"status":"PASS","mode":"local_engine"}
 ```
 
 기존 runner는 새 index에 6개 문서를 넣고 filter·text/keyword 검색·phrase·range·정렬·집계·OCC·bulk item 오류를 검산합니다. 그중 정상 검색 기대값을 먼저 확인한 후, 내구성과 검색 가시성, 요청 성공과 모든 item 성공이 왜 다른지도 읽습니다. 이 작은 fixture의 PASS는 운영 준비나 HA 보장이 아닙니다.
@@ -33,6 +39,12 @@ python3 -B search/opensearch/labs/incident_lab.py --list
 python3 -B search/opensearch/labs/incident_lab.py --help
 ```
 
+<!-- lab: expect -->
+```text
+{"network_access": false, "scenarios": ["refresh", "bulk-errors", "write-block", "allocation", "pagination"], "steps": ["prepare", "observe", "recover", "verify"]}
+usage: incident_lab.py [-h] [--list] [--run-local]
+```
+
 각 사건은 **새 index 하나**를 사용합니다. `prepare`는 정상 fixture를 준비하고 지정한 증상을 재현한 뒤 멈춥니다. `observe`는 진단 증거를 읽고, `recover`에서만 조치하며, `verify`가 정확한 결과와 복구 조건을 검사합니다. 단계를 나누었으므로 자동 복구 전에 증거를 읽고 원인을 설명할 수 있습니다.
 
 bash 예시입니다(`jq` 필요). `refresh`를 다른 시나리오명으로 바꾸어 사용합니다. `RUN_ID`에는 해당 `prepare`가 반환한 값만 넣습니다.
@@ -41,15 +53,48 @@ bash 예시입니다(`jq` 필요). `refresh`를 다른 시나리오명으로 바
 SCENARIO=refresh
 PREPARED=$(python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step prepare) \
   || echo 'prepare 실패: 출력과 index 상태를 먼저 확인하세요.'
-echo "$PREPARED"
+echo "$PREPARED" | jq -c '{status, evidence}'
 [ "$(echo "$PREPARED" | jq -r .status)" = PREPARED ] || echo '증상 재현이 확인되지 않았습니다. 진행하지 않습니다.'
 RUN_ID=$(echo "$PREPARED" | jq -r .run_id)
 
-python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step observe --run-id "$RUN_ID"
+python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step observe --run-id "$RUN_ID" | jq -r .status
 # OBSERVED 증거로 원인과 조치를 설명한 뒤, 다음 명령을 별도로 실행합니다.
-python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step recover --run-id "$RUN_ID"
+python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step recover --run-id "$RUN_ID" | jq -c '{status, evidence}'
 # RECOVERED는 조치 실행 결과입니다. 아래 검산까지 해야 복구를 확인합니다.
-python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step verify --run-id "$RUN_ID"
+python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step verify --run-id "$RUN_ID" | jq -c '{status, evidence}'
+```
+
+<!-- lab: expect -->
+```text
+{"status":"PREPARED","evidence":{"realtime_found":["a1","a2"],"refresh_interval":"-1","search_count":0}}
+OBSERVED
+{"status":"RECOVERED","evidence":{"action":"explicit_index_refresh","automatic_refresh_still_disabled":true}}
+{"status":"VERIFIED","evidence":{"automatic_refresh_still_disabled":true,"exact_documents":[{"doc_id":"a1","value":1},{"doc_id":"a2","value":2}],"search_count":2}}
+```
+
+prepare에서 GET은 a1·a2를 찾지만 검색은 0건이고, 명시적 refresh 한 번 뒤 검색이 2건이 됩니다. 자동 refresh(`-1`)는 그대로 꺼져 있습니다. 위 출력은 `jq`로 `status`와 `evidence`만 골랐습니다. 전체 JSON에는 index 이름·endpoint·stats가 더 있습니다.
+
+나머지 네 사건도 같은 순서로 실행합니다. 아래는 학습용으로 다섯 사건을 한 번에 돌리는 반복문입니다. 실제 진단 연습에서는 단계 사이에 멈추고 증거를 읽습니다.
+
+```bash
+for sc in refresh bulk-errors write-block allocation pagination; do
+  p=$(python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$sc" --step prepare)
+  rid=$(echo "$p" | jq -r .run_id); line="$sc: $(echo "$p" | jq -r .status)"
+  for step in observe recover verify; do
+    o=$(python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$sc" --step "$step" --run-id "$rid")
+    line="$line → $(echo "$o" | jq -r .status)"
+  done
+  echo "$line"
+done
+```
+
+<!-- lab: expect -->
+```text
+refresh: PREPARED → OBSERVED → RECOVERED → VERIFIED
+bulk-errors: PREPARED → OBSERVED → RECOVERED → VERIFIED
+write-block: PREPARED → OBSERVED → RECOVERED → VERIFIED
+allocation: PREPARED → OBSERVED → RECOVERED → VERIFIED
+pagination: PREPARED → OBSERVED → RECOVERED → VERIFIED
 ```
 
 각 명령 종료 코드와 `status`를 확인하고 **오류 뒤에 다음 단계들을 일괄 실행하지 않습니다.** 다른 셸에서는 `prepare` JSON의 32자리 소문자 16진수 `run_id`를 직접 복사합니다. `prepare`에 `--run-id`를 넣을 수 없고, 나머지 단계에는 반드시 필요합니다. runner는 결과 파일을 자동 생성하지 않습니다. JSON stdout을 실습 원장에 보존하면 됩니다.

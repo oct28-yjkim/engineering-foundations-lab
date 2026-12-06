@@ -97,47 +97,47 @@ sequenceDiagram
 
 ## 5. LAB
 
-이 강의는 **터미널 두 개**가 필요합니다.
-
-- 터미널 A: `kafka-1` 컨테이너 안 (`PATH`, `B` 설정, [00 강의 LAB 0-1](00-overview-first-message.md#lab-0-1-3대짜리-클러스터-띄우기))
-- 터미널 B: 컨테이너 밖, 저장소 루트 (broker를 멈추고 켜는 용도)
+[00 강의 LAB 0-1](00-overview-first-message.md#lab-0-1-3대짜리-클러스터-띄우기)처럼 `source streaming/kafka/labs/env.sh`와 `lab_up`을 실행한 터미널 하나에서 진행합니다. broker를 멈추고 켜는 명령은 `$KC stop kafka-2`처럼 Docker Compose를 직접 부릅니다. Kafka 명령은 kafka-1 안에서 실행되므로 kafka-2를 멈춰도 계속 쓸 수 있습니다.
 
 ### LAB 3-1. 복제 상태 읽기
-
-터미널 A:
 
 ```bash
 kafka-topics.sh --bootstrap-server $B --describe --topic orders
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-Topic: orders  Partition: 0  Leader: 2  Replicas: 2,3,1  Isr: 2,3,1  Elr:   LastKnownElr:
-Topic: orders  Partition: 1  Leader: 3  Replicas: 3,1,2  Isr: 3,1,2  Elr:   LastKnownElr:
-Topic: orders  Partition: 2  Leader: 1  Replicas: 1,2,3  Isr: 1,2,3  Elr:   LastKnownElr:
+Topic: orders	TopicId: J7ayeHFjQiCtca1QgqAxdw	PartitionCount: 3	ReplicationFactor: 3	Configs: min.insync.replicas=2
+	Topic: orders	Partition: 0	Leader: 2	Replicas: 2,3,1	Isr: 2,3,1	Elr: 	LastKnownElr:
+	Topic: orders	Partition: 1	Leader: 3	Replicas: 3,1,2	Isr: 3,1,2	Elr: 	LastKnownElr:
+	Topic: orders	Partition: 2	Leader: 1	Replicas: 1,2,3	Isr: 1,2,3	Elr: 	LastKnownElr:
 ```
 
 각 줄에서 확인할 것: Leader가 Replicas의 첫 번호(preferred leader)와 같은가, Isr에 Replicas가 모두 있는가. 둘 다 그렇다면 건강한 상태입니다.
 
 ### LAB 3-2. broker 하나 멈추기
 
-터미널 B:
-
 ```bash
-docker compose -f streaming/kafka/compose.cluster.yaml stop kafka-2
+$KC stop kafka-2
 ```
 
-터미널 A에서 15초쯤 뒤:
+15초쯤 기다렸다가 다시 봅니다.
 
 ```bash
+sleep 15
 kafka-topics.sh --bootstrap-server $B --describe --topic orders
 ```
 
-예상 출력 (실제 실행 결과):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-Topic: orders  Partition: 0  Leader: 3  Replicas: 2,3,1  Isr: 3,1
-Topic: orders  Partition: 1  Leader: 3  Replicas: 3,1,2  Isr: 3,1
-Topic: orders  Partition: 2  Leader: 1  Replicas: 1,2,3  Isr: 1,3
+Topic: orders	TopicId: J7ayeHFjQiCtca1QgqAxdw	PartitionCount: 3	ReplicationFactor: 3	Configs: min.insync.replicas=2
+	Topic: orders	Partition: 0	Leader: 3	Replicas: 2,3,1	Isr: 3,1	Elr: 	LastKnownElr:
+	Topic: orders	Partition: 1	Leader: 3	Replicas: 3,1,2	Isr: 3,1	Elr: 	LastKnownElr:
+	Topic: orders	Partition: 2	Leader: 1	Replicas: 1,2,3	Isr: 1,3	Elr: 	LastKnownElr:
 ```
 
 - 모든 Isr에서 2가 빠졌습니다.
@@ -153,7 +153,17 @@ echo 'user-9|broker-2-down' | kafka-console-producer.sh --bootstrap-server $B --
 kafka-topics.sh --bootstrap-server $B --describe --under-replicated-partitions --exclude-internal
 ```
 
-예상: `PRODUCE_OK`. 두 번째 명령은 kafka-2 복사본이 빠진 파티션을 모두 보여 줍니다. 운영에서 가장 먼저 보는 경보가 이 "under-replicated partition" 수입니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+PRODUCE_OK
+	Topic: orders	Partition: 0	Leader: 3	Replicas: 2,3,1	Isr: 3,1	Elr: 	LastKnownElr:
+	Topic: orders	Partition: 1	Leader: 3	Replicas: 3,1,2	Isr: 3,1	Elr: 	LastKnownElr:
+	Topic: orders	Partition: 2	Leader: 1	Replicas: 1,2,3	Isr: 1,3	Elr: 	LastKnownElr:
+```
+
+`PRODUCE_OK`가 나오면 쓰기가 성공한 것입니다. 두 번째 명령은 kafka-2 복사본이 빠진 파티션을 모두 보여 줍니다. 운영에서 가장 먼저 보는 경보가 이 "under-replicated partition" 수입니다.
 
 ### LAB 3-3. 복사본이 부족하면 쓰기를 거절한다
 
@@ -165,6 +175,15 @@ kafka-topics.sh --bootstrap-server $B --create --topic strict --partitions 1 \
 kafka-topics.sh --bootstrap-server $B --describe --topic strict
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
+```text
+Created topic strict.
+Topic: strict	TopicId: OleYhKgDSTW0HXKiGHmITw	PartitionCount: 1	ReplicationFactor: 3	Configs: min.insync.replicas=3
+	Topic: strict	Partition: 0	Leader: 3	Replicas: 3,1,2	Isr: 3,1	Elr: 	LastKnownElr:
+```
+
 ISR이 2개뿐이니 `acks=all`은 거절돼야 합니다.
 
 ```bash
@@ -174,7 +193,14 @@ echo 'k|v0' | kafka-console-producer.sh --bootstrap-server $B --topic strict \
   grep -o 'NotEnoughReplicas[A-Za-z]*' | head -1
 ```
 
-예상: `NotEnoughReplicasException`. 이제 `acks=1`로 보내 봅니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+NotEnoughReplicasException
+```
+
+이제 `acks=1`로 보내 봅니다.
 
 ```bash
 echo 'k|v1' | kafka-console-producer.sh --bootstrap-server $B --topic strict \
@@ -184,12 +210,15 @@ kafka-get-offsets.sh --bootstrap-server $B --topic strict
 kafka-console-consumer.sh --bootstrap-server $B --topic strict --from-beginning --timeout-ms 5000
 ```
 
-예상 결과 (실제 실행 결과):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 ACKS1_OK
 strict:0:0
-(consumer 출력 없음)
+[2026-12-06 08:22:39,982] ERROR Error processing message, terminating consumer process:  (org.apache.kafka.tools.consumer.ConsoleConsumer)
+org.apache.kafka.common.errors.TimeoutException
+Processed a total of 0 messages
 ```
 
 producer는 성공 응답을 받았지만 **consumer에게는 보이지 않고, 끝 offset도 0**입니다. Kafka 4.x는 ISR이 `min.insync.replicas`보다 적으면 high watermark를 올리지 않기 때문입니다. 리더 디스크에는 있지만 "확정"되지 않은 상태입니다.
@@ -198,30 +227,41 @@ producer는 성공 응답을 받았지만 **consumer에게는 보이지 않고, 
 kafka-topics.sh --bootstrap-server $B --describe --under-min-isr-partitions --exclude-internal
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
+```text
+	Topic: strict	Partition: 0	Leader: 3	Replicas: 3,1,2	Isr: 3,1	Elr: 	LastKnownElr:
+```
+
 `strict` 파티션이 `Elr: 2`와 함께 보입니다. ISR이 min ISR 아래로 줄어들 때 빠진 kafka-2가 ELR(데이터 손실 없이 리더가 될 수 있는 후보)로 기록된 것입니다.
 
 ### LAB 3-4. broker 복구와 리더 되돌리기
 
-터미널 B:
-
 ```bash
-docker compose -f streaming/kafka/compose.cluster.yaml start kafka-2
+$KC start kafka-2
 ```
 
-터미널 A에서 30초쯤 뒤:
+30초쯤 기다렸다가 봅니다.
 
 ```bash
+sleep 30
 kafka-topics.sh --bootstrap-server $B --describe --topic strict
 kafka-get-offsets.sh --bootstrap-server $B --topic strict
 kafka-console-consumer.sh --bootstrap-server $B --topic strict --from-beginning --timeout-ms 5000
 ```
 
-예상 결과 (실제 실행 결과):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-Topic: strict  Partition: 0  Leader: 3  Replicas: 3,1,2  Isr: 1,2,3
+Topic: strict	TopicId: OleYhKgDSTW0HXKiGHmITw	PartitionCount: 1	ReplicationFactor: 3	Configs: min.insync.replicas=3
+	Topic: strict	Partition: 0	Leader: 3	Replicas: 3,1,2	Isr: 1,2,3	Elr: 	LastKnownElr:
 strict:0:1
 v1
+[2026-12-06 08:23:24,793] ERROR Error processing message, terminating consumer process:  (org.apache.kafka.tools.consumer.ConsoleConsumer)
+org.apache.kafka.common.errors.TimeoutException
+Processed a total of 1 messages
 ```
 
 ISR이 3개로 돌아오자 HW가 올라가고, 아까 보낸 `v1`이 이제 보입니다.
@@ -239,7 +279,17 @@ kafka-leader-election.sh --bootstrap-server $B --election-type preferred --all-t
 kafka-topics.sh --bootstrap-server $B --describe --topic orders
 ```
 
-예상: 모든 파티션의 Leader가 Replicas의 첫 번호와 같아집니다. 리더가 한 broker에 몰리면 그 broker만 바빠지기 때문에, 장애 복구 후 리더 분포를 확인하는 습관이 중요합니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+Topic: orders	TopicId: J7ayeHFjQiCtca1QgqAxdw	PartitionCount: 3	ReplicationFactor: 3	Configs: min.insync.replicas=2
+	Topic: orders	Partition: 0	Leader: 2	Replicas: 2,3,1	Isr: 1,2,3	Elr: 	LastKnownElr:
+	Topic: orders	Partition: 1	Leader: 3	Replicas: 3,1,2	Isr: 1,2,3	Elr: 	LastKnownElr:
+	Topic: orders	Partition: 2	Leader: 1	Replicas: 1,2,3	Isr: 1,2,3	Elr: 	LastKnownElr:
+```
+
+모든 파티션의 Leader가 Replicas의 첫 번호와 같아집니다. 리더가 한 broker에 몰리면 그 broker만 바빠지기 때문에, 장애 복구 후 리더 분포를 확인하는 습관이 중요합니다.
 
 ### LAB 3-5. 관련 broker 설정 확인
 
@@ -248,8 +298,9 @@ kafka-configs.sh --bootstrap-server $B --entity-type brokers --entity-name 1 --d
   grep -E 'auto.leader.rebalance|leader.imbalance.check|replica.lag.time.max|unclean.leader|min.insync'
 ```
 
-예상 출력 (실제 실행 결과, 일부):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 auto.leader.rebalance.enable=true
 leader.imbalance.check.interval.seconds=300

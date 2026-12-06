@@ -103,35 +103,44 @@ sequenceDiagram
 
 ### 준비물
 
-- Docker Desktop (Windows는 WSL2 백엔드). 메모리 4GB 이상 여유
+- Docker(Compose v2 포함)가 되는 Ubuntu·Amazon Linux 터미널. Windows는 WSL2 Ubuntu, macOS는 Docker Desktop. 메모리 4GB 이상 여유
 - 이 저장소를 clone한 폴더
 
 ### LAB 0-1. 3대짜리 클러스터 띄우기
 
-저장소 루트에서 실행합니다 (Windows PowerShell, macOS·Linux 터미널 모두 같음).
+저장소 루트에서 bash로 실행합니다. `env.sh`는 클러스터를 다루는 함수(`lab_up`, `lab_check`, `lab_down`)와 Kafka 명령 함수를 불러옵니다.
 
 ```bash
-docker compose -f streaming/kafka/compose.cluster.yaml up -d --wait
-docker compose -f streaming/kafka/compose.cluster.yaml ps
+source streaming/kafka/labs/env.sh
+lab_up
+$KC ps --format '{{.Service}} {{.Health}}'
 ```
 
-예상: `kafka-1`, `kafka-2`, `kafka-3` 세 컨테이너가 `healthy`입니다. 처음에는 이미지를 받느라 몇 분 걸립니다.
+<!-- lab: expect -->
+```text
+kafka-1 healthy
+kafka-2 healthy
+kafka-3 healthy
+```
 
-이제 `kafka-1` 안으로 들어가서 이후 명령을 실행합니다.
+`kafka-1`, `kafka-2`, `kafka-3` 세 컨테이너가 `healthy`면 준비가 끝났습니다. 처음에는 이미지를 받느라 몇 분 걸립니다.
 
+**이후 모든 강의의 LAB은 이 상태를 전제로 합니다.** 새 터미널을 열었다면 `source streaming/kafka/labs/env.sh`부터 다시 실행합니다. `env.sh`가 만들어 두는 것은 세 가지입니다.
+
+| 이름 | 하는 일 |
+| --- | --- |
+| `kafka-topics.sh` 등 `kafka-*.sh` | 같은 이름의 셸 함수. 명령을 `kafka-1` 컨테이너 안에서 실행하므로 호스트에 Java가 없어도 됩니다 |
+| `kx 노드번호 명령` | 지정한 컨테이너 안에서 아무 명령이나 실행 (예: `kx 1 ls /var/lib/kafka/data/logs`) |
+| `B` | 컨테이너 안에서 쓰는 bootstrap 주소 `kafka-1:19092,kafka-2:19092,kafka-3:19092` |
+
+함수들은 CLI 도구(JVM)의 메모리를 `-Xms32m -Xmx128m`로 작게 잡습니다. 컨테이너 환경변수의 broker용 힙(512MiB)을 CLI가 그대로 물려받으면 consumer를 여러 개 띄울 때 컨테이너 메모리 상한(1GiB)을 넘어 broker가 함께 강제 종료(exit 137)되기 때문입니다.
+
+컨테이너 안에 직접 들어가서 같은 명령을 쳐 보고 싶다면 이렇게 합니다. 이 경우 들어간 뒤 `export PATH=/opt/kafka/bin:$PATH KAFKA_HEAP_OPTS="-Xms32m -Xmx128m"`와 `B=kafka-1:19092,kafka-2:19092,kafka-3:19092`를 먼저 실행합니다.
+
+<!-- lab: skip reason="대화형 셸" -->
 ```bash
-docker compose -f streaming/kafka/compose.cluster.yaml exec kafka-1 bash
+$KC exec kafka-1 bash
 ```
-
-컨테이너 안에서 매번 처음에 세 줄을 실행합니다. **이후 모든 강의의 LAB은 이 상태를 전제로 합니다.**
-
-```bash
-export PATH=/opt/kafka/bin:$PATH
-export KAFKA_HEAP_OPTS="-Xms32m -Xmx128m"
-B=kafka-1:19092,kafka-2:19092,kafka-3:19092
-```
-
-두 번째 줄은 CLI 도구(JVM)의 메모리를 작게 잡습니다. 컨테이너 환경변수의 broker용 힙(512MiB)을 CLI가 그대로 물려받기 때문에, 이 줄 없이 consumer를 여러 개 띄우면 컨테이너 메모리 상한(1GiB)을 넘어 broker가 함께 강제 종료(exit 137)됩니다.
 
 ### LAB 0-2. 클러스터 상태 확인
 
@@ -140,13 +149,19 @@ kafka-topics.sh --version
 kafka-metadata-quorum.sh --bootstrap-server $B describe --status
 ```
 
-예상 출력 (일부):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 4.3.1
 ClusterId:              5L6g3nShT-eMCtK--X86sw
 LeaderId:               1
-CurrentVoters:          [{"id": 1, ...}, {"id": 2, ...}, {"id": 3, ...}]
+LeaderEpoch:            1
+HighWatermark:          36
+MaxFollowerLag:         0
+MaxFollowerLagTimeMs:   0
+CurrentVoters:          [{"id": 1, "endpoints": ["CONTROLLER://kafka-1:9093"]}, {"id": 2, "endpoints": ["CONTROLLER://kafka-2:9093"]}, {"id": 3, "endpoints": ["CONTROLLER://kafka-3:9093"]}]
+CurrentObservers:       []
 ```
 
 `CurrentVoters`에 3대가 있고 `LeaderId`가 그중 하나면 controller 3대가 정상적으로 합의하고 있습니다.
@@ -160,11 +175,13 @@ kafka-topics.sh --bootstrap-server $B --describe --topic orders
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
-Topic: orders  PartitionCount: 3  ReplicationFactor: 3  Configs: min.insync.replicas=2
-    Topic: orders  Partition: 0  Leader: 2  Replicas: 2,3,1  Isr: 2,3,1
-    Topic: orders  Partition: 1  Leader: 3  Replicas: 3,1,2  Isr: 3,1,2
-    Topic: orders  Partition: 2  Leader: 1  Replicas: 1,2,3  Isr: 1,2,3
+Created topic orders.
+Topic: orders	TopicId: J7ayeHFjQiCtca1QgqAxdw	PartitionCount: 3	ReplicationFactor: 3	Configs: min.insync.replicas=2
+	Topic: orders	Partition: 0	Leader: 2	Replicas: 2,3,1	Isr: 2,3,1	Elr: 	LastKnownElr:
+	Topic: orders	Partition: 1	Leader: 3	Replicas: 3,1,2	Isr: 3,1,2	Elr: 	LastKnownElr:
+	Topic: orders	Partition: 2	Leader: 1	Replicas: 1,2,3	Isr: 1,2,3	Elr: 	LastKnownElr:
 ```
 
 읽는 법: 파티션 3개가 각각 3벌씩 복제되고, 리더가 broker 세 대에 골고루 나뉘었습니다. (리더 번호는 환경마다 다를 수 있습니다.)
@@ -186,13 +203,15 @@ kafka-console-consumer.sh --bootstrap-server $B --topic orders --from-beginning 
   --formatter-property print.offset=true
 ```
 
-예상 출력 (실제 실행 결과):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-Partition:2  Offset:0  user-1  주문 A
-Partition:2  Offset:1  user-2  주문 B
-Partition:2  Offset:2  user-1  주문 C
-Partition:2  Offset:3  user-3  주문 D
+Partition:2	Offset:0	user-1	주문 A
+Partition:2	Offset:1	user-2	주문 B
+Partition:2	Offset:2	user-1	주문 C
+Partition:2	Offset:3	user-3	주문 D
+Processed a total of 4 messages
 ```
 
 마지막으로 파티션별 마지막 번호를 확인합니다.
@@ -201,6 +220,9 @@ Partition:2  Offset:3  user-3  주문 D
 kafka-get-offsets.sh --bootstrap-server $B --topic orders
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 orders:0:0
 orders:1:0
@@ -218,7 +240,18 @@ kafka-console-consumer.sh --bootstrap-server $B --topic orders --from-beginning 
   --max-messages 4 --timeout-ms 10000 --formatter-property print.offset=true
 ```
 
-예상: 같은 4개가 다시 나옵니다. Kafka는 큐처럼 꺼내 가면 사라지는 구조가 아니라 **장부**입니다. 누가 어디까지 읽었는지는 consumer 쪽 책갈피(offset)가 따로 기억합니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+Offset:0	주문 A
+Offset:1	주문 B
+Offset:2	주문 C
+Offset:3	주문 D
+Processed a total of 4 messages
+```
+
+같은 4개가 다시 나옵니다. Kafka는 큐처럼 꺼내 가면 사라지는 구조가 아니라 **장부**입니다. 누가 어디까지 읽었는지는 consumer 쪽 책갈피(offset)가 따로 기억합니다.
 
 ### LAB 0-5. `--from-beginning`을 빼면?
 
@@ -226,14 +259,24 @@ kafka-console-consumer.sh --bootstrap-server $B --topic orders --from-beginning 
 kafka-console-consumer.sh --bootstrap-server $B --topic orders --group first-group --timeout-ms 8000
 ```
 
-예상: 아무것도 나오지 않고 8초 뒤 끝납니다. 새 consumer group은 책갈피가 없으면 기본값(`auto.offset.reset=latest`)에 따라 **지금 이후에 들어오는 메시지부터** 읽기 때문입니다. "consumer를 붙였는데 데이터가 안 보인다"는 문의의 가장 흔한 원인입니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+[2026-12-06 08:18:41,238] ERROR Error processing message, terminating consumer process:  (org.apache.kafka.tools.consumer.ConsoleConsumer)
+org.apache.kafka.common.errors.TimeoutException
+Processed a total of 0 messages
+```
+
+메시지는 하나도 나오지 않고 8초 뒤 끝납니다. 새 consumer group은 책갈피가 없으면 기본값(`auto.offset.reset=latest`)에 따라 **지금 이후에 들어오는 메시지부터** 읽기 때문입니다. "consumer를 붙였는데 데이터가 안 보인다"는 문의의 가장 흔한 원인입니다.
 
 ### 정리
 
-이 강의에서 만든 `orders` 토픽은 다음 강의에서도 사용합니다. 실습을 완전히 끝낼 때는 컨테이너 밖에서 다음 명령으로 데이터까지 지웁니다.
+이 강의에서 만든 `orders` 토픽은 다음 강의에서도 사용합니다. 실습을 완전히 끝낼 때는 다음 명령으로 컨테이너와 데이터를 모두 지웁니다.
 
+<!-- lab: skip reason="다음 강의에서 클러스터를 계속 사용" -->
 ```bash
-docker compose -f streaming/kafka/compose.cluster.yaml down -v
+lab_down
 ```
 
 ## 6. 제약사항과 주의점
@@ -251,8 +294,8 @@ docker compose -f streaming/kafka/compose.cluster.yaml down -v
 
 | 증상 | 먼저 볼 것 |
 | --- | --- |
-| `up --wait`가 끝나지 않음 | `docker compose -f streaming/kafka/compose.cluster.yaml logs kafka-1 | tail -50`, Docker 메모리 설정 |
-| `kafka-topics.sh: command not found` | 컨테이너 안에서 `export PATH=/opt/kafka/bin:$PATH`를 실행했는가 |
+| `lab_up`이 끝나지 않음 | `$KC logs kafka-1` 마지막 50줄, Docker 메모리 설정 |
+| `kafka-topics.sh: command not found` | 이 터미널에서 `source streaming/kafka/labs/env.sh`를 실행했는가 (새 터미널마다 필요) |
 | consumer가 아무것도 출력 안 함 | `--from-beginning` 여부, 토픽 이름 오타, `kafka-get-offsets.sh`로 데이터가 있는지 |
 | `UNKNOWN_TOPIC_OR_PARTITION` | 이 환경은 토픽 자동 생성을 꺼 두었음. 먼저 `--create` |
 

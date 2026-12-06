@@ -28,7 +28,15 @@ python3 -B streaming/nats/labs/offline_lab.py --lab all
 python3 -B -m unittest discover -s streaming/nats/labs -p 'test_*.py'
 ```
 
-실제 실습의 의존성 설치와 실행 명령은 [실습 안내](labs/README.md)를 따릅니다. 외부 broker, 조직 자격 증명, 클라우드 자원에 자동 연결하지 않습니다.
+실제 서버 실습은 `env.sh`로 준비합니다. `lab_up`은 nats-server 2.15.0(공식 archive, SHA256 확인)과 nats-py 2.16.0 venv를 `lab-workspaces/`에 준비하고, `lab_check`는 자기 소유 loopback 서버로 정확성 검사 10개를 돌립니다. 자세한 단계는 [실습 안내](labs/README.md)와 [실제 서버 실습](labs/native.md)을 따릅니다.
+
+```bash
+source streaming/nats/labs/env.sh
+lab_up && lab_check
+python3 scripts/lab_run.py streaming/nats      # labs 페이지의 블록 전체 실행·비교 후 lab_down
+```
+
+외부 broker, 조직 자격 증명, 클라우드 자원에 자동 연결하지 않습니다.
 
 | 모듈 | 강의 | 핵심 질문 |
 | --- | --- | --- |

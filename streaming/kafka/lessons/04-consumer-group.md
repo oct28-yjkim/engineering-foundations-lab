@@ -120,13 +120,11 @@ sequenceDiagram
 
 ## 5. LAB
 
-[00 강의](00-overview-first-message.md#lab-0-1-3대짜리-클러스터-띄우기)의 클러스터에서 `kafka-1` 컨테이너 셸을 열고 세 줄(`PATH`, `KAFKA_HEAP_OPTS`, `B`)을 먼저 실행합니다. 이 강의는 consumer를 여러 개 띄우므로 `KAFKA_HEAP_OPTS` 줄이 꼭 필요합니다.
+[00 강의](00-overview-first-message.md#lab-0-1-3대짜리-클러스터-띄우기)의 클러스터를 씁니다. 새 터미널이면 먼저 환경을 불러옵니다. `lab_up`은 이미 떠 있으면 그대로 둡니다. 이 강의는 consumer를 여러 개 띄우는데, `env.sh`의 Kafka 명령 함수가 CLI 힙을 128MiB로 제한하므로 broker가 메모리 부족으로 함께 죽지 않습니다.
 
 ```bash
-docker compose -f streaming/kafka/compose.cluster.yaml exec kafka-1 bash
-export PATH=/opt/kafka/bin:$PATH
-export KAFKA_HEAP_OPTS="-Xms32m -Xmx128m"
-B=kafka-1:19092,kafka-2:19092,kafka-3:19092
+source streaming/kafka/labs/env.sh
+lab_up
 ```
 
 ### LAB 4-1. 실습 토픽과 데이터 준비
@@ -143,6 +141,7 @@ kafka-get-offsets.sh --bootstrap-server $B --topic payments
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Created topic payments.
 payments:0:0
@@ -157,7 +156,7 @@ key 해시로 파티션이 정해지므로 p0에는 하나도 들어가지 않�
 
 ### LAB 4-2. 팀원을 늘리고 줄이며 담당 보기
 
-세 개의 도우미 함수를 만듭니다. `start_consumer`는 consumer 하나를 백그라운드로 띄우고, `stop_consumer`는 이름으로 정상 종료하며, `who`는 파티션별 담당자를 한 줄로 보여 줍니다.
+세 개의 도우미 함수를 만듭니다. `start_consumer`는 consumer 하나를 백그라운드로 띄우고, `stop_consumer`는 이름으로 정상 종료하며, `who`는 파티션별 담당자를 한 줄로 보여 줍니다. consumer 프로세스는 kafka-1 컨테이너 안에서 돌기 때문에 종료도 `kx 1 pkill`로 컨테이너 안에서 합니다. 출력은 호스트의 `/tmp/이름.log`에 쌓입니다.
 
 ```bash
 start_consumer() {  # 사용법: start_consumer 그룹 이름
@@ -165,7 +164,7 @@ start_consumer() {  # 사용법: start_consumer 그룹 이름
     --command-property group.protocol=consumer --command-property client.id="$2" \
     --from-beginning --formatter-property print.partition=true > /tmp/$2.log 2>&1 &
 }
-stop_consumer() { pkill -f "client.id=$1"; sleep 2; }   # 사용법: stop_consumer 이름
+stop_consumer() { kx 1 pkill -f "client.id=$1"; sleep 2; }   # 사용법: stop_consumer 이름
 who() {
   kafka-consumer-groups.sh --bootstrap-server $B --describe --group "$1" 2>/dev/null \
     | awk -v g="$1" '$1==g {print "p" $3 "=" $9}' | sort | paste -sd' '
@@ -180,7 +179,7 @@ start_consumer lab4 c2; sleep 8;  echo "2명: $(who lab4)"
 start_consumer lab4 c3; sleep 15; echo "3명: $(who lab4)"
 ```
 
-예상 출력 (배정 결과는 실행마다 조금 다를 수 있음):
+출력 예시(배정 결과는 실행마다 조금 다름):
 
 ```text
 1명: p0=c1 p1=c1 p2=c1 p3=c1 p4=c1 p5=c1
@@ -200,7 +199,7 @@ sleep 8
 grep -c Partition /tmp/c1.log /tmp/c2.log /tmp/c3.log
 ```
 
-예상 출력 (위 배정 기준):
+출력 예시(위 배정 기준):
 
 ```text
 /tmp/c1.log:66
@@ -216,13 +215,13 @@ c1을 정상 종료하고 담당이 어떻게 넘어가는지 봅니다.
 stop_consumer c1; sleep 6; echo "c1 종료: $(who lab4)"
 ```
 
-예상 출력:
+출력 예시:
 
 ```text
 c1 종료: p0=c3 p1=c2 p2=c3 p3=c2 p4=c2 p5=c3
 ```
 
-c1이 갖고 있던 p0, p1만 남은 두 명에게 넘어갔습니다. 정상 종료(SIGTERM)라 바로 넘어갔고, 프로세스가 갑자기 죽었다면(`pkill -9 -f client.id=c1`) 45초 뒤에 넘어갑니다. 끝나면 나머지도 종료합니다.
+c1이 갖고 있던 p0, p1만 남은 두 명에게 넘어갔습니다. 정상 종료(SIGTERM)라 바로 넘어갔고, 프로세스가 갑자기 죽었다면(`kx 1 pkill -9 -f client.id=c1`) 45초 뒤에 넘어갑니다. 끝나면 나머지도 종료합니다.
 
 ```bash
 stop_consumer c2; stop_consumer c3
@@ -231,6 +230,7 @@ kafka-consumer-groups.sh --bootstrap-server $B --describe --group lab4 --state
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Consumer group 'lab4' has no active members.
 
@@ -252,9 +252,11 @@ for i in $(seq 91 120); do echo "user-$((i % 10)):pay-$i"; done \
 kafka-consumer-groups.sh --bootstrap-server $B --describe --group lab4 | awk 'NR>1 && NF {print $3, $4, $5, $6}'
 ```
 
-예상 출력 (앞이 추가 전, 뒤가 추가 후):
+예상 출력(앞이 추가 전, 뒤가 추가 후):
 
+<!-- lab: expect -->
 ```text
+Consumer group 'lab4' has no active members.
 PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG
 0 0 0 0
 1 18 18 0
@@ -262,6 +264,8 @@ PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG
 3 9 9 0
 4 9 9 0
 5 27 27 0
+
+Consumer group 'lab4' has no active members.
 PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG
 0 0 0 0
 1 18 24 6
@@ -290,7 +294,7 @@ kafka-console-consumer.sh --bootstrap-server $B --topic payments --group lab4-co
 kafka-consumer-groups.sh --bootstrap-server $B --describe --group lab4-commit | awk 'NR>1 && NF {print $3, $4, $5, $6}'
 ```
 
-예상 출력 (어느 파티션이 먼저 오는지는 실행마다 다름):
+출력 예시(어느 파티션이 먼저 오는지는 실행마다 다름):
 
 ```text
 Partition:4	Offset:0	pay-5
@@ -326,14 +330,18 @@ kafka-consumer-groups.sh --bootstrap-server $B --group lab4 --topic payments:1 -
 kafka-consumer-groups.sh --bootstrap-server $B --describe --group lab4 | awk 'NR>1 && NF {print $3, $4, $6}'
 ```
 
-예상 출력 (1번 일부, 3번 결과):
+예상 출력(`...`은 줄인 부분, 파티션 순서는 실행마다 다름):
 
+<!-- lab: expect -->
 ```text
-WARN New offset (-3) is lower than earliest offset for topic partition payments-0. Value will be set to 0
+[2026-12-06 08:25:05,351] WARN New offset (-3) is lower than earliest offset for topic partition payments-0. Value will be set to 0 (org.apache.kafka.tools.OffsetsUtils)
 GROUP           TOPIC           PARTITION  NEW-OFFSET
 lab4            payments        1          15
-lab4            payments        2          24
 ...
+GROUP           TOPIC           PARTITION  NEW-OFFSET
+lab4            payments        1          5
+
+Consumer group 'lab4' has no active members.
 PARTITION CURRENT-OFFSET LAG
 0 0 0
 1 5 19
@@ -361,6 +369,7 @@ stop_consumer c1
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Error: Assignments can only be reset if the group 'lab4' is inactive, but the current state is Stable.
 ```
@@ -385,7 +394,7 @@ grep -c job- /tmp/w1.log /tmp/w2.log
 kafka-share-groups.sh --bootstrap-server $B --describe --group workers --members
 ```
 
-예상 출력 (나뉘는 비율은 실행마다 다름):
+출력 예시(나뉘는 비율은 실행마다 다름):
 
 ```text
 Created topic jobs.
@@ -407,7 +416,7 @@ workers         xCQdxPKoRLqlvwpkJN4KMQ /172.18.0.3     w1              1        
 | 맞는 일 | 순서가 중요한 이벤트 처리, 스트림 처리 | 순서 상관없는 작업 큐, 처리 시간이 들쭉날쭉한 일 |
 
 ```bash
-pkill -f ConsoleShareConsumer
+kx 1 pkill -f ConsoleShareConsumer
 ```
 
 ### 정리
@@ -443,7 +452,7 @@ kafka-consumer-groups.sh --bootstrap-server $B --delete --group lab4 --group lab
 | 리밸런스가 계속 반복됨 | `max.poll.interval.ms` 초과 로그, consumer가 재시작을 반복하는지, `--describe --members` |
 | `--reset-offsets` 거절 | `--describe --state`로 활성 멤버 확인 후 모두 종료 |
 | 그룹 상태가 `Reconciling`에서 안 바뀜 | 파티션을 내놓아야 하는 consumer가 처리에 막혀 있는지 |
-| consumer가 갑자기 죽고 broker도 같이 죽음 (이 실습) | `KAFKA_HEAP_OPTS` 줄을 빠뜨려 컨테이너 메모리(1GiB)를 넘김. `docker compose ... up -d`로 broker 재기동 |
+| consumer가 갑자기 죽고 broker도 같이 죽음 (이 실습) | 컨테이너 안에서 직접 실행하면서 `KAFKA_HEAP_OPTS="-Xms32m -Xmx128m"`을 빠뜨려 컨테이너 메모리(1GiB)를 넘김. `lab_up`으로 broker 재기동 |
 
 ## 확인 문제
 

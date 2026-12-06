@@ -2,7 +2,21 @@
 
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
-고정 **nats-server 2.15.0 + nats-py 2.16.0**으로 합성 메시지를 교환합니다. SDK mock이나 CPU 모델을 실제 서버 결과로 집계하지 않습니다. [환경 준비](../environment.md)를 완료한 뒤 저장소 루트에서 실행합니다.
+고정 **nats-server 2.15.0 + nats-py 2.16.0**으로 합성 메시지를 교환합니다. SDK mock이나 CPU 모델을 실제 서버 결과로 집계하지 않습니다. 저장소 루트에서 실행합니다.
+
+## 준비
+
+`env.sh`의 `lab_up`이 [환경 준비](../environment.md)의 두 단계를 대신합니다. 격리 venv(`lab-workspaces/nats-sdk-2.16.0`)에 nats-py를 설치하고, 공식 릴리스 archive를 받아 SHA256을 확인한 뒤 `lab-workspaces/nats-server-2.15.0` 아래에 풉니다. 이미 있으면 다시 받지 않습니다. GitHub 다운로드가 막힌 환경에서는 같은 버전의 공식 Docker 이미지(`nats:2.15.0`)에서 바이너리를 꺼냅니다.
+
+```bash
+source streaming/nats/labs/env.sh
+lab_up
+```
+
+<!-- lab: expect -->
+```text
+nats-server: v2.15.0
+```
 
 ## 실행
 
@@ -12,7 +26,7 @@
 python3 -B streaming/nats/labs/native_lab.py
 ```
 
-bash, 공식 Linux archive를 [환경 안내](../environment.md)의 경로에 준비한 경우:
+`lab_up`으로 준비했거나 공식 Linux archive를 [환경 안내](../environment.md)의 경로에 직접 준비한 경우:
 
 ```bash
 ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
@@ -21,7 +35,47 @@ NATS_BIN=$(realpath "lab-workspaces/nats-server-2.15.0/nats-server-v2.15.0-linux
 ./lab-workspaces/nats-sdk-2.16.0/bin/python -B -O streaming/nats/labs/native_lab.py --run-local --server-binary "$NATS_BIN"
 ```
 
-Linux/macOS는 해당 OS archive를 사용하고 venv 경로를 `bin/python`, executable 경로를 실제 추출한 `nats-server`의 **절대 경로**로 바꿉니다. 다른 OS를 Windows에서 검증했다고 주장하지 않습니다. `--server-binary`는 이미 신뢰를 확인한 파일만 지정하며 상대 경로는 거부합니다.
+예상 출력(두 번 실행 중 첫 번째, 두 번째도 같음):
+
+<!-- lab: expect -->
+```text
+{
+  "mode": "verified-local",
+  "server_version": "2.15.0",
+  "sdk_version": "2.16.0",
+  "checks": [
+    "core_subscription_flush_publish",
+    "request_no_responders_is_error",
+    "fresh_file_stream",
+    "publish_id_dedup_same_sequence",
+    "publish_dedup_first_body_wins",
+    "explicit_ack_pending",
+    "nak_redelivery_preserves_stream_sequence",
+    "business_ledger_independent_of_delivery",
+    "double_ack_pending_zero",
+    "limits_retention_keeps_acked_message"
+  ],
+  "check_count": 10,
+  "business": {
+    "deliveries": 2,
+    "naive_total": 14,
+    "idempotent_total": 7,
+    "applied_business_keys": 1,
+    "transactional_database": false
+  },
+  "not_proven": [
+    "HA/Raft",
+    "power-loss durability",
+    "database transaction",
+    "end-to-end exactly-once",
+    "dedup after window expiry"
+  ],
+  "owned_server_stopped": true,
+  "owned_storage_removed": true
+}
+```
+
+macOS는 해당 OS archive를 사용하고 executable 경로를 실제 추출한 `nats-server`의 **절대 경로**로 바꿉니다. Windows는 WSL2 Ubuntu에서 위 명령을 그대로 씁니다. `--server-binary`는 이미 신뢰를 확인한 파일만 지정하며 상대 경로는 거부합니다.
 
 ## 사전 예측과 oracle
 

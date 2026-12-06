@@ -94,19 +94,20 @@ sequenceDiagram
 
 ## 5. LAB
 
-[00 강의](00-overview-first-message.md#lab-0-1-3대짜리-클러스터-띄우기)처럼 `kafka-1` 컨테이너 안에서 `PATH`와 `B`를 설정한 상태에서 시작합니다.
+[00 강의의 LAB 0-1](00-overview-first-message.md#lab-0-1-3대짜리-클러스터-띄우기)처럼 `source streaming/kafka/labs/env.sh`와 `lab_up`을 실행한 터미널에서 시작합니다. 로그 파일은 컨테이너 안에 있으므로 파일을 보는 명령에는 `kx 1`(kafka-1 안에서 실행)을 붙입니다.
 
 ### LAB 1-1. 파티션 폴더 열어 보기
 
 00 강의에서 만든 `orders` 토픽의 2번 파티션을 봅니다.
 
 ```bash
-ls /var/lib/kafka/data/logs | grep orders
-ls -la /var/lib/kafka/data/logs/orders-2/
+kx 1 ls /var/lib/kafka/data/logs | grep orders
+kx 1 ls -l --time-style=+ /var/lib/kafka/data/logs/orders-2/    # --time-style=+ : 날짜 칸 생략
 ```
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 orders-0
 orders-1
@@ -127,14 +128,17 @@ segment 파일 안을 열어 봅니다.
 kafka-dump-log.sh --files /var/lib/kafka/data/logs/orders-2/00000000000000000000.log --print-data-log
 ```
 
-예상 출력 (실제 실행 결과, 일부):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-baseOffset: 0 lastOffset: 3 count: 4 baseSequence: 0 lastSequence: 3 producerId: 0 ... isTransactional: false ...
-| offset: 0 ... key: user-1 payload: 주문 A
-| offset: 1 ... key: user-2 payload: 주문 B
-| offset: 2 ... key: user-1 payload: 주문 C
-| offset: 3 ... key: user-3 payload: 주문 D
+Dumping /var/lib/kafka/data/logs/orders-2/00000000000000000000.log
+Log starting offset: 0
+baseOffset: 0 lastOffset: 3 count: 4 baseSequence: 0 lastSequence: 3 producerId: 0 producerEpoch: 0 partitionLeaderEpoch: 0 isTransactional: false isControl: false
+| offset: 0 CreateTime: 1796545101370 keySize: 6 valueSize: 8 sequence: 0 headerKeys: [] key: user-1 payload: 주문 A
+| offset: 1 CreateTime: 1796545101395 keySize: 6 valueSize: 8 sequence: 1 headerKeys: [] key: user-2 payload: 주문 B
+| offset: 2 CreateTime: 1796545101395 keySize: 6 valueSize: 8 sequence: 2 headerKeys: [] key: user-1 payload: 주문 C
+| offset: 3 CreateTime: 1796545101395 keySize: 6 valueSize: 8 sequence: 3 headerKeys: [] key: user-3 payload: 주문 D
 ```
 
 4개 레코드가 **배치 하나**(`count: 4`)로 저장됐습니다. Kafka는 레코드를 하나씩이 아니라 배치 단위로 저장하고 복제합니다. `producerId`와 `sequence`는 [02 Producer](02-producer.md)의 중복 방지에 쓰입니다.
@@ -148,12 +152,15 @@ kafka-topics.sh --bootstrap-server $B --create --topic seg-lab --partitions 1 \
   --replication-factor 3 --config segment.bytes=1048576
 kafka-producer-perf-test.sh --topic seg-lab --num-records 30000 --record-size 100 \
   --throughput -1 --bootstrap-server $B
-ls -la /var/lib/kafka/data/logs/seg-lab-0/ | grep -E '\.log$'
+kx 1 ls -l --time-style=+ /var/lib/kafka/data/logs/seg-lab-0/ | grep -E '\.log$'
 ```
 
-예상 출력 (실제 실행 결과):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
+Created topic seg-lab.
+30000 records sent,
 -rw-r--r-- 1 appuser appuser 1041728  00000000000000000000.log
 -rw-r--r-- 1 appuser appuser 1041728  00000000000000009472.log
 -rw-r--r-- 1 appuser appuser 1041728  00000000000000018944.log
@@ -163,7 +170,17 @@ ls -la /var/lib/kafka/data/logs/seg-lab-0/ | grep -E '\.log$'
 파일 이름이 각 segment의 첫 offset입니다. 0~9471번이 첫 파일, 9472번부터 두 번째 파일입니다. 마지막 파일이 active segment입니다.
 
 ```bash
-kafka-log-dirs.sh --bootstrap-server $B --describe --topic-list seg-lab | tail -1
+kafka-log-dirs.sh --bootstrap-server $B --describe --topic-list seg-lab | tail -1 \
+  | jq -r '.brokers[] | "broker \(.broker) size=\(.logDirs[0].partitions[0].size)"'
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+broker 1 size=3299391
+broker 2 size=3299391
+broker 3 size=3299391
 ```
 
 broker별로 `seg-lab-0`의 크기(`size`)가 약 3.2MB로 같게 나오면 세 복사본이 모두 같은 양을 갖고 있는 것입니다.
@@ -174,13 +191,28 @@ retention을 기다리지 않고 "offset 10000 앞을 지워라"를 직접 요�
 
 ```bash
 kafka-get-offsets.sh --bootstrap-server $B --topic seg-lab --time earliest   # seg-lab:0:0
-echo '{"partitions":[{"topic":"seg-lab","partition":0,"offset":10000}],"version":1}' > /tmp/del.json
+echo '{"partitions":[{"topic":"seg-lab","partition":0,"offset":10000}],"version":1}' \
+  | kx 1 sh -c 'cat > /tmp/del.json'    # 요청 파일은 컨테이너 안에 만듭니다
 kafka-delete-records.sh --bootstrap-server $B --offset-json-file /tmp/del.json
 kafka-get-offsets.sh --bootstrap-server $B --topic seg-lab --time earliest   # seg-lab:0:10000
-ls /var/lib/kafka/data/logs/seg-lab-0/ | grep -E '\.log'
+kx 1 ls /var/lib/kafka/data/logs/seg-lab-0/ | grep -E '\.log'
 ```
 
-예상: 가장 오래된 offset이 0에서 10000으로 바뀝니다. 이제 offset 0~9999를 요청하는 consumer는 데이터를 받을 수 없습니다. `0000…0000.log` 파일은 곧바로 사라지거나, 잠시 `.deleted` 이름으로 남았다가 삭제됩니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+seg-lab:0:0
+Executing records delete operation
+Records delete operation completed:
+partition: seg-lab-0	low_watermark: 10000
+seg-lab:0:10000
+00000000000000009472.log
+00000000000000018944.log
+00000000000000028416.log
+```
+
+가장 오래된 offset이 0에서 10000으로 바뀝니다. 이제 offset 0~9999를 요청하는 consumer는 데이터를 받을 수 없습니다. `0000…0000.log` 파일은 곧바로 사라지거나, 잠시 `.deleted` 이름으로 남았다가 삭제됩니다.
 
 retention(시간 기준 삭제)도 같은 원리로 log start offset을 앞으로 옮깁니다. 차이는 **누가 언제 옮기느냐**입니다. retention은 broker가 주기적으로(기본 5분, `log.retention.check.interval.ms`) 검사해서 기준을 넘은 닫힌 segment를 지웁니다.
 
@@ -210,12 +242,16 @@ kafka-console-consumer.sh --bootstrap-server $B --topic profile --from-beginning
   --formatter-property print.key=true --formatter-property print.offset=true
 ```
 
-예상 출력 (실제 실행 결과):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-Offset:4  user-1  v3
-Offset:5  user-2  v3
-Offset:6  user-1  final
+Offset:4	user-1	v3
+Offset:5	user-2	v3
+Offset:6	user-1	final
+[2026-12-06 08:20:40,267] ERROR Error processing message, terminating consumer process:  (org.apache.kafka.tools.consumer.ConsoleConsumer)
+org.apache.kafka.common.errors.TimeoutException
+Processed a total of 3 messages
 ```
 
 - 0~3번(v1, v2)은 사라졌습니다. 같은 key의 더 새로운 값이 있기 때문입니다.
@@ -231,7 +267,17 @@ kafka-configs.sh --bootstrap-server $B --entity-type topics --entity-name orders
 kafka-configs.sh --bootstrap-server $B --entity-type topics --entity-name orders --describe
 ```
 
-예상: 처음에는 `Dynamic configs for topic orders are:` 아래가 비어 있습니다. 토픽에 따로 정한 값이 없고 모두 broker 기본값을 쓰기 때문입니다. 변경 후에는 `retention.ms=86400000`(1일)이 보입니다. 토픽 설정은 재시작 없이 바로 적용됩니다. 기본값까지 모두 보려면 `--describe --all`을 붙입니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+Dynamic configs for topic orders are:
+Completed updating config for topic orders.
+Dynamic configs for topic orders are:
+  retention.ms=86400000 sensitive=false synonyms={DYNAMIC_TOPIC_CONFIG:retention.ms=86400000}
+```
+
+처음에는 `Dynamic configs for topic orders are:` 아래가 비어 있습니다. 토픽에 따로 정한 값이 없고 모두 broker 기본값을 쓰기 때문입니다. 변경 후에는 `retention.ms=86400000`(1일)이 보입니다. 토픽 설정은 재시작 없이 바로 적용됩니다. 기본값까지 모두 보려면 `--describe --all`을 붙입니다.
 
 ### 정리
 

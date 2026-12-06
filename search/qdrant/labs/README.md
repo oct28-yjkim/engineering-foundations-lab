@@ -29,12 +29,32 @@ dense 나머지 두 값은 0입니다. query `[1,0,0,0]`의 기대 순서는 **1
 python3 -B search/qdrant/labs/qdrant_lab.py --plan --scenario all
 ```
 
-[환경](../environment.md)대로 **전용 단일 노드**를 시작하고 `/`의 1.19.1과 `/readyz`를 확인한 후 실제 실행을 선택합니다.
+[환경](../environment.md)대로 **전용 단일 노드**를 시작합니다. `env.sh`의 `lab_up`은 Compose로 서버를 띄우고 `/readyz`가 응답할 때까지 기다립니다. `/`의 버전이 1.19.1인지도 확인합니다.
+
+```bash
+source search/qdrant/labs/env.sh
+lab_up
+qd GET / | jq -r .version
+```
+
+<!-- lab: expect -->
+```text
+1.19.1
+```
 
 ```bash
 python3 -B search/qdrant/labs/qdrant_lab.py --run --base-url http://127.0.0.1:16333 --scenario basics
 python3 -B search/qdrant/labs/qdrant_lab.py --run --base-url http://127.0.0.1:16333 --scenario features
 python3 -B search/qdrant/labs/qdrant_lab.py --run --base-url http://127.0.0.1:16333 --scenario incidents
+```
+
+<!-- lab: expect -->
+```text
+{"mode": "LOCAL_ENGINE_PASS", "collection": "efl_qdrant_<RUN>"
+...
+{"mode": "LOCAL_ENGINE_PASS", "collection": "efl_qdrant_<RUN>"
+...
+{"mode": "LOCAL_ENGINE_PASS", "collection": "efl_qdrant_<RUN>"
 ```
 
 처음에는 하나씩 실행합니다. 한 번에 모두 실행하려면 마지막 인자를 `all`로 선택합니다. 각 실행은 **독립적인 새 collection**을 생성하므로 위 세 명령을 하나의 collection의 연속 단계로 해석하지 않습니다. features/incidents도 정상 baseline부터 검증합니다.
@@ -75,6 +95,12 @@ RRF는 dense/sparse 각각 top 3만 후보로 사용합니다. 고정 버전 기
 
 ```bash
 python3 -B -m unittest discover -s search/qdrant/labs -p test_qdrant_lab.py -v
+```
+
+<!-- lab: expect -->
+```text
+...
+OK
 ```
 
 테스트는 fake transport와 socket 차단으로 client의 입력/요청/판정 계약을 검사합니다. 실제 Qdrant API·optimizer·저장·장애 복구를 실행하지 않습니다.

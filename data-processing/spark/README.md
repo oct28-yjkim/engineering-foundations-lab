@@ -28,7 +28,13 @@ Spark는 실행 엔진입니다. Parquet은 파일 형식이고 Delta Lake는 �
 python3 data-processing/spark/labs/offline_lab.py --lab all
 ```
 
-기본 실무 경로는 실제 PySpark `batch`·`streaming` 실행 → 지표·계획 비교 → 장애 진단 → 복구 검증입니다. Java·PySpark 준비 및 출력 경로는 [실습 안내](labs/README.md)를 따릅니다. 환경이 없으면 정제된 실제 UI/event log 증거 분석으로 시작하되 실제 실행 성공을 주장하지 않습니다.
+기본 실무 경로는 실제 PySpark `batch`·`streaming` 실행 → 지표·계획 비교 → 장애 진단 → 복구 검증입니다. `env.sh`의 `lab_up`이 Java 17/21을 확인하고 PySpark 4.0.4 venv를 준비하며, `lab_check`가 실제 엔진으로 배치·스트리밍 정답을 비교합니다. 출력 경로와 세부 단계는 [실습 안내](labs/README.md)를 따릅니다.
+
+```bash
+source data-processing/spark/labs/env.sh
+lab_up && lab_check
+python3 scripts/lab_run.py data-processing/spark    # labs 페이지의 블록 전체 실행·비교 후 lab_down
+```
 
 ## 버전과 실행 범위
 

@@ -124,15 +124,11 @@ sequenceDiagram
 
 ## 5. LAB
 
-이 강의는 노드를 멈추므로 **호스트 터미널(저장소 루트)**에서 진행합니다. 컨테이너 셸 안에 있으면 그 컨테이너가 멈출 때 셸도 같이 끊깁니다. 지정한 노드 안에서 Kafka 도구를 실행하는 도우미를 만듭니다.
+이 강의는 노드를 멈추므로 어느 노드에서 명령을 실행할지 매번 정합니다. `env.sh`의 `kx 노드번호 명령`을 씁니다. `kx 2 kafka-topics.sh ...`는 kafka-2 컨테이너 안에서 실행되므로, kafka-1이 멈춘 동안에도 다른 노드에 요청할 수 있습니다.
 
 ```bash
-KC="docker compose -f streaming/kafka/compose.cluster.yaml"
-kx() {  # 사용법: kx 노드번호 명령...
-  local n=$1; shift
-  $KC exec -T -e KAFKA_HEAP_OPTS="-Xms32m -Xmx128m" kafka-$n bash -c 'export PATH=/opt/kafka/bin:$PATH; "$@"' _ "$@"
-}
-$KC up -d --wait
+source streaming/kafka/labs/env.sh
+lab_up
 ```
 
 ### LAB 6-1. quorum 상태 읽기
@@ -146,24 +142,24 @@ kx 1 cat /var/lib/kafka/data/metadata/__cluster_metadata-0/quorum-state; echo
 
 예상 출력 (리더 번호, epoch, offset은 환경마다 다름):
 
+<!-- lab: expect -->
 ```text
 ClusterId:              5L6g3nShT-eMCtK--X86sw
 LeaderId:               1
-LeaderEpoch:            10
-HighWatermark:          10372
+LeaderEpoch:            1
+HighWatermark:          1523
 MaxFollowerLag:         0
 MaxFollowerLagTimeMs:   0
-CurrentVoters:          [{"id": 1, "endpoints": ["CONTROLLER://kafka-1:9093"]}, {"id": 2, ...}, {"id": 3, ...}]
+CurrentVoters:          [{"id": 1, "endpoints": ["CONTROLLER://kafka-1:9093"]}, {"id": 2, "endpoints": ["CONTROLLER://kafka-2:9093"]}, {"id": 3, "endpoints": ["CONTROLLER://kafka-3:9093"]}]
 CurrentObservers:       []
 NodeId	DirectoryId           	LogEndOffset	Lag	LastFetchTimestamp	LastCaughtUpTimestamp	Status
-1     	AAAAAAAAAAAAAAAAAAAAAA	10376       	0  	1796525023621     	1796525023621        	Leader
-2     	AAAAAAAAAAAAAAAAAAAAAA	10376       	0  	1796525023454     	1796525023454        	Follower
-3     	AAAAAAAAAAAAAAAAAAAAAA	10376       	0  	1796525023456     	1796525023456        	Follower
+1     	AAAAAAAAAAAAAAAAAAAAAA	1528        	0  	1796545668084     	1796545668084        	Leader
+2     	AAAAAAAAAAAAAAAAAAAAAA	1528        	0  	1796545667761     	1796545667761        	Follower
+3     	AAAAAAAAAAAAAAAAAAAAAA	1528        	0  	1796545667761     	1796545667761        	Follower
 cluster.id=5L6g3nShT-eMCtK--X86sw
-directory.id=kSDx-BFrBOkuME89o-VPHw
 node.id=1
 version=1
-{"clusterId":"","leaderId":1,"leaderEpoch":10,"votedId":-1,"appliedOffset":0,"currentVoters":[{"voterId":1},{"voterId":2},{"voterId":3}],"data_version":0}
+{"clusterId":"","leaderId":1,"leaderEpoch":1,"votedId":-1,"appliedOffset":0,"currentVoters":[{"voterId":1},{"voterId":2},{"voterId":3}],"data_version":0}
 ```
 
 | 칸 | 읽는 법 |
@@ -182,7 +178,7 @@ kx 1 kafka-dump-log.sh --cluster-metadata-decoder \
   | grep -A2 '"name":"kraft-demo"' | sed 's/.*payload: //'
 ```
 
-예상 출력 (ID와 배치는 다름):
+출력 예시(ID와 배치는 다름):
 
 ```text
 Created topic kraft-demo.
@@ -199,7 +195,7 @@ kx 1 kafka-dump-log.sh --cluster-metadata-decoder \
   | grep -oE '"type":"[A-Z_]+"' | sort | uniq -c | sort -rn | head -6
 ```
 
-예상 출력 (개수는 클러스터를 띄운 시간과 실습량에 따라 다름):
+출력 예시(개수는 클러스터를 띄운 시간과 실습량에 따라 다름):
 
 ```text
    8119 "type":"NO_OP_RECORD"
@@ -234,11 +230,11 @@ kx $S1 kafka-topics.sh --bootstrap-server kafka-$S1:19092 --create --topic after
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 리더: kafka-1 / 남는 노드: kafka-2, kafka-3
- Container engineering-foundations-kafka-cluster-kafka-1-1 Stopped
 LeaderId:               2
-LeaderEpoch:            11
+LeaderEpoch:            2
 Created topic after-failover.
 ```
 
@@ -264,7 +260,9 @@ kx $S1 kafka-topics.sh --bootstrap-server kafka-$S1:19092 --list | grep -E 'kraf
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
+
 exit=124
 after-failover
 kraft-demo
@@ -279,21 +277,37 @@ kraft-demo
 ```bash
 $KC start kafka-$S2
 sleep 15
-kx $S1 kafka-metadata-quorum.sh --bootstrap-server kafka-$S1:19092 describe --replication
+kx $S1 kafka-metadata-quorum.sh --bootstrap-server kafka-$S1:19092 describe --replication > /tmp/kq.txt
+cat /tmp/kq.txt
+# 행 순서는 실행마다 다르므로 "로그 끝(LogEndOffset)이 -1이면 멈춤"으로 요약해 정렬
+awk 'NR>1 {print "node", ($3 == -1 ? "멈춤" : "따라잡음"), $NF}' /tmp/kq.txt | LC_ALL=C sort
 kx $S1 kafka-topics.sh --bootstrap-server kafka-$S1:19092 --list | grep -E 'kraft-demo|after-failover|no-quorum'
 ```
 
-예상 출력:
+예상 출력(요약 3줄과 토픽 목록):
+
+<!-- lab: expect -->
+```text
+node 따라잡음 Follower
+node 따라잡음 Leader
+node 멈춤 Follower
+after-failover
+kraft-demo
+```
+
+출력 예시(`describe --replication` 원문, 노드 번호와 행 순서는 실행마다 다름):
 
 ```text
-NodeId	DirectoryId           	LogEndOffset	Lag  	LastFetchTimestamp	LastCaughtUpTimestamp	Status
-2     	AAAAAAAAAAAAAAAAAAAAAA	10987       	0    	1796525096390     	1796525096390        	Leader
-1     	AAAAAAAAAAAAAAAAAAAAAA	-1          	10988	-1                	-1                   	Follower
-3     	AAAAAAAAAAAAAAAAAAAAAA	10987       	0    	1796525096104     	1796525096104        	Follower
+NodeId	DirectoryId           	LogEndOffset	Lag 	LastFetchTimestamp	LastCaughtUpTimestamp	Status
+2     	AAAAAAAAAAAAAAAAAAAAAA	2113        	0   	1796545743178     	1796545743178        	Leader
+1     	AAAAAAAAAAAAAAAAAAAAAA	-1          	2114	-1                	-1                   	Follower
+3     	AAAAAAAAAAAAAAAAAAAAAA	2113        	0   	1796545742922     	1796545742922        	Follower
 after-failover
 kraft-demo
 no-quorum
 ```
+
+다시 켠 노드는 로그 끝이 리더와 같아져(따라잡음) Follower가 되고, 아직 꺼진 노드는 로그 끝을 모르므로 `-1`입니다.
 
 **`no-quorum` 토픽이 생겨 있습니다.** 클라이언트는 시간 초과로 포기했지만 요청은 controller에 남아 있다가 과반수가 돌아오자 확정됐습니다. 운영에서 관리 명령이 시간 초과로 끝나면 "실패했다"고 단정하지 말고 상태를 다시 조회한 뒤 재시도합니다. (요청이 언제 버려지는지는 타이밍에 따라 달라서, 실행에 따라 `no-quorum`이 없을 수도 있습니다.)
 
@@ -308,11 +322,12 @@ kx 1 kafka-features.sh --bootstrap-server kafka-1:19092 describe | awk '{print $
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 NodeId	DirectoryId           	LogEndOffset	Lag	LastFetchTimestamp	LastCaughtUpTimestamp	Status
-2     	AAAAAAAAAAAAAAAAAAAAAA	11214       	0  	1796525120297     	1796525120297        	Leader
-1     	AAAAAAAAAAAAAAAAAAAAAA	11214       	0  	1796525120116     	1796525120116        	Follower
-3     	AAAAAAAAAAAAAAAAAAAAAA	11214       	0  	1796525120115     	1796525120115        	Follower
+2     	AAAAAAAAAAAAAAAAAAAAAA	2328        	0  	1796545767969     	1796545767969        	Leader
+1     	AAAAAAAAAAAAAAAAAAAAAA	2328        	0  	1796545767947     	1796545767947        	Follower
+3     	AAAAAAAAAAAAAAAAAAAAAA	2328        	0  	1796545767947     	1796545767947        	Follower
 eligible.leader.replicas.version 1
 group.version 1
 kraft.version 0

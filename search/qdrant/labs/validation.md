@@ -1,8 +1,31 @@
 # Qdrant LAB 검증 기록
 
+## 2026-12-06 공통 러너 실측
+
+Ubuntu 24.04, Docker 29.9, `qdrant/qdrant:v1.19.1`에서 `python3 scripts/lab_run.py search/qdrant`가 전부 통과했습니다(README 4블록, advanced 6블록, cluster 9블록, lab_up·lab_check·lab_down 포함 약 3분). 아래 2026-10-04 기록의 "미검증 범위" 중 기본 runner·수동 고급 LAB·3노드 이탈/복귀는 이 실행으로 확인했습니다.
+
+| 확인한 것 | 결과 |
+| --- | --- |
+| 기본 runner basics·features·incidents | 세 scenario 모두 `LOCAL_ENGINE_PASS` |
+| nested filter / MaxSim / strict / alias / snapshot | flat 1,2·nested 2 / ID1=2.0·ID2=1.0 / limit 2 → HTTP 400 / {1,2}→{11}→{1,2} / 새 이름 복원 count 2 |
+| 3노드 정상 | peer 3개, 각 peer에서 9개 copy Active |
+| qdrant3 정지 + write consistency 3 | 약 0.4초 만에 500, copy는 계속 Active로 표시 |
+| 같은 상황의 읽기 | `majority`·`all` 실패, `quorum`·`1`·`2` 성공 |
+| write consistency 2로 낮춘 뒤 쓰기 | completed, 그 shard의 qdrant3 copy만 Dead |
+| qdrant3 재시작 | 약 10초 안에 9개 copy Active, `all` 읽기 7개, count 7 |
+
+이번 실행에서 고친 문서·구성 문제:
+
+- `compose.yaml`·`compose.cluster.yaml`의 `networks.default.internal: true` 때문에 `127.0.0.1:16333` 등 게시 포트가 열리지 않았습니다. internal 설정을 지웠습니다(포트는 계속 127.0.0.1에만 게시).
+- multivector `[[1,0],[0,1]]`처럼 행 2개인 정수 배열은 sparse 벡터로 해석되어 `Conversion between sparse and regular vectors failed`로 거부됩니다. 소수점 표기(`1.0`)로 바꿨습니다.
+- 3노드 LAB이 장애 중 `majority` 읽기가 성공한다고 가정했습니다. `majority`는 모든 replica에 묻는 방식이라 실패하는 것이 정상이므로 `quorum`과 비교하는 형태로 바꿨습니다.
+- `start qdrant3` 직후 qdrant3의 `/readyz`가 잠시 `some shards are not ready`를 돌려줍니다. 9개 copy가 Active가 될 때까지 기다리는 `qc_wait_active`를 넣었습니다.
+
+## 2026-10-04 정적 검사 기록
+
 검증일 **2026-10-04**, Windows amd64, Python 3.12.14. 이 기록은 코드·문서·구성 검사를 실제 서버 검증과 분리합니다. Docker CLI는 있으나 Docker Desktop Linux engine pipe가 없어 **실제 서버를 시작하지 못했습니다**. 이미지 다운로드·Qdrant API 실행·collection 생성·node stop/start는 하지 않았습니다.
 
-## 수행한 검사
+### 수행한 검사
 
 | 검사 | 결과 | 입증하지 못하는 것 |
 | --- | --- | --- |
@@ -20,7 +43,7 @@
 
 코드 테스트는 literal ID/점수와 별도 rank 계산으로 oracle을 검산합니다. float oracle의 1ULP 차이는 근사 비교로 처리하며 서버 점수 tolerance는 `1e-5`입니다. 정상·비정상 URL/버전·기존 collection 거부, 요청/응답 크기·시간/횟수 상한, redirect/재시도 부재, raw error 비출력, 실제 socket 차단도 검사합니다. mock의 PASS를 API 실행 PASS로 승격시키지 않습니다.
 
-## 재실행
+### 재실행
 
 저장소 루트에서 다음 검사는 서버 없이 실행할 수 있습니다.
 
@@ -34,7 +57,7 @@ docker compose -f search/qdrant/compose.cluster.yaml config --services
 
 실제 엔진 시험은 Docker를 준비한 후 [환경](../environment.md)→[기본](README.md)→[고급 기능](advanced.md)→[별도 3노드](cluster.md) 순서로 선택합니다. 자신의 실행일·OS·engine/Compose·image digest·서버 응답 version·collection·요청 원장·실제 결과를 추가 기록합니다. 기존 기록을 덮어쓰지 않습니다.
 
-## 미검증 범위
+### 2026-10-04 당시 미검증 범위
 
 - 기본 runner의 실제 1.19.1 API 응답, dense/sparse/RRF 결과, 잘못된 입력 거부와 복구
 - nested/MaxSim/strict mode/alias/snapshot 수동 LAB의 실제 결과·timeout 이후 상태

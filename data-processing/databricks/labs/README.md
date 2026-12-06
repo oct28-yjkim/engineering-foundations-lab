@@ -16,6 +16,21 @@
 
 로컬 PySpark가 Databricks Runtime, Photon 또는 Unity Catalog를 대신하지 않습니다. OSS Delta를 추가로 사용할 경우 [공식 Spark/Delta 호환표](https://docs.delta.io/releases/)를 확인합니다. 이 저장소의 기본 Spark runner는 Delta package나 Maven artifact를 내려받지 않습니다. Databricks에 OSS `pyspark`를 설치해 runtime을 덮어쓰지 않습니다.
 
+## env.sh로 연결 확인과 정리
+
+`env.sh`는 학습자가 이미 만든 workspace·SQL warehouse를 확인하고, 실습 뒤 테이블 삭제와 warehouse 정지를 맡습니다. workspace·warehouse·catalog를 새로 만들지는 않습니다. warehouse가 켜져 있는 동안 DBU 요금이 나옵니다(2X-Small 서버리스 약 4 DBU/시간, 10분이면 약 $0.5 — [공식 요금](https://docs.databricks.com/aws/resources/pricing)에서 클라우드·리전별 단가 확인).
+
+<!-- lab: paid tier=cloud -->
+```bash
+export DATABRICKS_WAREHOUSE_ID=<학습용 warehouse ID>
+export EFL_DBX_TABLE=training_catalog.personal_lab.efl_dbx_orders_run01
+source data-processing/databricks/labs/env.sh
+lab_up       # CLI 로그인·warehouse 시작 확인
+lab_check    # SELECT 1
+# ... 아래 Delta 계약 SQL 실습 ...
+lab_down     # EFL_DBX_TABLE 삭제(efl_dbx_ 이름만) + warehouse 정지
+```
+
 ## 관리형 실습 사전 계약
 
 실행 전에 다음 manifest를 비밀 없이 작성합니다.
@@ -56,4 +71,4 @@ CDC가 삭제 후 낮은 version으로 key를 재사용할 수 있다면 이 단
 
 ## 종료와 보존
 
-query history·row oracle·설정·비용 관측을 비밀 제거 후 보관하고 학습 compute를 종료합니다. 사용자가 선택한 warehouse/compute의 실제 자동 종료 설정을 확인합니다. 파일에는 DROP, DELETE, VACUUM, RESTORE나 retention 단축을 넣지 않았습니다. 생성된 테이블은 자동 삭제하지 않으며 필요 없을 때 사용자가 정확한 대상을 확인하고 정리합니다. 테이블 삭제·VACUUM·storage 수명 정책의 복구 가능성을 동일하게 취급하지 않습니다.
+query history·row oracle·설정·비용 관측을 비밀 제거 후 보관하고 학습 compute를 종료합니다. 사용자가 선택한 warehouse/compute의 실제 자동 종료 설정을 확인합니다. SQL 파일에는 DROP, DELETE, VACUUM, RESTORE나 retention 단축을 넣지 않았습니다. 결과를 보관한 뒤 `lab_down`을 실행하면 `EFL_DBX_TABLE`로 지정한 `efl_dbx_` 테이블 하나만 삭제하고 warehouse를 정지합니다. 테이블 삭제·VACUUM·storage 수명 정책의 복구 가능성을 동일하게 취급하지 않습니다.
