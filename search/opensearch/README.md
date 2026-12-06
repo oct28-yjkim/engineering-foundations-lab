@@ -14,6 +14,14 @@ OpenSearch는 검색·분석 엔진이며 업무 원장의 트랜잭션이나 LL
 2. mapping/analyzer·ACK·GET·refresh·검색 경계를 설명하고 [관측 LAB](labs/observation.md)으로 수집 API·지표 의미·query 비용·환경 제약을 익힙니다.
 3. [단계형 사건 5개](labs/incidents.md)에서 검색 누락·bulk 부분 실패·write block·yellow·pagination 오류를 하나씩 진단·복구합니다. [운영 runbook](operations.md)을 함께 조사합니다.
 4. 추가 자원을 선택했다면 [3→4노드 확장 LAB](labs/scaling-incidents.md)에서 replica 자리 부족·allocation 오류·한 노드 이탈·routing 편중을 확인합니다.
+
+LAB 명령은 저장소 루트에서 `labs/env.sh`를 불러 실행합니다. 공통 러너가 labs 페이지의 블록을 차례로 실행하고 예상 출력과 비교합니다(부하 측정인 `benchmark.md`는 제외).
+
+```bash
+source search/opensearch/labs/env.sh
+lab_up && lab_check                              # 단일 노드 기동과 정상 fixture 검산
+python3 scripts/lab_run.py search/opensearch     # 단일 노드 → 3·4노드 전체 실행 후 lab_down
+```
 5. 필요해진 주제의 [28주 커리큘럼](curriculum.md)·[소스·논문 지도](source-reading.md)로 깊이를 확장하고 [평가](assessment.md)에서 기본 실측과 심화 완료를 구분합니다.
 
 기본 순서는 **정상 기능 → 동작 원리 → 모니터링 → 제약 → 문제 진단·복구**입니다. 28주 전체 이수나 원리 모형 통과는 기본 LAB의 선수 조건이 아닙니다. 환경이 없으면 조사·설계/원리 학습으로 진행하고 실제 실측 관문은 미완료로 남깁니다. [신규 실습 검증 기록](labs/incident-validation.md)과 문서 끝의 선택 부록을 구분합니다.

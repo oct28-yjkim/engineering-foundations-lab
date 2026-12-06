@@ -13,6 +13,15 @@ python3 -B -m unittest discover -s search/opensearch/labs -p test_offline_lab.py
 python3 -B -O -m unittest discover -s search/opensearch/labs -p test_offline_lab.py -v
 ```
 
+<!-- lab: expect -->
+```text
+  "status": "PASS",
+...
+OK
+...
+OK
+```
+
 각 실험의 정답 조건은 `assert`가 아니라 명시적인 `ValueError` 검사이므로 `-O`에서도 유지된다. `PASS`는 아래 모델의 계약이 성립했다는 뜻이며, 실제 클러스터·Lucene 점수·ANN recall·보안 정책·성능 검증 결과가 아니다.
 
 | 실험 | 핵심 질문 | 실행 이름 | 정답/반례 |
@@ -26,6 +35,11 @@ python3 -B -O -m unittest discover -s search/opensearch/labs -p test_offline_lab
 
 ```bash
 python3 -B search/opensearch/labs/offline_lab.py --lab bm25
+```
+
+<!-- lab: expect -->
+```text
+  "status": "PASS",
 ```
 
 ### 모델 계약
@@ -76,6 +90,11 @@ Lucene의 공식 BM25 문서는 `docCount`, term statistics, length normalizatio
 python3 -B search/opensearch/labs/offline_lab.py --lab refresh
 ```
 
+<!-- lab: expect -->
+```text
+  "status": "PASS",
+```
+
 `VisibilityState`는 immutable tuple 두 개를 가진다. `realtime`은 최신 write가 반영된 상태, `searchable`은 마지막 명시적 refresh가 복사한 reader snapshot이다. `put`, `delete`, `refresh`는 새 상태를 반환하며 이전 상태를 수정하지 않는다.
 
 | 순서 | 연산 | realtime GET(a) | 검색 snapshot |
@@ -99,6 +118,11 @@ OpenSearch의 realtime GET과 refresh 후 검색 가시성의 차이가 학습 �
 
 ```bash
 python3 -B search/opensearch/labs/offline_lab.py --lab distributed-topk
+```
+
+<!-- lab: expect -->
+```text
+  "status": "PASS",
 ```
 
 ### 문서 top-k의 충분조건
@@ -135,6 +159,11 @@ python3 -B search/opensearch/labs/offline_lab.py --lab distributed-topk
 
 ```bash
 python3 -B search/opensearch/labs/offline_lab.py --lab hybrid-filter
+```
+
+<!-- lab: expect -->
+```text
+  "status": "PASS",
 ```
 
 lexical/vector 검색기는 실행하지 않는다. 같은 4개 문서 corpus에 대한 다음 두 **미리 주어진 순위 목록**만 사용한다.

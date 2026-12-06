@@ -6,7 +6,7 @@
 
 목표는 “노드를 늘리면 해결된다”를 외우는 것이 아니라 **복제본 자리 부족, allocation 설정 오류, 한 노드 이탈, routing 편중을 구분하고 복구하는 것**입니다. 단일 노드 정확성 실습을 마친 뒤 순서대로 수행합니다. 각 카드에서 예상 → 관측 → 경쟁 가설 → 조치 → 정확한 문서 검산을 기록합니다.
 
-**검증 상태(2026-10-04): 아래 명령은 수동 수행 지침이며 실제 클러스터 기동·장애·복구를 실행한 결과가 아닙니다.** 기대값과 실측값을 구별하고 환경이 없으면 미수행으로 표시합니다. Compose 구문 검사는 동작/복제 검증을 대신하지 않습니다.
+이 페이지의 명령은 GitHub Actions `ubuntu-latest` 러너(4코어·16GB)에서 공통 러너(`python3 scripts/lab_run.py search/opensearch scaling`)로 실행해 검증합니다. 결과는 [검증 기록](validation.md)에 남깁니다. 각 블록의 `fail`(STOP) 검사가 기대와 다른 상태를 만나면 종료 코드 1로 멈춥니다.
 
 ## 0. 범위와 비용
 
@@ -15,6 +15,7 @@
 - HTTP는 `127.0.0.1:19210` 하나만 공개하며 transport host port는 없습니다. 보안 플러그인/TLS/인증을 끈 **개인 로컬 합성 데이터 환경**입니다. 같은 호스트/컨테이너 네트워크 접근까지 차단하는 경계가 아니므로 공유 서버·포트 포워딩·운영에 쓰지 않습니다.
 - `os-a/b/c`는 cluster-manager-eligible + data + ingest, 선택 `os-d`는 data + ingest입니다. 노드 4개가 되어도 manager 후보는 3개입니다. 전용 manager/다중 AZ 토폴로지를 재현하지 않습니다.
 - 최초 bootstrap 목록은 `os-a,b,c`만 사용합니다. `os-d`는 기존 cluster에 join하며 bootstrap 설정이 없습니다. 이 파일은 **새 프로젝트/새 volume용**입니다. 실제 클러스터 확장/이전/재부트스트랩에 복사하지 않습니다. cluster UUID를 잃었을 때 volume 삭제나 강제 bootstrap으로 고치지 않습니다. [공식 bootstrap 설명](https://docs.opensearch.org/latest/tuning-your-cluster/discovery-cluster-formation/bootstrapping/)
+- Linux 호스트는 `vm.max_map_count`가 262144 이상이어야 3노드가 bootstrap check를 통과합니다(`sudo sysctl -w vm.max_map_count=262144`). 컨테이너 파일 디스크립터 한도도 65535 이상이어야 하므로, 단일 노드에서 `os_limited_host`가 필요했던 환경(컨테이너 안의 Docker 등)에서는 이 실습을 할 수 없습니다.
 - 자동 설치·host sysctl 변경·disk 채우기·무제한 부하·전체 index 설정 변경·volume 삭제는 없습니다. Docker daemon이 꺼졌거나 `vm.max_map_count`/메모리 조건이 부족하면 로그를 확인하고 여기서 멈춥니다. [공식 Docker 조건](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)
 - 최대 **4개 신규 index, 합성 문서 73개**입니다. 고정 ID는 각 신규 index 안에서만 사용합니다. 재실행은 새 UUID를 쓰므로 데이터가 누적됩니다. 이름·용량·실행 일시를 원장에 남깁니다. HTTP 요청별 timeout 70초, 대기 API 60초를 두며 무한 재시도하지 않습니다. 전체 절차에는 전역 자동 종료 타이머가 없습니다.
 
@@ -22,13 +23,22 @@
 
 `up`은 이미지 다운로드·컨테이너/network/volume 생성을 수행합니다. 먼저 예산과 프로젝트 격리를 확인한 뒤 직접 실행합니다. 원래 single-node Compose와 함께 기동할 필요는 없습니다.
 
+`env.sh`의 `cluster_up`은 `vm.max_map_count`를 먼저 확인하고 `os-a·os-b·os-c`를 `up -d --wait`로 띄웁니다. `$OSCC`는 cluster Compose 명령을 담은 변수입니다.
+
 ```bash
-docker version
-docker compose -f search/opensearch/compose.cluster.yaml config --quiet
-docker compose -f search/opensearch/compose.cluster.yaml up -d --wait os-a os-b os-c \
-  || echo '기동 실패: 아래 로그를 확인하고 다음 단계로 진행하지 않습니다.'
-docker compose -f search/opensearch/compose.cluster.yaml ps
-docker compose -f search/opensearch/compose.cluster.yaml logs --tail=60 os-a os-b os-c
+source search/opensearch/labs/env.sh
+$OSCC config --quiet && echo 'compose OK'
+cluster_up || { echo '기동 실패: 아래 로그를 확인하고 다음 단계로 진행하지 않습니다.'; $OSCC logs --tail=60 os-a os-b os-c; }
+$OSCC ps --format '{{.Service}} {{.State}}'
+```
+
+<!-- lab: expect -->
+```text
+compose OK
+...
+os-a running
+os-b running
+os-c running
 ```
 
 다음 helper는 이 문서 전용 loopback URL을 고정합니다. redirect/proxy를 사용하지 않습니다. cluster 식별자는 실수 방지 장치이지 인증은 아닙니다. 이후 모든 코드 블록은 **같은 bash 세션**에서 순서대로 실행합니다(함수와 변수가 이어집니다). 실패하면 다음 블록으로 넘어가지 않고 해당 카드의 복구 명령부터 확인합니다.
@@ -56,7 +66,7 @@ OS_UUID=$(os GET / | jq -r .cluster_uuid); echo "cluster_uuid=$OS_UUID"
 os GET '/_cluster/health?wait_for_nodes=3&wait_for_status=yellow&timeout=60s' \
   | jq -e '.timed_out == false and .number_of_nodes == 3 and .number_of_data_nodes == 3' >/dev/null \
   || fail 'Expected exactly three baseline nodes.'
-os GET '/_nodes?filter_path=nodes.*.name,nodes.*.roles' | jq -r '.nodes[] | "\(.name)\t\(.roles | join(","))"' | sort
+os GET '/_nodes?filter_path=nodes.*.name,nodes.*.roles' | jq -r '.nodes[] | "\(.name) \(.roles | join(","))"' | sort
 
 RUN=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 IDX=efl-scale-$RUN
@@ -64,6 +74,13 @@ BAD=efl-allocation-$RUN
 SKEW=efl-skew-$RUN
 BAL=efl-balanced-$RUN
 printf '%s\n' "$IDX" "$BAD" "$SKEW" "$BAL"
+```
+
+<!-- lab: expect -->
+```text
+os-a cluster_manager,data,ingest
+os-b cluster_manager,data,ingest
+os-c cluster_manager,data,ingest
 ```
 
 Index 생성과 검산 함수를 준비합니다. `create`의 `acknowledged=false` 또는 응답 유실은 생성 여부가 불확정이므로 아래 함수는 후속 쓰기를 허용하지 않고 중단합니다. `shards_acknowledged=false`도 “index가 없다”가 아닙니다. 재생성하지 말고 `os GET "/$IDX/_mapping"`처럼 **해당 사건의 exact 이름**으로 mapping/meta·settings·health를 읽어 확인합니다. 자동 재시도나 확인 목록 강제 등록은 하지 않습니다. 생성 응답의 index·ack와 run marker가 확인된 신규 index만 이후 변경을 허용하고, 매 mutation 전에 marker를 다시 읽습니다. 이 장치는 실수 방지이며 인증/동시 관리자 차단이 아닙니다. [Create Index 응답 의미](https://docs.opensearch.org/latest/api-reference/index-apis/create-index/)
@@ -123,6 +140,11 @@ os GET '/_nodes/stats/jvm,process,fs,thread_pool?filter_path=nodes.*.name,nodes.
         search_rejected: .thread_pool.search.rejected}'
 ```
 
+<!-- lab: expect -->
+```text
+: exact IDs and seq/category/value (24 documents)
+```
+
 기준선은 primary 4 + replica 4 = active copy 8개, exact index green, 문서 ID `doc-1`…`doc-24`, `seq=n/category=synthetic/value=10n`입니다. CPU/heap는 gauge, `rejected`는 프로세스 수명 누적 counter입니다. 사건 전후 UTC 시각과 node ID를 남기고 restart/reset을 고려합니다. shard docs는 replica까지 합산하면 중복이므로 primary만 비교합니다. 정상 기준선이 틀리면 장애를 주입하지 않습니다.
 
 ## 2. 사건 A — 노드 3개인데 replica를 3개로 올리니 yellow
@@ -142,13 +164,20 @@ os GET "/_cat/shards/$IDX?v&h=index,shard,prirep,state,docs,node"
 assert_docs "$IDX" 24
 ```
 
+<!-- lab: expect -->
+```text
+"same_shard"
+...
+: exact IDs and seq/category/value (24 documents)
+```
+
 `allocation/explain`의 node별 decider를 읽습니다. 같은 copy가 이미 있는 노드에는 `same_shard`가 거부해야 합니다. disk/filter 같은 다른 거부도 있으면 이 가설만으로 결론 내리지 않습니다. 읽기가 성공해도 요청한 replica 수를 충족한 것은 아닙니다. 일시적인 allocation 진행 상태 때문에 정확한 수가 다르면 실패로 기록하고 설정·shard 상태를 읽습니다. 상태가 안정된 뒤 **관측 GET과 explain만 한 번 더** 수행할 수 있으나 설정 재주입·새 index 생성·무한 polling으로 통과시키지 않습니다. [Allocation Explain](https://docs.opensearch.org/latest/api-reference/cluster-api/cluster-allocation/)
 
 **복구 선택:** 예산이 부족하면 replica를 원래 1로 되돌리고 green·정확성 검산 후 다음 사건으로 갑니다. 예산과 `os-d` 추가를 직접 승인했다면 아래 확장 경로를 수행합니다. 두 경로를 동시에 실행할 필요는 없습니다.
 
 ```bash
 # 선택 확장: 추가 memory limit 2GiB / CPU 1개, 새 volume 생성
-docker compose -f search/opensearch/compose.cluster.yaml --profile expansion up -d --wait os-d \
+$OSCC --profile expansion up -d --wait --quiet-pull os-d \
   || echo 'Expansion failed; inspect logs and restore replica=1.'
 os GET "/_cluster/health/$IDX?wait_for_nodes=4&wait_for_status=green&wait_for_no_relocating_shards=true&wait_for_no_initializing_shards=true&timeout=60s" \
   | jq -e '.timed_out == false and .status == "green" and .number_of_nodes == 4 and
@@ -162,6 +191,11 @@ assert_docs "$IDX" 24
 os GET "/_cat/shards/$IDX?v&h=index,shard,prirep,state,docs,node"
 ```
 
+<!-- lab: expect -->
+```text
+: exact IDs and seq/category/value (24 documents)
+```
+
 다음 원복 블록은 확장을 수행했든 생략했든 실행합니다. 확장 오류로 중단했을 때도 예산/로그를 확인한 후 같은 exact index에 적용할 수 있습니다.
 
 ```bash
@@ -169,6 +203,11 @@ os GET "/_cat/shards/$IDX?v&h=index,shard,prirep,state,docs,node"
 os PUT "/$IDX/_settings" '{"index":{"number_of_replicas":1}}'
 wait_green "$IDX" 4
 assert_docs "$IDX" 24
+```
+
+<!-- lab: expect -->
+```text
+: exact IDs and seq/category/value (24 documents)
 ```
 
 확장에 성공했다면 `os-d`는 이후 카드 동안 유지합니다. 종료 시 같이 stop합니다. 이 사건은 **copy 배치 가능성**을 검증하며 처리량 향상·검색 지연 개선은 측정하지 않습니다. 예산 부족/확장 미수행이면 확장 통과로 기록하지 않습니다. 원복 기준은 replica 1, active copy 8개, unassigned 0, 정확한 24개 문서입니다.
@@ -197,6 +236,19 @@ assert_docs "$BAD" 1
 assert_docs "$IDX" 24
 ```
 
+<!-- lab: expect -->
+```text
+"index.routing.allocation.require._name": "efl-no-such-node"
+...
+"filter"
+...
+: exact IDs and seq/category/value (24 documents)
+...
+{"result":"created"
+: exact IDs and seq/category/value (1 documents)
+: exact IDs and seq/category/value (24 documents)
+```
+
 실제 결과의 `filter` decider와 `efl-no-such-node` 조건을 연결합니다. 존재하는 노드를 계속 추가해도 잘못된 이름 조건은 해결되지 않습니다. index 생성이 `acknowledged=true`여도 shard 준비와 데이터 요청 성공을 따로 검증해야 합니다. 복구는 require 조건을 `null`로 해제한 해당 index green, primary 1 + replica 1, 정확한 `doc-1`의 필드, 기존 24개 문서 보존입니다. 실패 시 새 index에 데이터를 더 넣거나 모든 index filter를 해제하지 않습니다. [Index allocation filtering](https://docs.opensearch.org/latest/api-reference/index-apis/shard-allocation/) · [Index 설정 변경](https://docs.opensearch.org/latest/api-reference/index-apis/update-settings/)
 
 ## 4. 사건 C — 한 노드 중지, 조회와 cluster-manager quorum 확인
@@ -210,7 +262,7 @@ echo "nodes before stop: $BEFORE"    # 3 또는 4가 아니면 진행하지 않�
 os GET '/_cluster/state?filter_path=cluster_manager_node,metadata.cluster_coordination.last_committed_config' | jq .
 
 # --- 사건: os-c 하나만 중지 ---
-docker compose -f search/opensearch/compose.cluster.yaml stop os-c
+$OSCC stop os-c
 REMAINING=$((BEFORE - 1))
 os GET "/_cluster/health/$IDX?wait_for_nodes=$REMAINING&wait_for_status=yellow&timeout=60s" \
   | jq -e --argjson r "$REMAINING" '.timed_out == false and .number_of_nodes == $r and
@@ -229,7 +281,7 @@ assert_docs "$IDX" 24
 assert_docs "$BAD" 1
 
 # --- 복구: 위 단계 중 하나가 실패했더라도 반드시 실행 ---
-docker compose -f search/opensearch/compose.cluster.yaml start os-c \
+$OSCC start os-c \
   || echo 'os-c restart failed; inspect logs before continuing.'
 os GET "/_cluster/health?wait_for_nodes=$BEFORE&wait_for_status=green&wait_for_no_relocating_shards=true&wait_for_no_initializing_shards=true&timeout=60s" \
   | jq -e --argjson b "$BEFORE" '.timed_out == false and .status == "green" and
@@ -240,6 +292,15 @@ wait_green "$IDX" 4
 wait_green "$BAD" 1
 assert_docs "$IDX" 24
 assert_docs "$BAD" 1
+```
+
+<!-- lab: expect -->
+```text
+: exact IDs and seq/category/value (24 documents)
+: exact IDs and seq/category/value (1 documents)
+...
+: exact IDs and seq/category/value (24 documents)
+: exact IDs and seq/category/value (1 documents)
 ```
 
 **해석:** 노드 이탈 후 일시적인 yellow/relocation이 가능하며 남은 노드에 replica를 다시 놓아 green이 먼저 될 수도 있습니다. yellow가 반드시 60초 유지된다고 가정하지 않습니다. `os-c`가 당시에 manager였다면 선출을, 아니었다면 manager 유지 상태를 기록합니다. 두 후보 생존·cluster state·정확한 조회로 관측한 범위를 설명하되, quorum을 잃는 두 노드 중지는 수행하지 않습니다. HTTP 단일 입구 장애, 프로세스 강제 kill, 네트워크 partition, AZ 손실, 디스크 손실·snapshot DR를 증명한 실험은 아닙니다. 클라이언트 retry/latency SLO 검증도 별도입니다. [Discovery와 quorum 문서 입구](https://docs.opensearch.org/latest/tuning-your-cluster/discovery-cluster-formation/) · [Cluster Health](https://docs.opensearch.org/latest/api-reference/cluster-api/cluster-health/)
@@ -277,6 +338,15 @@ os GET "/_cat/shards/$BAL?format=json&h=shard,prirep,docs" \
 assert_docs "$SKEW" 24
 ```
 
+<!-- lab: expect -->
+```text
+: exact IDs and seq/category/value (24 documents)
+...
+: exact IDs and seq/category/value (24 documents)
+...
+: exact IDs and seq/category/value (24 documents)
+```
+
 **진단과 조치 판단:** 노드별 CPU만 보지 말고 primary별 docs·store bytes·indexing/search counters를 확인합니다. 같은 routing 값은 같은 primary에 모이며 노드 추가만으로 그 routing을 여러 primary로 나누지 않습니다. 반면 replica로 검색을 분산할 수 있으므로 “추가 노드는 항상 무의미하다”고 결론 내리지 않습니다. 비교 index의 ID routing이 완전히 균등해진다는 보장도 없습니다.
 
 운영에서는 tenant locality, 정확한 GET/update/delete routing, 권한 경계, dual-write/backfill, 검산, alias 전환과 rollback을 검토해야 합니다. 이 작은 카드의 복구/비교 완료 조건은 두 index의 정확한 24개 업무 문서 일치, 원본 routing index 보존, 비교 index에 둘 이상의 populated primary 관측입니다. 기존 index의 routing을 즉석에서 바꾸거나 routing 없이 update하지 않습니다. 실제 성능 개선은 동일 부하/시간 창/오류율로 별도 측정해야 합니다. [Search shard routing](https://docs.opensearch.org/latest/search-plugins/searching-data/search-shard-routing/) · [Routing metadata와 CRUD 일관성](https://docs.opensearch.org/latest/mappings/metadata-fields/routing/)
@@ -286,10 +356,14 @@ assert_docs "$SKEW" 24
 각 사건마다 환경/version/digest/commit, cluster UUID, exact index 목록, UTC 시작/종료, node 역할, health/shard 상태, allocation decider, 가설 기각 근거, 조치, 원복, ID·업무 필드 비교를 기록합니다. green·문서 count만으로 통과시키지 않습니다. 정상/장애/복구의 관측을 [사건 보고서](../../../foundations/templates/incident-report.md)에 남깁니다.
 
 ```bash
-docker compose -f search/opensearch/compose.cluster.yaml --profile expansion ps
-docker compose -f search/opensearch/compose.cluster.yaml --profile expansion logs --tail=60
+$OSCC --profile expansion ps --format '{{.Service}} {{.State}}'
 docker image inspect opensearchproject/opensearch:3.9.0 --format '{{json .RepoDigests}}'
-docker compose -f search/opensearch/compose.cluster.yaml --profile expansion stop
+$OSCC --profile expansion stop
 ```
 
-마지막 명령은 이 별도 프로젝트의 노드만 중지하고 volume을 보존합니다. `down -v`, wildcard index 삭제, 시스템 데이터 디렉터리 삭제는 제공하지 않습니다. 같은 volume로 다시 시작하면 이전 index와 replica/routing 설정도 남습니다. 새 run을 시작하기 전 기존 장애 원복·노드 수·디스크 여유를 확인합니다. `os-d`가 계속 존재하는 4노드 상태에서는 사건 A의 “3노드인데 copy 4개” 전제가 성립하지 않으므로 무작정 반복하지 않습니다. 학습용 데이터 정리는 소유권과 보존 필요를 확인한 별도 결정입니다.
+<!-- lab: skip reason="로그 확인용(출력이 길고 실행마다 다름)" -->
+```bash
+$OSCC --profile expansion logs --tail=60
+```
+
+`stop`은 이 별도 프로젝트의 노드만 중지하고 volume을 보존합니다. 학습을 끝낼 때는 `lab_down`이 단일 노드·cluster(os-d 포함)의 컨테이너와 volume을 지웁니다. wildcard index 삭제나 시스템 데이터 디렉터리 삭제는 제공하지 않습니다. 같은 volume로 다시 시작하면 이전 index와 replica/routing 설정도 남습니다. 새 run을 시작하기 전 기존 장애 원복·노드 수·디스크 여유를 확인합니다. `os-d`가 계속 존재하는 4노드 상태에서는 사건 A의 “3노드인데 copy 4개” 전제가 성립하지 않으므로 무작정 반복하지 않습니다. 학습용 데이터 정리는 소유권과 보존 필요를 확인한 별도 결정입니다.

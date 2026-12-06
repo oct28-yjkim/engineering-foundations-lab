@@ -17,11 +17,19 @@ Qdrant는 원본 업무 DB, embedding 모델, LLM 답변 평가기를 대신하�
 5. [별도 3노드 LAB](labs/cluster.md)에서 shard/replica 배치·일관성·한 노드 이탈과 복귀를 확인합니다.
 6. [기능 지도](feature-map.md)로 빠진 영역을 확인하고 [커리큘럼](curriculum.md)·[소스](source-reading.md)·[평가](assessment.md)로 확장합니다.
 
+LAB 명령은 저장소 루트에서 `labs/env.sh`를 불러 실행합니다. 공통 러너가 labs 페이지의 블록을 차례로 실행하고 예상 출력과 비교합니다(부하 측정인 `benchmark.md`는 제외, 약 3분).
+
+```bash
+source search/qdrant/labs/env.sh
+lab_up && lab_check                          # 단일 노드 기동과 버전·쓰기·검색 확인
+python3 scripts/lab_run.py search/qdrant     # README → advanced → cluster(3노드) 전체 실행 후 lab_down
+```
+
 ## 제공 범위와 완료 상태
 
 | 경로 | 제공물 | 이 경로만으로 주장할 수 없는 것 |
 | --- | --- | --- |
-| 단일 서버 | 버전 고정 Compose, 6-point fixture, 실제 REST runner와 단위 테스트 | 실제 실행 전 성공, tiny data에서 HNSW 성능·운영 처리량 |
+| 단일 서버 | 버전 고정 Compose, 6-point fixture, 실제 REST runner와 단위 테스트 | tiny data에서 HNSW 성능·운영 처리량 |
 | 기능 탐구 | 구체적인 요청·기대 ID/점수·거부와 복구가 있는 수동 절차 | 설명만 읽고 실행 완료, 모든 검색 방식의 업무 적합성 |
 | 분산 | 독립 3노드 Compose, replica/read/write 비교와 stop/start 카드 | AZ 손실·partition·운영 HA·무손실 자동 재조정 |
 | 심화 | 14모듈·7강, 기능/제약 지도, 고정 소스·논문과 독립 평가 | 모든 provider/edition/규모의 기능 실행 완료 |

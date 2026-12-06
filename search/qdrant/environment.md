@@ -6,16 +6,16 @@ Docker Compose v2와 Python 3.10+를 준비합니다. 추가 SDK나 모델은 �
 
 ## 단일 노드
 
-저장소 루트에서 명령을 하나씩 실행하고 오류면 중단합니다.
+저장소 루트에서 실행합니다. `env.sh`는 환경 함수(`lab_up`·`lab_check`·`lab_down`)와 REST 호출 함수 `qd`를 불러옵니다.
 
 ```bash
-docker compose -f search/qdrant/compose.yaml config --services
-docker compose -f search/qdrant/compose.yaml up -d
-docker compose -f search/qdrant/compose.yaml ps
-docker compose -f search/qdrant/compose.yaml logs --tail 80 qdrant
+source search/qdrant/labs/env.sh
+lab_up                       # docker compose up + /readyz 대기(최대 60초)
+$QDC ps --format '{{.Service}} {{.State}}'
+lab_check                    # 임시 collection 생성·쓰기·exact 검색·삭제
 ```
 
-기본 파일은 `qdrant` 한 서비스, host `127.0.0.1:16333` → container REST `6333`입니다. gRPC `6334`와 P2P `6335`는 host에 공개하지 않습니다. telemetry·CORS는 비활성화하고 내부 Docker network만 사용합니다. 이미지 pull은 호스트 Docker가 수행하므로 network 설정이 다운로드를 막는다는 뜻은 아닙니다.
+기본 파일은 `qdrant` 한 서비스, host `127.0.0.1:16333` → container REST `6333`입니다. gRPC `6334`와 P2P `6335`는 host에 공개하지 않습니다. telemetry·CORS는 비활성화하고 REST 포트는 loopback에만 엽니다. (2026-12-06 전에는 Compose 네트워크를 `internal: true`로 두어 host 포트가 열리지 않았습니다. 지금은 기본 네트워크를 씁니다.)
 
 ```bash
 curl -sS --noproxy '*' -m 10 http://127.0.0.1:16333/;       echo
@@ -37,9 +37,10 @@ curl -sS --noproxy '*' -m 10 http://127.0.0.1:16333/readyz; echo
 runner는 매번 새 `efl_qdrant_<32hex>` collection을 만들고 종료 시 보존합니다. 수동 LAB은 별도 `efl_qdrant_adv_...` / `efl_qdrant_cluster_...` 이름을 씁니다. 기존 collection을 비우거나 삭제해서 재사용하지 않습니다. snapshot은 원본 volume과 다른 named volume에 있지만 **같은 Docker 호스트**에 있으므로 host 장애 대비 백업이 아닙니다.
 
 ```bash
-docker compose -f search/qdrant/compose.yaml stop
+$QDC stop      # 데이터·snapshot 보존, 다시 시작은 $QDC start
+lab_down       # 단일·3노드 컨테이너와 볼륨(모든 collection·snapshot)까지 삭제
 ```
 
-stop은 데이터·snapshot을 삭제하지 않습니다. 재시작은 같은 파일의 `start`, 컨테이너/network 해제만 원할 때는 같은 파일의 `down`을 사용합니다. 기본 안내에 `down -v`, 전체 volume prune, 자동 collection delete를 넣지 않습니다. 결과 ID·입력·버전·관측·복구를 보존한 뒤 자신이 만든 정확한 대상만 별도로 정리합니다.
+`stop`은 데이터·snapshot을 삭제하지 않습니다. `lab_down`은 이 LAB의 Compose 프로젝트 두 개(단일·3노드)만 지우고 남은 컨테이너·볼륨 수를 출력합니다. 결과를 보존해야 하면 `lab_down` 전에 collection 이름·요청·응답을 기록합니다.
 
 서비스는 무인증입니다. loopback은 다른 로컬 사용자를 막는 보안 경계가 아니며 Docker socket 접근자는 volume을 볼 수 있습니다. 실제 개인정보·키·운영 문서를 넣지 마세요. cloud API·Inference·embedding 다운로드·MCP 연결은 기본 과정 밖의 별도 선택입니다.

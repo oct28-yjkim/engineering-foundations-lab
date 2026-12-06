@@ -18,8 +18,25 @@
 
 ```bash
 python3 -B search/opensearch/labs/observe_lab.py --plan
-python3 -B search/opensearch/labs/observe_lab.py --run-local --documents 2000 --samples 20
+python3 -B search/opensearch/labs/observe_lab.py --run-local --documents 2000 --samples 20 > /tmp/os-observe.json
+jq -c '{status, matching_documents, observed_errors, requests}' /tmp/os-observe.json
+jq -r '.summary | to_entries[] | "\(.key): client p50 \(.value.client.p50_ms | floor)ms / server took p50 \(.value.server_took.p50_ms)ms"' /tmp/os-observe.json
 ```
+
+<!-- lab: expect -->
+```text
+{"status": "PLAN", "network_calls": 0
+{"status":"MEASURED","matching_documents":200,"observed_errors":0,"requests":61}
+```
+
+출력 예시(2026-12-06, 노트북급 4코어 컨테이너. 숫자는 실행마다 달라집니다):
+
+```text
+indexed: client p50 5ms / server took p50 2ms
+script: client p50 5ms / server took p50 2ms
+```
+
+2,000문서에서는 두 경로의 차이가 1ms 안쪽이라 `slowdown_conclusion`이 `unconfirmed_repeat_with_controlled_workload`로 나옵니다. 작은 데이터에서 차이가 안 보이는 것이 정상이며, 차이를 보려면 `--documents 10000`처럼 문서 수를 늘려 같은 조건으로 반복합니다. 전체 JSON(`/tmp/os-observe.json`)의 `before/after`·`counter_changes`·`profile`은 아래 표대로 읽습니다.
 
 실행은 고정 loopback `127.0.0.1:19200`과 기존 3.9.0/cluster/node 식별을 확인한 뒤 신규 index 하나만 만듭니다. 기존 index 선택·삭제·원격 URL·global 설정 변경은 지원하지 않습니다. proxy/redirect도 사용하지 않습니다. 결과는 JSON stdout이며 자동 파일 저장은 없습니다. 필요한 경우 정제 후 자신의 실행 원장에 보관합니다.
 

@@ -14,24 +14,46 @@
 | 4 (선택) | [확장·복제 LAB](scaling-incidents.md) | 별도 3→4노드에서 replica 배치·red·노드 이탈·routing 편중 |
 | 이후 | [심화 커리큘럼](../curriculum.md) | PIT·보안·ANN·복원·소스 연구 등 확인하지 못한 영역 |
 
-제공 코드·수동 절차와 실제 실행 기록은 다릅니다. 현재 신규 장애/관측/cluster 시나리오의 실제 실행은 미검증입니다. 환경이 없으면 조사·설계 학습으로 진행하고 실측 관문은 미완료로 남깁니다.
+단일 노드(1~3단계)는 2026-12-06 공통 러너로 실제 실행해 통과했고, 3→4노드(4단계)는 GitHub Actions 러너에서 실행합니다. 실행 결과와 고친 문제는 [검증 기록](validation.md)에 있습니다. 전체를 한 번에 돌리려면 저장소 루트에서 `python3 scripts/lab_run.py search/opensearch`를 실행합니다(끝나면 `lab_down`까지 자동).
 
 ## 1. 실제 로컬 OpenSearch 3.9.0 준비
 
-준비물은 Docker Desktop/Linux 컨테이너 엔진, Compose v2, 이미지 다운로드 네트워크와 디스크입니다. [공식 Docker 설치 안내](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)는 Docker Desktop에 최소 4GB 메모리 할당, Linux VM의 `vm.max_map_count` 등 host 조건을 설명합니다. 설정 위치는 Linux·WSL·Docker Desktop 버전에 따라 다릅니다. 이 저장소나 runner는 host 설정을 변경하지 않습니다.
+준비물은 Docker Engine(Ubuntu·Amazon Linux, Windows는 WSL2 Ubuntu), Compose v2, 이미지 다운로드 네트워크와 디스크입니다. [공식 Docker 설치 안내](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)는 Docker Desktop에 최소 4GB 메모리 할당, Linux VM의 `vm.max_map_count` 등 host 조건을 설명합니다. 설정 위치는 Linux·WSL·Docker Desktop 버전에 따라 다릅니다. 이 저장소나 runner는 host 설정을 변경하지 않습니다. 3노드 cluster LAB 전에는 `sysctl vm.max_map_count`가 262144 이상인지 확인합니다(`sudo sysctl -w vm.max_map_count=262144`).
 
 [Compose](../compose.yaml)는 노드 memory 2GB 제한·heap 512MB·CPU 2개를 작은 fixture의 출발 예산으로 둡니다. Docker VM 전체 예산과 Java heap, 컨테이너 제한은 서로 다릅니다. 이것이 대량 색인·벡터 검색에 충분하다는 뜻은 아닙니다. OOM/부팅 실패 시 로그·host 조건·예산을 먼저 확인하고 무조건 재시작하지 않습니다.
 
 **보안 경계:** 이 환경은 보안 플러그인·TLS·인증을 끕니다. HTTP는 `127.0.0.1:19200`에만 바인딩하고 transport/성능 포트와 Dashboards는 노출하지 않습니다. 그래도 같은 호스트 사용자·포트 포워딩·같은 컨테이너 네트워크로부터 보호하는 인증 경계는 아닙니다. 공유 서버·원격 VM·운영·실제 문서/개인정보에 사용하지 않습니다. tenant query filter도 인가가 아닙니다. 실제 DLS/FLS·역할·권한 음성 검증은 별도 보안 환경 과제입니다.
 
+`env.sh`의 `lab_up`은 `docker compose up -d --wait`로 healthcheck(`_cluster/health` yellow 이상)가 통과할 때까지 기다립니다. `$OSC`는 단일 노드 Compose 명령을 담은 변수입니다.
+
 ```bash
-docker version
-docker compose -f search/opensearch/compose.yaml config --quiet
-docker compose -f search/opensearch/compose.yaml up -d --wait
-docker compose -f search/opensearch/compose.yaml ps
-docker compose -f search/opensearch/compose.yaml logs --tail=60 opensearch
-python3 -B search/opensearch/labs/engine_lab.py --help
-python3 -B search/opensearch/labs/engine_lab.py --run-local
+source search/opensearch/labs/env.sh
+docker version --format 'client {{.Client.Version}} / server {{.Server.Version}}'
+$OSC config --quiet && echo 'compose OK'
+lab_up
+$OSC ps --format '{{.Service}} {{.Status}}'
+os_api GET / | jq -c '{distribution: .version.distribution, number: .version.number, cluster_name}'
+python3 -B search/opensearch/labs/engine_lab.py --help | head -1
+python3 -B search/opensearch/labs/engine_lab.py --run-local > /tmp/os-engine.json
+jq -c '{status, mode, index}' /tmp/os-engine.json
+OS_INDEX=$(jq -r .index /tmp/os-engine.json)
+```
+
+<!-- lab: expect -->
+```text
+compose OK
+...
+opensearch Up
+{"distribution":"opensearch","number":"3.9.0","cluster_name":"engineering-foundations-opensearch-lab"}
+usage: engine_lab.py [-h] [--run-local]
+{"status":"PASS","mode":"local_engine","index":"efl-os-
+```
+
+`lab_up`이 `error setting rlimit type 7`(nofile)이나 memlock 오류로 멈추면 Docker 데몬이 컨테이너의 파일·메모리 잠금 한도를 올릴 권한이 없는 환경입니다(컨테이너 안에서 Docker를 돌리는 경우 등). 그때는 `os_limited_host`를 먼저 실행하면 compose의 `ulimits`와 `bootstrap.memory_lock`을 호스트 한도에 맞춰 낮춥니다. 단일 노드는 bootstrap check를 건너뛰므로 동작하지만, 3노드 cluster는 파일 디스크립터 65535 이상을 요구하는 bootstrap check에 걸려 기동하지 않습니다. 로그는 `$OSC logs --tail=60 opensearch`로 봅니다.
+
+<!-- lab: skip reason="호스트 한도가 낮은 환경에서만 필요" -->
+```bash
+os_limited_host && lab_up
 ```
 
 `up`은 이미지를 내려받고 로컬 컨테이너·network·named volume을 생성합니다. DB/Kafka의 제품별 Compose와 프로젝트·network·volume이 분리돼 있으며 제품 사이의 연결은 자동 구성하지 않습니다. 전체 위치는 [환경 지도](../../../README.md#실습-환경과-compose-위치)에서 확인합니다. Docker daemon이 꺼져 있으면 여기서 중단하고 사용자 환경에서 직접 준비합니다. healthcheck 통과는 아래 fixture 검증이나 HA 보장이 아닙니다.
@@ -57,7 +79,7 @@ python3 -B search/opensearch/labs/engine_lab.py --run-local
 | b2 | beta | Slow green turtle | 5 |
 | b3 | beta | Brown fox quick guide | 25 |
 
-아래는 **기대값**이며 [검증 기록](validation.md)에서 실제 수행 여부를 따로 확인합니다.
+아래는 runner가 검사하는 기대값입니다(2026-12-06 실측 통과).
 
 | 순서/질의 | 통과 조건 |
 | --- | --- |
@@ -85,18 +107,32 @@ python3 -B search/opensearch/labs/observe_lab.py --plan
 python3 -B search/opensearch/labs/incident_lab.py --list
 ```
 
+<!-- lab: expect -->
+```text
+{"status": "PLAN", "network_calls": 0, "endpoint": "http://127.0.0.1:19200", "documents": 2000, "samples_per_variant": 20, "maximum_requests": 300, "budget_seconds": 120, "writes": "fresh UUID synthetic index; retained, never deleted"}
+{"network_access": false, "scenarios": ["refresh", "bulk-errors", "write-block", "allocation", "pagination"], "steps": ["prepare", "observe", "recover", "verify"]}
+```
+
 위 명령은 네트워크 호출 없이 범위만 보여줍니다. 실제 호출은 각 문서의 `--run-local`을 별도로 선택합니다. 사건의 `prepare`는 증상 상태를 남기며 자동 복구하지 않습니다. `recover`와 `verify`를 구분해 원인 설명과 회복 검산을 수행합니다.
 
 ## 3. 보존·중지·재현
 
 ```bash
-docker compose -f search/opensearch/compose.yaml images
+$OSC images --format json | jq -r '.[] | "\(.Repository):\(.Tag)"'
 docker image inspect opensearchproject/opensearch:3.9.0 --format '{{json .RepoDigests}}'
-docker compose -f search/opensearch/compose.yaml stop
-docker compose -f search/opensearch/compose.yaml start
+$OSC stop
+$OSC up -d --wait          # 같은 컨테이너를 다시 시작하고 healthy까지 대기
+os_api GET "/$OS_INDEX/_count" | jq .count
 ```
 
-`stop/start`는 volume을 보존합니다. 정리·volume 삭제는 자동 제공하지 않으며, 학습 결과를 보존하고 실제 프로젝트/volume/index 소유권을 확인한 뒤 별도로 결정합니다. 이 환경에 중요한 기존 데이터를 연결하지 않습니다. 엄밀한 재현에는 관측한 image digest·아키텍처·Java/OS·설정·git commit·실행 원장을 저장하고, 관측하지 않은 digest를 문서에 만들어 넣지 않습니다.
+<!-- lab: expect -->
+```text
+opensearchproject/opensearch:3.9.0
+...
+6
+```
+
+`stop` 뒤 `start`만 하면 컨테이너는 바로 `Started`가 되지만 OpenSearch는 아직 요청을 받지 못합니다. `up -d --wait`는 healthcheck가 통과할 때까지 기다리므로 다음 명령이 바로 성공합니다. `stop/start`는 volume을 보존합니다. 위에서 만든 index의 문서 6개가 재시작 뒤에도 남아 있는지 확인합니다(`$OS_INDEX`는 위에서 engine_lab이 만든 index 이름). 학습을 끝낼 때 `lab_down`이 단일 노드·cluster의 컨테이너와 volume을 모두 지웁니다. 실제 프로젝트/volume/index 소유권을 확인한 뒤 실행합니다. 이 환경에 중요한 기존 데이터를 연결하지 않습니다. 엄밀한 재현에는 관측한 image digest·아키텍처·Java/OS·설정·git commit·실행 원장을 저장하고, 관측하지 않은 digest를 문서에 만들어 넣지 않습니다.
 
 ## 4. 다음 실험
 

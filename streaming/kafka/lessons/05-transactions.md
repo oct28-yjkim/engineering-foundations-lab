@@ -123,13 +123,11 @@ sequenceDiagram
 
 ## 5. LAB
 
-[00 강의](00-overview-first-message.md)의 `kafka-1` 컨테이너 셸에서 세 줄(`PATH`, `KAFKA_HEAP_OPTS`, `B`)을 먼저 실행합니다. 콘솔 producer는 트랜잭션을 지원하지 않으므로 `kafka-producer-perf-test.sh`의 트랜잭션 옵션으로 트랜잭션 producer를 흉내 냅니다. `--payload-monotonic`은 값으로 0, 1, 2…를 보냅니다.
+[00 강의](00-overview-first-message.md#lab-0-1-3대짜리-클러스터-띄우기)의 클러스터를 씁니다. 새 터미널이면 환경부터 불러옵니다. 콘솔 producer는 트랜잭션을 지원하지 않으므로 `kafka-producer-perf-test.sh`의 트랜잭션 옵션으로 트랜잭션 producer를 흉내 냅니다. `--payload-monotonic`은 값으로 0, 1, 2…를 보냅니다.
 
 ```bash
-docker compose -f streaming/kafka/compose.cluster.yaml exec kafka-1 bash
-export PATH=/opt/kafka/bin:$PATH
-export KAFKA_HEAP_OPTS="-Xms32m -Xmx128m"
-B=kafka-1:19092,kafka-2:19092,kafka-3:19092
+source streaming/kafka/labs/env.sh
+lab_up
 ```
 
 두 가지 읽기 방식으로 레코드 수를 세는 도우미를 만듭니다.
@@ -155,9 +153,10 @@ echo "read_uncommitted: $(count read_uncommitted)  read_committed: $(count read_
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Created topic ledger.
-20 records sent, 10.060362 records/sec (0.00 MB/sec), 19.50 ms avg latency, ...
+20 records sent,
 ledger:0:22
 read_uncommitted: 20  read_committed: 20
 ```
@@ -166,13 +165,13 @@ read_uncommitted: 20  read_committed: 20
 
 ### LAB 5-2. 트랜잭션 도중 producer가 죽으면
 
-10분짜리 긴 트랜잭션을 시작하고 8초 뒤 강제 종료(`kill -9`)합니다.
+10분짜리 긴 트랜잭션을 시작하고 8초 뒤 강제 종료(`kill -9`)합니다. producer 프로세스는 kafka-1 컨테이너 안에 있으므로 `kx 1 pkill`로 컨테이너 안에서 죽입니다.
 
 ```bash
 kafka-producer-perf-test.sh --topic ledger --num-records 1000 --throughput 20 --payload-monotonic \
   --transactional-id tx-crash --transaction-duration-ms 600000 --command-property bootstrap.servers=$B > /tmp/crash.log 2>&1 &
 sleep 8
-pkill -9 -f 'transactional-id tx-crash'
+kx 1 pkill -9 -f 'transactional-id tx-crash'
 sleep 1
 kafka-get-offsets.sh --bootstrap-server $B --topic ledger
 echo "read_uncommitted: $(count read_uncommitted)  read_committed: $(count read_committed)"
@@ -180,7 +179,7 @@ kafka-transactions.sh --bootstrap-server $B describe --transactional-id tx-crash
 kafka-transactions.sh --bootstrap-server $B describe-producers --topic ledger --partition 0
 ```
 
-예상 출력 (개수와 ID는 실행마다 조금 다름):
+출력 예시(개수와 ID는 실행마다 조금 다름):
 
 ```text
 ledger:0:158
@@ -212,7 +211,7 @@ kafka-get-offsets.sh --bootstrap-server $B --topic ledger
 echo "read_uncommitted: $(count read_uncommitted)  read_committed: $(count read_committed)"
 ```
 
-예상 출력:
+출력 예시(개수는 LAB 5-2에서 죽기 전까지 보낸 수에 따라 다름):
 
 ```text
 10 records sent, 10.626993 records/sec (0.00 MB/sec), ...
@@ -232,10 +231,10 @@ read_uncommitted: 166  read_committed: 30
 
 ```bash
 kafka-dump-log.sh --files /var/lib/kafka/data/logs/ledger-0/00000000000000000000.log --print-data-log | grep endTxnMarker
-ls /var/lib/kafka/data/logs/ledger-0/
+kx 1 ls /var/lib/kafka/data/logs/ledger-0/
 ```
 
-예상 출력:
+출력 예시(offset 번호는 LAB 5-2의 개수에 따라 다름):
 
 ```text
 | offset: 12 CreateTime: 1796524334881 keySize: 4 valueSize: 6 sequence: -1 headerKeys: [] endTxnMarker: COMMIT coordinatorEpoch: 5
@@ -270,7 +269,7 @@ kafka-transactions.sh --bootstrap-server $B list
 kafka-transactions.sh --bootstrap-server $B find-hanging --broker-id 1
 ```
 
-예상 출력:
+출력 예시(ProducerId는 실행마다 다름):
 
 ```text
 TransactionalId	Coordinator	ProducerId	TransactionState

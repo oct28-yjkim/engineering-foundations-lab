@@ -29,6 +29,20 @@ Kafka를 설정하거나 연결하는 수준에서 출발해, **한 이벤트가
 | [06](lessons/06-kraft-controller.md) | KRaft controller |
 | [07](lessons/07-operations.md) | 운영·장애 훈련 |
 
+**LAB 환경:** 강의의 bash 블록은 저장소 루트의 호스트 터미널에서 실행합니다. [labs/env.sh](labs/env.sh)를 불러오면 `lab_up`(3노드 기동)·`lab_check`(쓰기·읽기 한 바퀴)·`lab_down`(컨테이너·볼륨 삭제)과, 명령을 kafka-1 컨테이너 안에서 실행하는 `kafka-*.sh` 함수가 생깁니다.
+
+```bash
+source streaming/kafka/labs/env.sh
+lab_up
+```
+
+강의 00~07의 블록을 차례로 실행하고 예상 출력과 비교하려면 공통 러너를 씁니다([LAB 표준](../../foundations/lab-standard.md)). 전체 실행은 약 13분 걸리고 끝나면 `lab_down`까지 합니다.
+
+```bash
+python3 scripts/lab_run.py streaming/kafka              # 전체 강의
+python3 scripts/lab_run.py streaming/kafka --mode smoke # lab_up → lab_check → lab_down
+```
+
 **심화 트랙**: 프로토콜 세부, Java 구현 과제, Streams·Connect·CDC, 소스 연구. [심화 트랙 안내](advanced/README.md)
 
 참고: [28주 커리큘럼](curriculum.md) · [운영 관측·트러블슈팅](operations.md) · [버전별 소스 읽기](source-reading.md) · [평가와 구술 리뷰](assessment.md)

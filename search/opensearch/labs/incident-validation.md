@@ -35,7 +35,11 @@ docker compose -f search/opensearch/compose.cluster.yaml config --quiet
 docker compose -f search/opensearch/compose.cluster.yaml --profile expansion config --services
 ```
 
-## 실제 엔진 상태와 미수행 범위
+## 2026-12-06 실제 엔진 실행
+
+공통 러너로 OpenSearch 3.9.0 단일 노드에서 5개 사건을 모두 실행해 `PREPARED → OBSERVED → RECOVERED → VERIFIED`를 확인했고, 관측 runner는 `MEASURED`(일치 문서 200·오류 0)로 끝났습니다. 3→4노드 확장 LAB은 GitHub Actions 러너에서 실행합니다. 자세한 내용은 [검증 기록](validation.md)에 있습니다. 아래는 2026-10-04 당시 기록입니다.
+
+## 2026-10-04 당시 실제 엔진 상태와 미수행 범위
 
 이 호스트의 `docker info`는 `dockerDesktopLinuxEngine` named pipe를 찾지 못했습니다. Docker CLI의 Compose 구성 검사는 가능했지만 **Linux 엔진은 연결되지 않았습니다.** Docker 시작·이미지 pull·host/sysctl 변경·container 생성·실제 REST 쓰기·장애 주입을 수행하지 않았습니다.
 

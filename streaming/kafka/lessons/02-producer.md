@@ -94,7 +94,7 @@ sequenceDiagram
 
 ## 5. LAB
 
-`kafka-1` 컨테이너 안에서 `PATH`와 `B`를 설정한 상태에서 시작합니다 ([00 강의 LAB 0-1](00-overview-first-message.md#lab-0-1-3대짜리-클러스터-띄우기)).
+[00 강의 LAB 0-1](00-overview-first-message.md#lab-0-1-3대짜리-클러스터-띄우기)처럼 `source streaming/kafka/labs/env.sh`와 `lab_up`을 실행한 터미널에서 시작합니다.
 
 ### LAB 2-1. key가 파티션을 정한다 — 그리고 쏠린다
 
@@ -108,18 +108,21 @@ kafka-console-consumer.sh --bootstrap-server $B --topic keytest --from-beginning
   --formatter-property print.key=true --formatter-property print.partition=true | sort
 ```
 
-예상 출력 (실제 실행 결과):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-Partition:0  user-8  v8
-Partition:1  user-4  v4
-Partition:1  user-5  v5
-Partition:2  user-1  v1
-Partition:2  user-2  v2
-Partition:2  user-3  v3
-Partition:2  user-6  v6
-Partition:2  user-7  v7
-Partition:2  user-9  v9
+Created topic keytest.
+Processed a total of 9 messages
+Partition:0	user-8	v8
+Partition:1	user-4	v4
+Partition:1	user-5	v5
+Partition:2	user-1	v1
+Partition:2	user-2	v2
+Partition:2	user-3	v3
+Partition:2	user-6	v6
+Partition:2	user-7	v7
+Partition:2	user-9	v9
 ```
 
 - 같은 key는 몇 번을 보내도 같은 파티션에 들어갑니다(해시가 같으므로). 다시 보내서 확인해 봅니다.
@@ -138,7 +141,7 @@ for l in 0 100; do
 done
 ```
 
-예상 출력 (실제 실행 결과, 숫자는 환경마다 다름):
+출력 예시(숫자는 환경마다 다름):
 
 ```text
 == linger.ms=0
@@ -162,7 +165,7 @@ JSON처럼 반복이 많은 데이터를 압축 방식별로 보내 봅니다.
 ```bash
 for i in $(seq 1 200); do
   echo "{\"order_id\":$i,\"user\":\"user-$((i%10))\",\"status\":\"CREATED\",\"amount\":1000}"
-done > /tmp/orders.json
+done | kx 1 sh -c 'cat > /tmp/orders.json'    # perf-test가 읽을 파일은 컨테이너 안에 만듭니다
 
 for c in none lz4 zstd; do
   echo "== $c"
@@ -172,7 +175,7 @@ for c in none lz4 zstd; do
 done
 ```
 
-예상 출력 (실제 실행 결과):
+출력 예시(실행 결과를 세 줄로 정리, 숫자는 환경마다 다름):
 
 ```text
 == none   batch-size-avg: 16350   compression-rate-avg: 1.000
@@ -214,11 +217,19 @@ echo "a|idem-on"  | kafka-console-producer.sh --bootstrap-server $B --topic acks
 echo "b|idem-off" | kafka-console-producer.sh --bootstrap-server $B --topic acks-lab \
   --reader-property parse.key=true --reader-property key.separator='|' \
   --command-property enable.idempotence=false acks=1
-f=$(ls /var/lib/kafka/data/logs/acks-lab-0/*.log | tail -1)
+f=$(kx 1 sh -c 'ls /var/lib/kafka/data/logs/acks-lab-0/*.log' | tail -1)
 kafka-dump-log.sh --files "$f" | tail -2
 ```
 
-예상: 멱등성을 켠 배치는 `producerId: 2xxx baseSequence: 0`처럼 번호가 있고, 끈 배치는 `producerId: -1 baseSequence: -1`입니다. broker는 이 번호로 재전송 중복을 걸러 냅니다. 번호가 없으면 걸러 낼 방법이 없습니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+count: 1 baseSequence: 0 lastSequence: 0 producerId: 1002 producerEpoch: 0
+count: 1 baseSequence: -1 lastSequence: -1 producerId: -1 producerEpoch: -1
+```
+
+(앞뒤 칸은 줄였습니다.) 멱등성을 켠 배치는 `producerId: 1002 baseSequence: 0`처럼 번호가 있고, 끈 배치는 `producerId: -1 baseSequence: -1`입니다. broker는 이 번호로 재전송 중복을 걸러 냅니다. 번호가 없으면 걸러 낼 방법이 없습니다.
 
 ### 정리
 

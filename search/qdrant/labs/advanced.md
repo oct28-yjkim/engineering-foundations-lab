@@ -58,6 +58,15 @@ qd POST "/collections/$QD_SOURCE/points/query" '{"query":[1,0],"limit":2,"params
   | jq -c '.result.points[] | {id, score}'
 ```
 
+<!-- lab: expect -->
+```text
+--- flat filter (offers[].color=red AND offers[].size=L, 서로 다른 offer여도 통과)
+{"id":1,"score":1.0}
+{"id":2,"score":0.0}
+--- nested filter (같은 offer 안에서 red AND L)
+{"id":2,"score":0.0}
+```
+
 예상: flat은 **1,2**, nested는 **2만**입니다. 같은 count인지보다 실제 ID 집합을 비교합니다. 잘못된 필터를 nested로 바꾸는 것이 조치이고 source payload를 답에 맞추어 편집하지 않습니다. payload index가 있어도 잘못된 논리식은 자동 수정되지 않습니다. [공식 filtering](https://qdrant.tech/documentation/concepts/filtering/)
 
 ## B. Multivector MaxSim과 single-vector 비교
@@ -68,12 +77,20 @@ qd POST "/collections/$QD_SOURCE/points/query" '{"query":[1,0],"limit":2,"params
 qd PUT "/collections/$QD_MULTI" '{"vectors":{"late":{"size":2,"distance":"Dot",
   "multivector_config":{"comparator":"max_sim"},"hnsw_config":{"m":0}}}}'
 qd PUT "/collections/$QD_MULTI/points?wait=true" '{"points":[
-  {"id":1,"vector":{"late":[[1,0],[0,1]]}},
-  {"id":2,"vector":{"late":[[1,0]]}}
+  {"id":1,"vector":{"late":[[1.0,0.0],[0.0,1.0]]}},
+  {"id":2,"vector":{"late":[[1.0,0.0]]}}
 ]}'
-qd POST "/collections/$QD_MULTI/points/query" '{"query":[[1,0],[0,1]],"using":"late","limit":2,"params":{"exact":true}}' \
+qd POST "/collections/$QD_MULTI/points/query" '{"query":[[1.0,0.0],[0.0,1.0]],"using":"late","limit":2,"params":{"exact":true}}' \
   | jq -c '.result.points[] | {id, score}'
 ```
+
+<!-- lab: expect -->
+```text
+{"id":1,"score":2.0}
+{"id":2,"score":1.0}
+```
+
+**함정(1.19.1 실측):** 숫자를 `[[1,0],[0,1]]`처럼 정수로 쓰면 `Wrong input: Conversion between sparse and regular vectors failed`로 거부됩니다. 행이 정확히 2개인 정수 배열은 sparse 벡터 `{indices:[1,0], values:[0,1]}`로도 읽힐 수 있어서 서버가 sparse로 해석하기 때문입니다. 행이 1개(`[[1,0]]`)거나 3개 이상이면 통과하므로 더 헷갈립니다. multivector는 `1.0`처럼 소수점을 붙여 보냅니다.
 
 예상: ID 1은 `max(1,0)+max(0,1)=2`, ID 2는 `1+0=1`입니다. `m=0`은 이 named vector의 HNSW 생성을 끄는 선택입니다. late interaction을 항상 전체 corpus에 실행하는 것이 좋은 설계라는 뜻이 아닙니다. 첫 단계 후보 수·문서 벡터 수가 재랭킹 비용에 미치는 영향을 별도 데이터로 측정합니다. [공식 vectors](https://qdrant.tech/documentation/concepts/vectors/)
 
@@ -90,6 +107,16 @@ case $status in 4??) echo '예상대로 4xx: 본문이 max_query_limit 거부인
 qd POST "/collections/$QD_SOURCE/points/query" '{"query":[1,0],"limit":1}'
 qd PATCH "/collections/$QD_SOURCE" '{"strict_mode_config":{"enabled":false}}'
 qd POST "/collections/$QD_SOURCE/points/query" '{"query":[1,0],"limit":2,"params":{"exact":true}}'
+```
+
+<!-- lab: expect -->
+```text
+제한 요청 HTTP 400
+{"status":{"error":"Bad request: Limit exceeded 2 > 1 for \"limit\". Help: Reduce the \"limit\" parameter to or below 1."}
+예상대로 4xx: 본문이 max_query_limit 거부인지 확인
+{"result":{"points":[{"id":1,"version":1,"score":1.0}]},"status":"ok"
+{"result":true,"status":"ok"
+{"result":{"points":[{"id":1,"version":1,"score":1.0},{"id":2,"version":1,"score":0.0}]},"status":"ok"
 ```
 
 정상 limit=1은 ID 1, 복원 뒤 limit=2는 ID 1,2여야 합니다. 4xx만으로 올바른 원인을 확정하지 말고 message·설정·endpoint를 대조합니다. collection info의 실제 strict 설정도 확인합니다. 운영에서 문제를 해결하기 위해 제한을 무조건 끄라는 뜻이 아닙니다. unindexed filtering·batch/rate/timeout 제한은 각각 독립 조건이며 하나의 quota로 합치지 않습니다. [strict mode](https://qdrant.tech/documentation/ops-configuration/administration/#strict-mode)
@@ -112,6 +139,15 @@ alias_actions "[{\"delete_alias\":{\"alias_name\":\"$QD_ALIAS\"}},{\"create_alia
 qd POST "/collections/$QD_ALIAS/points/query" '{"query":[1,0],"limit":2,"params":{"exact":true}}' | jq -c '[.result.points[].id]'
 ```
 
+<!-- lab: expect -->
+```text
+[1,2]
+...
+[11]
+...
+[1,2]
+```
+
 기대 ID 집합은 **{1,2}→{11}→{1,2}**입니다. 두 alias 동작을 **한 요청**에 넣는 이유를 설명합니다. alias 전환은 데이터 복사·dual write·embedding 모델 호환성·전체 client의 캐시 무효화가 아닙니다. dimension을 바꾸는 실제 모델 migration에는 writer/reader 계약과 평가가 먼저 필요합니다. 이전 collection은 확인 없이 삭제하지 않습니다. [collection aliases](https://qdrant.tech/documentation/manage-data/collections/#collection-aliases)
 
 ## E. Snapshot 생성과 다른 이름으로 복원
@@ -132,6 +168,13 @@ qd PUT "/collections/$QD_RESTORE/snapshots/recover?wait=true" "$QD_RECOVERY"
 qd POST "/collections/$QD_RESTORE/points/count" '{"exact":true}'
 qd POST "/collections/$QD_RESTORE/points" '{"ids":[1,2],"with_payload":true,"with_vector":true}'
 qd POST "/collections/$QD_RESTORE/points/query" '{"query":[1,0],"limit":2,"params":{"exact":true}}'
+```
+
+<!-- lab: expect -->
+```text
+{"result":{"count":2},"status":"ok"
+...
+{"result":{"points":[{"id":1,"version":1,"score":1.0},{"id":2,"version":1,"score":0.0}]},"status":"ok"
 ```
 
 snapshot URL의 `127.0.0.1:6333`은 **복원하는 Qdrant 컨테이너 자신**입니다. host의 16333과 다릅니다. 외부 URL·다른 사람이 준 snapshot은 사용하지 않습니다. timeout이면 성공/실패가 미확정이므로 새 요청을 반복하기 전에 collection과 snapshot recovery 상태를 확인합니다. 예상 count=2, ID/payload/vector와 exact 점수는 원본과 같습니다. alias mapping은 별도로 조회하여 snapshot의 보존 범위를 확인하며 자동 복원됐다고 가정하지 않습니다.
