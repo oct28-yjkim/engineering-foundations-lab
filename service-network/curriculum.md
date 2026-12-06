@@ -8,6 +8,8 @@
 
 ## 1. 전체 흐름
 
+**그림 0-1. 논리 구조: 28주 학습 흐름**
+
 ```mermaid
 flowchart LR
     B["basics 1~2주"] --> E["Envoy 3~8주"]

@@ -26,8 +26,10 @@ Kubeflow는 **Kubernetes 위에서 모델 개발 → 학습 실행 → 실험 �
 
 ## 로컬 구성과 준비물
 
+**그림 0-1. 물리 구조: Windows 호스트·WSL2 또는 VM·kind 클러스터**
+
 ```mermaid
-flowchart LR
+flowchart TB
     H["Windows 브라우저"] -->|localhost 8080| WSL["WSL2 Ubuntu / Docker 권장"]
     H -->|SSH tunnel 선택| V["Ubuntu Vagrant VM"]
     WSL --> K["kind: control-plane 1 + worker 2"]

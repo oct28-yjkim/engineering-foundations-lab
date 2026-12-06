@@ -13,6 +13,8 @@
 | ● Redshift | BigQuery | Synapse 전용 SQL 풀·Fabric Warehouse | 반복 조회가 많은 데이터 웨어하우스 |
 | Lake Formation | Dataplex·BigLake 권한 | Purview·OneLake 보안 | 테이블·열 단위 권한 |
 
+**그림 8-1. 논리 구조: S3 데이터 레이크·Glue 카탈로그·Athena·Redshift 분석 경로**
+
 ```mermaid
 flowchart LR
     SRC["원본: 앱 로그·CloudTrail·ALB 로그·DB 내보내기"] --> S3R["S3 raw/"]

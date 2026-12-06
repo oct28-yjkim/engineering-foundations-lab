@@ -6,6 +6,8 @@
 
 ## 1. 어떻게 갈라졌나
 
+**그림 0-1. 논리 구조: Vault와 OpenBao가 갈라진 과정**
+
 ```mermaid
 flowchart LR
     V14["Vault 1.14<br/>(MPL 2.0, 2023)"] -->|"2023-08 라이선스 변경"| VB["Vault 1.15+<br/>BSL 1.1"]

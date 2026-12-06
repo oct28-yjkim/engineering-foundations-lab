@@ -14,8 +14,10 @@ DevStack은 개발·학습용 설치 도구입니다. 재부팅 후 그대로 �
 
 ## 1. 전체 구조
 
+**그림 0-1. 물리 구조: PC·DevStack VM 안 서비스와 가상화 계층**
+
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph PC["내 PC 또는 클라우드"]
         subgraph VM["Ubuntu 24.04 VM (DevStack 호스트)"]
             API["OpenStack 서비스<br/>Keystone · Glance · Nova · Placement<br/>Neutron(OVN) · Cinder · Horizon"]

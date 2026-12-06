@@ -24,6 +24,8 @@
 
 ## 2. 구조와 동작 흐름
 
+**그림 0-1. 동작 흐름: pgbench 트랜잭션 1건의 커밋 경로**
+
 ```mermaid
 sequenceDiagram
     autonumber

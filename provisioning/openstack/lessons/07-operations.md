@@ -12,7 +12,20 @@
 - 서비스 상태를 4개 명령으로 한 번에 점검합니다.
 - RabbitMQ, nova-compute, ovn-controller, cinder-volume을 멈췄을 때의 증상을 직접 보고 원인을 구분합니다.
 
-## 1. 한 장의 지도
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| Control plane | 관제탑 | API·스케줄러·DB·메시지 큐. 멈추면 "새 작업"이 안 됨 |
+| Data plane | 활주로 위 비행기 | VM 프로세스·OVS 흐름·iSCSI 연결. 멈추면 "이미 있는 것"이 영향받음 |
+| 요청 ID | 택배 송장 번호 | API 응답 헤더 `x-openstack-request-id`의 `req-…`. 내부 RPC까지 따라감 |
+| 생존 신호(heartbeat) | 출근 도장 | 각 서비스가 `report_interval`(기본 10초)마다 DB에 남기는 기록 |
+| `down` 판정 | 결근 처리 | 마지막 생존 신호가 `service_down_time`(기본 60초)보다 오래됨 |
+| RPC | 사내 메신저 | RabbitMQ를 거쳐 프로세스끼리 일을 넘기는 호출 |
+| systemd unit | 직원 명찰 | DevStack 서비스 이름(`devstack@n-cpu` 등). `systemctl`·`journalctl`로 다룸 |
+| 장애 훈련 | 소방 훈련 | 예측 → 멈추기 → 관찰 → 복구 → 확인 순서로 일부러 멈춰 보는 연습 |
+
+## 2. 구조
 
 **그림 7-1. 논리 구조: control plane과 data plane**
 
@@ -83,7 +96,75 @@ flowchart TB
 
 `systemctl list-units 'devstack@*'`와 `systemctl list-units '*ovn*' '*openvswitch*'`로 이 환경의 실제 이름을 먼저 확인합니다. 배포 방식(Kolla, OpenStack-Ansible 등)에 따라 컨테이너 이름과 로그 위치는 다르지만, 서비스의 역할과 진단 순서는 같습니다.
 
-## 2. 4개 명령으로 상태 점검
+## 3. 동작 흐름
+
+### 3-1. 요청 ID가 서비스 사이를 지나는 길
+
+OpenStack API는 응답마다 `x-openstack-request-id`(`req-...`)를 돌려줍니다. Nova는 이 ID를 RPC 메시지의 context에 실어 내부 서비스로 넘기므로, 하나의 ID로 여러 로그를 이어서 볼 수 있습니다. Neutron·Cinder는 자기 요청 ID를 새로 만들기 때문에 서버 UUID나 포트 ID로 이어 찾습니다.
+
+**그림 7-3. 동작 흐름: 요청 ID 하나로 이어지는 로그**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자 CLI
+    participant A as nova-api
+    participant MQ as RabbitMQ
+    participant C as nova-conductor
+    participant S as nova-scheduler
+    participant N as nova-compute
+    participant Q as neutron-server
+    U->>A: POST /servers
+    A-->>U: 202 + x-openstack-request-id req-A
+    Note over A: n-api 로그에 req-A
+    A->>MQ: RPC (context.request_id=req-A)
+    MQ->>C: schedule_and_build_instances
+    C->>S: select_destinations (req-A)
+    Note over S: n-sch 로그에 req-A
+    C->>N: build_and_run_instance (req-A)
+    Note over N: n-cpu 로그에 req-A
+    N->>Q: 포트 생성·바인딩 (새 요청 ID req-B)
+    Note over Q: q-svc 로그는 req-B, 서버 UUID로 연결
+```
+
+### 3-2. 서비스가 `down`으로 보이기까지
+
+`openstack compute service list`의 `State`는 프로세스를 직접 검사한 값이 아니라 DB에 남은 마지막 생존 신호 시각으로 계산합니다. 그래서 프로세스가 살아 있어도 RabbitMQ나 DB에 연결하지 못하면 `down`으로 보이고, 멈춘 직후에는 최대 60초 동안 `up`으로 남습니다(LAB 7-4에서 `sleep 70`을 넣는 이유).
+
+**그림 7-4. 상태 변화: 서비스 State와 scheduler 후보**
+
+```mermaid
+stateDiagram-v2
+    [*] --> up: 시작, 첫 생존 신호
+    up --> up: report_interval 10초마다 기록
+    up --> down: 마지막 기록이 60초보다 오래됨
+    down --> up: 다시 기록
+    up --> disabled: openstack compute service set --disable
+    disabled --> up: --enable
+    note right of down
+        scheduler 후보에서 빠짐
+        기존 VM은 계속 실행
+    end note
+```
+
+기본값은 Nova 설정 `report_interval=10`, `service_down_time=60`입니다([nova/conf/service.py](https://opendev.org/openstack/nova/src/branch/master/nova/conf/service.py)).
+
+## 4. 기능 한눈에
+
+| 점검·대응 기능 | 명령 | 정상 값 |
+| --- | --- | --- |
+| Nova 프로세스 상태 | `openstack compute service list` | scheduler·conductor·compute 모두 `up` |
+| 네트워크 에이전트 상태 | `openstack network agent list` | OVN controller·metadata agent `Alive` = `:-)` |
+| Cinder 서비스 상태 | `openstack volume service list` | cinder-scheduler·cinder-volume `up` |
+| 서비스 주소록 | `openstack endpoint list` | 서비스마다 public·internal·admin 주소 |
+| 서버 요청 기록 | `openstack server event list <서버>` | 요청마다 Request ID |
+| 서비스 로그 | `sudo journalctl -u devstack@<unit>` | 요청 ID로 grep |
+| 메시지 큐 적체 | `sudo rabbitmqctl list_queues name messages consumers` | messages가 쌓이지 않음 |
+| compute 노드 배치 제외 | `openstack compute service set --disable <host> nova-compute` | 점검 중 새 VM이 오지 않음 |
+
+## 5. LAB
+
+### LAB 7-1. 4개 명령으로 상태 점검
 
 ```bash
 source ~/devstack/openrc admin admin
@@ -95,11 +176,7 @@ openstack endpoint list -c "Service Name" -c Interface -c URL   # 카탈로그 �
 
 `State down`은 "그 서비스가 일정 시간(Nova 기본 60초) 동안 DB에 생존 신호를 남기지 않았다"는 뜻입니다. 프로세스가 살아 있어도 RabbitMQ나 DB에 연결하지 못하면 down으로 보일 수 있습니다.
 
-## 3. 요청 ID로 로그 따라가기
-
-OpenStack API는 응답마다 `x-openstack-request-id`(`req-...`)를 돌려줍니다. Nova는 이 ID를 내부 서비스로 넘기므로, 하나의 ID로 여러 로그를 이어서 볼 수 있습니다.
-
-### LAB 7-1. VM 생성 하나를 4개 서비스 로그에서 찾기
+### LAB 7-2. VM 생성 하나를 4개 서비스 로그에서 찾기
 
 ```bash
 source ~/devstack/openrc demo demo
@@ -121,7 +198,7 @@ SID=$(openstack server show ops-vm -f value -c id)
 sudo journalctl -u devstack@q-svc --since "10 min ago" | grep "$SID" | head -3
 ```
 
-## 4. 장애 훈련: 하나씩 멈춰 보기
+### 장애 훈련 준비
 
 각 훈련은 **예측 → 멈추기 → 관찰 → 복구 → 확인** 순서입니다. 멈추기 전에 반드시 예측을 먼저 적습니다. 한 번에 하나만 멈추고, 복구를 확인한 뒤 다음 훈련으로 넘어갑니다.
 
@@ -143,7 +220,7 @@ echo "FIP=$FIP"
 ping "$FIP"
 ```
 
-### LAB 7-2. RabbitMQ 멈추기 — "메신저가 끊기면"
+### LAB 7-3. RabbitMQ 멈추기 — "메신저가 끊기면"
 
 **예측해 보기:** 기존 VM의 ping은? `openstack server list`는? 새 VM 생성은?
 
@@ -164,7 +241,7 @@ openstack server list                                      # ops-mq 상태 확�
 openstack server delete ops-mq 2>/dev/null
 ```
 
-### LAB 7-3. nova-compute 멈추기 — "노드 관리인이 자리를 비우면"
+### LAB 7-4. nova-compute 멈추기 — "노드 관리인이 자리를 비우면"
 
 **예측해 보기:** 이 노드에서 돌던 VM은? 새 VM은 어떤 에러가 나나?
 
@@ -189,7 +266,7 @@ openstack server start ops-vm 2>/dev/null
 openstack server delete ops-nc
 ```
 
-### LAB 7-4. ovn-controller 멈추기 — "스위치 설정 담당이 자리를 비우면"
+### LAB 7-5. ovn-controller 멈추기 — "스위치 설정 담당이 자리를 비우면"
 
 **예측해 보기:** 기존 ping은? 새 포트는?
 
@@ -209,7 +286,7 @@ sudo systemctl start "$OVNC"
 openstack port delete ops-port
 ```
 
-### LAB 7-5. cinder-volume 멈추기 — "공장이 문을 닫으면"
+### LAB 7-6. cinder-volume 멈추기 — "공장이 문을 닫으면"
 
 ```bash
 sudo systemctl stop devstack@c-vol
@@ -226,7 +303,7 @@ openstack volume delete ops-vol
 
 **관찰:** scheduler가 보낼 backend가 없어 `No valid backend`로 `error`가 됩니다. 이미 VM에 붙어 있던 볼륨은 iSCSI 연결이 유지되므로 I/O가 계속됩니다(cinder-volume은 연결을 "만드는" 쪽이지 데이터가 지나가는 길이 아님).
 
-### 훈련 결과 정리표 (직접 채우기)
+#### 훈련 결과 정리표 (직접 채우기)
 
 | 멈춘 것 | 기존 VM ping | 조회 API | 새 VM/포트/볼륨 | 에러 메시지·위치 |
 | --- | --- | --- | --- | --- |
@@ -235,34 +312,36 @@ openstack volume delete ops-vol
 | ovn-controller | | | | |
 | cinder-volume | | | | |
 
-### 정리
+### LAB 7-7. 정리
 
 ```bash
 openstack floating ip delete "$FIP"
 openstack server delete --wait ops-vm
 ```
 
-## 5. 증상별 첫 3개 명령
+## 6. 제약사항과 주의점
 
-| 증상 | 1 | 2 | 3 |
-| --- | --- | --- | --- |
-| VM `ERROR` + `No valid host` | `openstack compute service list` | `openstack allocation candidate list --resource VCPU=1 --resource MEMORY_MB=512` | `journalctl -u devstack@n-sch` |
-| VM `BUILD`에서 멈춤 | `rabbitmqctl list_queues name messages consumers` (쌓인 큐) | `journalctl -u devstack@n-cpu` | `openstack port list --server VM` (포트 DOWN?) |
-| VM `ERROR` + `VirtualInterfaceCreateException` | `openstack network agent list` | `ovn-controller` 상태 | `journalctl -u devstack@q-svc` |
-| 401 / 403 | 토큰·openrc 확인 (01 강의) | `openstack role assignment list --user U --names` | `journalctl -u devstack@keystone` |
-| 모든 명령이 느림 | `rabbitmqctl list_queues`(쌓인 메시지) | DB 연결 수 | API 로그의 처리 시간 |
-| 볼륨 `error` | `openstack volume service list` | `sudo vgs` | `journalctl -u devstack@c-vol` |
-
-## 6. 제약사항: DevStack과 운영 환경의 차이
-
-| 항목 | DevStack (이 강의) | 운영 환경 |
+| 제약 | 이유 | 대처 |
 | --- | --- | --- |
-| 노드 수 | 1대에 control·compute·network·storage 전부 | control 3대 이상 + compute 여러 대 |
-| 고가용성 | 없음. 서비스 하나 멈추면 그 기능 전체 정지 | API 여러 대 + 로드 밸런서, MySQL Galera, RabbitMQ 클러스터, OVN RAFT |
-| 재부팅 | 서비스는 다시 뜨지만 `br-ex` IP(172.24.4.1), LVM loop 장치가 사라질 수 있음 | 설정 관리 도구로 재부팅 후 상태 보장 |
-| 업그레이드 | 지우고 다시 설치 | 릴리스별 업그레이드 절차, 롤링 업그레이드 |
-| 보안 | 쉬운 비밀번호, HTTP | TLS, 비밀 관리, 정책 강화 |
-| 로그 | 각 노드 journald | 중앙 로그 수집·검색, 지표·알림 |
+| 서비스 하나를 멈추면 그 기능 전체가 정지 | DevStack은 1대에 control·compute·network·storage 전부, 고가용성 없음 | 훈련은 한 번에 하나만. 운영은 API 여러 대 + 로드 밸런서, MySQL Galera, RabbitMQ 클러스터, OVN RAFT(그림 7-2) |
+| 멈춘 직후 `State`가 계속 `up` | `service_down_time` 기본 60초 동안은 마지막 생존 신호가 유효 | 관찰 전에 70초 기다리기 |
+| ovn-controller가 멈춘 동안 새 VM은 약 5분 뒤 `ERROR` | Nova가 포트 연결 이벤트를 `vif_plugging_timeout`(기본 300초)까지 기다림 | 훈련 중 VM을 만들었다면 복구 후 삭제하고 다시 생성 |
+| 요청 ID가 Neutron·Cinder 로그로 이어지지 않음 | 두 서비스는 자기 요청 ID를 새로 발급 | 서버 UUID·포트 ID·시간대로 이어 찾기 |
+| 재부팅하면 `br-ex` IP(172.24.4.1)·LVM loop 장치가 사라질 수 있음 | DevStack은 재부팅 후 상태를 보장하는 설정 관리가 없음 | 훈련 전 VM 스냅샷, 깨지면 `./unstack.sh` 후 `./stack.sh`. 운영은 설정 관리 도구가 보장 |
+| 업그레이드는 지우고 다시 설치 | DevStack은 릴리스 간 데이터 이전을 하지 않음 | 운영은 릴리스별 업그레이드 절차, 롤링 업그레이드 |
+| 쉬운 비밀번호, HTTP | 학습 편의를 위한 기본값 | 운영은 TLS, 비밀 관리, 정책 강화 |
+| 로그가 노드마다 journald에 흩어짐 | 중앙 수집 구성이 없음 | 운영은 중앙 로그 수집·검색, 지표·알림([심화 01](../advanced/01-kolla-deployment-observability.md)) |
+
+## 7. 문제 해결
+
+| 증상 | 가능한 원인 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| VM `ERROR` + `No valid host` | 재고 부족 또는 nova-compute `down` | `openstack compute service list` | `openstack allocation candidate list --resource VCPU=1 --resource MEMORY_MB=512` | `journalctl -u devstack@n-sch` |
+| VM `BUILD`에서 멈춤 | RabbitMQ 적체·끊김, nova-compute 응답 없음, 포트 대기 | `rabbitmqctl list_queues name messages consumers` (쌓인 큐) | `journalctl -u devstack@n-cpu` | `openstack port list --server VM` (포트 DOWN?) |
+| VM `ERROR` + `VirtualInterfaceCreateException` | ovn-controller가 포트를 연결하지 못함(포트 대기 300초 초과) | `openstack network agent list` | `ovn-controller` 상태 | `journalctl -u devstack@q-svc` |
+| 401 / 403 | 토큰 만료, openrc 미적용, 역할 할당 없음 | 토큰·openrc 확인 (01 강의) | `openstack role assignment list --user U --names` | `journalctl -u devstack@keystone` |
+| 모든 명령이 느림 | RabbitMQ 메시지 적체, DB 연결 부족 | `rabbitmqctl list_queues`(쌓인 메시지) | DB 연결 수 | API 로그의 처리 시간 |
+| 볼륨 `error` | cinder-volume `down`, LVM 볼륨 그룹 공간 부족 | `openstack volume service list` | `sudo vgs` | `journalctl -u devstack@c-vol` |
 
 DevStack은 **구조와 흐름을 배우는 도구**입니다. 운영을 위한 설치 도구는 Kolla-Ansible, OpenStack-Ansible 등이 있으며 [멀티노드 LAB](../labs/multinode.md)과 [자동화 LAB](../labs/automation.md)에서 다룹니다.
 

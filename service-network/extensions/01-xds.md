@@ -6,6 +6,8 @@
 
 사용자의 GET /orders와 Envoy의 DiscoveryRequest는 목적이 다릅니다. 전자는 앱 응답을 얻고, 후자는 프록시가 사용할 listener·route·cluster 같은 설정을 요청합니다. HTTP handler가 실행될 위치를 정하는 설정도 xDS로 전달될 수 있지만, xDS stream이 매번 사용자의 body를 처리하는 통로는 아닙니다.
 
+**그림 1-1. 논리 구조: 데이터 요청 경로와 xDS 설정 경로**
+
 ```mermaid
 flowchart LR
     K["Istio API와 서비스 정보"] --> I["istiod"]

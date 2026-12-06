@@ -24,8 +24,10 @@
 
 ## 2. 구조
 
+**그림 0-1. 물리 구조: perf-test 클라이언트와 3노드 클러스터**
+
 ```mermaid
-flowchart LR
+flowchart TB
     PT["kafka-producer-perf-test<br/>(kafka-1 컨테이너 안)"] -- "1KB × N, 목표 속도" --> T["토픽 bench<br/>파티션 6 · RF 3 · min.insync 2"]
     T --> B1["kafka-1"] & B2["kafka-2"] & B3["kafka-3"]
     CT["kafka-consumer-perf-test"] --> T

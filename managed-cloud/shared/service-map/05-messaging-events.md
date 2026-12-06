@@ -13,6 +13,8 @@
 | ● MSK | Managed Service for Apache Kafka | Event Hubs(Kafka 프로토콜 호환) | Kafka 클라이언트·생태계 유지 |
 | ● Data Firehose | Pub/Sub → BigQuery·Cloud Storage 구독 / Dataflow | Event Hubs Capture·Stream Analytics | 스트림을 S3·검색 엔진에 버퍼링 적재 |
 
+**그림 5-1. 논리 구조: SNS 팬아웃·Kinesis 스트림·Firehose 전달 경로**
+
 ```mermaid
 flowchart LR
     P["생산자"] --> SNS["SNS 토픽"]
