@@ -1,74 +1,128 @@
-# Databricks 실습 준비와 실행 범위
+# Databricks LAB 환경 — 내 PC의 작은 레이크하우스
 
-[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+[← 학습 순서](../learning-path.md) · [코스 개요](../README.md) · [검증 기록](validation.md)
 
-[트랙](../README.md) · [평가](../assessment.md) · [Spark 로컬 실습](../../spark/labs/README.md)
+강의 00~07의 LAB은 Databricks 계정 없이 내 PC에서 돌아갑니다(비용 $0). 실제 Databricks의 세 층을 각각 오픈 소스 구성 요소로 바꿔 띄웁니다.
 
-이 저장소는 Databricks 계정·workspace·warehouse·cluster·catalog·storage credential을 만들지 않습니다. 기본 시작점은 [운영 가이드](../operations.md)의 실제 query/job/pipeline 증거 분석입니다. 사용 권한과 비용 한도가 있는 비운영 환경에서만 직접 실행하고, 환경이 없으면 정제된 기존 실측 자료를 받아 분석하되 실행 gate는 미완료로 남깁니다. Spark CPU 모형은 선택 원리 부록일 뿐입니다. 무료 제공/기능 지원은 계정·cloud·시점에 따라 다르므로 무료 실행을 보장하지 않습니다.
+| 층 | 실제 Databricks | 이 LAB | 주소 |
+| --- | --- | --- | --- |
+| 컨트롤 플레인(카탈로그·권한) | Unity Catalog 메타스토어 | Unity Catalog OSS 0.4.0 컨테이너 `efl-dbx-uc`, 권한 검사 켬 | 127.0.0.1:18080 |
+| 컴퓨트 플레인 | SQL 웨어하우스·클러스터 | Spark Connect 서버(PySpark 4.1.1 + delta-spark 4.2.0 + unitycatalog-spark 0.4.1) | 127.0.0.1:15002, UI :4040 |
+| 스토리지 | S3·ADLS·GCS | `lab-workspaces/databricks/warehouse`(spark_catalog 관리형), `…/storage`(UC 외부 테이블) | 로컬 폴더 |
+| 클라이언트 | 노트북·SQL 편집기·Databricks Connect | `dsql`·`dpy`(Spark Connect 클라이언트) | — |
 
-## 세 가지 환경을 구분
+**그림 0-1. 물리 구조: LAB 한 대의 구성**
 
-| 범위 | 제공물 | 실제 필요한 준비 |
-| --- | --- | --- |
-| OFFLINE | [Python 표준 라이브러리 실험](../../spark/labs/README.md) | Python 3.10 이상; cloud 연결 없음 |
-| LOCAL-SPARK | 선택 실행용 Spark 배치·file streaming 코드 | Spark/PySpark 4.0.4, Java 17/21, 새 로컬 작업 공간 |
-| MANAGED-LAB | [Delta SQL fixture](delta-contract.sql), 강의별 실험 지침 | 허가된 Databricks SQL/DBR, UC catalog/schema·최소 권한·비용 한도 |
-
-로컬 PySpark가 Databricks Runtime, Photon 또는 Unity Catalog를 대신하지 않습니다. OSS Delta를 추가로 사용할 경우 [공식 Spark/Delta 호환표](https://docs.delta.io/releases/)를 확인합니다. 이 저장소의 기본 Spark runner는 Delta package나 Maven artifact를 내려받지 않습니다. Databricks에 OSS `pyspark`를 설치해 runtime을 덮어쓰지 않습니다.
-
-## env.sh로 연결 확인과 정리
-
-`env.sh`는 학습자가 이미 만든 workspace·SQL warehouse를 확인하고, 실습 뒤 테이블 삭제와 warehouse 정지를 맡습니다. workspace·warehouse·catalog를 새로 만들지는 않습니다. warehouse가 켜져 있는 동안 DBU 요금이 나옵니다(2X-Small 서버리스 약 4 DBU/시간, 10분이면 약 $0.5 — [공식 요금](https://docs.databricks.com/aws/resources/pricing)에서 클라우드·리전별 단가 확인).
-
-<!-- lab: paid tier=cloud -->
-```bash
-export DATABRICKS_WAREHOUSE_ID=<학습용 warehouse ID>
-export EFL_DBX_TABLE=training_catalog.personal_lab.efl_dbx_orders_run01
-source data-processing/databricks/labs/env.sh
-lab_up       # CLI 로그인·warehouse 시작 확인
-lab_check    # SELECT 1
-# ... 아래 Delta 계약 SQL 실습 ...
-lab_down     # EFL_DBX_TABLE 삭제(efl_dbx_ 이름만) + warehouse 정지
+```mermaid
+flowchart TB
+    subgraph PC["내 PC (Ubuntu · WSL2)"]
+        CLI["터미널<br/>dsql · dpy · dlog · ucapi"]
+        SC["Spark Connect 서버<br/>Spark 4.1.1 + Delta 4.2.0"]
+        UC["Unity Catalog OSS 0.4.0<br/>Docker 컨테이너"]
+        WH[("warehouse 폴더<br/>spark_catalog 테이블")]
+        ST[("storage 폴더<br/>main 카탈로그 외부 테이블")]
+    end
+    CLI -->|"gRPC :15002"| SC
+    CLI -->|"REST :18080 (권한 조회)"| UC
+    SC -->|"이름·권한·임시 자격 증명"| UC
+    SC -->|"Parquet + _delta_log"| WH
+    SC -->|"Parquet + _delta_log"| ST
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#ede7f6,stroke:#5e35b1,color:#311b92
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class CLI ext
+    class SC proc
+    class UC ctrl
+    class WH,ST store
 ```
 
-## 관리형 실습 사전 계약
+Spark 세션에는 카탈로그가 두 개 있습니다. `spark_catalog`(기본, UC를 거치지 않는 Hive 방식 이름)과 `main`(UC 서버에 묻는 이름)입니다. 02·04~07강은 `spark_catalog`, 03강과 07강 LAB 7-2는 `main`을 씁니다.
 
-실행 전에 다음 manifest를 비밀 없이 작성합니다.
+## 준비물
 
-- cloud(AWS/Azure/GCP)·region·workspace 식별자, 실제 실행 날짜.
-- DBR 정확 버전 또는 SQL warehouse의 channel/설정·관측 시각, compute 유형·access mode·Photon 여부. Spark minor만으로 DBR 기능을 추측하지 않습니다.
-- UC catalog/schema, table/volume, storage 위치의 소유자와 읽기/쓰기 권한, 실행 identity와 job run-as identity.
-- 최대 실행 시간·동시성·작업 수·비용, 자동 종료/idle 정책, 실패/재시도·데이터 보존 정책.
-- 합성 fixture의 schema·business key·event ID·version·삭제 계약, 기대 결과, run ID.
+| 항목 | 확인 명령 | 없으면 |
+| --- | --- | --- |
+| Java 17 또는 21 | `java -version` | Ubuntu `sudo apt-get install -y openjdk-21-jre-headless`, Amazon Linux `sudo dnf install -y java-21-amazon-corretto-headless` |
+| Docker | `docker ps` | 공식 설치 안내. `sudo`가 필요하면 env.sh가 알아서 `sudo docker`를 씀 |
+| Python 3.10+ · venv | `python3 -m venv --help` | Ubuntu `sudo apt-get install -y python3-venv` |
+| jq · curl | `jq --version` | 패키지 관리자로 설치 |
+| 메모리 · 디스크 | — | 여유 메모리 3GiB, 디스크 1.5GiB(Maven jar·venv·UC 이미지) |
 
-관리 권한을 최소화합니다. 다른 principal의 negative test는 별도의 학습용 identity와 객체만 사용합니다. 상속 권한·owner/admin·cloud storage 직접 접근을 함께 검사하며 `SELECT` 하나의 거절을 전체 데이터 격리의 증거로 쓰지 않습니다. 자격증명·token·connection string은 SQL parameter나 보고서에 넣지 않습니다.
+## 시작·확인·정리
 
-## Delta 계약 SQL 실행
+```bash
+source data-processing/databricks/labs/env.sh
+lab_up      # 처음엔 pip·Maven jar 내려받기로 2~4분, 다음부터 30초 안팎
+lab_check   # Delta 테이블 생성·쓰기·count(=2)·삭제, UC 카탈로그 목록
+lab_down    # Spark 서버 종료, efl.course=databricks 컨테이너 삭제, 작업 폴더·venv 삭제
+```
 
-[delta-contract.sql](delta-contract.sql)은 합성 이벤트 6개를 사용해 다음을 검증할 **미실행 예제**입니다: 동일 이벤트 중복, entity별 최신 version, 같은 version의 상충 payload 거부, tombstone 보존, 재실행 멱등성, 오래된 이벤트의 삭제 취소 방지. 관리형 SQL에서 실제 실행하면 테이블을 만들고 데이터를 씁니다. 이 문서를 작성하면서 원격 실행하지 않았습니다.
+`lab_up`은 두 번 불러도 안전합니다(이미 떠 있으면 건너뜀). 서버 로그는 `lab-workspaces/databricks/connect.log`에 있습니다.
 
-1. 운영/공유 테이블이 없는 **이미 허가된 학습 schema**를 선택합니다. 이 실습은 schema나 권한을 자동 생성하지 않습니다.
-2. Databricks SQL editor에서 named parameter `lab_table`을 새 3단계 이름으로 설정합니다. 예: `training_catalog.personal_lab.efl_dbx_orders_run01`. 예시 이름이 실제 존재하거나 허가됐다는 뜻은 아닙니다. 이 fixture는 영문/숫자/underscore 식별자로 제한합니다.
-3. [IDENTIFIER](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-names-identifier-clause)를 지원하는 Databricks SQL 또는 DBR 13.3 LTS 이상에서 시작합니다. 이는 식별자 기능의 최소 조건이며 전체 runtime 권장/호환성 테스트 결과가 아닙니다. 다른 cloud에서도 실제 서비스 문서를 확인합니다.
-4. 새 SQL session에서 파일의 번호별 구역을 **순서대로 하나씩** 실행합니다. 전 단계 오류 시 다음 단계로 진행하지 않습니다. SQL editor/다중 statement 실행이 전체를 하나의 transaction으로 만들거나 자동 중단한다고 가정하지 않습니다.
-5. `CREATE TABLE`이 이름 충돌로 실패하면 멈춥니다. `OR REPLACE`나 `IF NOT EXISTS`를 덧붙이지 말고 새 이름·새 session을 선택합니다. 기존 데이터는 삭제하지 않습니다.
-6. 첫 MERGE의 결과를 독립 기대값과 비교한 뒤 지정된 replay 구역만 반복합니다. 전체 파일은 temp view/table 생성 때문에 재실행용이 아닙니다. 마지막 stale update에서도 B의 tombstone이 유지돼야 합니다.
+## 명령 모음
 
-기대 결과는 **물리 행 3개**, active 행 2개, active amount 합 **175**입니다. A는 version 2/amount 125, B는 version 2/삭제/amount NULL, C는 version 1/amount 50입니다. ID별 값과 tombstone을 함께 검사하며 count만 맞으면 통과가 아닙니다. `assert_true`는 성공 시 NULL을 반환하고 조건 실패 시 오류를 발생시킵니다. [공식 assertion 함수](https://docs.databricks.com/aws/en/sql/language-manual/functions/assert_true)
+| 명령 | 하는 일 | 실제 Databricks에서 같은 자리 |
+| --- | --- | --- |
+| `dsql "SQL; SQL"` | 세미콜론으로 나눈 문장을 차례로 실행하고, 첫 줄에 열 이름, 다음 줄부터 값을 세로 막대로 구분해 출력. 실패한 문장은 `ERROR [오류이름] …` | SQL 편집기, 노트북 `%sql` |
+| `dsql --as 이메일 "SQL"` | 그 사용자의 UC 토큰으로 실행(권한 실습) | 다른 사용자로 로그인 |
+| `dsql --param k=v` · `--cols a,b` | `:k` 자리에 값 넣기 · 일부 열만 출력 | 매개변수 위젯 |
+| `dpy 파일.py` | venv Python으로 PySpark 스크립트 실행(`SparkSession.builder.remote(os.environ["DBX_REMOTE"])`) | Databricks Connect |
+| `dlog 테이블폴더 [버전]` | `_delta_log` 커밋을 버전별 한 줄로 요약(add·remove·txn·metaData·protocol) | 없음(파일을 직접 열어야 함) |
+| `dbx_tbl 스키마.테이블` | spark_catalog 테이블의 폴더 경로 | `DESCRIBE DETAIL`의 `location` |
+| `dprof` | 마지막 데이터 스캔의 읽은 파일 수·바이트·행(Spark UI REST API) | 쿼리 프로필 |
+| `ucapi [--as 이메일] GET 경로` | UC REST API 호출(`catalogs`, `permissions/table/…`, `temporary-table-credentials` 등) | 카탈로그 탐색기, `SHOW GRANTS` |
+| `uc_user 이메일` | UC에 사용자 등록(SCIM) | 계정 콘솔 사용자 추가 |
 
-음성 확장은 별도 새 session/테이블에서 source의 같은 entity/version에 다른 amount를 추가합니다. 충돌 검사가 실패하면 중단해야 합니다. 그 실패를 무시한 뒤 row_number의 임의 winner를 정합한 CDC로 부르지 않습니다. 실행기 자체가 모든 step의 stop-on-error를 강제하지 않으므로 실제 workflow에서는 동일 precondition을 코드/작업 의존성으로 구현해야 합니다.
+`sql` 언어로 표시된 강의 블록은 러너가 `dsql`로 실행합니다.
 
-기본 fixture는 **단일 writer**를 전제로 합니다. 충돌 guard와 MERGE는 별도 statement이므로 두 실행 사이에 다른 writer가 변경하는 경쟁 조건을 막지 못합니다. 동시 쓰기에서는 검증과 변경의 원자성·충돌 감지·재시도 후 재검증을 별도 설계하고 실제 runtime에서 입증해야 합니다.
+## 러너로 강의 전체 검증
 
-## 이 SQL이 증명하지 않는 것
+```bash
+python3 scripts/lab_run.py data-processing/databricks             # lab_up → 강의 00~07 → lab_down, 약 6분(첫 실행 +3분)
+python3 scripts/lab_run.py data-processing/databricks 02 05       # 강의 일부만
+python3 scripts/lab_run.py data-processing/databricks --no-up --no-down 06   # 이미 띄운 환경에서
+python3 scripts/lab_run.py data-processing/databricks --mode unit # labs/test_dbx.py 단위 테스트
+```
 
-- 동시 writer·node/storage 장애·Delta log의 원자 commit과 내구성.
-- 여러 테이블/외부 sink를 묶는 transaction, Kafka offset과 sink의 end-to-end exactly-once.
-- UC의 row/column 권한, cloud storage 우회 접근, managed 내부 구현, 실제 Photon 성능.
-- CDF 소비자 복구, 장기 보존, 별도 backup·restore, 계정별 비용.
+예상 출력과 비교할 때 바뀌는 값(저장소 경로 `<REPO>`, UUID, 시각, Parquet 파일 이름의 UUID, Spark 앱 ID)은 [lab.yaml](lab.yaml)의 masks와 공통 규칙이 가립니다. 리퀴드 클러스터링 경계처럼 실행마다 조금씩 다른 값은 강의에서 `expect match=regex`로 비교합니다.
 
-CDC가 삭제 후 낮은 version으로 key를 재사용할 수 있다면 이 단순 version 계약은 부족합니다. source generation/epoch·순서 보장·tombstone 보존 기간을 추가로 설계합니다. 모든 historical version의 상충 이벤트를 감지하려면 이 current-state 테이블 외 별도 원장이 필요합니다.
+## Delta 계약 SQL
 
-## 종료와 보존
+[delta-contract.sql](delta-contract.sql)은 합성 이벤트 6개로 "중복 이벤트, 엔터티별 최신 버전, 같은 버전의 상충 값 거부, 삭제 표시(tombstone) 보존, 재실행 멱등, 늦게 온 옛 이벤트가 삭제를 되살리지 않음"을 한 번에 검사합니다. 로컬에서 그대로 돌아가고(02강 LAB 2-5), Databricks SQL 편집기에서도 매개변수 `lab_table`만 바꿔 실행할 수 있습니다.
 
-query history·row oracle·설정·비용 관측을 비밀 제거 후 보관하고 학습 compute를 종료합니다. 사용자가 선택한 warehouse/compute의 실제 자동 종료 설정을 확인합니다. SQL 파일에는 DROP, DELETE, VACUUM, RESTORE나 retention 단축을 넣지 않았습니다. 결과를 보관한 뒤 `lab_down`을 실행하면 `EFL_DBX_TABLE`로 지정한 `efl_dbx_` 테이블 하나만 삭제하고 warehouse를 정지합니다. 테이블 삭제·VACUUM·storage 수명 정책의 복구 가능성을 동일하게 취급하지 않습니다.
+```bash
+dsql --param lab_table=spark_catalog.tx.efl_dbx_orders_run01 < data-processing/databricks/labs/delta-contract.sql
+```
+
+기대 결과: 물리 행 3개(A 버전 2·125, B 버전 2·삭제, C 버전 1·50), 활성 금액 합 175. 단일 쓰기 작업을 전제로 한 계약이며, 검사와 MERGE가 별도 문장이라 동시 쓰기 경쟁은 막지 못합니다(02강 LAB 2-4에서 충돌을 따로 재현).
+
+## 선택: 실제 Databricks에서 실행
+
+각 강의 끝의 `paid tier=cloud` 블록은 Databricks 작업 공간이 있을 때만 실행합니다. 러너는 `--include-paid`를 줄 때만 이 블록을 돌립니다.
+
+| 작업 공간 | 비용 | 제한 |
+| --- | --- | --- |
+| [Free Edition](https://docs.databricks.com/aws/en/getting-started/free-edition) | $0 | 서버리스만, SQL 웨어하우스 1개(2X-Small), 하루 할당량 초과 시 그날 정지, 계정 콘솔 없음 |
+| 유료(회사 학습용 등) | 서버리스 SQL 2X-Small 4 DBU/시간 × 단가(예시 $0.70 → 약 $2.8/시간) | 계정 관리자가 정한 예산·권한 |
+
+```bash
+# Databricks CLI 로그인 후(databricks auth login --host https://<작업공간>.cloud.databricks.com)
+export DATABRICKS_WAREHOUSE_ID=<SQL 웨어하우스 ID>
+source data-processing/databricks/labs/env.sh
+dbx_cloud_sql "SELECT current_version()"   # Statement Execution API로 한 문장
+dbx_cloud_stop                             # 웨어하우스 정지(유료 작업 공간 과금 중단)
+```
+
+운영 카탈로그·공유 스키마에는 쓰지 않습니다. 실습용 스키마 하나를 정하고, 끝나면 `DROP SCHEMA … CASCADE`와 `dbx_cloud_stop`으로 정리합니다.
+
+## 로컬 LAB이 대신하지 못하는 것
+
+| Databricks 기능 | 로컬에서 | 확인 방법 |
+| --- | --- | --- |
+| Photon | 없음(OSS Spark JVM 실행) | 01·05강 선택 블록, 쿼리 프로필 |
+| UC 관리형 테이블·예측 최적화 | OSS 0.4.0은 관리형 테이블이 실험 단계라 외부 테이블로 실습 | Free Edition |
+| 행 필터·열 마스크, 리니지, 감사 로그 | 없음 | 03강 선택 블록, `system.access.*` |
+| Auto Loader(`cloudFiles`), Lakeflow 파이프라인 | 파일 스트림 소스, Spark 선언형 파이프라인으로 같은 원리 | 04강 선택 블록 |
+| Lakeflow Jobs·번들 배포 | 스크립트 재실행으로 재시도를 흉내, YAML 검토 | 06강 선택 블록 |
+| 시스템 테이블(`system.billing.*`) | 없음, 비용은 계산식으로 | 05강 선택 블록 |

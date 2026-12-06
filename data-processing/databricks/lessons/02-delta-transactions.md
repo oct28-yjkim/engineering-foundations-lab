@@ -1,62 +1,413 @@
-# 02. Delta: 파일 존재와 table commit은 다른 사건이다
+# 02. Delta 트랜잭션 딥다이브 — 파일이 있어도 커밋되지 않으면 테이블이 아니다
 
-[← 이전 강의](01-lakehouse-runtime.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-unity-catalog.md)
+[← 01 런타임과 실행 계층](01-lakehouse-runtime.md) · [학습 순서](../learning-path.md) · [다음: 03 Unity Catalog →](03-unity-catalog.md)
 
-[커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md)
+[용어 사전](../glossary.md) · [Delta 프로토콜(고정 커밋)](https://github.com/delta-io/delta/blob/6d055c5c8a2e16bbf4458268a1bc271c7afcc4d2/PROTOCOL.md) · [공식 문서: 격리 수준과 쓰기 충돌](https://docs.databricks.com/aws/en/optimizations/isolation)
 
-<a id="d03"></a>
-## D03 — snapshot·OCC·commit의 불변식
+<a id="d03"></a><a id="d04"></a>
 
-Delta의 현재 table은 directory listing의 모든 Parquet 파일이 아닙니다. reader는 protocol·metadata와 log action을 해석해 특정 snapshot의 active file 집합을 구성합니다. writer가 새 파일을 만들었어도 commit되지 않으면 그 snapshot에는 나타나지 않아야 합니다. 체크포인트는 log replay 비용을 줄이는 표현이지 별도 business transaction이나 독립 backup이 아닙니다. 세부 표현은 protocol version에 따라 확장되므로 JSON의 `add`/`remove`만 아는 parser를 범용 Delta reader라고 부르지 않습니다. [고정 protocol](https://github.com/delta-io/delta/blob/6d055c5c8a2e16bbf4458268a1bc271c7afcc4d2/PROTOCOL.md)
+**한 줄 요약:** Delta 테이블의 현재 상태는 폴더의 파일 전부가 아니라 **`_delta_log`의 커밋을 0번부터 차례로 적용한 결과**입니다. 쓰기는 새 파일을 먼저 만들고 마지막에 다음 번호의 커밋 파일 하나를 **원자적으로** 만들어 끝납니다. 두 쓰기가 같은 버전을 노리면 먼저 만든 쪽만 이기고, 진 쪽은 **충돌 검사**를 거쳐 다시 하거나 실패합니다(낙관적 동시성 제어).
 
-**선택 원리 부록:** 필요하면 작은 action reducer와 수기 expected set으로 의미를 보충합니다. 필수 선수 과정이 아니며 실제 Delta writer/locking/object store 구현이 아닙니다. 기본 실무 과제는 실제 table history·충돌/retry·commit version과 업무 결과 관측입니다.
+이 강의를 마치면:
 
-| version | 모델 action | active files oracle |
+- UPDATE·DELETE가 파일을 고치지 않고 `remove` + `add`로 바꾸는 과정을 커밋 기록에서 봅니다.
+- 커밋되지 않은 파일이 결과에 나오지 않는 것을 직접 확인합니다.
+- 동시에 두 쓰기를 실행해 `ConcurrentAppendException`을 재현하고 이유를 설명합니다.
+- MERGE로 중복·옛 버전·삭제 표시를 다루는 계약을 실행하고, 변경 데이터 피드로 바뀐 행을 읽습니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 0 | add A, add B | A,B |
-| 1 | remove A, add C | B,C |
-| 미commit | 물리 파일 X 생성만 | 여전히 B,C |
-| 2 | remove B, add D | C,D |
+| 트랜잭션 로그(`_delta_log`) | 장부 | 버전마다 JSON 파일 하나. 줄마다 동작(action) 하나 |
+| 동작(action) | 장부 한 줄 | `add`(파일 추가), `remove`(파일 제외), `metaData`(스키마), `protocol`, `commitInfo` |
+| 스냅샷(snapshot) | 특정 쪽까지 읽은 장부 | 버전 N까지 적용한 결과 = 그 시점 살아 있는 파일 목록 + 스키마 |
+| 체크포인트(checkpoint) | 장부 중간 요약본 | 기본 10커밋마다 쓰는 Parquet 요약. 처음부터 다시 읽지 않게 해 줌 |
+| 낙관적 동시성 제어(OCC) | 먼저 쓰고 나중에 확인 | 잠금 없이 계산한 뒤, 커밋 직전에 그사이 다른 커밋과 겹치는지 검사 |
+| 쓰기 충돌 | 같은 쪽에 두 사람이 적으려 함 | 내가 읽은 범위에 다른 트랜잭션이 파일을 추가·제외함 → 예외 |
+| 시간 여행(time travel) | 지난 쪽 펴 보기 | `VERSION AS OF 3`. 그 버전의 파일이 아직 지워지지 않았을 때만 가능 |
+| MERGE | 대조 후 고치기 | 원본과 대상을 키로 맞춰 UPDATE·INSERT·DELETE를 한 커밋에 |
+| 삭제 표시(tombstone) | 줄 긋기 | 행을 지우지 않고 `is_deleted=true`로 남겨 늦게 온 옛 이벤트가 되살리지 못하게 함 |
+| 변경 데이터 피드(CDF) | 변경 내역 사본 | 행 단위 insert·update 전후·delete를 버전과 함께 읽는 기능 |
+| 스키마 강제·진화 | 양식 검사·양식 개정 | 다른 열이 오면 거절(기본), 허락하면 열을 추가(autoMerge) |
 
-동일 action을 반영한 snapshot 재구성과 실제 row 결과의 검증은 다른 oracle입니다. 중복 row를 가진 파일을 합치면 file set은 맞아도 업무 결과가 틀릴 수 있습니다. 반드시 key/value 집합도 비교합니다.
+## 2. 구조
 
-**LOCAL-DELTA 선택 과제:** [호환표](https://docs.delta.io/releases/)에 맞는 별도 환경에서 작은 synthetic table을 만들고 version별 history·schema·PK/값을 저장합니다. 초기 table은 새 학습용 디렉터리만 사용합니다. log 파일을 직접 편집하거나 object를 지우지 않습니다. [소스 지도](../source-reading.md)의 `DeltaLog`→`Snapshot`→`OptimisticTransaction`→`ConflictChecker`에서 read set, write set, commit attempt, conflict 검사 위치를 찾습니다.
+| 구성 | 하는 일 |
+| --- | --- |
+| 데이터 파일 | 행이 담긴 Parquet. 한번 쓰면 고치지 않음(불변) |
+| 커밋 파일 `NNNNNNNNNNNNNNNNNNNN.json` | 그 버전에 일어난 동작 목록. 번호가 곧 버전 |
+| 체크포인트 `….checkpoint.parquet` + `_last_checkpoint` | 버전 N까지의 상태 요약. 읽기 시작점 |
+| `.crc` | 버전별 파일 수·크기 요약(검증용) |
+| `_change_data/` | CDF를 켠 테이블에서 UPDATE·DELETE가 남긴 변경 행 파일 |
+| 쓰기 주체(Spark 드라이버) | 스냅샷 읽기 → 파일 쓰기 → 충돌 검사 → 커밋 파일 생성 |
 
-**2writer 실험:** 두 writer가 같은 snapshot에서 같은 key 변경을 계산하도록 barrier를 둡니다. 서로 다른 key/동일 key, append/read-modify-write를 별도 실험으로 구성합니다. 성공 commit version, 예외 종류, retry 전에 다시 읽은 version, 최종 key/value를 기록합니다. 실패하지 않았다는 사실을 lost update가 없다는 증거로 쓰지 않습니다. 재시도는 stale 계산을 그대로 재발행하는 것과 새 snapshot에서 재계산하는 것을 구분합니다.
+**그림 2-1. 물리 구조: 테이블 폴더 안**
 
-관리형의 WriteSerializable/Serializable 및 row-level concurrency는 table feature·runtime·연산 조건에 따라 다릅니다. OSS의 file-level conflict 실험을 managed row-level concurrency 증거로 제시하지 않습니다. 이 강의의 기본 보장 범위는 **선택한 table 하나**입니다. multi-table transaction이 필요한 경우 실제 제품/기능/제약을 별도로 확인하고 기본 실험에서 자동 보장하지 않습니다. [관리형 isolation](https://docs.databricks.com/aws/en/optimizations/isolation), [row-level concurrency](https://docs.databricks.com/aws/en/optimizations/isolation/row-level-concurrency)
+```mermaid
+flowchart TB
+    W["쓰기 주체<br/>Spark 드라이버"]
+    subgraph DIR["테이블 폴더 tx.acct/ (객체 스토리지)"]
+        P1[("part-00000-….parquet<br/>v1에 add")]
+        P2[("part-00000-….parquet<br/>v2에 add, v1 파일 대체")]
+        ORPHAN[("part-…parquet<br/>커밋 안 된 파일")]
+        subgraph LOG["_delta_log/"]
+            C0[("…000.json v0")]
+            C1[("…001.json v1")]
+            C2[("…002.json v2")]
+            CK[("…010.checkpoint.parquet")]
+        end
+    end
+    W -->|"1. 데이터 파일 먼저"| P2
+    W -->|"2. 다음 번호 파일을 없을 때만 생성"| C2
+    C1 -->|"add"| P1
+    C2 -->|"remove v1 파일 + add"| P2
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class W proc
+    class P1,P2,ORPHAN,C0,C1,C2,CK store
+```
 
-**gate:** reader snapshot, 물리 파일 생성, atomic commit, 응답 수신의 시점을 구분한 history와 정답을 제출합니다. “ACID이므로 어떤 앱 재시도도 안전”이라는 설명은 실패입니다.
+"없을 때만 생성(put-if-absent)"이 원자성의 핵심입니다. 로컬 파일 시스템·ADLS·GCS는 이 기능을 직접 주고, S3는 조건부 쓰기 또는 Databricks의 커밋 서비스가 대신 보장합니다.
 
-<a id="d04"></a>
-## D04 — MERGE·schema·CDF·retention
+**그림 2-2. 논리 구조: 버전과 스냅샷**
 
-MERGE 문장을 썼다고 source가 저절로 canonical해지지는 않습니다. 같은 business key의 source 중복, 역순 event, stale sequence, delete 뒤 오래된 upsert를 어떤 규칙으로 처리할지 먼저 정해야 합니다. 매칭 duplicate의 허용/오류 판정도 DBR 조건과 절에 따라 달라질 수 있으므로 특정 버전의 문서를 기록합니다.
+```mermaid
+flowchart LR
+    V0["v0 CREATE<br/>metaData · protocol"] -->|"다음 커밋"| V1["v1 WRITE<br/>add f1 f2"]
+    V1 -->|"다음 커밋"| V2["v2 UPDATE<br/>remove f1 · add f3"]
+    V2 -->|"다음 커밋"| V3["v3 DELETE<br/>remove f2 · add f4"]
+    V2 -->|"스냅샷 v2 = f2 f3"| S2["SELECT … VERSION AS OF 2"]
+    V3 -->|"스냅샷 v3 = f3 f4"| S3["SELECT (최신)"]
+```
 
-저장소의 별도 [Delta SQL 실습](../labs/delta-contract.sql)은 새 관리형 학습 table을 대상으로 source 정규화·monotonic MERGE·tombstone·정답을 확인하는 시작점입니다. [실습 안내](../labs/README.md)의 대상/비용/권한 준비를 먼저 읽습니다. 아래 fixture는 추가 연구 과제로 입력이 다르며 해당 SQL의 예상 결과와 혼합하지 않습니다. 관리형 SQL은 이 교재 작성 과정에서 실행하지 않았습니다.
+## 3. 동작 흐름
 
-**수기 oracle fixture:** 금액은 integer cents, event ID는 globally unique, 동일 entity sequence의 상충 payload는 quarantine으로 정합니다. 아래는 저장소 실행 파일이 아니라 학생 구현 과제입니다.
+### 3-1. 쓰기 하나가 커밋되기까지
 
-| 도착 순서 | event | 기대 latest state |
+**그림 2-3. 동작 흐름: UPDATE 한 번**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant D as 드라이버 (쓰기 주체)
+    participant L as _delta_log
+    participant F as 데이터 파일
+    D->>L: 최신 스냅샷 읽기 (예: v1)
+    D->>F: 조건에 맞는 행이 든 파일 찾기 (읽은 범위 기록)
+    D->>F: 바뀐 내용으로 새 파일 쓰기 (아직 아무도 못 봄)
+    D->>L: 00…002.json을 없을 때만 생성 (remove 옛 파일 + add 새 파일)
+    alt 성공
+        L-->>D: v2 커밋 완료, 이제 모두에게 보임
+    else 이미 v2가 있음 (다른 쓰기가 먼저 커밋)
+        D->>L: 그사이 커밋 v2 내용 읽기
+        D->>D: 내가 읽은 범위와 겹치나? 충돌 검사
+        D->>L: 안 겹치면 00…003.json으로 재시도, 겹치면 예외
+    end
+```
+
+- 3단계에서 죽으면 새 파일은 폴더에 남지만 커밋에 없으므로 **아무 결과에도 나오지 않습니다**(LAB 2-2). 나중에 `VACUUM`이 보존 기간(기본 7일)이 지난 이런 파일을 지웁니다.
+- 7단계의 "겹침"은 OSS Delta에서 **파일 단위**입니다. 서로 다른 행을 고쳐도 같은 파일을 읽었으면 충돌합니다(LAB 2-4). Databricks는 삭제 벡터 + 행 추적이 켜진 테이블에서 **행 단위 동시성**으로 이 충돌을 줄입니다.
+
+### 3-2. 격리 수준
+
+| 격리 수준 | 뜻 | 기본 |
 | --- | --- | --- |
-| 1 | e1: order A, seq1, UPSERT 1000 | A=1000, seq1 |
-| 2 | e2: order A, seq2, UPSERT 1500 | A=1500, seq2 |
-| 3 | e2와 동일한 replay | 변하지 않음 |
-| 4 | e3: order A, seq1, UPSERT 800 | stale로 적용하지 않음 |
-| 5 | e4: order B, seq1, UPSERT 500 | A=1500,B=500 |
-| 6 | e5: order A, seq3, DELETE | visible B=500; A seq3 tombstone 유지 |
-| 7 | e1 replay | A를 부활시키지 않음 |
+| `WriteSerializable` | 쓰기끼리만 직렬 순서 보장. 읽기는 스냅샷 | Databricks 기본 |
+| `Serializable` | 읽기 포함 완전한 직렬 순서. 충돌이 더 잦음 | OSS 기록에 표시되는 값 |
 
-물리 DELETE만 하고 latest sequence를 잃으면 7번에서 A가 부활할 수 있습니다. tombstone/version ledger의 retention도 business replay horizon과 연결해야 합니다. source를 정규화한 뒤 target과 병합하고, 전체 batch 두 번 적용·잘린 batch 뒤 재시작·도착 순서 변화에 대해 visible state와 ledger를 비교합니다. DBR `MERGE` 실행 자체는 MANAGED-OPTIONAL이며 CPU 정답 모델과 구분합니다.
+## 4. 기능 한눈에
 
-**schema/protocol 과제:** nullable column 추가, incompatible type, column rename/drop, reader/writer feature 변경을 각각 독립 table에서 설계합니다. schema evolution 허용과 reader protocol 호환성은 다른 축입니다. 이전 client로 읽기/쓰기 가능한지 matrix를 만들고, 실행 불가 조합은 문서 근거와 미실행을 표시합니다. 전역 auto-merge를 켜서 모든 잘못된 입력을 받아들이지 않습니다.
+| 하고 싶은 것 | 명령 |
+| --- | --- |
+| 커밋 기록 | `DESCRIBE HISTORY t` |
+| 지난 버전 읽기 | `SELECT * FROM t VERSION AS OF 3`, `TIMESTAMP AS OF '2026-12-06'` |
+| 지난 버전으로 되돌리기 | `RESTORE TABLE t TO VERSION AS OF 3` (새 커밋을 만듦) |
+| 키 기준 병합 | `MERGE INTO t USING s ON … WHEN MATCHED … WHEN NOT MATCHED …` |
+| 변경 행 읽기 | `ALTER TABLE t SET TBLPROPERTIES (delta.enableChangeDataFeed = true)` 후 `table_changes('t', 시작버전)` |
+| 열 추가 허용 | `SET spark.databricks.delta.schema.autoMerge.enabled = true` + `INSERT … BY NAME` |
+| 안 쓰는 파일 정리 | `VACUUM t` (기본 7일 보존), `VACUUM t DRY RUN` |
 
-**CDF 과제:** insert/update preimage/postimage/delete와 commit version을 업무 ID 원장에 대조합니다. CDF를 켜기 전 history나 보존 창 밖의 변경을 무제한 제공한다고 가정하지 않습니다. consumer가 보존 창을 넘겨 중단됐다면 snapshot 재동기화와 version 경계를 어떻게 정할지 설계합니다. source change 1건과 downstream write 1건은 같지 않으며 consumer의 idempotency가 추가로 필요합니다. [CDF 문서](https://docs.databricks.com/aws/en/delta/delta-change-data-feed)
+## 5. LAB
 
-**파괴 없는 retention 실험:** 수기 모델에서 과거 version이 참조하는 data/log를 unavailable로 표시하여 restore 실패를 확인합니다. 실제 managed에서는 history 조회와 지원되는 dry-run 계획까지만 기본 범위로 삼습니다. retention safety를 끄거나 보존기간을 줄여 파일을 지우는 명령은 제공하지 않습니다. time travel에는 data와 log가 함께 필요하며 `RESTORE`는 새로운 변경을 만들어 downstream에서 재처리될 수 있습니다. [history/restore](https://docs.databricks.com/aws/en/tables/history), [VACUUM](https://docs.databricks.com/aws/en/tables/operations/vacuum)
+[00 강의 LAB 0-1](00-overview-first-table.md#lab-0-1-세-층-띄우기)처럼 `source data-processing/databricks/labs/env.sh`와 `lab_up`을 실행한 터미널에서 진행합니다.
 
-**gate:** replay 후 정확한 key/value/tombstone, 충돌 입력의 격리, protocol reader matrix, 보존기간과 최대 지연의 계약을 제출합니다. “history가 보이므로 backup 완료”는 실패입니다.
+### LAB 2-1. UPDATE·DELETE는 파일을 바꿔 끼운다
+
+```sql
+DROP SCHEMA IF EXISTS tx CASCADE;
+CREATE SCHEMA tx;
+CREATE TABLE tx.acct (id INT, owner STRING, bal BIGINT) USING DELTA;
+INSERT INTO tx.acct VALUES (1, 'kim', 100), (2, 'lee', 200), (3, 'park', 300);
+UPDATE tx.acct SET bal = bal + 50 WHERE id = 1;
+DELETE FROM tx.acct WHERE id = 3;
+SELECT * FROM tx.acct ORDER BY id;
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+num_affected_rows
+1
+num_affected_rows
+1
+id | owner | bal
+1 | kim | 150
+2 | lee | 200
+```
+
+```bash
+T=$(dbx_tbl tx.acct)
+dlog "$T"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+v0: op=CREATE TABLE ; metaData cols=id,owner,bal ; protocol r1/w2
+v1: op=WRITE ; add part-00000 rows=1 ; add part-00001 rows=2
+v2: op=UPDATE ; add part-00000 rows=1 ; remove part-00000
+v3: op=DELETE ; remove part-00001 ; add part-00000 rows=1
+```
+
+v2(UPDATE)는 id 1이 들어 있던 파일을 `remove`하고 고친 행이 든 새 파일을 `add`했습니다. v3(DELETE)도 같습니다. 원래 파일은 지워지지 않고 폴더에 남아 있어서 시간 여행이 가능합니다.
+
+```bash
+echo "폴더의 parquet 파일: $(ls "$T"/*.parquet | wc -l)개"
+dsql --cols numFiles "DESCRIBE DETAIL tx.acct"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+폴더의 parquet 파일: 4개
+numFiles
+2
+```
+
+### LAB 2-2. 커밋되지 않은 파일은 보이지 않는다
+
+쓰기 도중 커밋 직전에 죽은 상황을 흉내 냅니다. 살아 있는 파일 하나를 새 이름으로 복사해 폴더에 넣기만 하고 커밋은 하지 않습니다.
+
+```bash
+cp "$(ls "$T"/*.parquet | head -1)" "$T/part-99999-00000000-0000-0000-0000-000000000000-c000.snappy.parquet"
+echo "폴더의 parquet 파일: $(ls "$T"/*.parquet | wc -l)개"
+dsql "SELECT count(*) AS n FROM tx.acct"
+dsql "SELECT count(*) AS n FROM parquet.\`$T\`"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+폴더의 parquet 파일: 5개
+n
+2
+n
+6
+```
+
+Delta로 읽으면 2행 그대로입니다. 같은 폴더를 **Parquet으로 읽으면** 커밋 기록을 무시하고 폴더의 파일을 전부 읽어서 옛 버전 행과 복사한 파일 행까지 섞입니다. Delta 테이블 폴더를 다른 도구가 "Parquet 폴더"로 읽으면 안 되는 이유입니다.
+
+### LAB 2-3. 시간 여행
+
+```sql
+SELECT * FROM tx.acct VERSION AS OF 1 ORDER BY id;
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+id | owner | bal
+1 | kim | 100
+2 | lee | 200
+3 | park | 300
+```
+
+### LAB 2-4. 두 쓰기가 부딪히면
+
+쓰기 A는 원본 쿼리 안에서 4초를 기다리게 해서 일부러 느리게 만들고(`reflect('java.lang.Thread','sleep',…)`), 그 사이에 쓰기 B를 커밋합니다. A와 B는 **서로 다른 행**(id 1, id 2)을 고칩니다.
+
+```bash
+dsql "MERGE INTO tx.acct t
+      USING (SELECT 1 AS id, 10L AS d FROM range(1) WHERE reflect('java.lang.Thread', 'sleep', 4000L) = 'null') s
+      ON t.id = s.id WHEN MATCHED THEN UPDATE SET bal = t.bal + s.d" > /tmp/efl-dbx-writer-a.out 2>&1 &
+sleep 2
+dsql "UPDATE tx.acct SET bal = bal + 1 WHERE id = 2" > /dev/null && echo "B: 커밋 성공"
+wait
+echo "A: $(cat /tmp/efl-dbx-writer-a.out | cut -c1-150)"
+dsql --cols version,operation,readVersion "DESCRIBE HISTORY tx.acct LIMIT 2"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+B: 커밋 성공
+A: ERROR [DELTA_CONCURRENT_APPEND.WITHOUT_HINT] Transaction conflict detected. a concurrent UPDATE added data to table spark_catalog.tx.acct committed at
+version | operation | readVersion
+4 | UPDATE | 3
+3 | DELETE | 2
+```
+
+- B는 v3를 읽고 v4로 커밋했습니다.
+- A도 v3를 읽었지만 커밋하려는 순간 v4가 이미 있었습니다. v4가 A가 읽은 범위(테이블 전체를 스캔한 MERGE)에 파일을 추가했으므로 OSS Delta는 `ConcurrentAppendException`으로 A를 실패시킵니다.
+- 행은 겹치지 않았는데도 실패한 것이 핵심입니다. 충돌 판정 단위가 파일이고 A가 모든 파일을 읽었기 때문입니다.
+
+A를 다시 실행하면(최신 스냅샷 v4에서 다시 계산) 성공합니다. **재시도는 같은 계산 결과를 다시 내는 것이 아니라 새 스냅샷에서 다시 계산하는 것**이어야 합니다.
+
+```bash
+dsql "MERGE INTO tx.acct t USING (SELECT 1 AS id, 10L AS d) s ON t.id = s.id
+      WHEN MATCHED THEN UPDATE SET bal = t.bal + s.d" > /dev/null
+dsql "SELECT * FROM tx.acct ORDER BY id"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+id | owner | bal
+1 | kim | 160
+2 | lee | 201
+```
+
+### LAB 2-5. MERGE 계약: 중복·옛 버전·삭제 표시
+
+[delta-contract.sql](../labs/delta-contract.sql)은 이벤트 6개(중복 1개, 삭제 1개)를 받아 엔터티별 최신 상태를 만들고, 늦게 온 옛 버전이 삭제를 되살리지 못하는지 검사합니다. `assert_true`는 통과하면 NULL입니다.
+
+```bash
+dsql --param lab_table=spark_catalog.tx.efl_dbx_orders_run01 < data-processing/databricks/labs/delta-contract.sql
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+check_name
+NULL
+check_conflict
+NULL
+check_equal_version
+NULL
+num_affected_rows | num_updated_rows | num_deleted_rows | num_inserted_rows
+3 | 0 | 0 | 3
+num_affected_rows | num_updated_rows | num_deleted_rows | num_inserted_rows
+0 | 0 | 0 | 0
+check_rows
+NULL
+check_active
+NULL
+entity_id | entity_version | amount | is_deleted | last_event_id
+A | 2 | 125 | false | a2
+B | 2 | NULL | true | b2
+C | 1 | 50 | false | c1
+```
+
+- 첫 MERGE는 3행을 넣었습니다(A는 중복 a2가 있었지만 최신 하나만, B는 삭제 표시 행).
+- 두 번째 MERGE(B v1 늦게 도착)는 `entity_version > 기존 버전` 조건에 걸려 0행입니다. 행을 진짜로 지웠다면 B가 다시 INSERT됐을 것입니다.
+
+같은 MERGE를 한 번 더 돌려도 바뀌는 행이 없어야 합니다(멱등).
+
+```bash
+dsql --param lab_table=spark_catalog.tx.efl_dbx_orders_run01 < data-processing/databricks/labs/delta-contract.sql 2>&1 | grep -A1 'num_affected_rows' | head -2
+```
+
+<!-- lab: expect -->
+```text
+num_affected_rows | num_updated_rows | num_deleted_rows | num_inserted_rows
+0 | 0 | 0 | 0
+```
+
+스크립트의 2번(임시 뷰)과 4번(테이블 생성)은 이미 있어서 오류가 나지만, 5번 MERGE는 0행으로 끝납니다.
+
+### LAB 2-6. 스키마 강제와 진화, 변경 데이터 피드
+
+<!-- lab: expect-fail -->
+```sql
+CREATE TABLE tx.cust (id INT, amt BIGINT) USING DELTA TBLPROPERTIES (delta.enableChangeDataFeed = true);
+INSERT INTO tx.cust VALUES (1, 10), (2, 20);
+INSERT INTO tx.cust BY NAME SELECT 3 AS id, 30L AS amt, 'kr' AS region;
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+ERROR [DELTA_METADATA_MISMATCH] A metadata mismatch was detected when writing to the Delta table.
+```
+
+열이 하나 더 오자 Delta가 거절했습니다(스키마 강제). 열 추가를 허락하면 기존 행은 NULL로 채워집니다.
+
+```sql
+SET spark.databricks.delta.schema.autoMerge.enabled = true;
+INSERT INTO tx.cust BY NAME SELECT 3 AS id, 30L AS amt, 'kr' AS region;
+UPDATE tx.cust SET amt = 15 WHERE id = 1;
+DELETE FROM tx.cust WHERE id = 2;
+SELECT id, amt, region, _change_type, _commit_version FROM table_changes('tx.cust', 1) ORDER BY _commit_version, id, _change_type;
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+key | value
+spark.databricks.delta.schema.autoMerge.enabled | true
+num_affected_rows
+1
+num_affected_rows
+1
+id | amt | region | _change_type | _commit_version
+1 | 10 | NULL | insert | 1
+2 | 20 | NULL | insert | 1
+3 | 30 | kr | insert | 2
+1 | 15 | NULL | update_postimage | 3
+1 | 10 | NULL | update_preimage | 3
+2 | 20 | NULL | delete | 4
+```
+
+CDF는 UPDATE를 전(`update_preimage`)·후(`update_postimage`) 두 행으로, DELETE를 지워진 행 내용과 함께 돌려줍니다. 하류 테이블은 이 행들을 `_commit_version` 순서로 적용하면 됩니다.
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 트랜잭션 범위는 테이블 하나 | 커밋 파일이 테이블 폴더마다 따로 | 여러 테이블을 한 번에 바꿔야 하면 작업을 멱등하게 짜고 순서·재실행으로 맞춤. Databricks의 다중 테이블 트랜잭션은 제품 문서의 지원 조건 확인 |
+| OSS Delta 충돌 판정은 파일 단위 | 행 위치를 모름 | 파티션·클러스터링으로 쓰기 범위를 나누거나 재시도. Databricks는 삭제 벡터 + 행 추적으로 행 단위 동시성 |
+| 시간 여행 범위 = 로그 보존(기본 30일) ∩ 파일 보존(VACUUM 기본 7일) | `delta.logRetentionDuration`, `delta.deletedFileRetentionDuration` | 시간 여행은 백업이 아님. 오래 보관할 버전은 별도 사본(06 강의) |
+| `VACUUM … RETAIN 0 HOURS`는 기본 거부 | 진행 중인 쓰기·읽기 파일까지 지울 수 있음 | 보존 기간 검사(`retentionDurationCheck`)를 끄지 말 것(07 강의에서 사고 재현) |
+| MERGE 원본에 같은 키가 여러 행이면 실패 | 대상 한 행을 여러 번 바꾸게 됨 | 원본을 키별로 하나로 줄인 뒤 MERGE(LAB 2-5의 `row_number`) |
+| 스키마 자동 병합은 세션 전체에 적용 | 설정이 세션 단위 | 필요한 쓰기에만 켜고, 잘못된 열 이름이 새 열로 생기지 않는지 확인 |
+| CDF는 켠 뒤의 변경만 기록 | 켜기 전 버전에는 변경 파일이 없음 | 처음 한 번은 전체 스냅샷으로 하류를 맞춘 뒤 CDF로 이어감 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| `DELTA_CONCURRENT_APPEND` / `…DELETE_READ` | 그사이 다른 커밋이 내가 읽은 파일 범위를 바꿈 | `DESCRIBE HISTORY t`의 `readVersion`과 다음 버전 작업 |
+| `DELTA_METADATA_MISMATCH` | 입력에 테이블에 없는 열 | `DESCRIBE t`, 입력 스키마 비교 |
+| `DELTA_MULTIPLE_SOURCE_ROW_MATCHING_TARGET_ROW_IN_MERGE` | MERGE 원본 키 중복 | `SELECT key, count(*) FROM 원본 GROUP BY key HAVING count(*) > 1` |
+| 시간 여행이 `FILE_NOT_EXIST` | VACUUM이 그 버전의 파일을 지움 | `DESCRIBE HISTORY`에서 VACUUM 기록 |
+| 폴더 파일 수와 `numFiles`가 다름 | 옛 버전 파일·커밋 안 된 파일 | `dlog 폴더`, `VACUUM t DRY RUN` |
+| 다른 도구가 지워진 행까지 읽음 | Delta 폴더를 Parquet으로 읽음 | 그 도구의 Delta 지원(DuckDB `delta_scan` 등) 사용 |
+
+## 확인 문제
+
+1. 쓰기 중 데이터 파일은 다 썼는데 커밋 파일을 쓰기 전에 드라이버가 죽었습니다. 다른 사용자의 SELECT 결과는 어떻게 되고, 남은 파일은 누가 언제 지우나요?
+2. LAB 2-4에서 A와 B가 고친 행이 다른데도 A가 실패한 이유는 무엇이고, 실패를 줄이는 방법 두 가지는?
+3. LAB 2-5에서 B를 진짜로 DELETE했다면 늦게 온 B v1 이벤트는 어떻게 처리됐을까요?
+
+<details><summary>답</summary>
+
+1. 커밋이 없으므로 결과는 이전 버전 그대로입니다. 남은 파일은 어떤 커밋에도 없는 파일이라 보존 기간(기본 7일)이 지난 뒤 `VACUUM`이 지웁니다.
+2. OSS Delta는 파일 단위로 충돌을 보는데, A의 MERGE가 테이블 전체 파일을 읽었고 B가 그 범위에 새 파일을 추가했기 때문입니다. 쓰기 범위를 파티션·클러스터링으로 나눠 서로 다른 파일만 읽게 하거나, Databricks에서 삭제 벡터·행 추적을 켜 행 단위 동시성을 씁니다. 실패하면 새 스냅샷에서 다시 계산해 재시도합니다.
+3. 대상에 B가 없으므로 `WHEN NOT MATCHED THEN INSERT`로 다시 들어가 삭제된 주문이 되살아납니다. 그래서 삭제 표시와 버전을 남깁니다.
+
+</details>
 
 ---
 
-[← 이전 강의](01-lakehouse-runtime.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-unity-catalog.md)
+[← 01 런타임과 실행 계층](01-lakehouse-runtime.md) · [학습 순서](../learning-path.md) · [다음: 03 Unity Catalog →](03-unity-catalog.md)

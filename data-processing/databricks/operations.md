@@ -1,110 +1,57 @@
-# Databricks 운영 실습: query·job·pipeline·비용을 연결하기
+# Databricks 운영 런북 — 증상별 진단 순서와 관측 위치
 
-[← 이 코스의 학습 순서·다음 단계](learning-path.md)
+[코스 개요](README.md) · [학습 순서](learning-path.md) · [07 운영과 장애 훈련](lessons/07-research-capstone.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서 틀](../../foundations/templates/incident-report.md)
 
-[트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../foundations/templates/incident-report.md)
-
-기본 경로는 실제 Query History/Profile·Jobs·compute metrics·pipeline freshness의 증거를 읽고 원인을 설명하는 것입니다. Spark CPU 모형은 선택 원리 부록입니다. 계정이 없으면 관리자가 정제해 제공한 기존 실제 실행 자료로 분석합니다. 가짜 지표를 실제 측정이라고 쓰거나 새 유료 workspace를 자동 생성하지 않습니다. 아래 SQL/사건은 실행 지침이며 이번 개편에서 managed 실행한 결과가 아닙니다.
+이 문서는 강의에서 재현한 장애를 **운영 중에 만났을 때** 따라갈 순서를 모은 것입니다. 각 카드의 "재현"은 로컬 LAB에서 같은 증상을 만들어 보는 강의 링크입니다.
 
 <a id="basic-lab"></a>
 
-## 기본 LAB: 정상 동작에서 장애 복구까지
+## 1. 공통 진단 순서
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서의 입문 카드입니다. 허가된 작은 query/job의 정상 결과와 실행 ID를 먼저 확보한 뒤 계획·대기·재시도·비용을 연결합니다. [공통 LAB 계약](../../foundations/lab-contract.md)에 따라 정상 결과를 먼저 검산한 뒤 아래 상세 절차로 진행합니다. 28주 심화는 선수 조건이 아니며, 이 카드 추가가 새 자동 실행기 제공이나 실제 장애 검증 완료를 뜻하지 않습니다.
+1. **쓰기를 멈출지 정한다.** 잘못된 데이터가 계속 들어가면 해당 작업 일정을 일시 정지합니다. 읽기만 느린 문제면 멈추지 않습니다.
+2. **정답을 확인한다.** 행 수, 고유 키 수, 합계, 거절되어야 할 사용자처럼 독립적인 기대값과 비교해 "무엇이 얼마나 틀렸나"를 숫자로 적습니다.
+3. **장부를 대조한다.** 커밋 기록(`DESCRIBE HISTORY`, `_delta_log`), 체크포인트, 카탈로그 권한, 작업 실행 기록 중 어디가 정답과 어긋나는지 봅니다.
+4. **원인을 하나로 좁힌다.** 경쟁 가설을 적고, 각각을 배제하는 증거를 하나씩 찾습니다.
+5. **복구하고 다시 2번을 한다.** RESTORE, 키 기준 정리, 권한 수정, 재처리 뒤 같은 정답 검사를 다시 실행합니다.
+6. **재발 방지를 남긴다.** 검사 태스크, 권한 분리, 런북 갱신. [사후 분석 틀](lessons/07-research-capstone.md#lab-7-4-사후-분석-작성)으로 기록합니다.
 
-| 단계 | 실행·관측·판정 |
-| --- | --- |
-| 정상 기능부터 | [실습 준비](labs/README.md)의 권한·비용 한도를 확인하고 제공 Delta SQL fixture를 허가된 비운영 객체에 적용하거나 기존 정제 정상 실행 자료를 읽습니다. 알려진 PK/값·commit version과 query/job run ID를 정상 기준선으로 연결합니다. |
-| 동작 원리 | Delta commit, Spark/Photon 실행, warehouse 준비/queue, Jobs retry의 경계를 나눕니다. task 성공·table commit·업무 결과 완료가 언제 다른지 설명하고 cache/compute 차이를 통제합니다. |
-| 직접 볼 지표·방법 | §2의 Query History/Profile로 total/waiting/execution·scan/shuffle/spill을 읽고 Jobs run/task 오류·실행 identity와 연결합니다. 실제 사용 가능한 compute metrics·pipeline freshness·billing unit을 기록합니다. timeline 행 수를 run 수로 세지 않습니다. |
-| 먼저 확인할 제약 | 계정/compute/Unity Catalog는 미제공이고 SELECT도 compute 기동·과금 가능성이 있습니다. system table의 권한·지역·수집 지연·보존은 다릅니다. 아래 100,000행·동시 1·10분과 승인된 금액 상한을 지킵니다. |
-| 자주 마주치는 사건 2개 | §4 query 지연 카드: 같은 bounded query의 predicate/입력 배치 한 가지만 바꿔 queue/cold start/scan/skew를 구분합니다. job 실패 카드: 자기 task의 합성 검증 조건을 한 번 실패시켜 데이터/권한/배포 원인을 분리합니다. 기본은 기존 정제 incident 분석이며 실제 재현은 별도 선택입니다. |
-| 조치와 회복 oracle | 변경한 query/검증 조건만 원복하고 재실행 전에 멱등성을 확인합니다. 정확한 PK/값·중복 mutation 없음, 오류/대기 분포·복구 시간·동일 업무량 대비 사용량을 검산합니다. 재시도 증가나 유료 증설만으로 해결하지 않습니다. |
-| 제공물·추가 준비 | 준비 지침·SQL fixture·아래 수동 진단을 제공하며 관리형 환경은 별도입니다. 자료 분석은 분석 완료, 직접 실행/복구는 미완료로 구분합니다. storage/IAM 변경·DR·cloud별 기능은 추가 승인 환경 LAB입니다. |
+## 2. 증상 카드
 
-두 사건의 결과가 예상과 다르면 관측한 상태를 기록하고 발생기/변경부터 멈춥니다. 정상 baseline·사건별 경쟁 가설·제한 조치·회복 oracle·미실행 범위를 [사건 보고서](../../foundations/templates/incident-report.md)에 남깁니다.
+| 증상 | 경쟁 가설 | 먼저 볼 것 | 복구 | 재현 |
+| --- | --- | --- | --- | --- |
+| 행 수가 늘었다 | 체크포인트 교체 / 멱등 없는 재시도 / 원천 중복 | `count(*)` vs `count(DISTINCT 키)`, 히스토리의 `txn` 앱 ID·버전 | 중복 직전 버전 RESTORE 또는 키 기준 DELETE | [LAB 7-1](lessons/07-research-capstone.md#lab-7-1-장애-훈련-체크포인트-삭제로-생긴-중복), [LAB 6-1](lessons/06-delivery-recovery.md#lab-6-1-쓰기-후-실패--재시도가-중복을-만든다) |
+| 백필했는데 안 들어왔다 | 같은 앱 ID의 작은 txnVersion / 필터 오류 | 마지막 `txn app=… v=…` | 백필 전용 앱 ID, `replaceWhere` | [LAB 6-2](lessons/06-delivery-recovery.md#lab-6-2-멱등-쓰기와-백필-함정) |
+| 특정 사용자만 403 | 사슬 한 칸 누락 / 그룹 미가입 / 소유자 변경 | 카탈로그 → 스키마 → 테이블 순 `SHOW GRANTS` | 빠진 권한 하나만 추가 | [LAB 7-2](lessons/07-research-capstone.md#lab-7-2-장애-훈련-어제-받은-테이블이-403이에요) |
+| 옛 버전·복제본이 안 읽힌다 | VACUUM / 보존 기간 단축 / 원본 삭제 | 히스토리의 VACUUM, `SHOW TBLPROPERTIES` | 깊은 복제·백업에서 복원, 보존 기간 재설정 | [LAB 6-5](lessons/06-delivery-recovery.md#lab-6-5-vacuum이-시간-여행과-복제를-함께-깬다) |
+| 쓰기 작업이 간헐적으로 실패 | 동시 쓰기 충돌 / 스키마 불일치 | 오류 이름(`DELTA_CONCURRENT_*`, `DELTA_METADATA_MISMATCH`), 겹친 시각 커밋 | 재시도(멱등 보장 시), 쓰기 범위 분리 | [LAB 2-4](lessons/02-delta-transactions.md#lab-2-4-두-쓰기가-부딪히면), [LAB 2-6](lessons/02-delta-transactions.md#lab-2-6-스키마-강제와-진화-변경-데이터-피드) |
+| 쿼리가 느려졌다 | 작은 파일 / 클러스터링 키와 조건 불일치 / 대기열 / 캐시 | `DESCRIBE DETAIL`의 `numFiles`, 쿼리 프로필 files read·대기 시간 | OPTIMIZE, 클러스터링 키 조정, 웨어하우스 크기·최대 클러스터 수 | [LAB 5-1](lessons/05-performance-cost.md#lab-5-1-작은-파일-문제-만들기), [LAB 5-3](lessons/05-performance-cost.md#lab-5-3-리퀴드-클러스터링으로-8개--1개) |
+| 비용이 늘었다 | 사용량 증가 / 유휴 / 재시도 / 크기 변경 | `system.billing.usage` 시간대별, 웨어하우스 자동 중지 설정 | 자동 중지 단축, 재시도 원인 제거 | [LAB 5-4](lessons/05-performance-cost.md#lab-5-4-업무-단위당-비용-계산) |
+| 파이프라인은 성공인데 골드가 오래됨 | 원천 도착 지연 / 품질 규칙에 걸려 격리 / 잘못된 이벤트 시간 | 파이프라인 이벤트 로그, 격리 테이블 행 수 | 원천 확인, 규칙 수정 후 해당 범위 재처리 | [LAB 4-5](lessons/04-ingestion-streaming.md#lab-4-5-선언형-파이프라인-브론즈--실버격리--골드) |
 
-## 1. 실행 전 권한·비용·범위
+## 3. 실제 Databricks에서 보는 위치
 
-cloud/region/workspace, DBR 또는 warehouse channel, compute/access mode, Photon, catalog/schema, 실행 principal, run/query/update ID와 관측 시간을 기록합니다. 아래 링크는 AWS 문서이며 Azure/GCP 지원·권한·스키마는 실제 cloud 문서에서 재확인합니다. 사용자는 비운영 객체의 조회 권한과 쿼리 비용/시간 상한을 먼저 확보합니다. **SELECT도 stopped warehouse를 시작하거나 과금할 수 있습니다.** 권한이 없으면 GRANT나 admin token 발급으로 우회하지 않고 권한 있는 담당자에게 최소 정제 자료를 요청합니다.
-
-system table은 UC와 해당 schema의 가용성·활성 상태 및 `USE CATALOG`, `USE SCHEMA`, `SELECT`가 필요합니다. 접근 가능한 행, 수집 지연, 보존기간은 table/region별로 확인합니다. 빈 결과는 장애 없음 또는 사용량 0의 증명이 아닙니다. [System tables](https://docs.databricks.com/aws/en/admin/system-tables/)
-
-## 2. 실제 관측 위치와 읽기 전용 예
-
-1. **SQL → Query History → 소유 query → Query Profile**: 대기/실행 시간, scan·join·shuffle·spill과 계획을 확인합니다. 프로필 미지원/미보존과 실행 안 됨을 구분합니다. [Query Profile](https://docs.databricks.com/aws/en/sql/user/queries/query-profile)
-2. **Jobs & Pipelines → 소유 job → run → task**: queue·setup·execution·retry·오류·Spark UI를 같은 run ID로 연결합니다. 시스템 테이블 timeline의 한 행이 run 한 개는 아닙니다. [Jobs tables](https://docs.databricks.com/aws/en/admin/system-tables/jobs)
-3. **Compute → 해당 classic compute → Metrics / Spark UI**: CPU·메모리·network·driver/executor를 확인합니다. serverless와 SQL warehouse에 classic compute 화면·지표가 동일하게 제공된다고 가정하지 않습니다. [Compute metrics](https://docs.databricks.com/aws/en/compute/cluster-metrics)
-4. **소유 pipeline → update/flow 상세·event log**: 진행·오류·data quality와 target freshness를 비교합니다. update 성공과 최신 업무 데이터 반영은 별개입니다. [Pipeline monitoring](https://docs.databricks.com/aws/en/ldp/observability)
-
-승인된 query editor에서 실행할 수 있는 읽기 전용 SQL입니다. `:workspace_id`는 실제 허가 범위의 named parameter로 설정합니다. 먼저 `DESCRIBE TABLE system.query.history`로 열 존재를 확인하고 민감한 statement text는 선택하지 않습니다.
-
-```sql
-SELECT statement_id, start_time, execution_status,
-       total_duration_ms, waiting_for_compute_duration_ms,
-       waiting_at_capacity_duration_ms, execution_duration_ms
-FROM system.query.history
-WHERE workspace_id = :workspace_id
-  AND start_time >= current_timestamp() - INTERVAL 1 HOUR
-ORDER BY start_time DESC
-LIMIT 100;
-```
-
-열의 의미·수집 대상은 [Query history schema](https://docs.databricks.com/aws/en/admin/system-tables/query-history)와 비교합니다. query text를 보지 않고도 statement ID로 허가된 UI에 연결할 수 있습니다. 아래는 job **timeline 구간** 조회이며 결과 행 수를 실행 횟수로 세지 않습니다. 실행 식별자는 workspace/job/run 조합으로 보존합니다.
-
-```sql
-SELECT workspace_id, job_id, run_id, period_start_time,
-       period_end_time, result_state
-FROM system.lakeflow.job_run_timeline
-WHERE workspace_id = :workspace_id
-  AND period_start_time >= current_timestamp() - INTERVAL 1 DAY
-ORDER BY period_start_time DESC
-LIMIT 100;
-```
-
-LIMIT는 전체 scan 비용 상한을 보장하지 않습니다. time·workspace 필터와 실행 시간 상한을 함께 사용합니다. 알려진 정상 query/job 3회의 profile과 동일 업무 시간대의 1시간 창을 baseline으로 잡되 cache·동시성·입력·compute 크기를 기록합니다. 최종 성능 비교는 별도 충분한 반복을 수행합니다.
-
-## 3. 지표 계약
-
-| 관측값 | 타입·단위·집계 창 | 주의점 |
+| 보고 싶은 것 | 화면 | SQL·API |
 | --- | --- | --- |
-| query total/waiting/execution duration | statement별 ms | total은 결과 fetch 제외. capacity 대기와 compute 준비 대기 분리; p95를 만들 때 실패·취소 분모 공개 |
-| query profile scan/shuffle/spill | query/operator별 bytes·rows·시간 | runtime·engine에 따라 제공 필드가 다름. wall time과 task 시간 합을 혼합하지 않음 |
-| job run result·timeline | 상태와 시간 구간 | 시간 경계에 걸친 장기 run과 repair/retry를 구분; COUNT(*)는 run 수 아님 |
-| compute CPU·memory·network | UI의 percent/bytes/rate 및 집계 간격 | driver/executor·node별 관측; serverless에서 미노출이면 unknown |
-| pipeline freshness | 관측 시각 − 검증된 최신 업무 반영 시각, seconds | source event clock과 ingestion/commit 시각 구분. max(event_time)만으로 누락·미래 시각 이상을 숨기지 않음 |
-| `system.billing.usage` usage_quantity / usage_unit | 사용 기간별 청구 사용량 record | process counter 아님. unit·SKU·기간·retraction/restatement를 고려. DBU가 통화 비용이나 최종 invoice와 같지 않음 |
+| 쿼리별 시간 분해(대기·컴파일·실행), 읽은 파일·바이트 | 쿼리 기록 → 쿼리 프로필 | `system.query.history` |
+| 테이블 변경 이력 | 카탈로그 탐색기 → 기록 | `DESCRIBE HISTORY t` |
+| 권한 | 카탈로그 탐색기 → 권한 | `SHOW GRANTS ON TABLE t` |
+| 누가 무엇을 했나 | — | `system.access.audit` |
+| 작업 실행·재시도·종료 상태 | 작업 실행 화면(타임라인, Repair run) | `system.lakeflow.job_run_timeline`, `databricks jobs get-run` |
+| 비용 | 계정 콘솔 사용량 | `system.billing.usage` × `system.billing.list_prices` |
 
-비용 분석에는 [billing usage schema](https://docs.databricks.com/aws/en/admin/system-tables/billing)를 사용하고 계약 단가·유효기간·추가 cloud 비용·세금을 별도 처리합니다. 시스템 테이블 수집 지연 때문에 실시간 비용 차단을 대신하지 못합니다.
+시스템 테이블은 계정 관리자가 접근을 열어 줘야 보이고, 몇 분~몇 시간 늦게 반영됩니다. 장애 대응 중 실시간 판단은 히스토리·작업 실행 화면으로 하고, 시스템 테이블은 사후 분석과 추세에 씁니다. [시스템 테이블 문서](https://docs.databricks.com/aws/en/admin/system-tables/)
 
-## 4. 네 가지 트러블슈팅 카드
+## 4. 정기 점검
 
-기본은 기존 정제 incident 분석입니다. 실제 재현은 사용자가 승인한 비운영 workspace·자신의 job/table·합성 입력 최대 100,000행·동시 실행 1개·최대 10분 및 금액 상한을 갖춘 경우만 수동 선택합니다. 유료 resource 증설, 타인 작업 취소, storage/IAM 변경, full refresh, VACUUM, checkpoint 삭제를 자동 수행하지 않습니다.
+| 주기 | 점검 | 명령 |
+| --- | --- | --- |
+| 매 적재 | 고유 키 수 = 행 수, 합계가 원천과 일치 | 적재 작업의 마지막 검증 태스크 |
+| 매일 | 실패·재시도한 작업, 오래된 골드 테이블 | `system.lakeflow.job_run_timeline` |
+| 매주 | 파일 수가 급증한 테이블, 자동 중지가 긴 웨어하우스 | `DESCRIBE DETAIL`, 웨어하우스 설정 |
+| 매달 | 권한 변경 검토, 보존 기간·VACUUM 설정, 복구 훈련 1회 | `system.access.audit`, LAB 6-5 같은 훈련 |
 
-| 증상·선택 재현 | 경쟁 가설·검증 순서 | 완화·원복 | 복구 증거 |
-| --- | --- | --- | --- |
-| query p95 증가: 자신의 bounded query에서 한 predicate/입력 배치만 변경 | capacity queue / compute cold start / scan 증가 / join skew. query history 대기 분해→profile→compute 상태·cache 비교 | 이전 query/입력으로 복원, 자신의 불필요 실행만 중지. 증설은 별도 비용 승인 후 | 동일 결과 fingerprint·대기/실행 시간 분포·오류·query당 비용 비교 |
-| job 재시도 증가·실행 지연: 비운영 task에 즉시 실패하는 합성 검증 조건 1회 | 데이터 품질 / transient dependency / 권한 / run_as 변경. task error·실행 identity·배포 diff·입력 schema 비교 | 잘못된 조건/배포만 원복, 재실행 전 멱등성 검증; retry 횟수부터 늘리지 않음 | 최종 성공뿐 아니라 중복 mutation 없음·동일 ID 결과·실패 분모·전체 복구 시간 |
-| pipeline 성공이나 target가 오래됨: fixture의 제한된 source 도착 지연 | source 정체 / quality reject / flow backlog / 잘못된 event time. source manifest·flow/event log·target PK/commit/freshness 연결 | source 지연 제거·오류 입력을 소유 격리 영역에서 수정. 무조건 full refresh하지 않음 | source→target ID 대응·quality 거절 원장·freshness 회복·checkpoint 보존 |
-| 비용 증가: 실제 지출 재현 대신 기존 usage/profile 창 비교 | 사용량 증가 / SKU·compute 변경 / retries / idle / billing correction. 같은 업무량·시간·단위로 job/query와 usage 기록을 대조 | 소유 실습의 예약·동시성/실행 설정을 원래대로 복원. 실제 종료·예약 변경은 사용자 승인 범위에서만 | 단위 업무당 사용량·성능·정합성 회복, 지연 도착/수정 billing 기록까지 재검산 |
+## 5. 하지 않는 것
 
-## 5. 14모듈 운영 산출물
-
-| 모듈 | 관측·진단 제출물 |
-| --- | --- |
-| D01 | workspace/identity/compute/storage 관측 경계 지도 |
-| D02 | query/run ID·runtime 지문·plan·정상 profile |
-| D03 | Delta history·충돌/retry·commit version·PK oracle |
-| D04 | MERGE 입력 중복·변경 이력·schema/protocol 경계 |
-| D05 | 실제 합성 주체 allow/deny·run_as·접근 오류 |
-| D06 | audit/lineage 가용 범위와 직접 storage 경로 위협 |
-| D07 | 발견 파일 원장·ingest progress·target freshness |
-| D08 | flow/update·quality rejection·재시도·누락 검산 |
-| D09 | Query History/Profile·scan/skew·cache별 비교 |
-| D10 | SKU/unit/기간별 비용 원장·수정·업무량 대비 사용량 |
-| D11 | deploy/run identity·job/task timeline·rollback diff |
-| D12 | 격리 복구의 데이터·권한·checkpoint·RPO/RTO |
-| D13 | 공개 source/논문 가설과 관측 가능한 managed 경계 |
-| D14 | baseline·상이한 사건 2개·복구·정합성·비용 한계 |
-
-실제 운영 gate는 정상 baseline 1개, 상이한 사건 2개, 경쟁 가설 배제, 완화/원복과 업무·지표 회복 증거입니다. 새 유료 장애를 만들 필요는 없으며 권한 있는 기존 사건의 실제 회복 기록도 사용 가능합니다. 자료 분석만 가능하면 분석 gate를 기록하고 직접 실행/복구 gate는 미완료로 둡니다. CPU 모델로 관리형 기능 수료를 대체하지 않습니다.
+- 운영 테이블에서 `retentionDurationCheck`를 끄고 VACUUM 하지 않습니다(LAB 6-5는 실습 전용).
+- 체크포인트 폴더를 "용량 정리"로 지우거나 다른 스트림에 복사하지 않습니다.
+- 원인을 확정하기 전에 RESTORE부터 하지 않습니다. RESTORE는 그 사이의 정상 쓰기도 되돌립니다.

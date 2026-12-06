@@ -1,47 +1,68 @@
-# Databricks Engineering Lab
+# Databricks — 레이크하우스를 컴포넌트별로 뜯어 보고 내 PC에서 실행하기
 
 [전체 지도](../../STUDY_GUIDE.md) › [데이터 처리·Lakehouse](../README.md) › Databricks
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 강의마다 구조 그림 → 동작 흐름 → 복사해 실행하는 LAB → 제약사항 순서로 되어 있습니다.
 
-Databricks를 notebook 실행 화면이 아니라 **Spark 실행계층·Delta table protocol·권한·작업 배포·클라우드 운영이 만나는 플랫폼**으로 학습합니다. “결과가 나왔다”와 “올바른 사용자에게, 재시도해도 같은 업무 결과를, 복구 가능한 비용으로 제공한다”를 구분합니다. 14모듈 × 2주, 주12시간의 명목 **28주·336시간** 과정이며 전문가 인증이나 운영 안전성 보증은 아닙니다.
+Databricks를 "노트북에서 SQL을 돌리는 화면"이 아니라 **컨트롤 플레인(관리) · 컴퓨트(Spark·SQL 웨어하우스) · 객체 스토리지(Delta 테이블) · Unity Catalog(이름·권한)**가 맞물린 시스템으로 배웁니다. 각 컴포넌트가 무엇을 기록하고, 요청 하나가 어떤 순서로 지나가며, 어디서 어긋나면 어떤 증상이 나는지를 LAB으로 직접 확인합니다.
 
-## 기본 LAB 입구
+**LAB은 내 PC에서 $0으로 돌아갑니다.** Databricks 계정 없이 Spark Connect 서버(Spark 4.1.1 + Delta 4.2.0, Databricks Runtime 18 LTS와 같은 Delta 버전)와 Unity Catalog OSS 0.4.0 서버를 띄워, 실제 제품과 같은 모양의 클라이언트 → 컴퓨트 → 카탈로그 → 스토리지 경로를 만듭니다. Photon·Auto Loader·Lakeflow·시스템 테이블처럼 Databricks에만 있는 기능은 각 강의 끝의 **선택 블록**(Free Edition 또는 유료 작업 공간)으로 둡니다.
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 허가된 작은 query/job의 정상 결과와 실행 ID를 먼저 확보한 뒤 계획·대기·재시도·비용을 연결합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
+## 강의
 
-[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+| 강의 | 컴포넌트 | 핵심 질문 | 대표 LAB |
+| --- | --- | --- | --- |
+| [00](lessons/00-overview-first-table.md) | 전체 구조 + 첫 테이블 | SQL 한 줄이 어떤 층을 거쳐 파일이 되나? | 세 층 띄우기, `_delta_log` 열어 보기 |
+| [01](lessons/01-lakehouse-runtime.md) | 런타임과 실행 계층 | 같은 SQL이 런타임마다 다른 결과를 내는 이유는? | 실행 지문, 물리 계획, ANSI·시간대 차이 |
+| [02](lessons/02-delta-transactions.md) | Delta 트랜잭션 | 파일이 있어도 테이블에 안 보이는 때는? 두 쓰기가 부딪히면? | 커밋 기록, 고아 파일, 쓰기 충돌 재현, CDF |
+| [03](lessons/03-unity-catalog.md) | Unity Catalog | 권한은 어디서 검사되고, 무엇이 그것을 우회하나? | 권한 한 층씩 주기, 자격 증명 발급, 경로 우회 |
+| [04](lessons/04-ingestion-streaming.md) | 수집과 스트리밍 | 파일 한 번, 이벤트 한 번, 업무 결과 한 번은 왜 다른가? | 체크포인트, 중복 이벤트, MERGE, 선언형 파이프라인 |
+| [05](lessons/05-performance-cost.md) | 성능과 비용 | 덜 읽으면 빨라지는 원리와, 빨라도 싸지 않은 경우는? | OPTIMIZE 20→1 파일, 리퀴드 클러스터링 8→1 파일 |
+| [06](lessons/06-delivery-recovery.md) | 배포와 복구 | 재시도해도 한 번만 쓰려면? 어디까지 되돌릴 수 있나? | 멱등 쓰기, 백필 함정, RESTORE, VACUUM이 깨는 것 |
+| [07](lessons/07-research-capstone.md) | 운영과 장애 훈련 | 증상에서 원인까지 같은 순서로 따라가려면? | 체크포인트 삭제 중복, 403 권한 사슬, 소스 판정 줄 |
 
-## 어디서 시작하는가
+막히는 용어는 [용어 사전](glossary.md)에서 찾습니다.
 
-1. [커리큘럼](curriculum.md)에서 부족한 경계를 고릅니다. SQL·Python·트랜잭션·기본 분산 시스템이 선수 지식입니다.
-2. [Spark 트랙](../spark/README.md)에서 execution plan, shuffle, partition, Structured Streaming의 원리를 보충합니다. 전체 과정을 먼저 마칠 필요는 없습니다.
-3. [운영 관측·트러블슈팅](operations.md)에서 Query History/Profile·Jobs·compute metrics·pipeline freshness를 읽습니다. [실습 안내](labs/README.md)의 권한·비용 경계를 먼저 확인하며 로컬 Spark/모형으로 managed 검증을 대체하지 않습니다.
-4. [소스와 논문](source-reading.md)을 따라 설명을 구현·측정 가능한 가설로 바꾸고 [평가](assessment.md)에서 반증합니다.
+## LAB 환경
 
-| 강의 | 모듈 | 끝나면 답해야 하는 질문 |
+강의의 bash 블록은 저장소 루트의 터미널(Ubuntu·Amazon Linux·WSL2 Ubuntu)에서 실행합니다. [labs/env.sh](labs/env.sh)를 불러오면 환경 함수가 생깁니다. 자세한 구성은 [실습 안내](labs/README.md)에 있습니다.
+
+```bash
+source data-processing/databricks/labs/env.sh
+lab_up      # Unity Catalog 컨테이너 + Spark Connect 서버 기동 (첫 실행은 jar 내려받기로 2~4분)
+lab_check   # Delta 테이블 만들기·쓰기·읽기 한 바퀴
+lab_down    # 프로세스·컨테이너·작업 폴더 삭제
+```
+
+강의 블록을 차례로 실행하고 예상 출력과 비교하려면 공통 러너를 씁니다([LAB 표준](../../foundations/lab-standard.md)).
+
+```bash
+python3 scripts/lab_run.py data-processing/databricks              # 전체 강의 (약 6분, 첫 실행은 jar 내려받기로 +3분)
+python3 scripts/lab_run.py data-processing/databricks --mode smoke # lab_up → lab_check → lab_down
+```
+
+## 비용
+
+| 경로 | 비용 | 무엇을 확인하나 |
 | --- | --- | --- |
-| [Lakehouse와 실행 환경](lessons/01-lakehouse-runtime.md) | D01–02 | OSS Spark, DBR, SQL warehouse, Photon, control plane의 책임은 어떻게 다른가? |
-| [Delta 트랜잭션](lessons/02-delta-transactions.md) | D03–04 | 파일이 이미 존재해도 언제 table에 보이지 않으며, 재시도·MERGE·보존기간은 어떤 오류를 만드는가? |
-| [Unity Catalog와 저장소 경계](lessons/03-unity-catalog.md) | D05–06 | SQL 권한이 안전해도 직접 object access가 우회 경로가 될 수 있는가? |
-| [수집·스트리밍](lessons/04-ingestion-streaming.md) | D07–08 | 파일 1회 발견, event 1회 적용, 외부 효과 1회가 왜 다른가? |
-| [성능과 비용](lessons/05-performance-cost.md) | D09–10 | 더 빠른 쿼리가 더 싼가? 캐시·파일 배치·Photon을 어떻게 분리 측정하는가? |
-| [배포·복구](lessons/06-delivery-recovery.md) | D11–12 | 배포자와 실행자는 누구이며, table history 외에 무엇을 복원해야 하는가? |
-| [연구·미니 캡스톤](lessons/07-research-capstone.md) | D13–14 | 논문의 주장을 실제 환경의 작은 반례와 검증 가능한 변경으로 바꿀 수 있는가? |
+| 로컬 LAB(기본) | $0. 메모리 약 3GiB, 디스크 약 1.5GiB(jar·venv·이미지) | 강의 00~07의 모든 기본 LAB |
+| Databricks Free Edition | $0. 서버리스만, SQL 웨어하우스 1개(2X-Small), 하루 할당량을 넘으면 그날 컴퓨트 정지([제한](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations)) | 선택 블록: Photon 실행 지문, Auto Loader, Lakeflow, 번들 배포 |
+| 유료 작업 공간 | 서버리스 SQL 2X-Small 4 DBU/시간 × DBU 단가. 단가 예시 $0.70이면 약 $2.8/시간 | 선택 블록 + 시스템 테이블(`system.billing.*`) |
 
-## 실행 범위와 용어
+DBU 단가는 클라우드·리전·플랜·계약마다 다르므로 [공식 요금 페이지](https://www.databricks.com/product/pricing/databricks-sql)에서 확인합니다. 선택 블록은 실습 뒤 웨어하우스를 멈추는 [`dbx_cloud_stop`](labs/README.md#선택-실제-databricks에서-실행)까지 포함합니다.
 
-- **CPU-MODEL, 선택 부록**: 필요할 때만 작은 입력과 독립 정답으로 원리를 보충합니다. 선수 과정·수료 조건이 아니며 실제 Delta protocol 또는 UC 집행의 검증이라고 하지 않습니다.
-- **LOCAL-SPARK / LOCAL-DELTA**: 학습자가 고정한 Java/Python/Spark와 호환 Delta 의존성을 설치한 뒤 실행합니다. Delta 확장은 별도 준비가 필요하며 설치·다운로드를 자동 수행하지 않습니다.
-- **MANAGED-OPTIONAL**: 승인된 비운영 workspace, synthetic data, 사용 상한·중지 책임을 정한 뒤에만 수행하는 실제 Databricks 과제입니다. 계정이 없으면 설계로 남기고 실행 gate는 미완료입니다.
-- **DESIGN**: IAM·network·region outage·관리형 내부 구현처럼 로컬에서 입증할 수 없는 범위를 문서와 tabletop으로 분석합니다.
+## 더 깊이
 
-2026-10-04에 확인한 공식 문서는 Lakeflow pipelines / Spark Declarative Pipelines와 **Declarative Automation Bundles**라는 이름을 사용합니다. 이전 자료의 Delta Live Tables·Databricks Asset Bundles 명칭은 제품 이력을 설명할 때만 병기합니다. OSS Spark Declarative Pipelines와 Databricks의 관리형 확장도 같은 기능 집합으로 취급하지 않습니다. [공식 파이프라인 안내](https://docs.databricks.com/aws/en/getting-started/data-pipeline-get-started), [Bundles 안내](https://docs.databricks.com/aws/en/dev-tools/bundles/work-tasks)
+- [모듈별 심화 과제](curriculum.md): D01~D14 모듈이 어느 강의·LAB에 연결되고, 그 위에서 무엇을 더 해 볼지.
+- [운영 런북](operations.md): 증상별 진단 순서와 실제 Databricks의 관측 위치(쿼리 프로필, 작업 실행, 시스템 테이블).
+- [소스·논문 지도](source-reading.md): Delta 4.2.0 고정 커밋의 구현 경로, Delta Lake·Lakehouse·Photon 논문.
+- [평가](assessment.md): 강의별 완료 기준과 미니 캡스톤.
+- [검증 기록](labs/validation.md): LAB을 어떤 환경에서 실제로 돌렸는지.
 
-공식 링크의 AWS 경로는 **AWS 문서 기준 예시**입니다. Azure/GCP에서는 identity·network·storage URI·기능 제공 region·제품 상태를 해당 cloud 문서와 실제 계정으로 재확인합니다. 특정 DBR이 이 저장소의 로컬 Spark와 같은 버전이라고 추정하지 않습니다. DBR release, compute type/access mode, serverless environment version, Spark/Python/Delta, Photon, UC, cloud/region, CLI·bundle engine을 실행 지문으로 남깁니다. managed 내부 SHA는 확인할 수 없으면 unknown입니다.
+## 다른 코스와 연결
 
-## 안전·완료 계약
+- [Apache Spark](../spark/README.md): 실행 계획·셔플·구조적 스트리밍의 엔진 원리. 이 코스는 그 위의 테이블·권한·운영 계약에 집중합니다.
+- [Apache Kafka](../../streaming/kafka/README.md): 오프셋·재처리 경계. 04·07강의 체크포인트와 비교합니다.
+- [PostgreSQL](../../databases/postgresql/README.md)·[ClickHouse](../../databases/clickhouse/README.md): OLTP 원천과 분석 서빙. MVCC·병합 정책을 Delta의 OCC·OPTIMIZE와 대조합니다.
 
-실데이터·운영 bucket·공유 catalog·관리자 토큰을 사용하지 않습니다. notebook 출력, event log, query profile, query text에도 개인정보와 credential이 들어갈 수 있으므로 공유 전 정제합니다. cloud account 생성, workspace 배포, 외부 전송, 비용 발생 실행은 이 문서를 읽거나 로컬 테스트를 돌리는 것만으로 수행되지 않습니다.
-
-`VACUUM` 보존기간 단축, retention safety 해제, table/bundle 파괴, 기존 checkpoint 삭제를 기본 실습으로 제공하지 않습니다. time travel·RESTORE·shallow clone은 독립 backup이 아닙니다. 성능은 정답 일치 후 같은 조건의 최소20개 반복/구간과 raw data로 비교합니다. 판정은 정확성25·원리/소스25·실험/반증25·운영/재현성25, 총80 이상·각15 이상 및 필수 gate 통과입니다. 실행하지 않은 관리형 기능은 CPU 실험 성공으로 대체하지 않습니다.
+공식 입구: [Databricks 아키텍처](https://docs.databricks.com/aws/en/getting-started/high-level-architecture) · [Delta Lake 문서](https://docs.delta.io/latest/index.html) · [Unity Catalog OSS](https://docs.unitycatalog.io/) · [Spark Connect](https://spark.apache.org/docs/4.1.1/spark-connect-overview.html). 문서 확인일 2026-12-06.
