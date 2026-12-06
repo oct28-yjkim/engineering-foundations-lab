@@ -94,6 +94,41 @@ class CompareTest(unittest.TestCase):
         self.assertTrue(lab_run.compare(r"^rows: \d+$", "rows: 12", "regex", [])[0])
         self.assertTrue(lab_run.compare("b\na", "a\nb", "lines", [])[0])
 
+    def test_env_masks(self):
+        tmp = pathlib.Path("/tmp/lab-xyz")
+        text = f"{lab_run.ROOT}/a {tmp}/b {pathlib.Path.home()}/c"
+        out = lab_run.apply_env_masks(text, tmp)
+        self.assertEqual(out, "<REPO>/a <TMP>/b <HOME>/c")
+        import getpass
+        import socket
+        who = f"{getpass.getuser()}@{socket.gethostname()}"
+        self.assertEqual(lab_run.apply_env_masks(f"lock by {who}"), "lock by <USER>@<HOST>")
+
+    def test_mask_edges(self):
+        # 콜론 16진 serial은 시각이 아니고, 이름-숫자 뒤 ms=는 시간 값이 아님
+        self.assertEqual(lab_run.normalize("serial 1a:22:33:44:55", []), ["serial 1a:22:33:44:55"])
+        self.assertEqual(lab_run.normalize("retry-test-1 ms=38", []), ["retry-test-1 ms=38"])
+        self.assertEqual(lab_run.normalize("took 12 ms at 07:00:01", []), ["took <DUR> at <TIME>"])
+
+    def test_builtin_masks_option(self):
+        self.assertEqual(lab_run.builtin_masks({"builtin_masks": False}), [])
+        only = lab_run.builtin_masks({"builtin_masks": ["HEX"]})
+        self.assertEqual(lab_run.normalize("12 ms deadbeefdeadbeef00", [], only), ["12 ms <HEX>"])
+
+    def test_background_process_does_not_block(self):
+        import time
+        log = pathlib.Path(tempfile.mkdtemp()) / "x.log"
+        t = time.time()
+        out, timed_out = lab_run.run_script(["(sleep 30) &", "echo hi"], 20, log)
+        self.assertLess(time.time() - t, 10)
+        self.assertFalse(timed_out)
+        self.assertIn("hi", out)
+        t = time.time()
+        out, timed_out = lab_run.run_script(["echo a", "sleep 60"], 1, log)
+        self.assertTrue(timed_out)
+        self.assertLess(time.time() - t, 10)
+        self.assertIn("a", out)
+
     def test_split_marker_mid_line(self):
         out = "@@LAB:BEGIN:1@@\nhello\x1b[0m@@LAB:END:1:3@@\n@@LAB:BEGIN:2@@\npartial"
         parts = lab_run.split_output(out)
@@ -148,6 +183,20 @@ class EndToEndTest(unittest.TestCase):
 
     def test_smoke(self):
         self.assertEqual(self.run_cli("--mode", "smoke"), 0)
+
+    def test_up_failure_skips_rest(self):
+        lab = self.root / "cat/course/labs/lab.yaml"
+        lab.write_text(lab.read_text(encoding="utf-8").replace('up: "echo up"', 'up: "false"'), encoding="utf-8")
+        import json
+        self.assertEqual(self.run_cli("--mode", "smoke"), 1)
+        rep = json.loads((self.root / "r.json").read_text(encoding="utf-8"))
+        self.assertEqual(rep["entry"]["up"]["status"], "fail")
+        self.assertEqual(rep["entry"]["check"]["status"], "skip")
+        self.assertEqual(rep["entry"]["down"]["status"], "ok")
+        self.assertEqual(self.run_cli(), 1)
+        rep = json.loads((self.root / "r.json").read_text(encoding="utf-8"))
+        self.assertEqual(rep["lessons"], [])
+        self.assertNotIn("check", rep["entry"])
 
 
 if __name__ == "__main__":
