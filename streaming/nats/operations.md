@@ -1,5 +1,7 @@
 # NATS 운영 실습: pending·ACK·재전달·저장·quorum 진단
 
+> 모니터링 엔드포인트 읽는 법은 [06강](lessons/06-security-operations.md#lab-6-5-운영-지표-읽기), 리더 장애·과반 상실·백업 복원은 [05강](lessons/05-raft-recovery.md#5-lab), 느린 구독자는 [02강](lessons/02-delivery-clients.md#lab-2-4-느린-구독자--대기열이-넘치면-버린다)에서 먼저 실행해 봅니다. 이 문서는 그 위의 진단·복구 절차입니다.
+
 [← 이 코스의 학습 순서·다음 단계](learning-path.md)
 
 [트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../foundations/templates/incident-report.md)

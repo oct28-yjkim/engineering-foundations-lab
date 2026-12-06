@@ -4,12 +4,19 @@
 
 [트랙](../README.md) · [운영 runbook](../operations.md) · [선택 원리 부록](offline.md) · [신규 검증 기록](incident-validation.md) · [과거 기록](validation.md)
 
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 정상 기능 기준선: 인덱싱·검색·정렬·집계·OCC가 정답과 같은지 `engine_lab.py`로 확인 |
+| 관련 강의 | [00 개요](../lessons/00-overview-first-search.md), [01 분석기·매핑](../lessons/01-analysis-mapping.md), [02 쓰기·새로 고침·내구성](../lessons/02-write-refresh-durability.md) |
+| 구조 | [그림 0-1 단일 노드 LAB 환경](../lessons/00-overview-first-search.md#2-구조) |
+| 제약 | 인증·TLS를 끈 단일 노드(힙 512MB), 합성 문서 6개. 복제본·장애 조치는 검증하지 않음. 비용 없음, 약 3분 |
+
 기본은 **정상 기능 → 동작 원리 → 모니터링 → 제약 → 흔한 문제의 진단·복구**입니다. 기능이 왜 정상인지와 어디를 봐야 하는지부터 익히며, 장애부터 주입하지 않습니다. 모든 명령은 저장소 루트에서 실행합니다. 28주 전체 과정은 선수 조건이 아닙니다.
 
 | 순서 | 실습 | 직접 확인하는 것 |
 | --- | --- | --- |
-| 1 | 아래 환경 + `engine_lab.py` | 정상 색인·검색·정렬·집계의 정확한 ID/값; text/keyword, refresh, OCC 경계 |
-| 2 | [원리와 API 조사](../lessons/02-write-state.md), [관측 LAB](observation.md) | ACK/GET/search 차이, query 경로, node/index 지표와 측정 한계 |
+| 1 | 아래 환경 + `engine_lab.py` | 정상 인덱싱·검색·정렬·집계의 정확한 ID/값; text/keyword, refresh, OCC 경계 |
+| 2 | [02 쓰기·새로 고침·내구성 강의](../lessons/02-write-refresh-durability.md), [관측 LAB](observation.md) | ACK/GET/search 차이, query 경로, node/index 지표와 측정 한계 |
 | 3 | [단계형 사건 LAB](incidents.md) | 5개 문제의 prepare → 읽기 관측 → 선택 조치 → 정확성 검산 |
 | 4 (선택) | [확장·복제 LAB](scaling-incidents.md) | 별도 3→4노드에서 replica 배치·red·노드 이탈·routing 편중 |
 | 이후 | [심화 커리큘럼](../curriculum.md) | PIT·보안·ANN·복원·소스 연구 등 확인하지 못한 영역 |
@@ -20,7 +27,7 @@
 
 준비물은 Docker Engine(Ubuntu·Amazon Linux, Windows는 WSL2 Ubuntu), Compose v2, 이미지 다운로드 네트워크와 디스크입니다. [공식 Docker 설치 안내](https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/)는 Docker Desktop에 최소 4GB 메모리 할당, Linux VM의 `vm.max_map_count` 등 host 조건을 설명합니다. 설정 위치는 Linux·WSL·Docker Desktop 버전에 따라 다릅니다. 이 저장소나 runner는 host 설정을 변경하지 않습니다. 3노드 cluster LAB 전에는 `sysctl vm.max_map_count`가 262144 이상인지 확인합니다(`sudo sysctl -w vm.max_map_count=262144`).
 
-[Compose](../compose.yaml)는 노드 memory 2GB 제한·heap 512MB·CPU 2개를 작은 fixture의 출발 예산으로 둡니다. Docker VM 전체 예산과 Java heap, 컨테이너 제한은 서로 다릅니다. 이것이 대량 색인·벡터 검색에 충분하다는 뜻은 아닙니다. OOM/부팅 실패 시 로그·host 조건·예산을 먼저 확인하고 무조건 재시작하지 않습니다.
+[Compose](../compose.yaml)는 노드 memory 2GB 제한·heap 512MB·CPU 2개를 작은 fixture의 출발 예산으로 둡니다. Docker VM 전체 예산과 Java heap, 컨테이너 제한은 서로 다릅니다. 이것이 대량 인덱싱·벡터 검색에 충분하다는 뜻은 아닙니다. OOM/부팅 실패 시 로그·host 조건·예산을 먼저 확인하고 무조건 재시작하지 않습니다.
 
 **보안 경계:** 이 환경은 보안 플러그인·TLS·인증을 끕니다. HTTP는 `127.0.0.1:19200`에만 바인딩하고 transport/성능 포트와 Dashboards는 노출하지 않습니다. 그래도 같은 호스트 사용자·포트 포워딩·같은 컨테이너 네트워크로부터 보호하는 인증 경계는 아닙니다. 공유 서버·원격 VM·운영·실제 문서/개인정보에 사용하지 않습니다. tenant query filter도 인가가 아닙니다. 실제 DLS/FLS·역할·권한 음성 검증은 별도 보안 환경 과제입니다.
 
@@ -81,7 +88,7 @@ os_limited_host && lab_up
 
 아래는 runner가 검사하는 기대값입니다(2026-12-06 실측 통과).
 
-| 순서/질의 | 통과 조건 |
+| 순서/쿼리 | 통과 조건 |
 | --- | --- |
 | bulk create 후 refresh 전 | realtime GET a1은 존재하지만 검색 total은 0 |
 | 명시적 refresh 후 | 검색 6건·shard 실패 0·partial/timed-out 응답 거부 |

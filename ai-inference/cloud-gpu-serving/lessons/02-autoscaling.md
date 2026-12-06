@@ -93,7 +93,7 @@ sequenceDiagram
 cd ai-inference/cloud-gpu-serving/labs/local
 python3 fake_vllm.py --port 8000 --slots 8 --prefill-ms 80 --tpot-ms 20 &
 bash watch_metrics.sh http://127.0.0.1:8000 > watch.log &
-docker run --rm --network host -v "$PWD":/s grafana/k6:latest run -q \
+docker run --rm --network host -v "$PWD":/s grafana/k6:2.4.0 run -q \
   -e TARGET=http://127.0.0.1:8000 -e STEP_SECONDS=15 /s/saturation.js
 kill %2 %1
 cat watch.log
@@ -101,7 +101,7 @@ cat watch.log
 
 `--network host`는 Linux·WSL2에서 동작합니다. Docker Desktop(macOS)이면 `TARGET=http://host.docker.internal:8000`으로 바꿉니다.
 
-예상 결과(실측, 2·4·6·8·10·12 RPS를 15초씩):
+출력 예시(2·4·6·8·10·12 RPS를 15초씩, 화살표 설명은 덧붙인 것):
 
 ```text
 time      running  waiting       done    avg_e2e_s
@@ -116,6 +116,7 @@ time      running  waiting       done    avg_e2e_s
 
 ### 5-2. KEDA 오토스케일 (로컬 kind, $0)
 
+<!-- lab: skip reason="kind 클러스터와 Helm 차트 설치 필요(공통 러너에서 제외)" -->
 ```bash
 source ai-inference/cloud-gpu-serving/labs/local/run.sh
 up            # kind 클러스터 + serving·monitoring 네임스페이스
@@ -126,6 +127,7 @@ kubectl get scaledobject,hpa -n serving
 
 `READY True`, HPA `TARGETS`에 `0/4 (avg)` 같은 값이 보이면 준비 완료입니다. 이제 부하를 겁니다.
 
+<!-- lab: skip reason="kind 클러스터 필요, watch_scale은 Ctrl+C로 끝내는 감시 명령" -->
 ```bash
 load          # k6 Job: 4→24 RPS, 60초씩
 watch_scale   # 10초마다 replica 수와 HPA가 본 지표 (Ctrl+C로 종료)
@@ -134,6 +136,7 @@ promq 'sum(vllm:num_requests_waiting{model_name="fake-llm"})'
 
 기대하는 모습: 12 RPS 구간에서 대기열이 4를 넘으면 replica가 1 → 3으로 늘고(60초에 최대 2개), 대기열이 다시 0으로 내려갑니다. replica 4개면 이론상 약 44 RPS까지 받습니다. k6 Job이 끝나면 2분(로컬 설정) 뒤부터 1분에 하나씩 줄어듭니다.
 
+<!-- lab: skip reason="kind 클러스터와 Helm 차트 설치 필요(공통 러너에서 제외)" -->
 ```bash
 down          # kind 클러스터 삭제
 ```
@@ -142,6 +145,7 @@ down          # kind 클러스터 삭제
 
 01 강의 클러스터가 있어야 합니다.
 
+<!-- lab: paid tier=gpu skip reason="kubectl get -w 감시 명령 포함" -->
 ```bash
 source ai-inference/cloud-gpu-serving/labs/eks/run.sh
 vllm_up       # Qwen3-0.6B, L4 한 장 (vllm/vllm-openai:v0.34.0)
@@ -162,7 +166,6 @@ down
 | GPU Pod 기동이 2~10분 | 스케일 업이 늦어 그동안 대기열이 쌓임 | 최소 replica, 포화점보다 낮은 임계값 |
 | `maxReplicaCount` > NodePool `limits` | Pending Pod만 늘어남 | 두 값을 맞춤 |
 | `or vector(0)`이 없으면 Pod가 0개일 때 쿼리 결과가 비어 KEDA 오류 | 스케일 판단 실패 | 쿼리에 항상 `or vector(0)` |
-| 이 저장소 환경에서는 KEDA 이미지(ghcr.io) 다운로드가 막혀 5-2·5-3을 실행하지 못함 | ScaledObject는 KEDA 문서 기준, 쿼리는 Prometheus로 실측 | [validation.md](../labs/validation.md) |
 
 ## 7. 문제 해결
 

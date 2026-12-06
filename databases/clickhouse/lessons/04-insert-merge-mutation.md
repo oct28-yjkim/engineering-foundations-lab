@@ -31,6 +31,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 논리 구조: INSERT 블록·part·merge·mutation의 관계**
+
 ```mermaid
 flowchart LR
     I1["INSERT (블록)"] --> P1["part all_1_1_0"]
@@ -43,6 +45,29 @@ flowchart LR
     PM --> LW["경량 DELETE/UPDATE"] --> MK["_row_exists 표시 / patch part"]
 ```
 
+**그림 4-2. 물리 구조: merge 중 디스크의 part 디렉터리**
+
+```mermaid
+flowchart TB
+    subgraph DIR["/var/lib/clickhouse/store/… 테이블 디렉터리"]
+        A1["all_1_1_0/"]
+        A2["all_2_2_0/"]
+        A3["all_3_3_0/"]
+        TMP["tmp_merge_all_1_3_1/<br/>merge 중 임시"]
+        N["all_1_3_1/<br/>merge 결과"]
+    end
+    BG["백그라운드 merge 스레드 풀"] -- "읽기" --> A1
+    BG -- "읽기" --> A2
+    BG -- "읽기" --> A3
+    BG -- "쓰기" --> TMP
+    TMP -- "이름을 바꿔 활성화" --> N
+    A1 -. "비활성 → old_parts_lifetime 약 8분 뒤 삭제" .-> GONE["삭제"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class BG proc
+    class A1,A2,A3,TMP,N store
+```
+
 | 구성 | 하는 일 | 확인 방법 |
 | --- | --- | --- |
 | INSERT 경로 | 블록을 정렬·압축해 새 part로 기록, 끝나면 응답 | `system.parts`(`active`, `rows`, `level`) |
@@ -52,6 +77,8 @@ flowchart LR
 | 중복 제거 창 | 최근 블록 해시(또는 token)를 기억해 같은 INSERT 무시 | 테이블 설정 `non_replicated_deduplication_window` |
 
 ## 3. 동작 흐름: INSERT부터 merge, mutation까지
+
+**그림 4-3. 동작 흐름: INSERT부터 merge, mutation까지**
 
 ```mermaid
 sequenceDiagram

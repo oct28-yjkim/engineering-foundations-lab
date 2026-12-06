@@ -105,6 +105,9 @@ curl -s --noproxy '*' 127.0.0.1:8003/v1/models | jq -c '.data[] | {id, max_model
 llapi GET /model/info | jq -c '.data[] | {model_name, provider: .litellm_params.model, max_input_tokens: .model_info.max_input_tokens, usd_per_1M_in: (.model_info.input_cost_per_token * 1000000)}'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [vllm-mock #1] vLLM 에게 짧은 질문 | http://vllm-mock:8000/v1 | retries=0 fallbacks=0
 {"id":"lab-model","max_model_len":128}
@@ -120,6 +123,9 @@ vLLM의 `/v1/models`가 돌려주는 `id`(`lab-model`)가 `hosted_vllm/` 뒤의 
 llapi GET /health | jq -c '{healthy: [.healthy_endpoints[].model], unhealthy: [.unhealthy_endpoints[] | {model, error: (.error | tostring | .[0:90])}]}'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 {"healthy":["hosted_vllm/lab-model"],"unhealthy":[{"model":"anthropic/claude-haiku-5-5","error":"litellm.AuthenticationError: Missing Anthropic API Key - A call is being made to anthropic"}]}
 ```
@@ -132,6 +138,9 @@ llapi GET /health | jq -c '{healthy: [.healthy_endpoints[].model], unhealthy: [.
 chat local "$(printf '아주 긴 문서 %.0s' $(seq 100))" | cut -c1-170
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 HTTP 400 | litellm.ContextWindowExceededError: litellm.BadRequestError: ContextWindowExceededError: Hosted_vllmException - This model's maximum context length is 128 toke
 
@@ -144,6 +153,7 @@ LiteLLM:
 
 **비용:** 아래 명령 1회 실행 = 짧은 요청 1번 + 긴 요청 1번(약 300 입력 토큰, 최대 200 출력 토큰)을 Claude Haiku 5.5로 보냅니다. 가격(100만 토큰당 입력 0.10달러, 출력 0.50달러, [Anthropic 요금](https://platform.claude.com/docs/en/about-claude/pricing)) 기준 **약 0.0003달러(0.5원 이하)** 입니다. `/health`를 부르면 점검 요청 1번이 더해집니다. 모델을 `claude-opus-5-5`로 바꾸면 같은 실행이 약 0.01달러입니다. 키 발급은 [Claude Console](https://platform.claude.com/)에서 합니다.
 
+<!-- lab: paid tier=api -->
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...        # 내 키 (Git·문서에 남기지 말 것)
 ll_up 07-backends.yaml
@@ -152,12 +162,13 @@ chat local "$(printf '아주 긴 문서 %.0s' $(seq 100)) 위 문장이 몇 번 
 unset ANTHROPIC_API_KEY; ll_up 07-backends.yaml   # 키 없는 상태로 되돌림
 ```
 
-예상: 두 번째 줄 끝에 `api.anthropic.com` 계열 주소와 `fallbacks=1`이 보입니다. 이 LAB은 검증 환경에 API 키가 없어 실행하지 않았습니다([검증 기록](../labs/README.md#6-검증-기록-2026-12-06)).
+확인할 것: 두 번째 줄(긴 요청)은 local의 문맥 초과로 claude로 넘어가므로 끝에 `api.anthropic.com` 계열 주소와 `fallbacks=1`이 보입니다.
 
 ### LAB 7-5. 진짜 vLLM으로 바꾸기 (GPU가 있을 때)
 
 [vLLM 코스](../../vllm/README.md)의 `scripts/serve.sh`는 내 PC의 `127.0.0.1:8000`에 `lab-model`을 띄웁니다. LiteLLM 컨테이너에서 내 PC로 가는 주소는 `host.docker.internal`입니다(compose에 `host-gateway`로 등록).
 
+<!-- lab: paid tier=gpu skip reason="다른 터미널에서 진짜 vLLM 서버 실행" -->
 ```bash
 # 터미널 1: bash ai-inference/vllm/scripts/serve.sh /path/to/gpt2-export on
 VLLM_API_BASE=http://host.docker.internal:8000/v1 ll_up 07-backends.yaml

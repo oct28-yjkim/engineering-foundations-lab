@@ -35,12 +35,21 @@ GPU 여러 장으로 모델을 학습할 때 필요한 **스케줄러, 노드 �
 
 | 파일 | 역할 |
 | --- | --- |
-| [labs/slurm/](labs/slurm/compose.yaml) | Ubuntu 24.04 + Slurm 23.11 + munge 3노드 클러스터 (Dockerfile, slurm.conf, entrypoint) |
+| [labs/env.sh](labs/env.sh) | node1 안에서 실행하는 `n1`, `lab_up`·`lab_check`·`lab_down`(로컬 Slurm) |
+| [labs/lab.yaml](labs/lab.yaml) | LAB 메타데이터(비용·검증 상태·CI) |
+| [labs/slurm/](labs/slurm/compose.yaml) | Ubuntu 24.04 + Slurm 23.11.4 + munge 3노드 클러스터 (Dockerfile, slurm.conf, entrypoint) |
 | [labs/slurm/jobs/ring_allreduce.py](labs/slurm/jobs/ring_allreduce.py) | 표준 라이브러리만 쓰는 ring all-reduce와 algbw·busbw 측정 |
 | [labs/slurm/jobs/allreduce.sbatch](labs/slurm/jobs/allreduce.sbatch) | 3노드 배치 잡 예시 |
 | [labs/aws-lab.sh](labs/aws-lab.sh) | 튜토리얼 원본 받기, 쿼터 확인, 요금 미터, 남은 GPU 인스턴스 확인 |
 | [labs/kuberay/run.sh](labs/kuberay/run.sh) | 03 강의 LAB을 단계별 함수로 묶은 스크립트 |
 | [labs/validation.md](labs/validation.md) | 실제로 실행해 본 범위와 못 해 본 범위 |
+
+강의의 로컬 LAB(00·01·02·04)은 저장소 루트에서 공통 러너로 한 번에 실행하고 예상 출력과 비교합니다([LAB 표준](../../foundations/lab-standard.md)). GPU·AWS 블록(`paid` 마커)은 `--include-paid`를 줄 때만 실행합니다.
+
+```bash
+python3 scripts/lab_run.py ai-mlops/distributed-training            # 약 4분(첫 이미지 빌드 제외)
+python3 scripts/lab_run.py ai-mlops/distributed-training --mode smoke   # lab_up → lab_check → lab_down
+```
 
 ## 다른 코스와의 연결
 

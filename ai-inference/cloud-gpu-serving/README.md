@@ -29,7 +29,15 @@
 | [labs/local/saturation.js](labs/local/saturation.js) | k6 계단식 부하로 포화점 찾기 |
 | [labs/local/run.sh](labs/local/run.sh) | 02 강의 로컬 경로: kind + Prometheus + KEDA + 가짜 vLLM |
 | [labs/dynamo/run.sh](labs/dynamo/run.sh) | 03 강의: 튜토리얼 dynamo-kv-routing을 단계 함수로 |
+| [labs/env.sh](labs/env.sh) | 로컬 경로 `lab_up`·`lab_check`·`lab_down`, `fake_vllm` |
+| [labs/lab.yaml](labs/lab.yaml) | LAB 메타데이터(비용·검증 상태·CI) |
 | [labs/validation.md](labs/validation.md) | 실제로 실행해 본 범위와 못 해 본 범위 |
+
+로컬 경로(00 계산, 02의 포화점)는 저장소 루트에서 공통 러너로 실행합니다([LAB 표준](../../foundations/lab-standard.md)). EKS·Dynamo 블록은 `paid` 마커가 있어 `--include-paid`를 줄 때만 실행되고, kind 블록은 러너에서 제외합니다.
+
+```bash
+python3 scripts/lab_run.py ai-inference/cloud-gpu-serving     # 약 2분
+```
 
 ## 다른 코스와의 연결
 

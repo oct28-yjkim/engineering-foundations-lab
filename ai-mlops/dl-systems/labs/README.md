@@ -14,7 +14,7 @@ dls list
 ```
 
 - python3: Ubuntu `sudo apt-get install -y python3`, Amazon Linux `sudo dnf install -y python3`.
-- numpy: `python3 -m pip install --user numpy` (Ubuntu 24.04는 `sudo apt-get install -y python3-numpy`).
+- numpy: `python3 -m pip install --user numpy==2.5.3` (Ubuntu 24.04는 `sudo apt-get install -y python3-numpy`).
 
 ## needle-mini 구성
 
@@ -50,10 +50,13 @@ dls list
 
 ## 검증
 
+저장소 루트에서 공통 러너로 실행합니다([LAB 표준](../../../foundations/lab-standard.md)).
+
 ```bash
-python3 ai-mlops/dl-systems/labs/gradcheck.py | tail -1
-python3 ai-mlops/dl-systems/labs/check_lessons.py
+python3 scripts/lab_run.py ai-mlops/dl-systems           # 00~13 전체(약 1분): 블록 실행 + 예상 출력 비교 + gradcheck
+python3 scripts/lab_run.py ai-mlops/dl-systems 09 10     # 일부 강의만
+python3 scripts/lab_run.py ai-mlops/dl-systems --mode smoke   # lab_up → lab_check → lab_down
 ```
 
-- `gradcheck.py`: needle-mini 연산·모듈 20개의 기울기를 float64 중앙 차분과 비교합니다.
-- `check_lessons.py`: 강의 문서의 bash 블록을 모두 실행해 오류가 없는지 확인합니다.
+- `env.sh`의 `lab_check`는 `gradcheck.py`(needle-mini 연산·모듈 20개의 기울기를 float64 중앙 차분과 비교)와 `dls backprop`을 돌립니다.
+- 강의의 **예상 출력** 블록은 러너가 실제 출력과 비교합니다. 손실·오차 같은 소수 값은 CPU·BLAS마다 끝자리가 달라 비교에서 가립니다(`lab.yaml`의 `runner.masks`).

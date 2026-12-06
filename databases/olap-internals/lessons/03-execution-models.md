@@ -29,6 +29,8 @@
 
 ## 2. 구조: 계획을 파이프라인으로 나누기
 
+**그림 3-1. 논리 구조: 계획을 파이프라인으로 나누기**
+
 ```mermaid
 flowchart BT
     SA["Scan A"] --> FA["Filter"] --> B["Hash Join<br/>build ⛔"]
@@ -39,6 +41,25 @@ flowchart BT
     classDef p2 fill:#fff3e0,stroke:#ef6c00
     class SA,FA,B p1
     class SB,FB,P p2
+```
+
+**그림 3-2. 물리 구조: 벡터가 CPU 캐시에 머무는 동안의 처리**
+
+```mermaid
+flowchart TB
+    DRAM[("메모리 (DRAM)<br/>열 데이터 전체")] -- "벡터 1개씩 (1~2천 행)" --> L2
+    subgraph CPU["CPU 코어 하나"]
+        L2[("L1·L2 캐시<br/>현재 벡터")]
+        OP1["scan"]
+        OP2["filter"]
+        OP3["probe"]
+        L2 --> OP1 --> OP2 --> OP3
+    end
+    OP3 -- "파이프라인 끝(브레이커)에서만<br/>메모리에 기록" --> SINK[("해시 테이블 · 집계 상태")]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class OP1,OP2,OP3 proc
+    class DRAM,L2,SINK store
 ```
 
 - 파이프라인 1(파랑): Scan A → Filter → build. build가 끝나야 다음으로 갑니다.
@@ -52,6 +73,8 @@ flowchart BT
 | Vectorized | 벡터마다(수천 번) | 벡터 1개 | Vectorwise, DuckDB, ClickHouse, Velox, Photon, Snowflake |
 
 ## 3. 동작 흐름: pull vs push
+
+**그림 3-3. 동작 흐름: pull vs push**
 
 ```mermaid
 sequenceDiagram

@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 테이블 저장 | 힙 + 별도 인덱스(인덱스는 ctid를 가리킴) | 기본 키 클러스터드 B+트리(인덱스 조직 테이블) |
 | MVCC 버전 | 추가 전용(새 튜플을 힙에), 오래된→새것 | 델타(undo 로그), 새것→오래된 |
-| 동시성 기본 | MVCC 스냅숏 + 행 잠금, SERIALIZABLE은 SSI | MVCC read view + 2PL(record·gap·next-key 잠금) |
+| 동시성 기본 | MVCC 스냅샷 + 행 잠금, SERIALIZABLE은 SSI | MVCC read view + 2PL(record·gap·next-key 잠금) |
 | 기본 격리 수준 | READ COMMITTED | REPEATABLE READ |
 | 복구 | WAL redo만(undo 없음, 중단된 튜플은 커밋 로그로 안 보이게) | redo 후 미완료 트랜잭션 undo(ARIES 계열) |
 
@@ -25,7 +25,7 @@
 | 버퍼 풀([03](lessons/03-buffer-pool.md)) | `shared_buffers` + OS 페이지 캐시 이중 사용 | `innodb_buffer_pool_size`, 보통 O_DIRECT로 OS 캐시 우회 | [PG 00](../postgresql/lessons/00-overview-first-query.md), [MySQL 02](../mysql/lessons/02-buffer-redo-mvcc.md) |
 | 교체 정책 | clock-sweep(사용 횟수 카운터) | midpoint 삽입 LRU(old 구역 37%, `innodb_old_blocks_time`) = LRU-K 근사 | [PG 07](../postgresql/lessons/07-operations.md) |
 | 순차 범람 대책 | 순차 스캔·VACUUM은 작은 링 버퍼 사용 | 새 페이지는 old 구역에 넣고 일정 시간 뒤 재접근해야 young으로 | [03 LAB](lessons/03-buffer-pool.md) |
-| 저장 모델([04](lessons/04-storage-models.md)) | 행 저장(NSM). 컬럼 저장은 확장으로 | 행 저장(NSM) | [DuckDB](../duckdb/README.md), [ClickHouse](../clickhouse/README.md) |
+| 저장 모델([04](lessons/04-storage-models.md)) | 행 저장(NSM). 열 저장은 확장으로 | 행 저장(NSM) | [DuckDB](../duckdb/README.md), [ClickHouse](../clickhouse/README.md) |
 | 압축 | TOAST 값 압축(pglz, lz4) | 테이블·페이지 압축(zlib) | |
 | LSM | 없음 | 없음(MyRocks는 RocksDB 기반 별도 엔진) | [02 LAB](lessons/02-storage.md) |
 
@@ -36,9 +36,9 @@
 | 해시 인덱스([05](lessons/05-hash-tables.md)) | `CREATE INDEX ... USING hash`(등호만) | 사용자 해시 인덱스 없음, 자동 adaptive hash index | |
 | 내부 해시 테이블 | dynahash(선형 해싱), 해시 조인·집계 | 해시 조인, 임시 테이블 | |
 | B+트리([06](lessons/06-indexes.md)) | nbtree: Lehman·Yao B-link, 중복 제거(13+), skip scan(18+) | 클러스터드 + 보조 인덱스(리프에 기본 키), skip scan(8.0.13+) | [PG 04](../postgresql/lessons/04-planner-indexes.md), [MySQL 01](../mysql/lessons/01-foundations-storage.md) |
-| 커버링 | `INCLUDE` 컬럼, index-only scan(가시성 맵 필요) | 보조 인덱스에 필요한 컬럼이 모두 있으면 커버링(INCLUDE 문법 없음) | [PG 04](../postgresql/lessons/04-planner-indexes.md) |
+| 커버링 | `INCLUDE` 열, index-only scan(가시성 맵 필요) | 보조 인덱스에 필요한 열이 모두 있으면 커버링(INCLUDE 문법 없음) | [PG 04](../postgresql/lessons/04-planner-indexes.md) |
 | zone map | BRIN 인덱스(블록 범위 요약) | 없음 | [10](lessons/10-query-execution.md) |
-| 역색인 | GIN, pg_trgm | FULLTEXT 인덱스 | |
+| 역인덱스 | GIN, pg_trgm | FULLTEXT 인덱스 | |
 | 벡터 | pgvector(IVFFlat, HNSW) 확장 | (HeatWave 등 별도) | |
 | 인덱스 동시성([07](lessons/07-index-concurrency.md)) | B-link 오른쪽 링크로 분할 중에도 읽기 진행, LWLock | 인덱스 latch(SX) + 페이지 latch | [PG 03](../postgresql/lessons/03-locks.md) |
 
@@ -63,9 +63,9 @@
 | --- | --- | --- | --- |
 | 잠금([12](lessons/12-concurrency-2pl.md)) | 행 잠금은 튜플 헤더(xmax)에, 테이블 잠금 8종 | 행 잠금 테이블(record, gap, next-key, insert intention), 의도 잠금 IS·IX | [PG 03](../postgresql/lessons/03-locks.md), [MySQL 03](../mysql/lessons/03-locking-transactions.md) |
 | 교착 | `deadlock_timeout`(1초) 뒤 탐지 | 즉시 탐지(`innodb_deadlock_detect`), `innodb_lock_wait_timeout` 50초 | 같은 강의 |
-| 팬텀 대책([13](lessons/13-occ-mvcc.md)) | 스냅숏(읽기) + SSI 술어 잠금(SERIALIZABLE) | next-key·gap 잠금(인덱스 잠금) | [MySQL 03](../mysql/lessons/03-locking-transactions.md) |
+| 팬텀 대책([13](lessons/13-occ-mvcc.md)) | 스냅샷(읽기) + SSI 술어 잠금(SERIALIZABLE) | next-key·gap 잠금(인덱스 잠금) | [MySQL 03](../mysql/lessons/03-locking-transactions.md) |
 | SERIALIZABLE | SSI(쓰기 치우침 감지, 직렬화 실패 오류) | 일반 SELECT를 공유 잠금 읽기로 바꾼 2PL | [PG 02](../postgresql/lessons/02-mvcc-isolation.md) |
-| 버전 저장 | 힙에 새 튜플, HOT(같은 페이지·인덱스 컬럼 불변이면 인덱스 갱신 생략) | undo 로그(롤백 세그먼트), roll pointer | [PG 02](../postgresql/lessons/02-mvcc-isolation.md), [MySQL 02](../mysql/lessons/02-buffer-redo-mvcc.md) |
+| 버전 저장 | 힙에 새 튜플, HOT(같은 페이지·인덱스 열 불변이면 인덱스 갱신 생략) | undo 로그(롤백 세그먼트), roll pointer | [PG 02](../postgresql/lessons/02-mvcc-isolation.md), [MySQL 02](../mysql/lessons/02-buffer-redo-mvcc.md) |
 | GC | VACUUM·autovacuum, freeze(32비트 xid wraparound 방지) | purge 스레드, history list length | [PG 05](../postgresql/lessons/05-vacuum-hot.md) |
 | 로그([14](lessons/14-logging-recovery.md)) | WAL(페이지 단위 기록 + 전체 페이지 이미지) | redo 로그(물리논리) + binlog(논리, 복제용) | [PG 01](../postgresql/lessons/01-storage-wal.md), [MySQL 02](../mysql/lessons/02-buffer-redo-mvcc.md) |
 | 커밋 내구성 | `synchronous_commit` 기본 on, `commit_delay`로 그룹 커밋 | `innodb_flush_log_at_trx_commit` 기본 1, `sync_binlog` 기본 1, binlog 그룹 커밋 | 같은 강의 |

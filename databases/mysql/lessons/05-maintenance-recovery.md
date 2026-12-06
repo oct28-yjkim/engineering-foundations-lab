@@ -1,87 +1,495 @@
-# 05. DDL·유지보수·복구 — 성공 메시지 뒤의 업무 상태를 검산한다
+# 05. DDL·백업·복구 딥다이브 — 메타데이터 잠금과 시점 복구
 
-[← 이전 강의](04-optimizer-execution.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-binlog-replication.md)
+[← 04 옵티마이저와 실행](04-optimizer-execution.md) · [학습 순서](../learning-path.md) · [다음: 06 binlog·GTID·복제 →](06-binlog-replication.md)
 
-[커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
+[용어 사전](../glossary.md) · [공식 문서: 메타데이터 잠금](https://dev.mysql.com/doc/refman/8.4/en/metadata-locking.html) · [온라인 DDL](https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html) · [암묵적 커밋](https://dev.mysql.com/doc/refman/8.4/en/implicit-commit.html) · [mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) · [시점 복구](https://dev.mysql.com/doc/refman/8.4/en/point-in-time-recovery.html) · [START REPLICA UNTIL](https://dev.mysql.com/doc/refman/8.4/en/start-replica.html)
 
-MY09의 작은 DDL/MDL 실험은 LOCAL-SESSIONS, MY10의 독립 복원·PITR·crash 주입은 RESTORE-LAB입니다. 제공 단일 노드의 데이터 볼륨을 삭제하거나 서버를 강제 종료하는 자동 단계는 없습니다. 복원은 기존 source가 아닌 **별도 빈 target**에서 검증합니다.
+**한 줄 요약:** `ALTER TABLE`은 아주 짧은 순간이라도 **메타데이터 잠금(MDL)** 을 배타로 잡아야 하므로, 앞에 열린 트랜잭션 하나가 DDL을 막고 그 뒤의 모든 SELECT가 DDL 뒤에 줄을 섭니다. 복구는 별개의 관문입니다. **백업(스냅샷)** 을 새 서버에 복원하고 binlog를 **나쁜 트랜잭션 직전까지** 다시 적용해야 원하는 시점의 업무 상태가 돌아옵니다.
+
+이 강의를 마치면:
+
+- 열린 트랜잭션 → `ALTER` 대기 → 뒤따르는 SELECT 대기의 MDL 줄서기를 재현하고 `lock_wait_timeout`으로 막습니다.
+- 같은 `ALTER`라도 `INSTANT`·`INPLACE`·`COPY` 중 무엇이 가능한지 미리 확인합니다.
+- DDL이 열린 트랜잭션을 몰래 커밋하는 암묵적 커밋을 봅니다.
+- 논리 백업 + binlog로 "잘못된 DELETE 직전" 시점을 두 번째 서버에 복원하고 잔액·원장을 검산합니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 메타데이터 잠금(MDL) | 설계도 열람·수정 허가 | 테이블 정의를 보호하는 서버 계층 잠금. SELECT도 `SHARED_READ`를 트랜잭션 끝까지 쥠 |
+| `lock_wait_timeout` | MDL 줄 서기 한도 | MDL 대기 한도. 기본 31,536,000초(1년) |
+| INSTANT | 표지만 고침 | 데이터 딕셔너리만 바꿈. 열 추가·삭제(8.0.29+) 등. 거의 즉시 |
+| INPLACE | 제자리 공사 | 테이블 복사 없이 재구성. 대부분 쓰기 허용(`LOCK=NONE`). 인덱스 추가 등 |
+| COPY | 새 건물로 이사 | 새 테이블에 행을 복사. 그동안 쓰기 차단. 열 타입 변경 등 |
+| 암묵적 커밋 | 자동 결재 | 많은 DDL이 실행 전에 열린 트랜잭션을 커밋함 |
+| 논리 백업 | 장부를 SQL로 받아 적기 | `mysqldump`가 `CREATE`·`INSERT` 문으로 내보냄. 느리지만 버전 간 이동이 쉬움 |
+| 물리 백업 | 장부철 통째 복사 | 데이터 파일 복사(MySQL Enterprise Backup, Percona XtraBackup, 클론 플러그인) |
+| `--single-transaction` | 한 시점 사진 | 덤프 전체를 RR 일관된 읽기 하나로 받아 InnoDB 테이블을 잠그지 않음 |
+| PITR | 되감기 | 시점 복구. 백업 복원 + binlog 재적용으로 원하는 순간까지 되돌림 |
+| RPO / RTO | 잃어도 되는 양 / 걸려도 되는 시간 | 복구 목표 시점(데이터 손실 한도) / 복구 목표 시간(중단 한도) |
+| 크래시 복구 | 정전 후 일지로 장부 맞추기 | 재시작 시 redo로 커밋을 다시 적용하고 미완 트랜잭션을 undo로 롤백. 백업 복구와 다름 |
+
+## 2. 구조
+
+**그림 5-1. 물리 구조: 원본 서버, 백업 파일, 복원 대상 서버**
+
+```mermaid
+flowchart TB
+    subgraph PROJ["compose 프로젝트 engineering-foundations-mysql-lab"]
+        subgraph SRC["컨테이너 efl-mysql-lab (원본)"]
+            M1["mysqld server_id=8411"]
+            D1[("efl_lab/*.ibd")]
+            B1[("mysql-bin.00000N<br/>binlog")]
+            DUMP[("/tmp/backup_t0.sql<br/>논리 백업")]
+        end
+        subgraph DST["컨테이너 efl-mysql-replica (복원 대상)"]
+            M2["mysqld server_id=8412"]
+            D2[("efl_lab/*.ibd (복원본)")]
+            RL[("relay log")]
+        end
+    end
+    M1 -->|"쓰기"| D1
+    M1 -->|"커밋 순서대로"| B1
+    M1 -->|"mysqldump --single-transaction"| DUMP
+    DUMP -->|"1 복원 (mysql 클라이언트)"| M2
+    B1 -.->|"2 복제 프로토콜로 binlog 전송"| RL
+    RL -->|"3 나쁜 GTID 직전까지 적용"| D2
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class M1,M2 proc
+    class D1,B1,DUMP,D2,RL store
+```
+
+이 실습의 MySQL 공식 Docker 이미지에는 binlog를 SQL로 풀어 주는 `mysqlbinlog`가 없습니다(LAB 5-6에서 확인). 그래서 binlog 재적용은 **복제 기능**으로 합니다. 복원 대상 서버를 원본의 복제본처럼 연결하고 `START REPLICA UNTIL SQL_BEFORE_GTIDS='나쁜 GTID'`로 그 직전에서 멈추게 합니다. 실무에서도 쓰이는 방식이며, `mysqlbinlog`가 있는 환경이면 `mysqlbinlog --stop-position`이나 `--exclude-gtids`로 같은 일을 합니다.
+
+**그림 5-2. 논리 구조: MDL 종류와 충돌**
+
+```mermaid
+flowchart LR
+    SR["SHARED_READ<br/>SELECT"] -->|"공존"| SW["SHARED_WRITE<br/>INSERT·UPDATE·DELETE"]
+    SU["SHARED_UPGRADABLE<br/>ALTER 준비 단계"] -->|"공존"| SR
+    SU -->|"공존"| SW
+    SU -->|"짧게 승격"| X["EXCLUSIVE<br/>ALTER 시작·끝, DROP, RENAME"]
+    X -.->|"충돌: 모두 대기"| SR
+    X -.->|"충돌: 모두 대기"| SW
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class SR,SW proc
+    class SU,X ctrl
+```
+
+| ALTER 종류(예) | INSTANT | INPLACE | 동시 쓰기 | 비고 |
+| --- | --- | --- | --- | --- |
+| 열 추가(끝 또는 중간) | 가능 | 가능 | 허용 | INSTANT 열 추가·삭제는 테이블당 64번 버전까지 |
+| 열 삭제 | 가능(8.0.29+) | 가능 | 허용 | |
+| 보조 인덱스 추가 | 불가 | 가능 | 허용 | 인덱스를 새로 만드는 시간·임시 공간 필요 |
+| 열 타입 변경(INT→BIGINT) | 불가 | 불가 | 차단 | COPY만. 테이블 크기만큼 시간·공간 |
+| 기본값 변경 | 가능 | 가능 | 허용 | |
+| `OPTIMIZE TABLE` | 불가 | 가능(재구성) | 허용 | InnoDB는 `ALTER TABLE ... FORCE`로 재작성 |
+
+## 3. 동작 흐름
 
 <a id="my09"></a>
-## MY09 · atomic DDL·online DDL·MDL·공간 회수
 
-### 원리
+### 3-1. MDL 줄서기
 
-atomic DDL, transactional DML, online DDL은 다른 계약입니다. 지원되는 DDL의 crash 원자성이 있다고 사용자 transaction의 ROLLBACK으로 DDL을 취소할 수 있다는 뜻은 아닙니다. 많은 DDL이 implicit commit을 일으킵니다. `CREATE TEMPORARY TABLE` 같은 예외도 “모두 rollback 가능”을 뜻하지 않으므로 statement별 조건을 확인합니다. [Atomic DDL](https://dev.mysql.com/doc/refman/8.4/en/atomic-ddl.html), [implicit commit](https://dev.mysql.com/doc/refman/8.4/en/implicit-commit.html).
+**그림 5-3. 동작 흐름: 열린 트랜잭션 하나가 서비스를 멈추는 순서 (LAB 5-1)**
 
-INSTANT/INPLACE/COPY와 concurrent DML 허용 조건은 operation·버전·table 조건에 따라 다릅니다. “online”이어도 시작/종료의 MDL 대기와 자원 비용이 존재할 수 있습니다. 의도한 algorithm/lock 수준을 명시해 지원되지 않을 때 실패시키고 예상치 못한 비용 큰 fallback을 피합니다. [Online DDL operations](https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html).
-
-### 수동 실험: 읽기 transaction이 DDL을 기다리게 할 때
-
-```sql
-CREATE TABLE my09_mdl_run01 (id INT PRIMARY KEY, n INT NOT NULL) ENGINE=InnoDB;
-INSERT INTO my09_mdl_run01 VALUES (1,10);
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 세션 A (트랜잭션)
+    participant M as mdl_demo의 MDL
+    participant B as 세션 B (ALTER)
+    participant C as 세션 C (SELECT)
+    A->>M: SELECT → SHARED_READ (트랜잭션 끝까지 보유)
+    B->>M: SHARED_UPGRADABLE 획득
+    B->>M: EXCLUSIVE 요청 → A와 충돌, 대기
+    C->>M: SHARED_READ 요청
+    Note over M,C: A와는 공존 가능하지만<br/>먼저 줄 선 EXCLUSIVE 뒤에서 대기
+    A->>M: COMMIT → 해제
+    M-->>B: EXCLUSIVE 획득 → ALTER 실행 → 해제
+    M-->>C: SHARED_READ 획득 → SELECT 실행
 ```
 
-1. A가 `START TRANSACTION; SELECT * FROM my09_mdl_run01;` 후 열린 상태를 유지합니다.
-2. B는 transaction 밖에서 `SET SESSION lock_wait_timeout=3;`을 설정한 뒤 `ALTER TABLE my09_mdl_run01 ADD COLUMN note VARCHAR(20) NULL, ALGORITHM=INSTANT;`를 실행합니다.
-3. B가 기다리는 동안 C에서 아래 metadata lock을 관측합니다. timeout이 먼저 나면 수집 시점을 조정해 다시 실행하되 대기 시간을 무한히 늘리지 않습니다.
-4. A를 COMMIT한 뒤 B의 동일 ALTER를 실행합니다. 성공/실패와 `SHOW CREATE TABLE`을 확인합니다. 첫 실행이 이미 성공했다면 같은 컬럼을 재추가하지 않습니다.
-5. `innodb_lock_wait_timeout`과 `lock_wait_timeout`이 다루는 대기 경계를 구분합니다. DDL 실패를 무조건 row deadlock으로 분류하지 않습니다.
-
-```sql
-SELECT OBJECT_TYPE, OBJECT_SCHEMA, OBJECT_NAME, LOCK_TYPE,
-       LOCK_DURATION, LOCK_STATUS, OWNER_THREAD_ID
-FROM performance_schema.metadata_locks
-WHERE OBJECT_SCHEMA=DATABASE() AND OBJECT_NAME='my09_mdl_run01';
-```
-
-[Metadata locking](https://dev.mysql.com/doc/refman/8.4/en/metadata-locking.html)의 transaction 수명과 위 시간표를 맞춥니다. 권한 없는 계정이 관측에 실패하면 이를 기록하고 전역 관리 권한을 애플리케이션에 부여하는 해결책을 쓰지 않습니다.
-
-### 심화 과제
-
-- 별도 table에서 index 추가를 `ALGORITHM=INPLACE, LOCK=NONE` 조건으로 평가합니다. MDL·중간 공간·write rate·실패 시 남는 상태를 기록하며 “LOCK=NONE이므로 잠금이 전혀 없다”고 쓰지 않습니다.
-- 오래된 read view와 undo/purge, delete-marked record와 실제 공간 재사용, 파일 크기 감소를 구별합니다. DELETE 직후 파일이 줄지 않는 현상을 즉시 공간 누수로 판정하지 않습니다.
-- schema migration의 expand→호환 write/read→backfill 검산→cutover→contract 단계를 설계합니다. backfill의 중복·늦은 write·rollback 가능 경계를 포함하고 대규모 변경은 자동 수행하지 않습니다.
-- DDL을 포함한 실험은 transaction 경계를 별도로 기록합니다. DML 전후의 implicit commit을 빠뜨린 테스트가 왜 잘못된 rollback 검산을 만드는지 반례를 제출합니다.
-
-**통과:** MDL 양성/음성 대조군, DDL algorithm/지원 조건, 공간/시간 예산·중단 조건, migration의 역호환성과 검산 원장이 필요합니다.
+ALTER가 `ALGORITHM=INSTANT`로 0.01초짜리여도 앞의 트랜잭션이 끝날 때까지 뒤의 **모든** 읽기·쓰기가 쌓입니다. 커넥션 풀이 가득 차면 서비스 전체가 멈춥니다. 그래서 운영 DDL은 `SET SESSION lock_wait_timeout = 몇 초`로 감싸고, 실패하면 잠시 뒤 다시 시도합니다.
 
 <a id="my10"></a>
-## MY10 · crash recovery·backup·PITR·복원 판정
 
-### 원리
+### 3-2. 시점 복구
 
-crash recovery는 기존 데이터와 로그로 crash 일관성을 복구하는 과정이고 backup restore/PITR는 저장된 별도 사본과 보관 로그에서 목표 상태를 재구성하는 과정입니다. undo/redo가 있어도 잘못된 정상 transaction이나 모든 storage 유실을 자동으로 되돌려 주지 않습니다. [InnoDB recovery](https://dev.mysql.com/doc/refman/8.4/en/innodb-recovery.html), [PITR](https://dev.mysql.com/doc/refman/8.4/en/point-in-time-recovery.html).
+**그림 5-4. 동작 흐름: 백업 + binlog로 나쁜 트랜잭션 직전까지 복구 (LAB 5-5~5-7)**
 
-논리 dump의 `--single-transaction`은 InnoDB 데이터 snapshot의 조건을 다루며 동시 DDL·비트랜잭션 table·계정/권한·서버 설정 전체를 자동으로 해결하지 않습니다. dump와 binlog/GTID 좌표의 정합성, 도구 버전, 권한, 보존 정책을 확인합니다. [mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html). 물리 백업 도구는 지원 버전·복구 준비 단계·암호 키·라이선스를 별도로 검토하며 특정 도구 설치를 필수로 하지 않습니다.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as 원본 서버
+    participant F as 백업 파일
+    participant T as 복원 대상 서버
+    S->>F: T0 mysqldump (GTID_PURGED 기록)
+    S->>S: T1 이체 r1, T2 입금 r2 (binlog에 기록)
+    S->>S: Tbad 실수로 DELETE FROM account
+    Note over S: binlog에서 Tbad의 GTID 찾기 (SHOW BINLOG EVENTS)
+    F->>T: 새 서버에 T0 복원 (GTID_PURGED 설정)
+    T->>S: 복제 연결 (SOURCE_AUTO_POSITION=1)
+    S-->>T: GTID_PURGED 이후 트랜잭션 전송
+    T->>T: START REPLICA UNTIL SQL_BEFORE_GTIDS = Tbad
+    Note over T: r1·r2 적용 후 Tbad 직전에서 SQL 스레드 정지
+    T->>T: 잔액·원장 검산 → 접속 전환
+```
 
-### 별도 환경의 최소 복원 원장
-
-가상 업무는 두 계좌 A/B와 요청 원장입니다. 순서마다 금액과 request ID를 독립 기록하고 dump/binlog 파일의 checksum·크기·시작/끝 좌표를 manifest로 관리합니다.
-
-| 시점 | 업무 사건 | 기대 A/B | 검산 |
+| 복구 종류 | 출발점 | 되돌릴 수 있는 것 | 못 되돌리는 것 |
 | --- | --- | --- | --- |
-| T0 | A=100, B=100 초기화 후 일관된 backup | 100 / 100 | 총 200, 요청 0 |
-| T1 | 요청 r1: A→B 10 이체 | 90 / 110 | 총 200, r1 1회 |
-| T2 | 요청 r2: A에 외부 입금 5 | 95 / 110 | 총 205, r1/r2 각각 1회 |
-| Tbad | 별도 실험에서 의도한 잘못된 transaction | 오염된 상태 | 잘못된 transaction 경계를 별도 기록 |
-| Restore | 새 target에 T0 복원 후 T2까지 replay | 95 / 110 | 행·원장·제약·r1/r2 정확히 검산 |
+| 크래시 복구 | 같은 서버의 데이터 파일 + redo | 정전·프로세스 강제 종료 | 디스크 유실, **정상 커밋된 실수**(잘못된 DELETE) |
+| 복제본 승격 | 다른 서버의 사본 | 원본 서버 장애 | 정상 커밋된 실수(복제본에도 그대로 전파) |
+| 백업 + PITR | 백업 + 보관된 binlog | 실수 직전 시점, 디스크 유실 | binlog가 끊긴 구간 이후 |
 
-Tbad는 **disposable source에만** 설계하는 선택 실패 주입입니다. 기존 데이터나 기본 제공 볼륨에 손상 명령을 실행하지 않습니다. binlog를 운영 연결에 pipe하지 않습니다.
+## 4. 기능 한눈에
 
-### 실행·판정 순서
+| 기능 | 대표 명령 |
+| --- | --- |
+| DDL 방식 강제 | `ALTER TABLE t ADD COLUMN c INT, ALGORITHM=INSTANT;`(불가하면 즉시 오류) |
+| 동시 쓰기 허용 강제 | `ALTER TABLE t ADD INDEX ix (c), ALGORITHM=INPLACE, LOCK=NONE;` |
+| DDL 대기 한도 | `SET SESSION lock_wait_timeout = 3;` |
+| MDL 보기 | `SELECT * FROM performance_schema.metadata_locks WHERE OBJECT_NAME = 't';`, `sys.schema_table_lock_waits` |
+| DDL 진행률 | `performance_schema.events_stages_current`(`stage/innodb/alter%` 계측 켠 뒤) |
+| 공간 회수 | `OPTIMIZE TABLE t;`(InnoDB는 재작성) |
+| 논리 백업 | `mysqldump --single-transaction --routines --triggers --events --databases db > db.sql` |
+| binlog 목록·내용 | `SHOW BINARY LOGS;`, `SHOW BINLOG EVENTS IN 'mysql-bin.000003';` |
+| binlog 보관 기간 | `SELECT @@binlog_expire_logs_seconds;`(기본 2,592,000초 = 30일) |
+| 복제로 재적용 | `CHANGE REPLICATION SOURCE TO ...; START REPLICA UNTIL SQL_BEFORE_GTIDS = '...';` |
+| 물리 복제(클론) | `CLONE INSTANCE FROM ...`(clone 플러그인, 같은 버전끼리) |
 
-1. backup 범위·버전·일관성 조건·계정/권한·암호 키·binlog retention을 manifest로 정의합니다. 보관 로그의 연속성이 없으면 가능한 복원 경계와 불가능 구간을 먼저 표시합니다.
-2. 새 target에 T0만 복원해 기대 100/100을 확인합니다. `mysqlbinlog` 등 지원 도구로 사건/transaction 경계를 읽고 T1/T2/Tbad와 연결합니다.
-3. 완결된 transaction 경계까지 replay합니다. wall-clock timestamp만 보고 중간 event를 자르지 않으며 time zone·동시 transaction·commit 순서 때문에 시각만으로 모호한 경계는 좌표/GTID/업무 ledger로 해소합니다.
-4. 기대 95/110·총 205·요청 두 개·중복 없는 원장을 검사합니다. row count 또는 GTID만 맞는 것으로 통과하지 않습니다. 저장 routine·trigger·권한·시간대 등 애플리케이션 실행 조건도 범위에 맞춰 확인합니다.
-5. 잘못된 경계와 누락된 log segment의 음성 대조군이 검산에서 실패하는지 확인합니다. 실패 후 무작정 재생을 반복하지 말고 새 target 또는 명확한 복원 checkpoint에서 재시작합니다.
-6. 실제 탐지→복원→검산→접속 전환 시간으로 RTO를, 복구한 마지막 확인 업무와 원장의 차이로 RPO를 계산합니다. 예상치와 측정치를 구분합니다.
+## 5. LAB
 
-`innodb_force_recovery`는 일상적 정상 복구/일관성 보장의 스위치가 아닙니다. 손상 대응 과제는 복사본·버전별 위험·전문 절차를 전제로 설계만 수행할 수 있으며 원본에 임의 적용하지 않습니다.
+```bash
+source databases/mysql/labs/env.sh
+lab_up
+```
 
-**통과:** 독립 target 복원, 정확한 transaction 경계, 정상/오염/복원 원장, 음성 대조군, 실제 RPO/RTO가 필요합니다. 백업 파일이 만들어졌거나 서버가 시작됐다는 이유만으로 복구 완료라고 선언하면 미통과입니다.
+### LAB 5-1. MDL 줄서기 재현
+
+그림 5-3을 그대로 실행합니다. A가 4초간 트랜잭션을 열어 두는 동안 B의 `ALTER`(INSTANT)와 C의 SELECT를 보냅니다.
+
+```bash
+myl <<< "CREATE TABLE mdl_demo (id INT PRIMARY KEY, n INT NOT NULL) ENGINE=InnoDB; INSERT INTO mdl_demo VALUES (1, 10);"
+my -N efl_lab -e "START TRANSACTION; SELECT 'A 읽음', n FROM mdl_demo WHERE id = 1; DO SLEEP(4); COMMIT; SELECT 'A 커밋';" &
+sleep 0.5
+my -N efl_lab -e "ALTER TABLE mdl_demo ADD COLUMN note VARCHAR(20) NULL, ALGORITHM=INSTANT; SELECT 'B ALTER 완료';" &
+sleep 0.5
+my -N efl_lab -e "SELECT 'C 읽음', n FROM mdl_demo WHERE id = 1;" &
+sleep 0.5
+myl <<'SQL'
+SELECT STATE, LEFT(INFO, 40) AS query FROM performance_schema.processlist
+WHERE DB = 'efl_lab' AND COMMAND = 'Query' AND ID <> CONNECTION_ID() ORDER BY ID;
+SELECT m.LOCK_TYPE, m.LOCK_STATUS, LEFT(t.PROCESSLIST_INFO, 30) AS query
+FROM performance_schema.metadata_locks m JOIN performance_schema.threads t ON t.THREAD_ID = m.OWNER_THREAD_ID
+WHERE m.OBJECT_SCHEMA = 'efl_lab' AND m.OBJECT_NAME = 'mdl_demo' ORDER BY t.THREAD_ID, m.LOCK_STATUS;
+SQL
+wait
+```
+
+예상 출력:
+
+<!-- lab: expect match=lines -->
+```text
++---------------------------------+----------------------------------------------+
+| STATE                           | query                                        |
++---------------------------------+----------------------------------------------+
+| User sleep                      | DO SLEEP(4)                                  |
+| Waiting for table metadata lock | ALTER TABLE mdl_demo ADD COLUMN note VAR     |
+| Waiting for table metadata lock | SELECT 'C 읽음', n FROM mdl_demo WHERE id    |
++---------------------------------+----------------------------------------------+
++-------------------+-------------+------------------------------------+
+| LOCK_TYPE         | LOCK_STATUS | query                              |
++-------------------+-------------+------------------------------------+
+| SHARED_READ       | GRANTED     | DO SLEEP(4)                        |
+| SHARED_UPGRADABLE | GRANTED     | ALTER TABLE mdl_demo ADD COLUM     |
+| EXCLUSIVE         | PENDING     | ALTER TABLE mdl_demo ADD COLUM     |
+| SHARED_READ       | PENDING     | SELECT 'C 읽음', n FROM mdl_demo   |
++-------------------+-------------+------------------------------------+
+A 읽음	10
+A 커밋
+B ALTER 완료
+C 읽음	10
+```
+
+B와 C가 모두 `Waiting for table metadata lock` 상태입니다. MDL 표에서 A의 `SHARED_READ`는 `GRANTED`, B의 `EXCLUSIVE`는 `PENDING`, C의 `SHARED_READ`도 `PENDING`입니다. C는 A와 충돌하지 않는데도 B 뒤에 줄 서 있습니다. A가 커밋한 뒤에야 B와 C가 끝납니다.
+
+### LAB 5-2. `lock_wait_timeout`으로 DDL이 먼저 포기하게
+
+```bash
+my -N efl_lab -e "START TRANSACTION; SELECT n FROM mdl_demo WHERE id = 1; DO SLEEP(4); COMMIT;" > /dev/null &
+sleep 0.5
+my efl_lab -e "SET SESSION lock_wait_timeout = 2; ALTER TABLE mdl_demo ADD COLUMN memo VARCHAR(20) NULL, ALGORITHM=INSTANT;" 2>&1
+my -N efl_lab -e "SELECT 'B 포기 뒤 C 읽음', n FROM mdl_demo WHERE id = 1;"
+wait
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+ERROR 1205 (HY000) at line 1: Lock wait timeout exceeded; try restarting transaction
+B 포기 뒤 C 읽음	10
+```
+
+ALTER가 2초 만에 `ERROR 1205`로 포기했고, 그 뒤의 SELECT는 기다리지 않고 바로 실행됐습니다. MDL 시간 초과도 행 잠금과 같은 오류 번호(1205)를 쓰므로, 오류 번호만으로 행 잠금 문제라고 단정하지 않습니다.
+
+### LAB 5-3. INSTANT·INPLACE·COPY 미리 확인하기
+
+`ALGORITHM`을 명시하면 그 방식이 불가능할 때 **아무것도 하지 않고 즉시 실패**합니다. 큰 테이블에서 예상 못 한 COPY가 시작되는 사고를 막습니다.
+
+```bash
+my -N --force efl_lab 2>&1 <<'SQL'
+ALTER TABLE mdl_demo ADD COLUMN tag VARCHAR(10) NULL, ALGORITHM=INSTANT;
+SELECT 'INSTANT 열 변경 누적', TOTAL_ROW_VERSIONS FROM information_schema.INNODB_TABLES WHERE NAME = 'efl_lab/mdl_demo';
+ALTER TABLE mdl_demo ADD INDEX ix_n (n), ALGORITHM=INSTANT;
+ALTER TABLE mdl_demo ADD INDEX ix_n (n), ALGORITHM=INPLACE, LOCK=NONE;
+ALTER TABLE mdl_demo MODIFY n BIGINT NOT NULL, ALGORITHM=INPLACE;
+ALTER TABLE mdl_demo MODIFY n BIGINT NOT NULL, ALGORITHM=COPY;
+SELECT 'COPY 재작성 뒤', TOTAL_ROW_VERSIONS FROM information_schema.INNODB_TABLES WHERE NAME = 'efl_lab/mdl_demo';
+SQL
+```
+
+예상 출력:
+
+<!-- lab: expect match=lines -->
+```text
+ERROR 1845 (0A000) at line 3: ALGORITHM=INSTANT is not supported for this operation. Try ALGORITHM=COPY/INPLACE.
+INSTANT 열 변경 누적	2
+ERROR 1846 (0A000) at line 5: ALGORITHM=INPLACE is not supported. Reason: Cannot change column type INPLACE. Try ALGORITHM=COPY.
+COPY 재작성 뒤	0
+```
+
+열 추가는 INSTANT로 성공, 인덱스 추가는 INSTANT가 안 되고(1845) INPLACE(동시 쓰기 허용)로 성공, 타입 변경은 INPLACE도 안 되고(1846) COPY로만 됩니다. `TOTAL_ROW_VERSIONS`는 INSTANT 열 변경 누적 횟수(LAB 5-1의 `note` + 방금 `tag` = 2)이고, 64에 닿으면 더는 INSTANT가 안 됩니다. COPY로 테이블을 다시 쓰면 0으로 돌아갑니다(`ALTER TABLE ... FORCE`도 같음).
+
+### LAB 5-4. 암묵적 커밋
+
+트랜잭션 안에서 INSERT 후 `CREATE TABLE`을 하고 `ROLLBACK`합니다.
+
+```sql
+CREATE TABLE implicit_demo (id INT PRIMARY KEY) ENGINE=InnoDB;
+START TRANSACTION;
+INSERT INTO implicit_demo VALUES (1);
+CREATE TABLE implicit_other (id INT PRIMARY KEY) ENGINE=InnoDB;
+ROLLBACK;
+SELECT COUNT(*) AS rows_after_rollback FROM implicit_demo;
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
++---------------------+
+| rows_after_rollback |
++---------------------+
+|                   1 |
++---------------------+
+```
+
+`ROLLBACK`했는데 1행이 남았습니다. `CREATE TABLE`이 실행 전에 열린 트랜잭션을 커밋했기 때문입니다. 마이그레이션 스크립트에서 DML과 DDL을 한 트랜잭션으로 묶어 "실패하면 롤백"하는 설계는 MySQL에서 성립하지 않습니다(DDL 자체는 원자적이라 반쯤 적용되지는 않습니다).
+
+### LAB 5-5. 업무 원장과 T0 백업
+
+두 계좌와 요청 원장을 만들고, T0 시점에 일관된 논리 백업을 받습니다. 복제 연결에 쓸 계정도 만듭니다(비밀번호는 학습용 공개 값).
+
+```bash
+myl <<'SQL'
+DROP TABLE mdl_demo, implicit_demo, implicit_other;
+CREATE TABLE account (id CHAR(1) PRIMARY KEY, balance INT NOT NULL) ENGINE=InnoDB;
+CREATE TABLE ledger (request_id VARCHAR(8) PRIMARY KEY, note VARCHAR(40) NOT NULL) ENGINE=InnoDB;
+INSERT INTO account VALUES ('A', 100), ('B', 100);
+CREATE USER IF NOT EXISTS 'repl'@'%' IDENTIFIED BY 'local_repl_not_for_production';
+GRANT REPLICATION SLAVE ON *.* TO 'repl'@'%';
+SQL
+mysh 'mysqldump -uroot --single-transaction --databases efl_lab > /tmp/backup_t0.sql' 2>&1
+mysh 'grep -E "^SET @@GLOBAL.GTID_PURGED|^CREATE TABLE|^INSERT INTO" /tmp/backup_t0.sql'
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+Warning: A partial dump from a server that has GTIDs will by default include the GTIDs of all transactions, even those that changed suppressed parts of the database. If you don't want to restore GTIDs, pass --set-gtid-purged=OFF. To make a complete dump, pass --all-databases --triggers --routines --events.
+SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ 'f2a40563-f15b-11f1-a9ba-aeb168bfab65:1-626';
+CREATE TABLE `account` (
+INSERT INTO `account` VALUES ('A',100),('B',100);
+CREATE TABLE `ledger` (
+```
+
+경고는 "일부 스키마만 덤프해도 GTID는 서버 전체 것을 기록한다"는 뜻입니다. 여기서는 그 동작이 필요합니다. 백업에 기록된 `GTID_PURGED`가 "이 백업에 이미 반영된 트랜잭션 집합"이 되어, 나중에 복제로 이어 받을 때 **그 뒤의 트랜잭션만** 받게 해 줍니다.
+
+### LAB 5-6. 업무 사건과 실수, binlog에서 실수 찾기
+
+T1 이체, T2 입금, 그리고 실수로 WHERE 없는 DELETE를 실행합니다.
+
+```bash
+myl <<'SQL'
+START TRANSACTION;
+UPDATE account SET balance = balance - 10 WHERE id = 'A';
+UPDATE account SET balance = balance + 10 WHERE id = 'B';
+INSERT INTO ledger VALUES ('r1', 'A->B 10');
+COMMIT;
+START TRANSACTION;
+UPDATE account SET balance = balance + 5 WHERE id = 'A';
+INSERT INTO ledger VALUES ('r2', 'A +5');
+COMMIT;
+DELETE FROM account;
+SELECT COUNT(*) AS accounts_left FROM account;
+SQL
+mysh 'command -v mysqlbinlog || echo "mysqlbinlog 없음"; rpm -qa | grep -E "^mysql-community-server"'
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
++---------------+
+| accounts_left |
++---------------+
+|             0 |
++---------------+
+mysqlbinlog 없음
+mysql-community-server-minimal-8.4.11-1.el9.x86_64
+```
+
+계좌가 0개가 됐습니다. 이 이미지는 `mysql-community-server-minimal` 패키지라 `mysqlbinlog`가 없으므로 서버에 직접 binlog 이벤트를 물어봅니다. 가장 최근 binlog에서 `Delete_rows` 이벤트 직전의 `Gtid` 이벤트가 실수한 트랜잭션입니다.
+
+```bash
+F=$(my -N -e "SHOW BINARY LOGS" | tail -1 | cut -f1)
+my -N -e "SHOW BINLOG EVENTS IN '$F'" | awk -F'\t' '$3 ~ /Gtid|Delete_rows|Update_rows|Write_rows|Xid/ {print $3}' | tail -12 | paste -sd ' '
+BAD=$(my -N -e "SHOW BINLOG EVENTS IN '$F'" | awk -F'\t' '$3 == "Gtid" {g = $6} $3 == "Delete_rows" {print g}' | tail -1 | grep -oE '[0-9a-f-]{36}:[0-9]+')
+echo "실수한 트랜잭션: $BAD"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+Gtid Update_rows Update_rows Write_rows Xid Gtid Update_rows Write_rows Xid Gtid Delete_rows Xid
+실수한 트랜잭션: f2a40563-f15b-11f1-a9ba-aeb168bfab65:629
+```
+
+이벤트 순서가 트랜잭션 세 개를 보여 줍니다. r1(`Update_rows` 2개 + `Write_rows`), r2(`Update_rows` + `Write_rows`), 실수(`Delete_rows`)이고 각각 `Gtid`로 시작해 `Xid`(커밋)로 끝납니다. 실무에서는 시각만 보고 자르지 않고 이렇게 **트랜잭션 경계(GTID)** 로 정확히 자릅니다.
+
+### LAB 5-7. 새 서버에 복원하고 실수 직전까지 재적용
+
+두 번째 서버를 새로 띄워 T0 백업을 복원한 뒤, 원본에 복제로 연결해 실수 GTID **직전에서** 멈춥니다. 서버를 하나 더 띄우므로 메모리 1GB가 더 필요하고 약 15초 걸립니다.
+
+```bash
+my2_fresh
+mysh 'cat /tmp/backup_t0.sql' | my2
+my2l -e "SELECT 'T0 복원 직후' AS t, id, balance FROM efl_lab.account ORDER BY id"
+my2 -e "CHANGE REPLICATION SOURCE TO SOURCE_HOST = 'mysql', SOURCE_USER = 'repl',
+          SOURCE_PASSWORD = 'local_repl_not_for_production', SOURCE_AUTO_POSITION = 1, GET_SOURCE_PUBLIC_KEY = 1;
+        START REPLICA UNTIL SQL_BEFORE_GTIDS = '$BAD';"
+for i in $(seq 1 60); do
+  [ "$(my2 -N -e "SELECT SERVICE_STATE FROM performance_schema.replication_applier_status")" = "OFF" ] && break
+  sleep 1
+done
+my2 -e "STOP REPLICA; RESET REPLICA ALL;"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+replica 준비 완료: server_id=8412
++------------------+----+---------+
+| t                | id | balance |
++------------------+----+---------+
+| T0 복원 직후     | A  |     100 |
+| T0 복원 직후     | B  |     100 |
++------------------+----+---------+
+```
+
+### LAB 5-8. 복원 검산
+
+행 수만 세지 않고 업무 규칙으로 검산합니다. 기대값은 A=95, B=110, 합계 205, 원장 r1·r2 각 1건, 그리고 실수 트랜잭션은 적용되지 않음입니다.
+
+```bash
+my2l <<SQL
+SELECT id, balance FROM efl_lab.account ORDER BY id;
+SELECT SUM(balance) AS total, (SELECT GROUP_CONCAT(request_id ORDER BY request_id) FROM efl_lab.ledger) AS ledger
+FROM efl_lab.account;
+SELECT GTID_SUBSET('$BAD', @@gtid_executed) AS bad_trx_applied;
+SQL
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
++----+---------+
+| id | balance |
++----+---------+
+| A  |      95 |
+| B  |     110 |
++----+---------+
++-------+--------+
+| total | ledger |
++-------+--------+
+|   205 | r1,r2  |
++-------+--------+
++-----------------+
+| bad_trx_applied |
++-----------------+
+|               0 |
++-----------------+
+```
+
+복원 서버는 실수 직전 상태(95/110, 원장 2건)이고 실수 GTID는 실행 집합에 없습니다. 실제 장애라면 여기서 앱 접속을 복원 서버로 바꾸고, 실수 이후 원본에 들어온 정상 트랜잭션이 있었다면 그것만 골라 재적용(`START REPLICA` 시 `SQL_AFTER_GTIDS`, 또는 원본에서 해당 GTID를 건너뛰고 이어 적용)합니다. **RTO는 실수 발견부터 이 검산이 끝나고 접속을 바꿀 때까지의 실제 시간**, **RPO는 잃은 정상 트랜잭션(여기서는 0건)** 으로 기록합니다.
+
+### 정리
+
+```bash
+myl <<< "DROP TABLE account, ledger;"
+docker compose -f "$MY_COMPOSE_FILE" --profile replica rm -sfv replica > /dev/null 2>&1; echo "replica 정리"
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| `lock_wait_timeout` 기본 1년 | DDL이 무한정 줄 서며 뒤 요청을 막음 | 운영 DDL은 세션에서 3~10초로, 실패 시 재시도 |
+| INSTANT여도 MDL은 잡음 | 정의를 바꾸는 순간 배타 잠금 필요 | 실행 전 `INNODB_TRX`에서 긴 트랜잭션 확인 |
+| INSTANT 열 변경은 64번까지 | 행 버전 기록 한도 | `TOTAL_ROW_VERSIONS` 확인, 넘으면 재작성 |
+| 많은 DDL은 암묵적 커밋 | DDL 전에 트랜잭션 종료 | 마이그레이션은 DDL 단계와 데이터 단계를 나누고 각 단계 재실행 가능하게 |
+| INPLACE 인덱스 추가 중 쓰기는 로그에 쌓임 | `innodb_online_alter_log_max_size`(기본 128MiB) 넘으면 DDL 실패 | 쓰기가 적은 시간, 값 증가 |
+| `mysqldump`는 큰 DB에서 느림 | 행을 SQL로 풀고 다시 실행 | 큰 DB는 물리 백업(XtraBackup, Enterprise Backup, clone) |
+| binlog 보관 기간 밖은 PITR 불가 | `binlog_expire_logs_seconds` 기본 30일 후 삭제 | 백업 주기 + binlog를 별도 저장소로 복사 |
+| 복제본은 백업이 아님 | 실수도 즉시 복제됨 | 백업 + binlog 보관을 따로, 복원 연습을 정기적으로 |
+| 공식 Docker 이미지에 `mysqlbinlog` 없음 | 서버 최소 패키지 | `SHOW BINLOG EVENTS`, 복제로 재적용, 또는 클라이언트 패키지가 있는 별도 이미지 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| ALTER 후 모든 쿼리가 멈춤 | MDL 줄서기(앞에 열린 트랜잭션) | `SELECT * FROM sys.schema_table_lock_waits\G`, `information_schema.INNODB_TRX` |
+| `ERROR 1846 ALGORITHM=INSTANT is not supported` | 그 변경은 INSTANT 불가 | 오류의 `Reason`과 `Try ALGORITHM=...` 안내대로 다음 방식 검토 |
+| 마이그레이션 롤백이 안 됨 | DDL 암묵적 커밋 | 스크립트에 DDL과 DML이 섞였는지 확인 |
+| 복원했는데 잔액이 이상함 | 재적용 경계를 시각으로 자름, binlog 구간 누락 | `SHOW BINLOG EVENTS`로 GTID 경계, `GTID_SUBSET`으로 포함 여부 |
+| 복제 연결 시 `ERROR 2061 Authentication requires secure connection` | `caching_sha2_password`가 공개키나 TLS를 요구 | `GET_SOURCE_PUBLIC_KEY = 1` 또는 `SOURCE_SSL = 1` |
+| `Cannot replicate because the source purged required binary logs` | 필요한 binlog가 이미 삭제됨 | `SELECT @@gtid_purged;`(원본), 더 최근 백업에서 다시 시작 |
+
+## 확인 문제
+
+1. LAB 5-1에서 C의 SELECT는 A와 충돌하지 않는데 왜 기다렸나요?
+2. INT 열을 BIGINT로 바꾸는 ALTER를 운영 중인 큰 테이블에 바로 실행하면 안 되는 이유는?
+3. 복제본이 2대 있으면 백업이 필요 없나요?
+4. LAB 5-7에서 `SQL_BEFORE_GTIDS` 대신 시각(“10시 5분까지”)으로 자르면 어떤 위험이 있나요?
+
+<details><summary>답 보기</summary>
+
+1. MDL 대기열은 먼저 온 순서로 처리됩니다. B의 `EXCLUSIVE` 요청이 먼저 줄 서 있었고, C의 `SHARED_READ`는 그 요청과 충돌하므로 B 뒤에서 기다립니다.
+2. 타입 변경은 INSTANT·INPLACE가 안 되고 COPY만 가능해, 테이블 전체를 복사하는 동안 쓰기가 막히고 같은 크기의 공간이 더 필요합니다. 온라인 스키마 변경 도구(gh-ost, pt-online-schema-change)나 새 열 추가 후 점진 이전을 검토합니다.
+3. 필요합니다. 잘못된 DELETE 같은 정상 커밋된 실수는 복제본에도 그대로 적용됩니다. 실수 이전 시점으로 돌아가려면 백업과 binlog가 있어야 합니다.
+4. 같은 초에 커밋된 다른 트랜잭션이나 시간대 차이 때문에 실수 일부가 들어가거나 정상 트랜잭션이 빠질 수 있습니다. 트랜잭션 경계(GTID·위치)로 자르면 정확히 그 트랜잭션 직전에서 멈춥니다.
+
+</details>
 
 ---
 
-[← 이전 강의](04-optimizer-execution.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-binlog-replication.md)
+[← 04 옵티마이저와 실행](04-optimizer-execution.md) · [학습 순서](../learning-path.md) · [다음: 06 binlog·GTID·복제 →](06-binlog-replication.md)

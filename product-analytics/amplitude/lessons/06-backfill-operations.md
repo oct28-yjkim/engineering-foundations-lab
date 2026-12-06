@@ -1,63 +1,286 @@
-# 6강 — backfill, SaaS 한도, SDK rollout과 복구
+# 06. 백필·한도 운영 딥다이브 — Batch API, 429, 재개, 되돌릴 수 없는 가져오기
 
-[← 이전 강의](05-quality-governance.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+[← 05 품질·동의](05-quality-governance.md) · [학습 순서](../learning-path.md) · [다음: 07 장애 훈련·소스 연구 →](07-research-capstone.md)
 
-[커리큘럼](../curriculum.md) · AM11–AM12 · [시간·identity](03-identity-sessions.md)
+[용어 사전](../glossary.md#백필과-한도) · [공식 문서: 백필 지침](https://amplitude.com/docs/data/data-backfill) · [Batch Event Upload API](https://amplitude.com/docs/apis/analytics/batch-event-upload) · [API 선택](https://amplitude.com/docs/faq/api-choice)
 
-## 정상 기능: 현재 데이터의 계약부터 보존한다
+**한 줄 요약:** 백필(backfill)은 과거 이벤트를 나중에 몰아 넣는 작업입니다. Amplitude에는 **가져오기를 취소하는 기능이 없고**, 과거 이벤트는 새 사용자 날짜와 사용자 속성까지 바꿉니다. 그래서 백필 송신기는 **① 겹치지 않게 나눈 파티션 ② 고정 `insert_id` ③ 응답을 잃은 구간을 "미확정"으로 남기는 원장 ④ 429에서 그 사용자만 잠시 쉬는 재시도** 네 가지를 갖춰야 합니다.
 
-웹/모바일 정상 SDK source/run의 사용자·event 집합·시간·차트 정의를 먼저 고정합니다. backfill은 기본 첫 실습이 아니라 정상 계약을 이해한 후의 **선택 수동 확장**입니다. 회사 운영 프로젝트에 historical data를 넣거나 export credential을 발급하지 않습니다.
+이 강의를 마치면:
 
-대량 API 대신 별도 허가된 test project·소수의 synthetic 과거 event로 mapping을 검토합니다. HTTP 비교 runner가 Batch upload나 회사 backfill pipeline까지 제공하는 것은 아닙니다. 한도·요청 수·event 수·시간·비용은 [운영 실습](../operations.md)의 상한을 넘기지 않습니다.
+- HTTP V2와 Batch API의 한도 차이를 표로 설명하고, SDK가 Batch 경로로 보내는 것을 확인합니다.
+- 429·응답 유실 뒤 같은 `insert_id`로 다시 보내면 중복이 없고, 새 ID로 보내면 두 배가 되는 것을 정답 계산으로 확인합니다.
+- 백필이 새 사용자 날짜·사용자 속성에 주는 영향과 `$skip_user_properties_sync`의 역할을 설명합니다.
 
-## 원리: 과거 데이터를 넣으면 현재 분석도 바뀔 수 있다
+## 1. 쉬운 말로 먼저
 
-historical event time이 더 이르면 new-user의 시작 시점이 달라질 수 있습니다. user_id mapping이 다르면 동일 제품 사용자가 다른 사용자로 보이고, 옛 user property를 다시 보내면 현재 속성에 영향을 줄 수 있습니다. 별도 project와 필요한 경우 문서의 user-property sync 제어를 검토하지만, 옵션 한 개가 identity·retention 영향을 모두 제거한다고 생각하지 않습니다. **import에는 일반적인 transaction rollback이 없습니다.** [공식 backfill 지침](https://amplitude.com/docs/data/data-backfill)
-
-Export API의 파일을 그대로 import하지 않습니다. 조회 기준 시간, 필드 이름/타입, insert_id 형태, user/device ID, session, property, region을 별도 mapping합니다. event-time 구간과 upload-time 구간을 같은 날짜 범위로 간주하지 않습니다. [Export 차이](https://amplitude.com/docs/data/sources/export-api-differences) · [Batch API](https://amplitude.com/docs/apis/analytics/batch-event-upload)
-
-## reconciliation 원장
-
-| 기록 | 목적 |
-| --- | --- |
-| source manifest·immutable ID·내용 fingerprint | 무엇을 다시 보낼 것인지 정의 |
-| partition ID·source 범위·event 수 | 중복되지 않는 작업 집합과 재개 위치 |
-| business event↔insert_id↔user/device | retry와 새로운 업무 event를 구분 |
-| attempted·accepted·rejected·unknown | 응답 유실을 성공/실패 어느 쪽으로도 숨기지 않음 |
-| checkpoint의 의미·시각·대상 | 전송 시도와 실제 검증 완료의 진행률 분리 |
-| final event/user 집합·업무 속성·시간 bucket | count가 같아도 다른 데이터인 오류 탐지 |
-
-초기 실행과 replay가 같은 identity/dedup 범위 안에 있는지 문서·설정·실제 원장으로 확인합니다. 기간 밖이나 ID가 바뀐 재전송은 과거 dedup 성공으로 보장되지 않습니다. stable ID 설계가 서버의 무기한 exactly-once나 chart 동일성을 보증하지 않습니다.
-
-## 문제 A — 재개했더니 중복/누락 또는 현재 property가 바뀐다
-
-local fixture에서 partition 하나의 전송 결과를 unknown으로 표시하고 재개 결정을 연습합니다. 실제 test project 재전송은 허가된 작은 synthetic 집합과 원장을 검토한 후만 선택합니다. retry마다 새 ID, checkpoint 선행, ID/time mapping 오류, historical user property sync를 경쟁 가설로 봅니다.
-
-조치는 sender를 멈추고 source manifest·시도 원장·실제 가시성을 대조하는 것입니다. 불확실 구간을 전체 재전송하거나 current property를 운영 값으로 덮어쓰지 않습니다. 새 테스트 run/별도 synthetic ID에서 mapping 수정 결과를 검산합니다. 이미 잘못 들어간 데이터는 분리 표기하고 삭제·재가공·재프로젝트는 별도 승인 결정으로 남깁니다.
-
-## 문제 B — sender를 늘렸는데 429와 queue age가 늘어난다
-
-실제 SaaS quota를 소진하지 않습니다. 승인된 기존 정제 오류 자료 또는 로컬 transport에서 429/timeout을 재현하여 retry 정책을 검사합니다. endpoint 선택, project 전체 한도, user/device별 편중, proxy가 throttle 정보를 전달하는지, 월간 volume 계약을 각각 확인합니다. API마다 목적·제한이 다르며 최신 숫자를 모든 plan에 적용하지 않습니다. [API 선택](https://amplitude.com/docs/faq/api-choice)
-
-관측할 것은 accepted event/s와 attempted request/s, retry 비율의 분모, oldest unsent age, per-ID skew, rejected/unknown 수, payload byte, SDK/app version별 변화입니다. SDK가 내부 queue age를 노출하지 않으면 자신의 원장 age를 사용하고 SDK 내부 지표라고 부르지 않습니다.
-
-worker/concurrency를 baseline으로 되돌리고 backoff·batch·partition 정책 중 원인 하나를 검토합니다. 응답이 불확실한 event는 원장에 남깁니다. 복구는 retry 폭주 중단·안전한 처리율/대기 추세·정확한 ID/값·업무 분석 회복이며 “노드 2배”는 SaaS 한도 해결책이 아닙니다.
-
-## SDK rollout의 가드레일
-
-| 단계 | 정상·음성 검사 | rollback 경계 |
+| 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 웹 신규 SDK/config | manual 정상 event, navigation, consent·autocapture off, login/logout | 이전 검토 revision과 설정 복귀; 기존 event는 취소되지 않음 |
-| 모바일 신규 app/SDK | foreground/background, offline/reconnect, instance/storage, identity | app 배포 복귀만으로 이미 설치된 모든 단말이 즉시 바뀌지 않음 |
-| tracking plan/chart 변경 | v1/v2 compatibility·분모/집합·시점·source 별 검산 | tracking plan, app, chart 각각의 revision을 별도 복원 |
-| remote config/plugin | 실제 유효 설정·변경 수신 시점·금지 신호 | 원격값 캐시·단말 offline을 고려; 명목 설정만으로 판정 금지 |
+| 백필(backfill) | 밀린 장부 정리 | 과거 이벤트를 나중에 보내는 것. 이벤트 시각은 과거 |
+| Batch API | 화물 트럭 | `POST /batch`. 요청 20MB·이벤트 2,000개, 사용자·디바이스당 초당 1,000이벤트 |
+| HTTP V2 | 택배 | `POST /2/httpapi`. 1MB 이하, 사용자·디바이스당 초당 30이벤트 |
+| 429 | 잠깐 멈춤 신호 | 특정 사용자·디바이스(또는 프로젝트)가 한도를 넘음. 응답에 대상 목록 |
+| 파티션(partition) | 장부 나눔 | 겹치지 않는 작업 단위. 보통 `device_id`·`user_id` 기준 |
+| 원장(ledger) | 송장 대장 | 파티션별 전송 시도·응답·확인 상태 기록 |
+| 미확정(unknown) | 도착 여부 모름 | 요청은 보냈지만 응답을 못 받은 상태. 성공도 실패도 아님 |
+| `$skip_user_properties_sync` | 고객 카드는 건드리지 않기 | 이벤트에만 속성을 남기고 사용자 속성 표를 갱신하지 않음 |
 
-이 LAB에서 회사 release·remote config·feature flag는 수정하지 않습니다. 작은 SDK 시험 앱 사본과 합성 run만 사용합니다. sample chart/SDK canary가 정상이어도 모든 사용자·OS·권한·region을 검증한 것은 아닙니다.
+## 2. 구조
 
-## 심화 완료 조건
+| 구성 요소 | 하는 일 | 정할 것 |
+| --- | --- | --- |
+| 원천 데이터 | 데이터 웨어하우스의 과거 이벤트 | 필드 대응(시각 단위, ID, 속성), 고정 `insert_id` 생성 규칙 |
+| 파티셔너 | 겹치지 않는 묶음으로 나눔 | `device_id` 해시 등. 한 사용자는 한 워커에만 |
+| 송신 워커 | Batch API로 전송, 429·413·5xx 처리 | 동시성, 재시도 간격(429면 그 대상만 약 15초 쉼) |
+| 원장·체크포인트 | 파티션 상태 저장 | "전송함"과 "확인함"을 구분 |
+| 테스트 프로젝트 | 며칠 치로 먼저 시험 | 운영 프로젝트에는 시험 데이터 금지 |
 
-backfill 전후 정확한 ID/업무 값·user 집합·new-user 날짜·동일 정의 chart를 대조합니다. 중단/재개·unknown·미확인 lag와 되돌릴 수 없는 영향을 문서화합니다. 관측하지 못한 SaaS storage/replica 상태는 추정하지 않고, 공급자 문의가 필요하면 최소 정제 evidence와 질문을 준비하되 전송은 별도 승인받습니다.
+**그림 6-1. 물리 구조: 백필 송신기 배치**
 
----
+```mermaid
+flowchart TB
+    subgraph CORP["회사 데이터 환경"]
+        DW[("데이터 웨어하우스<br/>과거 이벤트")]
+        subgraph JOB["백필 작업 서버"]
+            PART["파티셔너<br/>device_id 해시"]
+            W1["송신 워커 1"]
+            W2["송신 워커 2"]
+            LED[("원장·체크포인트<br/>파티션별 상태")]
+        end
+    end
+    subgraph SAAS["Amplitude (프로젝트 리전)"]
+        BAPI["api2.amplitude.com/batch"]
+        TEST[("테스트 프로젝트")]
+        PROD[("운영 프로젝트")]
+    end
+    DW -->|"읽기"| PART
+    PART -->|"파티션 배정"| W1
+    PART -->|"파티션 배정"| W2
+    W1 -->|"POST 최대 2,000건"| BAPI
+    W2 -->|"POST 최대 2,000건"| BAPI
+    W1 -.->|"상태 기록"| LED
+    W2 -.->|"상태 기록"| LED
+    BAPI -->|"먼저 시험"| TEST
+    BAPI -.->|"검증 후"| PROD
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PART,W1,W2,BAPI proc
+    class DW,LED,TEST,PROD store
+```
 
-[← 이전 강의](05-quality-governance.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+**그림 6-2. 논리 구조: 원장이 연결하는 것**
+
+```mermaid
+flowchart LR
+    SRC["원천 행<br/>업무 이벤트 ID"] -->|"고정 규칙"| INS["insert_id"]
+    INS -->|"속함"| P["파티션 p-07"]
+    P -->|"시도"| ATT["요청 시도 n회"]
+    ATT -->|"응답"| ST["수락 · 거부 · 미확정"]
+    ST -->|"확인"| VER["User Activity로 확인"]
+    VER -->|"완료면 전진"| CK["체크포인트"]
+```
+
+## 3. 동작 흐름
+
+**그림 6-3. 동작 흐름: 응답을 잃은 파티션 재개**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant W as 송신 워커
+    participant L as 원장
+    participant B as Batch API
+    W->>L: p-07 상태 = 전송 중
+    W->>B: POST p-07 (insert_id 고정)
+    Note over W,B: 연결 끊김, 응답 없음
+    W->>L: p-07 상태 = 미확정
+    W->>B: POST p-07 다시 (같은 insert_id)
+    B-->>W: 200
+    Note over B: 7일 안 같은 insert_id는 한 번만 저장
+    W->>L: p-07 상태 = 수락
+    W->>B: POST p-08
+    B-->>W: 429 throttled_devices = dev-9
+    W->>W: dev-9 이벤트만 약 15초 뒤 재시도, 나머지는 계속
+```
+
+**그림 6-4. 상태 변화: 백필 파티션**
+
+```mermaid
+stateDiagram-v2
+    state "대기" as PENDING
+    state "전송 중" as SENDING
+    state "수락" as ACCEPTED
+    state "미확정" as UNKNOWN
+    state "거부" as REJECTED
+    state "확인 완료" as VERIFIED
+    [*] --> PENDING
+    PENDING --> SENDING: 워커 배정
+    SENDING --> ACCEPTED: 200
+    SENDING --> UNKNOWN: 응답 유실·타임아웃
+    SENDING --> PENDING: 429 (대상만 대기)
+    SENDING --> REJECTED: 400 (필드 수정 필요)
+    UNKNOWN --> SENDING: 같은 insert_id로 재전송
+    ACCEPTED --> VERIFIED: User Activity 확인
+    VERIFIED --> [*]
+```
+
+## 4. 기능 한눈에
+
+| 하고 싶은 것 | API·설정 | LAB |
+| --- | --- | --- |
+| 대량 전송 | `POST /batch`, SDK는 `useBatch: true` | `amp_sdk '...' batch=1` |
+| 사용자 속성 덮어쓰기 막기 | 이벤트에 `"$skip_user_properties_sync": true` | (요청 본문 확인) |
+| 중복 없이 재전송 | 고정 `insert_id` | `amp oracle --dedup` |
+| 429 대응 | 응답의 `throttled_devices`·`throttled_users`만 쉼 | `amp_mode 429-once` |
+| 413 대응 | 배치를 반으로 나눔 | [LAB 2-5](02-sdk-delivery.md#lab-2-5-413은-배치를-반으로-나눈다) |
+| 오래된 이벤트 확인 | User Activity(실시간). 30일 이상 지난 시각은 일부 화면에 최대 48시간 지연 | — |
+
+## 5. LAB
+
+```bash
+source product-analytics/amplitude/labs/env.sh
+lab_up >/dev/null
+amp_mode ok >/dev/null
+```
+
+### LAB 6-1. 429는 같은 배치로 다시 보낸다
+
+```bash
+amp_mode 429-once >/dev/null
+amp_sdk 'track:A;track:B' >/dev/null
+amp events
+```
+
+<!-- lab: expect -->
+```text
+req | status | event_type | user_id | device_id | session | insert
+#1 | 429 | A | - | lab-device-a | s1 | i1
+#1 | 429 | B | - | lab-device-a | s1 | i2
+#2 | 200 | A | - | lab-device-a | s1 | i1
+#2 | 200 | B | - | lab-device-a | s1 | i2
+```
+
+Browser SDK는 429 응답에 쉴 대상(`throttled_*`)이 비어 있으면 배치 전체를 같은 `insert_id`로 다시 보냅니다. 백필 송신기를 직접 만든다면 응답의 대상 목록을 읽어 **그 사용자·디바이스만** 늦추고 나머지 파티션은 계속 보냅니다.
+
+### LAB 6-2. SDK를 Batch API 경로로
+
+```bash
+amp_sdk 'track:A;track:B' batch=1 >/dev/null
+amp reqs
+```
+
+<!-- lab: expect -->
+```text
+#1 status=200 path=/batch events=2 : A, B
+요청 1개, 이벤트 2개(상태 200 요청의 이벤트 2개)
+```
+
+`useBatch: true`면 같은 SDK가 `/batch`로 보냅니다. 본문 형식은 같고 한도가 다릅니다(위 1절 표).
+
+### LAB 6-3. 재전송: 같은 insert_id면 그대로, 새 ID면 두 배
+
+고정 원장 10건(LAB 4-4와 같은 run)을 만들고, 응답을 잃어 한 번 더 보낸 상황을 두 가지로 만듭니다.
+
+```bash
+python3 -B product-analytics/amplitude/labs/http_lab.py --plan --run-id 0123456789abcdef0123456789abcdef \
+  --start-time-ms 1793577600000 > /tmp/efl-amplitude-plan.json
+python3 - <<'PY'
+import json, uuid
+plan = json.load(open("/tmp/efl-amplitude-plan.json"))
+same = plan["events"] * 2                                       # 같은 insert_id로 재전송
+fresh = plan["events"] + [dict(e, insert_id=str(uuid.uuid4())) for e in plan["events"]]  # 새 ID로 재전송
+for name, rows in (("same", same), ("fresh", fresh)):
+    with open(f"/tmp/efl-amplitude-replay-{name}.jsonl", "w") as fh:
+        fh.writelines(json.dumps(r) + "\n" for r in rows)
+PY
+amp oracle --input /tmp/efl-amplitude-replay-same.jsonl --dedup | sed -n '1p;3p'
+amp oracle --input /tmp/efl-amplitude-replay-fresh.jsonl --dedup | sed -n '1p;3p'
+```
+
+<!-- lab: expect -->
+```text
+이벤트 10개 (insert_id 중복 10개 제거)
+총수(totals): Product Viewed=5, Checkout Started=3, Purchase Completed=2
+이벤트 20개 (insert_id 중복 0개 제거)
+총수(totals): Product Viewed=10, Checkout Started=6, Purchase Completed=4
+```
+
+같은 `insert_id`는 Amplitude가 7일 안에서 한 번만 남겨 원래 10건 그대로입니다. 재시도 때마다 새 ID를 만들면 중복 제거가 동작하지 않아 **20건**이 되고, 백필은 취소할 수 없으므로 새 프로젝트로 다시 시작해야 할 수도 있습니다.
+
+### LAB 6-4. 백필이 새 사용자 날짜를 바꾼다
+
+한 사용자가 12월 1일에 처음 나타났는데, 11월 2일 이벤트를 백필한다고 해 봅니다.
+
+```bash
+cat > /tmp/efl-amplitude-backfill.jsonl <<'EOF'
+{"user_id": "user-a", "device_id": "dev-a", "event_type": "Start", "at": "2026-12-01T09:00:00Z"}
+{"user_id": "user-a", "device_id": "dev-a", "event_type": "Return", "at": "2026-12-02T09:00:00Z"}
+EOF
+amp oracle --input /tmp/efl-amplitude-backfill.jsonl --retention Start,Return --days 1 | tail -2
+echo '{"user_id": "user-a", "device_id": "dev-a", "event_type": "Start", "at": "2026-11-02T09:00:00Z"}' >> /tmp/efl-amplitude-backfill.jsonl
+amp oracle --input /tmp/efl-amplitude-backfill.jsonl --retention Start,Return --days 1 | tail -2
+```
+
+<!-- lab: expect -->
+```text
+리텐션(시작 Start, 복귀 Return, 기준일 2026-12-01, 시간대 UTC+00:00): 코호트 ['user-a']
+  Day 1: Return On 1/1 ['user-a'] | Return On or After 1/1 ['user-a']
+리텐션(시작 Start, 복귀 Return, 기준일 2026-11-02, 시간대 UTC+00:00): 코호트 ['user-a']
+  Day 1: Return On 0/1 [] | Return On or After 1/1 ['user-a']
+```
+
+과거 Start 하나가 들어오자 기준일(Day 0)이 11월 2일로 옮겨 가고 12월 2일 복귀는 Day 30이 되어 Day 1 Return On에서 빠졌습니다(Return On or After에는 남음). Amplitude도 사용자별 **가장 이른 이벤트 시각**으로 새 사용자를 정하므로, 백필 뒤에는 새 사용자 수와 리텐션이 과거 날짜까지 바뀝니다.
+
+### LAB 6-5. LAB 송신기의 안전장치
+
+HTTP 보조 송신기(`http_lab.py`)는 미래 이벤트와 7일보다 오래된 이벤트를 **보내기 전에** 거절하고, 키를 읽거나 네트워크를 쓰지 않습니다. 이 7일은 LAB이 정한 보수적 한계이지 Amplitude의 한도가 아닙니다.
+
+```bash
+python3 -B product-analytics/amplitude/labs/http_lab.py --send-to-test-project --region us \
+  --confirm-project-label lab-test --run-id 0123456789abcdef0123456789abcdef --start-time-ms 1793577600000; echo "exit=$?"
+```
+
+<!-- lab: expect -->
+```text
+{"automatic_retry_performed": false, "chart_funnel_dedup_verified": false, "error": "backfill_outside_recent_seven_days", "http_status": null, "requests": 0, "run_id": "0123456789abcdef0123456789abcdef", "start_time_ms": 1793577600000, "status": "ERROR", "upload_state": "not_sent"}
+exit=1
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 가져오기는 취소 불가, 기록된 데이터 삭제 불가 | Amplitude 정책 | 테스트 프로젝트에서 며칠 치로 여러 번 시험 |
+| 과거 사용자 속성이 현재 값을 덮어씀 | 백필 이벤트도 사용자 속성 갱신 | `$skip_user_properties_sync: true` |
+| 새 사용자 날짜가 앞당겨짐 | 가장 이른 이벤트 시각 기준 | 백필 전후 새 사용자·리텐션 차트를 기록해 두고 공지 |
+| `insert_id` 중복 제거는 7일 | 수집 계약 | 7일을 넘겨 재개하면 원장으로 이미 수락된 파티션을 건너뜀 |
+| Batch: 요청 20MB·2,000건, 사용자·디바이스당 초당 1,000건(30초 평균), 하루 50만 건 | Batch API 한도 | 파티션을 사용자 기준으로, 429 대상만 대기 |
+| HTTP V2 프로젝트 전체 초당 5만 건 | 프로젝트 한도 | 워커 수를 늘려도 한도는 그대로. 429면 60초 쉼 |
+| 30일 이상 지난 이벤트는 일부 화면에 최대 48시간 지연 | 처리 경로 | 즉시 확인은 User Activity |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| 백필 뒤 총수가 두 배 | 재시도마다 새 `insert_id`, 또는 7일 지난 재전송 | `amp oracle --input ... --dedup` 전후 비교 |
+| 사용자의 현재 요금제가 옛 값으로 | 사용자 속성 동기화 | 요청 본문의 `$skip_user_properties_sync` |
+| 새 사용자 수가 과거 날짜에서 급증 | 과거 이벤트로 첫 등장일 이동 | LAB 6-4처럼 백필 전후 기준일 비교 |
+| 워커를 늘렸더니 429 증가 | 프로젝트·사용자 한도는 그대로 | 응답의 `throttled_*` 대상 분포 |
+| 체크포인트는 끝인데 데이터 일부 없음 | "전송함"을 "확인함"으로 기록 | 원장의 미확정 파티션 목록 |
+
+## 확인 문제
+
+1. 백필 도중 응답이 끊긴 파티션은 어떻게 다시 보내야 하나?
+2. 워커를 2배로 늘리면 429 문제가 풀리나?
+3. 11월 이벤트를 12월에 백필하면 리텐션 차트에서 무엇이 바뀔 수 있나?
+4. 과거 데이터를 넣으면서 사용자의 현재 속성을 지키려면?
+
+<details>
+<summary>답</summary>
+
+1. "미확정"으로 기록하고 같은 `insert_id`로 다시 보냅니다. 7일 안이면 Amplitude가 중복을 지웁니다.
+2. 아닙니다. 사용자·디바이스·프로젝트 한도는 워커 수와 무관합니다. 429 대상만 늦추고 파티션을 사용자 기준으로 나눕니다.
+3. 사용자의 첫 등장일(Day 0)이 앞당겨져 코호트 구성과 Day N 값이 바뀝니다.
+4. 각 이벤트에 `"$skip_user_properties_sync": true`를 넣습니다.
+
+</details>

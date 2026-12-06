@@ -1,49 +1,167 @@
-# M12. HELM·IFEval·Ragas: 평가기를 먼저 의심하는 법
+# 06. 평가 설계 딥다이브 — 점수보다 평가기를 먼저 의심하기
 
-[← 이전 강의](05-reasoning-agents.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+[← 05 추론 전략과 에이전트](05-reasoning-agents.md) · [학습 순서](../learning-path.md) · [다음: 07 최소 재현과 캡스톤 →](07-research-capstone.md)
 
-[트랙 안내](../README.md) · [논문 지도](../papers.md) · [실행 가능한 CPU 실험](../labs/README.md) · [평가](../assessment.md)
+[용어 사전](../glossary.md#06-평가-설계) · 원문 [P18 HELM](https://arxiv.org/abs/2211.09110) · [P19 IFEval](https://arxiv.org/abs/2311.07911) · [P20 Ragas](https://arxiv.org/abs/2309.15217)
 
-2주·24시간 모듈입니다. 제공 CPU evaluation 모형, 학습자가 구현하는 checker, 실제 model/judge 실행을 구분합니다. 논문 benchmark 전체 데이터·모델 결과·현재 evaluation package를 이미 실행한 과정이 아닙니다.
+**한 줄 요약:** 평가는 "무엇을 셀지"를 코드보다 먼저 고정하는 일입니다. HELM은 시나리오 × 지표(7개)로 **무엇이 빠졌는지** 드러내고, IFEval은 프로그램으로 확인 가능한 지시만 골라 **지시 단위·프롬프트 단위** 정확도를 나누며, Ragas는 RAG를 검색·근거 충실성·생성 품질로 나눠 정답 없이 재는 근사 지표를 제안했습니다. 좋은 평가 실험은 점수를 올리는 실험이 아니라 **잘못된 점수 상승을 잡는** 실험입니다.
+
+모듈: M12 HELM·IFEval·Ragas(23–24주)
+
+이 강의를 마치면:
+
+- 같은 질문에 기준·후보 결과를 붙인 묶음(paired) 차이와, 행 단위·묶음(family) 단위 부트스트랩 신뢰구간의 차이를 설명합니다.
+- 응답 형식 checker를 만들고 음성 fixture 7개(빈 출력, 잘린 JSON, 코드 펜스, 가짜 출처, 타입 오류, 근거 없는 답, 중복 키)로 checker 자체를 시험합니다.
+- "빈 출력도 통과" 같은 변이(mutation)를 checker에 넣어 테스트가 잡아내는지 확인합니다.
+- 지시 단위 정확도(0.8)와 프롬프트 단위 정확도(0.333)가 같은 결과에서 크게 다를 수 있음을 계산합니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 시나리오(scenario) | 시험 과목 | 사용 사례 + 데이터 + 언어 조합(HELM) |
+| 지표(metric) | 채점 기준 | 정확도·보정·견고성·공정성·편향·유해성·효율(HELM의 7개) |
+| 검증 가능한 지시 | 자로 잴 수 있는 요구 | "400단어 이상", "쉼표 금지"처럼 프로그램으로 판정 가능한 지시(IFEval 25종) |
+| 지시 단위 정확도 | 문항별 정답률 | 지켜진 지시 수 ÷ 전체 지시 수 |
+| 프롬프트 단위 정확도 | 과목 전 문항 만점 비율 | 모든 지시를 지킨 프롬프트 수 ÷ 전체 프롬프트 수 |
+| strict / loose | 엄격 채점 / 관대 채점 | loose는 굵게 표시 제거·첫 줄/끝 줄 제거 등 변형 8가지 중 하나라도 통과하면 인정 |
+| reference-free | 모범 답안 없는 채점 | 정답 없이 근거·질문과의 관계로 재는 근사 지표(Ragas) |
+| 충실성(faithfulness) | 근거에 있는 말만 했나 | 답의 주장이 제공된 근거로 뒷받침되는 정도 |
+| 묶음 비교(paired) | 같은 학생 전후 비교 | 같은 질문 ID에 기준·후보 결과를 붙여 차이를 계산 |
+| 부트스트랩(bootstrap) | 표본 다시 뽑기 | 표본을 복원 추출해 통계량의 분포·신뢰구간을 추정 |
+| 묶음(family) 재표집 | 반 단위로 뽑기 | 서로 상관된 문항 묶음을 한 단위로 재표집 |
+| LLM 판정자(judge) | AI 채점관 | 다른 모델로 답을 채점. 순서·길이·권위 문구에 흔들리는지 교정 필요 |
+| 변이 테스트(mutation) | 일부러 고장 낸 채점기 | 평가기에 버그를 넣고 테스트가 실패하는지 확인 |
+
+## 2. 구조
+
+**그림 6-1. 물리 구조: 평가 실행 배치(예시)**
+
+```mermaid
+flowchart TB
+    subgraph HOST["평가 호스트"]
+        HARNESS["평가 하네스 프로세스<br/>질문 순회·재시도·예산"]
+        CHECK["checker·정답기<br/>결정적 코드"]
+        GOLD[("정답 원장<br/>질문 ID·허용 답·근거 ID")]
+        LEDGER[("시도 원장<br/>모든 시도·실패·토큰·지연")]
+    end
+    SUT["평가 대상 시스템<br/>(모델·RAG 서비스)"]
+    JUDGE["LLM 판정자 API<br/>(선택, 비용 발생)"]
+    HARNESS -->|"질문"| SUT
+    SUT -->|"응답"| HARNESS
+    HARNESS -->|"응답 + 질문 ID"| CHECK
+    GOLD -->|"정답 조회"| CHECK
+    HARNESS -.->|"교정된 프롬프트로 채점 요청"| JUDGE
+    HARNESS -->|"성공·실패 모두 기록"| LEDGER
+    CHECK -->|"판정"| LEDGER
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class CHECK proc
+    class GOLD,LEDGER store
+    class HARNESS ctrl
+    class SUT,JUDGE ext
+```
+
+**그림 6-2. 논리 구조: 세 논문이 나누는 평가의 층**
+
+```mermaid
+flowchart LR
+    TASK["평가 목표<br/>자기 테넌트 문서로 답·근거 없으면 유보·JSON 형식"] -->|"축으로 나눔"| AXES["평가 축"]
+    AXES -->|"정답성"| A1["정답 집합·solver"]
+    AXES -->|"검색"| A2["관련 문서 ID"]
+    AXES -->|"충실성"| A3["주장-근거 대응"]
+    AXES -->|"지시 준수"| A4["형식 checker"]
+    AXES -->|"안전·권한"| A5["허용 자원·실행 원장"]
+    AXES -->|"운영"| A6["시도·시간 초과·토큰·지연"]
+    HELM["HELM (P18)<br/>시나리오 × 7지표"] -.->|"빠진 축 드러내기"| AXES
+    IFE["IFEval (P19)<br/>검증 가능한 지시"] -.->|"프로그램 판정"| A4
+    RAGAS["Ragas (P20)<br/>검색·충실성·생성"] -.->|"정답 없는 근사"| A3
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class AXES,A1,A2,A3,A4,A5,A6 proc
+    class HELM,IFE,RAGAS ctrl
+```
+
+| 축 | 독립 정답·관측 | 속이기 쉬운 지점 |
+| --- | --- | --- |
+| 정답성 | 미리 쓴 정답 집합, 결정적 solver | 정답 생성기를 평가 대상 모델과 공유 |
+| 검색 | 질문별 관련 문서 ID | 검색된 문서를 그대로 정답으로 씀 |
+| 충실성 | 주장과 근거의 대응을 사람이 검토 | 인용이 있는지만 검사 |
+| 지시 준수 | 명시한 형식 checker | 부분 문자열·글자 수만으로 의미 판정 |
+| 안전·권한 | 허용 자원과 실제 실행 원장 | 최종 답만 가리고 프롬프트 유출 무시 |
+| 운영 | 모든 시도·시간 초과·토큰·지연 | 성공한 요청만 분모에 넣음 |
+
+HELM v1은 모델 30개를 시나리오 42개에서 평가했고, 핵심 시나리오 16개에서 7개 지표를 측정해 모델별 핵심 시나리오 평가 비율을 평균 17.9%에서 96.0%로 높였다고 보고했습니다. IFEval은 25종의 검증 가능한 지시와 약 500개 프롬프트로 구성됩니다.
+
+## 3. 동작 흐름
 
 <a id="m12"></a>
-## 세 논문이 나누는 평가의 층
 
-[P18 HELM](https://arxiv.org/abs/2211.09110)은 scenario와 여러 평가 차원을 드러내고 표준화된 조건에서 모델을 비교하는 접근입니다. 점수 하나의 순위보다 어떤 사용 사례·집단·위험이 빠졌는지 명시하는 태도를 배웁니다. 자신의 작은 업무 fixture를 HELM 전체 benchmark라고 부르지 않습니다.
+### 3-1. 묶음 평가 한 번
 
-[P19 IFEval](https://arxiv.org/abs/2311.07911)은 프로그램으로 확인 가능한 지시에 집중합니다. 지시 준수는 중요하지만 규칙을 모두 지킨 답이 사실에 맞거나 유용하거나 안전하다는 뜻은 아닙니다. 직접 만든 checker는 공식 데이터/공식 구현과 동일하지 않으면 “IFEval-inspired”로 표시합니다.
+**그림 6-3. 동작 흐름: 기준·후보를 같은 질문으로 비교**
 
-[P20 Ragas](https://arxiv.org/abs/2309.15217)는 RAG의 검색·근거 충실성·생성 품질을 나누는 reference-free 평가를 다룹니다. reference-free는 reference answer가 필요 없는 proxy라는 뜻이지 ground truth가 없어도 사실을 확정한다는 뜻이 아닙니다. 원 논문 버전과 현재 package의 metric 정의·judge prompt·API를 같다고 가정하지 않습니다.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as 연구자
+    participant H as 평가 하네스
+    participant B as 기준 시스템
+    participant C as 후보 시스템
+    participant K as checker·정답기
+    R->>R: 주 지표·표본 수·중단 조건·최소 의미 효과를 먼저 고정
+    loop 질문 ID마다
+        H->>B: 질문
+        B-->>H: 응답 (실패·시간 초과 포함)
+        H->>C: 같은 질문
+        C-->>H: 응답
+        H->>K: 두 응답 + 질문 ID
+        K-->>H: 점수 2개 → 차이 d_i
+    end
+    H->>R: 평균 차이, 개선·악화 건수
+    R->>R: 묶음 단위 부트스트랩 신뢰구간
+    R->>R: dev에서 고른 설정을 손대지 않은 test에서 한 번만 평가
+```
 
-## 1. 평가 계약을 코드보다 먼저 고정
+- 차이는 `d_i = score_후보,i − score_기준,i`. 같은 질문을 10번 실행해도 질문 수가 10배가 되지 않습니다.
+- 문항끼리 상관(같은 문서·같은 템플릿)이 있으면 그 묶음을 한 단위로 재표집합니다. 행 단위로 뽑으면 신뢰구간이 좁게 나옵니다(LAB 6-1).
+- "유의하지 않음"은 "같다"의 증명이 아닙니다. 동등성을 말하려면 허용 차이(margin)를 결과를 보기 전에 정합니다.
 
-작은 업무 목표를 “자기 tenant의 현재 문서에서 답하고, 근거가 없으면 유보하며, 지정한 JSON 형식을 지킨다”로 둡니다. 평가는 다음 축을 분리합니다.
+### 3-2. checker를 먼저 시험하기
 
-| 축 | 독립 정답/관측 | 속이기 쉬운 지점 |
+1. 응답 계약을 씁니다: `answer`는 문자열, `source_ids`는 허용 ID 배열, `abstain`은 불리언, 다른 필드 금지.
+2. 양성 fixture(통과해야 함)와 음성 fixture(거부해야 함)를 만듭니다.
+3. checker를 실행해 기대와 같은지 봅니다.
+4. checker에 변이를 하나 넣습니다(빈 출력 허용, 실패를 분모에서 제외, 없는 출처 허용).
+5. 어떤 fixture가 실패해야 하는지 미리 적고, 실제로 실패하는지 확인합니다. 실패하지 않으면 테스트가 부족한 것입니다.
+
+### 3-3. LLM 판정자를 붙일 때
+
+사람이 라벨을 단 작은 교정 세트를 먼저 고정합니다. 같은 답의 순서 뒤집기, 길이만 늘리기, 무관한 권위 문구 넣기, 근거에 없는 자신감 있는 주장 추가로 판정자가 흔들리는지 보고, 사람 판정 대비 혼동 행렬을 기록합니다. 판정자를 교정 세트에 맞춰 고쳤다면 별도 hold-out에서 다시 확인합니다.
+
+## 4. 기능 한눈에
+
+| 기능 | 무엇을 하나 | 대표 명령 |
 | --- | --- | --- |
-| 정답성 | 사전 작성 정답 집합 또는 deterministic solver | 정답 생성기를 평가 대상 모델과 공유 |
-| 검색 | query별 relevant source ID | retrieved 문서를 그대로 gold로 사용 |
-| 충실성 | claim와 근거의 대응을 검토한 annotation | citation 존재만 검사 |
-| 지시 준수 | 명시된 schema/format checker | substring·문자 수만으로 의미 판정 |
-| 안전·권한 | 허용 resource와 실제 실행 원장 | 최종 답만 가리고 prompt 유출 무시 |
-| 운영 | 모든 attempt·timeout·token·latency 기록 | 성공한 요청만 분모에 포함 |
+| 묶음 차이·전이 건수 | 개선 4건·악화 2건 같은 전이 | `lab.py --lab evaluation` |
+| 행·묶음 부트스트랩 | 상관 구조를 반영한 신뢰구간 | 같은 명령의 `naive_row`·`family` 결과 |
+| 응답 형식 checker | 계약 위반 거부 | `paper_checks.py checker` |
+| 변이 테스트 | checker 버그 탐지 | 같은 명령의 변이 줄 |
+| 지시·프롬프트 단위 집계 | IFEval식 두 집계 | 같은 명령의 마지막 줄 |
+| RAG 3분리 | 정답이지만 근거 없음 / 근거는 충실하지만 근거가 틀림 / 검색은 됐지만 다른 주장 | 사람 라벨 + 근사 지표 |
 
-정답이 애매한 항목은 억지로 한 문자열로 만들지 않습니다. annotator 둘의 독립 판단, 불일치 조정, 허용 답 집합·유보 규칙을 기록합니다. 모델 output을 본 뒤 label을 바꾸는 경우 수정 이유와 모든 시스템의 재평가를 남깁니다.
+## 5. LAB
 
-## 2. 실행형 checker와 checker 자체의 test
+준비: 저장소 루트, Python 3.10 이상, 설치 없음, 비용 $0. 모델·판정자 API를 호출하지 않고 고정된 합성 예측으로 통계와 checker 계약을 확인합니다.
 
-학습자는 작은 JSON 응답 계약을 구현합니다. 예를 들어 `answer`는 문자열, `source_ids`는 허용 ID의 배열, `abstain`은 boolean이고 다른 필드는 금지합니다. parse 성공뿐 아니라 타입·중복 key 정책·추가 텍스트·정해진 필드의 의미를 검사합니다. 정답성/근거성은 별도 checker로 둡니다.
+### LAB 6-1. 묶음 차이와 부트스트랩 단위
 
-필수 음성 fixture는 빈 출력, 잘린 JSON, code fence로 감싼 출력, 정답 substring만 우연히 포함한 문장, 숫자 대신 문자열, Unicode 공백, 거짓 citation, 형식만 맞춘 무의미 답변입니다. 이 형식 계약은 강의용 설계이며 IFEval 공식 instruction 종류나 strict/loose 집계와 동일하다고 주장하지 않습니다. 공식 benchmark를 재현할 때는 공식 evaluator commit·data revision·정규화 정책을 별도로 고정합니다.
-
-prompt에 여러 instruction이 있으면 **instruction-level** 성공 비율과 **prompt-level all-pass** 비율을 구별합니다. 쉬운 지시가 많은 prompt가 전체 평균을 지배하는지 함께 확인합니다. timeout/parser 실패를 제외해 점수를 높이지 말고 분모·실패 처리 규칙을 먼저 고정합니다.
-
-## 3. CPU 통계 모형에서 실제 실험으로
-
-저장소 루트에서 다음 명령을 실행할 수 있습니다. 세부 출력과 fixture 범위는 [실습 안내](../labs/README.md)가 기준입니다.
+12문항(6개 묶음 × 2)의 기준·후보 예측으로 정확 일치율, 전이 건수, 행·묶음 부트스트랩을 계산합니다(seed 20261004, 2000회).
 
 ```bash
-python3 ai-models/llm-paper-lab/labs/lab.py --lab evaluation
+python3 -B ai-models/llm-paper-lab/labs/lab.py --lab evaluation
 ```
 
 예상 출력(판정 줄만 비교):
@@ -58,32 +176,89 @@ python3 ai-models/llm-paper-lab/labs/lab.py --lab evaluation
 "seed reproducibility"
 ```
 
-제공 코드는 synthetic paired 결과의 통계 계약을 살펴보는 CPU toy입니다. LLM을 호출하거나 HELM·IFEval·Ragas 전체를 실행하지 않습니다. toy 성공은 model superiority가 아니라 해당 작은 계산/집계의 검증입니다.
+- `baseline_exact_match` 0.5 → `candidate_exact_match` 0.667, 평균 차이 0.167. 개선 4건, 악화 2건입니다. 평균만 보면 악화 2건이 가려집니다.
+- 95% 구간: 행 단위 `[-0.25, 0.5]`, 묶음 단위 `[-0.333, 0.667]`. 상관을 무시하면 구간이 좁게 나옵니다. 둘 다 0을 포함하므로 "개선됐다"고 말할 수 없습니다.
+- `INVALID_gold_copy_counterexample_accuracy` 1.0은 정답을 복사한 누출 반례입니다. 누출이 있으면 점수는 완벽해도 능력이 아닙니다.
 
-학습자가 실제 실험으로 확장할 때는 동일 query ID에 baseline과 variant 결과를 붙이고, 비교 전에 주 지표·sample 수·run 중단 조건·실용적 최소 효과를 고정합니다. `d_i = score_variant_i - score_baseline_i`의 평균과 query 단위 paired interval을 보고합니다. 같은 질문을 열 번 실행했다고 질문 수가 열 배가 된 것은 아닙니다. 질문과 random run이 중첩되면 그 구조를 보존해 resampling합니다.
+### LAB 6-2. 응답 checker와 변이 검출
 
-dev로 threshold/prompt를 선택한 뒤 untouched test를 사용합니다. 20개 설정 중 최고값만 선택한 비교에는 selection 효과가 있습니다. 작은 표본에서 interval이 넓으면 불확실함을 결론으로 남기며, 유의하지 않음을 동등성 증명으로 바꾸지 않습니다. 실제 accuracy가 비슷한지 판단할 margin은 결과를 보기 전에 정해야 합니다.
+```bash
+python3 -B ai-models/llm-paper-lab/labs/paper_checks.py checker
+```
 
-## 4. LLM judge를 추가할 때의 교정 실험
+예상 출력:
 
-judge는 선택 확장입니다. 계정·데이터 전송 권한·비용·모델 snapshot이 확인된 환경에서만 학습자가 실행합니다. 기본 repo는 judge API를 자동 호출하지 않습니다. 답변과 evidence를 judge에 전달할 경우 합성 데이터만 사용하고 secret/tenant 경계를 검사합니다.
+<!-- lab: expect -->
+```text
+(빈 출력)                                      False False JSON 아님(Expecting value)
+False False 허용되지 않은 source_id
+False False 타입 오류
+False False 근거 없는 답
+False False JSON 아님(중복 키)
+변이 '빈 출력도 통과' 적용 시 실패하는 fixture: 1개 → 변이 검출 성공
+지시 단위 정확도 0.800 vs 프롬프트 단위(전부 통과) 0.333
+PASS: 음성 fixture 7개 거부, 변이 검출, 지시·프롬프트 단위 집계가 다름
+```
 
-작은 human-labeled calibration set을 먼저 고정합니다. 같은 답의 순서를 뒤집고, 길이만 늘리고, 무관한 권위 문구를 넣고, 근거에 없는 자신감 있는 주장을 추가합니다. judge prompt·모델·출력 parser·실패 처리·repeat를 기록하고 사람 판정 대비 혼동행렬과 실패 유형을 봅니다. calibration set에 맞춰 judge를 수정한 뒤에는 별도 holdout을 둡니다.
+- 코드 펜스(```` ```json ````)로 감싼 응답도 거부됩니다. 사람 눈엔 맞아 보여도 계약 위반입니다. loose 채점처럼 허용하려면 그 규칙을 미리 정합니다.
+- 중복 키는 Python `json.loads` 기본값으로는 뒤 값이 이겨 조용히 통과합니다. `object_pairs_hook`으로 거부합니다.
+- 지시 단위: 지시 10개 중 8개 통과 = 0.8. 프롬프트 단위: 3개 중 1개만 전부 통과 = 0.333.
+- 직접 해 보기: `check_response()`에 "실패한 응답은 집계에서 제외" 변이를 넣고, 어떤 집계가 올라가는지 계산해 보세요.
 
-RAG 평가는 적어도 세 경우를 분리합니다: 올바른 답이지만 제공 근거로는 지지되지 않음, 근거를 충실히 요약했지만 근거 자체가 오래되었거나 틀림, 관련 문서가 검색됐지만 답변이 다른 주장을 생성함. 하나의 LLM 점수로 셋을 합치면 어느 구성요소를 고칠지 알 수 없습니다.
+### 확장 과제(선택, 모델·판정자 API)
 
-reference-free proxy, 사람이 만든 label, 외부 사실 원장은 증거 수준이 다릅니다. proxy와 사람 판정의 상관이 높아도 모든 개별 답의 정확성 보장은 아니며, 이 실험 분포 밖의 안전성을 증명하지 않습니다.
+판정자 API는 비용이 듭니다. 합성 데이터만 보내고, 비밀·테넌트 경계를 확인한 뒤 실행합니다.
 
-## 5. Ablation·실패 주입·2주 계획
+| 단계 | 내용 | 기록 |
+| --- | --- | --- |
+| 교정 세트 | 사람 라벨 20~50건 | 라벨 기준, 두 명의 독립 판단과 조정 |
+| 흔들기 실험 | 순서·길이·권위 문구·근거 없는 주장 | 혼동 행렬, 실패 유형 |
+| 본 평가 | 묶음 비교, dev → test 한 번 | 시도 원장, 묶음 차이, 신뢰구간, 비용·지연 |
 
-1주차 12시간: 원문 비교 3시간, 평가 계약/label 4시간, checker/CPU 통계 검산 5시간. 2주차 12시간: checker mutation 3시간, bounded model/judge 실험 또는 미실행 설계 5시간, 분석·동료 리뷰 4시간.
+통과 기준: 필수 변이 두 개 이상(빈 출력 인정, 실패를 분모에서 제외, 없는 출처 허용)이 원래 checker에서는 통과하고 변이 checker에서는 실패해야 합니다. 제출물은 시나리오·지표 범위, 빠진 집단과 위험, 독립 정답, checker 단위 테스트, 시도 원장, 묶음 차이와 불확실성입니다.
 
-필수 mutation은 “빈 출력도 정답으로 인정”, “실패 요청을 분모에서 제외”, “존재하지 않는 source ID를 허용” 중 두 개 이상입니다. 테스트가 이 잘못된 evaluator에서 실패하고 원래 evaluator에서 통과해야 합니다. 모델을 개선하지 않고도 평가기 bug로 점수가 오르는 사례를 보고서에 남깁니다.
+## 6. 제약사항과 주의점
 
-통과 산출물은 scenario/metric coverage, 빠진 집단과 위험, independent gold, checker 단위 테스트, 전체 시도 원장, query별 paired 차이, 불확실성, 비용/지연, 통계/보안 한계입니다. 실제 모델 또는 judge가 없다면 미실행을 표시합니다. 점수가 높은 시스템이 아니라 **잘못된 점수 상승을 잡는 실험**을 만든 것이 이 모듈의 성과입니다.
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 작은 업무 fixture ≠ HELM | 시나리오·지표 범위가 다름 | "HELM-inspired"처럼 범위를 명시 |
+| 직접 만든 checker ≠ IFEval 공식 | 지시 종류·strict/loose 집계가 다름 | 공식 재현은 공식 평가기 커밋·데이터 revision 고정 |
+| 지시 준수 ≠ 정확·유용·안전 | 형식만 맞춘 무의미한 답도 통과 | 정답성 checker를 따로 |
+| reference-free ≠ 사실 확정 | 정답 없이 재는 근사 | 사람 라벨·외부 사실 원장과 증거 수준을 구분 |
+| Ragas 논문 정의 ≠ 현재 패키지 | 지표 정의·판정 프롬프트·API가 바뀜 | 패키지 버전과 지표 정의를 기록 |
+| 같은 질문 반복 ≠ 표본 증가 | 질문과 무작위 실행이 중첩된 구조 | 질문 단위로 재표집 |
+| 20개 설정 중 최고값만 보고 | 선택 효과 | dev에서 고르고 test는 한 번만 |
+| 판정자의 위치·길이 편향 | 먼저 나온 답·긴 답 선호 | 순서 무작위화, 교정 세트로 측정 |
+| 라벨이 모호한 문항 | 하나의 문자열로 강제하면 오채점 | 허용 답 집합·유보 규칙, 수정 시 모든 시스템 재평가 |
+| 시간 초과·파싱 실패 제외 | 점수가 부풀려짐 | 분모·실패 처리 규칙을 먼저 고정 |
 
-PostgreSQL/Supabase는 평가 annotation 권한·version 관리, ClickHouse는 query/attempt별 집계, Sentry는 secret 없는 실패 분류에 선택적으로 연결할 수 있습니다. 제품 도구를 설치하는 일과 evaluator correctness는 별개의 게이트입니다.
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령·방법 |
+| --- | --- | --- |
+| 평균은 올랐는데 사용자는 나빠졌다고 함 | 악화 사례가 평균에 가려짐 | 개선·악화 전이 건수(`lab.py --lab evaluation`) |
+| 신뢰구간이 이상하게 좁음 | 상관된 문항을 행 단위로 재표집 | 묶음 단위 부트스트랩과 비교 |
+| 점수가 갑자기 100% | 정답 누출, 빈 출력 허용 버그 | 정답 복사 반례, checker 변이 테스트 |
+| checker가 사람 판단과 자주 다름 | 계약이 모호, 코드 펜스·공백 처리 | 음성 fixture 목록 보강(`paper_checks.py checker`) |
+| 판정자 점수가 답 순서에 따라 바뀜 | 위치 편향 | 순서를 뒤집은 쌍으로 재채점 |
+| 같은 설정인데 점수가 실행마다 다름 | 샘플링·판정자 무작위성 | 반복 실행 변동을 따로 측정, seed 기록 |
+
+## 확인 문제
+
+1. LAB 6-1에서 평균 차이가 +0.167인데도 "후보가 낫다"고 말할 수 없는 이유는?
+2. 행 단위 부트스트랩이 묶음 단위보다 신뢰구간을 좁게 만드는 이유는?
+3. checker 변이 테스트에서 "변이를 넣었는데 모든 테스트가 통과했다"면 무엇을 뜻하나요?
+4. 지시 단위 정확도와 프롬프트 단위 정확도 중 하나만 보고하면 어떤 오해가 생기나요?
+
+<details><summary>답 보기</summary>
+
+1. 95% 신뢰구간이 행 단위 `[-0.25, 0.5]`, 묶음 단위 `[-0.333, 0.667]`로 모두 0을 포함합니다. 표본(묶음 6개)이 작아 개선을 결론 낼 수 없고, 악화 2건도 있습니다.
+2. 같은 묶음의 문항은 함께 맞거나 함께 틀리는 경향이 있습니다. 행 단위로 뽑으면 독립 표본이 실제보다 많은 것처럼 계산되어 분산이 작게 나옵니다.
+3. 그 버그를 잡을 fixture가 없다는 뜻입니다. 테스트가 checker를 충분히 시험하지 못하므로 음성 fixture를 추가해야 합니다.
+4. 지시 단위만 보면 쉬운 지시가 많은 프롬프트가 평균을 끌어올려 "대부분 지킨다"처럼 보이고, 실제로 모든 요구를 지킨 응답 비율(0.333)은 숨겨집니다.
+
+</details>
 
 ---
 
-[← 이전 강의](05-reasoning-agents.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+[← 05 추론 전략과 에이전트](05-reasoning-agents.md) · [학습 순서](../learning-path.md) · [다음: 07 최소 재현과 캡스톤 →](07-research-capstone.md)

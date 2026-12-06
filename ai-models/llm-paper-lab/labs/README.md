@@ -4,6 +4,34 @@
 
 GPU·모델·API 없이 논문의 핵심 식과 실패 조건부터 확인하는 Python 표준 라이브러리 실험이다. **6개 모두 실제 논문 재현이나 모델 성능 벤치마크가 아니다.** 작은 반례를 직접 설명한 뒤 [커리큘럼](../curriculum.md)의 모델·시스템 확장 실험으로 진행한다. 논문 ID는 [논문 카탈로그](../papers.md)에서 확인한다.
 
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 논문의 핵심 식·불변식·평가 계약을 작은 고정 입력으로 확인하고, 일부러 틀린 구현(대조군)이 실패하는지 본다 |
+| 관련 강의 | [01](../lessons/01-transformers-scaling.md) · [02](../lessons/02-adaptation-alignment.md) · [03](../lessons/03-efficient-inference.md) · [04](../lessons/04-retrieval-context.md) · [05](../lessons/05-reasoning-agents.md) · [06](../lessons/06-evaluation.md) · [07](../lessons/07-research-capstone.md) (각 강의 `## 5. LAB`) |
+| 구조 | 저장소 루트에서 Python 프로세스 하나(표준 라이브러리). 서버·컨테이너·GPU 없음. GPU 서빙 배치는 [03강 그림 3-1](../lessons/03-efficient-inference.md#2-구조), 평가 배치는 [06강 그림 6-1](../lessons/06-evaluation.md#2-구조) |
+| 제약 | 비용 $0, 강의 하나 1분 이내. 실제 모델 학습·추론·GPU 커널·API 호출이 아니므로 결과는 TOY 수준([07강 증거 수준](../lessons/07-research-capstone.md#2-구조)) |
+
+## 강의 보조 계산 `paper_checks.py`
+
+`lab.py`(JSON 출력, 실험 6개) 외에 강의 LAB이 쓰는 보조 계산 14개가 있습니다. 사람이 읽는 표를 출력하고, 판정이 틀리면 `FAIL: ...`과 종료 코드 1로 끝납니다. 목록은 `python3 -B ai-models/llm-paper-lab/labs/paper_checks.py --help`.
+
+| 명령 | 강의 | 확인하는 것 | 근거 |
+| --- | --- | --- | --- |
+| `scaling` | 01 | Chinchilla 계수로 최적점(닫힌 식 = 격자 탐색), IsoFLOP U자, 표 A3와의 차이 | P03 부록 D.2 식 10, 표 A3 |
+| `qlora-memory` | 02 | NF4 상수 0.5비트 → 이중 양자화 0.127비트, 65B에서 약 3GB | P05 3절 |
+| `reward` | 02 | 길이 보상의 보상 악용, 쌍 확률의 상수 이동 불변 | P06 보상 모델 손실 |
+| `online-softmax` | 03 | 블록 통계 합성 = dense, 블록별 softmax 합은 틀림, 빈 블록 항등원 | P08 3.1절 |
+| `paged` | 03 | OPT-13B 토큰당 KV 800KiB, 블록 할당 vs 최대 길이 예약, copy-on-write | P09 3·4절 |
+| `speculative` | 03 | 채택 + 잔여 = p, 틀린 재샘플링, 몬테카를로, 기대 토큰 수 | P10 3절, 식 1 |
+| `rag-marginal` | 04 | RAG-Sequence 0.09 vs RAG-Token 0.25, 같아지는 조건 | P12 2.1절 |
+| `position` | 04 | 근거 위치만 바꾼 묶음 fixture(길이·문서 집합 동일) | P13 실험 설계 |
+| `vote` | 05 | 정규화·동률 유보·파싱 실패를 분리한 다수결 | P15 |
+| `agent` | 05 | 허용 목록·인자 스키마·단계 한도 | P16 + 실행기 계약 |
+| `toolformer` | 05 | `min(L⁻) − L⁺ ≥ τ_f` 필터, 손실 가중치 | P17 2절 |
+| `checker` | 06 | 응답 형식 checker 음성 fixture 7개, 변이 검출, 지시·프롬프트 단위 집계 | P19 정확도 정의 |
+| `mutation` | 07 | `lab.py`에 변이를 넣어 기대한 검사가 실패하는지 | — |
+| `manifest` | 07 | 소스 sha256·런타임·seed | — |
+
 ## 실행 계약
 
 - Python 3.10 이상만 필요하다. 추가 패키지, 가상환경, API key, Docker가 필요하지 않다.
@@ -23,13 +51,14 @@ python3 -B ai-models/llm-paper-lab/labs/lab.py --lab dpo
 python3 -B ai-models/llm-paper-lab/labs/lab.py --lab kv-cache
 python3 -B ai-models/llm-paper-lab/labs/lab.py --lab retrieval
 python3 -B ai-models/llm-paper-lab/labs/lab.py --lab evaluation
+python3 -B ai-models/llm-paper-lab/labs/paper_checks.py all
 python3 -B -m unittest discover -s ai-models/llm-paper-lab/labs -p "test_*.py" -v
 ```
 
 강의 문서의 명령 블록을 공통 러너로 한 번에 실행하고 "예상 출력"(판정 줄)과 비교합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)).
 
 ```bash
-python3 scripts/lab_run.py ai-models/llm-paper-lab             # 전체 강의 + lab_check(실험 전부 PASS)
+python3 scripts/lab_run.py ai-models/llm-paper-lab             # 전체 강의 + lab_check(lab.py 6개 PASS, paper_checks.py 14개 PASS)
 python3 scripts/lab_run.py ai-models/llm-paper-lab --mode smoke  # lab_up → lab_check → lab_down
 ```
 

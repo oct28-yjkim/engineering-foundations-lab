@@ -26,6 +26,8 @@
 
 ## 2. 구조
 
+**그림 2-1. 논리 구조: 조인·집계 쿼리의 파이프라인과 sink**
+
 ```mermaid
 flowchart BT
     subgraph P1["파이프라인 1: 해시 테이블 만들기"]
@@ -43,10 +45,37 @@ flowchart BT
     AG -. "다 모은 뒤" .-> AG2
 ```
 
+**그림 2-2. 물리 구조: 스레드가 row group을 나눠 처리하는 모습**
+
+```mermaid
+flowchart TB
+    TAB[("orders row group들<br/>12만 2880행씩")] -- "row group 단위로 나눠 줌" --> T1
+    TAB --> T2
+    TAB --> TN
+    subgraph PROC["DuckDB 프로세스 · threads = 코어 수"]
+        T1["스레드 1"]
+        T2["스레드 2"]
+        TN["스레드 N"]
+        HT[("공유 해시 테이블<br/>build 결과")]
+        AG[("스레드별 부분 집계<br/>마지막에 합침")]
+    end
+    T1 --> HT
+    T2 --> HT
+    T1 --> AG
+    T2 --> AG
+    TN --> AG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class T1,T2,TN proc
+    class TAB,HT,AG store
+```
+
 - **sink가 있는 연산자에서 파이프라인이 끊깁니다.** 해시 테이블은 build 쪽을 다 읽어야 완성되고, 집계는 입력을 다 받아야 결과가 나옵니다.
 - 파이프라인 하나 안에서는 각 스레드가 row group 하나를 맡아 Scan → Probe → Projection → 부분 집계까지 **혼자 끝까지** 처리합니다. 마지막에 스레드별 부분 결과를 합칩니다.
 
 ## 3. 동작 흐름: 조인 + 집계 한 번
+
+**그림 2-3. 동작 흐름: 조인 + 집계 한 번**
 
 ```mermaid
 sequenceDiagram

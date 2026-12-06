@@ -92,6 +92,7 @@ sequenceDiagram
 
 ### 5-1. 클러스터와 NodePool (약 15분, $0.10/h)
 
+<!-- lab: paid tier=gpu -->
 ```bash
 export AWS_REGION=us-east-2
 source ai-inference/cloud-gpu-serving/labs/eks/run.sh
@@ -100,6 +101,7 @@ up
 
 `up`은 g6.xlarge 판매 AZ와 쿼터를 보여 주고, [eksctl-cluster.yaml](../labs/eks/eksctl-cluster.yaml)로 클러스터를 만든 뒤 [gpu-nodepool.yaml](../labs/eks/gpu-nodepool.yaml)을 적용합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 kubectl get nodepool gpu-g6        # READY True, NODES 0 이 정상 (아직 GPU Pod가 없음)
 kubectl get nodes                   # Auto Mode 범용 노드만 보이거나 0개
@@ -107,18 +109,20 @@ kubectl get nodes                   # Auto Mode 범용 노드만 보이거나 0�
 
 ### 5-2. GPU 테스트 Pod (여기부터 약 $0.91/h)
 
+<!-- lab: paid tier=gpu -->
 ```bash
 gpu_test
 ```
 
 `gpu_test`는 [cuda-test.yaml](../labs/eks/cuda-test.yaml)을 적용하고 Pod가 끝날 때까지 기다린 뒤 로그와 노드 라벨을 보여 줍니다. 다른 터미널에서 노드가 생기는 과정을 봅니다.
 
+<!-- lab: paid tier=gpu skip reason="Ctrl+C로 끝내는 감시(-w) 명령" -->
 ```bash
 kubectl get nodeclaims -w
 kubectl get pod cuda-vectoradd -w
 ```
 
-예상 결과:
+출력 예시:
 
 ```text
 [Vector addition of 50000 elements]
@@ -133,6 +137,7 @@ i-0abc...             Ready    g6.xlarge       nvidia
 
 ### 5-3. 노드가 사라지는 것 확인
 
+<!-- lab: paid tier=gpu skip reason="Ctrl+C로 끝내는 감시(-w) 명령" -->
 ```bash
 kubectl get nodeclaims -w           # Pod 삭제 후 약 5분 뒤 g6.xlarge가 사라짐
 lab_cost serving
@@ -140,6 +145,7 @@ lab_cost serving
 
 02 강의를 바로 이어서 할 거면 클러스터를 지우지 않습니다. 아니라면:
 
+<!-- lab: paid tier=gpu -->
 ```bash
 down                                # NodePool → 클러스터 삭제, gpu_left·cluster_left 확인
 ```

@@ -104,6 +104,9 @@ print(litellm.get_llm_provider("hosted_vllm/lab-model")[:2])
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 ModelResponse | [mock-a #1] 접두어 실험 | Usage(completion_tokens=4, prompt_tokens=1, total_tokens=5, completion_tokens_details=None, prompt_tokens_details=None)
 ModelResponse | [vllm-mock #1] 접두어 실험 | finish: stop
@@ -126,6 +129,9 @@ for chunk in stream:
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 None None
 '[mock-a' None
@@ -161,6 +167,9 @@ PY
 mock a reset
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 {"backend":"mock-a","status":429,"latency_ms":0,"fail_every":1,"context":4096}
 속도 제한 → RateLimitError 429 | 부모: ['RateLimitError', 'APIStatusError']
@@ -186,6 +195,9 @@ print("이 요청을 haiku 로 실제 보냈다면: $%.8f" % litellm.completion_
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 테스트용 가짜 답 | 10 + 20 tokens
 claude-haiku-5-5: 입력 $0.10/1M, 출력 $0.50/1M
@@ -208,7 +220,7 @@ litellm.suppress_debug_info = True
 router = Router(model_list=[
     {"model_name": "chat", "litellm_params": {"model": "openai/gpt-lab",    "api_base": "http://mock-a:8000/v1", "api_key": "x"}},
     {"model_name": "chat", "litellm_params": {"model": "openai/claude-lab", "api_base": "http://mock-b:8000/v1", "api_key": "x"}},
-], num_retries=2)
+], num_retries=2, allowed_fails=0)   # 한 번 실패한 배포는 바로 cooldown(기본 5초)
 for i in range(4):
     r = router.completion(model="chat", messages=[{"role": "user", "content": f"Router {i}"}])
     print(r.choices[0].message.content, "<-", r._hidden_params["api_base"])
@@ -216,13 +228,16 @@ PY
 mock a; mock a reset
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 {"backend":"mock-a","status":500,"latency_ms":0,"fail_every":1,"context":4096}
 [mock-b #1] Router 0 <- http://mock-b:8000/v1
 [mock-b #2] Router 1 <- http://mock-b:8000/v1
 [mock-b #3] Router 2 <- http://mock-b:8000/v1
 [mock-b #4] Router 3 <- http://mock-b:8000/v1
-{"backend":"mock-a","requests":2,"served":0,"failures":2,"status":500,"latency_ms":0}
+{"backend":"mock-a","requests":1,"served":0,"failures":1,"status":500,"latency_ms":0}
 {"backend":"mock-a","status":0}
 ```
 

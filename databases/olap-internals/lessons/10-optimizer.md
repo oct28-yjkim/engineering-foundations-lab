@@ -30,6 +30,8 @@
 
 ## 2. 구조: 옵티마이저의 단계
 
+**그림 10-1. 논리 구조: 옵티마이저의 단계**
+
 ```mermaid
 flowchart LR
     SQL["SQL"] --> P["파싱·바인딩<br/>(이름 → 카탈로그 객체)"]
@@ -41,6 +43,8 @@ flowchart LR
     EX -. "실제 행 수 피드백<br/>(adaptive)" .-> CB
 ```
 
+**물리 구조: 해당 없음** — 옵티마이저는 코디네이터 메모리 안 계산이라 놓이는 위치가 주제가 아닙니다. 코디네이터 위치는 [00강 물리 구조](00-overview.md)를 봅니다.
+
 | 구조 | 대표 | 특징 |
 | --- | --- | --- |
 | Stratified(단계형) | IBM Starburst(DB2), PostgreSQL, DuckDB | 재작성 단계를 끝낸 뒤 비용 기반 단계. 이해·디버깅 쉬움 |
@@ -50,6 +54,8 @@ flowchart LR
 Goetz Graefe(Volcano·Cascades 저자)도 "처음에는 Cascades를 단계형처럼 쓰라(확실한 재작성 규칙 먼저)"고 권합니다.
 
 ## 3. 동작 흐름: System R vs Cascades
+
+**그림 10-2. 동작 흐름: System R vs Cascades**
 
 ```mermaid
 sequenceDiagram

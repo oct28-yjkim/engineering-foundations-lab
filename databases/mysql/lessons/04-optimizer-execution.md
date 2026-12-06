@@ -1,78 +1,371 @@
-# 04. 최적화·통계·실행 — 빠른 계획보다 먼저 같은 결과를 확인한다
+# 04. 옵티마이저와 실행 딥다이브 — 추정이 틀리는 곳 찾기
 
-[← 이전 강의](03-locking-transactions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-maintenance-recovery.md)
+[← 03 잠금과 트랜잭션](03-locking-transactions.md) · [학습 순서](../learning-path.md) · [다음: 05 DDL·백업·복구 →](05-maintenance-recovery.md)
 
-[커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
+[용어 사전](../glossary.md) · [공식 문서: EXPLAIN](https://dev.mysql.com/doc/refman/8.4/en/explain.html) · [EXPLAIN ANALYZE](https://dev.mysql.com/doc/refman/8.4/en/explain.html#explain-analyze) · [옵티마이저 통계](https://dev.mysql.com/doc/refman/8.4/en/optimizer-statistics.html) · [InnoDB 영구 통계](https://dev.mysql.com/doc/refman/8.4/en/innodb-persistent-stats.html) · [해시 조인](https://dev.mysql.com/doc/refman/8.4/en/hash-joins.html) · [ORDER BY 최적화](https://dev.mysql.com/doc/refman/8.4/en/order-by-optimization.html)
 
-범위는 LOCAL-ENGINE / LOCAL-SESSIONS이며 계측기는 실제 MySQL입니다. CPU `index-lookup`의 비교 횟수는 서버 cost model이나 latency 예측값이 아닙니다. `EXPLAIN ANALYZE`는 실제 실행이므로 개인 fixture의 bounded SELECT에만 사용하고 반환 결과와 별도로 기록합니다.
+**한 줄 요약:** 옵티마이저는 **"몇 행이 나올까"(카디널리티)를 추정**하고 그 추정으로 접근 경로·조인 순서·정렬 방법의 비용을 비교해 계획을 고릅니다. 추정은 인덱스 탐색(index dive), 표본 통계, 히스토그램에서 나오고, 각각 틀리는 방식이 다릅니다. `EXPLAIN ANALYZE`로 추정 행 수와 실제 행 수를 나란히 놓고 처음 크게 어긋나는 지점을 찾는 것이 튜닝의 출발점입니다.
+
+이 강의를 마치면:
+
+- `EXPLAIN FORMAT=TREE`와 `EXPLAIN ANALYZE`의 `rows`(추정)와 `actual ... rows`(실측)를 구분해 읽습니다.
+- 편중된 값의 추정이 테이블 절반으로 잘리는 것(9,000행 → 약 4,900행)을 직접 봅니다.
+- 인덱스 없는 열의 추정이 히스토그램 하나로 10%에서 1%로 바로잡히는 것을 봅니다.
+- 복합 인덱스로 정렬을 없애고, OFFSET과 키셋 페이지네이션이 읽는 행 수를 `Handler_read_*`로 비교합니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 실행 계획 | 길 찾기 경로 | 어떤 인덱스로 읽고, 어떤 순서로 조인하고, 어떻게 정렬할지 |
+| 비용(cost) | 예상 소요 점수 | 페이지 읽기·행 평가를 점수로 합친 값. 밀리초가 아님 |
+| 카디널리티 | 예상 인원 | 조건을 통과할 것으로 추정한 행 수. `EXPLAIN`의 `rows` |
+| index dive | 찾아보기 몇 장 넘겨 보기 | 조건 범위의 양 끝을 인덱스에서 실제로 찾아 그 사이 행 수를 추정 |
+| 영구 통계 | 표본 조사 결과 | `ANALYZE TABLE`이 리프 20페이지(기본)를 표본으로 세어 `mysql.innodb_index_stats`에 저장 |
+| 히스토그램 | 값 분포표 | 인덱스 없는 열의 값 분포. `ANALYZE TABLE ... UPDATE HISTOGRAM ON 열`로 만듦 |
+| filtered | 통과 비율 | 인덱스로 거른 뒤 나머지 조건을 통과할 비율 추정(%). 근거가 없으면 등호는 10% |
+| 이터레이터 | 조립 라인의 기계 | 실행기의 단위(테이블 스캔, 인덱스 조회, 필터, 정렬, 조인). `FORMAT=TREE`의 각 줄 |
+| filesort | 따로 줄 세우기 | 인덱스 순서를 쓰지 못해 결과를 메모리(넘치면 임시 파일)에서 정렬. `Sort:` 줄 |
+| 커버링 인덱스 | 찾아보기 카드만으로 답 | 필요한 열이 인덱스에 다 있어 행을 안 읽음 |
+| 해시 조인 | 명단으로 짝 찾기 | 작은 쪽으로 해시 테이블을 만들고 큰 쪽을 훑으며 짝을 찾음. 조인 열에 인덱스가 없을 때 |
+| 키셋 페이지네이션 | 책갈피부터 읽기 | `OFFSET` 대신 `WHERE id > 마지막_id`로 다음 페이지를 찾음 |
+
+## 2. 구조
+
+**물리 구조: 해당 없음** — 옵티마이저는 커넥션 스레드 안에서 도는 서버 계층 코드라 따로 놓이는 프로세스·파일이 없습니다. 통계가 저장되는 위치는 아래 논리 그림과 표에 있고, 실행 위치는 [00강 그림 0-1](00-overview-first-query.md#2-구조)을 봅니다.
+
+**그림 4-1. 논리 구조: 옵티마이저가 쓰는 정보와 만드는 것**
+
+```mermaid
+flowchart LR
+    SQL["SQL 문"] -->|"구문 트리"| OPT["옵티마이저<br/>후보 경로 비용 비교"]
+    DIVE["index dive<br/>범위 양 끝 실제 탐색"] -->|"범위 행 수"| OPT
+    STATS[("mysql.innodb_index_stats<br/>n_diff · n_leaf_pages")] -->|"키 값당 행 수"| OPT
+    HIST[("information_schema<br/>COLUMN_STATISTICS")] -->|"값 분포"| OPT
+    COST[("mysql.server_cost<br/>engine_cost")] -->|"비용 계수"| OPT
+    OPT -->|"실행 계획"| TREE["이터레이터 트리<br/>Limit → Sort → Filter → 스캔"]
+    TREE -->|"핸들러 API"| ENG["InnoDB"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class OPT ctrl
+    class TREE,ENG,DIVE proc
+    class STATS,HIST,COST store
+    class SQL ext
+```
+
+| 추정 근거 | 언제 쓰나 | 틀리는 방식 | 고치는 방법 |
+| --- | --- | --- | --- |
+| index dive | 인덱스 열의 범위·등호, `IN` 값이 `eq_range_index_dive_limit`(200)개 미만 | 범위가 크면 **테이블 추정 행 수의 절반**으로 잘림 | 계획을 보고 인덱스·쿼리 조정 |
+| 영구 통계 `n_diff` | 조인 키 등 값을 미리 모를 때(키 값당 평균 행 수) | 편중 분포에서 평균이 대표성이 없음, 표본 20페이지라 실행마다 조금씩 다름 | `ANALYZE TABLE`, 표본 페이지 수 조정 |
+| 히스토그램 | 인덱스 없는 열 조건 | 데이터가 바뀌어도 자동 갱신 안 됨 | 주기적으로 `UPDATE HISTOGRAM` |
+| 기본 가정 | 근거가 없을 때 | 등호 10%, 범위 33% 같은 고정 비율 | 히스토그램 또는 인덱스 |
+
+## 3. 동작 흐름
 
 <a id="my07"></a>
-## MY07 · cardinality·cost·통계·분포 변화
 
-### 원리
+**그림 4-2. 동작 흐름: SELECT 하나의 계획과 실행**
 
-optimizer는 후보 경로의 비용을 비교하되 추정 row 수·통계·비용 계수와 지원되는 변환에 의존합니다. 계획이 바뀌었음을 관찰하는 것과 개선 원인을 입증하는 것은 다릅니다. persistent index statistics, column histogram, index dive, 실제 correlation을 분리합니다. 단일 컬럼 histogram만으로 모든 다중 컬럼 상관관계가 해결되지는 않습니다. [Optimizer statistics](https://dev.mysql.com/doc/refman/8.4/en/optimizer-statistics.html), [InnoDB 통계](https://dev.mysql.com/doc/refman/8.4/en/innodb-persistent-stats.html).
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant O as 옵티마이저
+    participant ST as 통계·히스토그램
+    participant X as 실행기
+    participant I as InnoDB
+    C->>O: SELECT ... WHERE tenant_id=5 ORDER BY created_at LIMIT 5
+    O->>I: index dive (tenant_id=5 범위 양 끝)
+    I-->>O: 약 100행
+    O->>ST: 다른 조건의 통과 비율
+    O->>O: 후보 비교: 테이블 스캔 / ix_tenant + 정렬 / 복합 인덱스
+    O->>X: 가장 싼 계획 (이터레이터 트리)
+    loop 행마다
+        X->>I: 다음 행 (Handler_read_next)
+        I-->>X: 행
+    end
+    X-->>C: 결과 5행
+    Note over O,X: EXPLAIN은 1~5까지만, EXPLAIN ANALYZE는 끝까지 실제로 실행
+```
 
-추정 cardinality 오차가 하위 iterator의 반복 횟수, join 순서, materialization·sort 비용으로 전파될 수 있습니다. `rows`·`filtered`·`cost`·실제 rows/loops의 의미를 포맷별로 구분하며 estimated cost를 밀리초로 읽지 않습니다. [EXPLAIN](https://dev.mysql.com/doc/refman/8.4/en/explain.html).
+<a id="my08"></a>
 
-### 재현 fixture 설계
+`EXPLAIN ANALYZE`는 **쿼리를 실제로 실행**하고 이터레이터마다 실측 시간·행 수·반복 횟수(loops)를 붙입니다. UPDATE·DELETE에 쓰면 실제로 바뀝니다(트랜잭션 안에서 실행하고 롤백). 추정 `rows`와 실측 `rows × loops`가 처음으로 10배 이상 어긋나는 줄이 보통 원인입니다.
 
-다음 스키마의 새 table에 **상한 10,000행**을 결정적으로 생성하는 별도 로컬 생성기를 만듭니다. `id=1..10000`, `tenant_id=1`이 9,000행이고 나머지는 2..11에 균등 분포하도록 합니다. `state`는 tenant와 강하게 상관된 버전과 독립적인 버전을 각각 만듭니다. 생성 seed/수식과 그룹별 실제 count를 저장합니다. 실행 성능 수치는 여기서 미리 정하지 않습니다.
+## 4. 기능 한눈에
+
+| 기능 | 대표 명령 |
+| --- | --- |
+| 계획 보기 | `EXPLAIN FORMAT=TREE SELECT ...;`(이터레이터 트리), `EXPLAIN SELECT ...;`(표 형식) |
+| 실행하며 실측 | `EXPLAIN ANALYZE SELECT ...;` |
+| 계획을 변수로 | `EXPLAIN FORMAT=JSON INTO @j SELECT ...;` 후 `JSON_EXTRACT(@j, '$.query_block...')` |
+| 통계 갱신 | `ANALYZE TABLE t;` |
+| 히스토그램 | `ANALYZE TABLE t UPDATE HISTOGRAM ON col WITH 100 BUCKETS;`, 삭제는 `DROP HISTOGRAM ON col` |
+| 통계 보기 | `SELECT * FROM mysql.innodb_index_stats WHERE table_name = 't';`, `information_schema.COLUMN_STATISTICS` |
+| 실제 읽은 행 | `FLUSH STATUS;` 쿼리 후 `SHOW SESSION STATUS LIKE 'Handler_read%';` |
+| 옵티마이저 추적 | `SET optimizer_trace = 'enabled=on';` 쿼리 후 `SELECT * FROM information_schema.OPTIMIZER_TRACE;` |
+| 힌트 | `SELECT /*+ INDEX(t ix) */ ...`, `/*+ NO_INDEX(...) */`, `/*+ JOIN_ORDER(a, b) */` |
+| 인덱스 영향만 시험 | `ALTER TABLE t ALTER INDEX ix INVISIBLE;`(삭제 없이 계획에서만 숨김) |
+
+## 5. LAB
+
+```bash
+source databases/mysql/labs/env.sh
+lab_up
+```
+
+### LAB 4-1. 편중 데이터 만들기
+
+1만 행 중 9,000행이 `tenant_id = 1`, 나머지 1,000행은 2~11에 100행씩입니다. `state`는 1%만 `'open'`입니다.
 
 ```sql
-CREATE TABLE my07_orders_run01 (
+SET SESSION cte_max_recursion_depth = 10000;
+CREATE TABLE orders (
   id BIGINT PRIMARY KEY,
   tenant_id INT NOT NULL,
-  state VARCHAR(16) NOT NULL,
+  state VARCHAR(8) NOT NULL,
   created_at DATETIME NOT NULL,
-  total DECIMAL(12,2) NOT NULL,
+  total INT NOT NULL,
   KEY ix_tenant (tenant_id),
   KEY ix_created (created_at)
 ) ENGINE=InnoDB;
-
-SELECT tenant_id,state,COUNT(*) FROM my07_orders_run01
-GROUP BY tenant_id,state ORDER BY tenant_id,state;
-EXPLAIN FORMAT=TREE
-SELECT id,total FROM my07_orders_run01
-WHERE tenant_id=1 AND state='open' ORDER BY created_at,id LIMIT 20;
+INSERT INTO orders
+WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 10000)
+SELECT n, IF(n <= 9000, 1, 2 + (n - 9001) % 10), IF(n % 100 = 0, 'open', 'done'),
+       '2026-01-01' + INTERVAL n MINUTE, n % 1000
+FROM s;
+ANALYZE TABLE orders;
+SELECT tenant_id = 1 AS big_tenant, COUNT(*) FROM orders GROUP BY big_tenant ORDER BY big_tenant;
+SELECT state, COUNT(*) FROM orders GROUP BY state ORDER BY state;
 ```
 
-위 SQL은 스키마와 진단 예시이며 데이터 생성 완료를 대신하지 않습니다. 비어 있는 테이블의 계획을 skew 실험 결과로 제출하지 않습니다.
+예상 출력:
 
-### 실험·반증
+<!-- lab: expect -->
+```text
++----------------+---------+----------+----------+
+| Table          | Op      | Msg_type | Msg_text |
++----------------+---------+----------+----------+
+| efl_lab.orders | analyze | status   | OK       |
++----------------+---------+----------+----------+
++------------+----------+
+| big_tenant | COUNT(*) |
++------------+----------+
+|          0 |     1000 |
+|          1 |     9000 |
++------------+----------+
++-------+----------+
+| state | COUNT(*) |
++-------+----------+
+| done  |     9900 |
+| open  |      100 |
++-------+----------+
+```
 
-1. 빈도가 높은 tenant와 낮은 tenant 각각에서 결과 ID·값·순서를 검산합니다. `EXPLAIN FORMAT=TREE`와 bounded `EXPLAIN ANALYZE`의 추정/실측 rows·loops를 맞춥니다.
-2. 자신이 만든 table에서 `ANALYZE TABLE my07_orders_run01;` 전후를 비교합니다. 통계 갱신은 부하와 계획 변화를 만들 수 있으므로 공유 table에서 수행하지 않습니다.
-3. column histogram을 쓰는 별도 실험에서는 대상 컬럼, bucket 수, 전후 통계와 plan을 저장합니다. histogram이 실제 그 조건의 추정에 사용됐는지 optimizer trace와 대조합니다.
-4. 같은 전체 row 수·단일 컬럼 빈도를 유지하면서 컬럼 간 correlation만 바꿉니다. 추정 오차의 원인이 단순 표본 부족인지 표현할 수 없는 상관관계인지 경쟁 가설을 세웁니다.
-5. 데이터 분포를 바꾼 뒤 예전 계획/힌트가 유지되는 대조군을 비교합니다. 튜닝 데이터에만 유리한 hint를 일반 처방으로 배포하지 않습니다.
+### LAB 4-2. 추정 vs 실측: 큰 값은 절반으로 잘린다
 
-**통과:** 분포 원장, query별 exact oracle, 추정/실측 오차가 처음 커지는 지점, 두 개 이상의 경쟁 가설을 제출합니다. 계획 문자열 변화나 통계 갱신 성공만으로 성능 개선을 주장하면 미통과입니다.
+```bash
+myr -e "EXPLAIN ANALYZE SELECT SUM(total) FROM orders WHERE tenant_id = 5"
+myr -e "EXPLAIN ANALYZE SELECT SUM(total) FROM orders WHERE tenant_id = 1"
+```
 
-<a id="my08"></a>
-## MY08 · iterator·join·sort·복합 인덱스·쓰기 비용
+예상 출력:
 
-### 원리
+<!-- lab: expect -->
+```text
+-> Aggregate: sum(orders.total)  (cost=43.2 rows=1) (actual time=0.188..0.188 rows=1 loops=1)
+    -> Index lookup on orders using ix_tenant (tenant_id=5)  (cost=33.2 rows=100) (actual time=0.134..0.175 rows=100 loops=1)
 
-실행기는 iterator의 반복·조건 평가·join·sort·materialization·engine row 접근을 조합합니다. nested loop와 hash join의 선택 및 지원 조건은 실제 버전의 계획에서 확인합니다. `filesort`라는 이름만으로 디스크 사용을 확정하지 않고 임시 table·sort spill·메모리 경계를 실제 관측과 연결합니다. [Hash join](https://dev.mysql.com/doc/refman/8.4/en/hash-joins.html), [ORDER BY 최적화](https://dev.mysql.com/doc/refman/8.4/en/order-by-optimization.html).
+-> Aggregate: sum(orders.total)  (cost=1007 rows=1) (actual time=11.8..11.8 rows=1 loops=1)
+    -> Index lookup on orders using ix_tenant (tenant_id=1)  (cost=515 rows=4920) (actual time=0.653..11 rows=9000 loops=1)
+```
 
-복합 인덱스는 필터·정렬·covering 목적과 write amplification·공간·cache footprint·잠금 변화 사이의 trade-off입니다. index condition pushdown과 covering은 다른 개념이며, `Using index`·`Using index condition`을 같은 의미로 읽지 않습니다. [ICP](https://dev.mysql.com/doc/refman/8.4/en/index-condition-pushdown-optimization.html).
+`tenant_id = 5`는 추정 100행, 실측 100행으로 정확합니다. index dive가 범위 양 끝을 실제로 찾아 셌기 때문입니다. `tenant_id = 1`은 실측 9,000행인데 추정은 4,920행으로, 통계상 전체 행 수(9,840행, LAB 4-6의 `Covering index scan` 줄에 보임)의 **정확히 절반**입니다. InnoDB는 정확히 세지 못한 큰 범위의 추정을 테이블의 절반으로 자릅니다([소스: `btr0cur.cc`의 `table_n_rows / 2`](https://github.com/mysql/mysql-server/blob/mysql-8.4.11/storage/innobase/btr/btr0cur.cc#L5257)). 여기서는 계획이 같아 문제가 없지만, 조인에서 이 행이 바깥쪽이 되면 안쪽 반복 횟수 추정이 절반으로 틀립니다. 추정 행 수는 `ANALYZE`의 표본에 따라 실행마다 조금씩 다릅니다.
 
-### 실험 설계
+### LAB 4-3. 인덱스 없는 열: 히스토그램 전후
 
-1. MY07의 동일 fixture를 복제한 새 실험 table에서 `(tenant_id,state,created_at,id)` 후보를 만듭니다. 기존 index와 비교하며 결과/순서가 같은지 먼저 검사합니다. 큰 PK와 중복 저장 비용도 고려합니다.
-2. 정확한 PK tie-breaker를 가진 keyset pagination과 큰 OFFSET을 비교합니다. 동시 삽입/삭제가 있는 경우 페이지 간 누락·중복과 snapshot 계약을 따로 정의합니다. latency만으로 API 의미가 같은 것으로 간주하지 않습니다.
-3. join 양쪽에 중복 키·NULL·매칭 없는 행을 넣고 inner/outer join의 exact 결과를 손으로 만듭니다. join 알고리즘을 바꿔도 결과 multiplicity가 유지되는지 확인합니다.
-4. 동일 결과의 selective/unselective workload, warm/cold, concurrency 1/작은 고정값을 나눕니다. A/B 실행 순서를 섞고 query latency·rows examined·오류율·쓰기 지연을 함께 측정합니다.
-5. 임시 공간/메모리 pressure 실험은 데이터·시간·메모리 상한과 중단 조건을 정합니다. global buffer를 무작정 키우거나 서버 전체 cache를 강제로 비우지 않습니다.
-6. index를 invisible로 평가하는 경우에도 index maintenance 비용은 남을 수 있음을 확인합니다. read plan 평가와 write cost 제거를 혼동하지 않습니다. [Invisible indexes](https://dev.mysql.com/doc/refman/8.4/en/invisible-indexes.html).
+```bash
+myr -e "EXPLAIN FORMAT=JSON INTO @j SELECT COUNT(*) FROM orders WHERE state = 'open';
+        SELECT CONCAT('히스토그램 전 filtered: ', JSON_UNQUOTE(JSON_EXTRACT(@j, '$.query_block.table.filtered')), '%')"
+myl <<< "ANALYZE TABLE orders UPDATE HISTOGRAM ON state;"
+myr -e "EXPLAIN FORMAT=JSON INTO @j SELECT COUNT(*) FROM orders WHERE state = 'open';
+        SELECT CONCAT('히스토그램 후 filtered: ', JSON_UNQUOTE(JSON_EXTRACT(@j, '$.query_block.table.filtered')), '%')"
+myl <<< "SELECT COLUMN_NAME, JSON_UNQUOTE(HISTOGRAM->'$.\"histogram-type\"') AS type,
+                JSON_LENGTH(HISTOGRAM->'$.buckets') AS buckets
+         FROM information_schema.COLUMN_STATISTICS WHERE TABLE_NAME = 'orders';"
+```
 
-### 구현 추적과 구술
+예상 출력:
 
-한 query에 대해 optimizer의 access path 후보, 선택된 iterator, handler 호출, InnoDB index 접근을 연결합니다. [소스 지도](../source-reading.md)의 고정 revision에서 실행된 계획이 어느 경로에 대응하는지 찾고, 최신 development branch 코드를 읽었다면 런타임과의 차이를 표시합니다.
+<!-- lab: expect -->
+```text
+히스토그램 전 filtered: 10.00%
++----------------+-----------+----------+--------------------------------------------------+
+| Table          | Op        | Msg_type | Msg_text                                         |
++----------------+-----------+----------+--------------------------------------------------+
+| efl_lab.orders | histogram | status   | Histogram statistics created for column 'state'. |
++----------------+-----------+----------+--------------------------------------------------+
+히스토그램 후 filtered: 1.00%
++-------------+-----------+---------+
+| COLUMN_NAME | type      | buckets |
++-------------+-----------+---------+
+| state       | singleton |       2 |
++-------------+-----------+---------+
+```
 
-**통과:** 같은 결과 계약의 baseline/개선/악화 workload, 공간·쓰기 비용, 반복 측정과 불확실성, plan→실행 경로가 필요합니다. 10,000행 실험을 production p99나 대용량 처리량으로 외삽하면 미통과입니다.
+근거가 없는 등호 조건은 10%로 가정하므로 1,000행으로 추정합니다(실제 100행). 히스토그램을 만들면 값 두 개짜리 `singleton` 히스토그램이 생기고 정확히 1%로 바뀝니다. 조인이 있는 쿼리에서는 이 10배 차이가 조인 순서를 바꿉니다. 히스토그램은 자동으로 갱신되지 않으므로 분포가 바뀌는 열이면 주기적으로 다시 만듭니다.
+
+### LAB 4-4. 복합 인덱스로 정렬 없애기
+
+```bash
+myr -e "EXPLAIN FORMAT=TREE SELECT id, created_at FROM orders WHERE tenant_id = 5 ORDER BY created_at LIMIT 5"
+myl <<< "ALTER TABLE orders ADD INDEX ix_tenant_created (tenant_id, created_at), ALGORITHM=INPLACE, LOCK=NONE;"
+myr -e "EXPLAIN FORMAT=TREE SELECT id, created_at FROM orders WHERE tenant_id = 5 ORDER BY created_at LIMIT 5"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+-> Limit: 5 row(s)  (cost=33.2 rows=5)
+    -> Sort: orders.created_at, limit input to 5 row(s) per chunk  (cost=33.2 rows=100)
+        -> Index lookup on orders using ix_tenant (tenant_id=5)  (cost=33.2 rows=100)
+
+-> Limit: 5 row(s)  (cost=11.1 rows=5)
+    -> Covering index lookup on orders using ix_tenant_created (tenant_id=5)  (cost=11.1 rows=100)
+```
+
+`ix_tenant`만 있을 때는 100행을 모두 읽고 `Sort`로 정렬한 뒤 5행을 냅니다. `(tenant_id, created_at)` 복합 인덱스는 같은 `tenant_id` 안에서 `created_at` 순서로 저장되어 있으므로 정렬 없이 앞에서 5개만 읽고 멈춥니다. `id`는 보조 인덱스에 PK로 들어 있어 커버링이기도 합니다. 복합 인덱스의 열 순서는 **등호 조건 열 → 정렬·범위 열** 순서가 기본입니다.
+
+### LAB 4-5. OFFSET vs 키셋 페이지네이션
+
+5,001번째부터 10개를 가져오는 두 방법이 실제로 읽는 인덱스 항목 수를 셉니다.
+
+```sql
+FLUSH STATUS;
+SELECT COUNT(*), MIN(id), MAX(id) FROM (SELECT id FROM orders ORDER BY id LIMIT 10 OFFSET 5000) p;
+SHOW SESSION STATUS WHERE Variable_name IN ('Handler_read_first', 'Handler_read_key', 'Handler_read_next');
+FLUSH STATUS;
+SELECT COUNT(*), MIN(id), MAX(id) FROM (SELECT id FROM orders WHERE id > 5000 ORDER BY id LIMIT 10) p;
+SHOW SESSION STATUS WHERE Variable_name IN ('Handler_read_first', 'Handler_read_key', 'Handler_read_next');
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
++----------+---------+---------+
+| COUNT(*) | MIN(id) | MAX(id) |
++----------+---------+---------+
+|       10 |    5001 |    5010 |
++----------+---------+---------+
++--------------------+-------+
+| Variable_name      | Value |
++--------------------+-------+
+| Handler_read_first | 1     |
+| Handler_read_key   | 1     |
+| Handler_read_next  | 5009  |
++--------------------+-------+
++----------+---------+---------+
+| COUNT(*) | MIN(id) | MAX(id) |
++----------+---------+---------+
+|       10 |    5001 |    5010 |
++----------+---------+---------+
++--------------------+-------+
+| Variable_name      | Value |
++--------------------+-------+
+| Handler_read_first | 0     |
+| Handler_read_key   | 1     |
+| Handler_read_next  | 9     |
++--------------------+-------+
+```
+
+OFFSET은 앞의 5,000행을 읽고 버리므로 `Handler_read_next`가 5,009입니다. 페이지가 뒤로 갈수록 선형으로 느려집니다. 키셋은 `id > 5000` 위치로 바로 찾아가(`Handler_read_key` 1) 10개만 읽습니다. 대신 "37페이지로 바로 가기"는 못 하고, 정렬 키가 유일하지 않으면 PK를 함께 써야(`WHERE (created_at, id) > (?, ?)`) 누락·중복이 없습니다.
+
+### LAB 4-6. 인덱스를 못 쓰는 조인은 해시 조인
+
+```bash
+myl <<< "CREATE TABLE tenants (tid INT NOT NULL, name VARCHAR(20) NOT NULL) ENGINE=InnoDB; INSERT INTO tenants VALUES (1, 'big'), (5, 'small');"
+myr -e "EXPLAIN FORMAT=TREE SELECT t.name, COUNT(*) FROM orders o JOIN tenants t ON o.tenant_id = t.tid GROUP BY t.name"
+myr -e "EXPLAIN FORMAT=TREE SELECT t.name, COUNT(*) FROM orders o JOIN tenants t ON o.tenant_id + 0 = t.tid GROUP BY t.name"
+myl <<< "SELECT t.name, COUNT(*) FROM orders o JOIN tenants t ON o.tenant_id + 0 = t.tid GROUP BY t.name ORDER BY t.name;"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+-> Table scan on <temporary>
+    -> Aggregate using temporary table
+        -> Nested loop inner join  (cost=181 rows=1789)
+            -> Table scan on t  (cost=0.45 rows=2)
+            -> Covering index lookup on o using ix_tenant (tenant_id=t.tid)  (cost=45.3 rows=895)
+
+-> Table scan on <temporary>
+    -> Aggregate using temporary table
+        -> Inner hash join ((o.tenant_id + 0) = t.tid)  (cost=1976 rows=19680)
+            -> Covering index scan on o using ix_tenant  (cost=496 rows=9840)
+            -> Hash
+                -> Table scan on t  (cost=0.45 rows=2)
+
++-------+----------+
+| name  | COUNT(*) |
++-------+----------+
+| big   |     9000 |
+| small |      100 |
++-------+----------+
+```
+
+조인 열이 그대로면 `tenants` 2행을 바깥에 두고 `orders.ix_tenant`를 안쪽에서 찾는 **중첩 루프 조인**입니다. `o.tenant_id + 0`처럼 열을 식으로 감싸면 인덱스를 쓸 수 없어, 작은 `tenants`로 해시 테이블을 만들고 `orders`를 한 번 훑는 **해시 조인**이 됩니다. 결과는 같지만(9,000 / 100) 읽는 양이 다릅니다. 열에 함수·연산을 씌우면 인덱스를 못 쓰는 것은 WHERE에서도 같습니다.
+
+### 정리
+
+```bash
+myl <<< "DROP TABLE orders, tenants;"
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 비용은 시간이 아님 | 페이지 읽기·행 평가 계수의 합 | 성능 판단은 `EXPLAIN ANALYZE`·실측 지연 시간으로 |
+| 큰 범위 추정은 테이블 절반으로 잘림 | InnoDB index dive 상한 | 편중 값은 계획을 직접 확인, 필요하면 힌트 |
+| 영구 통계는 표본 20페이지 | `innodb_stats_persistent_sample_pages=20` | 큰 테이블에서 추정이 흔들리면 테이블별 `STATS_SAMPLE_PAGES` 증가 |
+| 통계 자동 재계산은 10% 변경 후 백그라운드 | `innodb_stats_auto_recalc=ON` | 대량 적재 직후 `ANALYZE TABLE` |
+| 히스토그램은 자동 갱신 안 됨 | 명시적 명령으로만 생성 | 배치 작업에 갱신 포함 |
+| `IN` 목록이 200개 이상이면 index dive 대신 통계 | `eq_range_index_dive_limit=200` | 큰 `IN`은 임시 테이블 조인 검토 |
+| 열을 식·함수로 감싸면 인덱스 못 씀 | 인덱스는 열 원값 순서 | 식을 반대편으로 옮기거나 함수 인덱스 `KEY ((LOWER(email)))` |
+| 인덱스는 쓰기 비용 | INSERT·UPDATE마다 모든 보조 인덱스 갱신 | 안 쓰는 인덱스는 `INVISIBLE`로 영향 확인 후 삭제(`sys.schema_unused_indexes`) |
+| `EXPLAIN ANALYZE`는 실제 실행 | 시간이 걸리고 DML이면 데이터가 바뀜 | 운영에서는 짧은 SELECT만, DML은 트랜잭션 안에서 롤백 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| 어제까지 빠르던 쿼리가 느림 | 통계 갱신·데이터 분포 변화로 계획 변경 | `EXPLAIN ANALYZE`로 추정 vs 실측, `mysql.innodb_index_stats`의 `last_update` |
+| 인덱스가 있는데 안 씀 | 열에 함수·형 변환, 선택도가 낮음, 비용상 스캔이 쌈 | `EXPLAIN FORMAT=TREE`, `optimizer_trace`의 `rows_estimation`·`considered_execution_plans` |
+| `Sort`가 커서 느림 | 정렬 열이 인덱스 순서와 다름 | 복합 인덱스 열 순서, `sort_buffer_size`, `Sort_merge_passes` 증가 |
+| 뒤 페이지 조회가 느림 | 큰 `OFFSET` | `Handler_read_next`, 키셋 페이지네이션으로 변경 |
+| 조인이 느림 | 추정이 틀려 바깥·안쪽 테이블이 뒤바뀜 | 각 이터레이터의 `rows`와 `actual rows × loops`, 필요하면 `/*+ JOIN_ORDER */` |
+
+## 확인 문제
+
+1. `EXPLAIN ANALYZE`에서 `(cost=33.2 rows=100) (actual time=... rows=100 loops=1)`의 두 `rows`는 각각 무엇인가요?
+2. LAB 4-2에서 `tenant_id = 1`의 추정이 9,000이 아닌 이유는?
+3. 인덱스 없는 열 `state = 'open'`의 추정이 히스토그램 전에 10%였던 이유는?
+4. `WHERE tenant_id = ? ORDER BY created_at LIMIT 20`을 위한 복합 인덱스의 열 순서는?
+
+<details><summary>답 보기</summary>
+
+1. 앞의 `rows`는 옵티마이저 추정, 뒤의 `rows`는 실제로 나온 행 수(loops 1회당 평균)입니다. 실제 총량은 `rows × loops`입니다.
+2. InnoDB의 index dive가 정확히 세지 못한 큰 범위를 테이블 추정 행 수의 절반으로 잘라서 돌려주기 때문입니다(`btr0cur.cc`).
+3. 인덱스·히스토그램 같은 근거가 없으면 등호 조건의 통과 비율을 고정값 10%로 가정합니다.
+4. `(tenant_id, created_at)`. 등호 조건 열을 앞에, 정렬 열을 뒤에 두면 같은 `tenant_id` 안에서 이미 `created_at` 순서라 정렬 없이 20개만 읽고 멈춥니다.
+
+</details>
 
 ---
 
-[← 이전 강의](03-locking-transactions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-maintenance-recovery.md)
+[← 03 잠금과 트랜잭션](03-locking-transactions.md) · [학습 순서](../learning-path.md) · [다음: 05 DDL·백업·복구 →](05-maintenance-recovery.md)

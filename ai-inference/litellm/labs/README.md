@@ -59,7 +59,8 @@ ll_down
 | `ll_up [설정] [db] [cache] [obs]` | 가짜 공급자 + Proxy 시작. 뒤의 단어로 PostgreSQL·Redis·Prometheus를 함께 켬. 예: `ll_up 04-keys.yaml db` |
 | `ll_config 설정` | 설정 파일만 바꿔 Proxy 재시작 (켜 둔 부가 서비스 유지) |
 | `ll_logs [줄수]` · `ll_wait` | Proxy 로그 · 준비될 때까지 대기 |
-| `ll_down` · `ll_reset` | 전부 중지 · 중지 + DB 볼륨 삭제 |
+| `ll_down` · `ll_reset`(= `lab_down`) | 전부 중지 · 중지 + DB 볼륨 삭제 + 남은 컨테이너 확인 |
+| `lab_up` · `lab_check` | `ll_up`과 같음 · 준비 상태·별명 2개 응답·모델 목록 확인(기본 설정으로 다시 띄움) |
 | `chat 별명 "질문" ['{"추가":"JSON"}']` | 채팅 1회. 응답, 처리한 백엔드 주소, 재시도·fallback 횟수를 한 줄로 출력. 키는 `$LL_KEY` |
 | `llapi 메서드 경로 [JSON]` | 마스터 키로 관리 API 호출. 예: `llapi GET /model/info` |
 | `llpy` | Proxy 컨테이너 안의 파이썬으로 SDK 코드 실행 (`llpy <<'PY' ... PY`) |
@@ -93,14 +94,14 @@ ll_down
 | `configs/06-obs.yaml` · `prometheus.yml` | Prometheus 콜백, JSON 로그 / scrape 설정 | 06 |
 | `configs/07-backends.yaml` | vLLM + Anthropic, fallback | 07 |
 | `configs/08-ops.yaml` | 운영 설정 묶음 | 08 |
-| `run_lessons.py` | 강의의 bash 블록을 실제 실행해 깨진 명령 확인 | 유지보수 |
+| `lab.yaml` | LAB 메타데이터(비용·검증 상태·CI·출력 비교에서 가릴 값) | 유지보수 |
 
 ## 6. 검증 기록 (2026-12-06)
 
 | 범위 | 결과 |
 | --- | --- |
-| 00~08강 bash 블록 (LAB 7-4·7-5 제외) | `python3 ai-inference/litellm/labs/run_lessons.py`로 Ubuntu 24.04 + Docker 29.9 + Compose 5.7에서 일괄 실행. 강의의 출력 칸은 이 실행 결과를 그대로 옮김 (무작위 라우팅·요청 번호·해시는 실행마다 다름) |
-| 이미지 | `litellm/litellm:v1.112.2`(LiteLLM 1.112.2), `mirror.gcr.io/library/postgres:18`, `mirror.gcr.io/library/redis:8.12`(8.12.1), `prom/prometheus:v3.16.0`, `python:3.13-slim` |
+| 00~08강 bash 블록 (LAB 7-4·7-5 제외) | 공통 러너 `python3 scripts/lab_run.py ai-inference/litellm`(약 15분)로 Ubuntu 24.04 + Docker 29.9 + Compose 5.7에서 일괄 실행. 강의의 예상 출력은 `--fill`로 채운 실측값이며, 실행마다 바뀌는 지연·비용·키·요청 번호·응답 ID는 비교에서 가림(`lab.yaml`의 `runner.masks`) |
+| 이미지 | `litellm/litellm:v1.112.2`(LiteLLM 1.112.2), `mirror.gcr.io/library/postgres:18.7`, `mirror.gcr.io/library/redis:8.12.1`, `prom/prometheus:v3.16.0`, `python:3.13.18-slim` |
 | LAB 7-4 (실제 Claude) | 검증 환경에 API 키가 없어 미실행. 키 없이 `/health`가 `Missing Anthropic API Key`로 unhealthy를 내는 것과, 가격표의 Haiku 5.5·Opus 5.5 단가까지 확인 |
 | LAB 7-5 (진짜 vLLM) | GPU가 없어 미실행. 같은 `hosted_vllm/lab-model` 설정을 OpenAI 호환 가짜 서버로 확인 |
 | 참고 | Docker Hub `postgres`·`redis` 공식 이미지는 같은 내용의 `mirror.gcr.io/library/...`로 받음(Docker Hub 요청 한도 회피). 시작 시 인터넷 가격표 대신 이미지 안 사본 사용(`LITELLM_LOCAL_MODEL_COST_MAP=True`) |

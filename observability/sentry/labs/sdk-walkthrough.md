@@ -1,12 +1,19 @@
 # Sentry SDK — 첫 이벤트부터 hook 오류와 회복까지
 
-[학습 순서](../learning-path.md) · [다음: SDK·ingestion 설명 →](../lessons/02-sdk-ingestion.md)
+[학습 순서](../learning-path.md) · [관련 강의: 02 SDK 내부 →](../lessons/02-sdk-pipeline.md)
+
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 실제 `@sentry/node`가 capture → 스코프 → `beforeSend` → 엔벌로프 → 트랜스포트를 거치는 것을 확인하고, 스크러빙 결함을 진단·회복 |
+| 관련 강의 | [00 개요](../lessons/00-overview-first-event.md)(LAB 0-2), [02 SDK 내부](../lessons/02-sdk-pipeline.md), [07 운영·개인정보](../lessons/07-operations-privacy.md)(LAB 7-2) |
+| 구조 | [02강 그림 2-1](../lessons/02-sdk-pipeline.md#2-구조): Node 프로세스 하나 안의 SDK와 메모리 트랜스포트 |
+| 제약 | 서버 저장·그룹화·검색은 확인하지 않음. 비용 0원, npm 다운로드 약 30MB, 실행 10초 이내 |
 
 ## 1. 무엇이 실행되는가
 
 실제 `@sentry/node` SDK가 `captureException → scope 적용 → beforeSend → envelope → transport`를 수행합니다. 제공 transport는 envelope를 메모리에 보관합니다. DSN 모양의 합성 문자열은 SDK 초기화용이며 이 transport는 HTTP를 보내지 않습니다. Sentry 서버·계정 없이 SDK 처리 경계부터 확인할 수 있습니다.
 
-준비: Node.js 22 이상과 npm. SDK는 **11.23.0**으로 고정합니다. 설치 때 패키지 다운로드가 발생하며 실행 때는 합성 이벤트 두 개만 처리합니다. [SDK 옵션](https://docs.sentry.io/platforms/javascript/guides/node/configuration/options/)의 `transport`, `beforeSend`, `sampleRate` 설명과 대조합니다.
+준비: Node.js 20.19 이상과 npm. SDK는 **11.23.0**으로 고정합니다. 설치 때 패키지 다운로드가 발생하며 실행 때는 합성 이벤트 두 개만 처리합니다. [SDK 옵션](https://docs.sentry.io/platforms/javascript/guides/node/configuration/options/)의 `transport`, `beforeSend`, `sampleRate` 설명과 대조합니다.
 
 ## 2. 새 실행 폴더 준비
 
@@ -116,4 +123,4 @@ node sdk-memory.mjs | grep -E '"status"|"scrubbed"'
 3. 합성 오류 하나를 capture하고 반환 event ID를 기록합니다. SDK flush 뒤 프로젝트에서 **같은 ID**의 event와 issue·release 연결을 확인합니다.
 4. 2xx/flush와 조회 가시성의 시간 차이를 기록합니다. 이후 grouping·tracing·source map은 각 강의의 별도 실험으로 추가합니다.
 
-이 코스의 SDK 기본 관문과 실제 서버 수집 관문은 따로 기록합니다. 전체 서버 설치는 [공식 self-hosted 준비](local-lab.md)를 따르는 추가 단계입니다. 샘플링은 [4강](../lessons/04-tracing-sampling.md)에서 원본 분모와 함께 배웁니다.
+이 코스의 SDK 기본 관문과 실제 서버 수집 관문은 따로 기록합니다. 전체 서버 설치는 [공식 self-hosted 준비](local-lab.md)를 따르는 추가 단계입니다. 샘플링은 [05강](../lessons/05-tracing-sampling.md)에서 원본 분모와 함께 배웁니다.

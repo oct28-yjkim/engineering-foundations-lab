@@ -30,6 +30,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 논리 구조: 파서에서 Pipeline까지 쿼리 처리 단계**
+
 ```mermaid
 flowchart LR
     SQL["SQL 문자열"] --> P["Parser<br/>AST 생성"]
@@ -39,6 +41,34 @@ flowchart LR
     PL --> E["실행기<br/>스레드 풀이 블록 처리"]
     E --> R["결과 블록 → 클라이언트"]
     E -.기록.-> L[("system.query_log<br/>system.processes")]
+```
+
+**그림 3-2. 물리 구조: Pipeline이 스레드에 놓이는 모습**
+
+```mermaid
+flowchart TB
+    subgraph SRV["clickhouse-server 프로세스"]
+        subgraph POOL["쿼리 스레드 max_threads개"]
+            T1["스레드 1<br/>part A 읽기 → 필터 → 부분 집계"]
+            T2["스레드 2<br/>part B 읽기 → 필터 → 부분 집계"]
+            TN["스레드 N"]
+        end
+        M["합치기 단계<br/>부분 집계 병합"]
+        T1 --> M
+        T2 --> M
+        TN --> M
+        MC[("mark cache")]
+    end
+    DISK[("/var/lib/clickhouse<br/>part 열 파일 + OS 페이지 캐시")] --> T1
+    DISK --> T2
+    MC -.-> T1
+    M --> CL["클라이언트"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class T1,T2,TN,M proc
+    class MC,DISK store
+    class CL ext
 ```
 
 | 구성 | 하는 일 | 확인 방법 |
@@ -51,6 +81,8 @@ flowchart LR
 | 기록 | 시작·종료·오류와 카운터 저장(기본 약 7.5초마다 디스크로 flush) | `system.query_log`, `SYSTEM FLUSH LOGS` |
 
 ## 3. 동작 흐름: SELECT 한 번의 일생
+
+**그림 3-3. 동작 흐름: SELECT 한 번의 일생**
 
 ```mermaid
 sequenceDiagram

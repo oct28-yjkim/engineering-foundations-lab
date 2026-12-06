@@ -99,16 +99,21 @@ GPU 노드라면 `slurm.conf`에 `GresTypes=gpu`와 노드별 `Gres=gpu:8`을, `
 
 ### 5-1. 띄우기
 
+저장소 루트에서 시작합니다. `env.sh`는 node1 안에서 명령을 실행하는 `n1` 함수를 줍니다(5-2부터 사용).
+
 ```bash
+source ai-mlops/distributed-training/labs/env.sh
 cd ai-mlops/distributed-training/labs/slurm
 docker compose up -d --build
-sleep 10
+# slurmctld가 노드 3개를 idle로 볼 때까지 최대 2분 대기(보통 10초 안팎)
+for i in $(seq 60); do docker compose exec -T node1 sinfo -h -t idle -o %D 2>/dev/null | grep -qx 3 && break; sleep 2; done
 docker compose exec node1 sinfo
 docker compose exec node1 bash -c 'munge -n | unmunge | grep STATUS'
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 PARTITION AVAIL  TIMELIMIT  NODES  STATE NODELIST
 train*       up    1:00:00      3   idle node[1-3]
@@ -117,13 +122,36 @@ STATUS:          Success (0)
 
 ### 5-2. 여러 노드에 동시에 실행
 
+이제부터는 node1 컨테이너 안에서 실행할 명령입니다. `n1 <<'SH'` … `SH` 사이 줄이 node1의 `/shared/jobs`에서 실행됩니다. 컨테이너에 직접 들어가 보고 싶다면 `docker compose exec node1 bash`로 셸을 연 뒤 안쪽 줄만 붙여 넣어도 같습니다(나올 때는 `exit`).
+
 ```bash
-docker compose exec node1 bash
-# 이제 node1 컨테이너 안입니다
-srun -N3 --ntasks-per-node=1 hostname
-srun -N2 --ntasks-per-node=2 bash -c 'echo "$(hostname) rank=$SLURM_PROCID/$SLURM_NTASKS local=$SLURM_LOCALID"'
+n1 <<'SH'
+srun -N3 --ntasks-per-node=1 hostname | sort
+srun -N2 --ntasks-per-node=2 bash -c 'echo "$(hostname) rank=$SLURM_PROCID/$SLURM_NTASKS local=$SLURM_LOCALID"' | sort -k2
 srun --mpi=list
-srun --mpi=pmix -N2 --ntasks-per-node=1 bash -c 'echo "$(hostname) PMIX_RANK=$PMIX_RANK"'
+srun --mpi=pmix -N2 --ntasks-per-node=1 bash -c 'echo "$(hostname) PMIX_RANK=$PMIX_RANK"' | sort
+SH
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+node1
+node2
+node3
+node1 rank=0/4 local=0
+node1 rank=1/4 local=1
+node2 rank=2/4 local=0
+node2 rank=3/4 local=1
+MPI plugin types are...
+	none
+	pmix
+	cray_shasta
+	pmi2
+specific pmix plugin versions available: pmix_v5
+node1 PMIX_RANK=0
+node2 PMIX_RANK=1
 ```
 
 `rank`는 전체 번호, `local`은 노드 안 번호입니다. GPU 학습에서는 `SLURM_LOCALID`로 `cuda:N`을 고릅니다. `--mpi=list`에 `pmix`가 있어야 nccl-tests 같은 MPI 프로그램을 SSH 없이 띄울 수 있습니다.
@@ -131,28 +159,47 @@ srun --mpi=pmix -N2 --ntasks-per-node=1 bash -c 'echo "$(hostname) PMIX_RANK=$PM
 ### 5-3. 배치 잡
 
 ```bash
-cd /shared/jobs
+n1 <<'SH'
 cat allreduce.sbatch
 jid=$(sbatch --parsable allreduce.sbatch); echo "잡 $jid"
 squeue
-sleep 5; cat ring-allreduce-$jid.out
+while squeue -h -j "$jid" | grep -q .; do sleep 1; done   # 잡이 끝날 때까지 대기
+cat ring-allreduce-$jid.out
+SH
 ```
 
-예상 결과(숫자는 PC마다 다름):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-job 1 nodes=node[1-3] master=node1
-world=3 ring: r0@172.18.0.3 -> r1@172.18.0.4 -> r2@172.18.0.2 -> r0
+#!/bin/bash
+#SBATCH --job-name=ring-allreduce
+#SBATCH --nodes=3
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=2
+#SBATCH --output=/shared/jobs/%x-%j.out
+# 첫 노드를 rendezvous 주소로 씁니다. 노드 이름이 연속 번호라고 가정하지 않습니다.
+export MASTER_ADDR=$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -1)
+export MASTER_PORT=29500
+echo "job $SLURM_JOB_ID nodes=$SLURM_JOB_NODELIST master=$MASTER_ADDR"
+srun python3 /shared/jobs/ring_allreduce.py --sizes 8K,64K,512K,4M
+잡 4
+job 4 nodes=node[1-3] master=node1
+world=3 ring: r0@172.19.0.4 -> r1@172.19.0.3 -> r2@172.19.0.2 -> r0
    size(B)   time(ms)  algbw(MB/s)  busbw(MB/s)  check
-      8192       0.12         67.7         90.2     OK
-   4194304      32.01        131.0        174.7     OK
+      8192       9.93          0.8          1.1     OK
+     65536       1.75         37.4         49.8     OK
+    524288      11.58         45.3         60.3     OK
+   4194304      65.35         64.2         85.6     OK
 ```
 
 잡 스크립트는 `MASTER_ADDR=$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -1)`로 첫 노드를 대표로 정합니다. 노드 이름이 연속 번호라고 가정하지 않습니다. 출력 표의 의미는 [02 강의](02-collectives.md)에서 다룹니다.
 
 ### 5-4. 함정 재현
 
+<!-- lab: expect-fail -->
 ```bash
+n1 <<'SH'
 # 함정 1: --export에 ALL 없이 변수만 넘기면 PATH가 사라져 bash를 못 찾습니다
 srun -N1 --export=FOO=1 bash -c 'echo $FOO'
 srun -N1 --export=ALL,FOO=1 bash -c 'echo FOO=$FOO'
@@ -163,10 +210,12 @@ srun -N1 -n1 -c2 bash -c 'echo 배정 CPU=$SLURM_CPUS_ON_NODE'
 
 # 함정 3: 없는 자원을 요청하면 영원히 대기합니다. --immediate로 바로 실패시키기
 srun -N4 --immediate=3 hostname
+SH
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 slurmstepd-node1: error: execve(): bash: No such file or directory
 FOO=1
@@ -180,7 +229,6 @@ srun: error: Unable to allocate resources: Requested nodes are busy
 ### 5-5. 노드 하나 고장 내기
 
 ```bash
-exit                              # node1 컨테이너에서 나오기
 docker compose stop node3
 for i in 1 2 3; do sleep 20; docker compose exec node1 sinfo -h -n node3 -o "%N %T"; done
 docker compose start node3

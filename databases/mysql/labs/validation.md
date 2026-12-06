@@ -17,6 +17,36 @@
 
 핵심 CPU oracle은 `-O`에서 제거되지 않는 예외 기반 검사입니다. 테스트 코드에 있는 assertion과 실제 lab의 runtime 검증을 구분합니다. 독립 리뷰에서 SQL literal 정답·동일 session의 commit/rollback·신규 DB 범위, read-view watermark·version 순서·2PC 가정을 대조했습니다.
 
+## 강의 표준 재작성 검증(2026-12-06)
+
+강의를 00~07 여덟 개로 다시 쓰고 모든 LAB 출력은 실제 실행 결과로 채웠습니다. 실행 환경은 클라우드 컨테이너(Ubuntu 24.04, Docker 29.9.3), 이미지 `mysql:8.4.11` 두 개(원본 + profile `replica` 복제본)입니다.
+
+| 검사 | 결과 |
+| --- | --- |
+| `python3 scripts/lab_run.py databases/mysql` (깨끗한 상태에서 한 번에) | 통과. 강의 00~07 블록 67개, 출력 불일치 0, 건너뜀 1(강의 07의 `lab_down`, 러너가 마지막에 실행) |
+| 강의별 단독 실행 2회 연속 | 8개 강의 모두 불일치 0 |
+| `engine_lab.py --run-local` | `status: PASS` |
+| `lab_down` 뒤 잔여 리소스 | 컨테이너·볼륨 0개(복제본 포함) |
+
+실측으로 확인한 사실(강의 본문에 반영):
+
+| 주제 | 관측 |
+| --- | --- |
+| 범위 추정 상한 | 9,840행 표에서 큰 범위 추정이 4,920(=절반)에서 멈춤. InnoDB `btr_estimate_n_rows_in_range`의 `table_n_rows / 2` 상한(mysql-8.4.11 `storage/innobase/btr/btr0cur.cc`) |
+| 간격 잠금 | `id>10 AND id<20` → `X,GAP` 20, `BETWEEN 20 AND 30` → 20 `REC_NOT_GAP` + 30 `X`, 없는 값 `id=25` → 30 `X,GAP`, 인덱스 없는 조건 → 모든 레코드 + supremum |
+| 1205 | 잠금 대기 시간 초과는 그 문장만 롤백, 이어서 COMMIT하면 앞 INSERT가 커밋됨 |
+| PK 순서 | 2만 행 순차 PK 304 leaf page·13,631,488바이트, 무작위 PK 448 page·16,777,216바이트 |
+| 반동기 복제 | 복제본 정지 시 2,000ms 시간 초과 뒤 약 2.16초 만에 커밋, 상태 OFF로 내려갔다가 재연결 뒤 ON |
+| 기본값 | `innodb_log_buffer_size` 64MiB, redo 파일 32개, `replica_parallel_workers` 4 |
+
+발견한 함정:
+
+- 공식 이미지(8.4.11, minimal 서버 패키지)에는 `mysqlbinlog`가 없습니다. 그래서 PITR은 백업을 복제본에 복원한 뒤 `START REPLICA UNTIL SQL_BEFORE_GTIDS = '<잘못된 GTID>'`로 재생하는 방식으로 실습합니다. 잘못된 트랜잭션의 GTID는 `SHOW BINLOG EVENTS`로 찾습니다.
+- 새 복제본은 entrypoint 초기화로 자기 UUID의 GTID(1-5)를 이미 갖고 있어, 덤프를 넣기 전에 `RESET BINARY LOGS AND GTIDS`를 하지 않으면 errant GTID가 됩니다.
+- `mysql -e`에는 `--force`가 적용되지 않아 첫 오류에서 멈춥니다. 오류를 일부러 내는 블록은 heredoc 표준 입력으로 실행합니다.
+- 러너의 기본 마스크(UUID 등)가 코스 마스크보다 먼저 적용되므로, GTID 마스크는 `<UUID>:N-M` 모양을 대상으로 씁니다. 비용·추정 행 수·`actual time`은 실행마다 달라 마스크합니다.
+- 반동기 플러그인은 복제본 연결이 남아 있으면 `UNINSTALL PLUGIN`이 1883으로 실패해, 강의는 끄기(`rpl_semi_sync_source_enabled = OFF`)까지만 합니다.
+
 ## 실제 엔진 검증(2026-12-06)
 
 클라우드 컨테이너(Ubuntu 24.04, Docker 29.9)에서 `mysql:8.4.11` 이미지로 실제 엔진을 실행했습니다.
@@ -29,7 +59,7 @@
 
 발견한 함정: Compose healthcheck가 초기화용 임시 서버(`skip_networking=ON`)에도 성공해서, 바로 접속하면 socket 오류가 납니다. `lab_up`은 `@@skip_networking`이 0이 될 때까지 기다립니다.
 
-아래 2026-10-04 기록의 "미검증" 항목 중 이미지 pull·컨테이너 생성·단일 세션 SQL 실행은 위 검증으로 해소됐습니다. 다중 세션 MVCC·deadlock/MDL 사건 재현·crash·backup/PITR·replica는 여전히 수동 실습 범위입니다.
+아래 2026-10-04 기록의 "미검증" 항목 중 이미지 pull·컨테이너 생성·단일 세션 SQL 실행은 위 검증으로 해소됐습니다. 다중 세션 MVCC·deadlock/MDL 사건 재현·backup/PITR·replica는 위 강의 표준 재작성 검증에서 러너로 실측했습니다. crash 복구는 여전히 수동 실습 범위입니다.
 
 ## 2026-10-04 기록: 실제 엔진 미검증
 

@@ -12,19 +12,19 @@
 
 | 모듈·주차 | 선행 | 원리와 핵심 검증 | 필수 산출물·통과 기준 |
 | --- | --- | --- | --- |
-| SU01 · 1–2 | 공통 SQL/HTTP | PostgreSQL 중심 구성, control/data plane, 각 서비스 trust boundary | [01강](lessons/01-platform-postgres.md#su01)의 6개 요청 경로에 credential·role·상태 저장 위치·실패 책임 표시; component fingerprint 빈칸은 미확인으로 표시 |
+| SU01 · 1–2 | 공통 SQL/HTTP | PostgreSQL 중심 구성, control/data plane, 각 서비스 trust boundary | [01강](advanced/01-platform-postgres.md#su01)의 6개 요청 경로에 credential·role·상태 저장 위치·실패 책임 표시; component fingerprint 빈칸은 미확인으로 표시 |
 | SU02 · 3–4 | SU01, transaction/index | 제약·MVCC·exposed schema, direct/session/transaction 연결 | 중복/음수/동시 변경 반례, direct와 pooler의 역할 차이; schema·grant·pool 예산 증거 |
-| SU03 · 5–6 | SU01, 암호 기초 | 새 API key/legacy key, JWT 서명·claim·JWKS | [02강](lessons/02-auth-jwt.md#su03)의 6 credential 조합, 위변조·만료 거부, secret 무노출 검사 |
+| SU03 · 5–6 | SU01, 암호 기초 | 새 API key/legacy key, JWT 서명·claim·JWKS | [02강](advanced/02-auth-jwt.md#su03)의 6 credential 조합, 위변조·만료 거부, secret 무노출 검사 |
 | SU04 · 7–8 | SU03 | refresh rotation, PKCE/SSR, cache와 요청별 client | 2사용자 교차 세션 누출0, refresh 응답 유실 시나리오, 탈퇴/권한철회 시간 경계 |
-| SU05 · 9–10 | SU02–04 | role/grant/RLS, USING/WITH CHECK, 3값 논리 | [03강](lessons/03-rls-api.md#su05)의 두 tenant × 읽기/쓰기 matrix; anon·privileged·stale claims 반례 모두 기록 |
+| SU05 · 9–10 | SU02–04 | role/grant/RLS, USING/WITH CHECK, 3값 논리 | [03강](advanced/03-rls-api.md#su05)의 두 tenant × 읽기/쓰기 matrix; anon·privileged·stale claims 반례 모두 기록 |
 | SU06 · 11–12 | SU05, query plan | PostgREST request transaction, view/RPC 권한, policy 비용 | API와 SQL 동일 oracle; invoker view/RPC 음성 테스트, index 전후 role 동일 계획 비교 |
-| SU07 · 13–14 | SU05–06, WAL 기초 | publication/slot/logical decoding, RLS event fan-out | [04강](lessons/04-realtime.md#su07)의 disconnect 후 DB 재조정으로 상태 일치; delete 노출 계약 검증 |
+| SU07 · 13–14 | SU05–06, WAL 기초 | publication/slot/logical decoding, RLS event fan-out | [04강](advanced/04-realtime.md#su07)의 disconnect 후 DB 재조회로 상태 일치; delete 노출 계약 검증 |
 | SU08 · 15–16 | SU04, SU07 | Broadcast/Presence, channel auth, bounded queue | 타 tenant private join 거부, reconnect/revocation 시간선, 느린 수신자 queue 상한 |
-| SU09 · 17–18 | SU05 | Storage metadata/bytes, bucket·path policy, upload | [05강](lessons/05-storage-functions.md#su09)의 타 tenant object 접근 거부, upsert·signed URL·checksum 검증 |
+| SU09 · 17–18 | SU05 | Storage metadata/bytes, bucket·path policy, upload | [05강](advanced/05-storage-functions.md#su09)의 타 tenant object 접근 거부, upsert·signed URL·checksum 검증 |
 | SU10 · 19–20 | SU03–06, retry | Edge runtime, gateway/handler auth, idempotent business transaction | 인증 음성 테스트와 응답 유실 후 재시도에서 업무 효과1회; 외부 효과 보장 한계 명시 |
-| SU11 · 21–22 | SU02/06/10 | migration 이력, expand/contract, CI·pooler | [06강](lessons/06-operations-migrations.md#su11)의 빈DB/구버전DB 두 경로 수렴, schema뿐 아니라 권한 회귀0 |
+| SU11 · 21–22 | SU02/06/10 | migration 이력, expand/contract, CI·pooler | [06강](advanced/06-operations-migrations.md#su11)의 빈DB/구버전DB 두 경로 수렴, schema뿐 아니라 권한 회귀0 |
 | SU12 · 23–24 | SU09–11, restore 기초 | backup/PITR 범위, secrets·observability, RPO/RTO | 새 대상에 실제 data·RLS·bytes 복원; hosted 미실행 항목은 별도 설계 판정 |
-| SU13 · 25–26 | SU01–12 | source call chain, test oracle, 최소 재현 | [07강](lessons/07-research-capstone.md#su13)의 commit 고정 재현1건·반증1건·회귀 테스트1건 |
+| SU13 · 25–26 | SU01–12 | source call chain, test oracle, 최소 재현 | [07강](advanced/07-research-capstone.md#su13)의 commit 고정 재현1건·반증1건·회귀 테스트1건 |
 | SU14 · 27–28 | SU05/09/10/12/13 | bounded tenant app slice와 확장 의사결정 | 2주 제한 구현, 2개 실패 주입, 정확성·복원·보안 gate, 전체 통합은 후속 설계 |
 
 ## 학습자의 작업 방식

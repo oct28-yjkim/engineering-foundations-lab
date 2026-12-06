@@ -28,6 +28,8 @@
 
 ## 2. 구조: morsel 기반 실행
 
+**그림 6-1. 물리 구조: 소켓·코어에 고정된 워커와 morsel**
+
 ```mermaid
 flowchart LR
     subgraph DATA["테이블 (morsel로 쪼갬)"]
@@ -47,6 +49,25 @@ flowchart LR
     W0 & W1 & W2 & W3 --> HT["공유 해시 테이블 / 결과 버퍼"]
 ```
 
+**그림 6-2. 논리 구조: 태스크 = 파이프라인 × morsel 범위**
+
+```mermaid
+flowchart LR
+    P1["파이프라인 1<br/>scan A → build"] --> T11["태스크 (P1, m1)"]
+    P1 --> T12["태스크 (P1, m2)"]
+    P2["파이프라인 2<br/>scan B → probe → 집계"] --> T21["태스크 (P2, m1)"]
+    P2 --> T22["태스크 (P2, m2)"]
+    T11 -. "P1이 모두 끝나야" .-> T21
+    T12 -.-> T21
+    Q["태스크 큐"] --> W["빈 워커가 꺼내 실행"]
+    T11 --> Q
+    T21 --> Q
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class P1,P2 ctrl
+    class T11,T12,T21,T22 proc
+```
+
 | 결정 | 선택지 | 강의 포인트 |
 | --- | --- | --- |
 | 워커 수 | 코어당 1개(고정, pinned) | 하이퍼스레딩은 캐시를 나눠 써서 DB에 손해일 수 있음 |
@@ -55,6 +76,8 @@ flowchart LR
 | 결과 위치 | 로컬 버퍼 vs 다음 태스크로 바로 push | 다음 파이프라인이 같은 소켓에서 읽도록 배치 |
 
 ## 3. 동작 흐름: 워커 하나의 생활
+
+**그림 6-3. 동작 흐름: 워커 하나의 생활**
 
 ```mermaid
 sequenceDiagram

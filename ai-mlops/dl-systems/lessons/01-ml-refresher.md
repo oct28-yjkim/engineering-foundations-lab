@@ -80,10 +80,15 @@ source ai-mlops/dl-systems/labs/env.sh
 dls softmax
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 epoch   0  loss 1.099  정확도 0.33
 epoch  10  loss 0.798  정확도 0.53
-...
+epoch  20  loss 0.765  정확도 0.53
+epoch  30  loss 0.757  정확도 0.53
+epoch  40  loss 0.754  정확도 0.53
 epoch  50  loss 0.753  정확도 0.53
 → 나선은 직선으로 나눌 수 없어 정확도가 0.5 안팎에서 멈춥니다. 02강의 은닉층이 필요한 이유.
 ```

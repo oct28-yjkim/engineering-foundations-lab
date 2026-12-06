@@ -4,7 +4,7 @@
 
 [트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../foundations/templates/incident-report.md)
 
-고정 기준은 Spark/PySpark 4.0.4입니다. 기본 실무 경로는 실제 job의 정상 baseline → stage/task 병목 → 한 변인 재현 → 결과·복구 확인입니다. CPU 원리 모형은 선택 부록입니다. 이 문서의 장애 사례는 실행 지침이며 실제 클러스터에서 통과한 결과가 아닙니다.
+고정 기준은 Spark/PySpark 4.3.0입니다. 강의 LAB(00~07)이 UI REST API·이벤트 로그·History Server·standalone 클러스터를 실제로 띄워 보여 주므로, 이 문서는 그 위에서 원인을 진단하는 연습입니다. 기본 실무 경로는 실제 job의 정상 baseline → stage/task 병목 → 한 변인 재현 → 결과·복구 확인입니다. CPU 원리 모형은 선택 부록입니다. 이 문서의 장애 사례는 실행 지침이며 실제 클러스터에서 통과한 결과가 아닙니다.
 
 <a id="basic-lab"></a>
 
@@ -28,7 +28,7 @@
 
 [실습 안내](labs/README.md)의 Java·PySpark·소유한 output/checkpoint 경계를 먼저 확인합니다. application ID, job/stage/task attempt, SQL execution ID, query ID/run ID를 연결하고 version·master·driver/executor 자원·입력 fingerprint·AQE 설정·시간대를 기록합니다. `local[2]`는 실제 Spark지만 다중 호스트 장애 환경이 아닙니다.
 
-실행 중 UI의 **Jobs → Stages → 해당 stage의 task 분포**, **SQL → physical plan**, **Executors → task/GC/shuffle**, **Environment → 유효 설정**을 확인합니다. 기본 포트는 4040이지만 충돌 시 달라질 수 있으므로 실제 driver 로그의 URL을 사용합니다. job 종료 뒤 분석하려면 시작 전에 `spark.eventLog.enabled=true`와 학습자가 소유한 `spark.eventLog.dir`를 설정하고 History Server에 연결해야 합니다. 제공 runner가 event log·History Server를 자동 구성한다고 가정하지 않습니다. [4.0.4 monitoring](https://spark.apache.org/docs/4.0.4/monitoring.html)
+실행 중 UI의 **Jobs → Stages → 해당 stage의 task 분포**, **SQL → physical plan**, **Executors → task/GC/shuffle**, **Environment → 유효 설정**을 확인합니다. 기본 포트는 4040이지만 충돌 시 달라질 수 있으므로 실제 driver 로그의 URL을 사용합니다. job 종료 뒤 분석하려면 시작 전에 `spark.eventLog.enabled=true`와 학습자가 소유한 `spark.eventLog.dir`를 설정하고 History Server에 연결해야 합니다. 제공 runner가 event log·History Server를 자동 구성한다고 가정하지 않습니다. [4.3.0 monitoring](https://spark.apache.org/docs/4.3.0/monitoring.html)
 
 이미 실행 중이고 loopback으로 안전하게 접근 가능한 UI의 읽기 전용 예입니다. 다른 host/공유 UI로 자동 전환하지 않습니다.
 
@@ -55,7 +55,7 @@ baseline은 동일 합성 입력·동일 실행계획 조건의 정상 run을 3�
 | `inputRowsPerSecond`, `processedRowsPerSecond` | progress가 계산한 rows/s | 서로 계산 구간이 다를 수 있으며 source backlog 자체가 아님. source offset/파일 대기·업무 freshness와 함께 확인 |
 | `stateOperators`의 numRowsTotal·memoryUsedBytes, eventTime.watermark | state snapshot rows·bytes, event-time 시각 | watermark를 wall-clock 지연 또는 데이터 완전성 보증으로 간주하지 않음 |
 
-UI 항목은 [4.0.4 Web UI](https://spark.apache.org/docs/4.0.4/web-ui.html), progress는 [Structured Streaming 관측](https://spark.apache.org/docs/4.0.4/streaming/apis-on-dataframes-and-datasets.html#monitoring-streaming-queries)을 기준으로 합니다. metric sink/exporter의 이름·type·label을 직접 확인하며 애플리케이션 종료/재시작 시 누적값 reset을 표시합니다.
+UI 항목은 [4.3.0 Web UI](https://spark.apache.org/docs/4.3.0/web-ui.html), progress는 [Structured Streaming 관측](https://spark.apache.org/docs/4.3.0/streaming/apis-on-dataframes-and-datasets.html#monitoring-streaming-queries)을 기준으로 합니다. metric sink/exporter의 이름·type·label을 직접 확인하며 애플리케이션 종료/재시작 시 누적값 reset을 표시합니다.
 
 ## 3. 네 가지 진단 카드
 
@@ -66,7 +66,7 @@ UI 항목은 [4.0.4 Web UI](https://spark.apache.org/docs/4.0.4/web-ui.html), pr
 | 한 task가 길게 남음: 같은 크기 입력의 key 분포만 hot key로 변경 | skew / 느린 executor / 원격 fetch. task max/median·partition bytes·host·fetch wait·initial/final AQE plan 비교 | 원래 분포로 복귀. 실제 근거가 있으면 AQE 또는 의미 보존 salting 한 가지만 평가 | PK별 결과·합계 보존, task tail과 stage wall time 동시 회복 |
 | spill·GC 증가: 기존 bounded 입력에서 partition 배치만 비교 | 큰 partition / join 폭증 / Python memory / driver collect. plan cardinality·spill·GC·process 메모리·driver 로그 대조 | 변경한 partition/코드 원복; collect 제거·projection 등 원인별 한 변경. 모든 경우 executor 메모리 증설로 결론내리지 않음 | 동일 output fingerprint, OOM/재시도 없음, spill·GC와 runtime 분포 회복 |
 | streaming backlog·freshness 악화: bounded 파일 도착률만 높임 | source 증가 / sink 지연 / state 증가 / 늦은 event. progress·batch duration·state·source manifest·sink 최신 업무시각 대조 | 입력을 baseline으로 낮추고 sink 지연 해소. 기존 checkpoint 보존, 호환 설정만 복원 | source ID와 sink ledger 일치, backlog와 업무 freshness 회복. watermark 전진만으로 종료하지 않음 |
-| 재시작 후 중복·누락 우려: 학습 query 정상 stop 후 같은 checkpoint로 재시작 | checkpoint 변경 / sink 비멱등 / source 재생성 / schema 비호환. query ID/run ID·offset·sink commit·배포 diff 확인 | 기존 호환 코드/설정으로 원복, 손상 의심 state는 보존하고 별도 복사본에서 조사 | 정상 재시작과 crash recovery의 범위를 구분하고 business ID·값·중복 검산 |
+| 재시작 후 중복·누락 우려: 학습 query 정상 stop 후 같은 checkpoint로 재시작 | checkpoint 변경 / sink 비멱등 / source 재생성 / schema 비호환. query ID/run ID·offset·sink commit·배포 diff 확인 | 기존 호환 코드/설정으로 원복, 손상 의심 state는 보존하고 별도 사본에서 조사 | 정상 재시작과 crash recovery의 범위를 구분하고 business ID·값·중복 검산 |
 
 네 번째 카드의 기본 runner는 **정상 종료/재시작**만 다룹니다. crash나 executor host loss는 별도 환경과 승인된 실패 실험이 있어야 통과합니다. 성능 개선은 결과가 같다는 gate 이후에만 주장합니다.
 

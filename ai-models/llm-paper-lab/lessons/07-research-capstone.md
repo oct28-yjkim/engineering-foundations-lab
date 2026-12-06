@@ -1,128 +1,287 @@
-# M13–M14. 논문을 읽었다는 말 대신 재현 가능한 증거 남기기
+# 07. 최소 재현과 캡스톤 딥다이브 — "읽었다" 대신 실패하는 테스트를 남기기
 
-[← 이전 강의](06-evaluation.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 06 평가 설계](06-evaluation.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
 
-[트랙 안내](../README.md) · [논문 지도](../papers.md) · [실습 범위](../labs/README.md) · [평가](../assessment.md)
+[용어 사전](../glossary.md#07-최소-재현과-캡스톤) · [논문 검토 템플릿](../templates/paper-review.md) · [실험 보고서 템플릿](../templates/experiment-report.md) · [재현 계약](../reproducibility.md)
 
-각 모듈은 2주·24시간입니다. M13은 한 현상의 소스·최소 재현, M14는 이전 실험을 다듬는 **작은 연구 capstone**입니다. 28주 트랙의 마지막 4주에 거대 모델 학습과 전체 제품 플랫폼 구축을 새로 끼워 넣지 않습니다.
+**한 줄 요약:** 논문을 이해했다는 증거는 요약이 아니라 **한 문장으로 줄인 주장, 그 주장을 담당하는 코드 위치, 구현과 독립인 정답(오라클), 일부러 고장 낸 구현에서 실패하는 테스트**입니다. M13은 이 사슬을 한 현상에 대해 만들고, M14는 이전 실험 하나를 골라 기준선·변인 하나·실패 주입·한계를 담은 작은 연구 패키지로 다듬습니다.
 
-<a id="m13"></a>
-## M13. 논문 주장 → 구현 경로 → 독립 oracle → 반증
+모듈: M13 소스 추적·최소 재현(25–26주) · M14 mini-capstone(27–28주)
 
-### 먼저 주장 크기를 줄이기
+이 강의를 마치면:
 
-“RAG를 이해했다” 대신 “같은 corpus와 exact-search oracle에서 index revision이 어긋나면 어떤 query가 틀어지는가?”처럼 한 개의 관측 가능한 문장으로 시작합니다. 논문 전체의 우월성을 증명하려고 하지 않습니다. 데이터·model·hardware·metric·budget 중 자신의 환경과 다른 조건을 적습니다.
+- 주장의 크기를 READ · TOY · SCALED-DOWN · PAPER-REPRODUCTION 네 수준으로 구분해 말할 수 있는 것과 없는 것을 적습니다.
+- 학습 경로나 검색 경로를 따라 소스 코드의 다섯 지점(파일·심볼·커밋·입출력 shape)을 기록합니다.
+- 제공 실험에 변이(마스크 무시, DPO 부호 뒤집기)를 넣어 기대한 검사가 실패하고, 복구하면 다시 통과하는 것을 확인합니다.
+- 재현 기록에 소스 해시·런타임·seed를 남기고 동료가 같은 명령으로 확인하게 합니다.
 
-[논문 검토 템플릿](../templates/paper-review.md)에 주장, 필요한 증거, 반증 조건, 구현 가정, 원문 확인 위치를 기록합니다. 공식 원문에서 실제로 확인한 section/figure만 기입하고 기억으로 번호를 만들지 않습니다. [논문 지도](../papers.md)의 연도는 최초 arXiv 공개 기준이며 학회 발표연도와 다를 수 있습니다. 읽은 정확한 arXiv revision/PDF hash를 추가로 고정합니다.
+## 1. 쉬운 말로 먼저
 
-다음 네 수준은 서로 다른 산출물입니다.
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 주장 축소 | 큰 질문을 한 문장으로 | "RAG를 이해했다" → "인덱스 버전이 어긋나면 어떤 질문이 틀리는가" |
+| 증거 수준 | 운전면허 등급 | READ(읽음) · TOY(작은 입력 검증) · SCALED-DOWN(축소 실험) · PAPER-REPRODUCTION(원 조건 대조) |
+| 소스 추적 | 배관 따라가기 | 입력 → 처리 → 출력 경로의 코드 위치를 커밋과 함께 기록 |
+| 오라클(oracle) | 정답지 | 구현과 독립으로 만든 기대값(손 계산, 별도 solver, 사람 라벨) |
+| 변이(mutation) | 일부러 고장 내기 | 마스크 제거·부호 반전 같은 버그를 넣어 테스트가 잡는지 확인 |
+| 반증 조건 | 틀렸다고 인정할 기준 | 결과를 보기 전에 "이렇게 나오면 가설 기각"을 적어 둠 |
+| 사전 등록 | 시험 전에 채점 기준 공개 | 주 지표·비교·중단 조건을 실행 전에 고정 |
+| 매니페스트(manifest) | 재료 목록 | 소스 해시·라이브러리 버전·데이터 해시·seed 목록 |
+| 영(null) 결과 | 효과 없음도 결과 | 방법과 증거가 명확하면 효과가 없다는 결과도 유효 |
+
+## 2. 구조
+
+**그림 7-1. 물리 구조: 재현 작업 환경 배치**
+
+```mermaid
+flowchart TB
+    subgraph PC["학습자 PC"]
+        REPO[("이 리포지토리 checkout<br/>labs/·templates/")]
+        SRC[("외부 소스 checkout<br/>별도 디렉터리, 태그·커밋 고정")]
+        RUN["실험 프로세스<br/>python3 -B ..."]
+        OUT[("실험 원장·보고서<br/>run/query/attempt ID")]
+    end
+    subgraph PEER["동료 PC (새 환경)"]
+        RERUN["같은 명령 재실행"]
+    end
+    REPO -->|"스크립트 읽기"| RUN
+    SRC -->|"표적 테스트만 실행"| RUN
+    RUN -->|"stdout 요약·해시 기록"| OUT
+    OUT -->|"보고서·manifest 전달"| RERUN
+    RERUN -.->|"결과 대조"| OUT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class RUN,RERUN proc
+    class REPO,SRC,OUT store
+```
+
+**그림 7-2. 논리 구조: 주장에서 결론 수준까지**
+
+```mermaid
+flowchart LR
+    CLAIM["논문 주장<br/>원문 section·revision"] -->|"한 문장으로 축소"| HYP["관측 가능한 가설"]
+    HYP -->|"담당 코드 찾기"| PATH["소스 경로 5지점<br/>파일·심볼·커밋·shape"]
+    HYP -->|"구현 전에 고정"| ORACLE["독립 오라클<br/>손 계산·solver·라벨"]
+    PATH -->|"실행"| RESULT["실제 결과"]
+    ORACLE -->|"비교"| RESULT
+    MUT["변이 주입"] -.->|"기대한 테스트가 실패해야 함"| RESULT
+    RESULT -->|"조건 차이를 반영"| LEVEL["결론 수준<br/>READ·TOY·SCALED·PAPER"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class HYP,PATH,RESULT proc
+    class ORACLE,MUT,LEVEL ctrl
+```
 
 | 수준 | 말할 수 있는 것 | 아직 말할 수 없는 것 |
 | --- | --- | --- |
 | READ | 원문과 가정을 설명함 | 코드를 실행했고 결과가 재현됨 |
 | TOY | 작은 입력에서 식·불변식·평가기 계약을 검증함 | 논문의 모델 성능·GPU 속도 재현 |
-| SCALED-DOWN | 축소 데이터/모델에서 정의한 가설을 시험함 | 원 실험의 수치와 순위가 동일함 |
+| SCALED-DOWN | 축소 데이터·모델에서 정한 가설을 시험함 | 원 실험의 수치·순위와 같음 |
 | PAPER-REPRODUCTION | 고정한 원 실험 조건과 결과를 허용 오차로 대조함 | 다른 모델·데이터·제품으로의 일반화 |
 
-일치하지 않는 조건이 있어도 연구 가치는 있습니다. 단, 그 차이를 결과 해석에서 제거하지 않습니다. “논문 재현 실패”와 “필요한 원 데이터/모델/예산이 없어 실행 불가”도 다른 상태입니다.
+이 코스의 `lab.py`·`paper_checks.py` 결과는 모두 TOY 수준입니다. "논문 재현 실패"와 "원 데이터·모델·예산이 없어 실행 불가"도 서로 다른 상태로 기록합니다.
 
-### 소스 추적 절차
+## 3. 동작 흐름
 
-원문 또는 저자 공식 project에서 연결한 구현을 출발점으로 삼습니다. 공식 구현이 없거나 현재 유지되는 package가 다른 알고리즘이면 그 사실을 기록하고 학습자 구현과 구별합니다. 소스는 별도 학습 checkout에 준비하고 tag/commit, dirty 상태, dependency lock, license, dataset/model 사용 조건을 적습니다. 소스 HEAD가 논문 발표 당시 구현이나 설치된 wheel과 동일하다고 가정하지 않습니다.
+<a id="m13"></a>
 
-필요한 경로만 읽습니다. 예를 들어 retrieval이면 입력 전처리 → encoding → score → top-k/filter → metric, 학습이면 batch → mask/target → loss → gradient → update → evaluation을 연결합니다. **최소 5개 지점**에 파일·symbol·commit·입출력 shape/dtype·오류 조건을 붙입니다. 데이터 접근권한 검사처럼 논문 밖의 제품 요구사항은 별도 층으로 표시합니다.
+### 3-1. M13: 주장에서 변이 검출까지
 
-빌드/테스트 명령은 선택한 정확한 revision의 CONTRIBUTING/README를 읽고 결정합니다. upstream 전체 테스트를 무작정 실행하면 모델 다운로드·대용량 데이터·GPU·네트워크·유료 서비스가 필요할 수 있습니다. 명령 실행 전 입력 파일·외부 endpoint·예상 자원·중단 조건을 확인하고 가장 작은 표적 테스트를 선택합니다. 이 repo는 외부 repository의 전체 runtime을 제공하지 않습니다.
+**그림 7-3. 동작 흐름: 변이 검출 절차**
 
-### 연구 후보: 하나만 선택
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as 연구자
+    participant O as 오라클 (독립)
+    participant I as 구현
+    participant T as 테스트
+    R->>O: 기대값과 허용 오차를 먼저 고정
+    R->>I: 원래 구현 실행
+    I->>T: 결과
+    T-->>R: 통과 (기준 상태)
+    R->>I: 변이 하나 주입 (예 - 마스크 무시)
+    R->>R: 어떤 테스트가 실패해야 하는지 미리 적음
+    I->>T: 변이 결과
+    T-->>R: 기대한 테스트가 실패해야 함 (시간 초과 등 무관한 실패는 제외)
+    R->>I: 복구
+    I->>T: 결과
+    T-->>R: 다시 통과
+    R->>R: 소스 해시·입력 해시·기대/실제·상태 기록
+```
 
-- **수치:** attention mask나 확률 정규화 오류가 작은 행렬 oracle에서 드러나는가?
-- **학습:** adapter/선호 loss의 부호·scale 변화가 손 계산 및 finite difference와 일치하는가?
-- **검색:** 정답 문서 누락과 ANN의 exact-search 불일치를 다른 metric으로 구별하는가?
-- **context:** 동일 query의 근거 위치만 바꾼 paired 차이가 특정 prompt/version에서도 남는가?
-- **agent:** 잘못된 tool 요청 또는 반복 관측이 실행 전에 거부되고 budget 내 종료되는가?
-- **평가:** parser 실패/누락 sample/중복 query를 주입하면 평가기가 성공으로 숨기지 않는가?
+소스 추적 순서:
 
-첫 입력은 행렬 몇 개, 문서 몇 개, 질문 몇 개로 줄입니다. 다만 원인인 concurrency·permission·floating point precision을 제거한 뒤 같은 현상을 재현했다고 주장하지 않습니다. 최소 재현이 원 현상을 잃었으면 축소 과정에서 사라진 조건을 돌아봅니다.
-
-### 독립 oracle와 mutation
-
-1. 구현을 실행하기 전에 expected result와 허용 오차를 고정합니다. 작은 값은 손 계산하고 실제 product metric은 사전 label/별도 solver로 검사합니다.
-2. 테스트 대상 코드의 출력을 복사해 expected를 만들지 않습니다. 다른 코드라도 같은 잘못된 식/데이터를 공유하면 독립성이 약합니다.
-3. 자신의 local 실험 copy에서 잘못된 mask·wrong sign·missing denominator·권한 filter 제거 중 관련 mutation 하나를 적용합니다.
-4. 정확히 어떤 test가 실패해야 하는지 먼저 적고 실제 실패를 확인합니다. timeout처럼 무관한 이유로 실패한 결과는 mutation 탐지 성공이 아닙니다.
-5. 복구 후 통과를 확인합니다. 각 run의 source hash, input hash, expected/actual, tolerance, stdout 요약, 실행 상태를 남깁니다.
-
-upstream issue/PR·외부 연락은 필수가 아니며 자동으로 수행하지 않습니다. 먼저 비밀 없는 repro packet을 만들어 동료에게 전달할 준비를 합니다. benchmark 데이터·모델 가중치·서비스 token을 git에 넣지 않습니다.
-
-### 24시간 진행·통과
-
-원문/주장 분해 4시간, 소스 경로 5시간, 최소 재현/독립 oracle 7시간, mutation/복구 4시간, 결과·한계 리뷰 4시간입니다. 준비가 안 된 GPU/API 실행은 별도 준비 단계로 남깁니다. 실제 테스트 없이 코드만 읽었다면 READ까지만 표시합니다.
-
-통과 증거는 고정된 source 경로 5개, 독립 oracle, 의도된 실패→복구, 재현 명령, 미검증 범위입니다. “PASS 출력이 있다”가 아니라 **어떤 잘못된 구현에서 실패하는 테스트인지** 설명해야 합니다.
+1. 원문이나 저자 공식 프로젝트가 연결한 구현에서 출발합니다. 공식 구현이 없거나 지금 패키지가 다른 알고리즘이면 그 사실을 적습니다.
+2. 별도 디렉터리에 checkout하고 태그·커밋, 수정 여부(dirty), 의존성 잠금, 라이선스, 데이터·모델 사용 조건을 적습니다.
+3. 필요한 경로만 읽습니다. 검색이면 전처리 → 인코딩 → 점수 → top-k·필터 → 지표, 학습이면 배치 → 마스크·타깃 → 손실 → 그래디언트 → 업데이트 → 평가.
+4. 다섯 지점 이상에 파일·심볼·커밋·입출력 shape/dtype·오류 조건을 붙입니다.
+5. 업스트림 전체 테스트 대신 가장 작은 표적 테스트를 고릅니다. 실행 전 입력 파일·외부 엔드포인트·필요 자원·중단 조건을 확인합니다.
 
 <a id="m14"></a>
-## M14. 2주 mini-capstone: 단일 가설의 재현·ablation·실패 한계
 
-### 범위 계약
+### 3-2. M14: 2주 mini-capstone
 
-M01–M13에서 이미 만든 실험 중 하나만 고릅니다. 새 agent framework·프런트엔드·DB·cloud account를 동시에 도입하지 않습니다. 최소 결과물은 단일 가설, baseline, 한 변인의 ablation, 한 개의 실패 주입, 독립 검증, 한계가 담긴 작은 연구 패키지입니다.
+**그림 7-4. 상태 변화: 연구 패키지의 진행 상태**
 
-예시는 다음 중 하나입니다.
+```mermaid
+stateDiagram-v2
+    state "가설·비교 고정" as REGISTERED
+    state "하네스 정리" as HARNESS
+    state "기준선·변인 실행" as RUNNING
+    state "실패 주입·검증" as VERIFYING
+    state "보고·동료 재현" as REPORTED
+    state "범위 축소" as SCOPED
+    [*] --> REGISTERED: 실험 하나 선택
+    REGISTERED --> HARNESS: 주 지표·반증 조건 기록
+    HARNESS --> RUNNING: 명령 하나·고정 입력·manifest
+    RUNNING --> VERIFYING: 모든 시도 보존
+    RUNNING --> SCOPED: 예산 소진 (부분 결과 보존)
+    VERIFYING --> REPORTED: 기대한 실패와 복구 확인
+    SCOPED --> REPORTED: 미실행 칸 표시
+    REPORTED --> [*]
+```
+
+| 작업 | 시간 | 끝나는 조건 |
+| --- | ---: | --- |
+| 가설·비교·중단 조건 고정 | 3 | 결과를 보기 전 주 지표와 반증 조건 기록 |
+| 기존 하네스 정리 | 5 | 명령 하나·고정 입력·버전 manifest |
+| 기준선·변인 실행 | 6 | 모든 시도와 질문별 결과 보존 |
+| 실패 주입·독립 검증 | 4 | 기대한 실패와 복구 확인 |
+| 보고서·동료 재현 | 6 | 제한된 결론과 재실행 증거 |
+
+## 4. 기능 한눈에
+
+| 기능 | 무엇을 하나 | 대표 명령·파일 |
+| --- | --- | --- |
+| 변이 검출 | 고장 낸 구현에서 기대한 검사가 실패하는지 | `paper_checks.py mutation` |
+| 재현 매니페스트 | 소스 해시·런타임·seed | `paper_checks.py manifest` |
+| 단위 테스트 묶음 | 양성·음성 입력 전체 | `python3 -B -m unittest discover -s ai-models/llm-paper-lab/labs -p "test_*.py"` |
+| 논문 검토 양식 | 주장·증거·반증 조건·원문 위치 | [templates/paper-review.md](../templates/paper-review.md) |
+| 실험 보고서 양식 | 환경·원장·독립 증거·한계·재현 안내 | [templates/experiment-report.md](../templates/experiment-report.md) |
+
+연구 후보(하나만 고름):
 
 | 주제 | 사전 등록할 가설 | 허용되는 작은 결론 |
 | --- | --- | --- |
-| Retrieval | corpus revision mismatch가 고정 query set의 특정 문서 누락을 만든다 | 이 corpus·ranker·revision에서의 failure |
-| Evaluation | 실패 sample 제외가 paired 비교의 분모를 바꾸고 점수를 왜곡한다 | 작은 synthetic evaluator의 집계 계약 |
-| Numerics | 특정 mask mutation이 attention oracle와 불일치한다 | 작은 입력·dtype·tolerance의 정확성 |
-| Agent mock | 반복 observation이 있어도 최대 step에서 명시적으로 끝난다 | local 상태기계의 bounded 종료 |
-| Model extension | 선택한 모델·prompt에서 근거 위치에 따라 paired 차이가 난다 | 실제 실행한 모델/질문 분포의 관측 |
+| 수치 | 특정 마스크 변이가 어텐션 오라클과 불일치한다 | 작은 입력·dtype·허용 오차에서의 정확성 |
+| 학습 | 어댑터·선호 손실의 부호·스케일 변화가 손 계산·수치 미분과 일치한다 | 스칼라·작은 행렬 수준 |
+| 검색 | 말뭉치 revision 불일치가 고정 질문 집합의 특정 문서 누락을 만든다 | 이 말뭉치·순위기·revision에서의 실패 |
+| 문맥 | 근거 위치만 바꾼 묶음 차이가 특정 프롬프트·버전에서 남는다 | 실제 실행한 모델·질문 분포의 관측 |
+| 에이전트 | 반복 관측이 있어도 최대 단계에서 명시적으로 끝난다 | 로컬 상태 기계의 유한 종료 |
+| 평가 | 실패 샘플 제외가 묶음 비교의 분모를 바꾸고 점수를 왜곡한다 | 작은 합성 평가기의 집계 계약 |
 
-CPU toy를 선택해도 충분합니다. 대신 실제 LLM, GPU kernel, 원 논문 benchmark의 개선을 입증했다고 포장하지 않습니다. 실제 모델 확장은 이미 실행 권한·비용·데이터 조건이 마련된 경우만 선택합니다. 2주라는 일정 때문에 secret/privacy/독립 oracle를 생략하지 않습니다.
+## 5. LAB
 
-### 24시간 작업 예산
+준비: 저장소 루트, Python 3.10 이상, 설치 없음, 비용 $0.
 
-| 작업 | 시간 | 종료 조건 |
-| --- | ---: | --- |
-| 가설·비교·중단 조건 고정 | 3 | 결과를 보기 전 main metric과 반증 조건 기록 |
-| 기존 harness 정리 | 5 | 한 명령·고정 input·version manifest |
-| baseline·ablation 실행 | 6 | 모든 시도와 query별 결과 보존 |
-| 실패 주입·독립 검증 | 4 | expected failure와 복구 확인 |
-| 보고서·동료 재현 | 6 | 제한된 결론과 재실행 evidence |
+### LAB 7-1. 제공 실험에 변이를 넣어 검출하기
 
-새 실험 matrix가 커지면 변수 수를 줄입니다. 결과가 가설과 다를 때 baseline을 교체하거나 test를 dev로 바꾸지 않습니다. compute budget이 소진되면 부분 실행을 남기고 미실행 cell을 0점 또는 성공으로 채우지 않습니다.
+`lab.py`를 모듈로 불러 `masked_softmax`를 마스크를 무시하는 함수로, `dpo_loss`를 chosen·rejected를 뒤바꾼 함수로 잠시 바꾼 뒤 각 실험을 실행하고 원래대로 되돌립니다. 파일은 수정하지 않습니다.
 
-### 필수 연구 패키지
+```bash
+python3 -B ai-models/llm-paper-lab/labs/paper_checks.py mutation
+```
 
-[실험 보고서](../templates/experiment-report.md)에 다음을 작성합니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+마스크 무시        attention PASS    FAIL(causal positive/negative controls failed)  PASS
+DPO 부호 뒤집기    dpo       PASS    FAIL(DPO reference baseline failed)             PASS
+PASS: 두 변이 모두 기대한 검사에서 실패하고, 복구하면 다시 통과
+```
+
+- "마스크 무시"는 [01강 LAB 1-1](01-transformers-scaling.md)의 음성 대조(`causal positive/negative controls`)가, "DPO 부호 뒤집기"는 [02강 LAB 2-4](02-adaptation-alignment.md)의 `log(2)` 기준·방향 검사가 잡았습니다. 실패 메시지가 **기대한 검사**에서 나와야 변이 검출 성공입니다.
+- 직접 해 보기: `cmd_mutation()`에 세 번째 변이(예: `kv_cache_bytes`에서 K·V 2배를 빼기)를 추가하고, `run_kv_cache`의 어느 검사가 실패해야 하는지 먼저 적은 뒤 실행해 보세요.
+
+### LAB 7-2. 재현 매니페스트와 전체 테스트
+
+```bash
+python3 -B ai-models/llm-paper-lab/labs/paper_checks.py manifest
+python3 -B -m unittest discover -s ai-models/llm-paper-lab/labs -p "test_*.py" 2>&1 | tail -3
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+sha256 lab.py           <HEX>
+sha256 paper_checks.py  <HEX>
+seed 20261004 (lab.py evaluation 부트스트랩, paper_checks.py speculative 몬테카를로)
+PASS: 재현 기록에 붙일 소스 해시와 런타임
+OK
+```
+
+- 해시는 파일이 한 글자만 바뀌어도 달라집니다. 보고서에 이 두 줄과 Python 버전을 붙이면 동료가 같은 소스로 돌렸는지 확인할 수 있습니다.
+- `OK` 앞 줄의 테스트 개수(`Ran N tests`)도 기록합니다. 테스트를 지워서 통과시키는 일을 막기 위해서입니다.
+
+### 연구 패키지(제출물)
+
+[실험 보고서](../templates/experiment-report.md)에 다음을 씁니다.
 
 1. **원문 연결:** P번호, 실제 읽은 revision, 원 주장과 이번 축소 가설의 차이.
-2. **환경:** repo/source SHA, Python/library/model/tokenizer revision, hardware/dtype, seed 정책, 데이터 hash, 사용 권한. 알 수 없는 provider 내부 구성은 unknown.
-3. **실험 원장:** run/query/attempt ID, baseline/variant, 변경 변수, 전체 실패, 비용/지연 또는 미측정, 취소/timeout 처리.
-4. **독립 증거:** 손 계산/정답기/수동 label, assertion, mutation에서 의도한 실패, 복구 결과.
-5. **결과와 한계:** 절대값·차이·불확실성, 가장 강한 반례, 일반화할 수 없는 조건, 추가 실험 우선순위.
-6. **재현 안내:** 새 환경에서 준비할 것, 정확한 cwd/명령, 생성 파일, 예상 실행 규모, 안전한 종료/보존 범위.
+2. **환경:** 리포지토리·소스 SHA, Python·라이브러리·모델·토크나이저 revision, 하드웨어·dtype, seed 정책, 데이터 해시, 사용 권한. 알 수 없는 공급자 내부 구성은 unknown.
+3. **실험 원장:** run/query/attempt ID, 기준·변형, 바꾼 변수, 전체 실패, 비용·지연 또는 미측정, 취소·시간 초과 처리.
+4. **독립 증거:** 손 계산·정답기·수동 라벨, 검사, 변이에서 의도한 실패, 복구 결과.
+5. **결과와 한계:** 절댓값·차이·불확실성, 가장 강한 반례, 일반화할 수 없는 조건, 추가 실험 우선순위.
+6. **재현 안내:** 새 환경에서 준비할 것, 정확한 작업 디렉터리·명령, 생성 파일, 예상 실행 규모.
 
-동료는 설명을 먼저 듣지 않고 같은 입력으로 결과를 확인합니다. 환경 설치 시간과 모델 다운로드를 실행 시간에서 숨기지 않습니다. 실행이 불가능한 환경이면 재현 가능한 부분과 불가능한 부분을 나눠 보고하고 완료 범위를 축소합니다.
+통과 기준: 고정된 소스 경로 5개, 독립 오라클, 의도한 실패 → 복구, 재현 명령, 미검증 범위가 있어야 합니다. "PASS가 나왔다"가 아니라 **어떤 잘못된 구현에서 실패하는 테스트인지** 설명해야 합니다. 채점은 [공통 평가](../assessment.md)의 정확성·메커니즘/소스·실험/반증·운영/재현성 각 25점을 따릅니다.
 
-### 통과와 연구 윤리
+### 선택 확장: 제품 통합(별도 일정)
 
-[공통 평가](../assessment.md)의 정확성·메커니즘/소스·실험/반증·운영/재현성 각 25점 규칙을 적용합니다. 높은 정확도가 데이터 leakage, 무단 데이터 전송, 미실행 결과, 관측하지 않은 GPU speedup, 제품 권한 우회를 상쇄하지 못합니다. null/negative result도 방법과 증거가 명확하면 유효한 결과입니다.
+캡스톤 뒤 제품형 실습을 원하면 범위·예산을 따로 정합니다. 다섯 제품은 필수가 아닙니다.
 
-논문 표의 수치를 자신의 측정 열에 복사하지 않습니다. 예시/예상값/실제값을 분리합니다. 모델이 만든 코드·설명·평가 label도 검토 대상이며 저자·도구·데이터 출처를 남깁니다. 공식 benchmark 일부만 사용했다면 subset 선택 기준과 빠진 항목을 공개합니다.
+| 제품 | 연결할 계약 |
+| --- | --- |
+| [PostgreSQL](../../../databases/postgresql/README.md) | 말뭉치·라벨·버전 원장과 트랜잭션 |
+| [Kafka](../../../streaming/kafka/README.md) | 인덱스 갱신 이벤트, 중복·재처리·삭제 반영 |
+| [ClickHouse](../../../databases/clickhouse/README.md) | 질문·시도별 품질·지연·비용 집계와 집계 편향 |
+| [Supabase](../../../platforms/supabase/README.md) | 사용자별 문서 접근, 실제 Auth·RLS 음성 검사 |
+| [Sentry](../../../observability/sentry/README.md) | 프롬프트·문서·자격 증명을 유출하지 않는 실패 관측 |
 
-## 선택 확장: 제품 통합은 별도 일정
+## 6. 제약사항과 주의점
 
-mini-capstone을 끝낸 뒤 제품형 lab을 원하면 별도 범위·예산을 정합니다. 아래 연결은 설계 후보이며 이 장이 완성 앱이나 통합 환경을 제공하지는 않습니다.
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 구현 출력을 복사해 기대값으로 쓰면 안 됨 | 같은 버그를 공유 | 손 계산·별도 solver·사람 라벨로 먼저 고정 |
+| 다른 코드라도 같은 식을 공유하면 독립성이 약함 | 같은 잘못된 식·데이터 | 서로 다른 방법(닫힌 식 vs 격자 탐색 등)으로 대조 |
+| 무관한 실패는 변이 검출이 아님 | 시간 초과·import 오류도 실패로 보임 | 실패 메시지가 기대한 검사에서 나왔는지 확인 |
+| 소스 HEAD ≠ 논문 당시 구현 | 이후 변경·다른 알고리즘 | 논문 시점 태그·커밋을 찾아 기록 |
+| 업스트림 전체 테스트는 비쌀 수 있음 | 모델 다운로드·GPU·네트워크·유료 서비스 | 표적 테스트만, 실행 전 자원 확인 |
+| 최소 재현이 원 현상을 잃을 수 있음 | 동시성·권한·정밀도를 지우면 현상이 사라짐 | 축소 과정에서 빠진 조건을 기록 |
+| 논문 표 수치를 내 측정 열에 복사 | 측정과 인용이 섞임 | 예시·예상값·실제값을 분리 |
+| 2주 일정 압박 | 비밀·개인정보·독립 오라클 생략 유혹 | 범위를 줄이고 검증 단계는 유지 |
+| 벤치마크 데이터·가중치·토큰을 git에 넣으면 안 됨 | 라이선스·비밀 유출 | 경로·해시만 기록 |
 
-- [PostgreSQL](../../../databases/postgresql/README.md): corpus/annotation/version 원장과 transaction.
-- [Kafka](../../../streaming/kafka/README.md): index 갱신 event, 중복·재처리·삭제 반영 계약.
-- [ClickHouse](../../../databases/clickhouse/README.md): query/attempt별 품질·지연·비용 분석과 집계 편향.
-- [Supabase](../../../platforms/supabase/README.md): 사용자별 문서 접근, 실제 Auth/API/RLS 음성 검사.
-- [Sentry](../../../observability/sentry/README.md): prompt·문서·credential을 유출하지 않는 실패 관측.
+## 7. 문제 해결
 
-다섯 제품은 필수 선수 과정도 필수 full stack도 아닙니다. 권한 있는 문서만 retrieval/generation에 들어가는지, 삭제·버전 변경이 언제 반영되는지, 관측 로그가 근거를 노출하지 않는지를 별도의 시스템 계약으로 검증합니다. 제품 통합의 안정성을 논문 성능 재현과 혼동하지 않는 것이 마지막 학습 목표입니다.
+| 증상 | 원인 | 확인 명령·방법 |
+| --- | --- | --- |
+| 변이를 넣어도 테스트가 통과 | 그 버그를 잡는 검사가 없음 | 음성 대조 추가(`paper_checks.py mutation`의 표처럼 기대 검사 명시) |
+| 동료 환경에서 숫자가 조금 다름 | Python·플랫폼별 부동소수점 | 허용 오차 비교, `manifest`의 버전 대조 |
+| 동료가 다른 결과를 얻음 | 소스가 다름 | sha256 두 줄 비교 |
+| 결과가 가설과 달라 기준선을 바꾸고 싶음 | 사후 변경 유혹 | 사전 등록 문서대로 보고, 바꾸면 이유와 함께 별도 실험으로 |
+| 예산이 떨어져 일부 칸이 비어 있음 | 실행 중단 | 0점이나 성공으로 채우지 않고 "미실행" 표시 |
+| 테스트 수가 줄었는데 통과 | 테스트 삭제·필터 | `Ran N tests` 개수를 이전 기록과 비교 |
+
+## 확인 문제
+
+1. "제공 LAB이 전부 PASS다"라는 결과로 말할 수 있는 수준과 없는 수준은?
+2. 변이 검출에서 "기대한 검사에서 실패"를 따로 확인해야 하는 이유는?
+3. 구현을 실행해 나온 출력을 테스트의 기대값으로 저장하면 무엇이 문제인가요?
+4. 예산이 떨어져 실험 행렬의 일부를 못 돌렸습니다. 보고서에 어떻게 적어야 하나요?
+
+<details><summary>답 보기</summary>
+
+1. TOY 수준(작은 입력의 식·불변식·평가기 계약 검증)까지입니다. 모델 성능·GPU 속도·원 논문 수치 재현은 말할 수 없습니다.
+2. 시간 초과·import 오류처럼 무관한 이유로도 실패할 수 있습니다. 그 경우 테스트가 버그를 잡은 것이 아니므로 검출 성공으로 셀 수 없습니다.
+3. 구현에 버그가 있으면 그 버그가 기대값에 그대로 들어가 테스트가 항상 통과합니다. 기대값은 구현과 독립인 오라클로 먼저 정해야 합니다.
+4. 실행한 부분의 결과는 그대로 남기고, 못 돌린 칸은 "미실행"으로 표시하며 결론 범위를 줄입니다. 0점이나 성공으로 채우지 않습니다.
+
+</details>
 
 ---
 
-[← 이전 강의](06-evaluation.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 06 평가 설계](06-evaluation.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

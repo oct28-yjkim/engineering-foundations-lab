@@ -19,13 +19,15 @@
 | DB Hit | 창고에서 물건 한 번 꺼내기 | 저장소에 대한 접근 1회. 쿼리 비용의 기본 단위 |
 | `NodeByLabelScan` | 반 학생 전원 이름표 확인 | 레이블이 붙은 노드를 모두 읽음 |
 | `NodeIndexSeek` | 출석부에서 번호로 바로 찾기 | 인덱스로 조건에 맞는 노드만 찾음 |
-| Range index | 가나다순 색인 | `=`, `<`, `>`, `STARTS WITH`, `IS NOT NULL` |
-| Text index | 문자열 전용 색인 | `CONTAINS`, `ENDS WITH`에도 사용 |
+| Range index | 가나다순 찾아보기 | `=`, `<`, `>`, `STARTS WITH`, `IS NOT NULL` |
+| Text index | 문자열 전용 찾아보기 | `CONTAINS`, `ENDS WITH`에도 사용 |
 | Lookup index | 레이블 목록표 | 레이블·관계 타입별 목록. 기본으로 2개 있음 (`NodeByLabelScan`이 사용) |
 | Uniqueness constraint | 학번 중복 금지 | 같은 값 노드가 두 개 생기지 않게 막음 + 자동으로 range 인덱스 생성 |
 | `Eager` | 일단 다 모아 놓고 다음 단계 | 읽기·쓰기 충돌을 막으려고 중간 결과를 전부 메모리에 모음 |
 
 ## 2. 구조: 실행 계획 상자 읽는 법
+
+**그림 3-1. 논리 구조: 실행 계획 연산자를 읽는 순서**
 
 ```mermaid
 flowchart BT
@@ -33,6 +35,30 @@ flowchart BT
     E --> F["Filter<br/>조건 거르기"]
     F --> A["EagerAggregation<br/>count · collect 등"]
     A --> P["ProduceResults<br/>결과"]
+```
+
+**그림 3-2. 물리 구조: 플래너·런타임과 인덱스·store 파일**
+
+```mermaid
+flowchart TB
+    subgraph JVM["Neo4j 프로세스"]
+        PL["플래너<br/>레이블별 노드 수 · 인덱스 선택도 통계"]
+        RT["런타임 (slotted)"]
+        PC[("페이지 캐시")]
+    end
+    subgraph DATA["/data/databases/neo4j"]
+        IX[("인덱스 파일<br/>RANGE · TEXT · POINT")]
+        NS[("노드 · 관계 · 속성 store")]
+    end
+    PL --> RT
+    RT -- "NodeIndexSeek" --> PC
+    RT -- "Expand" --> PC
+    PC <--> IX
+    PC <--> NS
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PL,RT proc
+    class PC,IX,NS store
 ```
 
 | 열 | 뜻 | 볼 것 |
@@ -46,6 +72,8 @@ flowchart BT
 계획 맨 위 `Runtime SLOTTED`는 Community의 런타임입니다(Enterprise는 `PIPELINED`·`PARALLEL`도 선택 가능).
 
 ## 3. 동작 흐름: 플래너가 시작점을 고르는 과정
+
+**그림 3-3. 동작 흐름: 플래너가 시작점을 고르는 과정**
 
 ```mermaid
 sequenceDiagram

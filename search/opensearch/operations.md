@@ -8,7 +8,7 @@
 
 ## 기본 LAB: 정상 동작에서 장애 복구까지
 
-[입구](labs/README.md)에서 합성 문서의 색인·검색·정렬·집계를 확인하고, mapping/analyzer·ACK/GET/search·refresh 경계를 설명합니다. [관측 LAB](labs/observation.md)으로 node/index stats·client 지연·Profile을 읽고 단일 노드·cache·표본 수·보안의 한계를 확인한 뒤 [단계형 사건](labs/incidents.md)을 시작합니다. 28주 심화는 선수 조건이 아닙니다.
+[입구](labs/README.md)에서 합성 문서의 인덱싱·검색·정렬·집계를 확인하고, mapping/analyzer·ACK/GET/search·refresh 경계를 설명합니다. [관측 LAB](labs/observation.md)으로 node/index stats·client 지연·Profile을 읽고 단일 노드·cache·표본 수·보안의 한계를 확인한 뒤 [단계형 사건](labs/incidents.md)을 시작합니다. 28주 심화는 선수 조건이 아닙니다.
 
 실행 코드는 검색 누락·bulk 부분 실패·write block·replica 미할당·pagination 제한을 단계별로 남깁니다. 이 문서의 수동 API 절차는 같은 원인을 더 직접 조사하는 보충 경로이며 반드시 두 경로를 중복 실행할 필요는 없습니다. 추가 자원을 선택하면 [3→4노드 실습](labs/scaling-incidents.md)에서 배치·복귀·routing 문제를 다룹니다. 작성된 기대값과 실제 실행은 [검증 기록](labs/incident-validation.md)에서 구분합니다.
 
@@ -68,7 +68,7 @@ c "$EP/$IDX/_search"
 
 **가설:** refresh 지연, 잘못된 index/alias/routing, mapping/query 불일치. realtime GET과 search·index UUID/settings로 나눕니다. **조치:** 이 fixture에서만 명시적 refresh 후 비교하고 업무의 freshness SLO에 맞게 정책을 정합니다. 매 write마다 global refresh를 수행하지 않습니다. **롤백:** 자신의 index에만 원래 의도한 `refresh_interval`을 복원하거나 진단 fixture임을 기록해 보존합니다. **회복:** 정확한 ID=1·price=10 검색, shard 실패 0, timed_out=false. 가시성 회복이 전원 상실 내구성 증명은 아닙니다. 근거: [Refresh API](https://docs.opensearch.org/latest/api-reference/index-apis/refresh/).
 
-### B. 색인 오류: mapping인가, 자원 거부인가?
+### B. 인덱싱 오류: mapping인가, 자원 거부인가?
 
 ```bash
 # 의도적 HTTP 400: 상태 코드와 오류 본문이 예상 결과

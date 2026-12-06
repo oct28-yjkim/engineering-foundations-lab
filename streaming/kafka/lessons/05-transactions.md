@@ -30,6 +30,8 @@
 
 ## 2. 구조
 
+**그림 5-1. 논리 구조: 트랜잭션 producer·coordinator·데이터 파티션**
+
 ```mermaid
 flowchart LR
     APP["트랜잭션 producer<br/>transactional.id=tx-ok"]
@@ -50,6 +52,29 @@ flowchart LR
     TC -. "5 표시" .-> OFF
 ```
 
+**그림 5-2. 물리 구조: 트랜잭션 상태와 커밋 마커가 저장되는 곳**
+
+```mermaid
+flowchart TB
+    APP["producer 프로세스<br/>transactional.id=tx-ok"]
+    subgraph CL["Kafka 클러스터"]
+        TC["transaction coordinator<br/>담당 __transaction_state 파티션의 리더 broker"]
+        TS[("__transaction_state 파티션<br/>hash(transactional.id) % 50")]
+        D1[("orders-0 로그<br/>데이터 + COMMIT 마커")]
+        D2[("payments-3 로그<br/>데이터 + COMMIT 마커")]
+    end
+    APP --> TC
+    TC --- TS
+    APP --> D1
+    APP --> D2
+    TC -. "마커 쓰기" .-> D1
+    TC -. "마커 쓰기" .-> D2
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class APP,TC proc
+    class TS,D1,D2 store
+```
+
 | 구성 요소 | 하는 일 |
 | --- | --- |
 | Transaction coordinator | `transactional.id`의 해시로 정해지는 `__transaction_state` 파티션의 리더. producer ID·epoch 발급, 트랜잭션에 참여한 파티션 목록과 상태(Ongoing, PrepareCommit, CompleteCommit, CompleteAbort) 기록 |
@@ -60,6 +85,8 @@ flowchart LR
 ## 3. 동작 흐름
 
 ### 3-1. 정상 커밋
+
+**그림 5-3. 동작 흐름: 정상 커밋**
 
 ```mermaid
 sequenceDiagram
@@ -92,6 +119,8 @@ sequenceDiagram
 열린 트랜잭션이 정리되기 전까지 그 파티션의 LSO는 멈춰 있습니다. **`read_committed` consumer는 그 뒤에 들어온 정상 레코드도 받지 못합니다.** 오래 열린 트랜잭션이 위험한 이유입니다.
 
 ### 3-3. 읽고-가공하고-쓰기를 정확히 한 번으로
+
+**그림 5-4. 동작 흐름: 읽고-가공하고-쓰기를 정확히 한 번으로**
 
 ```mermaid
 sequenceDiagram
@@ -227,7 +256,7 @@ read_uncommitted: 166  read_committed: 30
 
 ### LAB 5-4. 로그 안의 commit/abort 표시 보기
 
-`ledger-0`의 복사본은 세 broker 모두에 있으므로 `kafka-1`의 파일을 직접 읽습니다.
+`ledger-0`의 복제본은 세 broker 모두에 있으므로 `kafka-1`의 파일을 직접 읽습니다.
 
 ```bash
 kafka-dump-log.sh --files /var/lib/kafka/data/logs/ledger-0/00000000000000000000.log --print-data-log | grep endTxnMarker

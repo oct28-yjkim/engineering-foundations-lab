@@ -19,13 +19,15 @@
 | outer / inner | 바깥 반복문 / 안쪽 반복문 | 조인에서 왼쪽(바깥) 테이블과 오른쪽(안쪽) 테이블 |
 | 중첩 루프 | 명단 두 장을 한 줄씩 다 대보기 | R의 각 행마다 S 전체를 읽음 |
 | 블록 중첩 루프 | 명단 한 장씩 통째로 대보기 | R의 블록(B−2페이지)마다 S를 한 번 읽음 |
-| 인덱스 중첩 루프 | 색인으로 찾아보기 | R의 각 행으로 S의 인덱스를 탐색 |
+| 인덱스 중첩 루프 | 인덱스로 찾아보기 | R의 각 행으로 S의 인덱스를 탐색 |
 | 정렬-병합 | 둘 다 가나다순으로 정렬 후 나란히 | 정렬 후 커서 두 개로 병합 |
 | 해시 조인 | 한쪽으로 사전 만들고 찾아보기 | build(작은 쪽으로 해시 테이블) + probe(큰 쪽 스캔) |
 | Grace 해시 조인 | 우편번호별로 나눠서 각각 대조 | 양쪽을 같은 해시로 파티션 → 파티션별 조인 |
 | 블룸 조인 | 출입 명부 먼저 대충 확인 | build 쪽 블룸 필터로 probe 쪽 행을 미리 거름 |
 
 ## 2. 구조: 조인 알고리즘 고르기
+
+**그림 9-1. 논리 구조: 조건에 따라 조인 알고리즘 고르기**
 
 ```mermaid
 flowchart TB
@@ -37,7 +39,33 @@ flowchart TB
     HJ -. "모든 키가 같은 값 등 파티션 실패" .-> BNLJ["블록 중첩 루프<br/>M + ⌈M/(B-2)⌉·N"]
 ```
 
+**그림 9-2. 물리 구조: Grace 해시 조인의 메모리와 디스크 파티션**
+
+```mermaid
+flowchart TB
+    subgraph DISK["디스크"]
+        R[("R")]
+        S[("S")]
+        RP[("R0 … R(B-2)<br/>파티션 파일")]
+        SP[("S0 … S(B-2)<br/>파티션 파일")]
+    end
+    subgraph MEM["메모리 B 페이지"]
+        PB["1단계: 입력 1 + 출력 버퍼 B-1개"]
+        HT["2단계: Ri 해시 테이블"]
+    end
+    R --> PB --> RP
+    S --> PB --> SP
+    RP -- "i번 파티션만" --> HT
+    SP -- "같은 i번으로 probe" --> HT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PB,HT proc
+    class R,S,RP,SP store
+```
+
 ## 3. 동작 흐름: Grace 해시 조인
+
+**그림 9-3. 동작 흐름: Grace 해시 조인**
 
 ```mermaid
 sequenceDiagram
@@ -72,7 +100,7 @@ sequenceDiagram
 | PostgreSQL, Oracle, DB2, SQL Server, DuckDB | 세 가지 모두 |
 | MySQL | 해시 조인은 8.0.18에 추가, 정렬-병합 조인 없음([MySQL 문서](https://dev.mysql.com/doc/refman/8.4/en/hash-joins.html)) |
 
-출력 방식: 이른 실체화(R과 S의 모든 컬럼을 붙여 위로)와 늦은 실체화(조인 키와 record ID만, 컬럼 저장에 유리)가 있습니다.
+출력 방식: 이른 실체화(R과 S의 모든 열을 붙여 위로)와 늦은 실체화(조인 키와 record ID만, 열 저장에 유리)가 있습니다.
 
 ## 5. LAB (복사해 실행)
 

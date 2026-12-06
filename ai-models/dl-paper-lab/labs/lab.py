@@ -483,6 +483,369 @@ def sequence_lab() -> dict:
                    "One bounded greedy rollout is not a robust generation evaluation. No LSTM/GRU, attention, or Transformer."])
 
 
+
+# ---------------------------------------------------------------------------
+# Readable step-by-step views for the lessons (--show NAME). Same seed and
+# fixtures as the JSON labs; numbers are rounded for reading, not for grading.
+# ---------------------------------------------------------------------------
+
+def fmt(value: float, digits: int = 4) -> str:
+    text = f"{finite(value):.{digits}f}"
+    return "0." + "0" * digits if text.startswith("-") and float(text) == 0 else text
+
+
+def fmt_list(values: Sequence[float], digits: int = 4) -> str:
+    return "[" + ", ".join(fmt(v, digits) for v in values) + "]"
+
+
+def show_chain() -> list[str]:
+    w, x = Value(3.0), Value(2.0)
+    u = w * x
+    loss = u * u + u
+    loss.backward()
+    hand = (2 * u.data + 1) * x.data
+
+    def at(weight: float) -> float:
+        uu = weight * 2.0
+        return uu * uu + uu
+
+    numeric = (at(3.0 + 1e-5) - at(3.0 - 1e-5)) / 2e-5
+    shared = Value(3.0)
+    middle = shared * shared
+    (middle + middle + shared).backward()
+    return [
+        "[순전파] w=3, x=2",
+        f"  u = w*x       = {fmt(u.data, 1)}",
+        f"  L = u*u + u   = {fmt(loss.data, 1)}",
+        "[역전파] 출력에서 입력 쪽으로",
+        f"  dL/du = 2u+1  = {fmt(u.grad, 1)}",
+        f"  dL/dw = dL/du * x = {fmt(w.grad, 1)}",
+        f"  dL/dx = dL/du * w = {fmt(x.grad, 1)}",
+        f"[검산] 손미분 (2u+1)*x = {fmt(hand, 1)}, 중앙차분 = {fmt(numeric, 6)}",
+        "[공유 노드] x=3, u=x*x, loss=u+u+x",
+        "  u를 거치는 두 경로: 2 * (du/dx=6) = 12.0",
+        "  직접 경로: 1.0",
+        f"  자동미분 x.grad = {fmt(shared.grad, 1)}  (경로 기여를 더해야 13)",
+    ]
+
+
+def show_zero_grad() -> list[str]:
+    leaf = Value(2.0)
+    graph = leaf.square()
+    lines = ["x=2, f=x*x, df/dx=4"]
+    graph.backward()
+    lines.append(f"  backward 1번          x.grad = {fmt(leaf.grad, 1)}")
+    graph.backward()
+    lines.append(f"  backward 2번(초기화 X) x.grad = {fmt(leaf.grad, 1)}  <- 누적됨")
+    zero_grad([leaf])
+    graph.backward()
+    lines.append(f"  zero_grad 후 backward x.grad = {fmt(leaf.grad, 1)}")
+    return lines
+
+
+def xor_examples() -> list[tuple[tuple[float, float], float]]:
+    return [((-1.0, -1.0), -1.0), ((-1.0, 1.0), 1.0), ((1.0, -1.0), 1.0), ((1.0, 1.0), -1.0)]
+
+
+def show_xor() -> list[str]:
+    model = MLP()
+    examples = xor_examples()
+
+    def objective() -> Value:
+        return mean([(model(inputs) - target).square() for inputs, target in examples])
+
+    optimizer = SGDM(model.parameters, 0.05, 0.8)
+    lines = [f"2-8-1 tanh MLP, 파라미터 {len(model.parameters)}개, SGDM(lr=0.05, momentum=0.8)",
+             "step  MSE"]
+    for step in range(301):
+        if step % 50 == 0:
+            lines.append(f"{step:>4}  {fmt(objective().data)}")
+        if step == 300:
+            break
+        zero_grad(model.parameters)
+        objective().backward()
+        optimizer.step()
+    lines.append("입력       정답  예측")
+    for (a, b), target in examples:
+        lines.append(f"({a:+.0f},{b:+.0f})  {target:+.0f}   {fmt(model((a, b)).data, 3)}")
+    return lines
+
+
+def show_no_zero_grad() -> list[str]:
+    curves = {}
+    for reset in (True, False):
+        model = MLP()
+        examples = xor_examples()
+
+        def objective() -> Value:
+            return mean([(model(inputs) - target).square() for inputs, target in examples])
+
+        optimizer = SGDM(model.parameters, 0.05, 0.8)
+        curve = {}
+        for step in range(301):
+            if step in (0, 10, 20, 50, 100, 300):
+                curve[step] = objective().data
+            if step == 300:
+                break
+            if reset:
+                zero_grad(model.parameters)
+            objective().backward()
+            optimizer.step()
+        curves[reset] = (curve, max(abs(p.data) for p in model.parameters))
+    lines = ["XOR MLP를 같은 시드로 두 번 학습: zero_grad 있음 / 없음", "step  있음     없음"]
+    for step in curves[True][0]:
+        lines.append(f"{step:>4}  {fmt(curves[True][0][step])}   {fmt(curves[False][0][step])}")
+    lines.append(f"최대 |파라미터|  있음 {fmt(curves[True][1], 2)} / 없음 {fmt(curves[False][1], 2)}")
+    return lines
+
+
+def show_optim() -> list[str]:
+    lines = ["목적함수 (x-1)^2 + 4(y+2)^2, 시작점 (4,-3), 최솟점 (1,-2)"]
+    for name, create, state in [("SGDM lr=0.05 momentum=0.8", lambda p: SGDM(p, 0.05, 0.8), "속도 v 1개"),
+                                ("Adam lr=0.15", lambda p: Adam(p, 0.15), "m, v 2개")]:
+        parameters = [Value(4.0), Value(-3.0)]
+
+        def objective() -> Value:
+            return (parameters[0] - 1.0).square() + 4.0 * (parameters[1] + 2.0).square()
+
+        optimizer = create(parameters)
+        lines.append(f"[{name}] 파라미터마다 상태 {state}")
+        lines.append("step       x        y     loss")
+        for step in range(101):
+            if step in (0, 1, 2, 5, 10, 20, 50, 100):
+                lines.append(f"{step:>4}  {fmt(parameters[0].data):>7}  {fmt(parameters[1].data):>7}  "
+                             f"{fmt(objective().data, 6)}")
+            if step == 100:
+                break
+            zero_grad(parameters)
+            objective().backward()
+            optimizer.step()
+    return lines
+
+
+def show_conv() -> list[str]:
+    signal = [1.0, 2.0, 3.0, 4.0]
+    kernel = [Value(1.0), Value(-1.0)]
+    outputs = cross_correlation(signal, kernel)
+    sum(outputs, Value(0.0)).backward()
+    base = [v.data for v in cross_correlation(signal, [1.0, -1.0])]
+    shifted = [v.data for v in cross_correlation([0.0, 1.0, 2.0, 3.0], [1.0, -1.0])]
+    moved = [0.0] + base[:-1]
+    same = ["같음" if a == b else "다름" for a, b in zip(shifted, moved)]
+    return [
+        "x = [1, 2, 3, 4], k = [1, -1], valid, stride 1",
+        "  y[0] = 1*1 + 2*(-1) = -1",
+        "  y[1] = 2*1 + 3*(-1) = -1",
+        "  y[2] = 3*1 + 4*(-1) = -1",
+        f"y = {fmt_list([v.data for v in outputs], 1)}",
+        f"d(sum y)/dk = {fmt_list([k.grad for k in kernel], 1)}  (k[0]: 1+2+3, k[1]: 2+3+4)",
+        "파라미터 수 (입력 6 -> 출력 4): 공유 필터 3+1 = 4개, 완전 연결 6*4+4 = 28개",
+        "[이동 비교] 입력을 오른쪽으로 1칸 밀고 왼쪽을 0으로 채움",
+        f"  밀린 입력의 출력  = {fmt_list(shifted, 1)}",
+        f"  원래 출력을 밀기  = {fmt_list(moved, 1)}",
+        f"  위치별            = {same}  (경계 위치 0만 다름)",
+    ]
+
+
+def show_conv_train() -> list[str]:
+    signals = [[1., 0., -1., 2., 0., 1.], [0., 1., 2., -1., 1., 0.],
+               [-1., 2., 0., 1., -2., 1.], [2., -1., 1., 0., 1., -2.]]
+    targets = [[0.5 * x[i] - x[i + 1] + 0.25 * x[i + 2] + 0.1 for i in range(4)] for x in signals]
+    kernel = [Value(-0.2), Value(0.3), Value(0.1)]
+    bias = Value(0.0)
+    parameters = kernel + [bias]
+
+    def objective() -> Value:
+        return mean([(prediction - target).square()
+                     for x, row in zip(signals, targets)
+                     for prediction, target in zip(cross_correlation(x, kernel, bias), row)])
+
+    optimizer = SGDM(parameters, 0.08)
+    lines = ["정답 필터 [0.5, -1.0, 0.25], bias 0.1 / 학습 신호 4개, SGD lr=0.08",
+             "step  kernel                       bias     MSE"]
+    for step in range(301):
+        if step in (0, 10, 50, 100, 300):
+            lines.append(f"{step:>4}  {fmt_list([k.data for k in kernel]):<27}  {fmt(bias.data):>7}  "
+                         f"{fmt(objective().data, 6)}")
+        if step == 300:
+            break
+        zero_grad(parameters)
+        objective().backward()
+        optimizer.step()
+    heldout = [0.2, -0.7, 1.3, 0.4, -0.9, 0.6]
+    predictions = [p.data for p in cross_correlation(heldout, kernel, bias)]
+    oracle = [0.5 * heldout[i] - heldout[i + 1] + 0.25 * heldout[i + 2] + 0.1 for i in range(4)]
+    error = max(abs(a - b) for a, b in zip(predictions, oracle))
+    lines.append(f"학습에 안 쓴 신호의 최대 오차 < 1e-4: {'예' if error < 1e-4 else '아니오'}")
+    return lines
+
+
+def dropout(values: Sequence[float], p: float, training: bool, rng: random.Random) -> list[float]:
+    """Inverted dropout: zero with probability p and scale survivors by 1/(1-p) in training."""
+    require(0 <= finite(p) < 1, "dropout p must be in [0,1)")
+    if not training:
+        return list(values)
+    return [0.0 if rng.random() < p else v / (1 - p) for v in values]
+
+
+def show_modes() -> list[str]:
+    rng = random.Random(SEED)
+    ones = [1.0] * 8
+    first, second = dropout(ones, 0.5, True, rng), dropout(ones, 0.5, True, rng)
+    lines = ["[Dropout p=0.5] 입력 8칸이 모두 1.0",
+             f"  학습 모드 1회: {fmt_list(first, 1)}  평균 {fmt(sum(first) / 8, 2)}",
+             f"  학습 모드 2회: {fmt_list(second, 1)}  평균 {fmt(sum(second) / 8, 2)}",
+             f"  평가 모드    : {fmt_list(dropout(ones, 0.5, False, rng), 1)}"]
+    eps, momentum = 1e-5, 0.1
+    running_mean, running_var = 0.0, 1.0
+    lines.append("[BatchNorm] 같은 값 2.0을 서로 다른 배치에 넣기 (eps=1e-5, momentum=0.1)")
+    for name, batch in [("A", [0.0, 2.0, 4.0]), ("B", [2.0, 3.0, 4.0])]:
+        mu = sum(batch) / len(batch)
+        biased = sum((v - mu) ** 2 for v in batch) / len(batch)
+        unbiased = sum((v - mu) ** 2 for v in batch) / (len(batch) - 1)
+        normalized = (2.0 - mu) / math.sqrt(biased + eps)
+        running_mean = (1 - momentum) * running_mean + momentum * mu
+        running_var = (1 - momentum) * running_var + momentum * unbiased
+        lines.append(f"  학습 모드, 배치 {name}={batch}: 평균 {fmt(mu, 2)}, 2.0 -> {fmt(normalized, 3)}")
+    evaluated = (2.0 - running_mean) / math.sqrt(running_var + eps)
+    lines.append(f"  평가 모드(누적 평균 {fmt(running_mean, 3)}, 누적 분산 {fmt(running_var, 3)}): "
+                 f"어느 배치든 2.0 -> {fmt(evaluated, 3)}")
+    return lines
+
+
+def show_residual() -> list[str]:
+    lines = ["층마다 f(h) = tanh(0.5*h), 입력 x = 1.0",
+             "깊이  plain h=f(h)          residual h=h+f(h)",
+             "      출력     dy/dx        출력     dy/dx"]
+    for depth in (1, 5, 10, 20):
+        row = []
+        for skip in (False, True):
+            x = Value(1.0)
+            h = x
+            for _ in range(depth):
+                h = h + (h * 0.5).tanh() if skip else (h * 0.5).tanh()
+            h.backward()
+            row.append(f"{fmt(h.data):>8}  {x.grad:.2e}")
+        lines.append(f"{depth:>4}  {row[0]}    {row[1]}")
+    return lines
+
+
+def show_rnn() -> list[str]:
+    model = RNN()
+    training = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0]
+    optimizer = Adam(model.parameters, 0.04)
+    lines = [f"Elman RNN: 어휘 3, 은닉 4, 파라미터 {len(model.parameters)}개, Adam lr=0.04",
+             f"학습 시퀀스 {training}", "step  교차 엔트로피"]
+    for step in range(101):
+        if step % 20 == 0:
+            lines.append(f"{step:>4}  {fmt(model.loss(training).data)}")
+        if step == 100:
+            break
+        zero_grad(model.parameters)
+        model.loss(training).backward()
+        optimizer.step()
+    heldout = [1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1]
+    logits = model.forward(heldout[:-1])
+    predictions = [max(range(3), key=lambda i: row[i].data) for row in logits]
+    correct = sum(a == b for a, b in zip(predictions, heldout[1:]))
+    rollout = [0]
+    for _ in range(12):
+        row = model.forward(rollout)[-1]
+        rollout.append(max(range(3), key=lambda i: row[i].data))
+    left, right = model.forward([0, 1, 2, 0]), model.forward([0, 1, 1, 1])
+    difference = max(abs(a.data - b.data) for lr, rr in zip(left[:2], right[:2]) for a, b in zip(lr, rr))
+    return lines + [
+        "[teacher forcing] 매 시점 정답 토큰을 입력",
+        f"  보류 시퀀스 {heldout}",
+        f"  다음 토큰 예측 {predictions}",
+        f"  맞힘 {correct}/12",
+        "[생성] 자기 예측을 다음 입력으로",
+        f"  {rollout}",
+        "[인과성] [0,1,2,0]과 [0,1,1,1]은 앞 2개가 같음",
+        f"  앞 2개 시점 출력 차이 = {fmt(difference, 1)}",
+    ]
+
+
+def show_vanish() -> list[str]:
+    lines = ["마지막 시점 손실이 각 시점 은닉 상태 h_t에 주는 기울기 크기 |dL/dh_t|",
+             "길이 12 시퀀스, 초기화 직후 RNN, W_h에 배율 s를 곱함"]
+    tokens = [i % 3 for i in range(12)]
+    for scale in (0.5, 1.0, 2.0, 8.0):
+        model = RNN()
+        for row in model.recurrent_weights:
+            for weight in row:
+                weight.data *= scale
+        hidden = [Value(0.0) for _ in range(model.hidden_size)]
+        states = []
+        for token in tokens:
+            hidden = [(model.input_weights[i][token] + model.hidden_bias[i]
+                       + sum((w * h for w, h in zip(model.recurrent_weights[i], hidden)), Value(0.0))).tanh()
+                      for i in range(model.hidden_size)]
+            states.append(hidden)
+        logits = [sum((w * h for w, h in zip(row, hidden)), b)
+                  for row, b in zip(model.output_weights, model.output_bias)]
+        cross_entropy(logits, 0).backward()
+        norms = [math.sqrt(sum(h.grad * h.grad for h in state)) for state in states]
+        lines.append(f"[s={scale:g}] t=12 -> t=1")
+        lines.append("  " + " ".join(f"{n:.1e}" for n in reversed(norms)))
+    return lines
+
+
+def softmax(row: Sequence[float]) -> list[float]:
+    peak = max(row)
+    exps = [math.exp(v - peak) for v in row]
+    total = sum(exps)
+    return [v / total for v in exps]
+
+
+def causal_attention(xs: Sequence[Sequence[float]]) -> tuple[list[list[float]], list[list[float]]]:
+    """Single-head self-attention with Q=K=V=X and a causal mask (scale 1/sqrt(d))."""
+    d = len(xs[0])
+    weights, outputs = [], []
+    for t, q in enumerate(xs):
+        scores = [sum(a * b for a, b in zip(q, xs[j])) / math.sqrt(d) for j in range(t + 1)]
+        probs = softmax(scores) + [0.0] * (len(xs) - t - 1)
+        weights.append(probs)
+        outputs.append([sum(probs[j] * xs[j][k] for j in range(len(xs))) for k in range(d)])
+    return weights, outputs
+
+
+def show_lm() -> list[str]:
+    tokens = ["A", "B", "C", "D"]
+    lines = ["[다음 토큰 정답 만들기] 시퀀스 A B C D", "위치  보는 문맥     정답"]
+    for t in range(3):
+        lines.append(f"{t:>3}   {' '.join(tokens[:t + 1]):<10}  {tokens[t + 1]}")
+    model = RNN()
+    training = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0]
+    train(lambda: model.loss(training), Adam(model.parameters, 0.04), 100)
+    heldout = [1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1]
+    nll = model.loss(heldout).data
+    lines += ["[NLL과 퍼플렉서티] 어휘 3개",
+              f"  균등 추측: NLL = ln 3 = {fmt(math.log(3))}, PPL = {fmt(3.0, 2)}",
+              f"  학습한 RNN(보류 시퀀스): NLL = {fmt(nll)}, PPL = exp(NLL) = {fmt(math.exp(nll))}"]
+    xs = [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0], [0.5, -1.0]]
+    weights, outputs = causal_attention(xs)
+    lines.append("[인과 마스크 어텐션] T=4, d=2, 행=쿼리 위치, 열=키 위치")
+    for t, row in enumerate(weights):
+        lines.append(f"  t={t}  {fmt_list(row, 3)}  합={fmt(sum(row), 3)}")
+    changed = [row[:] for row in xs]
+    changed[3] = [9.0, 9.0]
+    _, outputs2 = causal_attention(changed)
+    difference = max(abs(a - b) for r1, r2 in zip(outputs[:3], outputs2[:3]) for a, b in zip(r1, r2))
+    lines.append(f"  마지막 토큰만 바꿨을 때 t=0..2 출력 차이 = {fmt(difference, 1)}")
+    wrong = softmax([sum(a * b for a, b in zip(xs[1], xs[j])) / math.sqrt(2) for j in range(4)])
+    lines.append(f"  잘못된 마스크(softmax 뒤에 미래 칸만 0) t=1 합 = {fmt(sum(wrong[:2]), 3)}")
+    return lines
+
+
+SHOWS: dict[str, Callable[[], list[str]]] = {
+    "chain": show_chain, "zero-grad": show_zero_grad, "xor": show_xor,
+    "no-zero-grad": show_no_zero_grad, "optim": show_optim,
+    "conv": show_conv, "conv-train": show_conv_train, "modes": show_modes,
+    "residual": show_residual, "rnn": show_rnn, "vanish": show_vanish,
+    "lm": show_lm}
+
+
 LABS: dict[str, Callable[[], dict]] = {"backprop": backprop_lab, "optimization": optimization_lab,
                                     "convolution": convolution_lab, "sequence": sequence_lab}
 
@@ -490,7 +853,12 @@ LABS: dict[str, Callable[[], dict]] = {"backprop": backprop_lab, "optimization":
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lab", choices=[*LABS, "all"], default="all")
+    parser.add_argument("--show", choices=list(SHOWS),
+                        help="print a readable step-by-step view used by the lessons")
     args = parser.parse_args(argv)
+    if args.show:
+        print("\n".join(SHOWS[args.show]()))
+        return 0
     try:
         for name in LABS if args.lab == "all" else [args.lab]:
             print(json.dumps(LABS[name](), ensure_ascii=False, allow_nan=False, sort_keys=True))

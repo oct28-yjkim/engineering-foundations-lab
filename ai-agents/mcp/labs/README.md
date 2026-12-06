@@ -4,7 +4,30 @@
 
 [트랙](../README.md) · [환경·설치](../environment.md) · [호환성](../compatibility.md) · [검증 기록](validation.md)
 
-모든 명령은 저장소 루트에서 실행합니다. 기본은 별도 venv의 실제 SDK client/server입니다. 정상 결과와 오류를 확인한 뒤 [운영·트러블슈팅](../operations.md)에서 요청 계측·실패 분류·회복을 학습합니다. 모델·API 키·Docker·외부 계정은 필요하지 않으며 원리 모형은 이 문서 끝의 선택 부록입니다.
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 공식 Python SDK 2.3.0으로 합성 MCP 서버를 stdio·HTTP로 불러 프로토콜·권한·복구 동작을 실측 |
+| 관련 강의 | [00](../lessons/00-overview-first-call.md)~[07](../lessons/07-interop-migration-research.md). 실행 블록은 강의 `## 5. LAB`에 있음 |
+| 구조 | [그림 0-1. 물리 구조](../lessons/00-overview-first-call.md#2-구조): 클라이언트 프로세스 → stdio 자식 서버, curl → 127.0.0.1:18765 HTTP 서버 |
+| 제약 | 서버 데이터는 메모리뿐, 토큰은 서명 없는 합성 표, TLS·프록시·실제 모델 없음. 비용 $0, 강의당 1~2분 |
+
+모든 명령은 저장소 루트에서 실행합니다. 필요한 것은 bash, Python 3.10 이상, curl, jq입니다. 모델·API 키·Docker·외부 계정은 쓰지 않습니다.
+
+## 0. 이 폴더의 파일과 단축 함수
+
+| 파일·함수 | 하는 일 | 쓰는 강의 |
+| --- | --- | --- |
+| `env.sh` | `source`하면 아래 함수와 `lab_up`·`lab_down`·`lab_check` 정의 | 전부 |
+| `course_server.py` | 강의용 합성 서버. 도구 4개(`lookup_inventory`·`reserve_item`·`confirm_shipping`·`slow_report`), 리소스 2개, 프롬프트 1개. `--stdio`·`--http PORT`·`--auth`·`--noisy`·`--public-cache` | 00~07 |
+| `mcpwire.py` → `wire` | stdio 서버에 JSON-RPC 줄을 보내고 받은 내용을 요약(`--raw` 원문, `--json` jq용, `--time` 왕복 시간) | 00·01·02·03·05·06·07 |
+| `sdk_demo.py` → `sdkdemo` | SDK `Client` 동작: `discover`·`legacy`·`cache`·`mrtr`·`timeout`·`errors`·`noisy` | 00·02·03·05·06·07 |
+| `mcp_http_up [--auth]`, `mcp_http_down` | HTTP 서버를 127.0.0.1:`$MCP_PORT`(기본 18765)에 띄우고 내림 | 03·04·06·07 |
+| `mbody`, `mpost` | 2026-07-28 요청 본문 생성, MCP 헤더를 붙인 curl POST | 03·04·07 |
+| `sdk_server.py`, `sdk_lab.py` | 고정 정답 10개를 비교하는 회귀 검사(`lab_check`) | 00·06 |
+| `offline_lab.py`, `offline.md` | 네트워크 없는 원리 모형 4개(선택 보충) | 06 |
+| `test_*.py` | 원리 모형·SDK 실습 코드 단위 테스트(CI `checks.unit`) | 06 |
+
+전체 강의 LAB을 한 번에 실행·비교하려면 `python3 scripts/lab_run.py ai-agents/mcp`를 씁니다. 아래 1~3절은 회귀 검사(`sdk_lab.py`)의 정답과 안전 설계 설명입니다.
 
 ## 1. 공식 SDK로 실제 stdio 실행
 
@@ -19,9 +42,8 @@ mcpy -B ai-agents/mcp/labs/sdk_lab.py --check
 mcpy -B ai-agents/mcp/labs/sdk_lab.py --run-local
 ```
 
-예상 출력:
+출력 예시:
 
-<!-- lab: expect -->
 ```text
 "ready": true
 ...

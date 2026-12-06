@@ -102,6 +102,9 @@ source ai-inference/efficient-ai/labs/env.sh
 eff tinyml
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 입력 224x224, INT8(1바이트). 층별 동시 활성값 메모리:
   224x224x3    -> 112x112x32        539 KB
@@ -127,6 +130,9 @@ MCU 예: STM32F746 SRAM 320KB, 플래시 1MB. 피크가 SRAM보다 크면 아예
 eff tinyml --res 160
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 입력 160x160, INT8(1바이트). 층별 동시 활성값 메모리:
   160x160x3    ->  80x80 x32        275 KB

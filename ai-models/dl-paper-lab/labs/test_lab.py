@@ -343,5 +343,46 @@ class CLITests(unittest.TestCase):
         self.assertEqual(outputs[0], outputs[1])
 
 
+class ShowTests(unittest.TestCase):
+    """Readable lesson views: deterministic text that matches the JSON labs."""
+
+    def text(self, name):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(lab.main(["--show", name]), 0)
+        return output.getvalue()
+
+    def test_every_view_runs_and_is_deterministic(self):
+        for name in lab.SHOWS:
+            with self.subTest(name=name):
+                first = self.text(name)
+                self.assertTrue(first.strip())
+                self.assertEqual(first, self.text(name))
+
+    def test_chain_view_matches_hand_derivatives(self):
+        text = self.text("chain")
+        for needle in ["L = u*u + u   = 42.0", "dL/dw = dL/du * x = 26.0", "dL/dx = dL/du * w = 39.0",
+                       "x.grad = 13.0"]:
+            self.assertIn(needle, text)
+
+    def test_conv_view_shared_gradient_and_boundary(self):
+        text = self.text("conv")
+        self.assertIn("d(sum y)/dk = [6.0, 9.0]", text)
+        self.assertIn("['다름', '같음', '같음']", text)
+
+    def test_rnn_view_agrees_with_sequence_lab(self):
+        text = self.text("rnn")
+        self.assertIn("맞힘 12/12", text)
+        self.assertIn("[0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0]", text)
+
+    def test_causal_attention_rows_and_future_independence(self):
+        weights, outputs = lab.causal_attention([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+        for t, row in enumerate(weights):
+            self.assertAlmostEqual(sum(row), 1.0, places=12)
+            self.assertTrue(all(v == 0.0 for v in row[t + 1:]))
+        _, changed = lab.causal_attention([[1.0, 0.0], [0.0, 1.0], [5.0, -5.0]])
+        self.assertEqual(outputs[:2], changed[:2])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,14 @@
 
 [OpenSearch 코스](../README.md) · [벤치마크 지도](../../../databases/benchmarks/README.md) · [결과 읽는 법과 함정](../../../databases/benchmarks/reading-results.md) · [공식 문서: OpenSearch Benchmark](https://docs.opensearch.org/latest/benchmark/)
 
-**한 줄 요약:** OpenSearch의 공식 측정 도구는 **OpenSearch Benchmark(OSB)**입니다. 인덱스 매핑·문서 코퍼스·작업 일정을 묶은 **워크로드**를 실행하고 처리량, latency, service time을 보고합니다. 공식 워크로드(`http_logs`, `nyc_taxis`, `big5` 등)는 데이터를 내려받아야 하므로, 이 LAB은 같은 구조의 **작은 로컬 워크로드**(합성 웹 로그 20만 건)를 만들어 색인 처리량과 검색 지연을 재고, 목표 처리량을 넘겼을 때 latency와 service time이 갈라지는 것을 확인합니다.
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | OpenSearch Benchmark로 로컬 합성 로그 워크로드의 인덱싱 처리량·검색 지연 시간을 재고 포화 지점을 찾음 |
+| 관련 강의 | [02](../lessons/02-write-refresh-durability.md), [05](../lessons/05-operations-snapshot.md) |
+| 구조 | [그림 0-1 단일 노드 LAB 환경](../lessons/00-overview-first-search.md#2-구조) + 같은 호스트의 OSB 프로세스 |
+| 제약 | 측정기와 대상이 같은 호스트라 서로 자원을 다툼. 절대값이 아니라 조건 간 비교만 의미 있음. 비용 없음, 약 10분 |
+
+**한 줄 요약:** OpenSearch의 공식 측정 도구는 **OpenSearch Benchmark(OSB)**입니다. 인덱스 매핑·문서 코퍼스·작업 일정을 묶은 **워크로드**를 실행하고 처리량, latency, service time을 보고합니다. 공식 워크로드(`http_logs`, `nyc_taxis`, `big5` 등)는 데이터를 내려받아야 하므로, 이 LAB은 같은 구조의 **작은 로컬 워크로드**(합성 웹 로그 20만 건)를 만들어 인덱싱 처리량과 검색 지연을 재고, 목표 처리량을 넘겼을 때 latency와 service time이 갈라지는 것을 확인합니다.
 
 이 LAB을 마치면:
 
@@ -28,8 +35,8 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| [index.json](bench/logs-lab/index.json) | 매핑: `@timestamp`(date), `clientip`(ip), `request`(text + keyword), `status`·`size`(integer), `latency_ms`(float). 샤드 1·레플리카 0 |
-| [workload.json](bench/logs-lab/workload.json) | 코퍼스 정의 + schedule: 인덱스 재생성 → bulk 색인(2 클라이언트, 5,000건씩) → refresh → force-merge → 검색 5종 |
+| [index.json](bench/logs-lab/index.json) | 매핑: `@timestamp`(date), `clientip`(ip), `request`(text + keyword), `status`·`size`(integer), `latency_ms`(float). 샤드 1·복제본 0 |
+| [workload.json](bench/logs-lab/workload.json) | 코퍼스 정의 + schedule: 인덱스 재생성 → bulk 인덱싱(2 클라이언트, 5,000건씩) → refresh → force-merge → 검색 5종 |
 | `documents.json` | [gen_docs.py](bench/gen_docs.py)가 만드는 20만 건(약 28MB). 저장소에는 넣지 않음 |
 
 검색 작업 5종은 각각 워밍업 100회(집계는 20회) 뒤 300회(100회)를 목표 처리량으로 보냅니다.
@@ -40,7 +47,7 @@
 | `term-status-500` | `status = 500` | 정수 필드 정확 일치 |
 | `range-latency` | `latency_ms >= 100` | 수치 범위(BKD 트리) |
 | `hourly-histogram` | 시간별 버킷 + p99 집계 | doc values 집계 |
-| `match-request` | `request`에 "orders" | 전문 검색(역색인, BM25) |
+| `match-request` | `request`에 "orders" | 전문 검색(역인덱스, BM25) |
 
 ## 3. LAB
 
@@ -159,9 +166,9 @@ AWS OpenSearch Service 같은 관리형 도메인도 `--target-hosts`와 `--clie
 | 제약 | 영향 |
 | --- | --- |
 | 합성 로그 20만 건 | 실제 로그보다 작고 단순(필드 6개). 결과 숫자를 공식 `http_logs` 결과와 비교 불가 |
-| 레플리카 0, 단일 노드 | 복제·샤드 분산 비용 없음 |
+| 복제본 0, 단일 노드 | 복제·샤드 분산 비용 없음 |
 | 측정 클라이언트 1개, 같은 호스트 | LAB 3처럼 클라이언트가 먼저 포화될 수 있음 |
-| force-merge로 세그먼트 1개 | 실제 운영(세그먼트 여러 개, 계속 색인 중)보다 검색이 유리 |
+| force-merge로 세그먼트 1개 | 실제 운영(세그먼트 여러 개, 계속 인덱싱 중)보다 검색이 유리 |
 
 ## 6. 문제 해결
 
@@ -184,6 +191,6 @@ AWS OpenSearch Service 같은 관리형 도메인도 `--target-hosts`와 `--clie
 
 1. latency. 요청이 도착해야 할 시점부터 응답까지가 사용자의 대기이며, 서버가 처리하기 전 줄 선 시간도 포함됩니다.
 2. 클라이언트 수를 늘려 처리량이 오르면 클라이언트 병목, 그대로이면서 서버 CPU가 한도면 서버 병목입니다. service time이 낮게 유지된 것 자체가 서버에 여유가 있었다는 단서입니다.
-3. 데이터(크기·필드·분포)가 다르고, 쿼리가 다르며, 클러스터 구성(노드·샤드·레플리카·하드웨어)이 다릅니다.
+3. 데이터(크기·필드·분포)가 다르고, 쿼리가 다르며, 클러스터 구성(노드·샤드·복제본·하드웨어)이 다릅니다.
 
 </details>

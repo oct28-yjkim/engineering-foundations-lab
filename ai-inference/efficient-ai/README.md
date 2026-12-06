@@ -33,7 +33,7 @@ MIT **6.5940 TinyML and Efficient Deep Learning Computing (2026 가을, Song Han
 | 항목 | 비용 | 메모 |
 | --- | --- | --- |
 | 모든 LAB | 0원 | CPU만 사용. 4스레드 기준 학습 약 4분, 나머지 명령은 각 수 초~2분 |
-| PyTorch CPU 설치 | 디스크 약 1~2GB | `python3 -m pip install torch` |
+| PyTorch CPU 설치 | 디스크 약 1~2GB | `python3 -m pip install torch==2.15.0` |
 | 강의 내용을 GPU에서 재현하려면 | 클라우드 GPU 시간당 과금 | 금액 산정은 [GPU 용량 계획](../../ai-mlops/gpu-capacity-planning/README.md) |
 
 ## 다른 코스와의 연결

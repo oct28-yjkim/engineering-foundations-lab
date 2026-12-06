@@ -2,30 +2,30 @@
 
 [코스 개요](README.md) · [학습 순서](learning-path.md)
 
-| 용어 | 쉬운 뜻 | 처음 나오는 강의 |
-| --- | --- | --- |
-| In-process (임베디드) | 별도 서버 없이 내 프로그램 안에서 도는 DB | [00](lessons/00-overview-first-query.md) |
-| OLAP / OLTP | 많이 훑어서 집계하는 분석 / 한 건씩 넣고 고치는 업무 처리 | [00](lessons/00-overview-first-query.md) |
-| 열 지향 (Columnar) | 같은 열 값끼리 모아 저장 | [00](lessons/00-overview-first-query.md) |
-| Extension | 필요할 때 불러오는 추가 기능 (parquet, json, httpfs, quack 등) | [00](lessons/00-overview-first-query.md) |
-| Block | 파일을 나누는 256KB 단위 | [01](lessons/01-storage.md) |
-| Row group | 테이블을 122,880행씩 자른 묶음, 병렬·건너뛰기 단위 | [01](lessons/01-storage.md) |
-| Column segment | row group 안 한 열의 압축 조각 | [01](lessons/01-storage.md) |
-| Zonemap | 세그먼트별 최솟값·최댓값. 조건과 안 겹치면 건너뜀 | [01](lessons/01-storage.md) |
-| Checkpoint | WAL의 변경을 본 파일에 반영하고 WAL을 비움 | [01](lessons/01-storage.md) |
-| Vector | 실행 엔진이 한 번에 처리하는 2,048행 묶음 | [02](lessons/02-execution.md) |
-| Pipeline / Sink | 끊김 없이 이어지는 연산자 묶음 / 다 모아야 끝나는 지점 | [02](lessons/02-execution.md) |
-| Build / Probe | 해시 조인에서 해시 테이블 만들기 / 대조하기 | [02](lessons/02-execution.md) |
-| Filter pushdown | 조건을 스캔 단계로 내려 처음부터 덜 읽기 | [02](lessons/02-execution.md) |
-| MVCC / 스냅샷 | 트랜잭션이 시작 시점의 데이터를 계속 봄 | [03](lessons/03-transactions.md) |
-| WAL | 커밋된 변경을 먼저 적어 두는 `.wal` 파일 | [03](lessons/03-transactions.md) |
-| 낙관적 동시성 | 잠그고 기다리지 않고, 충돌하면 바로 실패시키기 | [03](lessons/03-transactions.md) |
-| Quack | DuckDB 2.0의 클라이언트-서버 프로토콜 (`duckdb -serve`) | [03](lessons/03-transactions.md) |
-| Sniffer | CSV 형식을 앞부분 보고 추측하는 기능 | [04](lessons/04-external-data.md) |
-| Hive 파티션 | `열=값` 폴더 이름을 열로 쓰는 파일 배치 | [04](lessons/04-external-data.md) |
-| Parquet | 열 지향·압축·row group 통계를 담은 분석용 파일 형식 | [04](lessons/04-external-data.md) |
-| memory_limit | DuckDB 메모리 상한 (기본 RAM의 80%) | [05](lessons/05-memory.md) |
-| Spill | 메모리가 모자라 중간 결과를 임시 파일로 넘김 | [05](lessons/05-memory.md) |
-| Replacement scan | SQL에서 Python 변수(DataFrame)를 테이블처럼 읽기 | [06](lessons/06-python-operations.md) |
-| Relation | `con.sql()`이 돌려주는, 읽을 때마다 실행되는 쿼리 객체 | [06](lessons/06-python-operations.md) |
-| Storage version | 파일 양식 버전. 2.0 기본 파일은 1.5 이하에서 못 읽음 | [06](lessons/06-python-operations.md) |
+| 용어 | 영문 | 쉬운 말 | 강의 |
+| --- | --- | --- | --- |
+| 임베디드 | In-process | 별도 서버 없이 내 프로그램 안에서 도는 DB | [00](lessons/00-overview-first-query.md) |
+| OLAP / OLTP | Online Analytical / Transaction Processing | 많이 훑어서 집계하는 분석 / 한 건씩 넣고 고치는 업무 처리 | [00](lessons/00-overview-first-query.md) |
+| 열 지향 | Columnar | 같은 열 값끼리 모아 저장 | [00](lessons/00-overview-first-query.md) |
+| Extension | — | 필요할 때 불러오는 추가 기능 (parquet, json, httpfs, quack 등) | [00](lessons/00-overview-first-query.md) |
+| Block | — | 파일을 나누는 256KB 단위 | [01](lessons/01-storage.md) |
+| Row group | — | 테이블을 122,880행씩 자른 묶음, 병렬·건너뛰기 단위 | [01](lessons/01-storage.md) |
+| Column segment | — | row group 안 한 열의 압축 조각 | [01](lessons/01-storage.md) |
+| Zonemap | — | 세그먼트별 최솟값·최댓값. 조건과 안 겹치면 건너뜀 | [01](lessons/01-storage.md) |
+| Checkpoint | — | WAL의 변경을 본 파일에 반영하고 WAL을 비움 | [01](lessons/01-storage.md) |
+| Vector | — | 실행 엔진이 한 번에 처리하는 2,048행 묶음 | [02](lessons/02-execution.md) |
+| Pipeline / Sink | — | 끊김 없이 이어지는 연산자 묶음 / 다 모아야 끝나는 지점 | [02](lessons/02-execution.md) |
+| Build / Probe | — | 해시 조인에서 해시 테이블 만들기 / 대조하기 | [02](lessons/02-execution.md) |
+| Filter pushdown | — | 조건을 스캔 단계로 내려 처음부터 덜 읽기 | [02](lessons/02-execution.md) |
+| MVCC / 스냅샷 | multi-version concurrency control / snapshot | 트랜잭션이 시작 시점의 데이터를 계속 봄 | [03](lessons/03-transactions.md) |
+| WAL | Write-Ahead Log | 커밋된 변경을 먼저 적어 두는 `.wal` 파일 | [03](lessons/03-transactions.md) |
+| 낙관적 동시성 | optimistic concurrency control | 잠그고 기다리지 않고, 충돌하면 바로 실패시키기 | [03](lessons/03-transactions.md) |
+| Quack | — | DuckDB 2.0의 클라이언트-서버 프로토콜 (`duckdb -serve`) | [03](lessons/03-transactions.md) |
+| Sniffer | — | CSV 형식을 앞부분 보고 추측하는 기능 | [04](lessons/04-external-data.md) |
+| Hive 파티션 | Hive partitioning | `열=값` 폴더 이름을 열로 쓰는 파일 배치 | [04](lessons/04-external-data.md) |
+| Parquet | — | 열 지향·압축·row group 통계를 담은 분석용 파일 형식 | [04](lessons/04-external-data.md) |
+| memory_limit | — | DuckDB 메모리 상한 (기본 RAM의 80%) | [05](lessons/05-memory.md) |
+| Spill | — | 메모리가 모자라 중간 결과를 임시 파일로 넘김 | [05](lessons/05-memory.md) |
+| Replacement scan | — | SQL에서 Python 변수(DataFrame)를 테이블처럼 읽기 | [06](lessons/06-python-operations.md) |
+| Relation | — | `con.sql()`이 돌려주는, 읽을 때마다 실행되는 쿼리 객체 | [06](lessons/06-python-operations.md) |
+| Storage version | — | 파일 양식 버전. 2.0 기본 파일은 1.5 이하에서 못 읽음 | [06](lessons/06-python-operations.md) |

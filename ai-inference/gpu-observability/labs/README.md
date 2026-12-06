@@ -20,6 +20,8 @@
 
 ## 공통 실행 방법과 준비물
 
+`source ai-inference/gpu-observability/labs/env.sh`가 00의 공통 환경 변수를 같은 값으로 설정하고 `lab_up`(GPU·venv 확인)·`lab_check`(3초 CUDA 부하)·`lab_down`(gpu-lab-* 컨테이너 정리)을 줍니다. GPU 호스트에서 `python3 scripts/lab_run.py ai-inference/gpu-observability --include-paid`는 한 터미널로 되는 블록만 차례로 실행하고, 다른 터미널이 필요한 관측·서버 블록은 건너뜁니다([LAB 표준](../../../foundations/lab-standard.md)).
+
 명령은 **WSL Ubuntu 또는 native Linux Bash**, 작업 디렉터리는 저장소의 `ai-inference/gpu-observability`입니다. [00](00-prepare.md)에서 `PY`, `HF_HOME`, `LAB_RESULTS`, 모델 revision을 설정합니다. Windows native 명령과 배포판 차이는 [플랫폼 표](../platforms.md)를 봅니다.
 
 기본은 단일 NVIDIA GPU·Python 3.12, Docker GPU runtime은 TEI/DCGM 단계에 사용합니다. RTX 3050 6GB에서는 LLM과 TEI를 순서대로 실행합니다. 다운로드·설치 시간은 기본 LAB 12–18시간에 포함하지 않습니다. [14모듈 심화](../curriculum.md)를 먼저 모두 끝낼 필요는 없습니다.

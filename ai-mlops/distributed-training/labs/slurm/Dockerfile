@@ -1,4 +1,4 @@
-# Slurm 23.11 (Ubuntu 24.04 apt) + munge. GPU 없이 스케줄러 동작을 익히는 실습용 이미지
+# Slurm 23.11.4 (Ubuntu 24.04 apt) + munge. GPU 없이 스케줄러 동작을 익히는 실습용 이미지
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \

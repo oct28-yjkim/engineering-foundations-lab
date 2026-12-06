@@ -29,6 +29,8 @@
 
 ## 2. 구조: 인코딩 계층
 
+**그림 2-1. 논리 구조: 인코딩 계층**
+
 ```mermaid
 flowchart LR
     V["원본 열 값"] --> E1["1단계 가벼운 인코딩<br/>dictionary / RLE / FOR / delta"]
@@ -38,6 +40,29 @@ flowchart LR
     E1 -. "BtrBlocks: 결과에 다시<br/>인코딩을 재귀 적용(깊이 3)" .-> E1
 ```
 
+**그림 2-2. 물리 구조: Parquet column chunk 안 page 배치**
+
+```mermaid
+flowchart TB
+    subgraph CC["column chunk: city"]
+        DP["dictionary page<br/>고유값 목록 (서울, 부산, …)"]
+        P1["data page 1"]
+        P2["data page 2"]
+    end
+    subgraph PG["data page 1 내부"]
+        H["page header<br/>값 수 · 인코딩 · 크기"]
+        DL["definition level<br/>null 표시"]
+        V["값: 사전 번호를<br/>RLE·bit packing으로"]
+    end
+    P1 -.-> PG
+    DP -. "번호 → 실제 값" .-> V
+    BC["(선택) page마다 zstd·Snappy 압축"] -.-> PG
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class DP,P1,P2,H,DL,V store
+    class BC ctrl
+```
+
 | 계층 | 장점 | 비용 |
 | --- | --- | --- |
 | 가벼운 인코딩 | 압축된 채로 비교·집계 가능(dictionary 코드끼리 비교 등) | 데이터 모양에 맞는 걸 골라야 함 |
@@ -45,6 +70,8 @@ flowchart LR
 | 블록 압축 | 범용, 추가로 2~5배 | 읽을 때 통째로 풀어야 함, CPU 사용. 빠른 디스크·네트워크에선 손해일 수 있음 |
 
 ## 3. 동작 흐름: 인코딩을 고르는 방법
+
+**그림 2-3. 동작 흐름: 인코딩을 고르는 방법**
 
 ```mermaid
 sequenceDiagram

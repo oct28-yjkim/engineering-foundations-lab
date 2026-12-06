@@ -1,59 +1,55 @@
-# Apache Spark — 실행 원리부터 분산 데이터 시스템 연구까지
+# Apache Spark — 실행 원리부터 운영·연구까지
 
 [전체 지도](../../STUDY_GUIDE.md) › [데이터 처리·Lakehouse](../README.md) › Apache Spark
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 강의 00~07을 위에서 아래로 따라가면 됩니다.
 
-DataFrame을 작성하는 수준에서 출발해 **왜 이 계획이 선택됐는지, 어떤 데이터가 이동했는지, 재실행 후 결과가 왜 맞는지**를 증명하는 28주·14모듈·약 336시간 과정입니다. API 사용량보다 정확성, 병목의 인과관계, 복구 조건, 소스 코드와 실측의 일치를 평가합니다.
+Spark는 드라이버 하나가 계획을 세우고 실행기 여러 개가 파티션 단위로 데이터를 처리하는 분산 실행 엔진입니다. 이 코스는 DataFrame 코드가 **어떤 계획이 되고, 어디서 몇 번 실행되고, 어떤 데이터가 이동하고, 장애 뒤 결과가 왜 맞는지**를 강의마다 그림(물리 구조·논리 구조·동작 흐름)과 복사해 실행하는 LAB으로 확인합니다.
 
-Spark는 실행 엔진입니다. Parquet은 파일 형식이고 Delta Lake는 별도의 테이블 계층이며, Databricks는 Spark를 포함하는 관리형 플랫폼입니다. 이 트랙을 이수했다고 Photon·Unity Catalog·Databricks 권한이나 관리형 서비스 복구까지 검증한 것은 아닙니다. 플랫폼 확장은 [Databricks 과정](../databricks/README.md)에서 구분합니다.
+Spark는 실행 엔진이고, Parquet은 파일 형식, Delta Lake는 별도의 테이블 계층, Databricks는 Spark를 포함한 관리형 플랫폼입니다. Photon·Unity Catalog·관리형 권한과 복구는 [Databricks 코스](../databricks/README.md)에서 다룹니다.
 
-## 기본 LAB 입구
+## 강의
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 정상 DataFrame 결과와 실행 계획을 만든 뒤 task·shuffle·spill·checkpoint를 같은 실행 ID로 연결합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
+모든 강의는 [강의 표준](../../foundations/lesson-standard.md)의 여덟 칸(쉬운 말 → 구조 → 동작 흐름 → 기능 → LAB → 제약 → 문제 해결 → 확인 문제)을 따릅니다. 용어는 [용어 사전](glossary.md)에 모았습니다.
 
-[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+| 강의 | 다루는 것 | 대표 LAB(실측) |
+| --- | --- | --- |
+| [00 개요·첫 작업](lessons/00-overview-first-job.md) | 드라이버·실행기·클러스터 관리자, PySpark 프로세스 구조 | Python 아래 JVM 1개, 첫 집계, 제공 runner 정답 |
+| [01 실행 모델](lessons/01-execution-model.md) | 지연 실행, 작업·스테이지·태스크, 계보, 캐시, 재시도 | action 전후 작업 수, `take`가 만드는 작업 2개, 재시도가 남긴 부수 효과 2줄 |
+| [02 SQL·Catalyst](lessons/02-sql-catalyst.md) | 네 단계 계획, NULL·ANSI, codegen, UDF | LEFT JOIN이 INNER로 바뀌는 최적화, UDF 4종 비용(내장 대비 최대 약 6배) |
+| [03 셔플·조인·AQE](lessons/03-shuffle-joins.md) | 셔플, 조인 전략, AQE 합치기·스큐 분할, 솔팅 | 셔플 파티션 200 → 1, 스큐 파티션 1개 → 2조각, 솔팅 후 결과 동일 |
+| [04 메모리·I/O](lessons/04-memory-io.md) | 통합 메모리, 스필, Parquet 파일 배치 | 512MB 힙의 통합 메모리 127.2MB, 정렬 스필, 행 그룹 건너뛰기로 읽은 행 40만 → 약 12만 |
+| [05 Structured Streaming](lessons/05-structured-streaming.md) | 마이크로 배치, 워터마크, 체크포인트, 출력 모드 | 늦은 이벤트 포함·버림, foreachBatch 재실행 중복과 멱등 쓰기 |
+| [06 운영·배포](lessons/06-operations.md) | standalone 클러스터, 배포 모드, Connect, 이벤트 로그 | master·worker 2개, 실행기 강제 종료 후 정답 완료, History Server, Connect 클라이언트 |
+| [07 연구·캡스톤](lessons/07-research-capstone.md) | 고정 태그 소스 읽기, 가설·대조군, 오라클 대조 | 소스의 스큐 판정식으로 예측·검증, 말뭉치 중복 제거·분할 누수 검사 |
 
-## 시작 순서
+심화 자료: [28주 커리큘럼](curriculum.md)(모듈 SP01~SP14와 강의 대응), [운영 관측·진단](operations.md), [소스·논문 지도](source-reading.md), [평가](assessment.md).
 
-1. [공통 기초](../../foundations/systems-foundations.md)의 SQL·OS·분산 실패 모델을 진단합니다. Python iterator·예외·가상환경, JVM heap/GC, Scala case class·pattern matching은 필요에 따라 별도 보충합니다.
-2. [운영 관측·트러블슈팅](operations.md)에서 Spark UI·event log·실행계획을 연결하고 실제 정상 실행의 기준선을 수집합니다. [실습 안내](labs/README.md)의 LOCAL-SPARK 준비를 확인합니다.
-3. [28주 커리큘럼](curriculum.md)을 따라 7개 강의와 14개 실험 보고서를 작성합니다.
-4. [소스·논문 지도](source-reading.md)로 관찰한 현상의 구현 경계를 찾습니다.
-5. [평가](assessment.md)에서 실행·설계·미검증 증거를 구별합니다.
+## LAB 시작
 
-선택 원리 부록이 필요할 때만 다음 교육용 모형을 실행합니다. Spark 실행이 아니며 선수 과정이나 운영 수료 조건이 아닙니다.
-
-```bash
-python3 data-processing/spark/labs/offline_lab.py --lab all
-```
-
-기본 실무 경로는 실제 PySpark `batch`·`streaming` 실행 → 지표·계획 비교 → 장애 진단 → 복구 검증입니다. `env.sh`의 `lab_up`이 Java 17/21을 확인하고 PySpark 4.0.4 venv를 준비하며, `lab_check`가 실제 엔진으로 배치·스트리밍 정답을 비교합니다. 출력 경로와 세부 단계는 [실습 안내](labs/README.md)를 따릅니다.
+LAB은 한 PC(Ubuntu·Amazon Linux·WSL2)에서 외부 계정·클라우드 비용 없이 실행합니다. 필요한 것은 Java 17 또는 21, Python 3.11 이상, 디스크 약 1GB(venv)입니다.
 
 ```bash
 source data-processing/spark/labs/env.sh
-lab_up && lab_check
-python3 scripts/lab_run.py data-processing/spark    # labs 페이지의 블록 전체 실행·비교 후 lab_down
+lab_up && lab_check                          # PySpark 4.3.0 설치 + 제공 runner로 정답 확인
+python3 scripts/lab_run.py data-processing/spark    # 강의 00~07의 LAB 블록 전체 실행·비교 후 lab_down
 ```
+
+환경 함수와 도우미는 [실습 안내](labs/README.md)에 정리했습니다.
 
 ## 버전과 실행 범위
 
-교재의 고정 기준은 **Spark/PySpark 4.0.4**, 소스는 태그 `v4.0.4`의 `c7d67e3f5d4c9d88a480367b44fc54d26adf99ab`입니다. 최신 전체 계열이라는 뜻이 아니라 반복 가능한 실습 기준입니다. Spark 4.0.4 자체는 Python 3.9+를 지원하지만 이 저장소 코드는 Python 3.10+를 요구합니다. Java는 17 또는 21, Scala 소스는 2.13 기준입니다. [공식 환경](https://spark.apache.org/docs/4.0.4/)과 [설치 문서](https://spark.apache.org/docs/4.0.4/api/python/getting_started/install.html)를 확인합니다.
+기준은 **Apache Spark/PySpark 4.3.0**(2026-10 출시), 소스는 태그 `v4.3.0`(`98bc0212c947`)입니다. Spark 4.0 계열은 2026-11-23에 지원이 끝났고 4.3은 2028-04까지 지원됩니다([endoflife.date](https://endoflife.date/apache-spark)). Spark 4.3은 Java 17/21/25, Python 3.11 이상을 지원합니다([공식 문서](https://spark.apache.org/docs/4.3.0/)). LAB은 Java 21에서 검증했습니다.
 
-| 범위 | 검증할 수 있는 것 | 이 범위만으로 증명하지 못하는 것 |
+| 범위 | LAB에서 확인하는 것 | 이 범위로 증명하지 못하는 것 |
 | --- | --- | --- |
-| OFFLINE | partition skew·집계 병합·watermark·비용의 명시적 단순 모형 | Catalyst·AQE·Spark watermark 실제 구현, 클러스터 속도 |
-| LOCAL-SPARK | 실제 DataFrame 계획·합성 데이터 결과·파일 스트림 재시작 | executor 호스트 장애, 다중 AZ, 네트워크 분할, 원격 object store 보장 |
-| BUILD | 별도 소스 빌드·회귀 테스트·수정안 | Databricks의 비공개 엔진이나 실제 배포 동작 |
-| CLUSTER-DESIGN / CLUSTER-LAB | 장애 가정 설계 / 별도 격리 클러스터 실측 | 설계만 작성하고 실행까지 통과했다는 주장 |
+| local[2] (00~05, 07) | 실제 계획·작업·셔플·스필·스트리밍 재시작·재실행 | 노드 장애, 네트워크 분할, 원격 객체 저장소 |
+| 한 호스트 standalone (06) | master·worker·실행기 프로세스 분리, 실행기 손실 후 재실행, 이벤트 로그, Connect | 다중 호스트, YARN·Kubernetes 자원 관리, 외부 셔플 서비스 |
+| 소스 읽기 (07) | 실행 JAR와 같은 태그에서 규칙·기본값 확인 | 소스 빌드·upstream 테스트 실행 |
 
-강의의 AQE·UDF·GC·보안·장애 주입은 **학습자가 추가 구현하는 과제**입니다. 제공되는 `batch`·`streaming` 스크립트가 모든 강의 실험을 자동 실행하지 않습니다. 기본 실습은 외부 계정, 클라우드 비용, GPU, 모델 API가 필요 없습니다. 실제 클러스터·클라우드는 명시적으로 선택한 확장입니다.
+## 무엇과 연결하는가
 
-## 무엇을 연결하는가
-
-- PostgreSQL의 SQL·통계·실행 계획 지식을 분산 최적화·shuffle 비용으로 확장합니다.
-- Kafka의 offset·업무 ID를 Spark checkpoint·sink commit과 대조합니다. Kafka source 연결 자체는 기본 실습에 포함되지 않습니다.
-- ClickHouse의 정렬·컬럼 저장과 Parquet의 파일·row group·pruning을 비교하되 같은 인덱스라고 부르지 않습니다.
-- [LLM 논문 실험](../../ai-models/llm-paper-lab/README.md)의 학습·평가 데이터 전처리에 적용합니다. 중복 문서·split leakage·재처리로 바뀐 corpus fingerprint를 검사하고, Spark 자체가 모델 품질을 보장한다고 가정하지 않습니다.
-
-SP14는 2주 안에 끝낼 **작은 batch/streaming 연구 한 건**입니다. 기존 DB·Kafka·ClickHouse 통합이나 실제 Databricks 이관은 별도 후속 프로젝트이며 28주에 숨겨 넣지 않습니다.
+- PostgreSQL의 실행 계획 읽기를 분산 계획과 셔플 비용으로 넓힙니다([02](lessons/02-sql-catalyst.md), [03](lessons/03-shuffle-joins.md)).
+- Kafka의 오프셋·멱등 프로듀서를 Spark 체크포인트·`foreachBatch` 멱등 쓰기와 대조합니다([05](lessons/05-structured-streaming.md)).
+- ClickHouse의 열 저장·정렬 키와 Parquet의 행 그룹 통계·열 가지치기를 비교합니다([04](lessons/04-memory-io.md)).
+- [LLM 논문 실험](../../ai-models/llm-paper-lab/README.md)의 학습·평가 데이터 전처리에 07 캡스톤의 중복 제거·분할 누수 검사를 적용합니다.

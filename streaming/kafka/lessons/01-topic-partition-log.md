@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 1-1. 물리 구조: 파티션 디렉터리와 segment 파일**
+
 ```mermaid
 flowchart TB
     T["토픽 orders<br/>(논리 이름)"] --> P0["파티션 0"]
@@ -41,17 +43,38 @@ flowchart TB
     S3 --> TIDX[".timeindex: 시각 → offset"]
 ```
 
+**그림 1-2. 논리 구조: 파티션 로그와 offset 경계**
+
+```mermaid
+flowchart LR
+    subgraph LOG["파티션 orders-2 로그"]
+        O0["offset 0"] --> O1["1"] --> O2["…"] --> OL["LEO<br/>다음에 쓸 자리"]
+    end
+    LSO["log start offset<br/>보존 기간이 지나면 앞에서 삭제"] -.-> O0
+    HW["high watermark<br/>consumer가 읽을 수 있는 끝"] -.-> O2
+    P["producer"] -- "끝에 추가만" --> OL
+    C["consumer"] -- "자기 offset부터 읽기" --> O1
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class P,C proc
+    class O0,O1,O2,OL store
+    class LSO,HW ctrl
+```
+
 | 파일 | 내용 | 왜 필요한가 |
 | --- | --- | --- |
 | `*.log` | 레코드 배치를 그대로 이어 붙인 파일 | 실제 데이터. 순차 쓰기·순차 읽기 |
 | `*.index` | 일정 간격(기본 4KB마다)으로 offset → 바이트 위치 | "offset 12345부터 읽기"를 빠르게 찾기 |
 | `*.timeindex` | 시각 → offset | "어제 10시부터 다시 읽기" 같은 시간 기준 탐색 |
-| `leader-epoch-checkpoint` | 리더가 바뀐 시점의 offset 기록 | 리더 교체 후 복사본끼리 어디까지 같은지 맞추기 |
+| `leader-epoch-checkpoint` | 리더가 바뀐 시점의 offset 기록 | 리더 교체 후 복제본끼리 어디까지 같은지 맞추기 |
 | `partition.metadata` | 토픽 ID | 같은 이름으로 지웠다 다시 만든 토픽과 구별 |
 
 ## 3. 동작 흐름
 
 ### 3-1. 쓰기와 segment 교체
+
+**그림 1-3. 동작 흐름: 쓰기와 segment 교체**
 
 ```mermaid
 sequenceDiagram
@@ -119,7 +142,7 @@ orders-2
 -rw-r--r-- 1 appuser appuser       43  partition.metadata
 ```
 
-- `kafka-1`에 `orders-0`, `orders-1`, `orders-2`가 모두 있습니다. replication factor 3이라 모든 broker가 모든 파티션의 복사본을 갖습니다.
+- `kafka-1`에 `orders-0`, `orders-1`, `orders-2`가 모두 있습니다. replication factor 3이라 모든 broker가 모든 파티션의 복제본을 갖습니다.
 - `.index` 파일이 10MB로 보이는 것은 미리 공간을 잡아 둔 것입니다. segment가 닫히면 실제 크기로 줄어듭니다.
 
 segment 파일 안을 열어 봅니다.
@@ -183,7 +206,7 @@ broker 2 size=3299391
 broker 3 size=3299391
 ```
 
-broker별로 `seg-lab-0`의 크기(`size`)가 약 3.2MB로 같게 나오면 세 복사본이 모두 같은 양을 갖고 있는 것입니다.
+broker별로 `seg-lab-0`의 크기(`size`)가 약 3.2MB로 같게 나오면 세 복제본이 모두 같은 양을 갖고 있는 것입니다.
 
 ### LAB 1-3. 앞부분 지우기와 log start offset
 

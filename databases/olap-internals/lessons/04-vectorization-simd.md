@@ -29,6 +29,8 @@
 
 ## 2. 구조: SIMD 비교 → 비트마스크 → compress
 
+**그림 4-1. 물리 구조: 8레인 SIMD 비교와 compress**
+
 ```mermaid
 flowchart LR
     subgraph IN["입력 벡터 (8레인)"]
@@ -44,6 +46,21 @@ flowchart LR
     CMP --> POP["popcount(mask)=4<br/>다음 쓸 위치 += 4"]
 ```
 
+**그림 4-2. 논리 구조: 필터 결과를 selection vector로 넘기기**
+
+```mermaid
+flowchart LR
+    IN["입력 벡터<br/>값 8개"] --> CMP["술어 x > 10"]
+    CMP --> M["비트마스크<br/>10101010"]
+    M --> SV["selection vector<br/>위치 0, 2, 4, 6"]
+    SV --> NX["다음 연산자<br/>선택된 위치만 처리"]
+    M -. "또는 compress로<br/>값 자체를 앞으로 모음" .-> NX
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class IN,SV store
+    class CMP,NX proc
+```
+
 | 방법 | 어떻게 | 장점 | 단점 |
 | --- | --- | --- | --- |
 | 자동 벡터화 | 단순한 for 루프를 컴파일러가 바꿔 줌 | 코드가 이식성 있음 | 포인터가 겹칠지(aliasing) 몰라서 보수적으로 포기하는 일이 많음 |
@@ -55,6 +72,8 @@ flowchart LR
 ## 3. 동작 흐름: Relaxed Operator Fusion과 vector refill
 
 필터를 지나면 벡터의 일부 레인만 살아남습니다. 그대로 다음 연산(예: 해시 probe)으로 보내면 SIMD 레인이 놀게 됩니다.
+
+**그림 4-3. 동작 흐름: Relaxed Operator Fusion과 vector refill**
 
 ```mermaid
 sequenceDiagram

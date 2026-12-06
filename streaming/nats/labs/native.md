@@ -2,6 +2,13 @@
 
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 고정 서버·클라이언트로 Core 전달, no responders, 중복 제거, NAK 재전달, ACK, limits 보존, 업무 원장을 한 번에 검사(검사 10개) |
+| 관련 강의 | [01](../lessons/01-architecture-subjects.md) · [02](../lessons/02-delivery-clients.md) · [03](../lessons/03-streams-publishing.md) · [04](../lessons/04-consumers-ack.md) |
+| 구조 | 러너가 임의 포트에 자기 소유 서버 하나를 띄우고 끝나면 종료·저장소 삭제. [그림 0-1](../lessons/00-overview-first-message.md#2-구조)과 같은 단일 서버 배치 |
+| 제약 | 단일 서버·짧은 실행. HA·전원 장애·DB 트랜잭션·중복 제거 창 만료는 검사하지 않음. 비용 0원, 약 5초 |
+
 고정 **nats-server 2.15.0 + nats-py 2.16.0**으로 합성 메시지를 교환합니다. SDK mock이나 CPU 모델을 실제 서버 결과로 집계하지 않습니다. 저장소 루트에서 실행합니다.
 
 ## 준비

@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 1-1. 물리 구조: part 디렉터리 안 열 파일(Wide·Compact)**
+
 ```mermaid
 flowchart LR
     T[("표 lab.events")] --> P1["part 202601_4_4_0<br/>Wide"]
@@ -41,6 +43,24 @@ flowchart LR
     P1 --> C5
 ```
 
+**그림 1-2. 논리 구조: 열 타입과 저장 표현**
+
+```mermaid
+flowchart LR
+    T["열 타입"] --> N["숫자·날짜<br/>UInt32 · DateTime"] --> NB["고정 폭 값 그대로"]
+    T --> LC["LowCardinality(String)"] --> LCB["사전 + 번호 열"]
+    T --> NU["Nullable(T)"] --> NUB["값 열 + null 표시 열"]
+    T --> MP["Map(K, V)"] --> MPB["keys 배열 열 + values 배열 열"]
+    NB --> CD["열마다 코덱 압축<br/>기본 LZ4, ZSTD·Delta 선택"]
+    LCB --> CD
+    NUB --> CD
+    MPB --> CD
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class T ctrl
+    class NB,LCB,NUB,MPB,CD store
+```
+
 | 구성 | 하는 일 | 실제 파일 (Wide part) |
 | --- | --- | --- |
 | 열 데이터 | 값을 압축 블록으로 저장 | `<열>.bin` |
@@ -52,6 +72,8 @@ flowchart LR
 part 크기가 `min_bytes_for_wide_part`(기본 10MiB)보다 작으면 Compact part가 되어 열이 `data.bin` 하나에 모입니다. 파일 수만 다르고, 읽을 때는 여전히 필요한 열 구역만 읽습니다.
 
 ## 3. 동작 흐름: 열 하나를 읽는 쿼리
+
+**그림 1-3. 동작 흐름: 열 하나를 읽는 쿼리**
 
 ```mermaid
 sequenceDiagram

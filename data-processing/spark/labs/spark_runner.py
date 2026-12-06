@@ -1,6 +1,6 @@
-"""Optional Apache Spark 4.0.4 local[2] experiment; no cloud/Databricks connection.
+"""Optional Apache Spark 4.3.0 local[2] experiment; no cloud/Databricks connection.
 
-Requires Python 3.10+, PySpark == 4.0.4, Java 17 or 21 already installed.
+Requires Python 3.11+, PySpark == 4.3.0, Java 17 or 21 already installed.
 No install/download is performed. --help works without PySpark or Java.
 Controlled outputs are created in a fresh run directory; nothing is deleted.
 """
@@ -18,7 +18,7 @@ import sys
 import tempfile
 
 
-EXPECTED_SPARK = "4.0.4"
+EXPECTED_SPARK = "4.3.0"
 DEFAULT_WORK_ROOT = Path(__file__).resolve().parents[3] / "lab-workspaces" / "spark"
 BATCH_ROWS = [(1, "a", 10), (2, "a", None), (3, "b", 5),
               (4, None, 7), (5, "a", 10), (6, None, None)]
@@ -43,7 +43,7 @@ def java_major(version_output: str) -> int:
 
 
 def prerequisites() -> dict:
-    check(sys.version_info >= (3, 10), "Python 3.10+ is required")
+    check(sys.version_info >= (3, 11), "Python 3.11+ is required")
     for name in ("SPARK_REMOTE", "SPARK_CONNECT_MODE_ENABLED", "SPARK_HOME",
                  "PYSPARK_GATEWAY_PORT", "PYSPARK_GATEWAY_SECRET"):
         check(not os.environ.get(name), f"Use a clean local environment without {name}")

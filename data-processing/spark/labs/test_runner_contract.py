@@ -38,7 +38,7 @@ class RunnerContractTests(unittest.TestCase):
 
     def test_wrong_pyspark_version_rejected(self):
         with patch.object(runner.importlib.metadata, "version", return_value="3.5.0"):
-            with self.assertRaisesRegex(RuntimeError, "4.0.4"):
+            with self.assertRaisesRegex(RuntimeError, "4.3.0"):
                 runner.prerequisites()
 
     def test_java_17_and_21_parsed(self):

@@ -103,6 +103,9 @@ source ai-mlops/dl-systems/labs/env.sh
 dls finetune
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 head  학습 파라미터    195개 → 새 과제 정확도 1.000
 lora  학습 파라미터    134개 → 새 과제 정확도 0.998
@@ -123,6 +126,9 @@ dls quantize --bits 4
 dls quantize --bits 2
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 FP32 68,108 B, 정확도 1.000
 int8 약 17,027 B(스케일 제외), 정확도 1.000, 가중치 최대 오차 0.0059

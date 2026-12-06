@@ -2,12 +2,12 @@
 
 [Neo4j 코스](../README.md) · [벤치마크 지도](../../benchmarks/README.md) · [결과 읽는 법과 함정](../../benchmarks/reading-results.md) · [LDBC SNB](https://ldbcouncil.org/benchmarks/snb/)
 
-**한 줄 요약:** 그래프 DB의 공식 벤치마크는 LDBC(Linked Data Benchmark Council)의 **SNB(Social Network Benchmark)**입니다. 소셜 네트워크(사람·친구 관계·게시글) 위에서 짧은 조회(IS)와 복합 순회(IC)를 섞어 보내고, 감사를 거친 결과만 게시합니다. 이 LAB은 SNB 스키마를 줄인 그래프를 Cypher로 만들고, 공식 IS1·IC2·IC9·IC13을 줄인 질의 4개의 **p50/p95/p99 지연**을 잽니다. 그다음 인덱스를 지워 계획이 어떻게 바뀌는지 `PROFILE`로 봅니다.
+**한 줄 요약:** 그래프 DB의 공식 벤치마크는 LDBC(Linked Data Benchmark Council)의 **SNB(Social Network Benchmark)**입니다. 소셜 네트워크(사람·친구 관계·게시글) 위에서 짧은 조회(IS)와 복합 순회(IC)를 섞어 보내고, 감사를 거친 결과만 게시합니다. 이 LAB은 SNB 스키마를 줄인 그래프를 Cypher로 만들고, 공식 IS1·IC2·IC9·IC13을 줄인 쿼리 4개의 **p50/p95/p99 지연**을 잽니다. 그다음 인덱스를 지워 계획이 어떻게 바뀌는지 `PROFILE`로 봅니다.
 
 이 LAB을 마치면:
 
-- 그래프 질의의 지연이 "몇 홉을 몇 개 노드로 퍼지는가"로 정해지는 것을 숫자로 봅니다.
-- 드라이버 왕복의 바닥값(`RETURN 1`)을 재서 질의 자체의 비용과 분리합니다.
+- 그래프 쿼리의 지연이 "몇 홉을 몇 개 노드로 퍼지는가"로 정해지는 것을 숫자로 봅니다.
+- 드라이버 왕복의 바닥값(`RETURN 1`)을 재서 쿼리 자체의 비용과 분리합니다.
 - 인덱스가 없을 때 플래너가 시작점을 바꿔 DB hits가 수백 배로 느는 것을 확인합니다.
 - JVM 워밍업이 첫 측정을 어떻게 왜곡하는지 봅니다.
 
@@ -16,13 +16,13 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | LDBC SNB | 그래프 DB 공인 시험 | Datagen(Spark)으로 만든 소셜 그래프 + Interactive·BI 워크로드, 감사된 결과 |
-| IS (Interactive Short) | 프로필 보기 | 노드 하나와 바로 옆을 읽는 짧은 질의 IS1~IS7 |
+| IS (Interactive Short) | 프로필 보기 | 노드 하나와 바로 옆을 읽는 짧은 쿼리 IS1~IS7 |
 | IC (Interactive Complex) | 친구의 친구 소식 | 1~3홉 순회·정렬·최단 경로 IC1~IC14 |
 | 홉 | 친구 관계 한 단계 | 관계 하나를 따라가는 것 |
 | DB hits | 장부를 들춘 횟수 | 저장소 접근 횟수. `PROFILE`이 연산자별로 보여 줌 |
 | 허브 | 인싸 | 친구가 매우 많은 노드. 순회가 여기를 지나면 폭발적으로 넓어짐 |
 
-## 2. 그래프와 질의
+## 2. 그래프와 쿼리
 
 [snb.py](bench/snb.py)가 만드는 그래프(기본값):
 
@@ -36,7 +36,7 @@ flowchart LR
 
 친구는 번호가 작은 사람을 더 자주 고르도록(`rand()*rand()`) 치우쳐서 허브가 생깁니다. 실제 SNB에도 친구 수의 편차가 큽니다.
 
-| 질의 | 원본 | 줄인 내용 | 홉 |
+| 쿼리 | 원본 | 줄인 내용 | 홉 |
 | --- | --- | --- | --- |
 | NOOP | — | `RETURN 1`. 드라이버·네트워크·트랜잭션 왕복의 바닥값 | 0 |
 | IS1 | 사람 프로필 | `Person {id}` 점 조회 | 0 |
@@ -44,7 +44,7 @@ flowchart LR
 | IC9 | 친구·친구의 친구의 최근 메시지 | `KNOWS*1..2` 후 글 상위 20개 | 2 + 작성자 |
 | IC13 | 두 사람 사이 최단 경로 | `shortestPath` 길이 | 최대 10 |
 
-공식 Cypher 구현은 [ldbc/ldbc_snb_interactive_v2_impls](https://github.com/ldbc/ldbc_snb_interactive_v2_impls)에 있습니다. 실행기는 질의마다 무작위 파라미터로 n회 보내고 **앞 10%를 워밍업으로 버린 뒤** 분위수를 계산합니다.
+공식 Cypher 구현은 [ldbc/ldbc_snb_interactive_v2_impls](https://github.com/ldbc/ldbc_snb_interactive_v2_impls)에 있습니다. 실행기는 쿼리마다 무작위 파라미터로 n회 보내고 **앞 10%를 워밍업으로 버린 뒤** 분위수를 계산합니다.
 
 ## 3. LAB
 
@@ -94,7 +94,7 @@ IC13       1.32     1.91     2.36     5.19     720
 읽는 법:
 
 - **NOOP 1.07ms가 바닥입니다.** IS1(1.15ms)의 대부분은 Python 드라이버 → Bolt → 트랜잭션 시작·종료 왕복이고, 인덱스 조회 자체는 0.1ms 정도입니다. 점 조회 벤치마크는 클라이언트 비용을 재기 쉽습니다.
-- **IC9의 꼬리가 깁니다**(p50 9.8ms, p99 28.7ms). 2홉 순회는 시작한 사람이 허브 근처면 친구의 친구가 수천 명으로 퍼집니다. 같은 질의라도 **파라미터에 따라 비용이 수십 배** 다르므로, LDBC는 파라미터를 비용이 비슷한 것끼리 고르는 "parameter curation" 규칙을 둡니다.
+- **IC9의 꼬리가 깁니다**(p50 9.8ms, p99 28.7ms). 2홉 순회는 시작한 사람이 허브 근처면 친구의 친구가 수천 명으로 퍼집니다. 같은 쿼리라도 **파라미터에 따라 비용이 수십 배** 다르므로, LDBC는 파라미터를 비용이 비슷한 것끼리 고르는 "parameter curation" 규칙을 둡니다.
 - **IC13(최단 경로)이 IC2보다 빠릅니다.** Neo4j의 `shortestPath`는 양쪽 끝에서 동시에 넓혀 가는 양방향 BFS라서, 허브가 있어 사람 사이 거리가 짧은 소셜 그래프에서는 금방 만납니다. 경로 알고리즘은 [04 경로](../lessons/04-paths.md).
 
 ### LAB 4. 인덱스를 지우면
@@ -179,8 +179,8 @@ deactivate
 이 저장소 작성 환경에서는 LDBC 데이터 저장소 접속이 막혀 **실행하지 않았습니다.**
 
 1. **데이터:** [LDBC SNB Datagen](https://github.com/ldbc/ldbc_snb_datagen_spark)(Spark)으로 직접 만들거나, LDBC가 배포하는 미리 만든 데이터셋(SF0.1·SF1·SF3·SF10…, CSV)을 받습니다. 목록과 다운로드 위치는 구현 저장소의 [snb-interactive-pre-generated-data-sets.md](https://github.com/ldbc/ldbc_snb_interactive_v2_impls/blob/main/snb-interactive-pre-generated-data-sets.md)에 있습니다.
-2. **구현:** [ldbc_snb_interactive_v2_impls](https://github.com/ldbc/ldbc_snb_interactive_v2_impls)의 `cypher/` 디렉터리가 Neo4j용 적재 스크립트와 IC·IS·갱신 질의, 드라이버 설정을 담고 있습니다. README의 순서대로 Neo4j 컨테이너를 띄우고 데이터를 적재한 뒤 드라이버를 실행합니다.
-3. **결과:** 드라이버가 질의 종류별 처리량과 지연, 그리고 **지연 한도를 지켰는지**를 보고합니다. 공식 결과로 게시하려면 LDBC 감사가 필요합니다. 감사된 결과는 [LDBC 결과 페이지](https://ldbcouncil.org/benchmarks/snb/)에서 SF별로 봅니다.
+2. **구현:** [ldbc_snb_interactive_v2_impls](https://github.com/ldbc/ldbc_snb_interactive_v2_impls)의 `cypher/` 디렉터리가 Neo4j용 적재 스크립트와 IC·IS·갱신 쿼리, 드라이버 설정을 담고 있습니다. README의 순서대로 Neo4j 컨테이너를 띄우고 데이터를 적재한 뒤 드라이버를 실행합니다.
+3. **결과:** 드라이버가 쿼리 종류별 처리량과 지연, 그리고 **지연 한도를 지켰는지**를 보고합니다. 공식 결과로 게시하려면 LDBC 감사가 필요합니다. 감사된 결과는 [LDBC 결과 페이지](https://ldbcouncil.org/benchmarks/snb/)에서 SF별로 봅니다.
 
 설계 배경은 [Interactive v2 논문](https://arxiv.org/abs/2307.04820)을 참고합니다. BI 워크로드는 [ldbc_snb_bi](https://github.com/ldbc/ldbc_snb_bi)입니다.
 
@@ -188,10 +188,10 @@ deactivate
 
 | 제약 | 영향 |
 | --- | --- |
-| 스키마를 크게 줄임(Comment·Forum·Tag·Place 없음) | IC 질의의 필터·조인이 공식보다 단순. 숫자를 공식 결과와 비교 불가 |
+| 스키마를 크게 줄임(Comment·Forum·Tag·Place 없음) | IC 쿼리의 필터·조인이 공식보다 단순. 숫자를 공식 결과와 비교 불가 |
 | 파라미터 무작위 선택 | 공식은 비용이 비슷한 파라미터를 골라 씀. 여기서는 꼬리가 파라미터 편차를 포함 |
 | 1 클라이언트 순차 실행 | 동시성·처리량 한계는 측정 안 됨 |
-| Python 드라이버 왕복 포함 | 1ms 안팎의 바닥값이 모든 질의에 들어감 (NOOP으로 확인) |
+| Python 드라이버 왕복 포함 | 1ms 안팎의 바닥값이 모든 쿼리에 들어감 (NOOP으로 확인) |
 
 ## 6. 문제 해결
 

@@ -1,6 +1,8 @@
-# Sentry 전문가 커리큘럼 — 28주 / 14모듈
+# Sentry 심화 커리큘럼 — 28주 / 14모듈
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+[코스 개요](README.md) · [기본 트랙 학습 순서](learning-path.md) · [심화 트랙 안내](advanced/README.md)
+
+> 이 문서는 [기본 트랙 00~07](learning-path.md#3-기본-트랙-구성-요소별-딥다이브)을 마친 뒤 이어 가는 **심화 트랙 S01~S14**의 시간 계획입니다. 기본 트랙을 먼저 마치고, 28주 전체가 아니라 필요한 모듈부터 고릅니다.
 
 ## 운영 방식
 
@@ -33,25 +35,25 @@
 
 ### 1단계: “발생한 것”과 “보이는 것”을 분리 — S01–S04
 
-[강의 1](lessons/01-telemetry-contracts.md)에서는 애플리케이션 원장을 독립된 정답으로 둡니다. Sentry에 보이는 데이터만 정답으로 삼으면 수집 누락을 영원히 발견하지 못합니다. [강의 2](lessons/02-sdk-ingestion.md)는 객체가 transport에 도달할 때의 scope 격리와 바이트 프레이밍을 다룹니다. 로컬 수신기가 200을 반환하는 것은 grouping이나 검색을 증명하지 않는다는 경계를 먼저 익힙니다.
+[심화 S01–S02](advanced/S01-S02-telemetry-contracts.md)에서는 애플리케이션 원장을 독립된 정답으로 둡니다. Sentry에 보이는 데이터만 정답으로 삼으면 수집 누락을 영원히 발견하지 못합니다. [심화 S03–S04](advanced/S03-S04-sdk-ingestion.md)는 객체가 transport에 도달할 때의 scope 격리와 바이트 프레이밍을 다룹니다. 로컬 수신기가 200을 반환하는 것은 grouping이나 검색을 증명하지 않는다는 경계를 먼저 익힙니다.
 
 전환 gate: “200인데 왜 issue가 없습니까?”라는 질문에 최소 다섯 경로를 구별하고, 각 경로를 배제하는 증거를 제시합니다. 의도한 sample/filter와 비의도 loss를 구별하지 못하면 S09로 넘어가지 않습니다.
 
 ### 2단계: 진단 결과를 믿을 조건 — S05–S08
 
-[강의 3](lessons/03-grouping-releases.md)은 issue를 원인 자체가 아닌 grouping 결과로 취급합니다. artifact identity, release, environment의 교차 검증 없이 스택과 회귀를 믿지 않습니다. [강의 4](lessons/04-tracing-sampling.md)는 trace의 연결성과 표본의 대표성을 분리합니다. trace가 예쁘게 연결되어 있어도 모집단 지연시간을 대표하지 않을 수 있습니다.
+[심화 S05–S06](advanced/S05-S06-grouping-releases.md)은 issue를 원인 자체가 아닌 grouping 결과로 취급합니다. artifact identity, release, environment의 교차 검증 없이 스택과 회귀를 믿지 않습니다. [심화 S07–S08](advanced/S07-S08-tracing-sampling.md)는 trace의 연결성과 표본의 대표성을 분리합니다. trace가 예쁘게 연결되어 있어도 모집단 지연시간을 대표하지 않을 수 있습니다.
 
 전환 gate: 하나의 실제로 다른 원인이 같은 issue로 합쳐지는 반례, 동일 원인이 분리되는 반례, 샘플의 평균이 모집단과 달라지는 반례를 각각 생성합니다. 단순 대시보드 캡처는 충분한 증거가 아닙니다.
 
 ### 3단계: 관측 시스템도 운영 대상 — S09–S12
 
-[강의 5](lessons/05-data-pipeline.md)는 현재 선택한 deployment의 데이터 흐름을 직접 그립니다. Kafka 지식이 부족하면 partition·ACK·consumer offset·retention만 보충해도 시작할 수 있습니다. [강의 6](lessons/06-operations-privacy.md)은 신호마다 다른 개인정보 경로와 분산 저장소의 복구 경계를 검증합니다.
+[심화 S09–S10](advanced/S09-S10-data-pipeline.md)는 현재 선택한 deployment의 데이터 흐름을 직접 그립니다. Kafka 지식이 부족하면 partition·ACK·consumer offset·retention만 보충해도 시작할 수 있습니다. [심화 S11–S12](advanced/S11-S12-operations-privacy.md)은 신호마다 다른 개인정보 경로와 분산 저장소의 복구 경계를 검증합니다.
 
 전환 gate: “Sentry 장애 때문에 Sentry가 안 보이는” 상황에서도 확인할 독립 health/freshness 신호와 복구 원장을 제시합니다. self-hosted 설치 성공을 HA·백업 성공으로 대신하지 않습니다.
 
 ### 4단계: 전문가의 주장을 반증 가능하게 — S13–S14
 
-[강의 7](lessons/07-research-capstone.md)에서 특정 SDK/서버 동작을 pinned revision으로 추적하고 최소 실험으로 검증합니다. S14는 2주 안의 작은 단면입니다. 전체 운영 스택의 배포, 여러 저장소의 실제 복구, 다섯 장애 실험을 모두 2주에 요구하지 않습니다. 확장 구현은 [Supabase·Sentry 8주 앱 캡스톤](../../capstones/secure-observable-app.md) 또는 [데이터 파이프라인 8주 캡스톤](../../capstones/data-pipeline-pg-kafka-ch.md)으로 연결합니다. 해당 시스템을 아직 학습하지 않았다면 계약·실패 지점 설계만 제출합니다.
+[심화 S13–S14](advanced/S13-S14-research-capstone.md)에서 특정 SDK/서버 동작을 pinned revision으로 추적하고 최소 실험으로 검증합니다. S14는 2주 안의 작은 단면입니다. 전체 운영 스택의 배포, 여러 저장소의 실제 복구, 다섯 장애 실험을 모두 2주에 요구하지 않습니다. 확장 구현은 [Supabase·Sentry 8주 앱 캡스톤](../../capstones/secure-observable-app.md) 또는 [데이터 파이프라인 8주 캡스톤](../../capstones/data-pipeline-pg-kafka-ch.md)으로 연결합니다. 해당 시스템을 아직 학습하지 않았다면 계약·실패 지점 설계만 제출합니다.
 
 ## 제출 규약
 

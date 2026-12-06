@@ -95,17 +95,19 @@ for name, nbytes in cases:
 PY
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 Qwen3-8B 전체 학습 (bf16 grad): grad 16.400 GB
   4 rank, PCIe 4.0 x16 (~25 GB/s)      ->      984.0 ms/step
-  4 rank, EFA p5 노드당 (~400 GB/s)     ->       61.5 ms/step
+  4 rank, EFA p5 노드당 (~400 GB/s)       ->       61.5 ms/step
   4 rank, 10GbE TCP (~1.2 GB/s)        ->    20500.0 ms/step
 
 Qwen3-8B LoRA r=8 (bf16 grad): grad 0.011 GB
   4 rank, PCIe 4.0 x16 (~25 GB/s)      ->        0.6 ms/step
-  ...
+  4 rank, EFA p5 노드당 (~400 GB/s)       ->        0.0 ms/step
+  4 rank, 10GbE TCP (~1.2 GB/s)        ->       13.2 ms/step
 ```
 
 읽는 법: 전체 학습은 TCP로 하면 스텝마다 20초를 통신에 씁니다. LoRA는 학습하는 파라미터가 530만 개(튜토리얼 기준)뿐이라 PCIe로도 1ms 미만입니다. 그래서 03 강의는 EFA 없는 단일 노드로 충분하고, 04 강의의 전체 학습은 EFA와 Capacity Block이 필요합니다.

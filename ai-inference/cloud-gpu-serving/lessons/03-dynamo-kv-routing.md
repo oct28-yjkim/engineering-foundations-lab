@@ -104,6 +104,7 @@ sequenceDiagram
 
 ### 5-1. 클러스터·EFS·모델 (약 40분, $0.10/h + EFS)
 
+<!-- lab: paid tier=gpu -->
 ```bash
 export AWS_REGION=us-east-2
 source ai-inference/cloud-gpu-serving/labs/dynamo/run.sh
@@ -117,6 +118,7 @@ step5_dynamo         # Dynamo platform 1.4.0 (operator, NATS, CRD)
 
 ### 5-2. 그래프 배포 (여기부터 $4.11/h)
 
+<!-- lab: paid tier=gpu skip reason="Ctrl+C로 끝내는 감시(-w) 명령" -->
 ```bash
 step6_graph
 kubectl get nodeclaims -w                       # g6e.xlarge 2대
@@ -130,17 +132,19 @@ kubectl logs -n dynamo-system -f \
 
 ### 5-3. 스모크 테스트
 
+<!-- lab: paid tier=gpu -->
 ```bash
 smoke                # 두 프런트엔드 port-forward(8000, 8001), /v1/models, 짧은 채팅, 라우터 로그
 ```
 
 ### 5-4. A/B 측정
 
+<!-- lab: paid tier=gpu -->
 ```bash
 ab_test              # 클러스터 안 임시 Pod에서 벤치마크 2회(새 seed), 결과는 lab-workspaces/aws-gpu/out-*.txt
 ```
 
-튜토리얼 실측 한 쌍:
+출력 예시(튜토리얼 실측 한 쌍):
 
 ```text
 [kv-router] results  (wall 38.3s, 4.18 req/s, failures=0)
@@ -163,6 +167,7 @@ Grafana(`kubectl port-forward -n monitoring svc/kube-prometheus-stack-grafana 30
 
 ### 5-5. 라우터 튜닝
 
+<!-- lab: paid tier=gpu -->
 ```bash
 tune 1.0 && sleep 60 && _bench qwen3-8b-kv-frontend kv-credit1 $RANDOM   # Dynamo 기본값: 적중률이 round-robin 쪽으로
 tune 0.0 && sleep 60 && _bench qwen3-8b-kv-frontend kv-credit0 $RANDOM   # 캐시 무시, 부하만
@@ -173,6 +178,7 @@ tune 4.0                                                                  # 원�
 
 ### 5-6. 정리 (꼭 끝까지)
 
+<!-- lab: paid tier=gpu -->
 ```bash
 cleanup              # 그래프·Dynamo·모니터링·PVC → EFS(클러스터보다 먼저) → 클러스터 → IAM 역할, 요금 합계, 남은 GPU·클러스터 확인
 ```

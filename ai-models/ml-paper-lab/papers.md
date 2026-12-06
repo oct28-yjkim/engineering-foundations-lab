@@ -84,7 +84,7 @@ J. MacQueen, **Some Methods for Classification and Analysis of Multivariate Obse
 
 Karl Pearson, **On Lines and Planes of Closest Fit to Systems of Points in Space**, 1901, *Philosophical Magazine* 2, 559–572. [원문 사본](https://pca.narod.ru/pearson1901.pdf) · [출판 식별자](https://doi.org/10.1080/14786440109462720)
 
-- **읽을 부분**: 직교거리 기준의 closest fit, §6의 주축과 식 (xv)–(xvii). **원문 검색 색인의 일부 식·문단 확인에 한정**되며 전 본문 검토는 아닙니다.
+- **읽을 부분**: 직교거리 기준의 closest fit, §6의 주축과 식 (xv)–(xvii). **원문 검색 결과로 보이는 일부 식·문단 확인에 한정**되며 전 본문 검토는 아닙니다.
 - **학습 질문**: 종속변수 방향의 회귀 잔차와 모든 좌표를 대칭적으로 취급하는 투영 오차는 어떻게 다른가?
 - **실험 연결**: `P representation`에서 중심화·2×2 covariance·고유벡터·재구성 오차를 검산합니다. 현대 표기 코드이며 역사적 계산 절차 그대로의 재현은 아닙니다.
 - **한계/반례**: 축의 부호는 임의이고 큰 분산이 중요한 label 정보를 뜻하지 않습니다. 표준화 유무와 모집단/표본 covariance의 분모를 명시합니다.

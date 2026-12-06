@@ -25,6 +25,8 @@
 
 ## 2. 구조
 
+**그림 1-1. 물리 구조: shop.duckdb 블록·row group·열 세그먼트**
+
 ```mermaid
 flowchart TB
     F["shop.duckdb (256KB 블록의 나열)"] --> H["헤더 블록<br/>카탈로그·메타데이터 위치"]
@@ -39,6 +41,21 @@ flowchart TB
     W["shop.duckdb.wal<br/>체크포인트 전 변경 기록"] -.-> F
 ```
 
+**그림 1-2. 논리 구조: zonemap으로 row group 건너뛰기**
+
+```mermaid
+flowchart LR
+    Q["WHERE order_date >= '2025-06-01'"] --> Z["row group별 zonemap<br/>열의 min·max"]
+    Z -->|"max가 조건보다 작음"| SKIP["건너뜀"]
+    Z -->|"범위가 겹침"| READ["필요한 열 세그먼트만 읽기"]
+    READ --> DEC["압축 풀기<br/>BitPacking · Dictionary · FSST"]
+    DEC --> VEC["2048행 벡터로 실행 엔진에"]
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class Q ext
+    class Z,READ,DEC,VEC proc
+```
+
 | 단위 | 크기 | 무엇을 결정하나 |
 | --- | --- | --- |
 | 블록 | 256KB | 디스크 I/O와 버퍼 관리 단위 |
@@ -49,6 +66,8 @@ flowchart TB
 122,880 = 2,048 × 60입니다. row group 하나가 vector 60개로 딱 나뉩니다.
 
 ## 3. 동작 흐름: `WHERE order_date >= '2025-06-01'`
+
+**그림 1-3. 동작 흐름: `WHERE order_date >= '2025-06-01'`**
 
 ```mermaid
 sequenceDiagram

@@ -29,6 +29,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 물리 구조: 버퍼 풀 frame·페이지 테이블과 디스크**
+
 ```mermaid
 flowchart LR
     subgraph MEM["메모리(버퍼 풀)"]
@@ -48,7 +50,24 @@ flowchart LR
     PD -.-> DF
 ```
 
+**그림 3-2. 논리 구조: frame 하나의 상태와 교체 대상**
+
+```mermaid
+flowchart LR
+    FREE["빈 frame"] -- "페이지 읽어 옴" --> PIN["pin > 0<br/>사용 중, 못 쫓아냄"]
+    PIN -- "unpin" --> CLEAN["pin = 0, clean"]
+    PIN -- "고치고 unpin" --> DIRTY["pin = 0, dirty"]
+    CLEAN -- "교체 정책이 고름<br/>LRU · CLOCK · LRU-K" --> FREE
+    DIRTY -- "디스크에 쓴 뒤 교체" --> FREE
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class FREE,CLEAN,DIRTY store
+    class PIN proc
+```
+
 ## 3. 동작 흐름: 버퍼 풀 미스
+
+**그림 3-3. 동작 흐름: 버퍼 풀 미스**
 
 ```mermaid
 sequenceDiagram

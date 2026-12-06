@@ -12,15 +12,11 @@
 
 ## Amplitude 시작점
 
-회사의 웹·모바일 SDK 경로에 맞춰 **정상 행동 → SDK 전송 → 수집 확인 → identity와 차트 검산 → 누락·중복·수치 불일치의 진단·복구**를 기본으로 합니다. CPU 원리 모형이나 HTTP 직접 전송이 SDK의 lifecycle·queue·storage 검증을 대신하지 않습니다.
+**앱 호출 → SDK 큐·전송 → 수집 → 사용자 식별 → 차트 정의**를 강의 8개(00~07)로 나눠 보고, 실제 Browser SDK를 로컬 기록 서버로 보내 각 단계를 실측합니다. Amplitude 계정 없이 시작할 수 있습니다.
 
-- [기본 LAB](amplitude/labs/README.md): 고정 버전 웹 SDK 앱과 단계별 사건, 모바일 수동 실습
-- [환경 준비](amplitude/environment.md): 허가된 합성 데이터 테스트 프로젝트·region·버전·관측 범위
-- [운영 지침](amplitude/operations.md): 수집 오류·identity·funnel/retention·품질·확장 제약
-- [28주 커리큘럼](amplitude/curriculum.md): 14모듈·7강, 공개 SDK 내부 동작과 분석 계약 연구
-- [소스 지도](amplitude/source-reading.md) · [평가](amplitude/assessment.md) · [실제 검증 범위](amplitude/labs/validation.md)
-
-실행 앱·절차를 제공했다는 것과 실제 SaaS 검증을 마쳤다는 것은 다릅니다. 회사 계정·키·사용자 데이터에는 접근하지 않으며, native 모바일 앱과 Amplitude 서버는 포함하지 않습니다. 웹 LAB도 승인한 테스트 프로젝트를 사용자가 명시적으로 선택하기 전에는 SDK를 로드하지 않습니다.
+- [학습 순서](amplitude/learning-path.md) · [00 강의: 첫 이벤트](amplitude/lessons/00-overview-first-event.md) · [용어 사전](amplitude/glossary.md)
+- [기본 LAB](amplitude/labs/README.md): 로컬 SDK 실측 명령, 실제 테스트 프로젝트로 보내는 웹 앱과 사건
+- [환경](amplitude/environment.md) · [운영 지침](amplitude/operations.md) · [28주 심화](amplitude/curriculum.md) · [소스 읽기](amplitude/source-reading.md) · [평가](amplitude/assessment.md) · [검증 기록](amplitude/labs/validation.md)
 
 ## 다른 카테고리와의 연결
 

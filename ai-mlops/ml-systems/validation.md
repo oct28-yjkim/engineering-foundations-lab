@@ -4,6 +4,10 @@
 
 검증일: **2026-10-05**. Windows, CPython **3.12.14**, Python 표준 라이브러리에서 실행했습니다. Python 3.10 문법 파싱은 통과했지만 다른 Python runtime·OS에서의 실행을 확인한 것은 아닙니다. 외부 API·클라우드·회사 데이터·credential·패키지 설치를 사용하지 않았습니다.
 
+## 공통 러너 재검증 (2026-12-06)
+
+클라우드 컨테이너(Ubuntu 24.04, CPython 3.13.18)에서 `python3 scripts/lab_run.py ai-mlops/ml-systems`로 [LAB 안내](labs/README.md)의 명령 블록 4개를 실행해 통과했고, 요약 출력과 단위 테스트(45개, 일반·`-O`) 출력을 예상 출력 블록에 채웠습니다. `lab_check`는 `lab.py --run`의 `PASS`·`server_closed`·`slice_regression:edge`를 확인합니다.
+
 ## 실행과 결과
 
 저장소 루트에서 실행합니다. 기본/`--plan`은 I/O 없는 계획 출력이고, `--run` 및 아래 테스트 명령은 **실제 loopback 서버를 기동**합니다.

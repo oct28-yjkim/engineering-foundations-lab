@@ -4,6 +4,26 @@
 
 기본 대상은 **소유자에게 허가받은 별도 테스트 프로젝트**입니다. 회사가 Amplitude를 운영한다는 사실만으로 실습 전송·운영 설정 변경·사용자 데이터 조회 권한이 생기는 것은 아닙니다. 계정·프로젝트·API key를 자동 생성하거나 기존 앱에 SDK를 설치하지 않습니다.
 
+## 로컬 LAB(기본)
+
+강의 00~07의 LAB은 Amplitude 계정 없이 한 PC에서 돌아갑니다.
+
+| 필요 | 확인 |
+| --- | --- |
+| bash, python3(3.10 이상), curl | `python3 -V` |
+| Chrome 또는 Chromium(헤드리스 실행) | `google-chrome --version` 또는 `chromium --version` |
+| registry.npmjs.org 접근(처음 한 번 SDK 패키지 다운로드) | `curl -I https://registry.npmjs.org/` |
+| 포트 18091 비어 있음 | `AMP_PORT`로 바꿀 수 있음 |
+
+```bash
+source product-analytics/amplitude/labs/env.sh
+lab_up      # SDK 2.47.2 다운로드(SHA-1 확인) + 기록 서버 기동
+lab_check   # 정상 기능 한 묶음
+lab_down    # 기록 서버 종료, /tmp/efl-amplitude 삭제
+```
+
+아래는 실제 테스트 프로젝트로 보내는 선택 실습의 조건입니다.
+
 ## 세 가지 준비 상태
 
 | 상태 | 할 수 있는 일 | 하지 않는 일 |

@@ -1,60 +1,298 @@
-# 06. SDK 내부·conformance·관측·배포·회복
+# 06. SDK 내부·관측·운영 딥다이브 — 데코레이터 뒤의 실제 경로
 
-[← 이전 강의](05-mrtr-recovery-extensions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-interop-migration-research.md)
+[← 05 추가 입력·취소·재시도](05-mrtr-recovery-extensions.md) · [학습 순서](../learning-path.md) · [다음: 07 상호 운용·이전 →](07-interop-migration-research.md)
 
-[커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
+[용어 사전](../glossary.md#sdk와-운영) · [공식 문서: Python SDK](https://py.sdk.modelcontextprotocol.io/) · [SDK v2.3.0 릴리스](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) · [OpenTelemetry 전파 규칙(변경 사항)](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+
+**한 줄 요약:** `@server.tool()` 한 줄 뒤에서 SDK는 함수 시그니처로 pydantic 인자 모델을 만들고, 들어온 줄을 디스패처가 id별 대기표에 맞춰 짝짓고, 미들웨어(상태 봉인·인증 컨텍스트)를 지나 핸들러를 부른 뒤 결과를 `structuredContent`와 텍스트로 바꿉니다. 운영에서는 이 경로의 구간별 지연·오류 층·자원 상한·종료 정리를 따로 재고, 한 번의 성공으로 전체 규격 준수를 주장하지 않습니다.
+
+이 강의를 마치면:
+
+- SDK 2.3.0 소스에서 디스패처 대기표·인자 검증·`Unknown tool`·`requestState` 오류 위치를 직접 찾습니다.
+- 같은 "실패"가 예외·`isError` 결과·정상 결과 중 어디로 나타나는지 표로 만듭니다.
+- 요청별 왕복 시간을 재고, 서버 프로세스가 남지 않는지, 회귀 검사 묶음이 통과하는지 확인합니다.
 
 <a id="mc11"></a>
-## MC11: 편리한 decorator 뒤의 실제 실행 경로
 
-선수 조건: MC01–10, Python async/context manager, 예외, type hint. 기준은 Python SDK **2.3.0**입니다. `MCPServer`와 `Client`의 v2 API를 사용하며 과거 v1 FastMCP 예제를 그대로 현재 API 설명으로 제시하지 않습니다. 외부 동명 라이브러리와 공식 SDK도 구분합니다. [고정 SDK README](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/README.md)
+## 1. 쉬운 말로 먼저
 
-### 소스 읽기 계약
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 디스패처(dispatcher) | 우체국 분류 담당 | 들어온 메시지를 요청·응답·알림으로 나누고 응답을 기다리는 요청과 짝지음 |
+| 대기표(pending map) | 번호표 목록 | 보낸 요청 id → 응답을 기다리는 대상. 타임아웃·취소 때 정리 |
+| 미들웨어(middleware) | 검문소 | 핸들러 앞뒤에서 공통 처리. 상태 봉인, 인증 컨텍스트 |
+| 인자 모델 | 신청서 검사표 | 함수 시그니처로 만든 pydantic 모델. `inputSchema`도 여기서 생성 |
+| 규격 준수 검사(conformance) | 공인 시험 | 규격의 모든 요구를 시험 묶음으로 확인. 스모크 테스트와 다름 |
+| 관측(observability) | 계기판 | 지연·오류율·대기열 길이·자원 사용을 구간별로 보는 것 |
+| 카디널리티(cardinality) | 라벨 값 가짓수 | 메트릭 라벨에 사용자 입력·토큰을 넣으면 폭증하고 비밀이 샘 |
+| 정상 종료(graceful shutdown) | 영업 마감 | 새 요청을 막고 처리 중인 요청을 기한 안에 끝낸 뒤 종료 |
 
-1. [고정 소스 지도](../source-reading.md)에서 schema/model, client request 경로, transport, server dispatcher, 결과 변환의 **5symbol**을 선택합니다.
-2. pending request 또는 context, tool schema registry처럼 상태를 운반하는 **2자료구조**를 선택합니다. 수명·소유자·동시 접근·취소 시 정리 동작을 설명합니다.
-3. 해당 경로를 다루는 **실제 test 1개**를 읽고 실패 입력 하나를 추가하거나 최소 재현으로 분리합니다. test 실행 전후를 기록하고 파일을 읽었다는 이유로 성공 표시하지 않습니다.
-4. 규격 요구·SDK 구현 선택·우리 application 정책을 각각 열로 둡니다. 객체 생성이 완료됐다는 사실과 실제 subprocess wire 왕복을 구별합니다.
+## 2. 구조
 
-### 실험
+| 계층 | 클라이언트 쪽(SDK 2.3.0) | 서버 쪽(SDK 2.3.0) |
+| --- | --- | --- |
+| 공개 API | `mcp.Client` (`client/client.py`) | `mcp.server.MCPServer` (`server/mcpserver/server.py`) |
+| 세션·기능 | `ClientSession` (`client/session.py`): 캐시·MRTR 루프·헤더 불일치 시 재조회 | 저수준 `Server` (`server/lowlevel/server.py`) |
+| 디스패치 | `JSONRPCDispatcher._pending` (`shared/jsonrpc_dispatcher.py`) | `serve_one` (`server/runner.py`) |
+| 미들웨어 | — | `RequestStateBoundary` (`server/request_state.py`), 인증 컨텍스트 (`server/auth/middleware/`) |
+| 도구 실행 | — | `ToolManager` (`server/mcpserver/tools/tool_manager.py`), 인자 모델 (`server/mcpserver/utilities/func_metadata.py`) |
+| 전송 | `stdio_client`, `streamable_http_client` | `stdio`, `_streamable_http_modern.py`(2026-07-28 HTTP) |
 
-- LOCAL-SDK에서 도구 검색·정상 호출·잘못된 인자·알 수 없는 이름·resource/prompt·종료 결과를 검산합니다. 정확한 fixture 범위는 [실습 문서](../labs/README.md)를 따릅니다.
-- 같은 logical 실패가 JSON-RPC error 또는 `CallToolResult(is_error=True)` 중 어디에 나타나는지 기록합니다. 특히 SDK의 unknown-tool 처리와 [tools 규격](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)의 오류 분류가 다르면 차이를 숨기지 않습니다.
-- output에 명시적 null이 있을 때와 필드가 누락됐을 때를 비교합니다. Python 객체의 attribute와 wire JSON의 필드명을 섞지 않습니다.
-- callback exception·handler exception·transport EOF의 정리 경로를 구분합니다. 하나의 smoke test가 통과했다고 전체 conformance를 선언하지 않습니다.
+**그림 6-1. 물리 구조: 운영 배치와 관측 지점**
 
-버전 2.3.0에는 header annotation 등록 검증·header mismatch 후 tool 재조회/재시도·명시적 null structured result 검증 등의 변경이 있습니다. 특정 버전의 자동 retry가 업무 handler의 중복 실행으로 이어지는지 별도 관측해야 합니다. [릴리스 노트](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+```mermaid
+flowchart TB
+    CLIENT["MCP 클라이언트들"]
+    subgraph EDGE["경계"]
+        LB["로드 밸런서 · 프록시<br/>유휴 타임아웃 · 본문 크기"]
+    end
+    subgraph NODE1["서버 인스턴스 1 (컨테이너)"]
+        APP1["MCPServer + uvicorn<br/>/mcp · /healthz"]
+    end
+    subgraph NODE2["서버 인스턴스 2 (컨테이너)"]
+        APP2["MCPServer + uvicorn"]
+    end
+    KMS["상태 봉인 키<br/>(모든 인스턴스 공통)"]
+    DB[("업무 DB<br/>멱등 키 유니크 제약")]
+    OTEL[("트레이스 · 메트릭 저장소")]
+    CLIENT -->|"HTTPS POST"| LB
+    LB -->|"요청 단위 분산"| APP1
+    LB -->|"요청 단위 분산"| APP2
+    KMS -.->|"keys=[new, old]"| APP1
+    KMS -.->|"keys=[new, old]"| APP2
+    APP1 -->|"트랜잭션"| DB
+    APP2 -->|"트랜잭션"| DB
+    APP1 -.->|"OTLP"| OTEL
+    APP2 -.->|"OTLP"| OTEL
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class APP1,APP2 proc
+    class DB,OTEL store
+    class LB,KMS ctrl
+    class CLIENT ext
+```
 
-제출물: 5symbol/2자료구조/1test, 규격 대 구현 차이 표, 최소 wire trace, 미실행 protocol/extension. SDK 편의 동작이 가려 버린 실패를 독립 oracle로 찾아내는 것이 목표입니다.
+2026-07-28은 세션이 없어 요청마다 아무 인스턴스로 보내도 됩니다(고정 세션 불필요). 대신 MRTR 재시도가 다른 인스턴스로 가도 풀리도록 **상태 봉인 키를 모든 인스턴스가 공유**하고, 멱등 키 확인은 공유 DB에서 해야 합니다.
+
+**그림 6-2. 논리 구조: 서버 안에서 요청이 지나는 계층**
+
+```mermaid
+flowchart LR
+    IN["전송<br/>줄 · HTTP 본문"]
+    DISP["디스패처<br/>요청·알림 분류"]
+    ENV["봉투 확인<br/>_meta · 버전"]
+    MW["미들웨어<br/>requestState 검증 · 인증"]
+    TM["ToolManager<br/>이름 조회"]
+    ARG["인자 모델<br/>pydantic 검증"]
+    FN["도구 함수"]
+    CONV["결과 변환<br/>structuredContent · content"]
+    IN -->|"JSON 파싱"| DISP
+    DISP -->|"요청"| ENV
+    ENV -->|"통과"| MW
+    MW -->|"평문 상태"| TM
+    TM -->|"도구 찾음"| ARG
+    ARG -->|"검증된 인자"| FN
+    FN -->|"반환값"| CONV
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class IN,DISP,TM,FN,CONV proc
+    class ENV,MW,ARG ctrl
+```
 
 <a id="mc12"></a>
-## MC12: 관측 가능성과 자원 상한이 있는 배포
 
-단일 응답 시간은 다음 구간으로 나눠 봅니다: queue 대기, client encode, transport, server validation/auth, handler, downstream, serialize, consumer 처리. 모델을 추가했다면 모델 지연은 별도 구간입니다. trace가 연결되어도 token·전체 인자·민감 resource 내용이 수집되어서는 안 됩니다.
+## 3. 동작 흐름
 
-### 실험
+**그림 6-3. 동작 흐름: 응답 시간을 구간으로 나누기**
 
-1. synthetic run ID와 낮은 cardinality의 method/result class로 성공·거부·unknown outcome을 상관시킵니다. raw token·사용자 입력·URI 전체를 metric label로 쓰지 않습니다.
-2. 같은 합성 호출 수에서 느린 handler, 작은 worker pool, proxy buffering, 느린 consumer를 하나씩 바꿉니다. p50/p95/p99와 오류율·queue 길이·메모리 상한을 함께 냅니다.
-3. body 크기·SSE event 크기·입력 recursion·response 크기·동시 실행 수를 제한합니다. 허용 범위를 넘으면 handler 진입 전에 거부되는지 확인합니다.
-4. 시작 중, 처리 중, 정상 응답 후의 종료를 나눕니다. graceful drain, deadline, cancellation, 잔여 child process, 재시작 뒤 작업 원장 복구를 기록합니다.
-5. 설정 reload 또는 배포로 tool schema가 바뀐 경우 client cache가 오래된 계약을 사용하는 시간을 측정합니다. schema와 handler를 서로 다른 시점에 갱신한 합성 실패를 검산합니다.
-6. canary에서 현대/이전 client와 권한 context를 섞지 않고 probe합니다. rollback 시 protocol schema·업무 schema·지속 상태의 호환 조건을 따로 검사합니다.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 앱 코드
+    participant C as SDK Client
+    participant T as 전송
+    participant S as 서버 디스패처
+    participant H as 핸들러
+    participant B as 업무 백엔드
+    A->>C: call_tool()
+    Note over C: 캐시 확인 · 요청 인코딩 · 대기표 등록
+    C->>T: 쓰기
+    T->>S: 읽기 (프록시 버퍼링 구간)
+    Note over S: 봉투 · 인증 · 상태 검증 · 인자 검증
+    S->>H: 실행
+    H->>B: 쿼리
+    B-->>H: 결과
+    H-->>S: 반환
+    Note over S: 결과 직렬화
+    S-->>C: 응답
+    Note over C: 대기표에서 id로 짝짓기 · 결과 검증
+    C-->>A: CallToolResult
+```
 
-### 운영 인수 기준
+평균 하나로는 어느 구간이 느린지 알 수 없습니다. 대기열·검증·핸들러·백엔드·직렬화를 나눠 p50·p95·p99를 보고, 성공만이 아니라 거부·`isError`·결과 불명 건수를 같이 셉니다. 2026-07-28은 `_meta`의 `traceparent`·`tracestate`·`baggage`로 OpenTelemetry 트레이스를 이어 붙이는 규칙을 정했습니다. 트레이스에 토큰·전체 인자·민감한 리소스 내용을 넣지 않습니다.
 
-| 항목 | 최소 증거 | 부적절한 대체 |
+## 4. 기능 한눈에
+
+| 운영 항목 | 볼 것 | 이 LAB에서 |
 | --- | --- | --- |
-| readiness | 실제 의존성·권한 검증과 구분된 준비 상태 | process PID 존재 |
-| 부하 | 제한된 입력·고정 결과·오류율 포함 지연 | 성공 요청만의 평균 |
-| 취소·종료 | 원장/소유 process/자원 정리 | client가 연결을 끊었다는 로그 |
-| 비밀 제거 | 필드별 redaction negative test | “로그에 token은 안 넣었음” 선언 |
-| 회복 | 별도 시작/재시도 후 업무 검산 | 200 status 또는 server/discover 성공 |
+| 오류 층 | JSON-RPC `error` 코드, `isError` 결과, 예외 종류 | `sdkdemo errors` |
+| 지연 | 요청별 왕복 시간, 구간별 시간 | `wire --time` |
+| 프로세스 정리 | 클라이언트 종료 후 남은 서버 프로세스 | `pgrep -fc course_server.py` |
+| 회귀 검사 | 고정 정답과 비교하는 실제 SDK 검사, 원리 모형 단위 테스트 | `sdk_lab.py --run-local`, `unittest` |
+| 자원 상한 | 본문 크기, 동시 실행 수, 대기열, 응답 크기 | `max_request_body_size`, 프록시 설정 |
+| 준비 상태 | 의존성·키·권한까지 확인한 준비 신호 | `MCPServer.custom_route("/healthz")`로 직접 구현 |
 
-로그와 trace를 공개하기 전에 합성 데이터 여부를 재검사합니다. endpoint URI나 tool 이름 자체도 조직 정보를 포함할 수 있습니다. 실제 서비스 credential 없이 CPU와 로컬 fixture로 실험할 수 있는 구간부터 완료합니다.
+## 5. LAB
 
-구술: 짧은 request timeout이 OAuth 사용자 상호작용을 자동으로 제한하는가? latency를 낮춘 결과가 권한 검사를 생략했기 때문이라면 개선인가? stateless routing을 하면서 업무 key 저장소가 장애 나면 어떤 정책으로 쓰기를 거부할 것인가?
+```bash
+source ai-agents/mcp/labs/env.sh
+SDK_DIR=$(mcpy -c "import mcp, os; print(os.path.dirname(mcp.__file__))")
+```
+
+### LAB 6-1. SDK 소스에서 경로 찾기
+
+```bash
+cd "$SDK_DIR"
+grep -n "self._pending: dict" shared/jsonrpc_dispatcher.py
+grep -n 'raise ToolError(f"Unknown tool' server/mcpserver/tools/tool_manager.py | head -1
+grep -n 'message="Invalid or expired requestState"' server/request_state.py
+grep -n "async def _relist_tool" client/client.py
+cd - > /dev/null
+```
+
+<!-- lab: expect -->
+```text
+312:        self._pending: dict[RequestId, _Pending] = {}
+72:            raise ToolError(f"Unknown tool: {name}")
+266:        message="Invalid or expired requestState",
+973:    async def _relist_tool(self, name: str) -> None:
+```
+
+| 찾은 곳 | 강의에서 본 동작 |
+| --- | --- |
+| `_pending` 대기표 | 응답을 id로 짝짓는 곳. 타임아웃이면 여기서 지우고 취소 알림을 보냄(05 LAB 5-6) |
+| `ToolManager`의 `Unknown tool` | 없는 도구가 JSON-RPC `error`가 아니라 `isError` 결과가 되는 이유(02 LAB 2-3) |
+| `RequestStateBoundary` | 위조·다른 주체 상태가 핸들러 전에 막히는 곳(04 LAB 4-5, 05 LAB 5-3) |
+| `_relist_tool` | HTTP `-32020` 헤더 불일치를 받으면 도구 목록을 다시 받아 한 번 재시도 |
+
+소스를 읽었다는 것과 그 경로가 실행됐다는 것은 다릅니다. 위 표의 오른쪽 칸처럼 실제 LAB 출력과 연결해 둡니다.
+
+### LAB 6-2. 같은 실패, 다른 층
+
+```bash
+sdkdemo errors
+```
+
+<!-- lab: expect -->
+```text
+정상: 정상 결과 | {"tenant": "A", "sku": "widget-a", "quantity": 7}
+enum 밖 값: isError=true 결과 | Error executing tool lookup_inventory: 1 validation error for lookup_i
+없는 도구: isError=true 결과 | Unknown tool: no_such_tool
+업무 규칙 위반(재고 부족): isError=true 결과 | Error executing tool reserve_item: insufficient stock: widget-b has 0
+없는 리소스: MCPError 예외 code=-32602 | Unknown resource: inventory://lab/missing
+```
+
+SDK `Client`는 JSON-RPC `error`는 `MCPError` 예외로, 도구 실패는 `is_error=True` 결과로 돌려줍니다. 앱 코드가 예외만 잡으면 재고 부족·잘못된 인자를 성공으로 처리합니다. 메트릭도 "호출 성공률" 하나로 합치지 말고 층별로 셉니다.
+
+### LAB 6-3. 요청별 왕복 시간
+
+```bash
+wire --time <<'EOF'
+tools/call {"name":"lookup_inventory","arguments":{"sku":"widget-a"}}
+tools/call {"name":"slow_report","arguments":{"seconds":1}}
+tools/call {"name":"lookup_inventory","arguments":{"sku":"widget-z"}}
+tools/call {"name":"lookup_inventory","arguments":{"sku":"widget-b"}}
+EOF
+```
+
+<!-- lab: expect -->
+```text
+<- #1 ok {"tenant":"A","sku":"widget-a","quantity":7}
+<- #2 ok {"seconds":1,"done":true}
+<- #3 tool-error Error executing tool lookup_inventory: 1 validation error for lookup_inventoryArguments
+<- #4 ok {"tenant":"A","sku":"widget-b","quantity":0}
+```
+
+줄 끝 괄호의 ms 값이 왕복 시간입니다. 실측(클라우드 컨테이너)에서 `#1`은 약 540ms, `#2`는 약 1003ms, `#3`·`#4`는 1~2ms였습니다. `#1`이 긴 것은 첫 요청에 서버의 SDK 모듈 로딩·초기화가 섞였기 때문입니다(콜드 스타트). 인자 검증 실패(`#3`)는 핸들러에 들어가지 않아 가장 빠릅니다. 부하를 잴 때는 첫 요청을 빼고 같은 입력을 여러 번 보내 분포를 봅니다.
+
+### LAB 6-4. 끝나고 남는 프로세스
+
+```bash
+wire <<< 'server/discover' > /dev/null
+echo "stdio 뒤 남은 서버: $(pgrep -fc 'course_server.py --stdio')"
+mcp_http_up > /dev/null
+echo "HTTP 실행 중: $(pgrep -fc 'course_server.py --http')"
+mcp_http_down > /dev/null
+echo "HTTP 중지 뒤: $(pgrep -fc 'course_server.py --http')"
+```
+
+<!-- lab: expect -->
+```text
+stdio 뒤 남은 서버: 0
+HTTP 실행 중: 1
+HTTP 중지 뒤: 0
+```
+
+stdio 서버는 클라이언트가 stdin을 닫으면 함께 끝납니다. 클라이언트가 강제 종료(`kill -9`)되면 이 신호가 없어 서버가 남을 수 있으므로, 호스트는 자식 프로세스를 프로세스 그룹으로 관리합니다.
+
+### LAB 6-5. 회귀 검사 묶음
+
+```bash
+mcpy -B ai-agents/mcp/labs/sdk_lab.py --run-local | jq -c '{sdk, protocol, transport, checks: (.checks | length)}'
+python3 -B -m unittest discover -s ai-agents/mcp/labs -p 'test_*.py' 2>&1 | tail -1
+```
+
+<!-- lab: expect -->
+```text
+{"sdk":"2.3.0","protocol":"2026-07-28","transport":"stdio","checks":10}
+OK
+```
+
+- `sdk_lab.py --run-local`은 고정 서버에 10가지 요청을 보내 **정해 둔 정답**(재고 7·0, `-32602` 등)과 비교합니다. 하나라도 다르면 0이 아닌 종료 코드입니다.
+- `unittest`는 네트워크 없는 원리 모형([offline.md](../labs/offline.md))과 SDK 실습 코드의 단위 테스트입니다.
+- 둘 다 이 서버와 이 SDK 버전의 회귀 검사입니다. 공식 규격 준수 검사(conformance)를 통과했다는 뜻이 아닙니다.
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| SDK 편의 기능이 실패를 가림 | 자동 재시도(헤더 불일치·MRTR)·캐시가 중간 단계를 숨김 | 와이어 기록(`wire --raw`)과 SDK 결과를 함께 비교 |
+| 스모크 테스트 통과 ≠ 규격 준수 | 시험 범위가 고정 서버 하나 | 범위를 명시하고, 규격·SDK 구현·앱 정책을 따로 기록 |
+| 메트릭 라벨에 사용자 값 금지 | 카디널리티 폭증·비밀 유출 | 메서드·결과 종류처럼 값이 적은 것만 라벨로 |
+| 트레이스·로그에 토큰·전체 인자 금지 | 관측 저장소가 새 유출 경로 | 필드별 마스킹과 그 마스킹의 음성 테스트 |
+| 다중 인스턴스는 키·원장 공유 필요 | MRTR 상태·멱등 키가 인스턴스를 넘나듦 | 공통 봉인 키, 공유 DB 유니크 제약 |
+| 프로세스 PID만으로 준비 상태 판단 금지 | 의존성·키가 준비 안 돼도 프로세스는 살아 있음 | 의존성까지 확인하는 `/healthz`·준비 신호 |
+| 배포 중 도구 스키마 변경 | 클라이언트가 옛 목록을 캐시 | 스키마와 핸들러를 함께 배포, `tools/list` `ttlMs` 짧게, 변경 알림 |
+| 강제 종료 시 고아 프로세스 | EOF 신호 없음 | 호스트가 프로세스 그룹으로 정리, 주기 점검 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| 오류가 났는데 앱은 성공으로 기록 | `is_error`를 확인하지 않음 | LAB 6-2처럼 층별 분기 확인 |
+| p99만 느림 | 콜드 스타트·대기열·프록시 버퍼링·백엔드 | 구간별 트레이스, 첫 요청 제외 측정 |
+| 배포 뒤 `-32020`이 잠깐 늘어남 | 클라이언트 캐시의 옛 도구 스키마 | 클라이언트 재조회 로그, `tools/list` `ttlMs` |
+| 재시작 뒤 MRTR 재시도 전부 실패 | 임시 봉인 키 | `request_state_security=RequestStateSecurity(keys=[...])` |
+| 서버 프로세스가 계속 늘어남 | 클라이언트가 강제 종료되며 stdio 자식이 남음 | `pgrep -fa course_server.py`, 호스트의 자식 정리 |
+
+## 확인 문제
+
+1. `sdk_lab.py --run-local`이 통과했다면 이 서버가 MCP 규격을 준수한다고 말할 수 있나요?
+2. "도구 호출 성공률 99%"라는 지표가 위험한 이유는?
+3. 서버를 두 대로 늘렸더니 추가 입력 재시도가 절반쯤 `Invalid or expired requestState`로 실패합니다. 원인은?
+4. 메트릭 라벨에 `tenant_id`와 `sku`를 넣으려고 합니다. 무엇을 확인해야 하나요?
+
+<details><summary>답 보기</summary>
+
+1. 아닙니다. 고정 서버·고정 요청 10가지에 대한 회귀 검사입니다. 규격 준수는 공식 시험 범위로 따로 확인합니다.
+2. `isError` 결과·거부·결과 불명이 성공에 섞이거나 빠지기 쉽고, 읽기와 쓰기 성공을 구분하지 못합니다. 층별·결과 종류별로 나눠야 합니다.
+3. 각 인스턴스가 서로 다른 임시 키로 봉인하기 때문입니다. 모든 인스턴스에 같은 키 목록을 줍니다.
+4. 값의 가짓수(카디널리티)와 민감도입니다. 테넌트 수가 많거나 식별 정보면 라벨 대신 트레이스 속성(마스킹)이나 집계 테이블을 씁니다.
+
+</details>
 
 ---
 
-[← 이전 강의](05-mrtr-recovery-extensions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-interop-migration-research.md)
+[← 05 추가 입력·취소·재시도](05-mrtr-recovery-extensions.md) · [학습 순서](../learning-path.md) · [다음: 07 상호 운용·이전 →](07-interop-migration-research.md)

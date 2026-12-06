@@ -101,6 +101,9 @@ ll_up 01-basic.yaml && mock_reset >/dev/null
 cat "$LL_LAB/configs/01-basic.yaml"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 LiteLLM 준비됨 (config: 01-basic.yaml)
 # 02강: 가장 작은 Proxy 설정. 사용자가 부르는 이름(model_name) → 실제 공급자(litellm_params)
@@ -127,6 +130,9 @@ llapi GET /v1/models | jq -c '[.data[].id]'
 llapi GET /model/info | jq -c '.data[] | {model_name, model: .litellm_params.model, api_base: .litellm_params.api_base, api_key: .litellm_params.api_key, id: .model_info.id[0:12]}'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 ["fast","smart"]
 {"model_name":"fast","model":"openai/gpt-lab","api_base":"http://mock-a:8000/v1","api_key":null,"id":"150fe07b940d"}
@@ -145,15 +151,18 @@ curl -sN --noproxy '*' "$LL_URL/v1/chat/completions" \
   | grep '^data:' | cut -c1-150
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-data: {"id":"chatcmpl-mock-a-1","created":1796535949,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant"
-data: {"id":"chatcmpl-mock-a-1","created":1796535949,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"[mock-a
-data: {"id":"chatcmpl-mock-a-1","created":1796535949,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":" #1]"}}
-data: {"id":"chatcmpl-mock-a-1","created":1796535949,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":" 하나
-data: {"id":"chatcmpl-mock-a-1","created":1796535949,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":" 둘"}}
-data: {"id":"chatcmpl-mock-a-1","created":1796535949,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":" 셋"}}
-data: {"id":"chatcmpl-mock-a-1","created":1796535949,"model":"fast","object":"chat.completion.chunk","choices":[{"finish_reason":"stop","index":0,"del
-data: {"id":"chatcmpl-mock-a-1","created":1796535949,"model":"fast","object":"chat.completion.chunk","choices":[],"usage":{"completion_tokens":4,"prom
+data: {"id":"chatcmpl-mock-a-1","created":1796545592,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant"
+data: {"id":"chatcmpl-mock-a-1","created":1796545592,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"[mock-a
+data: {"id":"chatcmpl-mock-a-1","created":1796545592,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":" #1]"}}
+data: {"id":"chatcmpl-mock-a-1","created":1796545592,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":" 하나
+data: {"id":"chatcmpl-mock-a-1","created":1796545592,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":" 둘"}}
+data: {"id":"chatcmpl-mock-a-1","created":1796545592,"model":"fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":" 셋"}}
+data: {"id":"chatcmpl-mock-a-1","created":1796545592,"model":"fast","object":"chat.completion.chunk","choices":[{"finish_reason":"stop","index":0,"del
+data: {"id":"chatcmpl-mock-a-1","created":1796545592,"model":"fast","object":"chat.completion.chunk","choices":[],"usage":{"completion_tokens":4,"prom
 data: [DONE]
 ```
 
@@ -184,6 +193,9 @@ chat cheap "다섯 단어로 된 아주 긴 문장입니다"
 chat fast  "다섯 단어로 된 아주 긴 문장입니다"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 LiteLLM 준비됨 (config: my-02.yaml)
 [mock-a #2] 다섯 | http://mock-a:8000/v1 | retries=0 fallbacks=0
@@ -202,6 +214,9 @@ mock b reset
 curl -s --noproxy '*' "$LL_URL/health/readiness" | jq -c '{status, db, litellm_version}'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 HTTP 400 | /chat/completions: Invalid model name passed in model=nothing. Call `/v1/models` to view available models for your key.
 {"backend":"mock-b","status":503,"latency_ms":0,"fail_every":1,"context":4096}

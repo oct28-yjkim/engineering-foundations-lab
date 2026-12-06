@@ -104,13 +104,14 @@ print(f"{'합계':45s} ${total:5.2f}  (Auto Mode 관리비 일부·EBS·EFS·NAT
 PY
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-01 GPU 노드 확인 (g6.xlarge 1대, 1시간)          $ 0.91/h × 1.0h = $ 0.91
-02 EKS 오토스케일 (g6.xlarge 최대 2대, 1.5시간)    $ 1.71/h × 1.5h = $ 2.57
-03 Dynamo KV 라우팅 (g6e.xlarge 2대, 3시간)        $ 4.11/h × 3.0h = $12.34
-합계                                          $15.81  (Auto Mode 관리비 일부·EBS·EFS·NAT 제외)
+01 GPU 노드 확인 (g6.xlarge 1대, 1시간)              $ 0.91/h × 1.0h = $ 0.91
+02 EKS 오토스케일 (g6.xlarge 최대 2대, 1.5시간)         $ 1.71/h × 1.5h = $ 2.57
+03 Dynamo KV 라우팅 (g6e.xlarge 2대, 3시간)         $ 4.11/h × 3.0h = $12.34
+합계                                            $15.81  (Auto Mode 관리비 일부·EBS·EFS·NAT 제외)
 ```
 
 ## 6. 제약사항

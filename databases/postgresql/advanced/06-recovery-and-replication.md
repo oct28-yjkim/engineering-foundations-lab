@@ -48,7 +48,7 @@ SELECT conname, contype, convalidated FROM pg_constraint
 WHERE connamespace='commerce'::regnamespace ORDER BY conname;
 ```
 
-선택한 signature는 order_id/금액만 검사하므로 모든 컬럼의 동일성 증명이 아닙니다. 필요 컬럼별 canonical 형식을 정하고 NULL·시간대·정렬·문자열 경계까지 고려해 검사 범위를 확장합니다. 데이터 검산 후 대표 쿼리와 잘못된 참조를 거절하는 제약 테스트를 수행합니다. 복원 종료 시각뿐 아니라 **검증 끝나고 서비스 가능해진 시각**까지 측정합니다.
+선택한 signature는 order_id/금액만 검사하므로 모든 열의 동일성 증명이 아닙니다. 필요 열별 canonical 형식을 정하고 NULL·시간대·정렬·문자열 경계까지 고려해 검사 범위를 확장합니다. 데이터 검산 후 대표 쿼리와 잘못된 참조를 거절하는 제약 테스트를 수행합니다. 복원 종료 시각뿐 아니라 **검증 끝나고 서비스 가능해진 시각**까지 측정합니다.
 
 ### T 실험: 이름 있는 restore point로 PITR 검증
 
@@ -85,7 +85,7 @@ WHERE connamespace='commerce'::regnamespace ORDER BY conname;
 
 물리 복제는 같은 클러스터 계보의 WAL을 전달하고 replay하여 데이터 상태를 따라갑니다. 송신, 수신, 디스크 flush, replay는 서로 다른 지점입니다. 비동기 복제에서 primary가 응답한 commit이 standby에 아직 없을 수 있습니다. 동기 복제도 선택한 acknowledgment 단계와 standby 구성에 따라 내구성·가용성·읽기 가시성 보장이 달라집니다. [streaming/synchronous replication](https://www.postgresql.org/docs/18/warm-standby.html).
 
-논리 복제는 publication/subscription과 replica identity를 사용해 변경을 행 수준으로 적용합니다. DDL, sequence 상태 등 모든 객체가 자동으로 동기화되는 것은 아닙니다. slot은 소비자가 필요로 하는 WAL 또는 catalog horizon을 보존하게 하므로 멈춘 소비자가 디스크와 vacuum에 영향을 줄 수 있습니다. restart_lsn과 confirmed_flush_lsn은 같은 의미가 아닙니다. [논리 복제 제한](https://www.postgresql.org/docs/18/logical-replication-restrictions.html), [논리 decoding](https://www.postgresql.org/docs/18/logicaldecoding-explanation.html), [slot 컬럼](https://www.postgresql.org/docs/18/view-pg-replication-slots.html).
+논리 복제는 publication/subscription과 replica identity를 사용해 변경을 행 수준으로 적용합니다. DDL, sequence 상태 등 모든 객체가 자동으로 동기화되는 것은 아닙니다. slot은 소비자가 필요로 하는 WAL 또는 catalog horizon을 보존하게 하므로 멈춘 소비자가 디스크와 vacuum에 영향을 줄 수 있습니다. restart_lsn과 confirmed_flush_lsn은 같은 의미가 아닙니다. [논리 복제 제한](https://www.postgresql.org/docs/18/logical-replication-restrictions.html), [논리 decoding](https://www.postgresql.org/docs/18/logicaldecoding-explanation.html), [slot 열](https://www.postgresql.org/docs/18/view-pg-replication-slots.html).
 
 ### S 관찰: 구성되었다고 가정하지 않기
 

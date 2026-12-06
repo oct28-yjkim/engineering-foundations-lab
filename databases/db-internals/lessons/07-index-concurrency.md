@@ -36,6 +36,8 @@
 
 ## 2. 구조: 크래빙에서 잡는 latch
 
+**그림 7-1. 논리 구조: 크래빙에서 잡는 latch**
+
 ```mermaid
 flowchart TB
     A["A 루트 (W)"] --> B["B 내부 (W)"]
@@ -44,7 +46,33 @@ flowchart TB
     B -. "D가 가득 차면 B 유지(분할이 B까지 번질 수 있음)" .-> KEEP["보유: B, D"]
 ```
 
+**그림 7-2. 물리 구조: latch가 놓이는 곳**
+
+```mermaid
+flowchart TB
+    subgraph PROC["DBMS 프로세스"]
+        T1["워커 스레드 1<br/>insert 45"]
+        T2["워커 스레드 2<br/>find 30"]
+        subgraph BP["버퍼 풀"]
+            FA["frame A (루트)<br/>reader-writer latch"]
+            FB["frame B (내부)<br/>latch"]
+            FD["frame D (리프)<br/>latch"]
+        end
+    end
+    T1 -- "W latch" --> FD
+    T2 -- "R latch" --> FA
+    LM["잠금 관리자 (12강)<br/>트랜잭션 잠금은 별도"] -.-> PROC
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class T1,T2 proc
+    class FA,FB,FD store
+    class LM ext
+```
+
 ## 3. 동작 흐름: insert 45, 그리고 낙관적 버전
+
+**그림 7-3. 동작 흐름: insert 45, 그리고 낙관적 버전**
 
 ```mermaid
 sequenceDiagram

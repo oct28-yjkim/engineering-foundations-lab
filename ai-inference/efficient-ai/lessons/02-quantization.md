@@ -105,21 +105,24 @@ source ai-inference/efficient-ai/labs/env.sh
 eff quant --method tensor channel group awq
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 원본 FP32 bpb 1.891  (가중치만 양자화, 블록 Linear 대상)
   비트 방식                         bpb      증가
-   8 tensor                   1.891  +0.000
-   8 channel                  1.892  +0.001
-   8 group32                  1.891  +0.000
-   8 awq-group32              1.891  +0.000
-   4 tensor                   2.003  +0.112
-   4 channel                  1.938  +0.047
-   4 group32                  1.922  +0.031
-   4 awq-group32              1.922  +0.031
-   3 tensor                   2.732  +0.841
-   3 channel                  2.209  +0.318
-   3 group32                  2.071  +0.180
-   3 awq-group32              2.090  +0.199
+   8 tensor                   1.892  +0.000
+   8 channel                  1.892  +0.000
+   8 group32                  1.892  +0.000
+   8 awq-group32              1.892  +0.000
+   4 tensor                   1.987  +0.095
+   4 channel                  1.929  +0.038
+   4 group32                  1.916  +0.025
+   4 awq-group32              1.920  +0.028
+   3 tensor                   2.645  +0.754
+   3 channel                  2.153  +0.262
+   3 group32                  2.043  +0.152
+   3 awq-group32              2.020  +0.129
 ```
 
 - 8bit는 어떤 방식이든 무손실입니다.
@@ -132,12 +135,15 @@ eff quant --method tensor channel group awq
 eff quant --bits 4 --method group group-asym awq --group 128
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 원본 FP32 bpb 1.891  (가중치만 양자화, 블록 Linear 대상)
   비트 방식                         bpb      증가
-   4 group128                 1.935  +0.044
-   4 group128-asym            1.929  +0.038
-   4 awq-group128             1.931  +0.040
+   4 group128                 1.927  +0.035
+   4 group128-asym            1.918  +0.027
+   4 awq-group128             1.929  +0.037
 ```
 
 그룹을 128로 키우면 32보다 나빠집니다(스케일 하나가 더 많은 값을 덮음). 비대칭(영점 Z 사용)은 분포가 한쪽으로 치우친 그룹에서 조금 낫습니다.
@@ -150,10 +156,13 @@ eff quant --bits 4 --method group group-asym awq --group 128
 eff int8-speed
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-토큰     1: FP32    0.51 ms  INT8 동적    0.32 ms  (1.56배)  상대 오차 0.0204
-토큰    32: FP32    4.27 ms  INT8 동적    0.60 ms  (7.07배)  상대 오차 0.0268
-토큰   512: FP32   20.22 ms  INT8 동적    8.78 ms  (2.30배)  상대 오차 0.0298
+토큰     1: FP32    0.89 ms  INT8 동적    0.27 ms  (3.24배)  상대 오차 0.0204
+토큰    32: FP32    3.11 ms  INT8 동적    0.87 ms  (3.59배)  상대 오차 0.0268
+토큰   512: FP32   21.44 ms  INT8 동적    8.75 ms  (2.45배)  상대 오차 0.0298
 가중치 크기: FP32 33.6 MB -> INT8 약 8.4 MB
 ```
 

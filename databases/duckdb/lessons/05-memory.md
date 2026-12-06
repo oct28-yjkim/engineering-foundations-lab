@@ -25,6 +25,8 @@
 
 ## 2. 구조
 
+**그림 5-1. 물리 구조: memory_limit 안 버퍼와 임시 파일**
+
 ```mermaid
 flowchart LR
     subgraph MEM["memory_limit 안"]
@@ -42,6 +44,19 @@ flowchart LR
     TMP -- "다시 읽어 합치기" --> BM
 ```
 
+**그림 5-2. 논리 구조: 큰 연산이 디스크로 내려가는 판단**
+
+```mermaid
+flowchart LR
+    OP["메모리를 쓰는 연산<br/>해시 집계 · 해시 조인 · 정렬"] --> CHK{"memory_limit 안에<br/>들어가나"}
+    CHK -->|"예"| IN["메모리에서 끝"]
+    CHK -->|"아니오"| SP["파티션·정렬 묶음을<br/>temp_directory로 내림"]
+    SP --> RE["파티션 하나씩 다시 읽어 처리"]
+    CHK -->|"내릴 수 없는 연산"| OOM["Out of Memory 오류"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class OP,SP,RE proc
+```
+
 | 메모리를 쓰는 곳 | 크기를 정하는 것 | 넘칠 때 |
 | --- | --- | --- |
 | 해시 집계 (`GROUP BY`) | 그룹 수 × 집계 상태 크기 | 파티션 단위로 spill |
@@ -51,6 +66,8 @@ flowchart LR
 | 테이블 블록 캐시 | 최근 읽은 블록 | 버리고 필요하면 다시 읽음 (spill 아님) |
 
 ## 3. 동작 흐름: 그룹 500만 개 집계를 100MB로
+
+**그림 5-3. 동작 흐름: 그룹 500만 개 집계를 100MB로**
 
 ```mermaid
 sequenceDiagram
