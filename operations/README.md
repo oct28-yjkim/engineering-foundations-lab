@@ -12,6 +12,8 @@
 
 모델 실행 자원의 관측은 [GPU 관측·서빙/임베딩 LAB](../ai-inference/gpu-observability/README.md)으로 연결합니다. 사용자 지연→queue/tokenizer→runtime/KV→GPU/호스트를 따라 [지표](../ai-inference/gpu-observability/metrics.md), [PromQL/알림](../ai-inference/gpu-observability/dashboards.md), [증상별 진단](../ai-inference/gpu-observability/operations.md)을 다룹니다. [00–08 실행 LAB](../ai-inference/gpu-observability/labs/README.md)은 실제 부하 생성 → 동시 관측 → 제한/사건 → 복구 명령을 제공합니다. 위 24개 제품 수에 합산하지 않는 방법론 트랙이며 [실제 GPU 실행과 미검증 범위](../ai-inference/gpu-observability/validation.md)를 구분합니다.
 
+여러 제품을 한 데이터센터에서 함께 감시하는 공통 기반은 [온프레미스 모니터링](../observability/onprem-monitoring/README.md)입니다. 서버·스위치·BMC·앱의 지표·로그·트레이스를 Prometheus·Loki·Tempo로 모으고 Alertmanager로 묶기·억제·침묵을 거쳐 알리며, [10 장애 훈련](../observability/onprem-monitoring/lessons/10-incident-drills.md)에서 감지 시간(TTD)을 재고 런북·포스트모템 양식을 채웁니다. 아래 제품별 운영 문서의 지표를 상시 수집할 때 이 스택을 재사용합니다. 24개 제품 수에는 합산하지 않습니다.
+
 ## 왜 학습 경로를 바꾸는가
 
 기존 “CPU 실험”은 제품 자체를 실행하는 것이 아니라 주로 Python으로 상태 전이를 계산하는 **원리 모형**이었습니다. GPU가 필요 없다는 실행 조건과 제품 실무 역량이라는 학습 목표를 혼동하기 쉬운 이름입니다. DB·broker·IaC 도구도 CPU에서 실행되므로 CPU/GPU로 커리큘럼을 분류하지 않습니다. 실제 CPU 사용률은 여전히 중요한 관측 지표입니다.

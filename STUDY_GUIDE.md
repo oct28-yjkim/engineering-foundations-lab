@@ -14,7 +14,7 @@
 | [검색](search/README.md) | 색인·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
 | [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
 | [앱 백엔드 플랫폼](platforms/README.md) | 인증·권한·API·Realtime·Storage | Supabase |
-| [관측](observability/README.md) | 오류·trace·리눅스 커널·GPU 지표 관측 | Sentry · eBPF · GPU 관측 |
+| [관측](observability/README.md) | 오류·trace·리눅스 커널·GPU 지표 관측, 자체 데이터센터의 지표·로그·트레이스·알림 | Sentry · eBPF · 온프레미스 모니터링 · GPU 관측 |
 | [제품 분석](product-analytics/README.md) | 행동 이벤트·사용자 식별·전환·유지 분석 | Amplitude |
 | [비밀 관리](secrets-management/README.md) | 비밀 수명·workload 인증·암호 서비스(CNCF Key Management) | OpenBao · Vault |
 | [프로비저닝](provisioning/README.md) | IaC·state·사설 클라우드(CNCF Provisioning) | Terraform · Terragrunt · OpenStack |
@@ -61,6 +61,7 @@
 | 매니지드 클라우드 운영 | [업무 기반 학습 경로](managed-cloud/learning-path.md)(운영 리소스 기준) 또는 [공통 강의](managed-cloud/shared/README.md) 00 → 클라우드 하나(AWS·GCP·Azure) LAB 00~07 → 다른 클라우드 같은 번호 LAB, AWS는 업무 시나리오 08~13·많이 쓰는 서비스 14~22 | 같은 개념 축으로 IAM·네트워크·K8s·DB·관측·비용·장애를 운영하고 3사 차이를 비교 |
 | 앱 플랫폼·관측 | Supabase → Sentry, 행동 분석은 Amplitude 병행 | 인증/데이터 경계와 오류/행동 관측을 연결 |
 | 리눅스 성능 관측 | [eBPF](observability/ebpf/README.md): bpftrace → BCC 도구 → 시나리오 → Prometheus | 앱 로그·`top`이 못 보는 프로세스·파일·네트워크·디스크·CPU 대기를 커널에서 직접 측정 |
+| 온프레미스 모니터링 | [온프레미스 모니터링](observability/onprem-monitoring/README.md): 서버·스위치·BMC 지표 → 서비스 디스커버리 → 로그·트레이스 → 알림·HA → Zabbix 비교 → 장애 훈련, 이후 eBPF로 커널 수준 원인 분석 | 클라우드 관리형 모니터링이 없는 데이터센터에서 수집·저장·알림을 직접 구성하고 감지 시간을 잰다 |
 | Lakehouse | Spark → Databricks → Lakehouse 연구 | 실행 엔진 이해 후 관리형 권한·배포·비용으로 확장 |
 | 비밀 관리 | Vault·OpenBao 통합 강의 00~08 → 제품 비교·전환 | 같은 API로 배우고 제품/edition 지원 차이를 따로 확인 |
 | ML·DL·LLM 원리 | 수학 → ML → DL → LLM 논문, ML 이후 ML systems 병행 | 수식·학습·평가를 먼저 검산 |
@@ -89,6 +90,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | Sentry | [순서·기능·실습·지원 범위](observability/sentry/learning-path.md) | telemetry 계약: 오류 건수와 issue 수는 다르다 → 운영/평가 또는 다음 학습 |
 | Amplitude | [순서·기능·실습·지원 범위](product-analytics/amplitude/learning-path.md) | 이벤트 계약: 한 행동의 이름·속성·분모를 고정한다 → 운영/평가 또는 다음 학습 |
 | eBPF | [환경 준비](observability/ebpf/environment.md) → [00 개요](observability/ebpf/lessons/00-overview.md) | 00 구조·첫 프로그램 → bpftrace 기본 → BCC 도구 → 증상별 모니터링 시나리오 → Prometheus 상시 수집 |
+| 온프레미스 모니터링 | [코스 개요](observability/onprem-monitoring/README.md) → [00 개요](observability/onprem-monitoring/lessons/00-overview.md) | 00 가상 데이터센터 → Prometheus·SNMP·Redfish → 서비스 디스커버리 → Loki·Tempo → Alertmanager·Thanos → Zabbix 비교 → 10 장애 훈련 |
 | Supabase | [순서·기능·실습·지원 범위](platforms/supabase/learning-path.md) | Postgres·API: 요청이 거치는 역할과 데이터 경계를 그린다 → 운영/평가 또는 다음 학습 |
 | Apache Spark | [순서·기능·실습·지원 범위](data-processing/spark/learning-path.md) | 실행 모델: lazy plan과 실행 attempt를 구분한다 → 운영/평가 또는 다음 학습 |
 | Databricks | [순서·기능·실습·지원 범위](data-processing/databricks/learning-path.md) | 플랫폼·runtime: 실행 주체와 runtime 지문을 고정한다 → 운영/평가 또는 다음 학습 |

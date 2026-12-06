@@ -264,6 +264,8 @@ openstack server delete --wait ops-vm
 | 보안 | 쉬운 비밀번호, HTTP | TLS, 비밀 관리, 정책 강화 |
 | 로그 | 각 노드 journald | 중앙 로그 수집·검색, 지표·알림 |
 
+표의 "중앙 로그 수집·검색, 지표·알림"은 [온프레미스 모니터링](../../../observability/onprem-monitoring/README.md) 코스에서 직접 구성합니다. 이 강의의 4개 점검 명령을 blackbox·textfile 지표로 상시화하고, 서비스 로그를 Alloy로 Loki에 모아 요청 ID로 검색하며, [10 장애 훈련](../../../observability/onprem-monitoring/lessons/10-incident-drills.md) 방식으로 감지 시간을 잴 수 있습니다.
+
 DevStack은 **구조와 흐름을 배우는 도구**입니다. 운영을 위한 설치 도구는 Kolla-Ansible, OpenStack-Ansible 등이 있으며 [멀티노드 LAB](../labs/multinode.md)과 [자동화 LAB](../labs/automation.md)에서 다룹니다.
 
 ## 확인 문제
