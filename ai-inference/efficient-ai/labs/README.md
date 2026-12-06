@@ -9,7 +9,7 @@
 Ubuntu 22.04/24.04, Amazon Linux 2023 공용. 저장소 루트에서:
 
 ```bash
-python3 -c "import torch" 2>/dev/null || python3 -m pip install torch
+python3 -c "import torch" 2>/dev/null || python3 -m pip install torch==2.15.0
 source ai-inference/efficient-ai/labs/env.sh
 eff list
 ```
@@ -41,16 +41,21 @@ eff list
 | 파일 | 역할 |
 | --- | --- |
 | [eff.py](eff.py) | 모델·학습·모든 실험 명령 |
-| [env.sh](env.sh) | `eff` 함수, 스레드 수, 의존성 안내 |
-| [check_lessons.py](check_lessons.py) | 강의 문서 bash 블록 일괄 실행 |
+| [env.sh](env.sh) | `eff` 함수, 스레드 수, 의존성 안내, `lab_up`·`lab_check`·`lab_down` |
+| [lab.yaml](lab.yaml) | LAB 메타데이터(비용·검증 상태·CI 범위) |
 
 작업 파일은 `lab-workspaces/efficient-ai/`(gitignore)에만 씁니다. 지우려면 `rm -rf lab-workspaces/efficient-ai`.
 
 ## 검증
 
+저장소 루트에서 공통 러너로 실행합니다([LAB 표준](../../../foundations/lab-standard.md)).
+
 ```bash
-python3 ai-inference/efficient-ai/labs/check_lessons.py
+python3 scripts/lab_run.py ai-inference/efficient-ai               # 전체 강의(약 15분) + 예상 출력 비교
+python3 scripts/lab_run.py ai-inference/efficient-ai --mode smoke  # lab_up → lab_check(약 30초) → lab_down
 ```
+
+`lab_check`는 임시 폴더에 30스텝짜리 모델을 만들어 학습·프로파일·양자화·프루닝과 계산 명령을 한 번씩 돌립니다. CI는 GitHub 러너에서 전체 실행이 20분을 넘어 smoke만 돌립니다. `lab_down`은 `lab-workspaces/efficient-ai`를 지웁니다.
 
 ## 실제 모델로 넘어가려면
 

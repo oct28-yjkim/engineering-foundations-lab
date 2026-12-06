@@ -10,12 +10,14 @@
 
 모델 요청이 정상일 때 별도 터미널에서:
 
+<!-- lab: paid tier=gpu -->
 ```bash
 docker pause gpu-lab-dcgm
 ```
 
 약 15초 동안 target의 scrape timeout/`up=0`, GPU field의 마지막 표본 시각, nvidia-smi·모델 정상 응답을 대조합니다. **pause 직후 마지막 gauge 값이 즉시 0이 되지는 않습니다.** 다음 scrape 실패와 stale 처리 시점을 봅니다. 그 뒤 반드시 원복합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 docker unpause gpu-lab-dcgm
 curl --fail http://127.0.0.1:19400/metrics
@@ -28,6 +30,7 @@ curl --fail -G http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=up{jo
 
 vLLM을 종료하고 [04 설정](04-serving.md)의 TEI를 실행합니다. max-client-batch-size는 8입니다. 정상 batch=2를 다시 확인한 뒤 합성 batch=9 한 건만 전송합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 "$PY" -c 'import json; json.dump({"inputs":["A cat sleeps."]*9,"truncate":False},open("results/08-too-many.json","w"))'
 curl --silent --show-error --max-time 20 -o "$LAB_RESULTS/08-error-body.json" -w '%{http_code}\n' http://127.0.0.1:18352/embed -H 'Content-Type: application/json' --data-binary @"$LAB_RESULTS/08-too-many.json"
@@ -48,6 +51,7 @@ TEI를 실행할 수 없으면 [02의 CPU 공급 지연](02-cuda-load.md)을 두
 4. 경쟁 가설 두 개, 원인을 가른 관측, 실행하지 못한 항목.
 5. GPU 공유/분할·profiler의 지원 조건과 현재 결과.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 docker unpause gpu-lab-dcgm
 docker stop gpu-lab-tei gpu-lab-grafana gpu-lab-prometheus gpu-lab-dcgm

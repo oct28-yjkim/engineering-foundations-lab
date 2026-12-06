@@ -2,10 +2,11 @@
 
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
-[설치](../environment.md)를 마치고 저장소 루트에서 실행합니다. 아래 model 이름은 `lab-model`, port는 8000입니다. 결과 파일 이름은 매번 새로 정합니다.
+[설치](../environment.md)를 마치고 저장소 루트에서 실행합니다. 서버 기동·확인·정리는 `source ai-inference/vllm/labs/env.sh` 후 `lab_up`(백그라운드 serve.sh, prefix cache off)·`lab_check`·`lab_down`으로도 할 수 있고, GPU 호스트에서는 `python3 scripts/lab_run.py ai-inference/vllm --include-paid`가 아래 블록을 차례로 실행합니다([LAB 표준](../../../foundations/lab-standard.md)). 아래 model 이름은 `lab-model`, port는 8000입니다. 결과 파일 이름은 매번 새로 정합니다.
 
 ## V01–02: 정상 completion과 streaming
 
+<!-- lab: paid tier=gpu -->
 ```bash
 curl -fsS http://127.0.0.1:8000/health
 curl -fsS http://127.0.0.1:8000/v1/models
@@ -21,12 +22,14 @@ curl -fsS http://127.0.0.1:8000/metrics > ai-inference/vllm/runs/metrics-start.t
 
 독립 확인: prompt token 수를 tokenizer로 계산해 API `usage.prompt_tokens`와 대조합니다. tokenizer 설치는 [GPT-2 환경](../gpt2/README.md)을 사용할 수 있습니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 python3 -c 'from transformers import AutoTokenizer; t=AutoTokenizer.from_pretrained("ai-inference/vllm/runs/gpt2-public"); print(len(t.encode("The purpose of this lab is", add_special_tokens=False)))'
 ```
 
 ## V03–04: 입력·출력·동시성을 분리
 
+<!-- lab: paid tier=gpu -->
 ```bash
 python3 ai-inference/common/client.py --requests 2 --out ai-inference/vllm/runs/warmup.json
 for c in 1 2 4; do
@@ -44,6 +47,7 @@ curl -fsS http://127.0.0.1:8000/metrics > ai-inference/vllm/runs/metrics-end.txt
 2. `bash ai-inference/vllm/scripts/serve.sh ai-inference/vllm/runs/gpt2-public on`으로 새 서버를 켭니다.
 3. 아래 고정 prefix를 준비하고 token 수를 확인합니다. 128 context에서 output 8을 남겨야 합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 python3 -c 'from pathlib import Path; Path("ai-inference/vllm/runs/prefix.txt").write_text("A cache stores earlier tokens. "*8, encoding="utf-8")'
 curl -fsS http://127.0.0.1:8000/metrics > ai-inference/vllm/runs/cache-before.txt
@@ -60,6 +64,7 @@ curl -fsS http://127.0.0.1:8000/metrics > ai-inference/vllm/runs/cache-after.txt
 
 사건 A, 없는 model 이름:
 
+<!-- lab: paid tier=gpu -->
 ```bash
 python3 ai-inference/common/client.py --model does-not-exist --out ai-inference/vllm/runs/wrong-model.json
 python3 ai-inference/common/client.py --out ai-inference/vllm/runs/recovered-model.json
@@ -69,6 +74,7 @@ python3 ai-inference/common/client.py --out ai-inference/vllm/runs/recovered-mod
 
 사건 B, context 초과:
 
+<!-- lab: paid tier=gpu -->
 ```bash
 python3 -c 'from pathlib import Path; Path("ai-inference/vllm/runs/too-long.txt").write_text("hello "*200, encoding="utf-8")'
 python3 ai-inference/common/client.py --prompt-file ai-inference/vllm/runs/too-long.txt \
@@ -82,6 +88,7 @@ GPU OOM과 입력 길이 검증 실패는 다릅니다. 모델 position 한도�
 
 `curl -N --max-time 0.05`와 streaming 요청으로 client timeout을 유도해 exit 28을 기록합니다. 출력 64 token·context 합 128 이하로 제한합니다. 요청이 너무 빨리 끝나면 취소는 미재현입니다. 서버 로그와 running gauge가 줄어드는지 확인하고 다른 정상 요청이 회복되는지 검사합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 docker logs vllm-lab > ai-inference/vllm/runs/server-before-stop.txt 2>&1
 docker stop vllm-lab

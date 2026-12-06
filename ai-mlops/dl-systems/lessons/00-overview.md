@@ -116,6 +116,9 @@ print("dy/dx =", x.grad.numpy(), "(식: 2x)")
 EOF
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 y = 17.0 | y.op = Summation | 입력 수 = 1
 dy/dx = [2. 4. 6.] (식: 2x)
@@ -129,6 +132,9 @@ needle-mini의 연산·모듈 20개를 float64 중앙 차분과 비교합니다(
 python3 ai-mlops/dl-systems/labs/gradcheck.py | tail -4
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 OK   LSTMCell               최대 오차 1.3e-10
 OK   SelfAttention causal   최대 오차 6.4e-10
@@ -150,7 +156,7 @@ OK   log                    최대 오차 1.1e-10
 | 증상 | 원인 | 해결 |
 | --- | --- | --- |
 | `dls: command not found` | env.sh를 source하지 않음 | `source ai-mlops/dl-systems/labs/env.sh` |
-| `numpy가 필요합니다` | numpy 미설치 | Ubuntu 24.04: `sudo apt-get install -y python3-numpy`, AL2023: `python3 -m pip install --user numpy` |
+| `numpy가 필요합니다` | numpy 미설치 | Ubuntu 24.04: `sudo apt-get install -y python3-numpy`, AL2023: `python3 -m pip install --user numpy==2.5.3` |
 | `ModuleNotFoundError: needle` | 저장소 루트가 아닌 곳에서 실행 | 저장소 루트로 이동하거나 `sys.path`에 labs 경로 추가 |
 
 ## 8. 확인 문제

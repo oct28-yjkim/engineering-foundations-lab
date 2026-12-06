@@ -94,6 +94,9 @@ needle-mini로 같은 식을 만들고 위상 정렬 순서와 노드별 adjoint
 dls trace
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 위상 정렬(순방향 계산 순서):
   v1=x1       =   2.0000

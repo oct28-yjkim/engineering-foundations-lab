@@ -115,6 +115,9 @@ print("v4.op.gradient(1) =", [float(x.numpy()[0]) for x in g], "→ (v3, v2)")
 EOF
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 v1: 값 0.0, op None, 입력 노드 0개
 v2: 값 1.0, op Exp, 입력 노드 1개
@@ -131,6 +134,9 @@ v4.op.gradient(1) = [2.0, 1.0] → (v3, v2)
 dls autodiff --x 1
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 y = x³ + eˣ, x = 1.0
   dy/dx  = 5.7183  (식: 3x² + eˣ = 5.7183)
@@ -146,6 +152,9 @@ x.grad가 op를 가진 Tensor(그래프 노드)이므로 그 grad에 다시 back
 dls leak
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   total = total + loss          1번째  total이 붙잡은 노드     6개
   total = total + loss         10번째  total이 붙잡은 노드    42개

@@ -6,6 +6,7 @@
 
 ## 바로 실행하는 PyTorch trace
 
+<!-- lab: paid tier=gpu -->
 ```bash
 "$PY" scripts/gpu_load.py --mode compute --seconds 5 --trace "$LAB_RESULTS/07-compute-trace.json" > "$LAB_RESULTS/07-profile.jsonl"
 cat "$LAB_RESULTS/07-compute-trace.json.summary.json"
@@ -19,6 +20,7 @@ trace를 로컬 Perfetto/Chrome trace viewer로 열어 `lab_step`, CUDA runtime,
 
 [공식 Nsight Systems 설치 조건](https://docs.nvidia.com/nsight-systems/InstallationGuide/index.html)과 [Nsight Compute 지원 조건](https://docs.nvidia.com/nsight-compute/ReleaseNotes/index.html)에 맞는 도구를 먼저 설치하고 버전을 기록합니다. 오래된 host driver에 최신 CUDA 기반 profiler를 무조건 붙이지 않습니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 nsys --version
 nsys profile --trace=cuda,nvtx --sample=none --cpuctxsw=none -o "$LAB_RESULTS/07-nsys" "$PY" scripts/gpu_load.py --mode compute --seconds 2

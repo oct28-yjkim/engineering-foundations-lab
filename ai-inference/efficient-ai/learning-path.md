@@ -22,7 +22,7 @@
 Ubuntu 22.04/24.04, Amazon Linux 2023 공용 bash. python3와 PyTorch(CPU)만 필요합니다. 저장소 루트에서:
 
 ```bash
-python3 -c "import torch" 2>/dev/null || python3 -m pip install torch
+python3 -c "import torch" 2>/dev/null || python3 -m pip install torch==2.15.0
 source ai-inference/efficient-ai/labs/env.sh
 eff train
 ```
@@ -47,13 +47,15 @@ eff train
 
 ## 4. 강의 LAB 일괄 검증
 
-강의 문서의 bash 블록을 모두 실행해 오류가 없는지 확인합니다(약 10분). 체크포인트가 이미 있으면 `eff train`은 건너뜁니다.
+강의 문서의 bash 블록을 공통 러너로 모두 실행하고 예상 출력과 비교합니다(4스레드 CPU에서 약 15분, 대부분 00의 1,200스텝 학습). bpb·속도 숫자는 CPU와 학습 말뭉치에 따라 달라 비교에서 가립니다.
 
 ```bash
-python3 ai-inference/efficient-ai/labs/check_lessons.py
+python3 scripts/lab_run.py ai-inference/efficient-ai            # 전체
+python3 scripts/lab_run.py ai-inference/efficient-ai 00 06 08   # 일부 강의만(00이 체크포인트를 만듦)
+python3 scripts/lab_run.py ai-inference/efficient-ai --mode smoke   # 약 30초: 30스텝 모델로 주요 명령만
 ```
 
-특정 강의만: `python3 ai-inference/efficient-ai/labs/check_lessons.py 06 08`.
+CI는 시간 때문에 `--mode smoke`만 돌립니다([lab.yaml](labs/lab.yaml)).
 
 ## 5. 다음 단계
 

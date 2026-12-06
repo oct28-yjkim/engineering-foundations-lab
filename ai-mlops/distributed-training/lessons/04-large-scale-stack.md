@@ -102,14 +102,15 @@ for cfg in [(8, 1, 1, 2), (4, 2, 1, 2), (16, 1, 1, 2), (8, 2, 1, 4), (8, 1, 2, 4
 PY
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-EP= 8 TP=1 PP=1 nodes=2 → 복제=2  all-to-all 경로: 노드 안 NVLink (~419 GB/s)         OK
-EP= 4 TP=2 PP=1 nodes=2 → 복제=2  all-to-all 경로: 노드 안 NVLink (~419 GB/s)         OK
-EP=16 TP=1 PP=1 nodes=2 → 복제=1  all-to-all 경로: 노드 간 EFA (GPU당 ~50 GB/s 상한)    EP 그룹이 노드를 넘음
-EP= 8 TP=2 PP=1 nodes=4 → 복제=2  all-to-all 경로: 노드 간 EFA (GPU당 ~50 GB/s 상한)    EP 그룹이 노드를 넘음
-EP= 8 TP=1 PP=2 nodes=4 → 복제=2  all-to-all 경로: 노드 안 NVLink (~419 GB/s)         OK
+EP= 8 TP=1 PP=1 nodes=2 → 복제=2  all-to-all 경로: 노드 안 NVLink (~419 GB/s)          OK
+EP= 4 TP=2 PP=1 nodes=2 → 복제=2  all-to-all 경로: 노드 안 NVLink (~419 GB/s)          OK
+EP=16 TP=1 PP=1 nodes=2 → 복제=1  all-to-all 경로: 노드 간 EFA (GPU당 ~50 GB/s 상한)      EP 그룹이 노드를 넘음
+EP= 8 TP=2 PP=1 nodes=4 → 복제=2  all-to-all 경로: 노드 간 EFA (GPU당 ~50 GB/s 상한)      EP 그룹이 노드를 넘음
+EP= 8 TP=1 PP=2 nodes=4 → 복제=2  all-to-all 경로: 노드 안 NVLink (~419 GB/s)          OK
 ```
 
 `복제`는 EP 그룹(EP×TP×PP개 GPU)이 클러스터에 몇 벌 있는지입니다. Megatron에서 EP는 데이터 병렬 그룹 안에서 잘리므로 실제 DP 크기와는 다를 수 있고, 이 계산은 "EP 그룹이 한 노드 안에 들어가는가"만 판정합니다.

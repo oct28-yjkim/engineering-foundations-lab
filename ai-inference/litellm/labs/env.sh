@@ -19,8 +19,8 @@ ll_wait() {
   echo "120초 안에 뜨지 않았습니다: ll_logs 로 원인 확인"; return 1
 }
 
-# 사용: ll_up [설정파일] [db] [cache] [obs]   예) ll_up 04-keys.yaml db
-ll_up() {
+# 사용: lab_up [설정파일] [db] [cache] [obs]   예) lab_up 04-keys.yaml db   (강의의 ll_up과 같음)
+lab_up() {
   export LL_CONFIG="${1:-${LL_CONFIG:-01-basic.yaml}}"; shift 2>/dev/null
   local p
   for p in "$@"; do case ",$COMPOSE_PROFILES," in *",$p,"*) ;; *) COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}$p";; esac; done
@@ -34,10 +34,34 @@ ll_up() {
   _dc up -d --force-recreate litellm >/dev/null 2>&1
   ll_wait
 }
+ll_up()     { lab_up "$@"; }                       # 옛 이름(강의에서 사용)
 ll_config() { ll_up "$1"; }                          # 설정 파일만 바꿔 Proxy 재시작
 ll_logs()   { _dc logs litellm --no-log-prefix --tail "${1:-30}"; }
 ll_down()   { COMPOSE_PROFILES=db,cache,obs _dc down >/dev/null 2>&1; export COMPOSE_PROFILES=; rm -f "$LL_LAB/.lab.env"; echo "LAB 중지 (DB 볼륨은 남음)"; }
-ll_reset()  { COMPOSE_PROFILES=db,cache,obs _dc down -v >/dev/null 2>&1; export COMPOSE_PROFILES=; rm -f "$LL_LAB/.lab.env"; echo "LAB 중지 + DB 볼륨 삭제"; }
+# 컨테이너·볼륨·네트워크를 모두 지우고 남은 것이 없는지 확인 (LAB 표준 lab_down, 옛 이름 ll_reset)
+lab_down() {
+  COMPOSE_PROFILES=db,cache,obs _dc down -v --remove-orphans >/dev/null 2>&1
+  export COMPOSE_PROFILES=; rm -f "$LL_LAB/.lab.env"
+  local left
+  left=$(docker ps -aq --filter label=com.docker.compose.project=litellm-lab | wc -l)
+  [ "$left" = 0 ] || { echo "FAIL: litellm-lab 컨테이너 ${left}개 남음"; return 1; }
+  echo "LAB 중지 + DB 볼륨 삭제: litellm-lab 컨테이너·볼륨 없음"
+}
+ll_reset()  { lab_down; }
+# 정상 기능 한 묶음: 준비 상태, 별명 2개 응답, 관리 API 모델 목록 (LAB 표준 lab_check)
+lab_check() {
+  local out
+  # 강의 중간 설정(별명이 다른 config)이거나 꺼져 있으면 기본 설정으로 다시 띄움
+  if ! llapi GET /v1/models 2>/dev/null | jq -e '[.data[].id] | index("fast")' >/dev/null 2>&1; then
+    lab_up 01-basic.yaml >/dev/null || { echo "FAIL: Proxy를 띄우지 못함(ll_logs로 확인)"; return 1; }
+  fi
+  out=$(LL_KEY=$LITELLM_MASTER_KEY chat fast "ping")
+  case "$out" in HTTP*) echo "FAIL: chat fast — $out"; return 1;; esac
+  out=$(LL_KEY=$LITELLM_MASTER_KEY chat smart "ping")
+  case "$out" in HTTP*) echo "FAIL: chat smart — $out"; return 1;; esac
+  [ "$(llapi GET /v1/models | jq -r '.data | length')" -ge 2 ] 2>/dev/null || { echo "FAIL: /v1/models에 모델이 2개 미만"; return 1; }
+  echo "OK: readiness, chat fast·smart, /v1/models"
+}
 
 # Proxy 관리 API 호출 (마스터 키). 사용: llapi GET /model/info  |  llapi POST /key/generate '{"models":["fast"]}'
 llapi() {

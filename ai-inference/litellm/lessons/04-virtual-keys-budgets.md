@@ -102,6 +102,9 @@ ll_up 04-keys.yaml db && mock_reset >/dev/null
 curl -s --noproxy '*' "$LL_URL/health/readiness" | jq -c '{status, db}'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 LiteLLM 준비됨 (config: 04-keys.yaml)
 {"status":"healthy","db":"connected"}
@@ -115,8 +118,11 @@ jq -c '{key_alias, models, max_budget, rpm_limit, key_prefix: .key[0:6]}' /tmp/l
 K=$(jq -r .key /tmp/ll-key.json)
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-{"key_alias":"intern","models":["fast"],"max_budget":0.01,"rpm_limit":3,"key_prefix":"sk-P_v"}
+{"key_alias":"intern","models":["fast"],"max_budget":0.01,"rpm_limit":3,"key_prefix":"sk-yVf"}
 ```
 
 키 원문은 이 응답에서 **한 번만** 보입니다. DB에는 해시만 저장되므로 잃어버리면 새로 발급(`/key/regenerate`)해야 합니다.
@@ -130,12 +136,15 @@ for i in 2 3 4; do LL_KEY=$K chat fast "rpm $i"; done
 LL_KEY=sk-wrong chat fast "틀린 키"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [mock-a #1] 가상 키로 첫 요청 | http://mock-a:8000/v1 | retries=0 fallbacks=0
 HTTP 403 | The requested model 'smart' is not available for this API key, or the model name is invalid. Check the models available to you and try again.
 [mock-a #2] rpm 2 | http://mock-a:8000/v1 | retries=0 fallbacks=0
 [mock-a #3] rpm 3 | http://mock-a:8000/v1 | retries=0 fallbacks=0
-HTTP 429 | Rate limit exceeded for api_key: 7ba4f9b60ceb79008ec04c56ca053e0a048f38d6c7fdd0cca13d0af67f53d213. Limit type: requests. Current limit: 3, Remaining: 0. Limit resets at: 2026-12-06 05:50:09 UTC
+HTTP 429 | Rate limit exceeded for api_key: db68bdfd425365dec3436fff0338edad58263242fc6271ca06f18670232efb2c. Limit type: requests. Current limit: 3, Remaining: 0. Limit resets at: 2026-12-06 08:30:16 UTC
 HTTP 401 | Authentication Error, Invalid API key provided.
 ```
 
@@ -157,12 +166,15 @@ TK=$(llapi POST /key/generate "{\"team_id\":\"$T\",\"key_alias\":\"search-bot\"}
 for i in 1 2 3 4; do LL_KEY=$TK chat fast "팀 키로 보내는 문장 번호 $i 입니다"; done
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 {"team_alias":"search-team","max_budget":0.05,"tpm_limit":40,"models":["fast"]}
 [mock-a #4] 팀 키로 보내는 문장 번호 1 입니다 | http://mock-a:8000/v1 | retries=0 fallbacks=0
 [mock-a #5] 팀 키로 보내는 문장 번호 2 입니다 | http://mock-a:8000/v1 | retries=0 fallbacks=0
-HTTP 429 | Rate limit exceeded for team: 8308760e-8d5c-4163-a447-26f07c05c3a2. Limit type: tokens. Current limit: 40, Remaining: 14. Limit resets at: 2026-12-06 05:50:09 UTC
-HTTP 429 | Rate limit exceeded for team: 8308760e-8d5c-4163-a447-26f07c05c3a2. Limit type: tokens. Current limit: 40, Remaining: 14. Limit resets at: 2026-12-06 05:50:09 UTC
+HTTP 429 | Rate limit exceeded for team: 6a0ffc29-5a17-4da3-823c-fc8aecc8a616. Limit type: tokens. Current limit: 40, Remaining: 14. Limit resets at: 2026-12-06 08:30:17 UTC
+HTTP 429 | Rate limit exceeded for team: 6a0ffc29-5a17-4da3-823c-fc8aecc8a616. Limit type: tokens. Current limit: 40, Remaining: 14. Limit resets at: 2026-12-06 08:30:17 UTC
 ```
 
 키에는 한도를 주지 않았지만 팀의 `tpm_limit: 40`(분당 40토큰)에 걸려 429가 납니다. 가짜 공급자는 글자 4개를 토큰 1개로 셉니다. 키 한도와 팀 한도는 **둘 다** 검사되고, 먼저 걸리는 쪽이 이깁니다.
@@ -175,10 +187,13 @@ for i in 1 2 3; do LL_KEY=$B chat smart "예산 테스트 $i 조금 긴 문장�
 llapi GET "/key/info?key=$B" | jq -c '.info | {key_alias, spend, max_budget}'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [mock-b #1] 예산 테스트 1 조금 긴 문장을 보내 봅니다 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-HTTP 422 | Budget has been exceeded! Key=tiny (sk-...LE3w) Current cost: 0.02400000000000078, Max budget: 0.005
-HTTP 422 | Budget has been exceeded! Key=tiny (sk-...LE3w) Current cost: 0.02400000000000078, Max budget: 0.005
+HTTP 422 | Budget has been exceeded! Key=tiny (sk-...ZsYg) Current cost: 0.02400000000000078, Max budget: 0.005
+HTTP 422 | Budget has been exceeded! Key=tiny (sk-...ZsYg) Current cost: 0.02400000000000078, Max budget: 0.005
 {"key_alias":"tiny","spend":0.0,"max_budget":0.005}
 ```
 
@@ -196,9 +211,12 @@ docker compose -f "$LL_LAB/compose.yaml" exec -T postgres psql -U litellm -c \
      FROM "LiteLLM_SpendLogs" GROUP BY 1, 2 ORDER BY 1, 2;'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-{"key_alias":"intern","spend":0.003}
- model_group | status  | n | tokens |  usd   
+{"key_alias":"intern","spend":0.0}
+ model_group | status  | n | tokens |  usd
 -------------+---------+---+--------+--------
  fast        | failure | 3 |      0 | 0.0000
  fast        | success | 5 |     43 | 0.0072

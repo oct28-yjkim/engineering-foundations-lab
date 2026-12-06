@@ -16,4 +16,6 @@
 | 04 EP 배치 계산 | 실행함 | 출력이 강의 본문과 같음 |
 | aws-lab.sh | 일부 실행 | `tut_get`(고정 커밋 받기), `lab_start`·`lab_cost` 동작 확인. AWS 호출 함수(`quota_check`·`gpu_left` 등)는 계정이 없어 미실행 |
 
+같은 날 공통 러너(`python3 scripts/lab_run.py ai-mlops/distributed-training`)로 00·01·02·04 강의 블록을 다시 실행해 통과했고, 예상 출력을 실측값으로 채웠습니다. 컨테이너 안 명령은 `n1 <<'SH'`로 넘기도록 바꿨습니다(`bash -s`로 넘기면 `srun`이 표준 입력을 가져가 뒤 줄이 실행되지 않음).
+
 직접 실행할 때 기록해 둘 것: Slurm 버전, Docker·커널 버전, `ring_allreduce.py` 출력 표, (AWS) 실제 걸린 시간과 `lab_cost` 값.

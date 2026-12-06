@@ -38,7 +38,7 @@ checksum 실패 시 실행하지 않고 다운로드/버전을 확인합니다. 
 
 ```bash
 bash ai-inference/llm-d/scripts/00-cluster.sh
-export KUBECONFIG="$PWD/ai/llm-d/runs/kubeconfig"
+export KUBECONFIG="$PWD/ai-inference/llm-d/runs/kubeconfig"
 export LAB_KUBE_CONTEXT=kind-llmd-lab
 kubectl --context "$LAB_KUBE_CONTEXT" get nodes
 bash ai-inference/llm-d/scripts/01-install.sh
@@ -60,7 +60,7 @@ bash ai-inference/llm-d/scripts/03-port-forward.sh
 python3 ai-inference/common/client.py --url http://127.0.0.1:8001 --prompt 'routing lab' \
   --stream --out ai-inference/llm-d/runs/first.json
 curl -fsS http://127.0.0.1:9091/metrics > ai-inference/llm-d/runs/router.metrics
-export KUBECONFIG="$PWD/ai/llm-d/runs/kubeconfig"
+export KUBECONFIG="$PWD/ai-inference/llm-d/runs/kubeconfig"
 export LAB_KUBE_CONTEXT=kind-llmd-lab
 bash ai-inference/llm-d/scripts/02-check.sh
 ```

@@ -8,12 +8,14 @@
 
 터미널 A:
 
+<!-- lab: paid tier=gpu skip reason="다른 터미널(A)에서 관측을 켜 두는 명령" -->
 ```bash
 "$PY" scripts/observe.py --seconds 150 --output "$LAB_RESULTS/02-cuda"
 ```
 
 터미널 B에서 아래를 차례대로 실행합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 "$PY" scripts/gpu_load.py --mode compute --size 1024 --seconds 30 > "$LAB_RESULTS/02-compute.jsonl"
 "$PY" scripts/gpu_load.py --mode compute --size 1024 --delay-ms 50 --seconds 30 > "$LAB_RESULTS/02-delay.jsonl"

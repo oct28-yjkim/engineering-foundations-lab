@@ -95,6 +95,9 @@ ll_up 08-ops.yaml db cache obs && mock_reset >/dev/null
 TIMEFORMAT='  (%Rs)'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 LiteLLM 준비됨 (config: 08-ops.yaml)
 ```
@@ -110,19 +113,21 @@ mock_stats
 mock a reset
 ```
 
+출력 예시(무작위 선택·타이밍):
+
 ```text
 {"backend":"mock-a","status":0,"latency_ms":5000,"fail_every":1,"context":4096}
-[mock-b #1] 느림 1 24059 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-  (0.326s)
-[mock-b #2] 느림 2 31224 | http://mock-b:8000/v1 | retries=1 fallbacks=0
-  (3.096s)
-[mock-b #3] 느림 3 17632 | http://mock-b:8000/v1 | retries=2 fallbacks=0
-  (6.119s)
-[mock-b #4] 느림 4 2250 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-  (0.048s)
+[vllm-mock #1] 느림 1 18205 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
+  (9.460s)
+[mock-b #1] 느림 2 8620 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+  (0.060s)
+[mock-b #2] 느림 3 2820 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+  (0.053s)
+[mock-b #3] 느림 4 20344 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+  (0.056s)
 {"backend":"mock-a","requests":3,"served":2,"failures":0,"status":0,"latency_ms":5000}
-{"backend":"mock-b","requests":4,"served":4,"failures":0,"status":0,"latency_ms":0}
-{"backend":"vllm-mock","requests":0,"served":0,"failures":0,"status":0,"latency_ms":0}
+{"backend":"mock-b","requests":3,"served":3,"failures":0,"status":0,"latency_ms":0}
+{"backend":"vllm-mock","requests":1,"served":1,"failures":0,"status":0,"latency_ms":0}
 {"backend":"mock-a","status":0}
 ```
 
@@ -150,18 +155,20 @@ curl -s --noproxy '*' "$LL_URL/metrics/" -H "Authorization: Bearer $LITELLM_MAST
 mock_reset >/dev/null
 ```
 
+출력 예시(무작위 선택·타이밍):
+
 ```text
 {"backend":"mock-a","status":429,"latency_ms":0,"fail_every":1,"context":4096}
 {"backend":"mock-b","status":429,"latency_ms":0,"fail_every":1,"context":4096}
-[vllm-mock #1] 429 1 31646 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
-[vllm-mock #2] 429 2 29148 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
-[vllm-mock #3] 429 3 10735 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
+[vllm-mock #2] 429 1 17763 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
+[vllm-mock #3] 429 2 13465 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
+[vllm-mock #4] 429 3 32051 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
 {"backend":"mock-a","requests":3,"served":1,"failures":3,"status":429,"latency_ms":0}
-{"backend":"mock-b","requests":7,"served":4,"failures":3,"status":429,"latency_ms":0}
-{"backend":"vllm-mock","requests":3,"served":3,"failures":0,"status":0,"latency_ms":0}
+{"backend":"mock-b","requests":6,"served":3,"failures":3,"status":429,"latency_ms":0}
+{"backend":"vllm-mock","requests":4,"served":4,"failures":0,"status":0,"latency_ms":0}
 litellm_deployment_cooled_down_total http://mock-a:8000/v1 status=408 count=1.0
-litellm_deployment_cooled_down_total http://mock-a:8000/v1 status=429 count=1.0
 litellm_deployment_cooled_down_total http://mock-b:8000/v1 status=429 count=1.0
+litellm_deployment_cooled_down_total http://mock-a:8000/v1 status=429 count=1.0
 ```
 
 429는 재시도해도 곧 다시 429일 가능성이 큽니다. cooldown이 그 배포를 쉬게 하고 fallback이 요청을 살립니다. 공급자 429가 잦다면 재시도를 늘리기보다 **배포(계정·리전)를 늘리고** 배포마다 `rpm`·`tpm`을 적어 `usage-based-routing-v2`로 한도 안에서 나누는 것이 근본 대책입니다.
@@ -183,11 +190,13 @@ curl -s --noproxy '*' "$LL_URL/health/readiness" | jq -c '{status, db}'
 llapi POST /key/generate '{"key_alias":"after"}' | jq -c '{key_alias}'
 ```
 
+출력 예시(무작위 선택·타이밍):
+
 ```text
-[mock-a #1] DB 정상 60 | http://mock-a:8000/v1 | retries=0 fallbacks=0
+[mock-b #1] DB 정상 2403 | http://mock-b:8000/v1 | retries=0 fallbacks=0
 == PostgreSQL 중지
-[mock-b #1] DB 다운, 발급된 키 8448 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-[mock-a #2] DB 다운, 발급한 적 없는 키 5734 | http://mock-a:8000/v1 | retries=0 fallbacks=0
+[mock-a #1] DB 다운, 발급된 키 20086 | http://mock-a:8000/v1 | retries=0 fallbacks=0
+[mock-b #2] DB 다운, 발급한 적 없는 키 7776 | http://mock-b:8000/v1 | retries=0 fallbacks=0
 {"error":"Can't reach database server at `postgres`:`5432`\n\nPlease make sure your database server is running at `postg
 {"status":"healthy","db":"disconnected"}
 == PostgreSQL 재시작
@@ -219,21 +228,23 @@ docker compose -f "$LL_LAB/compose.yaml" start redis >/dev/null 2>&1; echo "== R
 sleep 3; { time chat chat "Redis 복구 $RANDOM"; } 2>&1
 ```
 
+출력 예시(무작위 선택·타이밍):
+
 ```text
-[mock-a #3] Redis 캐시 확인 | http://mock-a:8000/v1 | retries=0 fallbacks=0
-  (0.058s)
-[mock-a #3] Redis 캐시 확인 | http://mock-a:8000/v1 | retries=0 fallbacks=0
+[mock-a #2] Redis 캐시 확인 | http://mock-a:8000/v1 | retries=0 fallbacks=0
+  (0.052s)
+[mock-a #2] Redis 캐시 확인 | http://mock-b:8000/v1 | retries=0 fallbacks=0
   (0.049s)
 == Redis 중지
-[mock-a #3] Redis 캐시 확인 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-  (0.045s)
-[mock-b #2] Redis 다운 새 질문 25717 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-  (0.051s)
+[mock-a #2] Redis 캐시 확인 | http://mock-a:8000/v1 | retries=0 fallbacks=0
+  (0.039s)
+[mock-b #3] Redis 다운 새 질문 24899 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+  (0.048s)
 {"message": "Service Unhealthy", "litellm_cache_params": "{\
 Redis 관련 로그 줄 수: 7
 == Redis 재시작
-[mock-b #3] Redis 복구 9205 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-  (0.051s)
+[mock-b #4] Redis 복구 23972 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+  (0.040s)
 ```
 
 | 관찰 | 해석 |

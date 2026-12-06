@@ -110,9 +110,11 @@ ll_up 03-routing.yaml && mock_reset >/dev/null
 for i in $(seq 40); do chat chat "분배 $i"; done | awk -F' [|] ' '{print $2}' | sort | uniq -c
 ```
 
+출력 예시(무작위 분배):
+
 ```text
-     28 http://mock-a:8000/v1
-     12 http://mock-b:8000/v1
+     34 http://mock-a:8000/v1
+      6 http://mock-b:8000/v1
 ```
 
 무작위이므로 정확히 30:10은 아니지만 대략 3:1입니다. 요청 수가 적을수록 비율이 흔들립니다.
@@ -125,15 +127,17 @@ for i in 1 2 3 4 5; do chat chat "A 고장 $i"; done
 mock_stats
 ```
 
+출력 예시(무작위 분배):
+
 ```text
 {"backend":"mock-a","status":500,"latency_ms":0,"fail_every":1,"context":4096}
-[mock-b #13] A 고장 1 | http://mock-b:8000/v1 | retries=2 fallbacks=0
-[mock-b #14] A 고장 2 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-[mock-b #15] A 고장 3 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-[mock-b #16] A 고장 4 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-[mock-b #17] A 고장 5 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-{"backend":"mock-a","requests":30,"served":28,"failures":2,"status":500,"latency_ms":0}
-{"backend":"mock-b","requests":17,"served":17,"failures":0,"status":0,"latency_ms":0}
+[mock-b #7] A 고장 1 | http://mock-b:8000/v1 | retries=2 fallbacks=0
+[mock-b #8] A 고장 2 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+[mock-b #9] A 고장 3 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+[mock-b #10] A 고장 4 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+[mock-b #11] A 고장 5 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+{"backend":"mock-a","requests":36,"served":34,"failures":2,"status":500,"latency_ms":0}
+{"backend":"mock-b","requests":11,"served":11,"failures":0,"status":0,"latency_ms":0}
 {"backend":"vllm-mock","requests":0,"served":0,"failures":0,"status":0,"latency_ms":0}
 ```
 
@@ -147,11 +151,14 @@ chat chat "A, B 둘 다 고장"
 mock_stats
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 {"backend":"mock-b","status":500,"latency_ms":0,"fail_every":1,"context":4096}
 [vllm-mock #1] A, B 둘 다 고장 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
-{"backend":"mock-a","requests":30,"served":28,"failures":2,"status":500,"latency_ms":0}
-{"backend":"mock-b","requests":19,"served":17,"failures":2,"status":500,"latency_ms":0}
+{"backend":"mock-a","requests":36,"served":34,"failures":2,"status":500,"latency_ms":0}
+{"backend":"mock-b","requests":13,"served":11,"failures":2,"status":500,"latency_ms":0}
 {"backend":"vllm-mock","requests":1,"served":1,"failures":0,"status":0,"latency_ms":0}
 ```
 
@@ -166,10 +173,12 @@ echo "30초 기다림..."; sleep 31
 chat chat "30초 뒤"
 ```
 
+출력 예시(무작위 분배):
+
 ```text
 [vllm-mock #1] 방금 고쳤는데? | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
 30초 기다림...
-[mock-b #1] 30초 뒤 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+[mock-a #1] 30초 뒤 | http://mock-a:8000/v1 | retries=0 fallbacks=0
 ```
 
 백엔드를 고친 직후에도 chat 그룹의 두 배포가 아직 cooldown 중이라 바로 backup으로 갔습니다. cooldown이 길면 복구가 늦고, 짧으면 고장 난 곳을 계속 두드립니다. 운영에서는 `cooldown_time`을 공급자 장애 패턴(보통 수십 초~수 분)에 맞춥니다.
@@ -181,9 +190,11 @@ chat long "짧은 질문"
 chat long "$(printf '아주 긴 문서 %.0s' $(seq 100))" | sed 's/아주 긴 문서 //g'
 ```
 
+출력 예시(무작위 분배):
+
 ```text
 [vllm-mock #2] 짧은 질문 | http://vllm-mock:8000/v1 | retries=0 fallbacks=0
-[mock-a #1]  | http://mock-a:8000/v1 | retries=0 fallbacks=1
+[mock-b #1]  | http://mock-b:8000/v1 | retries=0 fallbacks=1
 ```
 
 (두 번째 줄은 반복 문장을 `sed`로 지워 빈칸처럼 보입니다.) 짧은 질문은 long 그룹(vllm-mock, 문맥 128)이 처리하고, 긴 문서는 vllm-mock이 문맥 초과(400)를 내자 chat 그룹(mock-a·b, 문맥 4096)으로 넘어갔습니다. 일반 400(잘못된 요청)은 fallback하지 않습니다. 고쳐도 같은 오류가 날 요청이기 때문입니다.
@@ -196,6 +207,8 @@ mock a '{"latency_ms":800}'
 for i in $(seq 20); do chat chat "지연 $i"; done | awk -F' [|] ' '{print $2}' | uniq -c
 mock a reset
 ```
+
+출력 예시(무작위 분배):
 
 ```text
 LiteLLM 준비됨 (config: 03-latency.yaml)

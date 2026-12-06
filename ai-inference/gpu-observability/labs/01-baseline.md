@@ -8,18 +8,21 @@
 
 터미널 A에서 [공통 환경 변수](00-prepare.md)를 설정한 뒤:
 
+<!-- lab: paid tier=gpu skip reason="다른 터미널(A)에서 관측을 켜 두는 명령" -->
 ```bash
 "$PY" scripts/observe.py --seconds 90 --output "$LAB_RESULTS/01-baseline"
 ```
 
 터미널 B에서 idle 표본을 약 10초 관찰한 뒤:
 
+<!-- lab: paid tier=gpu -->
 ```bash
 "$PY" scripts/gpu_load.py --mode hold --mib 128 --seconds 30 > "$LAB_RESULTS/01-hold.jsonl"
 ```
 
 128MiB tensor를 만들고 유지합니다. **계속 연산하는 부하가 아닙니다.** 시작 시 초기화 kernel 이후 대부분 쉬며 프로세스 종료 시 할당이 반환됩니다. 모니터는 종료 후까지 계속 기록합니다. 같은 출력 디렉터리 재사용은 오류로 막으므로 재실행은 이름에 `-r2` 등을 붙입니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 nvidia-smi --query-compute-apps=gpu_uuid,pid,process_name,used_gpu_memory --format=csv
 "$PY" -c 'import json,os; p=os.path.join(os.environ["LAB_RESULTS"],"01-baseline","samples.jsonl"); [print(r["utc"],r.get("gpu_csv",r.get("smi_error"))) for r in map(json.loads,open(p))]'

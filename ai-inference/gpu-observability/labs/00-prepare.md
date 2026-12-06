@@ -16,6 +16,7 @@ nvidia-smi
 
 Linux 셸(WSL Ubuntu, Ubuntu, Amazon Linux)에서:
 
+<!-- lab: paid tier=gpu -->
 ```bash
 uname -a
 cat /etc/os-release
@@ -32,6 +33,7 @@ Docker는 이 LAB에서 **Ubuntu 내부 Docker Engine** 하나를 사용합니�
 
 처음 clone한다면 WSL의 Linux 파일시스템에서 진행합니다. NTFS의 `/mnt/c`에서도 실행되지만 모델 로딩·작은 파일 I/O 시간이 달라질 수 있습니다.
 
+<!-- lab: skip reason="저장소를 처음 받을 때 한 번" -->
 ```bash
 git clone https://github.com/oct28-yjkim/engineering-foundations-lab.git
 cd engineering-foundations-lab/ai-inference/gpu-observability
@@ -43,6 +45,7 @@ Ubuntu에서 venv 모듈이 없으면 `sudo apt-get install -y python3.12-venv`,
 
 매 새 터미널에서 저장소의 `ai-inference/gpu-observability`로 이동한 뒤 다음을 실행합니다. 모든 뒤쪽 명령의 작업 디렉터리는 이곳입니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 export PY="$PWD/.venv/bin/python"
 export HF_HOME="$PWD/.cache/huggingface"

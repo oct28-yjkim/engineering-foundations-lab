@@ -92,6 +92,9 @@ ll_up 05-cache.yaml cache && mock_reset >/dev/null
 curl -s --noproxy '*' "$LL_URL/cache/ping" -H "Authorization: Bearer $LITELLM_MASTER_KEY" | jq -c '{status, cache_type}'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 LiteLLM 준비됨 (config: 05-cache.yaml)
 {"status":"healthy","cache_type":"redis"}
@@ -105,6 +108,9 @@ chat fast "다른 질문"
 mock a
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [mock-a #1] 캐시 질문 | http://mock-a:8000/v1 | retries=0 fallbacks=0
 [mock-a #1] 캐시 질문 | http://mock-a:8000/v1 | retries=0 fallbacks=0
@@ -128,6 +134,9 @@ KEY=$(curl -s --noproxy '*' -D - -o /dev/null "$LL_URL/v1/chat/completions" \
 docker compose -f "$LL_LAB/compose.yaml" exec -T redis redis-cli ttl "$KEY"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 x-litellm-cache-key: 60e977e5933c0abae9c823e19b4eda5c584823baf46fe3cda88aee54d2c18647
 54c0be4d12eebc92afd7ac504edb9fa4327a7fb497a8344ca0b06ce2ae1d61d1
@@ -149,6 +158,9 @@ chat fast "캐시 질문"
 mock a
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [mock-a #3] 캐시 질문 | http://mock-a:8000/v1 | retries=0 fallbacks=0
 [mock-a #3] 캐시 질문 | http://mock-a:8000/v1 | retries=0 fallbacks=0
@@ -165,6 +177,9 @@ chat fast "캐시 질문" '{"temperature":0.9}'
 mock a
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [mock-a #4] 캐시 질문  | http://mock-a:8000/v1 | retries=0 fallbacks=0
 [mock-a #5] 캐시 질문 | http://mock-a:8000/v1 | retries=0 fallbacks=0

@@ -63,14 +63,31 @@ KV 블록이 바닥나는 순간이 [클라우드 GPU 서빙 02](../../../ai-inf
 ### 5-1. 추론: 요청 1건 vs 동시 32건
 
 ```bash
-cd engineering-foundations-lab/ai-mlops/gpu-capacity-planning/labs
+cd ai-mlops/gpu-capacity-planning/labs   # 저장소 루트에서
 python3 sizing.py infer --model llama-3.3-70b --ctx 4096 --batch 1
 python3 sizing.py infer --model llama-3.3-70b --ctx 8192 --batch 32
 ```
 
-예상 출력 (두 번째 명령):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
+모델 llama-3.3-70b: 파라미터 70.6B, 층 80, KV head 8, head_dim 128
+  가중치 (bf16)                    141.2 GB
+  KV cache (bf16, 4096 토큰 × 동시 1)       1.3 GB   (요청 1건 1.34 GB, 토큰당 320 KiB)
+  오버헤드 (5%)                    7.1 GB
+  합계                                 149.7 GB
+
+인스턴스별 (텐서 병렬로 나눈다고 가정):
+  g6.xlarge (L4)               총    24 GB  → 부족 (GPU 7장 필요)
+  g5.xlarge (A10G)             총    24 GB  → 부족 (GPU 7장 필요)
+  g6e.xlarge (L40S)            총    48 GB  → 부족 (GPU 4장 필요)
+  g6.12xlarge (L4x4)           총    96 GB  → 부족 (GPU 7장 필요)
+  g6e.12xlarge (L40Sx4)        총   192 GB  → 들어감
+  p4d.24xlarge (A100 40GBx8)   총   320 GB  → 들어감
+  p5.48xlarge (H100x8)         총   640 GB  → 들어감
+  p5en.48xlarge (H200x8)       총  1128 GB  → 들어감
+  p6-b200.48xlarge (B200x8)    총  1432 GB  → 들어감
 모델 llama-3.3-70b: 파라미터 70.6B, 층 80, KV head 8, head_dim 128
   가중치 (bf16)                    141.2 GB
   KV cache (bf16, 8192 토큰 × 동시 32)      85.9 GB   (요청 1건 2.68 GB, 토큰당 320 KiB)
@@ -78,9 +95,15 @@ python3 sizing.py infer --model llama-3.3-70b --ctx 8192 --batch 32
   합계                                 238.5 GB
 
 인스턴스별 (텐서 병렬로 나눈다고 가정):
+  g6.xlarge (L4)               총    24 GB  → 부족 (GPU 10장 필요)
+  g5.xlarge (A10G)             총    24 GB  → 부족 (GPU 10장 필요)
+  g6e.xlarge (L40S)            총    48 GB  → 부족 (GPU 5장 필요)
+  g6.12xlarge (L4x4)           총    96 GB  → 부족 (GPU 10장 필요)
   g6e.12xlarge (L40Sx4)        총   192 GB  → 부족 (GPU 5장 필요)
   p4d.24xlarge (A100 40GBx8)   총   320 GB  → 들어감
   p5.48xlarge (H100x8)         총   640 GB  → 들어감
+  p5en.48xlarge (H200x8)       총  1128 GB  → 들어감
+  p6-b200.48xlarge (B200x8)    총  1432 GB  → 들어감
 ```
 
 요청 1건일 때는 g6e.12xlarge(192 GB)에 들어가지만 동시 32건 × 8K면 KV가 86 GB로 늘어 넘칩니다. **동시성이 인스턴스 크기를 바꿉니다.**
@@ -102,12 +125,14 @@ python3 sizing.py train --model qwen3-8b --mode lora | head -3
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 모델 qwen3-8b 전체 파인튜닝 (혼합 정밀도 Adam): 16 B/param × 8.2B = 131 GB + activation
   activation 여유 20% 포함 약 157 GB (GPU 1장 기준, 데이터 병렬이면 GPU마다 이만큼)
   ZeRO-3/FSDP로 상태를 N장에 나누면 GPU당 약 157/N GB
 모델 qwen3-8b LoRA: 가중치 bf16 16.4 GB + LoRA 5.3M × 16 B = 0.08 GB
   activation 여유 20% 포함 약 20 GB (GPU 1장 기준, 데이터 병렬이면 GPU마다 이만큼)
+  ZeRO-3/FSDP로 상태를 N장에 나누면 GPU당 약 20/N GB
 ```
 
 LoRA는 L4(24 GB) 한 장에도 들어가고, 전체 학습은 ZeRO-3로 8장에 나눠야 GPU당 약 20 GB가 됩니다. [분산 학습 03](../../distributed-training/lessons/03-kuberay-lora.md)이 g6e.12xlarge에서 LoRA를 DP=4로 돌리는 근거입니다.
@@ -120,6 +145,7 @@ python3 sizing.py kv-capacity --model qwen3-8b --gpu-gb 48
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 qwen3-8b: GPU 48.0 GB × 사용률 0.9 − 가중치 16.4 GB = KV용 26.8 GB
   토큰당 KV 144 KiB → 약 182K 토큰 (블록 16토큰이면 약 11,359 블록)
@@ -130,6 +156,7 @@ qwen3-8b: GPU 48.0 GB × 사용률 0.9 − 가중치 16.4 GB = KV용 26.8 GB
 
 Hugging Face의 `config.json`을 받아 쓰면 프리셋에 없는 모델도 계산됩니다(공개 모델은 로그인 불필요).
 
+<!-- lab: skip reason="huggingface.co에서 파일을 내려받음(CI·오프라인 제외)" -->
 ```bash
 curl -sL -o /tmp/config.json https://huggingface.co/Qwen/Qwen3-0.6B/resolve/main/config.json
 python3 sizing.py infer --config /tmp/config.json --params 0.6e9 --ctx 4096 --batch 8

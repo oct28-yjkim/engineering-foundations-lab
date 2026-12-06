@@ -17,4 +17,6 @@
 | 03 Dynamo KV 라우팅 | 실행 못 함 | AWS 계정 없음. `run.sh`는 `bash -n` 통과, `tune`의 sed는 원본 매니페스트 사본에서 값이 바뀌는 것 확인. 수치는 튜토리얼 실측 인용 |
 | aws-lab.sh | 일부 실행 | `tut_get`, `lab_start`, `lab_cost` 동작 확인. AWS 호출 함수는 미실행 |
 
+같은 날 공통 러너(`python3 scripts/lab_run.py ai-inference/cloud-gpu-serving`)로 00 계산과 02의 5-1 포화점(가짜 vLLM + `grafana/k6:2.4.0`)을 다시 실행해 통과했습니다. EKS·Dynamo 블록은 `paid tier=gpu`, kind 블록은 `skip` 마커로 러너에서 제외합니다.
+
 직접 실행할 때 기록해 둘 것: kind·KEDA·Prometheus 차트 버전, 포화점 RPS와 그때의 waiting, (AWS) 실제 걸린 시간과 `lab_cost` 값, A/B 결과 파일.
