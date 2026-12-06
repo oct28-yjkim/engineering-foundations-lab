@@ -55,7 +55,7 @@ rank는 1부터 시작하며 미등장 list의 기여는 0입니다. rank consta
 
 chunking은 문서 ID·version·원문 위치·인용 위치·ACL과 함께 정의합니다. 원문 삭제나 권한 회수가 검색 index뿐 아니라 cached result·retrieval cache·reranker 입력·응답 로그에도 어떻게 반영되는지 설계합니다. 검색 후 filter만으로 민감한 문서를 외부 reranker/API에 보내는 것을 정당화하지 않습니다.
 
-RAG 평가에서는 retrieval relevance, 근거의 최신성·허용성, 답변의 사실성·인용 충실성, 답변 유보, prompt injection 저항성을 분리합니다. 검색 문서 안의 지시문은 신뢰할 수 없는 데이터이며 tool 실행 권한을 부여하지 않습니다. [LLM 논문 실험](../../../ai/models/llm-paper-lab/README.md)으로 확장하되 실제 생성 모델을 실행하지 않았다면 RAG end-to-end 결과도 미검증입니다.
+RAG 평가에서는 retrieval relevance, 근거의 최신성·허용성, 답변의 사실성·인용 충실성, 답변 유보, prompt injection 저항성을 분리합니다. 검색 문서 안의 지시문은 신뢰할 수 없는 데이터이며 tool 실행 권한을 부여하지 않습니다. [LLM 논문 실험](../../../ai-models/llm-paper-lab/README.md)으로 확장하되 실제 생성 모델을 실행하지 않았다면 RAG end-to-end 결과도 미검증입니다.
 
 ### 제출
 

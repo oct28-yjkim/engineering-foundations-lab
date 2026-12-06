@@ -35,6 +35,6 @@
 
 ## 교차 트랙과 범위
 
-Spark는 엔진 원리, Databricks는 그 엔진 위의 저장·권한·운영 계약에 집중합니다. [Kafka](../../streaming/kafka/README.md)는 replay/offset 경계, [PostgreSQL](../../databases/postgresql/README.md)은 OLTP transaction/CDC source, [ClickHouse](../../databases/clickhouse/README.md)는 serving 분석 경계와 비교합니다. [LLM 논문 실험실](../../ai/models/llm-paper-lab/README.md)의 학습/평가용 데이터 준비에 적용할 때는 데이터 snapshot·삭제 요청 전파·train/eval leakage를 추가합니다. 모든 트랙 전체 수료가 선행 조건은 아닙니다.
+Spark는 엔진 원리, Databricks는 그 엔진 위의 저장·권한·운영 계약에 집중합니다. [Kafka](../../streaming/kafka/README.md)는 replay/offset 경계, [PostgreSQL](../../databases/postgresql/README.md)은 OLTP transaction/CDC source, [ClickHouse](../../databases/clickhouse/README.md)는 serving 분석 경계와 비교합니다. [LLM 논문 실험실](../../ai-models/llm-paper-lab/README.md)의 학습/평가용 데이터 준비에 적용할 때는 데이터 snapshot·삭제 요청 전파·train/eval leakage를 추가합니다. 모든 트랙 전체 수료가 선행 조건은 아닙니다.
 
 D14는 이전 실험을 재사용한 **2주 미니 캡스톤**입니다. 새로운 managed cloud 기반 전체 플랫폼, multi-region HA, 실서비스 모델 학습, 운영 트래픽 전환을 포함하지 않습니다. 더 큰 통합은 [거버넌스 Lakehouse 캡스톤](../../capstones/governed-lakehouse.md)의 후속8주 범위로 별도 설계합니다. 기존 [공통 데이터 캡스톤](../../capstones/data-pipeline-pg-kafka-ch.md)은 CDC·분석 serving 중심의 다른 선택 경로입니다.

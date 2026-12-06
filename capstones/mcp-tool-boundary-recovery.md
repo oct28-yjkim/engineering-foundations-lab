@@ -1,6 +1,6 @@
 # MCP 도구 경계·권한·장애 연구 — 선택 8주
 
-[MCP 트랙](../ai/agents/mcp/README.md) · [호환성](../ai/agents/mcp/compatibility.md) · [LLM 실험](../ai/models/llm-paper-lab/README.md) · [비밀·신원](../secrets-management/README.md)
+[MCP 트랙](../ai-agents/mcp/README.md) · [호환성](../ai-agents/mcp/compatibility.md) · [LLM 실험](../ai-models/llm-paper-lab/README.md) · [비밀·신원](../secrets-management/README.md)
 
 기본 28주 과정의 2주 미니 연구 이후 선택하는 **추가 8주·96시간**입니다. LLM/API 없이 deterministic client로 protocol·업무 계약부터 검증합니다. 모델 도구 선택 실험은 별도 예산·데이터·승인을 갖춘 선택 확장입니다.
 

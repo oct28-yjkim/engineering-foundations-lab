@@ -39,7 +39,7 @@ Neo4j는 데이터를 **노드(점)와 관계(선)** 로 저장하는 그래프 
 | [DuckDB](../duckdb/README.md) | 대량 집계는 열 지향 DB, 연결 탐색은 그래프 DB. 낙관적(바로 실패) vs 비관적(대기) 동시성 |
 | [Qdrant](../../search/qdrant/README.md) | 벡터 유사도 검색과 그래프 관계를 함께 쓰는 GraphRAG |
 | [OpenSearch](../../search/opensearch/README.md) | 전문 검색은 검색 엔진, 관계 탐색은 그래프 |
-| [온톨로지](../../ai/agents/ontology/README.md) | 같은 그래프라도 RDF·OWL은 의미 정의·추론·SHACL 검증에, 속성 그래프는 저장·탐색 성능에 초점. 온톨로지 위에 AI 에이전트를 세우는 과정 |
+| [온톨로지](../../ai-agents/ontology/README.md) | 같은 그래프라도 RDF·OWL은 의미 정의·추론·SHACL 검증에, 속성 그래프는 저장·탐색 성능에 초점. 온톨로지 위에 AI 에이전트를 세우는 과정 |
 
 ## 공식 자료
 

@@ -19,7 +19,7 @@
 
 처음에는 공통 SQL·Python·OS를 보충하고 Spark부터 진행합니다. Databricks 사용자라면 플랫폼의 첫 모듈과 함께 Spark plan·partition 기초를 병행할 수 있습니다. 이미 익힌 부분은 독립 oracle와 반례로 진단한 뒤 넘어갑니다.
 
-기존 [Kafka](../streaming/kafka/README.md)는 source offset·재처리, [PostgreSQL](../databases/postgresql/README.md)은 원본 transaction과 CDC, [ClickHouse](../databases/clickhouse/README.md)는 분석 저장·집계 비교에 연결합니다. [LLM 논문 실험](../ai/models/llm-paper-lab/README.md)의 corpus·평가 데이터 준비에도 적용할 수 있지만 모델 품질과 데이터 파이프라인 성공을 별개로 평가합니다.
+기존 [Kafka](../streaming/kafka/README.md)는 source offset·재처리, [PostgreSQL](../databases/postgresql/README.md)은 원본 transaction과 CDC, [ClickHouse](../databases/clickhouse/README.md)는 분석 저장·집계 비교에 연결합니다. [LLM 논문 실험](../ai-models/llm-paper-lab/README.md)의 corpus·평가 데이터 준비에도 적용할 수 있지만 모델 품질과 데이터 파이프라인 성공을 별개로 평가합니다.
 
 ## Databricks 시작점
 
@@ -37,7 +37,7 @@
 | --- | --- |
 | [이벤트 스트리밍](../streaming/README.md) | Kafka source offset·재처리 |
 | [데이터베이스](../databases/README.md) | 원본 transaction·CDC와 분석 저장 |
-| [MLOps](../ai/mlops/README.md) | 학습 데이터 파이프라인 |
+| [MLOps](../ai-mlops/README.md) | 학습 데이터 파이프라인 |
 | [통합 연구](../capstones/README.md) | Lakehouse 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

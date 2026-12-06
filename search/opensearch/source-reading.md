@@ -61,7 +61,7 @@ Lucene 10.5.1은 임의로 붙인 최신 버전이 아니라 OpenSearch 고정 c
 | Cormack·Clarke·Buettcher, SIGIR 2009, [Reciprocal rank fusion outperforms condorcet and individual rank learning methods](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf) | 순위를 합치면 score scale 문제는 어떻게 바뀌며, 원래 후보에 없던 문서는 복원할 수 있는가? | `hybrid-filter`의 1-based RRF·후보 절단 반례. 실제 고정 qrels에서 lexical/vector/fusion 각각 평가 |
 | Malkov·Yashunin, [Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs](https://arxiv.org/abs/1603.09320v4), 2016 preprint/2018 revision | 계층·neighbor 선택·탐색 budget의 recall/latency/memory tradeoff는 무엇인가? | 제공 CPU 코드는 HNSW 구현이 아님. 별도 실제 engine에서 exact filtered ground truth 대비 ANN recall·지연·메모리 측정 |
 
-논문 보고값을 재현 결과로 복사하지 않습니다. 합성 CPU 실험, 소규모 실제 제품 실험, 논문의 데이터·모델·환경까지 맞춘 재현을 세 수준으로 구분합니다. 최신 embedding 모델과 외부 API는 필수가 아닙니다. 연결 과정은 [LLM 논문 실험](../../ai/models/llm-paper-lab/README.md)의 retrieval·평가 모듈이며, 해당 트랙도 자동 실행되지 않습니다.
+논문 보고값을 재현 결과로 복사하지 않습니다. 합성 CPU 실험, 소규모 실제 제품 실험, 논문의 데이터·모델·환경까지 맞춘 재현을 세 수준으로 구분합니다. 최신 embedding 모델과 외부 API는 필수가 아닙니다. 연결 과정은 [LLM 논문 실험](../../ai-models/llm-paper-lab/README.md)의 retrieval·평가 모듈이며, 해당 트랙도 자동 실행되지 않습니다.
 
 ## 제출 양식과 구현 확장
 

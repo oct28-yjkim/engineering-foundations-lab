@@ -29,14 +29,14 @@
 
 ## GPU·모델 서버 관측 시작점
 
-[GPU 관측 LAB](../ai/inference/gpu-observability/README.md)은 모델 서빙·LLM 생성·임베딩 작업의 지연/처리량을 GPU와 호스트 지표에 연결하는 14모듈 선택 트랙입니다. 기본 LAB은 정상 요청·관측 기준선부터 수집 누락/입력·부하 문제의 진단·복구까지 진행합니다.
+[GPU 관측 LAB](../ai-inference/gpu-observability/README.md)은 모델 서빙·LLM 생성·임베딩 작업의 지연/처리량을 GPU와 호스트 지표에 연결하는 14모듈 선택 트랙입니다. 기본 LAB은 정상 요청·관측 기준선부터 수집 누락/입력·부하 문제의 진단·복구까지 진행합니다.
 
-- [00–08 순차 실행: 부하 생성부터 관측·복구](../ai/inference/gpu-observability/labs/README.md) · [플랫폼별 지원](../ai/inference/gpu-observability/platforms.md)
-- [커리큘럼](../ai/inference/gpu-observability/curriculum.md) · [환경과 최초 수집](../ai/inference/gpu-observability/environment.md)
-- [지표 사전](../ai/inference/gpu-observability/metrics.md) · [대시보드·PromQL·알림](../ai/inference/gpu-observability/dashboards.md)
-- [운영 진단](../ai/inference/gpu-observability/operations.md) · [실제 검증 범위](../ai/inference/gpu-observability/validation.md)
+- [00–08 순차 실행: 부하 생성부터 관측·복구](../ai-inference/gpu-observability/labs/README.md) · [플랫폼별 지원](../ai-inference/gpu-observability/platforms.md)
+- [커리큘럼](../ai-inference/gpu-observability/curriculum.md) · [환경과 최초 수집](../ai-inference/gpu-observability/environment.md)
+- [지표 사전](../ai-inference/gpu-observability/metrics.md) · [대시보드·PromQL·알림](../ai-inference/gpu-observability/dashboards.md)
+- [운영 진단](../ai-inference/gpu-observability/operations.md) · [실제 검증 범위](../ai-inference/gpu-observability/validation.md)
 
-[실행 LAB](../ai/inference/gpu-observability/labs/README.md)에 부하·관측 코드와 DCGM/Prometheus/Grafana 기동 명령·설정·dashboard를 제공합니다. [실제 WSL 실행 결과와 제한](../ai/inference/gpu-observability/validation.md)을 확인합니다. 요청 trace·오류 관측은 Sentry 경로와 연결할 수 있지만 GPU 장치 지표만으로 개별 사용자 요청의 품질을 판단하지 않습니다.
+[실행 LAB](../ai-inference/gpu-observability/labs/README.md)에 부하·관측 코드와 DCGM/Prometheus/Grafana 기동 명령·설정·dashboard를 제공합니다. [실제 WSL 실행 결과와 제한](../ai-inference/gpu-observability/validation.md)을 확인합니다. 요청 trace·오류 관측은 Sentry 경로와 연결할 수 있지만 GPU 장치 지표만으로 개별 사용자 요청의 품질을 판단하지 않습니다.
 
 ## 다른 트랙과 연결
 
@@ -52,7 +52,7 @@ Kafka/ClickHouse 전 과정을 먼저 끝내야 Sentry를 시작할 수 있는 �
 
 | 카테고리 | 연결되는 주제 |
 | --- | --- |
-| [추론 서빙](../ai/inference/README.md) | GPU 관측·모델 서버 지표 |
+| [AI 추론](../ai-inference/README.md) | GPU 관측·모델 서버 지표 |
 | [앱 백엔드 플랫폼](../platforms/README.md) | Supabase 앱의 오류·권한 관측 |
 | [운영 지도](../operations/README.md) | 제품별 관측·진단 시작점 |
 | [서비스 네트워킹](../service-network/README.md) | eBPF 기반 데이터 경로(Cilium)·Hubble 흐름 관측 |

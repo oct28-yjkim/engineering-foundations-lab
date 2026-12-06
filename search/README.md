@@ -22,14 +22,14 @@
 
 OpenSearch와 Qdrant를 단순 우열로 묶지 않습니다. 필요한 text/vector/filter·집계·분산·보안 기능과 의미 품질·latency·비용을 동일 업무 oracle로 비교합니다. Qdrant에서는 기능을 사용하지 않더라도 왜 제공되고 어떤 제약 때문에 다른 방식을 선택하는지 [수동 기능 LAB](qdrant/labs/advanced.md)과 기능 지도에 남깁니다.
 
-연계 선택: [Kafka](../streaming/kafka/README.md)로 변경 이벤트를 전달하고, [PostgreSQL](../databases/postgresql/README.md)을 원본으로 유지하며, [LLM 논문 실험](../ai/models/llm-paper-lab/README.md)의 retrieval 평가로 확장합니다. connector·embedding 모델·RAG 앱은 자동 연결되지 않습니다.
+연계 선택: [Kafka](../streaming/kafka/README.md)로 변경 이벤트를 전달하고, [PostgreSQL](../databases/postgresql/README.md)을 원본으로 유지하며, [LLM 논문 실험](../ai-models/llm-paper-lab/README.md)의 retrieval 평가로 확장합니다. connector·embedding 모델·RAG 앱은 자동 연결되지 않습니다.
 
 ## 다른 카테고리와의 연결
 
 | 카테고리 | 연결되는 주제 |
 | --- | --- |
 | [데이터베이스](../databases/README.md) | 원본 데이터와 권한의 기준 |
-| [AI 모델 원리](../ai/models/README.md) | LLM retrieval·평가 실험 |
+| [AI 모델 원리](../ai-models/README.md) | LLM retrieval·평가 실험 |
 | [통합 연구](../capstones/README.md) | 검색 품질·복구 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

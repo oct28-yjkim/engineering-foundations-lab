@@ -45,6 +45,6 @@
 
 ## 현재 선택하지 않는 제품/환경도 조사
 
-Cloud inference·FastEmbed·GPU indexing·Qdrant Edge는 기본 서버 fixture와 별도입니다. Qdrant가 항상 embedding을 자체 생성하거나 GPU를 필요로 한다고 가정하지 않습니다. 이 항목은 **R**이며 비용·모델/장치·데이터 전송·지원 API 차이를 먼저 조사합니다. 모델 자체의 재현 실험은 [LLM 논문 LAB](../../ai/models/llm-paper-lab/README.md)과 연결합니다.
+Cloud inference·FastEmbed·GPU indexing·Qdrant Edge는 기본 서버 fixture와 별도입니다. Qdrant가 항상 embedding을 자체 생성하거나 GPU를 필요로 한다고 가정하지 않습니다. 이 항목은 **R**이며 비용·모델/장치·데이터 전송·지원 API 차이를 먼저 조사합니다. 모델 자체의 재현 실험은 [LLM 논문 LAB](../../ai-models/llm-paper-lab/README.md)과 연결합니다.
 
 고급 기능을 채택하지 않은 보고서도 목적/대안/관측/반례/재검토 조건을 갖춰야 합니다. 단순히 “미사용” 또는 “나중에”로 기입하면 기능 학습 완료가 아닙니다. API 계약은 [고정 OpenAPI](https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/docs/redoc/v1.19.x/openapi.json), 배포 차이는 [공식 분산 운영](https://qdrant.tech/documentation/scaling/distributed_deployment/)에서 확인합니다.
