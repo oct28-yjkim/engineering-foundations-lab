@@ -6,6 +6,32 @@
 
 기본은 실제 MySQL을 준비해 정상 상태를 측정하고 [운영 runbook](../operations.md)의 잠금·MDL·느린 쿼리 사건을 진단하는 경로입니다. 모든 명령은 저장소 루트에서 실행합니다. 환경이 없으면 설계/원리 학습만 수행하고 운영 완료는 보류합니다. 모형 코드는 마지막 선택 부록에 보존합니다.
 
+## 0. 빠른 시작: env.sh와 공통 러너
+
+강의의 `sql` 블록은 [env.sh](env.sh)의 함수로 실행합니다. 저장소 루트에서 시작합니다.
+
+```bash
+source databases/mysql/labs/env.sh
+lab_up          # compose up --wait 후 임시 초기화 서버가 끝날 때까지 기다림
+my_lab_schema   # 개인 schema efl_lab을 새로 만듦(강의마다 처음 상태로)
+myl <<< "SELECT VERSION(), DATABASE();"
+lab_check       # 엔진·InnoDB·쓰기 확인
+lab_down        # 컨테이너와 볼륨 삭제
+```
+
+| 함수 | 하는 일 |
+| --- | --- |
+| `my` | 컨테이너 안 Unix socket으로 `mysql` 클라이언트 실행(비밀번호는 컨테이너 환경변수에서 읽음) |
+| `myl` | `my --table efl_lab`, 강의의 `sql` 블록을 이걸로 실행 |
+| `my_lab_schema` | `efl_lab` schema를 지우고 다시 만듦 |
+| `lab_up` / `lab_check` / `lab_down` | 준비 / 확인 / 정리 |
+
+강의 전체를 한 번에 검증하려면 공통 러너를 씁니다. 러너는 `lab_up`, 강의마다 `my_lab_schema`, `sql` 블록 실행과 예상 출력 비교, `lab_check`(아래 `engine_lab.py --run-local` 포함), `lab_down` 순서로 돕니다.
+
+```bash
+python3 scripts/lab_run.py databases/mysql
+```
+
 ## 1. MySQL 8.4.11 단일 노드 준비
 
 [Compose](../compose.yaml)는 Docker Official Image `mysql:8.4.11`을 사용합니다. 별도 Docker 엔진·Compose v2·이미지 다운로드 네트워크와 디스크가 필요합니다. Python SQL connector나 호스트의 `mysql` client 설치는 필요하지 않고, Docker CLI가 PATH에서 실행 가능해야 합니다.

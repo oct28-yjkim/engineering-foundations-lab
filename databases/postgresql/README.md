@@ -67,7 +67,7 @@ lab_down               # 끝나면 컨테이너·볼륨 삭제
 | 항목 | 내용 |
 | --- | --- |
 | Compose | [compose.yaml](compose.yaml), 프로젝트 이름 `engineering-foundations-postgresql-lab` (다른 제품과 network·volume 공유 안 함) |
-| 이미지 | `postgres:18.7` (`pg_stat_statements` 로드, `track_io_timing=on`) |
+| 이미지 | `postgres:18.7-trixie` (`pg_stat_statements` 로드, `track_io_timing=on`) |
 | 접속 | 컨테이너 안 `psql -U lab -d lab`, 호스트 `127.0.0.1:5432` (비밀번호 `lab_password`, 학습 전용) |
 | 초기 데이터 | [00_setup.sql](sql/00_setup.sql): 사용자 1만, 상품 1천, 주문 10만, 주문 항목 30만, 계좌 2 (새 volume에서만 자동 생성) |
 | 실험 객체 | 강의 LAB은 스키마 `dd`에만 테이블을 만들고 각 강의 끝에서 지움 |

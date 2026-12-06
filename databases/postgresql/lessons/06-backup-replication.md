@@ -139,7 +139,7 @@ pg -Atc "SHOW wal_level" -c "SHOW max_wal_senders"
 ```bash
 docker rm -f pg-replica 2>/dev/null
 pg -Atc "SELECT pg_drop_replication_slot('replica1') FROM pg_replication_slots WHERE slot_name = 'replica1'"
-docker run -d --name pg-replica --network "$PG_NETWORK" -e PGPASSWORD=lab_password postgres:18.7 bash -c '
+docker run -d --name pg-replica --network "$PG_NETWORK" -e PGPASSWORD=lab_password postgres:18.7-trixie bash -c '
     D=/var/lib/postgresql/18/replica
     mkdir -p "$D" && chown postgres "$D" && chmod 700 "$D"
     gosu postgres pg_basebackup -h postgres -U lab -D "$D" -R -X stream -C -S replica1 -c fast

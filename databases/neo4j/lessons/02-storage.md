@@ -100,9 +100,20 @@ WHERE name IN ['db.format', 'db.relationship_grouping_threshold']
 RETURN name, value;
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
+```text
+name, store, currentStatus
+"neo4j", "record-aligned-1.1", "online"
+"system", "record-aligned-1.1", "online"
+name, value
+"db.format", "aligned"
+"db.relationship_grouping_threshold", "50"
+```
+
 예상: `record-aligned-1.1`, `db.format = aligned`, `db.relationship_grouping_threshold = 50`.
 
-<!-- check: skip -->
 ```bash
 docker exec neo4j-lab ls -l /data/databases/neo4j | grep -E 'nodestore.db$|relationshipstore.db$|propertystore.db$'
 docker exec neo4j-lab du -sh /data/databases/neo4j /data/transactions/neo4j
@@ -167,7 +178,6 @@ MATCH (c:User {id: 5000}) DETACH DELETE c;
 MATCH ()-[r:FOLLOWS]->() RETURN count(r);
 ```
 
-<!-- check: skip -->
 ```bash
 docker exec neo4j-lab ls -l /data/databases/neo4j/neostore.relationshipstore.db
 ```

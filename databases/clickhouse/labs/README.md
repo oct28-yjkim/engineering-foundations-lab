@@ -30,4 +30,4 @@ python3 scripts/lab_run.py databases/clickhouse 04 07    # 일부 강의만
 
 | 날짜 | 버전 | 결과 |
 | --- | --- | --- |
-| 2026-12-06 | ClickHouse 26.8.56.12 (`clickhouse/clickhouse-server:26.8.56.12`), 4 vCPU 컨테이너 | `lab_run.py` 전체 통과(블록 63개, 예상 출력 56곳 실측, 연속 2회). 시간·메모리·part 행 수 배분은 `lab.yaml`의 `masks`로 가림 |
+| 2026-12-06 | ClickHouse 26.8.56.12 (`clickhouse/clickhouse-server:26.8.56.12`), 4 vCPU 컨테이너 | `lab_run.py` 전체 통과(블록 70개(skip 2), 예상 출력 56곳 실측, 연속 2회). 시간·메모리·part 행 수 배분은 `lab.yaml`의 `masks`로 가림 |

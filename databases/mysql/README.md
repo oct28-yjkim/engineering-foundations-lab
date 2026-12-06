@@ -46,7 +46,7 @@ SQL 기초에서 InnoDB의 페이지·버퍼·redo·undo·read view를 거쳐 �
 
 CPU의 `commit-recovery`는 durable marker를 입력받는 결정 모형입니다. 실제 redo 파일, fsync, binlog 복구, 전원 상실을 구현하지 않습니다. 단일 노드의 성공은 HA·PITR·replica 가시성·운영 보안을 증명하지 않습니다. 현재 검증 상태는 [검증 기록](labs/validation.md)에 따릅니다.
 
-Docker 시작·접속·보존 절차는 [실습 안내](labs/README.md)의 전용 구성을 따르고 [운영 실습](operations.md)으로 진행합니다. 실제 환경이 없으면 설계·원리 학습만 진행하며 운영 관문은 미완료로 남깁니다. 기존 PostgreSQL/ClickHouse 볼륨이나 운영 서버를 실험 대상으로 사용하지 않습니다. 강의의 준비 SQL은 개인 실습 schema에서 최초 한 번 실행하며, 재실행은 새 suffix를 사용합니다. `CREATE TABLE IF NOT EXISTS`로 예상과 다른 기존 fixture를 숨기거나 초기화를 위해 전체 schema/volume을 삭제하지 않습니다.
+Docker 시작·접속·보존 절차는 [실습 안내](labs/README.md)의 전용 구성을 따르고 [운영 실습](operations.md)으로 진행합니다. 실제 환경이 없으면 설계·원리 학습만 진행하며 운영 관문은 미완료로 남깁니다. 기존 PostgreSQL/ClickHouse 볼륨이나 운영 서버를 실험 대상으로 사용하지 않습니다. 강의의 `sql` 블록은 [env.sh](labs/env.sh)의 `myl`로 개인 실습 schema `efl_lab`에서 실행합니다. 처음 상태로 돌릴 때는 `my_lab_schema`가 이 전용 Compose project 안의 `efl_lab`만 지우고 다시 만듭니다. `CREATE TABLE IF NOT EXISTS`로 예상과 다른 기존 fixture를 숨기지 않습니다. 강의 전체 자동 검증은 `python3 scripts/lab_run.py databases/mysql`입니다.
 
 DDL은 implicit commit을 일으킬 수 있고, `EXPLAIN ANALYZE`는 대상 쿼리를 실제 실행합니다. `ROLLBACK`은 외부 API·이미 전송한 메시지·이미 발생한 I/O를 취소하지 않습니다. [공통 실험 방법](../../foundations/experiment-method.md)에 가설·음성 대조군·자원 상한·미검증 경계를 기록합니다.
 

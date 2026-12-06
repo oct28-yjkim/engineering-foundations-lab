@@ -115,6 +115,31 @@ MATCH (n) RETURN labels(n)[0] AS label, count(*) AS cnt ORDER BY label;
 MATCH ()-[r]->() RETURN type(r) AS type, count(*) AS cnt ORDER BY type;
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
+```text
+name, versions, edition
+"Neo4j Kernel", ["2026.10.2"], "community"
+"Cypher", ["5", "25"], ""
+label
+"Category"
+"User"
+"Product"
+relationshipType
+"IN"
+"FOLLOWS"
+"BOUGHT"
+label, cnt
+"Category", 5
+"Product", 200
+"User", 1000
+type, cnt
+"BOUGHT", 4000
+"FOLLOWS", 4996
+"IN", 200
+```
+
 예상: `Neo4j Kernel 2026.10.2 community`, Cypher 버전 `["5", "25"]`, User 1000·Product 200·Category 5, FOLLOWS 4996·BOUGHT 4000·IN 200.
 
 ### LAB 0-2. 직접 작은 그래프 만들기
@@ -128,6 +153,17 @@ RETURN a.name, k.since, b.name;
 
 MATCH (a:Person {name: 'kim'})-[:KNOWS]->()-[:KNOWS]->(c)
 RETURN c.name AS friend_of_friend;
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+a.name, k.since, b.name
+"kim", 2020, "lee"
+"lee", 2023, "park"
+friend_of_friend
+"park"
 ```
 
 두 번째 쿼리는 화살표 모양 그대로 "kim → 누군가 → c"를 찾습니다. 결과는 `park`.
@@ -147,14 +183,34 @@ user42가 팔로우하는 5명, 산 상품 4개와 각 상품의 카테고리가
 
 ### LAB 0-4. 관계는 방향과 타입이 필수
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```cypher
 CREATE (:Person {name: 'a'})-[:KNOWS]-(:Person {name: 'b'});
 ```
 
-<!-- check: error -->
+예상 출력:
+
+<!-- lab: expect -->
+```text
+42I56: syntax error or access rule violation - invalid relationship direction. Only directed relationships are supported in `CREATE`. (line 1, column 29 (offset: 28))
+"CREATE (:Person {name: 'a'})-[:KNOWS]-(:Person {name: 'b'})"
+                             ^
+  42001: syntax error or access rule violation - invalid syntax
+```
+
+<!-- lab: expect-fail -->
 ```cypher
 CREATE (:Person {name: 'a'})-[]->(:Person {name: 'b'});
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+42I14: syntax error or access rule violation - invalid number of relationship types. Exactly one relationship type must be specified for `CREATE`. (line 1, column 29 (offset: 28))
+"CREATE (:Person {name: 'a'})-[]->(:Person {name: 'b'})"
+                             ^
+  42001: syntax error or access rule violation - invalid syntax
 ```
 
 첫 번째는 방향이 없어서, 두 번째는 타입이 없어서 실패합니다. **저장되는 관계는 항상 방향 하나와 타입 하나**를 가집니다. 조회할 때는 방향 없이 `-[:KNOWS]-`로 양쪽을 다 찾을 수 있습니다.
@@ -163,16 +219,32 @@ CREATE (:Person {name: 'a'})-[]->(:Person {name: 'b'});
 MATCH (p:Person {name: 'lee'})-[:KNOWS]-(other) RETURN other.name ORDER BY other.name;
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
+```text
+other.name
+"kim"
+"park"
+```
+
 lee 기준으로 들어오는 관계(kim)와 나가는 관계(park)가 모두 나옵니다.
 
 ### LAB 0-5. 지우기
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```cypher
 MATCH (p:Person {name: 'lee'}) DELETE p;
 ```
 
-관계가 붙은 노드는 그냥 지울 수 없습니다(`Cannot delete node<…>, because it still has relationships`). 관계까지 같이 지우려면 `DETACH DELETE`를 씁니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+G1001: dependent object error - edges still exist
+```
+
+관계가 붙은 노드는 그냥 지울 수 없습니다(`G1001: dependent object error - edges still exist`). 관계까지 같이 지우려면 `DETACH DELETE`를 씁니다.
 
 ```cypher
 MATCH (p:Person) DETACH DELETE p;

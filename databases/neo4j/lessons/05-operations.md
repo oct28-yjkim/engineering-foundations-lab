@@ -88,12 +88,11 @@ sequenceDiagram
 
 ### LAB 5-1. 명시적 트랜잭션과 롤백
 
-<!-- check: skip -->
+<!-- lab: skip reason="대화형 셸" -->
 ```bash
 docker exec -it neo4j-lab cypher-shell -u neo4j -p neo4jlab-password
 ```
 
-<!-- check: skip -->
 ```text
 :begin
 CREATE (:Account {id: 1, bal: 100}), (:Account {id: 2, bal: 100});
@@ -142,7 +141,7 @@ MATCH (a:Account) RETURN a.id, a.bal ORDER BY a.id;
 
 터미널 A에서 04강의 위험한 쿼리를 일부러 실행합니다.
 
-<!-- check: skip -->
+<!-- lab: skip reason="다른 터미널(일부러 오래 도는 쿼리)" -->
 ```cypher
 MATCH p = (a:User {id: 0})-[:FOLLOWS]->+(b:User {id: 500}) RETURN count(p);
 ```
@@ -155,7 +154,7 @@ WHERE currentQuery CONTAINS 'FOLLOWS'
 RETURN transactionId, status, elapsedTime;
 ```
 
-<!-- check: skip -->
+<!-- lab: skip reason="앞 단계에서 본 transactionId가 필요" -->
 ```cypher
 TERMINATE TRANSACTION 'neo4j-transaction-123';   // 위에서 본 transactionId
 ```
@@ -166,28 +165,27 @@ TERMINATE TRANSACTION 'neo4j-transaction-123';   // 위에서 본 transactionId
 
 트랜잭션 하나가 쓸 수 있는 힙을 제한하고 큰 쓰기를 해 봅니다. 컨테이너를 설정과 함께 다시 만듭니다(데이터 볼륨은 유지).
 
-<!-- check: skip -->
 ```bash
-docker rm -f neo4j-lab
-docker run -d --name neo4j-lab \
-  -p 127.0.0.1:7474:7474 -p 127.0.0.1:7687:7687 \
-  -e NEO4J_AUTH=neo4j/neo4jlab-password \
-  -e NEO4J_server_memory_heap_max__size=1G -e NEO4J_server_memory_pagecache_size=512M \
-  -e NEO4J_db_memory_transaction_max=20m \
-  -v neo4j-lab-data:/data -v "$HOME/neo4j-lab/import:/var/lib/neo4j/import" \
-  neo4j:2026.10.2-community
-sleep 20
+neo4j_run -e NEO4J_db_memory_transaction_max=20m   # docker rm -f 후 같은 볼륨으로 docker run, 준비될 때까지 대기
 ```
 
-<!-- check: skip -->
+`neo4j_run`은 [env.sh](../labs/env.sh)의 함수로, [LAB 환경 준비](../labs/README.md)의 `docker run` 명령에 `-e` 설정 하나를 더한 것입니다.
+
+<!-- lab: expect-fail -->
 ```cypher
 UNWIND range(1, 300000) AS i
 CREATE (:Temp {i: i, pad: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'});
 ```
 
-예상 오류: `The allocation of an extra … would use more than the limit 20.0 MiB. … db.memory.transaction.max threshold reached`. 트랜잭션 하나에 30만 노드를 모두 담으려 했기 때문입니다. 나눠서 커밋하면 성공합니다. cypher-shell에서는 앞에 `:auto`를 붙여야 합니다.
+예상 출력:
 
-<!-- check: skip -->
+<!-- lab: expect -->
+```text
+51N72: system configuration or operation exception - memory pool out of memory. Failed to allocate memory in a memory pool. See db.memory.transaction.max in the neo4j.conf file.
+```
+
+오류 코드 `51N72`(memory pool out of memory)가 `db.memory.transaction.max`를 가리킵니다. 트랜잭션 하나에 30만 노드를 모두 담으려 했기 때문입니다. 나눠서 커밋하면 성공합니다. cypher-shell에서는 앞에 `:auto`를 붙여야 합니다.
+
 ```text
 :auto UNWIND range(1, 300000) AS i
 CALL (i) {
@@ -199,7 +197,6 @@ CALL (i) {
 MATCH (t:Temp) RETURN count(t);
 ```
 
-<!-- check: skip -->
 ```text
 :auto MATCH (t:Temp)
 CALL (t) { DETACH DELETE t } IN TRANSACTIONS OF 10000 ROWS;
@@ -209,9 +206,8 @@ CALL (t) { DETACH DELETE t } IN TRANSACTIONS OF 10000 ROWS;
 
 ### LAB 5-5. CSV 적재 (LOAD CSV)
 
-<!-- check: skip -->
 ```bash
-cat > ~/neo4j-lab/import/reviews.csv <<'EOF'
+cat > "$NEO4J_LAB/import/reviews.csv" <<'EOF'
 user_id,product_id,stars
 42,7,5
 42,15,3
@@ -220,7 +216,6 @@ user_id,product_id,stars
 EOF
 ```
 
-<!-- check: skip -->
 ```cypher
 LOAD CSV WITH HEADERS FROM 'file:///reviews.csv' AS row
 MATCH (u:User {id: toInteger(row.user_id)})
@@ -230,38 +225,57 @@ SET r.stars = toInteger(row.stars)
 RETURN count(r) AS loaded;
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
+```text
+loaded
+3
+```
+
 예상: `loaded = 3`. CSV 값은 **모두 문자열**이라 `toInteger()`가 없으면 03강 LAB 3-5처럼 아무것도 못 찾습니다. product_id 999는 없는 상품이라 `MATCH`에서 조용히 빠졌습니다. 누락을 찾으려면 `OPTIONAL MATCH` 후 `WHERE p IS NULL`로 따로 확인합니다. 수백만 행이면 `CALL { } IN TRANSACTIONS`로 감쌉니다.
 
 ### LAB 5-6. 백업과 복원 (dump / load)
 
 Community는 실행 중 온라인 백업이 없어서 **DB를 멈추고** dump합니다. 같은 볼륨을 쓰는 임시 컨테이너로 `neo4j-admin`을 실행합니다.
 
-<!-- check: skip -->
 ```bash
-mkdir -p ~/neo4j-lab/backups && chmod 777 ~/neo4j-lab/backups
+mkdir -p "$NEO4J_LAB/backups" && chmod 777 "$NEO4J_LAB/backups"
 docker stop neo4j-lab
 
-docker run --rm -v neo4j-lab-data:/data -v "$HOME/neo4j-lab/backups:/backups" \
+docker run --rm -v neo4j-lab-data:/data -v "$NEO4J_LAB/backups:/backups" \
   neo4j:2026.10.2-community \
   neo4j-admin database dump neo4j --to-path=/backups
 
-ls -lh ~/neo4j-lab/backups      # neo4j.dump
-docker start neo4j-lab && sleep 15
+ls -lh "$NEO4J_LAB/backups"      # neo4j.dump
+docker start neo4j-lab && neo4j_wait
 ```
 
 사고를 내고 복원합니다.
 
-<!-- check: skip -->
 ```bash
 cyp <<< "MATCH (p:Product) DETACH DELETE p;"
 cyp <<< "MATCH (p:Product) RETURN count(p);"            # 0
 
 docker stop neo4j-lab
-docker run --rm -v neo4j-lab-data:/data -v "$HOME/neo4j-lab/backups:/backups" \
+docker run --rm -v neo4j-lab-data:/data -v "$NEO4J_LAB/backups:/backups" \
   neo4j:2026.10.2-community \
   neo4j-admin database load neo4j --from-path=/backups --overwrite-destination=true
-docker start neo4j-lab && sleep 15
+docker start neo4j-lab && neo4j_wait
 cyp <<< "MATCH (p:Product) RETURN count(p);"            # 200
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+count(p)
+0
+...
+Done: 36 files
+...
+count(p)
+200
 ```
 
 ### LAB 5-7. 장애 훈련: supernode

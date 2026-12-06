@@ -75,6 +75,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: skip reason="대화형 셸" -->
 ```bash
 docker exec -it neo4j-lab cypher-shell -u neo4j -p neo4jlab-password
 ```
@@ -91,6 +92,21 @@ RETURN count(p) AS shortest_paths, min(length(p)) AS hops;
 MATCH p = SHORTEST 3 (a:User {id: 0})-[:FOLLOWS]->+(b:User {id: 500})
 RETURN length(p) AS hops, [n IN nodes(p) | n.id] AS route;
 ```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+hops, route
+4, [0, 202, 218, 128, 500]
+shortest_paths, hops
+1, 4
+hops, route
+4, [0, 202, 218, 128, 500]
+...
+```
+
+`SHORTEST 3`의 나머지 두 줄은 길이 5 경로입니다(예: `5, [0, 303, 24, 69, 285, 500]`). 길이가 같은 경로끼리는 어느 것이 뽑히는지와 순서가 실행마다 달라질 수 있어서 비교에서 뺐습니다.
 
 예상:
 
@@ -144,7 +160,7 @@ RETURN count(p) AS paths, count(DISTINCT b) AS people;
 
 상한 없이 모든 경로를 찾는 아래 쿼리는 **실행하지 마세요**(끝나지 않습니다). 실행했다면 다른 터미널에서 `SHOW TRANSACTIONS`로 찾고 `TERMINATE TRANSACTION '<id>'`로 멈춥니다(05강).
 
-<!-- check: skip -->
+<!-- lab: skip reason="일부러 오래 도는 위험한 쿼리" -->
 ```cypher
 MATCH p = (a:User {id: 0})-[:FOLLOWS]->+(b:User {id: 500}) RETURN count(p);
 ```
@@ -179,7 +195,7 @@ ORDER BY score DESC, rec.name LIMIT 5;
 
 가중치 최단 경로(Dijkstra), PageRank, 커뮤니티 탐지는 GDS 플러그인으로 합니다. Community용 GDS는 무료입니다.
 
-<!-- check: skip -->
+<!-- lab: skip reason="GDS 플러그인을 인터넷에서 내려받음" -->
 ```bash
 docker rm -f neo4j-lab
 docker run -d --name neo4j-lab \
@@ -187,11 +203,11 @@ docker run -d --name neo4j-lab \
   -e NEO4J_AUTH=neo4j/neo4jlab-password \
   -e NEO4J_server_memory_heap_max__size=1G -e NEO4J_server_memory_pagecache_size=512M \
   -e NEO4J_PLUGINS='["graph-data-science"]' \
-  -v neo4j-lab-data:/data -v "$HOME/neo4j-lab/import:/var/lib/neo4j/import" \
+  -v neo4j-lab-data:/data -v "$NEO4J_LAB/import:/var/lib/neo4j/import" \
   neo4j:2026.10.2-community
 ```
 
-<!-- check: skip -->
+<!-- lab: skip reason="GDS 플러그인 필요(앞 블록)" -->
 ```cypher
 CALL gds.graph.project('follows', 'User', 'FOLLOWS');
 CALL gds.pageRank.stream('follows') YIELD nodeId, score

@@ -28,7 +28,7 @@ PostgreSQL을 **내부 구성 요소 하나씩** 열어 보는 **기본 트랙(�
 | OS | Ubuntu 22.04/24.04, Amazon Linux 2023, Windows는 WSL2(Ubuntu) + Docker Desktop |
 | 도구 | Docker Engine과 Compose 플러그인, bash. psql은 컨테이너 안의 것을 쓰므로 설치하지 않아도 됨 |
 | 자원 | CPU 2코어, RAM 2GB, 디스크 2GB 정도 |
-| 버전 | `postgres:18.7` 이미지 (Docker 29.9, Compose v5.7에서 실행) |
+| 버전 | `postgres:18.7-trixie` 이미지 (Docker 29.9, Compose v5.7에서 실행) |
 
 ```bash
 git clone https://github.com/oct28-yjkim/engineering-foundations-lab.git

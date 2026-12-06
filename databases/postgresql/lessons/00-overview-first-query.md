@@ -274,7 +274,7 @@ pg -c "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF) SELECT count(*) FROM co
 | 한 쿼리는 기본적으로 CPU 코어 하나 | 큰 집계가 코어 하나만 씀 | 병렬 쿼리(`max_parallel_workers_per_gather`)는 큰 테이블 스캔에서만 자동으로 켜짐 |
 | shared buffers 기본 128MB | 데이터가 크면 디스크 읽기 증가 | 운영 서버는 보통 RAM의 25% 정도부터 시작해 측정으로 조정 |
 | 설정마다 반영 시점이 다름 | `ALTER SYSTEM` 후 값이 안 바뀐 것처럼 보임 | `SELECT name, context, pending_restart FROM pg_settings WHERE name='...'`로 `postmaster`(재시작 필요)인지 확인 |
-| `postgres:18` 같은 메이저 태그는 계속 바뀜 | 몇 달 뒤 다른 마이너 버전이 받아짐 | 이 코스는 `postgres:18.7`처럼 패치까지 고정. 더 엄격하게는 `docker image inspect postgres:18.7 --format '{{index .RepoDigests 0}}'`로 digest를 기록 |
+| `postgres:18` 같은 메이저 태그는 계속 바뀜 | 몇 달 뒤 다른 마이너 버전이 받아짐 | 이 코스는 `postgres:18.7-trixie`처럼 패치와 OS 배포판까지 고정(PostgreSQL은 `18.7`의 7이 패치 번호). 더 엄격하게는 `docker image inspect postgres:18.7-trixie --format '{{index .RepoDigests 0}}'`로 digest를 기록 |
 | backend 하나가 비정상 종료되면 | postmaster가 **모든 접속을 끊고** 복구 후 재시작 | 확장(extension)·C 함수는 검증된 것만 설치 |
 
 ## 7. 문제 해결
