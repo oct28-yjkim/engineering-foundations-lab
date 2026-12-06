@@ -50,7 +50,7 @@ MCP의 기준은 protocol 2026-07-28, SDK 2.3.0입니다. 2025-11-25 handshake�
 | 기술 | AI 시스템에서의 실험 질문 |
 | --- | --- |
 | [PostgreSQL](../databases/postgresql/README.md) | 문서·평가 데이터·정답의 버전과 권한을 어떻게 일관되게 관리하는가? |
-| [Kafka](../streaming/kafka/README.md) | 비동기 평가·색인 갱신의 재시도와 중복을 어떤 업무 ID로 검산하는가? |
+| [Kafka](../streaming/kafka/README.md) | 비동기 평가·인덱스 갱신의 재시도와 중복을 어떤 업무 ID로 검산하는가? |
 | [ClickHouse](../databases/clickhouse/README.md) | 모델·prompt·dataset별 품질/비용/latency 비교에서 분모와 누락을 보존하는가? |
 | [Sentry](../observability/sentry/README.md) | 요청 실패와 모델 오답을 구별하며 prompt·사용자 데이터가 telemetry로 새지 않는가? |
 | [Supabase](../platforms/supabase/README.md) | 검색 전에 tenant 권한을 적용하며 RLS·Storage·API의 경계가 일치하는가? |

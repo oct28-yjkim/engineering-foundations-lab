@@ -14,18 +14,18 @@
 | job / instance | — | 수집 설정 묶음 이름 / 수집 대상 하나. 둘 다 라벨로 붙음 | [01](lessons/01-prometheus-node-exporter.md) |
 | `up` | — | 마지막 수집이 성공했으면 1, 실패면 0인 자동 지표 | [01](lessons/01-prometheus-node-exporter.md) |
 | textfile collector | — | node_exporter가 디렉터리의 `.prom` 파일을 읽어 지표로 내보내는 기능. 백업 성공 시각·SMART 결과처럼 cron이 만든 값 | [01](lessons/01-prometheus-node-exporter.md) |
-| SNMP · OID · MIB | — | 네트워크 장비 관리 프로토콜 · 값 하나의 주소(숫자 경로) · OID에 이름을 붙인 사전 | [02](lessons/02-network-snmp-blackbox.md) |
+| SNMP · OID · MIB | Simple Network Management Protocol · Object Identifier · Management Information Base | 네트워크 장비 관리 프로토콜 · 값 하나의 주소(숫자 경로) · OID에 이름을 붙인 사전 | [02](lessons/02-network-snmp-blackbox.md) |
 | SNMPv2c / SNMPv3 | — | community 문자열(사실상 평문 비밀번호) / 사용자 인증(auth)·암호화(priv) 지원. 운영은 v3 authPriv | [02](lessons/02-network-snmp-blackbox.md) |
 | ifOperStatus / ifAdminStatus | — | 포트 실제 상태 / 관리자가 켠 상태. "켰는데 내려감"만 장애 | [02](lessons/02-network-snmp-blackbox.md) |
 | ifHCInOctets | — | 64비트 수신 바이트 카운터. 10G 이상 포트는 32비트(ifInOctets)가 금방 한 바퀴 돎 | [02](lessons/02-network-snmp-blackbox.md) |
 | blackbox probe | — | 밖에서 HTTP·ICMP·TCP·DNS로 찔러 보는 검사. `probe_success`, `probe_duration_seconds` | [02](lessons/02-network-snmp-blackbox.md) |
-| `__param_target` 패턴 | — | 수집 대상 주소를 exporter에 URL 파라미터로 넘기고 실제 접속은 exporter로 하는 relabel 방식 | [02](lessons/02-network-snmp-blackbox.md) |
-| BMC | — | 서버 전원이 꺼져도 동작하는 관리 칩(iDRAC·iLO·XClarity). 팬·온도·전원 상태 제공 | [03](lessons/03-hardware-ipmi-redfish.md) |
+| `__param_target` 패턴 | multi-target exporter pattern | 수집 대상 주소를 exporter에 URL 파라미터로 넘기고 실제 접속은 exporter로 하는 relabel 방식 | [02](lessons/02-network-snmp-blackbox.md) |
+| BMC | Baseboard Management Controller | 서버 전원이 꺼져도 동작하는 관리 칩(iDRAC·iLO·XClarity). 팬·온도·전원 상태 제공 | [03](lessons/03-hardware-ipmi-redfish.md) |
 | IPMI / Redfish | — | BMC의 옛 바이너리 프로토콜(UDP 623) / HTTPS + JSON REST 표준(DMTF) | [03](lessons/03-hardware-ipmi-redfish.md) |
-| info 지표 패턴 | — | 값은 1로 두고 상태 문자열을 라벨로 담는 방식. `redfish_health{state="Critical"} 1` | [03](lessons/03-hardware-ipmi-redfish.md) |
-| SMART | — | 디스크가 스스로 기록하는 건강 정보. `smartctl`로 읽음 | [03](lessons/03-hardware-ipmi-redfish.md) |
+| info 지표 패턴 | info metric pattern | 값은 1로 두고 상태 문자열을 라벨로 담는 방식. `redfish_health{state="Critical"} 1` | [03](lessons/03-hardware-ipmi-redfish.md) |
+| SMART | Self-Monitoring, Analysis and Reporting Technology | 디스크가 스스로 기록하는 건강 정보. `smartctl`로 읽음 | [03](lessons/03-hardware-ipmi-redfish.md) |
 | 서비스 디스커버리 | SD | 수집 대상 목록을 외부(CMDB·파일·DNS·Kubernetes)에서 자동으로 받아 오는 기능 | [04](lessons/04-service-discovery.md) |
-| CMDB | — | 자산 대장. 서버의 랙·역할·스위치 포트가 적힌 시스템 | [04](lessons/04-service-discovery.md) |
+| CMDB | Configuration Management Database | 자산 대장. 서버의 랙·역할·스위치 포트가 적힌 시스템 | [04](lessons/04-service-discovery.md) |
 | relabel | — | 수집 전에 대상 라벨을 바꾸거나 거르는 규칙. `labelmap`, `replace`, `keep`, `drop` | [04](lessons/04-service-discovery.md) |
 
 ## 저장·쿼리
@@ -38,7 +38,7 @@
 | PromQL | — | Prometheus 쿼리 언어. `rate()`, `sum by ()`, `predict_linear()` | [01](lessons/01-prometheus-node-exporter.md) |
 | 기록 규칙 | recording rule | 자주 쓰는 식을 미리 계산해 새 지표로 저장. 이름 관례 `level:metric:operation` | [01](lessons/01-prometheus-node-exporter.md) |
 | LogQL | — | Loki 쿼리 언어. 스트림 선택(`{source="app"}`) 뒤에 줄 필터·`json` 파서·`count_over_time()`을 이어 붙임 | [05](lessons/05-logs-loki-alloy.md) |
-| 스트림 / 라벨 / structured metadata | — | Loki 저장 단위(라벨 조합) / 인덱싱되는 값(적게) / 인덱싱하지 않지만 줄에 붙는 값(trace_id 등) | [05](lessons/05-logs-loki-alloy.md) |
+| 스트림 / 라벨 / structured metadata | stream / label / structured metadata | Loki 저장 단위(라벨 조합) / 인덱싱되는 값(적게) / 인덱싱하지 않지만 줄에 붙는 값(trace_id 등) | [05](lessons/05-logs-loki-alloy.md) |
 | TraceQL | — | Tempo 쿼리 언어. `{ resource.service.name = "x" && duration > 1s }` | [06](lessons/06-traces-otel-tempo.md) |
 | span / trace | — | 작업 구간 하나 / 요청 하나를 이루는 span 트리 | [06](lessons/06-traces-otel-tempo.md) |
 | spanmetrics | — | Collector가 span에서 요청 수·오류·지연(RED) 지표를 만드는 커넥터 | [06](lessons/06-traces-otel-tempo.md) |
@@ -61,8 +61,8 @@
 | gossip | — | Alertmanager 여러 대가 침묵·발송 기록을 공유하는 방식(중복 발송 방지) | [07](lessons/07-grafana-alertmanager.md) |
 | 알림 피로 | alert fatigue | 쓸모없는 알림이 많아 진짜를 놓치는 상태 | [07](lessons/07-grafana-alertmanager.md) |
 | 템플릿 / 저수준 발견 | template / LLD(Low-Level Discovery) | Zabbix에서 아이템·트리거·그래프 묶음 / 포트·디스크 같은 하위 항목 자동 발견 | [09](lessons/09-zabbix-alternatives.md) |
-| NVPS | — | Zabbix의 초당 새 값 수. 서버·DB 규모 산정 기준 | [09](lessons/09-zabbix-alternatives.md) |
+| NVPS | New Values Per Second | Zabbix의 초당 새 값 수. 서버·DB 규모 산정 기준 | [09](lessons/09-zabbix-alternatives.md) |
 | TTD / TTR | — | 감지까지 시간 / 해결까지 시간 | [10](lessons/10-incident-drills.md) |
 | 런북 | runbook | 알림마다 확인·완화·해결 절차를 적은 문서. 알림 annotation `runbook_url`로 연결 | [10](lessons/10-incident-drills.md) |
 | 포스트모템 | postmortem | 비난 없이 원인·시간표·개선 항목을 적는 사후 문서 | [10](lessons/10-incident-drills.md) |
-| OOB(대역 외 관리망) | — | 서비스망과 분리된 관리 전용 네트워크. 서비스망이 죽어도 장비에 접근 가능 | [00](lessons/00-overview.md) |
+| OOB 관리망 | Out-of-Band management network | 서비스망과 분리된 관리 전용 네트워크. 서비스망이 죽어도 장비에 접근 가능 | [00](lessons/00-overview.md) |

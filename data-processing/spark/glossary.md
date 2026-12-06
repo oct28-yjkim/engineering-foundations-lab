@@ -38,7 +38,7 @@
 | 열 가지치기 | column pruning | 쓰지 않는 열은 읽지 않기 | [02 SQL·Catalyst](lessons/02-sql-catalyst.md) |
 | 상수 접기 | constant folding | 실행 전에 계산할 수 있는 식을 값으로 바꾸기 | [02 SQL·Catalyst](lessons/02-sql-catalyst.md) |
 | NULL 안전 비교 | `<=>`, `eqNullSafe` | 일반 `=`는 NULL과 비교하면 NULL(거짓 취급), `<=>`는 NULL끼리 참 | [02 SQL·Catalyst](lessons/02-sql-catalyst.md) |
-| ANSI 모드 | — | `spark.sql.ansi.enabled`(4.x 기본 true). 잘못된 CAST·넘침을 오류로 냄. 끄면 NULL·순환값 | [02 SQL·Catalyst](lessons/02-sql-catalyst.md) |
+| ANSI 모드 | ANSI mode | `spark.sql.ansi.enabled`(4.x 기본 true). 잘못된 CAST·넘침을 오류로 냄. 끄면 NULL·순환값 | [02 SQL·Catalyst](lessons/02-sql-catalyst.md) |
 | whole-stage codegen | — | 셔플 사이의 연산자들을 Java 메서드 하나로 생성·컴파일해 행마다 함수 호출 비용을 없앰. 계획의 `*` 표시 | [02 SQL·Catalyst](lessons/02-sql-catalyst.md) |
 | Python UDF | — | Python 함수를 행마다 적용. 실행기가 Python worker 프로세스로 행을 보내고 받음 | [02 SQL·Catalyst](lessons/02-sql-catalyst.md) |
 | Arrow | — | 열 단위 메모리 형식. JVM ↔ Python 사이 데이터를 묶음(배치)으로 직렬화 없이 전달 | [02 SQL·Catalyst](lessons/02-sql-catalyst.md) |
@@ -52,7 +52,7 @@
 | AQE(Adaptive Query Execution) | — | 셔플 스테이지가 끝날 때마다 실제 통계로 나머지 계획을 다시 최적화(4.x 기본 켜짐) | [03 셔플·조인](lessons/03-shuffle-joins.md) |
 | 파티션 합치기 | coalesce | 작은 셔플 파티션을 목표 크기(`advisoryPartitionSizeInBytes`, 기본 64MB)까지 묶어 태스크 수를 줄임 | [03 셔플·조인](lessons/03-shuffle-joins.md) |
 | 스큐 | skew | 특정 키에 행이 몰려 한 태스크만 오래 걸리는 상태(긴 꼬리) | [03 셔플·조인](lessons/03-shuffle-joins.md) |
-| 스큐 조인 분할 | — | AQE가 큰 파티션을 여러 조각으로 쪼개고 상대편 파티션을 복제해 조인 | [03 셔플·조인](lessons/03-shuffle-joins.md) |
+| 스큐 조인 분할 | skew join split | AQE가 큰 파티션을 여러 조각으로 쪼개고 상대편 파티션을 복제해 조인 | [03 셔플·조인](lessons/03-shuffle-joins.md) |
 | 솔팅 | salting | 뜨거운 키에 보조 키(salt)를 붙여 여러 파티션으로 흩고, 나중에 원래 키로 다시 합치기 | [03 셔플·조인](lessons/03-shuffle-joins.md) |
 | 예약 메모리 | reserved | 힙에서 먼저 빼 두는 300MB. Spark 내부 객체용 | [04 메모리·I/O](lessons/04-memory-io.md) |
 | 통합 메모리 | unified memory | (힙 − 300MB) × `spark.memory.fraction`(0.6). 실행과 저장이 경계를 움직이며 나눠 씀 | [04 메모리·I/O](lessons/04-memory-io.md) |
@@ -60,22 +60,22 @@
 | 저장 메모리 | storage | 캐시 블록·broadcast 변수. `spark.memory.storageFraction`(0.5)까지는 실행 쪽이 빼앗지 못함 | [04 메모리·I/O](lessons/04-memory-io.md) |
 | 사용자 메모리 | user | 나머지 40%. 사용자 자료구조·UDF 객체 | [04 메모리·I/O](lessons/04-memory-io.md) |
 | 스필 | spill | 실행 메모리가 모자랄 때 정렬된 조각을 디스크에 쓰고 나중에 병합. 실패가 아니라 느려지는 것 | [04 메모리·I/O](lessons/04-memory-io.md) |
-| 메모리 스필 · 디스크 스필 | — | UI의 Spill(Memory)는 메모리에서의 크기, Spill(Disk)는 직렬화·압축 후 파일 크기 | [04 메모리·I/O](lessons/04-memory-io.md) |
+| 메모리 스필 · 디스크 스필 | memory spill · disk spill | UI의 Spill(Memory)는 메모리에서의 크기, Spill(Disk)는 직렬화·압축 후 파일 크기 | [04 메모리·I/O](lessons/04-memory-io.md) |
 | 메모리 오버헤드 | overhead | 힙 밖에서 쓰는 메모리(스레드 스택, 직접 버퍼, Python worker). 컨테이너 한도 계산에 포함 | [04 메모리·I/O](lessons/04-memory-io.md) |
 | 디렉터리 파티션 | partitionBy | `dt=2026-12-02/` 같은 폴더로 파일을 나눠 저장. 실행 파티션과 다른 개념 | [04 메모리·I/O](lessons/04-memory-io.md) |
 | 파티션 가지치기 | partition pruning | 폴더 이름 값으로 필터해 아예 그 폴더 파일을 열지 않음(`PartitionFilters`) | [04 메모리·I/O](lessons/04-memory-io.md) |
 | 행 그룹 | row group | Parquet 파일 안의 행 묶음(기본 128MB). 열별 최솟값·최댓값 통계를 가짐 | [04 메모리·I/O](lessons/04-memory-io.md) |
-| 조건 내리기·행 그룹 건너뛰기 | — | 필터를 Parquet 리더에 넘겨(`PushedFilters`) 통계상 해당 없는 행 그룹을 건너뜀 | [04 메모리·I/O](lessons/04-memory-io.md) |
-| 작은 파일 문제 | — | 파일이 많으면 열기·목록 조회·태스크 수가 늘어 같은 양을 읽어도 느려짐 | [04 메모리·I/O](lessons/04-memory-io.md) |
+| 조건 내리기·행 그룹 건너뛰기 | predicate pushdown · row group skipping | 필터를 Parquet 리더에 넘겨(`PushedFilters`) 통계상 해당 없는 행 그룹을 건너뜀 | [04 메모리·I/O](lessons/04-memory-io.md) |
+| 작은 파일 문제 | small files problem | 파일이 많으면 열기·목록 조회·태스크 수가 늘어 같은 양을 읽어도 느려짐 | [04 메모리·I/O](lessons/04-memory-io.md) |
 | 마이크로 배치 | micro-batch | 새로 도착한 데이터만 작은 배치 작업으로 실행하는 방식(기본 실행 모드) | [05 스트리밍](lessons/05-structured-streaming.md) |
 | 트리거 | trigger | 배치를 언제 시작할지. 기본(앞 배치 끝나면 바로), `processingTime="10 seconds"`, `availableNow=True`(지금 있는 것만 처리하고 종료) | [05 스트리밍](lessons/05-structured-streaming.md) |
 | 소스 · 싱크 | source · sink | 읽는 곳(파일·Kafka)과 쓰는 곳(파일·Kafka·`foreachBatch`) | [05 스트리밍](lessons/05-structured-streaming.md) |
 | 오프셋 | offset | 소스에서 어디까지 읽었는지. 파일 소스는 파일 목록 번호, Kafka는 파티션별 오프셋 | [05 스트리밍](lessons/05-structured-streaming.md) |
 | 체크포인트 | checkpoint | 오프셋·커밋·상태·메타데이터를 저장하는 폴더. 재시작하면 여기서 이어 감 | [05 스트리밍](lessons/05-structured-streaming.md) |
-| 오프셋 로그 · 커밋 로그 | — | 배치 N을 **시작하기 전** `offsets/N`, **끝낸 뒤** `commits/N`을 씀. 커밋이 없으면 재시작 때 N을 다시 실행 | [05 스트리밍](lessons/05-structured-streaming.md) |
+| 오프셋 로그 · 커밋 로그 | offset log · commit log | 배치 N을 **시작하기 전** `offsets/N`, **끝낸 뒤** `commits/N`을 씀. 커밋이 없으면 재시작 때 N을 다시 실행 | [05 스트리밍](lessons/05-structured-streaming.md) |
 | 이벤트 시간 | event time | 데이터 안의 시각 열. 도착 시각(처리 시간)과 다름 | [05 스트리밍](lessons/05-structured-streaming.md) |
 | 워터마크 | watermark | 관측한 최대 이벤트 시간 − 지연 허용. 배치가 끝난 뒤 다음 배치에 적용 | [05 스트리밍](lessons/05-structured-streaming.md) |
-| 상태(state) · 상태 저장소 | — | 윈도별 합계처럼 배치를 넘어 유지할 값. 기본 HDFS 기반 저장소(메모리 + 체크포인트 파일), 대안 RocksDB | [05 스트리밍](lessons/05-structured-streaming.md) |
+| 상태 · 상태 저장소 | state · state store | 윈도별 합계처럼 배치를 넘어 유지할 값. 기본 HDFS 기반 저장소(메모리 + 체크포인트 파일), 대안 RocksDB | [05 스트리밍](lessons/05-structured-streaming.md) |
 | 출력 모드 | output mode | append: 확정된 행만 한 번 / update: 바뀐 행만 / complete: 전체 결과 매번 | [05 스트리밍](lessons/05-structured-streaming.md) |
 | 데이터 없는 배치 | no-data batch | 새 데이터가 없어도 워터마크가 움직이면 상태 정리·윈도 확정을 위해 도는 배치 | [05 스트리밍](lessons/05-structured-streaming.md) |
 | `foreachBatch` | — | 배치 결과 DataFrame과 배치 ID를 받아 사용자 코드로 아무 곳에나 씀. 재실행될 수 있음 | [05 스트리밍](lessons/05-structured-streaming.md) |
@@ -84,17 +84,17 @@
 | 배포 모드 | deploy mode | `client`: 제출한 머신에서 드라이버 실행 / `cluster`: 클러스터 안 노드에서 드라이버 실행 | [06 운영·배포](lessons/06-operations.md) |
 | `spark-submit` | — | 애플리케이션을 클러스터에 제출하는 명령. `--master`, `--deploy-mode`, `--conf` | [06 운영·배포](lessons/06-operations.md) |
 | Spark Connect | — | 클라이언트가 gRPC(기본 포트 15002)로 **해석 전 논리 계획**을 보내고 서버의 드라이버가 실행. 클라이언트에 JVM 불필요 | [06 운영·배포](lessons/06-operations.md) |
-| 클래식 PySpark | — | Python이 Py4J로 같은 머신의 드라이버 JVM을 직접 호출. `sparkContext`·RDD 사용 가능 | [06 운영·배포](lessons/06-operations.md) |
+| 클래식 PySpark | classic PySpark | Python이 Py4J로 같은 머신의 드라이버 JVM을 직접 호출. `sparkContext`·RDD 사용 가능 | [06 운영·배포](lessons/06-operations.md) |
 | Spark UI · REST API | — | 드라이버가 4040 포트로 제공. `/api/v1/applications/<id>/jobs`, `/stages`, `/executors` | [06 운영·배포](lessons/06-operations.md) |
 | 이벤트 로그 | event log | 리스너 이벤트(작업 시작·태스크 끝 등)를 JSON 줄로 파일에 저장. `spark.eventLog.enabled` | [06 운영·배포](lessons/06-operations.md) |
 | History Server | — | 이벤트 로그 폴더를 읽어 끝난 애플리케이션의 UI·REST API를 다시 보여 줌(기본 18080) | [06 운영·배포](lessons/06-operations.md) |
 | 실행기 손실 | executor lost | 실행기 JVM이 죽음. 그 실행기의 태스크·캐시·셔플 출력이 사라져 다시 계산 | [06 운영·배포](lessons/06-operations.md) |
 | 동적 할당 | dynamic allocation | 대기 태스크 수에 따라 실행기 수를 늘리고 줄임. `spark.dynamicAllocation.enabled` | [06 운영·배포](lessons/06-operations.md) |
-| RPO · RTO | — | 장애 시 허용 데이터 손실 범위와 정상화까지 걸리는 시간 | [06 운영·배포](lessons/06-operations.md) |
-| 고정 태그 소스 | — | 실행하는 JAR와 같은 릴리스 태그(`v4.3.0`)의 소스. 다른 버전 소스로 동작을 설명하면 틀릴 수 있음 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
+| RPO · RTO | Recovery Point Objective · Recovery Time Objective | 장애 시 허용 데이터 손실 범위와 정상화까지 걸리는 시간 | [06 운영·배포](lessons/06-operations.md) |
+| 고정 태그 소스 | pinned tag source | 실행하는 JAR와 같은 릴리스 태그(`v4.3.0`)의 소스. 다른 버전 소스로 동작을 설명하면 틀릴 수 있음 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
 | 희소 체크아웃 | sparse checkout | 리포지토리 전체 대신 지정한 파일만 내려받는 git 기능 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
 | 오라클 | oracle | 최적화 코드와 독립적으로(손 계산·별도 구현) 만든 기대 결과 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
-| 반증 가능한 가설 | — | "X 조건이면 Y가 관측되고, 아니면 관측되지 않는다" 형태. 관측되지 않아야 할 것을 미리 적음 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
+| 반증 가능한 가설 | falsifiable hypothesis | "X 조건이면 Y가 관측되고, 아니면 관측되지 않는다" 형태. 관측되지 않아야 할 것을 미리 적음 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
 | 대조군 | control | 바꾼 변수 하나 외에는 같은 실험. 효과가 그 변수 때문임을 보여 줌 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
 | 회귀 테스트 | regression test | 수정 전에 실패하고 수정 후 통과해야 의미가 있는 테스트 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
 | 지문 | fingerprint | 입력·출력 내용의 해시. 같은 실험인지 확인하는 근거 | [07 연구·캡스톤](lessons/07-research-capstone.md) |

@@ -68,7 +68,7 @@ flowchart LR
 | ClickHouse | ClickBench, SSB, TPC-H | SSB 13개 쿼리(SF1·SF10), ClickBench식 cold/hot 3회 | 스케일 팩터, `max_threads`, 캐시 비우기 | [ClickHouse 벤치마크 LAB](../clickhouse/labs/benchmark.md) |
 | DuckDB | db-benchmark, TPC-H(`tpch` 확장), ClickBench | db-benchmark groupby 10문항, ClickHouse와 **같은 데이터**로 SSB | 스레드 수, 메모리 DB vs 파일 DB, Parquet 직접 조회, 결과 전송 포함 여부 | [DuckDB 벤치마크 LAB](../duckdb/labs/benchmark.md) |
 | Neo4j | LDBC SNB Interactive·BI | SNB 모양 소셜 그래프로 IS1·IC2·IC9·IC13 지연 분위수 | 인덱스 유무, JVM 워밍업, 드라이버 왕복 바닥값 | [Neo4j 벤치마크 LAB](../neo4j/labs/benchmark.md) |
-| Qdrant | ANN-Benchmarks, VectorDBBench | recall@10 ↔ QPS 곡선 (`hnsw_ef` 값별), ANN-Benchmarks HDF5 파일 로더 | `m`·`ef_construct`, int8 양자화, 작은 컬렉션의 색인 생략 | [Qdrant 벤치마크 LAB](../../search/qdrant/labs/benchmark.md) |
+| Qdrant | ANN-Benchmarks, VectorDBBench | recall@10 ↔ QPS 곡선 (`hnsw_ef` 값별), ANN-Benchmarks HDF5 파일 로더 | `m`·`ef_construct`, int8 양자화, 작은 컬렉션의 인덱싱 생략 | [Qdrant 벤치마크 LAB](../../search/qdrant/labs/benchmark.md) |
 | OpenSearch | OpenSearch Benchmark(`http_logs` 등 공식 워크로드) | `opensearch-benchmark`에 로컬 합성 로그 워크로드 | 목표 처리량(`target-throughput`), latency vs service time | [OpenSearch 벤치마크 LAB](../../search/opensearch/labs/benchmark.md) |
 | Kafka | OpenMessaging Benchmark | `kafka-producer-perf-test`·`consumer-perf-test`로 처리량-지연 곡선 | 목표 처리량, `acks`, 워밍업 | [Kafka 벤치마크 LAB](../../streaming/kafka/labs/benchmark.md) |
 
