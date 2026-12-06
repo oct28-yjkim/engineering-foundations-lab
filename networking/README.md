@@ -4,47 +4,93 @@
 
 [전체 학습 지도](../STUDY_GUIDE.md) · [오늘 시작하기](learning-path.md) · [28주 계획](curriculum.md) · [환경](environment.md) · [평가](assessment.md)
 
-요청 하나가 클라이언트에서 애플리케이션까지 가는 경로를 설명하고, 라우팅·보안·실패 처리를 설정한 뒤 실제 요청과 관측으로 검산하는 과정입니다. **공통 2주 + Envoy 6주 + Cilium Gateway API 8주 + Istio 10주 + 비교 프로젝트 2주 = 28주·336시간**입니다. 주 12시간의 계획 예산이며 세 제품을 각각 28주 배우는 과정은 아닙니다. 기존 DB·AI·인프라 학습 기간에 자동 합산하지 않습니다.
+요청 하나가 클라이언트에서 애플리케이션까지 가는 길을 따라가며, 그 길 위의 **프록시(Envoy) → Kubernetes 진입(Cilium Gateway API) → 서비스 사이 통신(Istio)** 을 차례로 배웁니다. 각 단계는 "쉬운 말 → 구조 → 동작 흐름 → 기능 → 복사해 실행하는 LAB → 제약 → 문제 해결 → 확인 문제" 순서의 딥다이브 강의로 시작합니다. **공통 2주 + Envoy 6주 + Cilium Gateway API 8주 + Istio 10주 + 비교 프로젝트 2주 = 28주·336시간**입니다.
 
-## 처음 읽는 순서
+## 딥다이브 강의 순서
 
-[기초](foundations.md) → [01 신원·mTLS·인가](lessons/01-identity-mtls.md) → [02 Request 제어](lessons/02-request-control.md) → [03 Response 제어](lessons/03-response-control.md) → Envoy → Cilium Gateway API → Istio 순서로 읽습니다. [14단계 읽기 목록](learning-path.md)과 각 문서의 이전·다음 링크를 사용합니다. 새 설명은 기존 28주 안에 포함됩니다.
+| 순서 | 강의 | 배우는 것 | LAB 실행 환경 |
+| --- | --- | --- | --- |
+| 00 | [요청 한 번의 여행](basics/00-request-path.md) | DNS·TCP·TLS·HTTP 실패 구분, SNI와 Host | python3·openssl·curl |
+| 01–03 | [신원·mTLS·인가](basics/01-identity-mtls.md) · [Request 제어](basics/02-request-control.md) · [Response 제어](basics/03-response-control.md) | 제품과 상관없는 요청·응답 제어 개념 | 읽기 중심 |
+| E-01 | [정적 프록시](envoy/lessons/01-static-proxy.md) | listener·HCM·route·cluster, admin, response flag | Docker + Envoy 1.40.2 |
+| E-02 | [라우팅](envoy/lessons/02-routing.md) | 가중치 90:10, header 분기, rewrite, 직접 응답 | 〃 |
+| E-03 | [timeout·retry](envoy/lessons/03-timeout-retry.md) | 전체·시도별 예산, 호출 증폭 | 〃 |
+| E-04 | [과부하 보호](envoy/lessons/04-protection.md) | circuit breaker vs outlier detection | 〃 |
+| E-05 | [TLS·동적 설정](envoy/lessons/05-tls-xds.md) | 인증서, 파일 xDS, ACK/NACK | 〃 |
+| C-01 | [첫 Gateway와 HTTPRoute](cilium-gateway/lessons/01-gateway-api-first-route.md) | Gateway API 자원과 status | kind + Cilium 1.20 |
+| C-02 | [라우팅·TLS](cilium-gateway/lessons/02-routing-tls.md) | HTTPRoute 규칙, HTTPS, ReferenceGrant | 〃 |
+| C-03 | [정책·Hubble·문제 해결](cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) | CiliumNetworkPolicy, 흐름 관측 | 〃 |
+| I-01 | [Sidecar](istio/lessons/01-sidecar-traffic.md) | istiod·주입·proxy-config | kind + Istio 1.32 |
+| I-02 | [트래픽 정책](istio/lessons/02-traffic-policy.md) | VirtualService·DestinationRule, retry·fault | 〃 |
+| I-03 | [mTLS·인가](istio/lessons/03-security-mtls-authz.md) | PeerAuthentication·AuthorizationPolicy | 〃 |
+| I-04 | [Ambient](istio/lessons/04-ambient-ztunnel-waypoint.md) | ztunnel(L4)·waypoint(L7) | 〃 |
+| X00–X06 | [프록시 확장](extensions/README.md) | HCM·Lua·xDS 서버(Envoy 단독) → EnvoyFilter·Wasm·ext_authz(Istio) | 선택 |
+| P | [운영 진단](operations.md) → [평가](assessment.md) → [비교 프로젝트](capstone.md) | 세 제품 공통 사건 복구와 비교 | 앞 환경 재사용 |
 
-HCM에서 요청·응답 handler를 구성하고 싶다면 [확장 과정 X00–X06](istio/extensions/README.md)을 이어 읽습니다. **HttpConnectionManager → xDS → Lua/EnvoyFilter → Wasm·waypoint → 외부 handler → 직접 xDS 서버 → 검증** 순서입니다.
+각 제품 폴더의 `curriculum.md`(주차 계획)와 `labs.md`(심화 과제)는 딥다이브 강의를 마친 뒤 이어서 씁니다.
+
+## 폴더 분류 기준
+
+| 폴더 | 들어가는 것 | 판단 기준 |
+| --- | --- | --- |
+| [basics/](basics/00-request-path.md) | 요청 경로·신원·요청/응답 제어 개념, Kubernetes·Gateway API 기초 | 특정 제품 없이도 성립하는 개념 |
+| [envoy/](envoy/README.md) | 독립 Envoy 강의(`lessons/`), 실행 파일(`lab/`), 심화 과제 | Docker로 Envoy 하나만 띄워 끝나는 실습 |
+| [cilium-gateway/](cilium-gateway/README.md) | Gateway API를 Cilium으로 구현하는 강의와 과제 | Kubernetes Ingress·Gateway 진입, CNI·Hubble |
+| [istio/](istio/README.md) | sidecar·ambient 메시, 《Istio in Action》 연결 | 서비스 사이(east-west) 신원·정책·관측 |
+| [extensions/](extensions/README.md) | HCM·Lua·xDS·Wasm·외부 handler (X00–X06) | Envoy 단독에서 시작해 Istio에 적용하는, 두 제품에 걸친 과정 |
+| 이 폴더 바로 아래 | 계획·환경·실습 규약·운영 진단·평가·비교 프로젝트 | 세 제품 전체에 적용되는 문서 |
+
+2026-12-06 정리 내용: 공통 강의 `lessons/` → `basics/`, `foundations.md` → `basics/foundations.md`, Istio 아래 있던 `istio/extensions/` → `extensions/`. X00(HCM·독립 Lua), X01(xDS), X05(직접 xDS 서버)는 Istio 없이 Envoy만으로 실행하는 내용이라 Istio 하위에 두면 Envoy 학습자가 찾지 못했기 때문입니다.
+
+## 다른 코스와의 경계
+
+서비스 메시·Gateway API·Envoy가 등장하지만 **그 코스의 주제를 위한 부품으로만 쓰는 곳**은 해당 코스에 남깁니다. 이 코스는 원리를 배우는 곳, 아래 코스는 그 원리를 쓰는 곳입니다.
+
+| 코스 | 등장하는 것 | 이 코스에서 먼저 볼 강의 |
+| --- | --- | --- |
+| [Kubeflow](../ai/mlops/kubeflow/README.md) | Istio(인증 경로·AuthorizationPolicy), Dex | [I-03 mTLS·인가](istio/lessons/03-security-mtls-authz.md) |
+| [llm-d](../ai/serving/llm-d/README.md) | Envoy ext_proc, Gateway API Inference Extension(InferencePool) | [E-01](envoy/lessons/01-static-proxy.md), [X04 외부 handler](extensions/04-external-handlers.md) |
+| [Supabase 소스 읽기](../platforms/supabase/source-reading.md) | API gateway로 쓰는 Envoy 설정 | [E-02 라우팅](envoy/lessons/02-routing.md) |
+| [OpenStack Neutron](../infrastructure/openstack/lessons/05-neutron.md) | VM 네트워크(OVN), 보안 그룹 | 다른 층(L2/L3 SDN). 이 코스는 L7 요청 처리 |
+| [eBPF](../observability/ebpf/README.md) | 커널 관측 도구 | Cilium 데이터 경로는 [C-03](cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) |
 
 ## 기술의 역할
 
 | 대상 | 배울 책임 | 이 과정의 경계 |
 | --- | --- | --- |
-| [Envoy](envoy/README.md) | listener → filter → route → cluster → endpoint, upstream 보호, xDS | 독립 프록시부터 학습. Envoy Gateway라는 별도 컨트롤러의 설치 과정은 아님 |
-| [Cilium Gateway API](cilium-gateway/README.md) | Kubernetes Gateway API 선언을 Cilium의 네트워크·Envoy 처리 경로로 연결 | 여기서 Cilium Gateway는 Gateway API 구현을 뜻함. 고정 출발지 IP를 위한 Egress Gateway는 선택 확장 |
+| [Envoy](envoy/README.md) | listener → filter → route → cluster → endpoint, upstream 보호, xDS | 독립 프록시부터 학습. Envoy Gateway 컨트롤러 설치 과정은 아님 |
+| [Cilium Gateway API](cilium-gateway/README.md) | Kubernetes Gateway API 선언을 Cilium의 네트워크·Envoy 처리 경로로 연결 | 고정 출발지 IP용 Egress Gateway는 선택 확장 |
 | [Istio](istio/README.md) | 서비스 간 신원·mTLS·트래픽 정책·관측, sidecar와 ambient 운영 | 《Istio in Action》 주제와 현재 공식 문서를 함께 사용 |
-| Kubernetes Gateway API | GatewayClass·Gateway·Route·참조 권한의 공통 계약 | API 명세와 구현체별 지원 범위를 따로 확인 |
+| Kubernetes Gateway API | GatewayClass·Gateway·Route·참조 권한의 공통 계약 | 구현체별 지원 범위는 각 제품 강의에서 확인 |
 
-Cilium Gateway 경로에서도 Envoy가 L7 처리를 담당합니다. Istio sidecar와 waypoint도 Envoy를 사용하지만 ambient의 ztunnel은 별도의 L4 프록시입니다. 같은 Envoy 기반이어도 배치·제어 주체·보안 신원·정책 API가 같지는 않습니다. [Cilium 구조](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/), [Istio ambient 구조](https://istio.io/latest/docs/ambient/overview/).
+Cilium Gateway 경로에서도 Envoy가 L7 처리를 담당합니다. Istio sidecar와 waypoint도 Envoy를 사용하지만 ambient의 ztunnel은 별도의 L4 프록시입니다. 그래서 Envoy 강의에서 배운 route·cluster·response flag·xDS 읽는 법이 뒤의 두 제품에서 그대로 쓰입니다. [Cilium 구조](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/), [Istio ambient 구조](https://istio.io/latest/docs/ambient/overview/).
 
 ```mermaid
 flowchart LR
-    F[공통 기초 2주] --> E[Envoy 6주]
+    B[basics 2주] --> E[Envoy 6주]
     E --> C[Cilium Gateway API 8주]
     C --> I[Istio 10주]
     I --> P[비교 프로젝트 2주]
+    E -.-> X[extensions 선택]
+    I -.-> X
 ```
 
-## 제공 수준
+## LAB 실행 상태
 
-이번 추가물은 **커리큘럼·개념 설명·공식 자료 읽기 순서·수동/직접 구현 실습 과제·진단 카드·평가표**입니다. 전체 환경을 설치하는 Compose·스크립트·Kubernetes manifest 묶음, 부하 생성기, dashboard는 포함하지 않습니다. 다만 [HCM·Lua 확장 실습](istio/extensions/README.md)에 독립 Envoy 설정·Lua handler·로컬 Python echo와 범위를 제한한 Istio YAML 예시를 제공합니다. 각 LAB에서 공식 예제를 선택한 버전으로 가져와 수정하거나 작은 fixture를 직접 작성합니다. [검증 기록](validation.md)에서 문서 점검과 실제 제품 실행을 구분합니다.
+| 범위 | 상태 |
+| --- | --- |
+| basics 00, Envoy E-01~E-05 | 2026-12-06 Ubuntu 24.04 + Docker + Envoy 1.40.2에서 강의의 명령을 그대로 실행해 예상 출력을 실측값으로 채움 |
+| Istio I-01~I-04 | 강의 YAML 22개를 `istioctl analyze`(1.32.1)로 검사. 클러스터 실행 출력은 공식 문서 형식 |
+| Cilium C-01~C-03 | Cilium 1.20.5 / Gateway API v1.6.3 공식 문서 기준. TLS 인증서 LAB만 실측 |
 
-모든 LAB은 **정상 기능 → 원리 → 정상 관측 → 제약 → 사건 → 동일 입력 회복**을 따릅니다. [저장소 공통 규격](../foundations/lab-contract.md)과 [사건 기록 양식](../foundations/templates/incident-report.md)을 사용합니다. 각 제품의 첫 정상 LAB과 사건 두 개를 완료한 뒤 전체 심화 기간을 이어갈 수 있습니다.
+자세한 내용은 [검증 기록](validation.md)에 있습니다.
 
 ## 선택해서 공부하기
 
-- Envoy 자체가 목적이면 공통 F01–F02 → E01–E06, 총 8주.
-- Cilium Gateway 운영이 목적이면 공통 기초와 Envoy 관문을 진단한 뒤 C01–C08, 제품 부분 8주.
-- Istio와 책 스터디가 목적이면 공통 기초·Envoy 관문을 진단한 뒤 I01–I10, 제품 부분 10주.
-- Cilium과 Istio를 같은 클러스터에 결합하는 것은 마지막 선택 확장입니다. 기본 비교는 분리된 클러스터에서 수행합니다.
-
-학습 질문과 출력 계약은 직접 설계했습니다. 자료 기준일은 **2026-12-06**이며 [공식 출처](references.md)의 stable/latest 페이지와 실제 설치 버전을 같은 것으로 간주하지 않습니다.
+- Envoy 자체가 목적이면 basics → E-01~E-05 → [Envoy 과제](envoy/labs.md), 총 8주.
+- Cilium Gateway 운영이 목적이면 basics 00·E-01을 확인한 뒤 C-01~C-03 → [Cilium 과제](cilium-gateway/labs.md).
+- Istio와 책 스터디가 목적이면 basics 00·E-01·E-05를 확인한 뒤 I-01~I-04 → [Istio 과제](istio/labs.md).
+- Cilium과 Istio를 같은 클러스터에 결합하는 것은 마지막 선택 확장입니다. 기본 비교는 분리된 클러스터에서 합니다.
 
 ## 다른 카테고리와의 연결
 

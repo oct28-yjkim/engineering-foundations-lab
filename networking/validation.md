@@ -2,6 +2,25 @@
 
 기준일: **2026-12-06**.
 
+## 딥다이브 강의 실측 (2026-12-06)
+
+| 항목 | 값 |
+| --- | --- |
+| 실행 환경 | Ubuntu 24.04.5, 커널 6.18, Docker Engine 29.9.3, curl 8.5.0, Python 3.13, OpenSSL 3 |
+| Envoy | `envoyproxy/envoy:v1.40.2` (digest `sha256:8de97e654644827d62afdbf7e1d3dc9fee01a8690d410dd1c63a30dc6b6cecbb`), Docker Hub에서 받음, 429 없음 |
+| 방법 | 강의 6편(basics 00, E-01~E-05)의 ```` ```bash ```` 블록을 순서대로 뽑아 빈 `~/netlab`에서 한 번에 실행하고, 출력과 강의의 예상 출력을 대조. 두 번 반복 |
+| 결과 | 모든 블록 실행 성공. 요청 ID·시간·가중치 건수처럼 매번 바뀌는 값 말고는 출력이 일치. circuit breaker의 overflow 건수(5 → 3)처럼 타이밍에 따라 바뀌는 값은 강의에 표시 |
+| 실행 중 고친 것 | 첫 실행에서 access log가 늦게 보여(기본 flush 10초) `env.sh`의 `envoy_up`에 `--file-flush-interval-msec 200` 추가. 직접 응답 본문의 줄바꿈 수정. HTTPS 서버 기동 대기 `sleep 1` 추가 |
+| Istio | `istioctl` 1.32.1을 소스로 빌드해 강의 YAML 22개 `analyze --use-kube=false -A` 통과. IST0133·IST0101 경고는 실제 출력으로 강의에 반영 |
+| 클러스터 | kind v0.31.0 + `kindest/node:v1.35.0`: 이 실행 환경이 cgroup v1이라 kubelet 기동 실패. Cilium 이미지(quay.io)는 프록시가 차단 |
+
+### 분류 정리
+
+- `lessons/` → [`basics/`](basics/00-request-path.md), `foundations.md` → [`basics/foundations.md`](basics/foundations.md): 제품과 상관없는 공통 개념.
+- `istio/extensions/` → [`extensions/`](extensions/README.md): X00·X01·X05는 Envoy만으로 실행하고 X02~X04는 Istio에 적용하는, 두 제품에 걸친 과정이라 한 제품 아래 두지 않음.
+- 리포 전체에서 Istio·Envoy·Gateway API·CNI가 나오는 문서를 검색했고, Kubeflow·llm-d·Supabase·OpenStack Neutron·eBPF는 그 코스 주제의 부품으로만 쓰므로 제자리에 두고 [코스 README의 경계 표](README.md#다른-코스와의-경계)로 연결.
+- 이동 후 저장소 전체 상대 링크 검사에서 깨진 링크 0개.
+
 ## 제공 상태
 
 | 항목 | 상태 |
@@ -12,9 +31,9 @@
 | 공식 출처 | 열람한 공식 문서·출판사·저자 저장소 링크 제공 |
 | 전체 환경 Compose·manifest·dashboard | 미제공; 공식 예제 수정/직접 구현 과제 |
 | HCM·Lua 확장 예시 | 독립 Envoy 설정·Lua·Python fixture, scoped Istio YAML 및 설치 values 조각 제공 |
-| Envoy 실제 실행·xDS·부하 | 미수행 |
-| Cilium 설치·Gateway·TLS·정책 | 미수행 |
-| Istio sidecar·보안·ambient·업그레이드 | 미수행 |
+| Envoy 실제 실행·TLS·파일 xDS | basics 00·E-01~E-05 LAB 실측 (아래 기록). gRPC 관리 서버·부하 시험은 미수행 |
+| Cilium 설치·Gateway·TLS·정책 | C-01~C-03 강의 작성(공식 문서 기준). quay.io 이미지 접근이 막혀 클러스터 실행 미수행, TLS 인증서 LAB만 실측 |
+| Istio sidecar·보안·ambient·업그레이드 | I-01~I-04 강의 YAML 22개 `istioctl analyze` 1.32.1 통과. kind 클러스터가 이 실행 환경(cgroup v1)에서 뜨지 않아 클러스터 실행 미수행 |
 | Cilium+Istio 결합·성능·HA | 미수행 |
 
 ## 문서 검증 방법

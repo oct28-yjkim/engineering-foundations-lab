@@ -2,6 +2,8 @@
 
 [계획](curriculum.md) · [환경 관문](../environment.md) · [공통 입력](../lab-contract.md)
 
+> 아래 과제 전에 딥다이브 강의의 LAB을 먼저 실행합니다: [C-01](lessons/01-gateway-api-first-route.md#5-lab) · [C-02](lessons/02-routing-tls.md#5-lab) · [C-03](lessons/03-policy-hubble-troubleshooting.md#5-lab)
+
 공식 Gateway API 예제를 선택한 릴리스로 고정한 뒤 netlab의 v1/v2 fixture에 맞춰 수정합니다. Cilium, Gateway API CRD, 접근 가능한 Gateway 주소를 별도로 준비해야 합니다.
 
 ## C-L1 — 정상 진입과 연결 실패

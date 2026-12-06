@@ -71,8 +71,8 @@ request 표식만 넣었을 때 response header에도 표식이 자동 생기는
 
 ## 6. 다음에 읽을 것
 
-여기까지는 요청 경로의 공통 설명입니다. 다음 [Envoy 세부 과정](../envoy/curriculum.md)에서 listener·filter·route·cluster로 실제 구성을 분해하고, 이어서 Cilium Gateway API와 Istio가 이를 어떻게 관리하는지 배웁니다. 기본 개념을 먼저 읽고 해당 모듈에서 실제 결과로 다시 검산합니다.
+여기까지는 요청 경로의 공통 설명입니다. 다음 [Envoy E-01](../envoy/lessons/01-static-proxy.md)에서 listener·filter·route·cluster로 실제 구성을 분해하고, 이어서 Cilium Gateway API와 Istio가 이를 어떻게 관리하는지 배웁니다. 기본 개념을 먼저 읽고 해당 모듈에서 실제 결과로 다시 검산합니다.
 
 ---
 
-[이전: Request 제어](02-request-control.md) · [전체 읽기 순서](../learning-path.md) · [다음: Envoy 계획](../envoy/curriculum.md)
+[이전: Request 제어](02-request-control.md) · [전체 읽기 순서](../learning-path.md) · [다음: Envoy E-01 정적 프록시](../envoy/lessons/01-static-proxy.md)

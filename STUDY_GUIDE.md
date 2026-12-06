@@ -68,9 +68,9 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 
 | 코스 | 처음 읽을 문서 | 이어지는 내용 |
 | --- | --- | --- |
-| Envoy | [순서·역할·실습 범위](networking/envoy/README.md) | 6주: listener/route/cluster → retry·보호·TLS·xDS; 공식 예제 수정·직접 구현 |
-| Cilium Gateway API | [순서·역할·실습 범위](networking/cilium-gateway/README.md) | 8주: Gateway API → TLS·참조·정책·Hubble·복구; 환경 별도 준비 |
-| Istio | [순서·책·실습 범위](networking/istio/README.md) | 10주: Istio in Action 주제 → sidecar·보안·ambient/waypoint; 실행 미검증 |
+| Envoy | [딥다이브 강의 E-01~E-05](networking/envoy/README.md) | 6주: listener/route/cluster → 라우팅 → timeout·retry → 과부하 보호 → TLS·xDS; Docker LAB 실측 |
+| Cilium Gateway API | [딥다이브 강의 C-01~C-03](networking/cilium-gateway/README.md) | 8주: Gateway API 첫 route → 라우팅·TLS → 정책·Hubble; kind + Cilium |
+| Istio | [딥다이브 강의 I-01~I-04](networking/istio/README.md) | 10주: sidecar → 트래픽 정책 → mTLS·인가 → ambient; YAML은 istioctl analyze 통과 |
 | PostgreSQL | [순서·기능·실습](databases/postgresql/learning-path.md) | 00 구조·첫 쿼리 → 저장·WAL·MVCC·잠금·플래너·VACUUM·복제 딥다이브 → 07 운영·장애 훈련 → 심화 14모듈 |
 | ClickHouse | [순서·기능·실습](databases/clickhouse/learning-path.md) | 00 구조·첫 쿼리 → 열 저장·MergeTree·쿼리 실행·쓰기 경로·엔진/MV·JOIN 딥다이브 → 07 운영·장애 훈련 |
 | MySQL | [순서·기능·실습·지원 범위](databases/mysql/learning-path.md) | SQL·clustered index: PK와 secondary index의 접근 비용이 다르다 → 운영/평가 또는 다음 학습 |

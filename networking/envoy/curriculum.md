@@ -2,6 +2,8 @@
 
 [시작](README.md) · [실습](labs.md) · [공통 계약](../lab-contract.md)
 
+> 딥다이브 강의: [E-01 정적 프록시](lessons/01-static-proxy.md) · [E-02 라우팅](lessons/02-routing.md) · [E-03 timeout·retry](lessons/03-timeout-retry.md) · [E-04 과부하 보호](lessons/04-protection.md) · [E-05 TLS·동적 설정](lessons/05-tls-xds.md) — 아래 주차 표의 E01~E06은 이 강의들을 순서대로 묶은 계획입니다.
+
 ## 먼저 이해할 구조
 
 listener가 연결을 받고 filter chain이 프로토콜을 처리합니다. HTTP connection manager는 HTTP 요청을 해석하고 virtual host와 route를 찾습니다. 선택된 route는 upstream cluster를 가리키고 cluster의 endpoint로 요청합니다. 이 연결을 설정 파일과 실제 응답으로 함께 설명합니다. host/:authority와 route 매칭 순서는 [공식 라우팅 문서](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_conn_man/route_matching)를 읽습니다.
@@ -25,7 +27,7 @@ xDS의 설정 수락과 애플리케이션 정상 응답도 다릅니다. ACK가
 
 ## HCM과 handler를 코드로 읽기
 
-E01에서는 [X00 HttpConnectionManager·Lua 실습](../istio/extensions/00-http-connection-manager.md)의 listener → network HCM → HTTP Lua/router 구조를 따라갑니다. E06에서는 [X01 xDS](../istio/extensions/01-xds.md)와 [X05 직접 xDS callback](../istio/extensions/05-custom-xds-server.md)을 연결합니다. Istio로 옮기는 방법은 [X02 EnvoyFilter](../istio/extensions/02-lua-handlers.md)에서 비교합니다.
+E01에서는 [X00 HttpConnectionManager·Lua 실습](../extensions/00-http-connection-manager.md)의 listener → network HCM → HTTP Lua/router 구조를 따라갑니다. E06에서는 [X01 xDS](../extensions/01-xds.md)와 [X05 직접 xDS callback](../extensions/05-custom-xds-server.md)을 연결합니다. Istio로 옮기는 방법은 [X02 EnvoyFilter](../extensions/02-lua-handlers.md)에서 비교합니다.
 
 ## 선택 심화
 
@@ -33,4 +35,4 @@ HTTP/2·gRPC stream timeout, ext_authz, local/global rate limit, overload manage
 
 ---
 
-[이전: Response 제어](../lessons/03-response-control.md) · [전체 읽기 순서](../learning-path.md) · [다음: Envoy LAB](labs.md)
+[이전: Response 제어](../basics/03-response-control.md) · [전체 읽기 순서](../learning-path.md) · [다음: Envoy LAB](labs.md)

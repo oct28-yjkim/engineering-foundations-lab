@@ -2,6 +2,8 @@
 
 [계획](curriculum.md) · [환경](../environment.md) · [fixture·측정](../lab-contract.md)
 
+> 아래 과제 전에 딥다이브 강의의 LAB을 먼저 실행합니다: [E-01](lessons/01-static-proxy.md#5-lab) · [E-02](lessons/02-routing.md#5-lab) · [E-03](lessons/03-timeout-retry.md#5-lab) · [E-04](lessons/04-protection.md#5-lab) · [E-05](lessons/05-tls-xds.md#5-lab). 강의의 `lab/` 파일을 출발점으로 삼아 자기 설정을 만듭니다.
+
 모든 LAB은 **공식 예제 기반 직접 구성**입니다. 고정 Envoy 이미지와 공식 예제 commit을 기록하고, 본인이 만든 설정 파일을 저장합니다. Envoy admin은 제한된 로컬 접근만 사용합니다.
 
 ## E-L1 — 정상 경로와 서로 다른 두 사건
@@ -36,4 +38,4 @@ xDS는 [공식 개요와 예제 링크](https://www.envoyproxy.io/docs/envoy/lat
 
 ---
 
-[이전: Envoy 계획](curriculum.md) · [전체 읽기 순서](../learning-path.md) · [다음: Cilium 계획](../cilium-gateway/curriculum.md)
+[이전: E-05 TLS·동적 설정](lessons/05-tls-xds.md) · [전체 읽기 순서](../learning-path.md) · [다음: Cilium C-01](../cilium-gateway/lessons/01-gateway-api-first-route.md)
