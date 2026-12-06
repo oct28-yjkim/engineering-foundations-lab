@@ -59,3 +59,7 @@ DDL은 implicit commit을 일으킬 수 있고, `EXPLAIN ANALYZE`는 대상 쿼�
 ```bash
 python3 -B databases/mysql/labs/offline_lab.py --lab all
 ```
+
+## 벤치마크 재현 LAB
+
+[벤치마크 재현 LAB](labs/benchmark.md): sysbench `oltp_read_write`로 스레드 수에 따른 처리량을 재고, 내구성 설정을 풀어도 빨라지지 않는 CPU 병목을 확인합니다. TPC-C 유사(sysbench-tpcc) 명령 포함. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../benchmarks/README.md)에 있습니다.

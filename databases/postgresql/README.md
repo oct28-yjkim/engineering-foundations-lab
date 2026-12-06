@@ -71,3 +71,7 @@ pg -c "SELECT version()"
 | 기존 환경 | 루트 Compose를 썼다면 [기존 환경 전환 안내](../shared/compose-migration.md), 옛 볼륨 연결은 [compose.legacy-volume.yaml](compose.legacy-volume.yaml) |
 
 SQL 자산: [01_exercises.sql](sql/01_exercises.sql)(SQL·운영 기본 문제), [02_solutions.sql](sql/02_solutions.sql)(답안), [03_internals.sql](sql/03_internals.sql)(읽기 전용 내부 상태 진단). 공식 기준: [PostgreSQL 18 문서](https://www.postgresql.org/docs/18/), [18 릴리스 노트](https://www.postgresql.org/docs/18/release-18.html).
+
+## 벤치마크 재현 LAB
+
+[벤치마크 재현 LAB](labs/benchmark.md): pgbench로 TPC-B 유사 부하를 걸고 클라이언트 수·`synchronous_commit`·스케일(행 잠금 경합)을 바꿔 TPS와 p50/p95/p99를 잽니다. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../benchmarks/README.md)에 있습니다.

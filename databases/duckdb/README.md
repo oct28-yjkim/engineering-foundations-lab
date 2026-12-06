@@ -45,3 +45,7 @@ DuckDB는 내 프로그램(CLI, Python) 안에서 라이브러리로 도는 **�
 ## 공식 자료
 
 - [DuckDB 2.0 문서](https://duckdb.org/docs/2.0/) · [2.0.0 LTS 발표](https://duckdb.org/2026/10/21/announcing-duckdb-200) · [소스 코드](https://github.com/duckdb/duckdb)
+
+## 벤치마크 재현 LAB
+
+[벤치마크 재현 LAB](labs/benchmark.md): db-benchmark groupby 10문항과 ClickHouse와 같은 SSB 데이터로 스레드 수·메모리 DB vs 파일 DB·결과 전송 비용을 잽니다. TPC-H(`tpch` 확장) 경로 포함. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../benchmarks/README.md)에 있습니다.

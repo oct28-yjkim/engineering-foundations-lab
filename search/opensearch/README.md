@@ -49,3 +49,7 @@ OS14는 **2주 안에 끝낼 한 가지 작은 연구**입니다. DB·Kafka·검
 ```bash
 python3 -B search/opensearch/labs/offline_lab.py --lab all
 ```
+
+## 벤치마크 재현 LAB
+
+[벤치마크 재현 LAB](labs/benchmark.md): OpenSearch Benchmark에 로컬 합성 로그 워크로드를 만들어 색인 처리량·검색 지연을 재고, latency와 service time이 갈라지는 포화를 확인합니다. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../../databases/benchmarks/README.md)에 있습니다.

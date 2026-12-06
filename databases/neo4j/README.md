@@ -44,3 +44,7 @@ Neo4j는 데이터를 **노드(점)와 관계(선)** 로 저장하는 그래프 
 ## 공식 자료
 
 - [Neo4j 문서](https://neo4j.com/docs/) · [Cypher 매뉴얼](https://neo4j.com/docs/cypher-manual/current/) · [Operations Manual](https://neo4j.com/docs/operations-manual/current/) · [2026.10 릴리스 노트](https://neo4j.com/release-notes/database/neo4j-2026-10-0/) · [소스 코드](https://github.com/neo4j/neo4j)
+
+## 벤치마크 재현 LAB
+
+[벤치마크 재현 LAB](labs/benchmark.md): LDBC SNB 모양 소셜 그래프로 IS1·IC2·IC9·IC13 지연 분위수를 재고, 인덱스를 지웠을 때 계획과 DB hits가 어떻게 바뀌는지 `PROFILE`로 봅니다. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../benchmarks/README.md)에 있습니다.
