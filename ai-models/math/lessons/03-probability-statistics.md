@@ -124,6 +124,13 @@ accuracy는 보통 가장 높은 확률의 class를 맞혔는지 셉니다. NLL�
 python3 -B ai-models/math/labs/lab.py --lab probability
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "probability".*"status": "PASS"
+```
+
 LAB은 합성 비율의 Bayes 계산, 분산의 분모, NLL·perplexity를 검산합니다. 실제 통계적 유의성 검정, 모델의 calibration 측정, 실제 부품 검사 성능 평가를 제공하는 것은 아닙니다.
 
 ML의 [일반화](../../ml-paper-lab/lessons/01-generalization.md)와 [분류](../../ml-paper-lab/lessons/02-supervised.md)에서 split과 확률 지표를 함께 봅니다. DL의 [언어모델 연결](../../dl-paper-lab/lessons/04-language-model-bridge.md), LLM의 [평가](../../llm-paper-lab/lessons/06-evaluation.md)에서 token 단위와 실제 평가 조건을 확인합니다.

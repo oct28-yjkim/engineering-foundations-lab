@@ -117,6 +117,13 @@ PCA나 최소제곱에서는 이런 “남는 성분”이 중요해집니다. �
 python3 -B ai-models/math/labs/lab.py --lab vectors
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "vectors".*"status": "PASS"
+```
+
 LAB은 이 문제와 다른 작은 값으로 내적·행렬 곱·투영과 잘못된 입력을 확인합니다. 숫자 출력 전에 결과의 크기부터 예측하세요. 코드 통과는 대규모 행렬 계산 성능이나 embedding 품질의 증거가 아닙니다.
 
 - ML: [지도학습](../../ml-paper-lab/lessons/02-supervised.md)의 `Xw`, [표현 학습](../../ml-paper-lab/lessons/04-representation.md)의 PCA로 연결합니다.

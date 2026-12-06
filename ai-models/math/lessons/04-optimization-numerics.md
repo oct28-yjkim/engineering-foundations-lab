@@ -130,6 +130,13 @@ gradient `(1,4)`, 새 좌표 `(0.4,-1.4)`. 손실은 `2.5 → (0.16+4×1.96)/2=4
 python3 -B ai-models/math/labs/lab.py --lab optimization
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "optimization".*"status": "PASS"
+```
+
 LAB은 작은 이차식의 학습률·scale과 안정적인 로그 계산을 검산합니다. 복잡한 신경망의 수렴 증명, 모든 optimizer 구현, 실제 모델의 test 성능 향상을 제공하는 것은 아닙니다.
 
 ML의 [일반화](../../ml-paper-lab/lessons/01-generalization.md)와 [회귀](../../ml-paper-lab/lessons/02-supervised.md)에서 train-only scaling과 fitting을 확인합니다. DL의 [최적화](../../dl-paper-lab/lessons/01-backprop-optimization.md)로 이동해 momentum·Adam을 단순 GD와 구분합니다. LLM의 [효율적 추론](../../llm-paper-lab/lessons/03-efficient-inference.md)에서는 낮은 정밀도·계산 순서 변경이 정확도와 성능에 어떤 영향을 주는지 별도로 검증합니다.

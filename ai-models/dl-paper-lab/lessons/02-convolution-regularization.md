@@ -14,6 +14,13 @@
 python3 -B ai-models/dl-paper-lab/labs/lab.py --lab convolution
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "convolution".*"status": "PASS"
+```
+
 기본은 **공유 선형 1D 필터 한 층을 실제 학습**하는 실험입니다. forward/gradient oracle, 학습 MSE, 보류 입력, 이동과 경계의 차이를 확인합니다. pooling·여러 channel·2D image·LeNet 전체·MNIST 성능을 제공한다고 해석하지 않습니다.
 
 ## equivariance와 invariance

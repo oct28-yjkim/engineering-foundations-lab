@@ -65,6 +65,17 @@ query head 수 대신 KV head 수를 쓰는 이유를 설명한다. 실제 varia
 python3 ai-models/llm-paper-lab/labs/lab.py --lab kv-cache
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect -->
+```text
+"lab": "kv-cache",
+"status": "PASS",
+"K and V factor of two"
+"MHA/GQA head ratio"
+"linear token scaling"
+```
+
 제공 모형은 KV head 수에 따른 **논리 cache payload 바이트 계산**이다. [실습 문서](../labs/README.md)와 코드를 함께 읽는다. 이 명령은 vLLM 서버·CUDA kernel·block allocator를 시작하지 않는다. 다음 block lifecycle simulator와 GPU 실험은 학습자 확장 과제다.
 
 - token 길이 `T`, block 크기 `b`에 대해 필요한 block 수 `ceil(T/b)`와 마지막 block의 slack을 계산한다. 물리 block 공유가 없다면 sequence당 slack은 `b` 미만이지만 weights·metadata·전역 reserve까지 무손실이라는 뜻은 아니다.

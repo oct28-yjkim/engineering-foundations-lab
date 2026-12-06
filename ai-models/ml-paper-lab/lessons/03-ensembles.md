@@ -14,6 +14,13 @@ ML05의 ID3는 정보 이득/entropy를 읽기 위한 원전입니다. 기본 �
 python3 -B ai-models/ml-paper-lab/labs/lab.py --lab ensembles
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "ensembles".*"result": "PASS"
+```
+
 split threshold·leaf 확률·예측과 bootstrap으로 얻은 stump들의 확률 평균을 비교합니다. leaf의 비율 추정과 final label threshold도 다른 단계입니다. 작은 완전 분리 데이터에서는 single stump가 이미 최선일 수 있어 bagging이 더 나빠질 수 있습니다.
 
 ## bagging Random Forest boosting

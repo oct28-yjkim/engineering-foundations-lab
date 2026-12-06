@@ -14,6 +14,13 @@
 python3 -B ai-models/ml-paper-lab/labs/lab.py --lab ridge
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "ridge".*"result": "PASS"
+```
+
 α=0의 독립 직선 정답, α 증가 때의 계수 shrinkage, train-only scale과 raw 단위의 예측을 비교합니다. 무잡음 직선처럼 OLS가 정확한 fixture에서는 ridge가 heldout 오류를 늘릴 수 있습니다. 이를 버그로 고쳐서 ridge가 이기게 만들지 않습니다. regularization은 특정 가정과 데이터 조건에서 선택하는 절충입니다.
 
 ## logistic 회귀와 확률
@@ -22,6 +29,13 @@ python3 -B ai-models/ml-paper-lab/labs/lab.py --lab ridge
 
 ```bash
 python3 -B ai-models/ml-paper-lab/labs/lab.py --lab classification
+```
+
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "classification".*"result": "PASS"
 ```
 
 초기/최종 loss, coefficient 변화, gradient의 유한차분 오차, heldout 확률 metric을 기록합니다. 예측 label이 같아도 확률이 0.51에서 0.99로 변하면 log loss는 크게 달라질 수 있습니다. Brier는 `(p−y)²`의 평균이며 calibration만을 단독 측정하는 지표는 아닙니다. calibration curve/binning·별도 보정 데이터 실험은 추가 과제입니다.

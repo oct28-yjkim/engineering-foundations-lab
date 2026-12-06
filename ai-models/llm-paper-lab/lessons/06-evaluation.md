@@ -46,6 +46,18 @@ prompt에 여러 instruction이 있으면 **instruction-level** 성공 비율과
 python3 ai-models/llm-paper-lab/labs/lab.py --lab evaluation
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect -->
+```text
+"lab": "evaluation",
+"status": "PASS",
+"literal exact match"
+"paired delta"
+"improvement/regression counts"
+"seed reproducibility"
+```
+
 제공 코드는 synthetic paired 결과의 통계 계약을 살펴보는 CPU toy입니다. LLM을 호출하거나 HELM·IFEval·Ragas 전체를 실행하지 않습니다. toy 성공은 model superiority가 아니라 해당 작은 계산/집계의 검증입니다.
 
 학습자가 실제 실험으로 확장할 때는 동일 query ID에 baseline과 variant 결과를 붙이고, 비교 전에 주 지표·sample 수·run 중단 조건·실용적 최소 효과를 고정합니다. `d_i = score_variant_i - score_baseline_i`의 평균과 query 단위 paired interval을 보고합니다. 같은 질문을 열 번 실행했다고 질문 수가 열 배가 된 것은 아닙니다. 질문과 random run이 중첩되면 그 구조를 보존해 resampling합니다.
