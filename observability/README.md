@@ -4,7 +4,7 @@
 
 처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
 
-이 경로는 **앱에서 일어난 일과 수집·분석 시스템이 보여 주는 결과의 차이**를 설명하는 학습입니다. [Sentry](sentry/README.md)는 오류·trace·사용자 영향을, [Amplitude](amplitude/README.md)는 행동 이벤트·사용자 식별·전환·유지를 다룹니다. 같은 SDK 수집 문제가 있어도 목적과 지표는 다르며 Amplitude를 서버/APM 모니터링 제품으로 취급하지 않습니다.
+이 경로는 **앱에서 일어난 일과 수집·분석 시스템이 보여 주는 결과의 차이**를 설명하는 학습입니다. [Sentry](sentry/README.md)는 오류·trace·사용자 영향을, [Amplitude](amplitude/README.md)는 행동 이벤트·사용자 식별·전환·유지를, [eBPF](ebpf/README.md)는 리눅스 커널에서 프로세스·파일·네트워크·디스크·CPU 대기를 직접 측정하는 방법을 다룹니다. 같은 SDK 수집 문제가 있어도 목적과 지표는 다르며 Amplitude를 서버/APM 모니터링 제품으로 취급하지 않습니다.
 
 ## Sentry 시작점
 
@@ -28,6 +28,16 @@
 - [소스 지도](amplitude/source-reading.md) · [평가](amplitude/assessment.md) · [실제 검증 범위](amplitude/labs/validation.md)
 
 실행 앱·절차를 제공했다는 것과 실제 SaaS 검증을 마쳤다는 것은 다릅니다. 회사 계정·키·사용자 데이터에는 접근하지 않으며, native 모바일 앱과 Amplitude 서버는 포함하지 않습니다. 웹 LAB도 승인한 테스트 프로젝트를 사용자가 명시적으로 선택하기 전에는 SDK를 로드하지 않습니다.
+
+## eBPF 시작점
+
+앱 로그와 `top`·`iostat`이 보여 주지 못하는 것(짧게 사는 프로세스, 실패한 파일 열기, 끝난 TCP 연결, 디스크 지연 꼬리, CPU 실행 대기)을 **커널 이벤트로 직접** 봅니다. LAB은 bash이며 Ubuntu와 Amazon Linux 2023에서 같은 명령으로 실행합니다.
+
+- [코스 개요](ebpf/README.md) · [환경 준비(Ubuntu·AL2023·Windows)](ebpf/environment.md)
+- [00 개요와 첫 프로그램](ebpf/lessons/00-overview.md) · [01 bpftrace 기본](ebpf/lessons/01-bpftrace-basics.md) · [02 BCC·libbpf-tools](ebpf/lessons/02-bcc-tools.md)
+- [03 모니터링 시나리오](ebpf/lessons/03-monitoring-scenarios.md): 원인을 숨긴 문제 앱 5종을 도구로 진단
+- [04 Prometheus 상시 수집](ebpf/lessons/04-prometheus-exporter.md): ebpf_exporter, PromQL p99, eBPF 비용 측정
+- [검증 기록](ebpf/labs/validation.md): 실제 실행한 범위와 직접 확인할 항목
 
 ## GPU·모델 서버 관측 시작점
 
@@ -57,6 +67,7 @@ Kafka/ClickHouse 전 과정을 먼저 끝내야 Sentry를 시작할 수 있는 �
 | [추론 서빙](../ai/serving/README.md) | GPU 관측·모델 서버 지표 |
 | [앱 백엔드 플랫폼](../platforms/README.md) | Supabase 앱의 오류·권한 관측 |
 | [운영 지도](../operations/README.md) | 제품별 관측·진단 시작점 |
+| [서비스 네트워킹](../networking/README.md) | eBPF 기반 데이터 경로(Cilium)·Hubble 흐름 관측 |
 | [통합 연구](../capstones/README.md) | 보안·관측 앱 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

@@ -14,7 +14,7 @@
 | [검색](search/README.md) | 색인·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
 | [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
 | [앱 백엔드 플랫폼](platforms/README.md) | 인증·권한·API·Realtime·Storage | Supabase |
-| [관측·제품 분석](observability/README.md) | 오류·trace·행동 이벤트 분석 | Sentry · Amplitude |
+| [관측·제품 분석](observability/README.md) | 오류·trace·행동 이벤트 분석·리눅스 커널 관측 | Sentry · Amplitude · eBPF |
 | [비밀·신원 보안](security/README.md) | 비밀 수명·workload 인증·암호 서비스 | OpenBao · Vault |
 | [인프라](infrastructure/README.md) | IaC·state·사설 클라우드 | Terraform · Terragrunt · OpenStack |
 | [서비스 네트워킹](networking/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
@@ -54,6 +54,7 @@
 | 검색 | SQL/데이터 모델 기초 → OpenSearch 또는 Qdrant → 품질/복구 연구 | 정확한 결과 집합을 정한 뒤 ranking·ANN·운영 확장 |
 | 인프라 | Terraform → Terragrunt, 가상화 플랫폼은 OpenStack 별도 경로 | 한 state의 변경부터 여러 unit·서비스 운영으로 확장 |
 | 앱 플랫폼·관측 | Supabase → Sentry, 행동 분석은 Amplitude 병행 | 인증/데이터 경계와 오류/행동 관측을 연결 |
+| 리눅스 성능 관측 | [eBPF](observability/ebpf/README.md): bpftrace → BCC 도구 → 시나리오 → Prometheus | 앱 로그·`top`이 못 보는 프로세스·파일·네트워크·디스크·CPU 대기를 커널에서 직접 측정 |
 | Lakehouse | Spark → Databricks → Lakehouse 연구 | 실행 엔진 이해 후 관리형 권한·배포·비용으로 확장 |
 | 비밀 관리 | OpenBao 또는 Vault → 선택 제품의 운영/복구 → 비교 연구 | 유사한 API와 제품/edition 지원을 구분 |
 | ML·DL·LLM 원리 | 수학 → ML → DL → LLM 논문, ML 이후 ML systems 병행 | 수식·학습·평가를 먼저 검산 |
@@ -77,6 +78,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | NATS | [순서·기능·실습·지원 범위](streaming/nats/learning-path.md) | Core·subject: 이름이 라우팅과 권한의 입력이다 → 운영/평가 또는 다음 학습 |
 | Sentry | [순서·기능·실습·지원 범위](observability/sentry/learning-path.md) | telemetry 계약: 오류 건수와 issue 수는 다르다 → 운영/평가 또는 다음 학습 |
 | Amplitude | [순서·기능·실습·지원 범위](observability/amplitude/learning-path.md) | 이벤트 계약: 한 행동의 이름·속성·분모를 고정한다 → 운영/평가 또는 다음 학습 |
+| eBPF | [환경 준비](observability/ebpf/environment.md) → [00 개요](observability/ebpf/lessons/00-overview.md) | 00 구조·첫 프로그램 → bpftrace 기본 → BCC 도구 → 증상별 모니터링 시나리오 → Prometheus 상시 수집 |
 | Supabase | [순서·기능·실습·지원 범위](platforms/supabase/learning-path.md) | Postgres·API: 요청이 거치는 역할과 데이터 경계를 그린다 → 운영/평가 또는 다음 학습 |
 | Apache Spark | [순서·기능·실습·지원 범위](data-processing/spark/learning-path.md) | 실행 모델: lazy plan과 실행 attempt를 구분한다 → 운영/평가 또는 다음 학습 |
 | Databricks | [순서·기능·실습·지원 범위](data-processing/databricks/learning-path.md) | 플랫폼·runtime: 실행 주체와 runtime 지문을 고정한다 → 운영/평가 또는 다음 학습 |

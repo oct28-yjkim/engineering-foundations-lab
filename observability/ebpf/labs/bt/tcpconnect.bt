@@ -1,0 +1,19 @@
+#!/usr/bin/env bpftrace
+// 나가는 TCP 연결 시도(SYN 전송)를 출력합니다. 안정적인 tracepoint만 사용합니다.
+
+BEGIN { printf("%-7s %-16s %-39s %5s\n", "PID", "COMM", "DEST", "DPORT"); }
+
+tracepoint:sock:inet_sock_set_state
+/args.newstate == 2/            // 2 = TCP_SYN_SENT: connect()가 SYN을 보낸 순간
+{
+  // 필드를 먼저 지역 변수($)에 복사합니다. 일부 bpftrace·커널 조합에서
+  // args 필드를 여러 번 직접 읽으면 verifier가 거절하는 문제를 피합니다.
+  $family = args.family;
+  $dport = args.dport;
+  if ($family == 2) {          // 2 = AF_INET(IPv4)
+    printf("%-7d %-16s %-39s %5d\n", pid, comm, ntop(args.daddr), $dport);
+  } else {                      // 10 = AF_INET6
+    printf("%-7d %-16s %-39s %5d\n", pid, comm, ntop(args.daddr_v6), $dport);
+  }
+  @connects[comm, $dport] = count();
+}
