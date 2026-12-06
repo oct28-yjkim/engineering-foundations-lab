@@ -1,8 +1,10 @@
 # S11–S12 — 개인정보, tenant 경계, 운영 SLO와 복구
 
-[← 이전 강의](05-data-pipeline.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+[← 이전 강의](S09-S10-data-pipeline.md) · [심화 트랙 안내](README.md) · [다음 강의 →](S13-S14-research-capstone.md)
 
-관측 도구는 운영 데이터의 복사본을 여러 경로로 보유할 수 있습니다. 오류 분석을 쉽게 하는 것과 민감정보를 최소화하는 것은 함께 설계해야 합니다. 이 강의의 canary는 전부 인공 문자열이며 실제 비밀정보를 전송해 필터를 시험하지 않습니다.
+> 심화 과제입니다. 먼저 기본 트랙 [07](../lessons/07-operations-privacy.md)을 실행해 보세요.
+
+관측 도구는 운영 데이터의 사본을 여러 경로로 보유할 수 있습니다. 오류 분석을 쉽게 하는 것과 민감정보를 최소화하는 것은 함께 설계해야 합니다. 이 강의의 canary는 전부 인공 문자열이며 실제 비밀정보를 전송해 필터를 시험하지 않습니다.
 
 ## S11. `beforeSend` 하나로 모든 신호를 보호할 수 없는 이유
 
@@ -71,4 +73,4 @@ SDK 단독 변경과 backend/Relay/Snuba/schema 변경은 다른 실험입니다
 
 ---
 
-[← 이전 강의](05-data-pipeline.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
+[← 이전 강의](S09-S10-data-pipeline.md) · [심화 트랙 안내](README.md) · [다음 강의 →](S13-S14-research-capstone.md)

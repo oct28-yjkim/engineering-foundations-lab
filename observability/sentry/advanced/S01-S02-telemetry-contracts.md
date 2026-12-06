@@ -1,6 +1,8 @@
 # S01–S02 — 텔레메트리 계약과 데이터의 의미
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-sdk-ingestion.md)
+[심화 트랙 안내](README.md) · [다음 강의 →](S03-S04-sdk-ingestion.md)
+
+> 심화 과제입니다. 먼저 기본 트랙 [00](../lessons/00-overview-first-event.md)·[01](../lessons/01-data-model.md)을 실행해 보세요.
 
 이 강의의 질문은 “Sentry에 몇 개가 보이는가?”가 아니라 “무엇이 몇 번 일어났으며, 어떤 단위가 어떤 조건에서 보이는가?”입니다. 모든 실험에서 업무 원장과 수집 원장을 분리합니다. [공통 실험 방법](../../../foundations/experiment-method.md)에 따라 기대 결과를 먼저 기록합니다.
 
@@ -85,4 +87,4 @@ breadcrumb를 생성했는데 Logs 탐색에 보이지 않는 것은 반드시 �
 
 ---
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-sdk-ingestion.md)
+[심화 트랙 안내](README.md) · [다음 강의 →](S03-S04-sdk-ingestion.md)

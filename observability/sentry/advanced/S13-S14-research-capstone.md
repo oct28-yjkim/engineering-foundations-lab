@@ -1,6 +1,8 @@
 # S13–S14 — 소스 연구, 최소 반례, 작은 통합 단면
 
-[← 이전 강의](06-operations-privacy.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 이전 강의](S11-S12-operations-privacy.md) · [심화 트랙 안내](README.md) · [평가·완료 확인 →](../assessment.md)
+
+> 심화 과제입니다. 먼저 기본 트랙 00~07 전체을 실행해 보세요.
 
 전문가 수준은 구성 요소 이름을 많이 아는 것이 아니라, 관측된 현상을 재현하고 다른 설명을 배제하며 자기 주장의 적용 범위를 정확히 말하는 능력입니다. 이 강의는 연구 산출물과 실행 산출물을 구분합니다. [평가 기준](../assessment.md)과 [소스 지도](../source-reading.md)를 함께 사용합니다.
 
@@ -95,4 +97,4 @@ S01–S13 산출물을 재사용합니다. 목표는 전체 self-hosted 운영 �
 
 ---
 
-[← 이전 강의](06-operations-privacy.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 이전 강의](S11-S12-operations-privacy.md) · [심화 트랙 안내](README.md) · [평가·완료 확인 →](../assessment.md)
