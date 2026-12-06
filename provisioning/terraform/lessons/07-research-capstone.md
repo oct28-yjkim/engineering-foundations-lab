@@ -136,11 +136,11 @@ wc -l < trace.log
 grep -oE 'backend/local: (starting Plan operation|requesting state lock.*)|statemgr.Filesystem: (locking|unlocking) [^ ]+ using fcntl flock|building graph for [a-zA-Z ]+|Starting graph walk: [a-zA-Z]+' trace.log
 ```
 
-예상 출력(실측, 줄 수는 조금씩 다름):
+예상 출력(첫 줄은 trace.log 줄 수로 약 500줄이며 실행 환경마다 달라 `...`로 둠):
 
 <!-- lab: expect -->
 ```text
-497
+...
 backend/local: starting Plan operation
 backend/local: requesting state lock for workspace "default"
 statemgr.Filesystem: locking terraform.tfstate using fcntl flock
