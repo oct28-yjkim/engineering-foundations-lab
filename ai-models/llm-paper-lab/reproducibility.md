@@ -19,7 +19,7 @@
 
 학습/train, 선택/dev, 마지막 확인/test의 역할을 분리합니다. 사용자가 원하는 시스템에 맞춰 문서·사용자·시간·문제 family 단위로 split을 정하고, 동일 문장뿐 아니라 같은 사실의 paraphrase·같은 문서 chunk·중복 template이 split을 넘는지도 확인합니다. row만 무작위로 나눴다고 독립성을 확보한 것은 아닙니다.
 
-정답을 prompt·retriever index·few-shot 예시·튜닝 loop에 실수로 넣지 않습니다. RAG의 corpus가 정답 근거 문서를 포함하는 것은 과제에 따라 정상일 수 있지만, gold answer나 평가 질문을 색인에 섞는 것은 별도 누출입니다. 무엇을 검색 corpus로 허용하는지 계약에 적습니다. test 결과를 보고 prompt를 고쳤다면 그 test는 개발에 사용한 것이며 새 평가가 필요합니다.
+정답을 prompt·retriever index·few-shot 예시·튜닝 loop에 실수로 넣지 않습니다. RAG의 corpus가 정답 근거 문서를 포함하는 것은 과제에 따라 정상일 수 있지만, gold answer나 평가 질문을 인덱스에 섞는 것은 별도 누출입니다. 무엇을 검색 corpus로 허용하는지 계약에 적습니다. test 결과를 보고 prompt를 고쳤다면 그 test는 개발에 사용한 것이며 새 평가가 필요합니다.
 
 외부 사전학습 모델이 공개 benchmark를 본 적이 없는지 일반적으로 확인할 수 없습니다. unknown을 남기고 비공개 합성 holdout·새로운 시점의 자료·오염 탐색을 보조 증거로 사용합니다. 이 역시 오염 부재의 완전한 증명이 아닙니다. 자체 합성 fixture는 개인정보 없는 작은 불변식 테스트용이며 실제 사용자 분포를 대표하지 않습니다.
 
