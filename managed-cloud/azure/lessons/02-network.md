@@ -40,6 +40,7 @@ flowchart TB
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/azure/labs/env.sh
 VNET="$PREFIX-vnet"; lab_save VNET "$VNET"
@@ -47,6 +48,7 @@ VNET="$PREFIX-vnet"; lab_save VNET "$VNET"
 
 ### LAB 2-1. VNet과 서브넷
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az network vnet create -g "$RG" -n "$VNET" --location "$LOCATION" \
   --address-prefixes 10.40.0.0/16 --tags $TAGS
@@ -62,6 +64,7 @@ az network vnet subnet list -g "$RG" --vnet-name "$VNET" \
 
 ### LAB 2-2. NSG와 규칙
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az network nsg create -g "$RG" -n nsg-aks --location "$LOCATION" --tags $TAGS
 az network nsg rule create -g "$RG" --nsg-name nsg-aks -n allow-https-in --priority 200 \
@@ -80,6 +83,7 @@ az network nsg rule list -g "$RG" --nsg-name nsg-aks --include-default \
 
 ### LAB 2-3. NAT Gateway (여기서부터 과금)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az network public-ip create -g "$RG" -n "$PREFIX-nat-pip" --location "$LOCATION" \
   --sku Standard --allocation-method Static --tags $TAGS
@@ -95,6 +99,7 @@ echo "AKS 노드가 밖으로 나갈 때 보이는 IP: $NAT_IP"
 
 ### LAB 2-4. VNet flow log (선택)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 FLOW_SA="${PREFIX}flow"; lab_save FLOW_SA "$FLOW_SA"
 az storage account create -n "$FLOW_SA" -g "$RG" --location "$LOCATION" --sku Standard_LRS --kind StorageV2 --tags $TAGS
@@ -112,6 +117,7 @@ az network watcher flow-log list --location "$LOCATION" -o table
 
 03을 바로 이어서 하면 지우지 않습니다. 오늘 그만한다면 NAT와 공인 IP만 지웁니다(VNet·NSG는 무료).
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az network vnet subnet update -g "$RG" --vnet-name "$VNET" -n snet-aks --remove natGateway
 az network nat gateway delete -g "$RG" -n "$PREFIX-nat"

@@ -213,7 +213,13 @@ openstack server show vm1 -c status -c OS-EXT-STS:task_state -c addresses
 FIP=$(openstack floating ip create public -f value -c floating_ip_address)
 openstack server add floating ip vm1 "$FIP"
 ping -c 3 "$FIP"
-ssh -i ~/.ssh/lab-key cirros@"$FIP"   # 게스트 안에서: hostname, ip addr, exit
+```
+
+VM 안으로 들어가 봅니다. 게스트 안에서 `hostname`, `ip addr`를 실행하고 `exit`로 나옵니다.
+
+<!-- lab: skip reason="VM 안으로 들어가는 대화형 SSH" -->
+```bash
+ssh -i ~/.ssh/lab-key cirros@"$FIP"
 ```
 
 예상: ping 응답 3개, SSH 접속 후 프롬프트가 `$`로 바뀜. cirros는 키 없이도 사용자 `cirros` / 비밀번호 `gocubsgo`로 콘솔 로그인할 수 있습니다(`openstack console url show vm1`).

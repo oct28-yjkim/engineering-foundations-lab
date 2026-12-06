@@ -67,6 +67,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -74,6 +75,7 @@ source managed-cloud/aws/labs/net.sh
 
 ### LAB 19-1. SQS(DLQ 포함) · SNS · 필터 구독
 
+<!-- lab: paid tier=cloud -->
 ```bash
 DLQ_URL=$(aws sqs create-queue --queue-name "$PREFIX-orders-dlq" --attributes MessageRetentionPeriod=1209600 \
   --tags "LabId=$LAB_ID" --query QueueUrl --output text)
@@ -110,6 +112,7 @@ lab_save SUB_ARN "$SUB"
 
 ### LAB 19-2. 워커 Lambda + 이벤트 소스 매핑
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/worker.py" <<'EOF'
 import os
@@ -160,6 +163,7 @@ lab_save ESM_UUID "$(aws lambda create-event-source-mapping --function-name "$PR
 
 ### LAB 19-3. HTTP API(빠른 생성) → ingest Lambda
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws lambda create-function --function-name "$PREFIX-ingest" --runtime python3.13 --handler app.handler \
   --role "$MSG_ROLE_ARN" --zip-file "fileb://$LAB_DIR/ingest.zip" --timeout 10 \
@@ -182,6 +186,7 @@ echo "$API_URL"
 
 ### LAB 19-4. 정상·필터·실패 메시지 보내기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 curl -s -X POST "$API_URL/orders" -d '{"id":1,"item":"book"}'; echo
 curl -s -X POST "$API_URL/orders?type=audit" -d '{"id":2,"item":"audit-only"}'; echo     # 필터에 걸려 큐에 안 들어감
@@ -198,6 +203,7 @@ done
 
 ### LAB 19-5. 원인 수정 후 DLQ redrive
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws lambda update-function-configuration --function-name "$PREFIX-worker" --environment "Variables={FAIL_MODE=off}" \
   --query LastUpdateStatus --output text
@@ -214,6 +220,7 @@ logtail "/aws/lambda/$PREFIX-worker" 2 | grep fail-me      # 이번엔 OK
 
 ### LAB 19-6. EventBridge 규칙과 Scheduler
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 1) 규칙: default 버스에서 source=efl.orders 이벤트를 큐로
 cat > "$LAB_DIR/pattern.json" <<'EOF'
@@ -262,6 +269,7 @@ aws scheduler delete-schedule --name "$PREFIX-tick"
 | 일정 | **Cloud Scheduler** | Logic Apps 반복 트리거, Functions 타이머 |
 | HTTP 진입 | API Gateway, Cloud Run 직접 | **API Management**, Functions HTTP |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 토픽 → 필터 구독(+DLQ) → Cloud Scheduler
 gcloud pubsub topics create orders
@@ -272,6 +280,7 @@ gcloud scheduler jobs create pubsub tick --location asia-northeast3 --schedule "
   --topic orders --message-body '{"type":"tick"}' --attributes type=order
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: Service Bus 토픽·구독(SQL 필터) — 구독마다 DLQ 자동 포함
 az servicebus namespace create -g efl-lab -n efl-sb --sku Standard -l koreacentral

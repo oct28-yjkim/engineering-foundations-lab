@@ -133,6 +133,7 @@ EOF
 
 예상 출력(화살표는 "왼쪽이 오른쪽을 기다린다"):
 
+<!-- lab: expect -->
 ```text
   app -> cache
   app -> db
@@ -158,8 +159,9 @@ flowchart RL
 "$TERRAFORM" apply -input=false -no-color -auto-approve -parallelism=1 | grep -E 'Creating'
 ```
 
-예상 출력(첫 apply):
+예상 출력(`db`·`cache`처럼 서로 기다리지 않는 줄의 순서는 실행마다 다름):
 
+<!-- lab: expect match=lines -->
 ```text
 terraform_data.network: Creating...
 terraform_data.db: Creating...
@@ -167,6 +169,17 @@ terraform_data.cache: Creating...
 terraform_data.app: Creating...
 terraform_data.audit: Creating...
 Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+terraform_data.audit: Destroying... [id=288e8fa1-744e-d463-dd5f-1d386def96d1]
+terraform_data.app: Destroying... [id=217627f2-6f25-087f-7847-60b922968309]
+terraform_data.db: Destroying... [id=7cc2fd87-669a-9978-51c0-8b5d56e4ff95]
+terraform_data.cache: Destroying... [id=8727828a-5c12-e5e0-a7ac-38810a4712ec]
+terraform_data.network: Destroying... [id=74cfe685-24e5-2c1d-198b-8a30eaaee11b]
+Destroy complete! Resources: 5 destroyed.
+terraform_data.network: Creating...
+terraform_data.cache: Creating...
+terraform_data.db: Creating...
+terraform_data.app: Creating...
+terraform_data.audit: Creating...
 ```
 
 destroy는 `audit → app → cache, db → network` 순서입니다. `db`와 `cache`는 서로 기다리지 않으므로 기본 설정에서는 동시에 `Creating...`이 찍힙니다. `-parallelism=1`이면 한 번에 하나씩 진행합니다. 실제 클라우드에서는 API 호출 제한(rate limit)에 걸릴 때 이 값을 낮춥니다.
@@ -179,6 +192,7 @@ destroy는 `audit → app → cache, db → network` 순서입니다. `db`와 `c
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 		app (destroy) -> audit (destroy)
 		cache (destroy) -> app (destroy)
@@ -191,6 +205,7 @@ destroy는 `audit → app → cache, db → network` 순서입니다. `db`와 `c
 
 ### LAB 2-3. 순환 의존 만들기
 
+<!-- lab: expect-fail -->
 ```bash
 mkdir -p "$IAC_RUN/tf-lab/cycle" && cd "$IAC_RUN/tf-lab/cycle"
 cat > main.tf <<'EOF'
@@ -208,6 +223,7 @@ EOF
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Error: Cycle:
   terraform_data.a
@@ -227,6 +243,7 @@ cd "$IAC_RUN/tf-lab/graph"
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Providers required by configuration:
 .
@@ -235,12 +252,19 @@ Providers required by configuration:
 Providers required by state:
 
     provider[terraform.io/builtin/terraform]
-```
 
-```json
-["terraform.io/builtin/terraform"]
-["terraform_data"]
-{ "terraform_version": "1.16.5", "platform": "linux_amd64", "provider_selections": {}, "terraform_outdated": false }
+[
+  "terraform.io/builtin/terraform"
+]
+[
+  "terraform_data"
+]
+{
+  "terraform_version": "1.16.5",
+  "platform": "linux_amd64",
+  "provider_selections": {},
+  "terraform_outdated": false
+}
 ```
 
 `provider_selections`가 비어 있습니다. 내장 provider는 설치·잠금 대상이 아니기 때문입니다.
@@ -276,6 +300,7 @@ TF_CLI_CONFIG_FILE=$PWD/offline.tfrc "$TERRAFORM" init -input=false -no-color 2>
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Error: Failed to query available provider packages
 
@@ -298,10 +323,21 @@ cat .terraform.lock.hcl
 
 예상 출력(해시 값은 파일 내용에 따라 다름):
 
+<!-- lab: expect -->
 ```text
 - Installing example.local/lab/hello v1.0.0...
 - Installed example.local/lab/hello v1.0.0 (unauthenticated)
 Terraform has been successfully initialized!
+# This file is maintained automatically by "terraform init".
+# Manual edits may be lost in future updates.
+
+provider "example.local/lab/hello" {
+  version     = "1.0.0"
+  constraints = "~> 1.0"
+  hashes = [
+    "h1:tw5fSATGSSXKFDPbyj9v8xSZtySYON7bnkZvqCuXkzk=",
+  ]
+}
 ```
 
 ```hcl
@@ -322,6 +358,7 @@ TF_CLI_CONFIG_FILE=$PWD/offline.tfrc "$TERRAFORM" plan -input=false -no-color 2>
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Error: Failed to load plugin schemas
 
@@ -349,6 +386,7 @@ TF_CLI_CONFIG_FILE=$PWD/offline.tfrc "$TERRAFORM" init -input=false -no-color 2>
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Error: Failed to install provider
 

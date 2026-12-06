@@ -38,16 +38,18 @@ PostgreSQL 로그 몇 시간 분량은 수 MB라 **무료 범위**입니다. Con
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/azure/labs/env.sh
 echo "$PG $PGHOST"
-EMAIL="you@example.com"
+EMAIL="${LAB_EMAIL:-you@example.com}"   # 본인 이메일: export LAB_EMAIL=... 또는 직접 바꿈
 PG_ID=$(az postgres flexible-server show -g "$RG" -n "$PG" --query id -o tsv)
 az extension add --name log-analytics --upgrade     # az monitor log-analytics query 명령은 확장에 있음
 ```
 
 ### LAB 5-1. 지표 보기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az monitor metrics list-definitions --resource "$PG_ID" --query '[].name.value' -o tsv | head -20
 az monitor metrics list --resource "$PG_ID" --metric cpu_percent active_connections storage_percent \
@@ -57,6 +59,7 @@ az monitor metrics list --resource "$PG_ID" --metric cpu_percent active_connecti
 
 ### LAB 5-2. Log Analytics 워크스페이스와 진단 설정
 
+<!-- lab: paid tier=cloud -->
 ```bash
 LAW="$PREFIX-law"; lab_save LAW "$LAW"
 az monitor log-analytics workspace create -g "$RG" -n "$LAW" --location "$LOCATION" \
@@ -73,6 +76,7 @@ az monitor diagnostic-settings create -n to-law --resource "$PG_ID" --workspace 
 
 ### LAB 5-3. 로그를 만들고 KQL로 찾기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 export PGPASSWORD="$PGPASS_LAB" PGUSER=efladmin PGDATABASE=postgres PGSSLMODE=require
 psql -h "$PGHOST" -c "select * from no_such_table;" 2>/dev/null
@@ -92,6 +96,7 @@ AzureDiagnostics
 
 ### LAB 5-4. Action group과 Metric alert
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az monitor action-group create -g "$RG" -n "$PREFIX-ag" --short-name efl \
   --action email me "$EMAIL" --tags $TAGS
@@ -112,6 +117,7 @@ Action group을 만들면 "Azure Monitor 작업 그룹에 추가됨" 메일이 �
 
 ### LAB 5-5. Activity log — 누가 무엇을 바꿨나
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az monitor activity-log list --resource-group "$RG" --offset 6h \
   --query "[?contains(operationName.value,'DBforPostgreSQL')].{time:eventTimestamp, op:operationName.localizedValue, status:status.value, caller:caller}" -o table
@@ -121,6 +127,7 @@ az monitor activity-log list --resource-group "$RG" --offset 6h \
 
 ### LAB 5-6. (선택, 03 클러스터가 있을 때) Container insights
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az aks enable-addons -g "$RG" -n "$CLUSTER" -a monitoring --workspace-resource-id "$LAW_ID"
 sleep 600
@@ -132,6 +139,7 @@ az aks disable-addons -g "$RG" -n "$CLUSTER" -a monitoring     # 수집량이 �
 
 ## 4. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az monitor metrics alert delete -g "$RG" -n "$PREFIX-pg-cpu"
 az monitor action-group delete -g "$RG" -n "$PREFIX-ag"

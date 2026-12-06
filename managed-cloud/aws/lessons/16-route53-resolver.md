@@ -76,6 +76,7 @@ sequenceDiagram
 
 09(VPC·TGW)와 10(probe Lambda)을 먼저 해야 합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -85,6 +86,7 @@ probe "http://example.org/" 2 | python3 -m json.tool     # 막기 전: resolved�
 
 ### LAB 16-1. 쿼리 로그 켜기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws logs create-log-group --log-group-name "/efl/dns/$PREFIX" --tags "LabId=$LAB_ID"
 aws logs put-retention-policy --log-group-name "/efl/dns/$PREFIX" --retention-in-days 1
@@ -98,6 +100,7 @@ lab_save QLC "$QLC"
 
 ### LAB 16-2. DNS Firewall: 직접 만든 목록은 BLOCK, AWS 관리 목록은 ALERT
 
+<!-- lab: paid tier=cloud -->
 ```bash
 DL=$(aws route53resolver create-firewall-domain-list --name "$PREFIX-deny" \
   --creator-request-id "$PREFIX-dl-$(date +%s)" --tags "Key=LabId,Value=$LAB_ID" \
@@ -131,6 +134,7 @@ probe "http://example.com/" 2 | python3 -m json.tool       # 목록에 없음 �
 
 연결 우선순위(`--priority`)는 100보다 크고 9900보다 작아야 합니다. 여러 규칙 그룹(조직 공통 → 계정별)을 한 VPC에 붙이면 숫자가 작은 쪽부터 평가됩니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 60    # 쿼리 로그 전달 지연
 Q=$(aws logs start-query --log-group-name "/efl/dns/$PREFIX" --start-time $(( $(date +%s) - 1800 )) --end-time "$(date +%s)" \
@@ -143,6 +147,7 @@ sleep 5; aws logs get-query-results --query-id "$Q" --query 'results[][?field!=`
 
 ### LAB 16-3. "사내 DNS" 만들기: spoke-b 사설 존 + 인바운드 엔드포인트
 
+<!-- lab: paid tier=cloud -->
 ```bash
 CORP_ZONE=$(aws route53 create-hosted-zone --name corp.internal --caller-reference "$PREFIX-corp-$(date +%s)" \
   --vpc "VPCRegion=$AWS_REGION,VPCId=$VPC_B" --hosted-zone-config Comment="efl lab corp dns",PrivateZone=true \
@@ -169,6 +174,7 @@ lab_save EP_IN "$EP_IN"
 
 ### LAB 16-4. shared VPC 아웃바운드 엔드포인트 + 전달 규칙 + spoke-a 연결
 
+<!-- lab: paid tier=cloud -->
 ```bash
 SG_DNS_OUT=$(aws ec2 create-security-group --group-name "$PREFIX-dns-out" --description "resolver outbound" --vpc-id "$VPC_SHARED" \
   --tag-specifications "$(tagspec security-group "$PREFIX-dns-out")" --query GroupId --output text)
@@ -200,6 +206,7 @@ spoke-a에는 `corp.internal` 존이 연결돼 있지 않은데도 풀립니다.
 
 ### LAB 16-5. 규칙 공유 (선택, 다른 계정이 있을 때)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # OTHER_ACCOUNT_ID에 같은 조직의 다른 계정 ID를 넣고 실행. 받은 계정은 RAM 초대 수락(조직 내 공유 활성화 시 자동) 후 자기 VPC에 연결
 if [ -n "${OTHER_ACCOUNT_ID:-}" ]; then
@@ -217,6 +224,7 @@ aws route53resolver get-resolver-rule --resolver-rule-id "$RULE" --query 'Resolv
 
 ### LAB 16-6. 엔드포인트 먼저 지우기 (비용이 큰 순서)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws route53resolver disassociate-resolver-rule --resolver-rule-id "$RULE" --vpc-id "$VPC_A"
 sleep 20
@@ -235,6 +243,7 @@ aws route53resolver delete-resolver-endpoint --resolver-endpoint-id "$EP_IN"
 | 쿼리 로그 | 네트워크 DNS 정책 `--enable-logging` → Cloud Logging | DNS 보안 정책 진단 설정 → Log Analytics |
 | 여러 VPC·프로젝트 공유 | 존을 여러 네트워크에 연결, **DNS 피어링 존** | 전달 규칙 집합을 여러 VNet에 연결(구독 간 가능) |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 전달 존 + 인바운드 정책 + 응답 정책(차단 흉내: 0.0.0.0으로 덮어쓰기)
 gcloud dns managed-zones create corp --dns-name corp.internal. --description "to corp dns" \
@@ -246,6 +255,7 @@ gcloud dns response-policies rules create example-org --response-policy deny --d
   --local-data name="example.org.",type="A",ttl=300,rrdatas="0.0.0.0"
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: Private Resolver (dns-resolver 확장 필요)
 az extension add --name dns-resolver --upgrade
@@ -263,6 +273,7 @@ GCP 전달 존은 시간 요금이 없고 쿼리량으로만 과금되는 반면
 
 ## 7. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 bash managed-cloud/aws/labs/cleanup-services.sh    # 16의 방화벽·쿼리 로그·존·SG 포함
 ```

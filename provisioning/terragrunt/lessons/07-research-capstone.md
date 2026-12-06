@@ -113,6 +113,7 @@ ls pkg
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 be24121b42597ca0ba9b311e76961927b91a5b30
 63
@@ -137,6 +138,7 @@ grep -n "Resolving dependency by pulling remote state\|is already init-ed" pkg/c
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 86:func Run(
 279:func runTerragruntWithConfig(
@@ -171,6 +173,7 @@ cd "$LIVE/application"
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 DEBUG  Running command: terraform -version
 DEBUG  Reading Terragrunt config file at ./terragrunt.hcl
@@ -179,8 +182,8 @@ DEBUG  Getting output of dependency ../foundation/terragrunt.hcl for config ./te
 DEBUG  [../foundation] Detected remote state block with generate config. Resolving dependency by pulling remote state.
 DEBUG  [../foundation] Running command: terraform init -get=false
 DEBUG  [../foundation] Running command: terraform output -json
-DEBUG  [../foundation] Retrieved output from $IAC_RUN/provisioning/terragrunt/labs/local/live/foundation/terragrun
-DEBUG  Setting working directory to ./.terragrunt-cache/XHcanmr5oRj2LvIEYUbvvfabh4c/kPy0DdW518IHpBzTOWtGQjM3BRc
+DEBUG  [../foundation] Retrieved output from $IAC_RUN/provisioning/terragrunt/labs/local/live/foundation/terragrunt.hcl
+DEBUG  Setting working directory to ./.terragrunt-cache/pgcfyB_2X9gO3pyMwNvzZh3vlKk/0__Vv0pqSDuuRl_UMj5jdqHgkLQ
 DEBUG  Running command: terraform init -no-color
 DEBUG  Running command: terraform plan -input=false -no-color
 STDOUT terraform:           + upstream_unit = "mock-foundation"
@@ -206,6 +209,7 @@ cd "$LIVE/application"
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
 DEBUG  [../foundation] Unit '../foundation' is already init-ed. Retrieving outputs directly from working directory.
@@ -228,6 +232,7 @@ PLAN=$PWD/reviewed.tfplan
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
           + upstream_unit = "foundation"
 Plan: 3 to add, 0 to change, 0 to destroy.
@@ -270,6 +275,7 @@ bash "$IAC_RUN/capstone-check.sh" "$LIVE"; echo "exit=$?"
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 PASS  최종 plan exit (0)
 PASS  실패·Early Exit unit 수 (0)
@@ -291,6 +297,7 @@ sed -i 's/unit_name     = "application-v2"/unit_name     = "application"/' "$LIV
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 exit=1
 FAIL  최종 plan exit (값 2, 기대 0)

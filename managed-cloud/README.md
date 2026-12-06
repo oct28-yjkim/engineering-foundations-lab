@@ -38,8 +38,6 @@
 | [서비스 네트워킹](../service-network/README.md) | 클러스터 안의 Gateway API·서비스 메시 |
 | [데이터베이스](../databases/README.md) | PostgreSQL 내부 동작(WAL·복제·VACUUM)을 로컬에서 깊게 |
 
-## 검증 범위
+## LAB 실행과 검증
 
-이 코스의 LAB은 **실제 클라우드 계정으로 실행하지 않았습니다.** 대신 [CLI 문법 검사 스크립트](shared/labs/check_cli.py)로 강의의 `aws`(CLI 1.46)·`gcloud`(570.0.0)·`az`(2.94.0) 호출을 가짜 자격 증명으로 실행해 명령·옵션 이름을 확인했고, 이 과정에서 실제 오류 10건을 찾아 고쳤습니다. API 동작·응답 형식·권한·리전별 지원은 직접 실행해서 확인해야 합니다. 요금은 2026-12-06 기준이며 [비용 총정리](shared/cost.md)에 근거 링크가 있습니다.
-
-[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)
+세 클라우드 강의의 명령 블록에는 비용 표시(`<!-- lab: paid tier=cloud -->`)가 붙어 있어 `python3 scripts/lab_run.py managed-cloud/aws 00 --include-paid --no-down`처럼 명시할 때만 실제 계정에서 실행됩니다. 클라우드마다 `labs/env.sh`의 `lab_up`(로그인 확인)·`lab_check`(계정 호출 확인)·`lab_down`(태그·프로젝트·리소스 그룹 단위 정리)이 있습니다. 계정 없이 확인할 수 있는 것은 [CLI 문법 검사 스크립트](shared/labs/check_cli.py)로, 강의의 `aws`(CLI 1.46)·`gcloud`(570.0.0)·`az`(2.94.0) 호출을 가짜 자격 증명으로 실행해 명령·옵션 이름을 확인합니다(이 검사로 실제 오류 10건을 찾아 고쳤습니다). 코스별 검증 상태는 각 README 위 배지에 있습니다. 요금은 2026-12-06 기준이며 [비용 총정리](shared/cost.md)에 근거 링크가 있습니다.

@@ -24,12 +24,14 @@
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/gcp/labs/env.sh
 ```
 
 ### LAB 6-1. 라벨로 찾기 (Asset Inventory)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud asset search-all-resources --scope="projects/$PROJECT" --query="labels.labid=$LAB_ID" \
   --format='table(assetType.basename(), displayName, location)'
@@ -38,6 +40,7 @@ lab_resources                                      # 프로젝트 전체 (서비
 
 ### LAB 6-2. 고아 리소스 찾기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 echo "== 붙지 않은 디스크";   gcloud compute disks list --filter="-users:*" --format='table(name, zone.basename(), sizeGb, type.basename())'
 echo "== 예약만 된 외부 IP";  gcloud compute addresses list --filter="status=RESERVED" --format='table(name, region.basename(), address)'
@@ -53,6 +56,7 @@ GKE에서 `LoadBalancer` Service나 PVC를 지우지 않고 클러스터를 지�
 
 ### LAB 6-3. Recommender — 유휴 리소스
 
+<!-- lab: paid tier=cloud -->
 ```bash
 for r in google.compute.instance.IdleResourceRecommender google.compute.disk.IdleResourceRecommender \
          google.compute.address.IdleResourceRecommender; do
@@ -70,6 +74,7 @@ gcloud recommender recommendations list --project="$PROJECT" --location=global \
 
 ### LAB 6-4. 요금 카탈로그에서 시간당 단가 조회
 
+<!-- lab: paid tier=cloud -->
 ```bash
 svc_id() { curl -s -H "Authorization: Bearer $(token)" "https://cloudbilling.googleapis.com/v1/services?pageSize=5000" \
   | jq -r --arg n "$1" '.services[] | select(.displayName==$n) | .serviceId'; }
@@ -88,6 +93,7 @@ e2-medium은 vCPU 2 × 코어 단가 + RAM 4GiB × 메모리 단가(공유 코�
 
 내보내기 설정은 콘솔 **결제 → 결제 내보내기 → BigQuery 내보내기**에서 데이터 세트를 지정합니다(CLI 미지원). 하루쯤 지나 데이터가 쌓이면:
 
+<!-- lab: paid tier=cloud -->
 ```bash
 BQ_TABLE="$PROJECT.billing_export.gcp_billing_export_v1_XXXXXX"   # 콘솔에 표시된 테이블 이름
 bq query --use_legacy_sql=false "

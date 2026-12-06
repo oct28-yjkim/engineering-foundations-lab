@@ -24,6 +24,7 @@
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 M_START=$(date -u +%Y-%m-01); TOMORROW=$(date -u -d '+1 day' +%F)
@@ -31,6 +32,7 @@ M_START=$(date -u +%Y-%m-01); TOMORROW=$(date -u -d '+1 day' +%F)
 
 ### LAB 6-1. 이번 달 서비스별 비용 ($0.01)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ce get-cost-and-usage --time-period "Start=$M_START,End=$TOMORROW" \
   --granularity MONTHLY --metrics UnblendedCost \
@@ -45,6 +47,7 @@ aws ce get-cost-and-usage --time-period "Start=$M_START,End=$TOMORROW" \
 
 NAT·EBS·공인 IP는 콘솔에서 `EC2 - Other`로 뭉쳐 보입니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ce get-cost-and-usage --time-period "Start=$M_START,End=$TOMORROW" \
   --granularity MONTHLY --metrics UnblendedCost \
@@ -57,6 +60,7 @@ aws ce get-cost-and-usage --time-period "Start=$M_START,End=$TOMORROW" \
 
 ### LAB 6-3. 태그별 비용 켜기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ce list-cost-allocation-tags --status Inactive --query 'CostAllocationTags[].TagKey' --output text
 aws ce update-cost-allocation-tags-status \
@@ -65,6 +69,7 @@ aws ce update-cost-allocation-tags-status \
 
 태그 키가 목록에 없으면 아직 그 태그가 붙은 리소스의 청구 데이터가 없는 것입니다(최대 24시간). 활성화 **이후** 비용만 태그별로 나뉩니다. 다음 날 확인:
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ce get-cost-and-usage --time-period "Start=$M_START,End=$TOMORROW" --granularity DAILY \
   --metrics UnblendedCost --group-by Type=TAG,Key=LabId \
@@ -75,6 +80,7 @@ aws ce get-cost-and-usage --time-period "Start=$M_START,End=$TOMORROW" --granula
 
 청구 데이터는 늦게 오므로 **리소스 목록으로** 찾는 것이 정확합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 echo "== NAT Gateway (available)";  aws ec2 describe-nat-gateways --filter Name=state,Values=available \
   --query 'NatGateways[].[NatGatewayId,SubnetId,CreateTime]' --output text
@@ -96,19 +102,21 @@ echo "== 보존 기간 없는 로그 그룹";   aws logs describe-log-groups \
 
 ### LAB 6-5. 이상 탐지 켜기 (무료)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 MON=$(aws ce create-anomaly-monitor --anomaly-monitor \
   '{"MonitorName":"efl-services","MonitorType":"DIMENSIONAL","MonitorDimension":"SERVICE"}' \
   --query MonitorArn --output text)
 aws ce create-anomaly-subscription --anomaly-subscription "{
   \"SubscriptionName\":\"efl-daily\",\"MonitorArnList\":[\"$MON\"],
-  \"Subscribers\":[{\"Type\":\"EMAIL\",\"Address\":\"you@example.com\"}],
+  \"Subscribers\":[{\"Type\":\"EMAIL\",\"Address\":\"${LAB_EMAIL:-you@example.com}\"}],
   \"Frequency\":\"DAILY\",
   \"ThresholdExpression\":{\"Dimensions\":{\"Key\":\"ANOMALY_TOTAL_IMPACT_ABSOLUTE\",\"Values\":[\"5\"],\"MatchOptions\":[\"GREATER_THAN_OR_EQUAL\"]}}}"
 ```
 
 ### LAB 6-6. 시간당 요금을 공개 요금 파일에서 직접 조회 (무료)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 B=https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws
 curl -s "$B/AmazonEKS/current/$AWS_REGION/index.csv" | grep '"OnDemand"' \
@@ -121,6 +129,7 @@ curl -s "$B/AmazonRDS/current/$AWS_REGION/index.csv" | grep '"OnDemand"' | grep 
 
 ## 4. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ce get-anomaly-subscriptions --query 'AnomalySubscriptions[?SubscriptionName==`efl-daily`].SubscriptionArn' --output text \
   | xargs -r -n1 aws ce delete-anomaly-subscription --subscription-arn

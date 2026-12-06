@@ -145,6 +145,7 @@ TERRAFORM=$TERRAFORM ./pipeline.sh; echo "exit=$?"
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 RESULT: 변경 있음 - 검토 필요
 create	module.contract.terraform_data.component["ingest"]
@@ -167,8 +168,9 @@ sed -i '$d' main.tf
 
 예상 출력(실측, ID는 매번 다름):
 
+<!-- lab: expect -->
 ```text
-unit_id = "e6c24462-2bd5-311c-c075-e110b399285b"
+unit_id = "d5f0bb60-623a-7c14-958e-bc40592a72c6"
 RESULT: 변경 없음 - 배포할 것이 없습니다
 exit=0
 RESULT: 변경 있음 - 검토 필요
@@ -194,8 +196,9 @@ exit=1
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
-unit_id = "93e2fc67-95a6-a0f2-c2a7-203a5bfeb494"
+unit_id = "94fd0de4-bfdf-903a-c77a-ea6c75f35c4d"
 
 Error: Saved plan is stale
 
@@ -242,11 +245,12 @@ EOF
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 terraform_data.network: Creating...
-terraform_data.network: Creation complete after 0s [id=d31954e0-...]
+terraform_data.network: Creation complete after 0s [id=4e637d29-c9d8-f547-453c-dba829eafc95]
 terraform_data.database: Creating...
-terraform_data.database: Creation complete after 0s [id=499efdf9-...]
+terraform_data.database: Creation complete after 0s [id=fd294df9-acd0-fee2-1e8d-f44a9a9a2753]
 Error: Resource postcondition failed
 terraform_data.database
 terraform_data.network
@@ -272,13 +276,14 @@ jq '{serial, resources: (.resources | length)}' terraform.tfstate.backup
 
 예상 출력(실측, 값은 다름):
 
+<!-- lab: expect -->
 ```text
 main.tf
 terraform.tfstate
 terraform.tfstate.backup
 {
   "serial": 5,
-  "lineage": "9a769287-270c-9d1f-dae3-47249eaa5bc2",
+  "lineage": "9ab74a5b-6620-e940-9f80-732462da97a1",
   "resources": 3
 }
 {
@@ -287,9 +292,9 @@ terraform.tfstate.backup
 }
 # terraform_data.app:
 resource "terraform_data" "app" {
-    id     = "dd1cbc63-..."
-    input  = "499efdf9-..."
-    output = "499efdf9-..."
+    id     = "83b682a9-fcf4-3f7d-96ce-433a22cd1a57"
+    input  = "fd294df9-acd0-fee2-1e8d-f44a9a9a2753"
+    output = "fd294df9-acd0-fee2-1e8d-f44a9a9a2753"
 }
 ```
 
@@ -307,6 +312,7 @@ resource "terraform_data" "app" {
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 Move "terraform_data.app" to "terraform_data.web"
 Successfully moved 1 object(s).
@@ -339,6 +345,7 @@ sed -i 's/resource "terraform_data" "web"/resource "terraform_data" "app"/' main
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 Failed to write state: cannot import state with serial 5 over newer state with serial 7
 exit=1
@@ -361,6 +368,7 @@ exit=0
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
   # terraform_data.app will be updated in-place
   # terraform_data.database will be replaced, as requested
@@ -391,13 +399,13 @@ sleep 4
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
-
 Error: Error acquiring the state lock
 
 Error message: resource temporarily unavailable
 Lock Info:
-  ID:        b1c6e70a-52c3-4a7e-0222-3204de610019
+  ID:        1ac2fb02-9331-2aff-64cf-8e849899da48
   Path:      terraform.tfstate
   Operation: OperationTypeApply
   Who:       root@vm

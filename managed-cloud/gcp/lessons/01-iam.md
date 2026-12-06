@@ -35,6 +35,7 @@ flowchart LR
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/gcp/labs/env.sh
 ME=$(gcloud config get account)
@@ -43,6 +44,7 @@ SA="$PREFIX-viewer@$PROJECT.iam.gserviceaccount.com"; lab_save SA_VIEWER "$SA"
 
 ### LAB 1-1. 서비스 계정과 프로젝트 바인딩
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud iam service-accounts create "$PREFIX-viewer" --display-name="efl read-only"
 gcloud projects add-iam-policy-binding "$PROJECT" \
@@ -53,6 +55,7 @@ gcloud projects get-iam-policy "$PROJECT" --flatten='bindings[].members' \
 
 ### LAB 1-2. 키 없이 그 계정이 되기 (impersonation)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud iam service-accounts add-iam-policy-binding "$SA" \
   --member="user:$ME" --role=roles/iam.serviceAccountTokenCreator
@@ -67,6 +70,7 @@ gcloud compute networks create efl-denied --subnet-mode=custom \
 
 ### LAB 1-3. Policy Troubleshooter로 이유 확인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud policy-intelligence troubleshoot-policy iam \
   "//cloudresourcemanager.googleapis.com/projects/$PROJECT" \
@@ -82,6 +86,7 @@ gcloud policy-intelligence troubleshoot-policy iam \
 
 ### LAB 1-4. 감사 로그에서 거부 기록 찾기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 60
 gcloud logging read \
@@ -94,6 +99,7 @@ gcloud logging read \
 
 `status.code=7`은 gRPC `PERMISSION_DENIED`입니다. impersonation으로 한 호출은 `protoPayload.authenticationInfo.serviceAccountDelegationInfo`에 **원래 사람(나)**이 남습니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud logging read \
   "logName=\"projects/$PROJECT/logs/cloudaudit.googleapis.com%2Factivity\"
@@ -104,6 +110,7 @@ gcloud logging read \
 
 ### LAB 1-5. 키 파일 금지 정책과 IAM 추천
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud resource-manager org-policies describe iam.disableServiceAccountKeyCreation \
   --project="$PROJECT" --effective 2>/dev/null | head -5
@@ -116,6 +123,7 @@ IAM 추천은 90일 사용 기록이 쌓여야 나옵니다. 새 프로젝트는
 
 ## 4. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud projects remove-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA" --role=roles/viewer --condition=None
 gcloud iam service-accounts delete "$SA" --quiet

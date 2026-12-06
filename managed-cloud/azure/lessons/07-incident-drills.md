@@ -20,12 +20,13 @@
 
 ## 3. 준비
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/azure/labs/env.sh
 az aks start -g "$RG" -n "$CLUSTER" 2>/dev/null || true       # 03에서 멈춰 뒀다면
 az aks get-credentials -g "$RG" -n "$CLUSTER" --overwrite-existing
 kubectl get nodes; az postgres flexible-server show -g "$RG" -n "$PG" --query state -o tsv
-kubectl create deployment web --image=nginx:1.29 --replicas=4 2>/dev/null || kubectl scale deploy/web --replicas=4
+kubectl create deployment web --image=nginx:1.29.8 --replicas=4 2>/dev/null || kubectl scale deploy/web --replicas=4
 kubectl wait --for=condition=available deploy/web --timeout=180s
 PG_ID=$(az postgres flexible-server show -g "$RG" -n "$PG" --query id -o tsv)
 ```
@@ -36,6 +37,7 @@ PG_ID=$(az postgres flexible-server show -g "$RG" -n "$PG" --query id -o tsv)
 
 ### D0. Service Health와 Resource Health
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az rest --method get \
   --url "https://management.azure.com/subscriptions/$SUB_ID/providers/Microsoft.ResourceHealth/events?api-version=2024-02-01&\$filter=properties/status eq 'Active'" \
@@ -49,6 +51,7 @@ az rest --method get \
 
 ### D1. 노드 VM 전원 끄기 → NotReady → 회복
 
+<!-- lab: paid tier=cloud -->
 ```bash
 NODE_RG=$(az aks show -g "$RG" -n "$CLUSTER" --query nodeResourceGroup -o tsv)
 VMSS=$(az vmss list -g "$NODE_RG" --query '[0].name' -o tsv)
@@ -65,6 +68,7 @@ az vmss get-instance-view -g "$NODE_RG" -n "$VMSS" --instance-id "$IID" --query 
 
 AKS **노드 자동 복구**는 몇 분 이상 NotReady인 노드를 재부팅 → 재이미지 순으로 고칩니다. 10~20분 안에 Ready로 돌아오지 않으면 직접 켭니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az vmss start -g "$NODE_RG" -n "$VMSS" --instance-ids "$IID"
 kubectl get nodes
@@ -72,6 +76,7 @@ kubectl get nodes
 
 ### D2. PostgreSQL 재시작과 연결 끊김 시간
 
+<!-- lab: paid tier=cloud -->
 ```bash
 export PGPASSWORD="$PGPASS_LAB" PGUSER=efladmin PGDATABASE=postgres PGSSLMODE=require
 ( for i in $(seq 1 90); do printf '%s ' "$(date +%T)"; psql -h "$PGHOST" -tAc "select 'ok'" 2>&1 | head -1; sleep 2; done ) > /tmp/d2.log &
@@ -83,12 +88,13 @@ grep -v ' ok$' /tmp/d2.log | sed -n '1p;$p'
 
 01에서 관리 ID에 준 RG Reader를 회수하고 03의 Workload ID 테스트를 다시 돌립니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 RG_ID=$(az group show -n "$RG" --query id -o tsv)
 az role assignment delete --assignee "$MI_PRINCIPAL" --role Reader --scope "$RG_ID"
 sleep 60
 kubectl delete pod wi-test --ignore-not-found
-kubectl run wi-d3 --rm -i --restart=Never --image=mcr.microsoft.com/azure-cli:latest \
+kubectl run wi-d3 --rm -i --restart=Never --image=mcr.microsoft.com/azure-cli:2.94.0 \
   --labels=azure.workload.identity/use=true \
   --overrides='{"spec":{"serviceAccountName":"net-reader"}}' -- \
   bash -c 'az login --service-principal -u "$AZURE_CLIENT_ID" -t "$AZURE_TENANT_ID" --federated-token "$(cat $AZURE_FEDERATED_TOKEN_FILE)" --allow-no-subscriptions -o none && az group list -o table'
@@ -103,6 +109,7 @@ az role assignment create --assignee-object-id "$MI_PRINCIPAL" --assignee-princi
 
 ### D4. 할당량 초과
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az vm list-usage --location "$LOCATION" \
   --query "[?name.value=='cores' || contains(name.value,'standardBSFamily')].{name:localName, used:currentValue, limit:limit}" -o table
@@ -121,6 +128,7 @@ az aks nodepool scale -g "$RG" --cluster-name "$CLUSTER" -n nodepool1 --node-cou
 
 ### D5. "누가 내 노드를 껐나"
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az monitor activity-log list --resource-group "$NODE_RG" --start-time "$T0" \
   --query "[?contains(operationName.value,'virtualMachineScaleSets')].{time:eventTimestamp, op:operationName.localizedValue, status:status.value, caller:caller}" -o table
@@ -139,6 +147,7 @@ D1에서 내가 실행한 정지(내 UPN)와 AKS 자동 복구·노드 풀 조�
 
 ## 6. 코스 전체 정리 — 리소스 그룹 삭제
 
+<!-- lab: paid tier=cloud -->
 ```bash
 lab_resources                                               # 마지막 확인
 az network watcher flow-log delete --location "$LOCATION" -n "$PREFIX-vnet-flow" 2>/dev/null || true   # RG 밖(NetworkWatcherRG)

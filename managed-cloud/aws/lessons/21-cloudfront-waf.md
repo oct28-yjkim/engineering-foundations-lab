@@ -66,6 +66,7 @@ WAF가 시간당 약 $0.011이라 1~2시간이면 **$0.03 미만**입니다. 배
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -76,6 +77,7 @@ wafcf() { local op="$1"; shift; aws wafv2 "$op" --region us-east-1 --scope CLOUD
 
 ### LAB 21-1. 비공개 버킷과 콘텐츠
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws s3api create-bucket --bucket "$SITE_BUCKET" --region us-east-1
 aws s3api put-public-access-block --bucket "$SITE_BUCKET" \
@@ -87,6 +89,7 @@ aws s3 cp "$LAB_DIR/index.html" "s3://$SITE_BUCKET/index.html" --content-type te
 
 ### LAB 21-2. OAC와 배포
 
+<!-- lab: paid tier=cloud -->
 ```bash
 lab_save OAC_ID "$(cf create-origin-access-control --origin-access-control-config \
   "Name=$PREFIX-oac,SigningProtocol=sigv4,SigningBehavior=always,OriginAccessControlOriginType=s3" \
@@ -124,6 +127,7 @@ cf wait distribution-deployed --id "$DIST_ID"        # 5~15분
 
 ### LAB 21-3. 직접 접근 403, CDN 200, 캐시와 무효화
 
+<!-- lab: paid tier=cloud -->
 ```bash
 curl -s -o /dev/null -w "버킷 직접: %{http_code}\n" "https://$SITE_BUCKET.s3.us-east-1.amazonaws.com/index.html"
 for i in 1 2; do curl -s -D - -o /dev/null "https://$DIST_DOMAIN/" | grep -iE '^HTTP|^x-cache|^age'; done
@@ -140,6 +144,7 @@ curl -s "https://$DIST_DOMAIN/index.html"            # v2
 
 ### LAB 21-4. WAF Web ACL (us-east-1, CLOUDFRONT 범위)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/waf-rules.json" <<'EOF'
 [
@@ -165,6 +170,7 @@ lab_save WAF_ID "$(cut -f1 "$LAB_DIR/waf.out")"; lab_save WAF_ARN "$(cut -f2 "$L
 
 ### LAB 21-5. 배포에 Web ACL 연결하고 차단 확인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 set_waf() {  # set_waf <WebACL ARN 또는 빈 문자열>
   cf get-distribution-config --id "$DIST_ID" > "$LAB_DIR/dc.json"
@@ -202,6 +208,7 @@ wafcf get-sampled-requests --web-acl-arn "$WAF_ARN" --rule-metric-name custom-bl
 | 엣지 WAF | **Cloud Armor** 보안 정책(백엔드·엣지 정책), 사전 구성 WAF 규칙 | Front Door **WAF 정책**(관리 규칙 집합, 속도 제한) |
 | 캐시 무효화 | `gcloud compute url-maps invalidate-cdn-cache` | `az afd endpoint purge` |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 백엔드 버킷(CDN) + Cloud Armor 정책
 gcloud compute backend-buckets create site-bb --gcs-bucket-name BUCKET --enable-cdn --cache-mode CACHE_ALL_STATIC
@@ -213,6 +220,7 @@ gcloud compute security-policies rules create 2000 --security-policy site-armor 
   --conform-action allow --exceed-action deny-429 --enforce-on-key IP
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: Front Door 프로필·엔드포인트, 캐시 비우기 (az afd는 cdn 확장, CLI 2.85 이상)
 az extension add --name cdn --upgrade
@@ -225,6 +233,7 @@ az afd endpoint purge -g efl-lab --profile-name efl-fd --endpoint-name efl-site 
 
 배포는 **비활성화 → 배포 완료 대기 → 삭제** 순서라 15~30분 걸립니다. `cleanup-services.sh`가 이 순서를 처리합니다. 수동으로 할 때:
 
+<!-- lab: paid tier=cloud -->
 ```bash
 set_waf ""; cf wait distribution-deployed --id "$DIST_ID"
 LOCK=$(wafcf get-web-acl --name "$PREFIX-cf" --id "$WAF_ID" --query LockToken --output text)

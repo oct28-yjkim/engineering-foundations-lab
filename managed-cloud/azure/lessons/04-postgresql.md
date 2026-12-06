@@ -36,6 +36,7 @@ flowchart LR
 
 ## 3. 준비
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/azure/labs/env.sh
 command -v psql || sudo apt-get install -y postgresql-client
@@ -52,6 +53,7 @@ az postgres flexible-server list-skus --location "$LOCATION" \
 
 ### LAB 4-1. 서버 만들기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az postgres flexible-server create -g "$RG" -n "$PG" --location "$LOCATION" \
   --tier Burstable --sku-name Standard_B1ms --storage-size 32 --version 17 \
@@ -66,6 +68,7 @@ az postgres flexible-server firewall-rule list -g "$RG" -s "$PG" -o table
 
 ### LAB 4-2. 접속하고 데이터 넣기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 export PGPASSWORD="$PGPASS_LAB" PGUSER=efladmin PGDATABASE=postgres PGSSLMODE=require
 psql -h "$PGHOST" -c "select version();"
@@ -78,6 +81,7 @@ SQL
 
 ### LAB 4-3. 사고 재현
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 60
 T_GOOD=$(date -u +%Y-%m-%dT%H:%M:%S+00:00); lab_save T_GOOD "$T_GOOD"; echo "복원 목표: $T_GOOD"
@@ -87,6 +91,7 @@ psql -h "$PGHOST" -c "drop table orders;"
 
 ### LAB 4-4. 시점 복원 (새 서버)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 300                                                   # WAL이 백업 저장소로 올라갈 시간
 az postgres flexible-server restore -g "$RG" -n "$PG-restored" --source-server "$PG" \
@@ -102,6 +107,7 @@ psql -h "$PGHOST" -c "select count(*) from orders;"
 
 ### LAB 4-5. 백업·파라미터·유지보수 창
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az postgres flexible-server backup list -g "$RG" -s "$PG" -o table
 az postgres flexible-server backup create -g "$RG" -s "$PG" -n efl-manual-1
@@ -116,6 +122,7 @@ az postgres flexible-server show -g "$RG" -n "$PG" --query maintenanceWindow
 
 ### LAB 4-6. 재시작과 멈추기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az postgres flexible-server restart -g "$RG" -n "$PG" &          # 재시작 동안 아래 루프로 끊김 관찰
 sleep 10; for i in $(seq 1 30); do psql -h "$PGHOST" -tAc "select now()" 2>/dev/null && break || { echo "끊김 $i"; sleep 5; }; done; wait
@@ -131,6 +138,7 @@ az postgres flexible-server start -g "$RG" -n "$PG"
 
 05 Monitor에서 이 서버를 보므로 05를 이어서 하면 **복원본만** 지웁니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az postgres flexible-server delete -g "$RG" -n "$PG-restored" --yes
 # 05·07까지 끝난 뒤:

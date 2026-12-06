@@ -38,3 +38,35 @@ lab_resources() {
 }
 
 echo "GCP LAB: project=$PROJECT region=$REGION zone=$ZONE LAB_ID=$LAB_ID billing=${BILLING_ACCOUNT:-미설정}"
+
+# ---- LAB 표준 함수 (foundations/lab-standard.md) -----------------------------
+#   lab_up     로그인·결제 계정 확인(프로젝트는 00강이 만듦)
+#   lab_check  토큰 발급과, 프로젝트가 있으면 Compute API 호출 확인
+#   lab_down   실습 프로젝트 삭제(안의 리소스 전부 종료, 30일 뒤 완전 삭제)
+lab_up() {
+  command -v gcloud > /dev/null || { echo "FAIL: gcloud CLI 없음"; return 1; }
+  local acct
+  acct=$(gcloud config get-value account 2>/dev/null)
+  [ -n "$acct" ] || { echo "FAIL: gcloud 로그인 안 됨 — gcloud auth login"; return 1; }
+  [ -n "${BILLING_ACCOUNT:-}" ] || echo "주의: BILLING_ACCOUNT 미설정(00강에서 프로젝트에 결제 계정을 연결할 때 필요)"
+  echo "GCP LAB: account=$acct project=$PROJECT region=$REGION LAB_ID=$LAB_ID"
+}
+
+lab_check() {
+  gcloud auth print-access-token > /dev/null 2>&1 || { echo "FAIL: 액세스 토큰 발급 실패(gcloud auth login)"; return 1; }
+  if gcloud projects describe "$PROJECT" --format='value(lifecycleState)' 2>/dev/null | grep -q ACTIVE; then
+    gcloud compute regions describe "$REGION" --format='value(name)' > /dev/null 2>&1 \
+      || { echo "FAIL: $PROJECT 에서 Compute API 호출 실패(API 사용 설정·결제 연결 확인)"; return 1; }
+    echo "OK: 토큰 발급, 프로젝트 $PROJECT ACTIVE, Compute API 호출 가능"
+  else
+    echo "OK: 토큰 발급 (프로젝트 $PROJECT 는 아직 없음 — 00강에서 만듦)"
+  fi
+}
+
+lab_down() {
+  if gcloud projects describe "$PROJECT" --format='value(lifecycleState)' 2>/dev/null | grep -q ACTIVE; then
+    gcloud projects delete "$PROJECT" --quiet
+  fi
+  echo "프로젝트 $PROJECT 상태: $(gcloud projects describe "$PROJECT" --format='value(lifecycleState)' 2>/dev/null || echo 없음)"
+  echo "예산은 결제 계정 소속이라 남습니다(gcloud billing budgets list)."
+}

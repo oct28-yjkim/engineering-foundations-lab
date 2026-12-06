@@ -26,6 +26,7 @@
 
 [AWS 환경 준비](../environment.md)에서 AWS CLI v2 설치와 로그인(`aws configure sso` 또는 액세스 키)을 마칩니다.
 
+<!-- lab: skip reason="러너는 저장소 루트에서 env.sh를 미리 불러옴" -->
 ```bash
 cd ~/engineering-foundations-lab          # 저장소 루트
 source managed-cloud/aws/labs/env.sh
@@ -35,6 +36,7 @@ source managed-cloud/aws/labs/env.sh
 
 ### LAB 0-1. 나는 누구이고 어디에 있나
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws sts get-caller-identity               # Account, Arn(사용자/역할), UserId
 aws configure list                        # 자격 증명이 어디서 왔나(env, sso, 파일)
@@ -46,14 +48,16 @@ aws account get-region-opt-status --region-name ap-northeast-2 2>/dev/null || tr
 
 무료 플랜 계정이면 남은 크레딧과 플랜 상태를 확인합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws freetier get-account-plan-state 2>/dev/null || echo "(무료 플랜이 아니거나 CLI가 오래됨)"
 ```
 
 ### LAB 0-2. 월 $10 예산 알림 (실제 50%, 예측 100%)
 
+<!-- lab: paid tier=cloud -->
 ```bash
-EMAIL="you@example.com"                   # 본인 이메일로 바꿉니다
+EMAIL="${LAB_EMAIL:-you@example.com}"   # 본인 이메일: export LAB_EMAIL=... 또는 직접 바꿈
 
 aws budgets create-budget --account-id "$ACCOUNT_ID" \
   --budget '{"BudgetName":"efl-monthly-10usd","BudgetLimit":{"Amount":"10","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' \
@@ -72,6 +76,7 @@ aws budgets describe-budgets --account-id "$ACCOUNT_ID" \
 
 ### LAB 0-3. 태그 붙은 첫 리소스 만들고 찾고 지우기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 BUCKET="$PREFIX-first-$ACCOUNT_ID"
 if [ "$AWS_REGION" = "us-east-1" ]; then
@@ -89,6 +94,7 @@ sleep 20; lab_resources                   # arn:aws:s3:::efl...-first-... 가 �
 
 ## 5. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws s3 rb "s3://$BUCKET" --force
 sleep 20; lab_resources                   # 비어 있으면 끝

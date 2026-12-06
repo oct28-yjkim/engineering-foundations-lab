@@ -20,11 +20,12 @@
 
 ## 3. 준비
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 aws eks update-kubeconfig --name "$CLUSTER" --region "$AWS_REGION"
 kubectl get nodes; aws rds describe-db-instances --db-instance-identifier "$DB" --query 'DBInstances[0].DBInstanceStatus'
-kubectl create deployment web --image=nginx:1.29 --replicas=4 2>/dev/null || kubectl scale deploy/web --replicas=4
+kubectl create deployment web --image=nginx:1.29.8 --replicas=4 2>/dev/null || kubectl scale deploy/web --replicas=4
 kubectl wait --for=condition=available deploy/web --timeout=180s
 ```
 
@@ -34,6 +35,7 @@ kubectl wait --for=condition=available deploy/web --timeout=180s
 
 ### D1. 노드 VM 강제 종료
 
+<!-- lab: paid tier=cloud -->
 ```bash
 NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
 IID=$(kubectl get node "$NODE" -o jsonpath='{.spec.providerID}' | awk -F/ '{print $NF}')
@@ -53,6 +55,7 @@ aws autoscaling describe-scaling-activities --auto-scaling-group-name "$ASG" --m
 
 ### D2. DB 재시작과 연결 끊김 시간
 
+<!-- lab: paid tier=cloud -->
 ```bash
 export PGPASSWORD="$PGPASS_LAB" PGUSER=efladmin PGDATABASE=postgres PGSSLMODE=require
 ( for i in $(seq 1 120); do
@@ -71,11 +74,12 @@ aws rds describe-events --source-type db-instance --source-identifier "$DB" --du
 
 03 LAB 3-4의 Pod Identity 역할에서 S3 정책을 떼어 냅니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 kubectl get sa s3-reader >/dev/null 2>&1 || echo "03 LAB 3-4를 먼저 실행하세요"
 aws iam detach-role-policy --role-name "$POD_ROLE" --policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess
 sleep 15
-kubectl run s3test --rm -i --restart=Never --image=amazon/aws-cli:latest \
+kubectl run s3test --rm -i --restart=Never --image=amazon/aws-cli:2.43.3 \
   --overrides='{"spec":{"serviceAccountName":"s3-reader"}}' -- s3 ls 2>&1 | tail -1   # AccessDenied
 
 sleep 120
@@ -88,6 +92,7 @@ IAM은 전역 서비스라 이벤트가 **us-east-1** CloudTrail에 남습니다
 
 ### D4. 할당량 확인과 한도 오류 구분
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # EC2 온디맨드 Standard 계열(t·m·c·r) 동시 vCPU 한도
 aws service-quotas get-service-quota --service-code ec2 --quota-code L-1216C47A \
@@ -107,6 +112,7 @@ aws eks update-nodegroup-config --cluster-name "$CLUSTER" --nodegroup-name ng1 \
 
 ### D5. "누가 내 노드를 지웠나"
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=TerminateInstances \
   --start-time "$T0" --query 'Events[].[EventTime,Username,Resources[0].ResourceName]' --output table
@@ -125,6 +131,7 @@ D1에서 내가 지운 기록과 ASG(`AutoScaling` 서비스 역할)가 교체 �
 
 ## 6. 코스 전체 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 bash managed-cloud/aws/labs/cleanup.sh          # 목록을 보여 주고 확인 후 삭제
 ```

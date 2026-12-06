@@ -45,6 +45,7 @@ flowchart LR
 
 ## 3. 준비
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/gcp/labs/env.sh
 echo "$VPC $SUBNET"                                     # 02에서 만든 값
@@ -56,6 +57,7 @@ CLUSTER="$PREFIX-gke"; lab_save CLUSTER "$CLUSTER"
 
 ### LAB 3-1. 채널의 버전 보고, 기본보다 낮은 버전으로 만들기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud container get-server-config --zone="$ZONE" --flatten=channels \
   --filter="channels.channel=REGULAR" --format="yaml(channels.channel, channels.defaultVersion, channels.validVersions)"
@@ -80,6 +82,7 @@ gcloud container clusters create "$CLUSTER" --zone="$ZONE" \
 
 ### LAB 3-2. 무엇이 만들어졌나
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud container clusters describe "$CLUSTER" --zone="$ZONE" \
   --format='yaml(currentMasterVersion, currentNodeVersion, releaseChannel, location, ipAllocationPolicy.clusterSecondaryRangeName, workloadIdentityConfig, privateClusterConfig.enablePrivateNodes)'
@@ -93,8 +96,9 @@ kubectl get pods -A -o wide | head                       # Pod IP 10.64.x (보�
 
 ### LAB 3-3. 워크로드와 노드 풀 크기 조정
 
+<!-- lab: paid tier=cloud -->
 ```bash
-kubectl create deployment web --image=nginx:1.29 --replicas=4
+kubectl create deployment web --image=nginx:1.29.8 --replicas=4
 kubectl wait --for=condition=available deploy/web --timeout=180s
 kubectl get pods -o wide
 
@@ -111,15 +115,16 @@ gcloud container operations list --zone="$ZONE" --limit=5 --sort-by=~startTime \
 
 GKE는 K8s 서비스 계정을 **그대로 IAM principal**로 쓸 수 있습니다. GCP 서비스 계정을 따로 만들 필요가 없습니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 kubectl create serviceaccount net-reader
 gcloud projects add-iam-policy-binding "$PROJECT" --role=roles/compute.viewer --condition=None \
   --member="principal://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$PROJECT.svc.id.goog/subject/ns/default/sa/net-reader"
 
-kubectl run wi-test --rm -i --restart=Never --image=google/cloud-sdk:slim \
+kubectl run wi-test --rm -i --restart=Never --image=google/cloud-sdk:594.0.1-slim \
   --overrides='{"spec":{"serviceAccountName":"net-reader"}}' -- \
   gcloud compute networks list --project="$PROJECT"            # 성공
-kubectl run wi-test2 --rm -i --restart=Never --image=google/cloud-sdk:slim -- \
+kubectl run wi-test2 --rm -i --restart=Never --image=google/cloud-sdk:594.0.1-slim -- \
   gcloud compute networks list --project="$PROJECT" 2>&1 | tail -2   # default SA: 거부
 ```
 
@@ -127,6 +132,7 @@ Pod 안에서 메타데이터 서버(`169.254.169.254`)를 부르면 GKE 메타�
 
 ### LAB 3-5. 유지보수 창, 서지 설정, control plane 업그레이드
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud container clusters update "$CLUSTER" --zone="$ZONE" \
   --maintenance-window-start=2026-01-03T18:00:00Z --maintenance-window-end=2026-01-03T22:00:00Z \
@@ -146,6 +152,7 @@ kubectl get nodes
 
 07 장애 훈련을 이어서 하면 남겨 둡니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 kubectl delete deployment web --ignore-not-found
 gcloud projects remove-iam-policy-binding "$PROJECT" --role=roles/compute.viewer --condition=None \

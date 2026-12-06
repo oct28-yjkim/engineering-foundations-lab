@@ -40,6 +40,7 @@ flowchart LR
 
 ## 3. 준비
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 echo "$VPC_ID $PUB_A $PUB_B $SG_DB"        # 02에서 만든 값
@@ -55,6 +56,7 @@ chmod 600 "$LAB_VARS"
 
 ### LAB 4-1. 서브넷 그룹과 인스턴스 만들기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws rds describe-db-engine-versions --engine postgres --default-only \
   --query 'DBEngineVersions[0].EngineVersion' --output text     # 기본 버전 확인
@@ -82,6 +84,7 @@ PGHOST=$(aws rds describe-db-instances --db-instance-identifier "$DB" \
 
 ### LAB 4-2. 접속하고 데이터 넣기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 export PGPASSWORD="$PGPASS_LAB" PGUSER=efladmin PGDATABASE=postgres PGSSLMODE=require
 psql -h "$PGHOST" -c "select version();"
@@ -94,6 +97,7 @@ SQL
 
 ### LAB 4-3. 사고 재현: 시각 기록 후 테이블 삭제
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 60
 T_GOOD=$(date -u +%Y-%m-%dT%H:%M:%SZ); lab_save T_GOOD "$T_GOOD"; echo "복원 목표 시각: $T_GOOD"
@@ -106,6 +110,7 @@ psql -h "$PGHOST" -c "select count(*) from orders;"      # ERROR: relation "orde
 
 복원 가능한 최신 시각(`LatestRestorableTime`)은 보통 현재보다 5분 정도 늦습니다. 목표 시각을 넘을 때까지 기다립니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 until [ "$(aws rds describe-db-instances --db-instance-identifier "$DB" \
   --query 'DBInstances[0].LatestRestorableTime' --output text | cut -c1-19)Z" \> "$T_GOOD" ]; do
@@ -125,6 +130,7 @@ psql -h "$RHOST" -c "select count(*), max(created_at) from orders;"   # 100건 �
 
 복원 인스턴스는 **엔드포인트가 다릅니다.** 앱을 그대로 두고 테이블만 되돌리려면 덤프해서 원본에 넣습니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 pg_dump -h "$RHOST" -t orders | psql -h "$PGHOST"
 psql -h "$PGHOST" -c "select count(*) from orders;"      # 100
@@ -132,6 +138,7 @@ psql -h "$PGHOST" -c "select count(*) from orders;"      # 100
 
 ### LAB 4-5. 수동 스냅샷·이벤트·유지보수 확인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws rds create-db-snapshot --db-instance-identifier "$DB" --db-snapshot-identifier "$DB-manual-1" --tags $TAGS_KV
 aws rds wait db-snapshot-available --db-snapshot-identifier "$DB-manual-1"
@@ -145,6 +152,7 @@ aws rds describe-pending-maintenance-actions --filters "Name=db-instance-id,Valu
 
 ### LAB 4-6. 재시작 (07 장애 훈련 예고)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws rds reboot-db-instance --db-instance-identifier "$DB"
 for i in $(seq 1 20); do
@@ -158,6 +166,7 @@ Multi-AZ 인스턴스면 `--force-failover`를 붙여 대기본으로 전환할 
 
 05 CloudWatch에서 이 DB의 지표·로그를 쓰므로 05를 이어서 하면 **복원본만** 지웁니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws rds delete-db-instance --db-instance-identifier "$DB-restored" --skip-final-snapshot --delete-automated-backups
 # 05·07까지 끝난 뒤:

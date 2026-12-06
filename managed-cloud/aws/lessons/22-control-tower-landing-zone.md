@@ -81,6 +81,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -92,6 +93,7 @@ export LZ_VERSION="${LZ_VERSION:-4.0}"
 
 ### LAB 22-0. 사전 점검 (충돌 확인, 무료)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws sts get-caller-identity --query '[Account,Arn]' --output text
 aws organizations describe-organization --query 'Organization.[Id,MasterAccountId,FeatureSet]' --output text 2>&1 | head -1
@@ -104,6 +106,7 @@ aws controltower list-landing-zones --query 'landingZones[].arn' --output text
 
 ### LAB 22-1. 조직 + Log Archive·Audit 계정 (되돌리기 어려움)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 if [ "${LAB_CONFIRM:-}" = "yes" ]; then
   aws organizations create-organization --feature-set ALL --query Organization.Id --output text
@@ -129,6 +132,7 @@ echo "log=$CT_LOG_ID audit=$CT_AUDIT_ID root=$ORG_ROOT"
 
 ### LAB 22-2. OU와 Control Tower 서비스 역할
 
+<!-- lab: paid tier=cloud -->
 ```bash
 lab_save OU_SECURITY "$(aws organizations create-organizational-unit --parent-id "$ORG_ROOT" --name Security \
   --tags "Key=LabId,Value=$LAB_ID" --query OrganizationalUnit.Id --output text)"
@@ -166,6 +170,7 @@ aws iam attach-role-policy --role-name AWSControlTowerConfigAggregatorRoleForOrg
 
 ### LAB 22-3. 랜딩 존 만들기 (30~60분)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 python3 - > "$LAB_DIR/lz-manifest.json" <<'EOF'
 import json, os
@@ -197,6 +202,7 @@ aws controltower get-landing-zone --landing-zone-identifier "$LZ_ARN" \
 
 ### LAB 22-4. Sandbox OU 등록 (베이스라인)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 lab_save CT_BASELINE "$(aws controltower list-baselines --query "baselines[?name=='AWSControlTowerBaseline'].arn | [0]" --output text)"
 IC_BASELINE=$(aws controltower list-baselines --query "baselines[?name=='IdentityCenterBaseline'].arn | [0]" --output text)
@@ -222,6 +228,7 @@ Identity Center를 끈 랜딩 존이면 `--parameters`를 빼고 실행합니다
 
 ### LAB 22-5. Account Factory 방식으로 Sandbox 계정 만들기 (되돌리기 어려움)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 if [ "${LAB_CONFIRM:-}" = "yes" ]; then
   lab_save CT_REQ_SBX "$(aws organizations create-account --email "$CT_EMAIL_USER+efl-sbx1@$CT_EMAIL_DOMAIN" \
@@ -242,6 +249,7 @@ aws controltower list-enabled-baselines --query "enabledBaselines[?parentIdentif
 
 ### LAB 22-6. Controls·RCP·루트 접근 중앙 관리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 1) Control Tower 예방 컨트롤 하나를 Sandbox OU에 (루트 사용자 작업 금지)
 CTRL="arn:aws:controltower:$CT_HOME::control/AWS-GR_RESTRICT_ROOT_USER"
@@ -277,6 +285,7 @@ RCP는 서비스 주체(`aws:PrincipalIsAWSService`)를 예외로 둬야 CloudTr
 
 ### LAB 22-7. GuardDuty 위임 관리자 = Audit 계정
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws guardduty enable-organization-admin-account --admin-account-id "$CT_AUDIT_ID"
 aws organizations list-delegated-administrators --query 'DelegatedAdministrators[].[Id,Name]' --output text
@@ -297,6 +306,7 @@ Security Hub·IAM Access Analyzer·Detective도 같은 방식(관리 계정에�
 
 ### LAB 22-8. Identity Center 권한 세트를 그룹 × 계정에 할당
 
+<!-- lab: paid tier=cloud -->
 ```bash
 read -r IC_ARN IC_STORE < <(aws sso-admin list-instances --query 'Instances[0].[InstanceArn,IdentityStoreId]' --output text)
 lab_save IC_ARN "$IC_ARN"; lab_save IC_STORE "$IC_STORE"
@@ -326,6 +336,7 @@ aws sso-admin list-account-assignments --instance-arn "$IC_ARN" --account-id "$C
 | 보안 서비스 | Security Command Center 조직 활성화 | Defender for Cloud 플랜(관리 그룹 단위 정책) |
 | 랜딩 존 통째로 | Cloud Setup → Terraform 내려받기 | ALZ 가속기(Bicep·Terraform) |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 폴더 → 프로젝트, 조직 정책(리전 제한), 조직 감사 로그 집계 싱크
 gcloud resource-manager folders create --display-name sandbox --organization ORG_ID
@@ -342,6 +353,7 @@ gcloud logging sinks create org-audit storage.googleapis.com/ORG_AUDIT_BUCKET --
   --log-filter 'logName:"cloudaudit.googleapis.com"'
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: 관리 그룹 → 구독 이동, 허용 위치 정책을 관리 그룹에 할당
 az account management-group create --name efl-sandbox --display-name "EFL Sandbox"
@@ -355,6 +367,7 @@ GCP 프로젝트는 삭제 후 30일 안에 복원할 수 있어 AWS 계정보�
 
 ## 7. 정리 (순서 중요)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 1) 권한 할당·권한 세트·그룹
 aws sso-admin delete-account-assignment --instance-arn "$IC_ARN" --permission-set-arn "$PS_ARN" \
@@ -375,6 +388,7 @@ aws controltower delete-landing-zone --landing-zone-identifier "$LZ_ARN" --query
 
 랜딩 존 해제가 끝나면 계정을 폐쇄합니다. **폐쇄는 되돌리기 어려우니** 남길 데이터(로그 버킷 등)가 없는지 확인한 뒤 실행하세요.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 if [ "${LAB_CONFIRM:-}" = "yes" ]; then
   for a in "$CT_SBX_ID" "$CT_AUDIT_ID" "$CT_LOG_ID"; do aws organizations close-account --account-id "$a"; done
@@ -407,6 +421,7 @@ aws organizations list-accounts --query 'Accounts[].[Id,Name,Status]' --output t
 | 언제 | Terraform으로 인프라를 관리하는 팀, 계정 요청을 PR 리뷰로 받고 싶을 때 | CloudFormation 중심, 계정 기본 리소스만 맞추면 될 때 |
 | 공식 문서 | [AFT 개요](https://docs.aws.amazon.com/controltower/latest/userguide/aft-overview.html) | [CfCT 개요](https://docs.aws.amazon.com/controltower/latest/userguide/cfct-overview.html) |
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # AFT 계정 요청 예시 (aft-account-request 저장소에 넣는 Terraform. 실행하지 않음, 설명용)
 cat > "$LAB_DIR/aft-request.tf" <<'EOF'

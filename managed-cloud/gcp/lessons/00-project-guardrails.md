@@ -36,6 +36,7 @@ flowchart LR
 
 [GCP 환경 준비](../environment.md)에서 `gcloud` 설치와 `gcloud auth login`을 마칩니다.
 
+<!-- lab: skip reason="결제 계정 ID를 손으로 넣는 준비 블록(러너로 실행할 때는 export BILLING_ACCOUNT=... 후 실행)" -->
 ```bash
 cd ~/engineering-foundations-lab
 gcloud billing accounts list                     # ACCOUNT_ID 확인 (예: 0X0X0X-0X0X0X-0X0X0X)
@@ -48,6 +49,7 @@ lab_save BILLING_ACCOUNT "$BILLING_ACCOUNT"
 
 ### LAB 0-1. 나는 누구이고 어떤 설정인가
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud auth list                                 # 활성 계정 앞에 *
 gcloud config list                               # account, project(=환경 변수 값)
@@ -56,6 +58,7 @@ gcloud organizations list 2>/dev/null || echo "(조직 없음: 개인 계정)"
 
 ### LAB 0-2. 실습 프로젝트 만들고 결제 연결
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud projects create "$PROJECT" --name="efl managed cloud lab" --labels="$LABELS"
 gcloud billing projects link "$PROJECT" --billing-account="$BILLING_ACCOUNT"
@@ -75,6 +78,7 @@ API를 켜면 서비스 에이전트(Google이 관리하는 서비스 계정)가
 
 ### LAB 0-3. 월 $10 예산 알림
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud billing budgets create --billing-account="$BILLING_ACCOUNT" \
   --display-name="efl-monthly-10usd" --budget-amount=10USD \
@@ -89,6 +93,7 @@ gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" \
 
 ### LAB 0-4. 라벨 붙은 첫 리소스
 
+<!-- lab: paid tier=cloud -->
 ```bash
 BUCKET="gs://$PREFIX-first-$PROJECT_NUMBER"
 gcloud storage buckets create "$BUCKET" --location="$REGION" --uniform-bucket-level-access
@@ -99,6 +104,7 @@ sleep 30; lab_resources                          # storage.googleapis.com/Bucket
 
 ## 5. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud storage rm --recursive "$BUCKET"
 # 프로젝트·예산은 코스 끝까지 유지. 코스 끝 정리(07)는 프로젝트 삭제:

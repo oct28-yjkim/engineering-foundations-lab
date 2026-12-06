@@ -14,8 +14,28 @@ Python 3.10 이상과 표준 라이브러리만 사용한다. Terraform/Terragru
 
 ```bash
 python3 -B provisioning/shared/labs/offline_lab.py --lab all
-python3 -B -m unittest discover -s provisioning/shared/labs -p "test_*.py" -v
-python3 -B -O -m unittest discover -s provisioning/shared/labs -p "test_*.py" -v
+python3 -B -m unittest discover -s provisioning/shared/labs -p "test_*.py"
+python3 -B -O -m unittest discover -s provisioning/shared/labs -p "test_*.py"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+{"lab": "graph", "layers": [["network", "telemetry"], ["dashboard", "database"], ["api"]], "outcomes": {"api": "BLOCKED", "dashboard": "SUCCEEDED", "database": "FAILED", "network": "SUCCEEDED", "telemetry": "SUCCEEDED"}, "scope": "dependency teaching model, not the Terragrunt run queue", "status": "PASS"}
+{"known_scoped_create": "ALLOW", "lab": "plan-policy", "reasons": ["demo.replace_a: delete/replacement denied", "demo.replace_b: delete/replacement denied", "demo.unknown: region is unknown"], "scope": "synthetic subset; ALLOW is not approval or live-infrastructure proof", "sensitive_marker_is_encryption": false, "status": "PASS", "unsafe_plan": "DENY"}
+{"lab": "state-cas", "multi_state_atomic": false, "rejected": ["stale", "wrong-lineage", "second-state-apply"], "scope": "single-process model, not a backend protocol", "state_serials": {"database": 0, "network": 1}, "status": "PASS"}
+{"affected": ["api", "database", "worker"], "external_decision": "include", "external_dependencies": ["identity", "network"], "lab": "blast-radius", "naive_changed_only": ["database"], "scope": "declared edges only; directories are not state identity or security boundaries", "selected_for_execution": ["api", "database", "identity", "network", "worker"], "status": "PASS"}
+..................................................................................
+----------------------------------------------------------------------
+Ran 82 tests in 0.006s
+
+OK
+..................................................................................
+----------------------------------------------------------------------
+Ran 82 tests in 0.006s
+
+OK
 ```
 
 첫 명령은 `status: PASS`인 JSON 4줄을 출력한다. 나머지 두 명령은 각각 82개 테스트를 실행한다. 핵심 검증은 `assert` 문이 아닌 `ValueError`를 사용하므로 최적화 모드 `-O`에서도 사라지지 않는다. 테스트는 정상 경로뿐 아니라 잘못된 입력, 변경 전 데이터 보존, 실패 후 부분 상태, 독립적인 리터럴 정답을 검증한다. 실제 HCL·provider·원격 state·클라우드는 실행하지 않는다.
@@ -31,6 +51,13 @@ python3 -B -O -m unittest discover -s provisioning/shared/labs -p "test_*.py" -v
 
 ```bash
 python3 -B provisioning/shared/labs/offline_lab.py --lab graph
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+{"lab": "graph", "layers": [["network", "telemetry"], ["dashboard", "database"], ["api"]], "outcomes": {"api": "BLOCKED", "dashboard": "SUCCEEDED", "database": "FAILED", "network": "SUCCEEDED", "telemetry": "SUCCEEDED"}, "scope": "dependency teaching model, not the Terragrunt run queue", "status": "PASS"}
 ```
 
 `graph[unit]`에는 그 unit이 의존하는 선행 unit 이름을 넣는다. `topological_layers()`의 결과는 실행 가능 계층이며, 실제 스레드 수·시작 시각·작업 시간은 아니다.
@@ -59,6 +86,13 @@ network, telemetry, dashboard = SUCCEEDED
 
 ```bash
 python3 -B provisioning/shared/labs/offline_lab.py --lab plan-policy
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+{"known_scoped_create": "ALLOW", "lab": "plan-policy", "reasons": ["demo.replace_a: delete/replacement denied", "demo.replace_b: delete/replacement denied", "demo.unknown: region is unknown"], "scope": "synthetic subset; ALLOW is not approval or live-infrastructure proof", "sensitive_marker_is_encryption": false, "status": "PASS", "unsafe_plan": "DENY"}
 ```
 
 `evaluate_plan()`의 입력은 **의도적으로 만든 작은 JSON 형식**이다. 실제 plan JSON 파일을 그대로 읽는 기능은 없으며, 전체 Terraform JSON envelope를 넘기면 거부한다.
@@ -100,7 +134,14 @@ python3 -B provisioning/shared/labs/offline_lab.py --lab plan-policy
 ## 3. State CAS — 락, 버전, 부분 완료를 서로 구분하기
 
 ```bash
-python -B provisioning/shared/labs/offline_lab.py --lab state-cas
+python3 -B provisioning/shared/labs/offline_lab.py --lab state-cas
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+{"lab": "state-cas", "multi_state_atomic": false, "rejected": ["stale", "wrong-lineage", "second-state-apply"], "scope": "single-process model, not a backend protocol", "state_serials": {"database": 0, "network": 1}, "status": "PASS"}
 ```
 
 `StateSnapshot`은 immutable lineage·serial·문자열 resource 쌍을 가진다. `MemoryStateStore`는 각 state에 별도 owner/generation token을 부여하고, 다음 조건을 만족할 때만 교체한다.
@@ -135,7 +176,14 @@ database: serial 0 -> 2  거부, serial 0 유지
 ## 4. Blast radius — 변경·영향·실행 전제 집합 나누기
 
 ```bash
-python -B provisioning/shared/labs/offline_lab.py --lab blast-radius
+python3 -B provisioning/shared/labs/offline_lab.py --lab blast-radius
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+{"affected": ["api", "database", "worker"], "external_decision": "include", "external_dependencies": ["identity", "network"], "lab": "blast-radius", "naive_changed_only": ["database"], "scope": "declared edges only; directories are not state identity or security boundaries", "selected_for_execution": ["api", "database", "identity", "network", "worker"], "status": "PASS"}
 ```
 
 이 모델은 이미 파악된 `changed` unit 집합을 입력받는다. Git diff를 module 소비자에게 연결하는 기능은 없다.

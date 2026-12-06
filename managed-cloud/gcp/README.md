@@ -37,6 +37,14 @@
 | DB 내부 동작 | [PostgreSQL](../../databases/postgresql/README.md) |
 | 관리형 Kubeflow·GPU | [MLOps](../../ai-mlops/README.md), [AI 추론](../../ai-inference/README.md) |
 
-## 검증 범위
+## LAB 실행과 정리
 
-강의 명령은 저장소에서 **실제 GCP 프로젝트로 실행하지 않았습니다.** `gcloud` 명령은 Google Cloud CLI 570.0.0으로 명령·옵션 이름을 오프라인 파싱 검사했습니다([검사 스크립트](../shared/labs/check_cli.py)). REST(`curl`) 호출과 `bq`는 검사 대상이 아닙니다. 요금은 2026-12-06 기준 Google Cloud 공식 요금 페이지에서 확인했습니다.
+강의의 명령 블록에는 모두 비용 표시(`<!-- lab: paid tier=cloud -->`)가 붙어 있어, 공통 러너는 `--include-paid`를 줄 때만 실제 계정에서 실행합니다. 강의끼리 리소스를 이어 쓰므로(예: 02의 네트워크를 03~07이 사용) 강의 단위로 돌릴 때는 `--no-down`으로 정리를 미루고, 코스를 마칠 때 `lab_down`을 한 번 실행합니다.
+
+```bash
+python3 scripts/lab_run.py managed-cloud/gcp --list                     # 블록별 실행 계획만(요금 없음)
+python3 scripts/lab_run.py managed-cloud/gcp 00 --include-paid --no-down # 00강을 실제 계정에서 실행(요금 발생)
+source managed-cloud/gcp/labs/env.sh && lab_down                        # 코스 끝: 실습 프로젝트 삭제
+```
+
+`lab_up`은 `gcloud` 로그인과 리전을 확인하고, `lab_check`는 계정 호출 한 묶음이 되는지 봅니다. 계정 없이 명령 문법만 보려면 `python3 managed-cloud/shared/labs/check_cli.py managed-cloud/gcp/lessons`를 실행합니다(가짜 자격 증명으로 CLI가 인자를 해석하는지만 검사). 검증 상태는 페이지 위 배지와 [lab.yaml](labs/lab.yaml)에 있습니다. REST(`curl`) 호출과 `bq`는 문법 검사 대상이 아닙니다. 요금은 2026-12-06 기준 Google Cloud 공식 요금 페이지에서 확인했습니다.

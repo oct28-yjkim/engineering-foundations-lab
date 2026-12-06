@@ -11,6 +11,20 @@
 
 학습자가 CLI 설치를 선택할 때는 공식 배포 경로와 해당 OS/arch의 checksum·조직 서명 검증 정책을 따릅니다. 설치/다운로드는 Python 실험의 선행 조건이 아닙니다. 아래 설치 블록은 공식 HTTPS 배포 파일을 SHA256SUMS와 대조한 뒤 저장소의 ignored 폴더 `lab-workspaces/bin/`에 풀어 쓰므로 시스템 PATH를 바꾸지 않습니다. [검증 기록](validation.md).
 
+## 빠른 경로 — env.sh
+
+아래 두 절(CLI 설치, 새 실습 사본)을 함수로 묶어 두었습니다. 저장소 루트의 bash에서 실행합니다.
+
+```bash
+source provisioning/terragrunt/labs/env.sh   # Terraform만 쓸 때는 provisioning/terraform/labs/env.sh
+lab_up          # Terraform 1.16.5·Terragrunt 1.1.6을 SHA256 확인 후 lab-workspaces/bin에 설치(이미 있으면 건너뜀)
+iac_workspace   # 새 실습 사본 → $IAC_RUN, $TERRAFORM, $TERRAGRUNT
+lab_check       # 정상 기능 한 묶음 확인(통과하면 OK: 한 줄)
+# 끝나면: lab_down  (lab-workspaces/iac-* 사본 삭제)
+```
+
+함수 본문은 [iac.sh](labs/iac.sh)에 있고, 아래 두 절과 같은 명령입니다. `python3 scripts/lab_run.py provisioning/terraform`(또는 `provisioning/terragrunt`)은 이 함수로 강의 LAB 전체를 실행해 예상 출력과 비교합니다.
+
 ## CLI 설치 — Ubuntu · Amazon Linux (bash)
 
 Ubuntu 22.04/24.04, Amazon Linux 2023에서 같은 블록을 씁니다. Windows는 WSL2 Ubuntu 터미널에서 실행합니다. 저장소 루트에서 실행합니다.

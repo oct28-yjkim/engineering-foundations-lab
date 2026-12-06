@@ -47,6 +47,7 @@ flowchart LR
 
 ## 3. 준비
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 echo "$VPC_ID $PRIV_A $PRIV_B $PUB_A $PUB_B $NAT_ID"   # 02에서 저장한 값. 비어 있으면 02부터
@@ -61,6 +62,7 @@ CLUSTER="$PREFIX-eks"; lab_save CLUSTER "$CLUSTER"
 
 업그레이드를 직접 해 보려고 **최신보다 한 단계 낮은 버전**으로 만듭니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws eks describe-cluster-versions \
   --query 'clusterVersions[].[clusterVersion,versionStatus,endOfStandardSupportDate]' --output table
@@ -78,12 +80,14 @@ eksctl create cluster --name "$CLUSTER" --region "$AWS_REGION" --version "$K_OLD
 
 eksctl은 CloudFormation 스택 2개(클러스터, 노드 그룹)를 만듭니다. 진행 상황은 다른 터미널에서 봅니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudformation describe-stacks --query "Stacks[?contains(StackName,'$CLUSTER')].[StackName,StackStatus]" --output table
 ```
 
 ### LAB 3-2. 무엇이 만들어졌나
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws eks describe-cluster --name "$CLUSTER" \
   --query 'cluster.{ver:version,status:status,endpoint:endpoint,auth:accessConfig.authenticationMode,public:resourcesVpcConfig.endpointPublicAccess}'
@@ -99,6 +103,7 @@ kubectl get pods -A
 
 노드의 `INTERNAL-IP`가 02에서 만든 사설 서브넷 대역인지 확인합니다. Pod IP도 같은 대역에서 나옵니다(VPC CNI).
 
+<!-- lab: paid tier=cloud -->
 ```bash
 kubectl get pods -A -o wide | awk 'NR==1 || /coredns/'
 aws ec2 describe-subnets --subnet-ids "$PRIV_A" "$PRIV_B" --query 'Subnets[].AvailableIpAddressCount'  # 줄어든 수 확인
@@ -106,8 +111,9 @@ aws ec2 describe-subnets --subnet-ids "$PRIV_A" "$PRIV_B" --query 'Subnets[].Ava
 
 ### LAB 3-3. 워크로드 배포와 노드 수 조정
 
+<!-- lab: paid tier=cloud -->
 ```bash
-kubectl create deployment web --image=nginx:1.29 --replicas=4
+kubectl create deployment web --image=nginx:1.29.8 --replicas=4
 kubectl wait --for=condition=available deploy/web --timeout=180s
 kubectl get pods -o wide                                 # 두 노드에 나뉨
 
@@ -124,6 +130,7 @@ aws eks update-nodegroup-config --cluster-name "$CLUSTER" --nodegroup-name ng1 \
 
 ### LAB 3-4. Pod Identity로 S3 읽기 권한 주기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 eksctl create addon --cluster "$CLUSTER" --name eks-pod-identity-agent
 kubectl -n kube-system get ds eks-pod-identity-agent
@@ -143,15 +150,16 @@ aws eks create-pod-identity-association --cluster-name "$CLUSTER" \
   --namespace default --service-account s3-reader \
   --role-arn "arn:aws:iam::$ACCOUNT_ID:role/$POD_ROLE"
 
-kubectl run awscli --rm -i --restart=Never --image=amazon/aws-cli:latest \
+kubectl run awscli --rm -i --restart=Never --image=amazon/aws-cli:2.43.3 \
   --overrides='{"spec":{"serviceAccountName":"s3-reader"}}' -- sts get-caller-identity
-kubectl run awscli2 --rm -i --restart=Never --image=amazon/aws-cli:latest -- sts get-caller-identity || true
+kubectl run awscli2 --rm -i --restart=Never --image=amazon/aws-cli:2.43.3 -- sts get-caller-identity || true
 ```
 
 첫 번째는 `assumed-role/<pod 역할>/eks-...`가 나오고, 서비스 계정이 없는 두 번째는 **노드 역할**로 나옵니다. 노드 역할 권한을 Pod가 같이 쓰게 되는 것이 Pod Identity가 필요한 이유입니다. 운영에서는 노드의 IMDS 홉 제한(`HttpPutResponseHopLimit=1`)으로 Pod가 노드 역할을 못 쓰게 막습니다.
 
 ### LAB 3-5. 업그레이드 점검과 control plane 업그레이드
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws eks list-insights --cluster-name "$CLUSTER" \
   --query 'insights[].[name,insightStatus.status,kubernetesVersion]' --output table
@@ -169,6 +177,7 @@ kubectl get nodes                                         # 노드는 아직 옛
 
 업그레이드 중에도 `kubectl get pods`가 계속 응답하는지 다른 터미널에서 확인해 봅니다. 노드까지 올리려면:
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws eks update-nodegroup-version --cluster-name "$CLUSTER" --nodegroup-name ng1   # 노드 교체, 10분+
 aws eks wait nodegroup-active --cluster-name "$CLUSTER" --nodegroup-name ng1
@@ -179,6 +188,7 @@ kubectl get nodes                                         # 새 버전 노드
 
 07 장애 훈련을 이어서 할 계획이면 남겨 둡니다. 아니면 지금 지웁니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 kubectl delete deployment web --ignore-not-found
 aws eks list-pod-identity-associations --cluster-name "$CLUSTER" --query 'associations[].associationId' --output text \

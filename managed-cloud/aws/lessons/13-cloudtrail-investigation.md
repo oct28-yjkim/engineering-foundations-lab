@@ -60,6 +60,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -67,6 +68,7 @@ source managed-cloud/aws/labs/net.sh
 
 ### LAB 13-1. 이벤트 기록에서 범인 찾기 (무료)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=ModifyManagedPrefixList \
   --max-results 5 --query 'Events[].[EventTime,Username,EventName]' --output table
@@ -80,6 +82,7 @@ aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,Attribut
 
 `userIdentity.type`이 `AssumedRole`이면 `arn`의 마지막 부분이 **세션 이름**입니다. 그 세션을 만든 원래 사람은 같은 세션 이름의 `AssumeRole` 이벤트에서 찾습니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=AssumeRole --max-results 20 \
   --query 'Events[].CloudTrailEvent' --output text | tr '\t' '\n' \
@@ -93,6 +96,7 @@ for line in sys.stdin:
 
 같은 리소스에 대한 다른 변경도 확인합니다(리소스 이름으로 검색).
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudtrail lookup-events --lookup-attributes AttributeKey=ResourceName,AttributeValue="$PL_INTERNAL" \
   --max-results 20 --query 'Events[].[EventTime,EventName,Username]' --output table
@@ -103,6 +107,7 @@ aws cloudtrail lookup-events --lookup-attributes AttributeKey=ReadOnly,Attribute
 
 ### LAB 13-2. 추적 → S3 (장기 보관, 수명 주기)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 TRAIL_BUCKET="$PREFIX-trail-$ACCOUNT_ID"; lab_save TRAIL_BUCKET "$TRAIL_BUCKET"
 if [ "$AWS_REGION" = "us-east-1" ]; then aws s3api create-bucket --bucket "$TRAIL_BUCKET"
@@ -140,6 +145,7 @@ aws cloudtrail get-trail-status --name "$PREFIX-trail" --query '[IsLogging,Lates
 
 추적은 **만든 뒤의 이벤트**만 쌓습니다. 조사 연습용 이벤트를 만들기 위해 12의 장애를 한 번 더 일으키고 바로 되돌립니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 V=$(pl_version "$PL_INTERNAL")
 aws ec2 modify-managed-prefix-list --prefix-list-id "$PL_INTERNAL" --current-version "$V" --remove-entries Cidr=10.31.0.0/16
@@ -151,6 +157,7 @@ aws s3 ls "s3://$TRAIL_BUCKET/AWSLogs/$ACCOUNT_ID/CloudTrail/$AWS_REGION/" --rec
 
 ### LAB 13-3. Athena 테이블 (파티션 프로젝션)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # athena 함수는 net.sh에 있습니다. 결과 위치만 이 추적 버킷으로 지정합니다.
 export ATHENA_OUT="s3://$TRAIL_BUCKET/athena/"
@@ -182,6 +189,7 @@ TBLPROPERTIES (
 
 조건에 **`region`과 `dt`를 꼭 넣어야** 그날 폴더만 읽습니다. 빼면 전체를 스캔합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 TODAY=$(date -u +%Y/%m/%d)
 
@@ -216,6 +224,7 @@ WHERE region='$AWS_REGION' AND dt='$TODAY' AND eventname='AssumeRole' ORDER BY e
 
 ### LAB 13-5. GuardDuty 샘플 탐지 결과
 
+<!-- lab: paid tier=cloud -->
 ```bash
 DETECTOR=$(aws guardduty list-detectors --query 'DetectorIds[0]' --output text)
 if [ "$DETECTOR" = "None" ] || [ -z "$DETECTOR" ]; then
@@ -244,6 +253,7 @@ aws guardduty get-findings --detector-id "$DETECTOR" --finding-ids $IDS \
 | SQL 조사 | BigQuery(싱크 대상) | Log Analytics KQL |
 | 위협 탐지 | Security Command Center | Defender for Cloud |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 방화벽 규칙을 바꾼 사람, 감사 로그를 버킷으로 장기 보관
 gcloud logging read 'logName:"cloudaudit.googleapis.com%2Factivity" AND protoPayload.methodName:"compute.firewalls"' \
@@ -253,6 +263,7 @@ gcloud logging sinks create efl-audit-to-gcs "storage.googleapis.com/efl-audit-$
   --log-filter 'logName:"cloudaudit.googleapis.com"'
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: NSG를 바꾼 사람, 활동 로그를 스토리지로 내보내기
 az monitor activity-log list --offset 1d \
@@ -264,6 +275,7 @@ az monitor diagnostic-settings subscription create --name efl-activity --locatio
 
 ## 7. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudtrail stop-logging --name "$PREFIX-trail"
 aws cloudtrail delete-trail --name "$PREFIX-trail"

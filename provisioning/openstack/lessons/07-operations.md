@@ -97,7 +97,14 @@ openstack security group rule list default --protocol icmp | grep -q icmp || \
   openstack security group rule create --proto icmp default
 FIP=$(openstack floating ip create public -f value -c floating_ip_address)
 openstack server add floating ip ops-vm "$FIP"
-ping "$FIP"            # 다른 터미널에서 계속 실행
+echo "FIP=$FIP"
+```
+
+다른 터미널을 열어 ping을 계속 띄워 둡니다.
+
+<!-- lab: skip reason="다른 터미널에서 계속 실행하는 ping" -->
+```bash
+ping "$FIP"
 ```
 
 ### LAB 7-2. RabbitMQ 멈추기 — "메신저가 끊기면"
