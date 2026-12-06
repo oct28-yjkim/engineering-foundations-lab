@@ -38,6 +38,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 자주 찾는 문서:
 
 - [기본 LAB 진행 규격](foundations/lab-contract.md): 정상 동작·원리·관측·제약을 먼저 배우고 대표 사건을 진단·복구하는 공통 순서
+- [LAB 표준](foundations/lab-standard.md)과 [LAB 운영 방침](foundations/lab-operations.md): 모든 코스 LAB의 공통 형식(`labs/lab.yaml`, `lab_up`·`lab_down`·`lab_check`, 공통 러너, CI)과 추가·검증·폐기 규칙. 코스별 비용·실행 환경·검증 상태는 사이트의 [LAB 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에 모여 있습니다
 - [실험 방법](foundations/experiment-method.md): 재현성, 측정 오차, 정확성 oracle, 반증
 - [전체 실습 환경 지도](#실습-환경과-compose-위치): 제품별 Compose 위치, 대체 실행 방식, 관측 환경의 제공 범위
 - [PostgreSQL·ClickHouse 환경](databases/shared/environment.md): 제품별 DB Compose 실행 명령, 버전 고정, 데이터 보존·기존 환경 전환
