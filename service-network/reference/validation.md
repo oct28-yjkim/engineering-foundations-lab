@@ -2,6 +2,20 @@
 
 기준일: **2026-12-06**.
 
+## LAB 표준 러너 전환 (2026-12-06)
+
+| 코스 | 실행 방식 | 결과 |
+| --- | --- | --- |
+| Envoy | `python3 scripts/lab_run.py service-network/envoy` (E-01~E-05 bash 블록 전부, `--fill`로 예상 출력 채움) | 클라우드 컨테이너와 GitHub Actions ubuntu-latest(Ubuntu 26.04) 모두 통과 |
+| Cilium Gateway | `--mode smoke`: `lab_up`(kind v0.31.0 + Cilium 1.20.5 + Gateway API CRD) → `lab_check`(echo-v1 Gateway·HTTPRoute로 응답 확인) → `lab_down` | GitHub Actions 통과. 강의 블록 전체는 미실행 |
+| Istio | `--mode smoke`: `lab_up`(kind + Istio 1.32.1 sidecar) → `lab_check`(helloworld v1에 istio-proxy 주입·응답 확인) → `lab_down` | GitHub Actions 통과. 강의 블록 전체는 미실행 |
+
+러너로 처음 드러난 실행 환경 차이:
+
+- curl 8.5(Ubuntu 24.04)와 8.18(Ubuntu 26.04)은 TLS 실패 문구가 다릅니다. E-05의 예상 출력은 두 버전에 공통인 앞부분(`curl: (60) SSL certificate`)만 비교하고, 본문에 두 문구를 함께 적었습니다.
+- Envoy는 worker 스레드마다 round robin 순서를 따로 가지므로 CPU가 많은 러너에서는 v1·v2 비율이 5:5에서 어긋납니다. E-04의 circuit breaker도 동시 도착 타이밍에 따라 200이 1~2개, overflow 카운터 분배가 달라져 건수는 비교하지 않습니다.
+- 클라우드 컨테이너는 cgroup v1이라 kind가 뜨지 않지만, GitHub 러너에서는 kind·Cilium·Istio가 모두 정상 기동했습니다.
+
 ## 딥다이브 강의 실측 (2026-12-06)
 
 | 항목 | 값 |
@@ -32,8 +46,8 @@
 | 전체 환경 Compose·manifest·dashboard | 미제공; 공식 예제 수정/직접 구현 과제 |
 | HCM·Lua 확장 예시 | 독립 Envoy 설정·Lua·Python fixture, scoped Istio YAML 및 설치 values 조각 제공 |
 | Envoy 실제 실행·TLS·파일 xDS | basics 00·E-01~E-05 LAB 실측 (아래 기록). gRPC 관리 서버·부하 시험은 미수행 |
-| Cilium 설치·Gateway·TLS·정책 | C-01~C-03 강의 작성(공식 문서 기준). quay.io 이미지 접근이 막혀 클러스터 실행 미수행, TLS 인증서 LAB만 실측 |
-| Istio sidecar·보안·ambient·업그레이드 | I-01~I-04 강의 YAML 22개 `istioctl analyze` 1.32.1 통과. kind 클러스터가 이 실행 환경(cgroup v1)에서 뜨지 않아 클러스터 실행 미수행 |
+| Cilium 설치·Gateway·TLS·정책 | C-01~C-03 강의 작성(공식 문서 기준). GitHub 러너 smoke로 설치와 C-01 정상 경로 확인, 나머지 강의 블록은 미실행 |
+| Istio sidecar·보안·ambient·업그레이드 | I-01~I-04 강의 YAML 22개 `istioctl analyze` 1.32.1 통과. GitHub 러너 smoke로 sidecar 설치와 I-01 정상 경로 확인, 나머지 강의 블록은 미실행 |
 | Cilium+Istio 결합·성능·HA | 미수행 |
 
 ## 문서 검증 방법

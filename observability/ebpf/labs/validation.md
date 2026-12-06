@@ -20,7 +20,7 @@
 | --- | --- |
 | [check.sh](check.sh) | 모든 점검 항목 출력, 마지막 로드 시험 `[OK]` |
 | [env.sh](env.sh) `bt` | 0.20에서 그대로 실행. 0.17로 가정한 시험에서 `args.` → `args->` 변환(인자·`.bt` 파일 모두) 확인 |
-| [env.sh](env.sh) `bcc` | 커널 헤더가 없어 libbpf-tools 버전으로 자동 전환 확인 |
+| [env.sh](env.sh) `bcc` | libbpf-tools 버전을 먼저 고르고, 없을 때 BCC 파이썬으로 넘어가는 것 확인 |
 | bpftrace 스크립트 | [opens.bt](bt/opens.bt), [execs.bt](bt/execs.bt), [syscount.bt](bt/syscount.bt), [tcpconnect.bt](bt/tcpconnect.bt), [biolat.bt](bt/biolat.bt) 부하와 함께 실행, 예상 출력 확인 |
 | 01 강의 원라이너 | LAB 1-2 ~ 1-9, 1-11 실행 (uprobe `readline`은 대화형 bash 입력으로 확인) |
 | libbpf-tools | `execsnoop -T`, `opensnoop -x`, `exitsnoop`, `syscount -P/-d`, `biolatency -D`, `runqlat`, `tcplife`, `execsnoop -n` |
@@ -40,6 +40,26 @@
 | Amazon Linux 2023 전체 | AL2023 머신 없음. 패키지 이름은 AWS 보안 공지([bcc-tools 0.26](https://alas.aws.amazon.com/AL2023/ALAS-2024-626.html), [bpftrace 0.17](https://alas.aws.amazon.com/AL2023/ALAS-2024-627.html))로 확인 | EC2 AL2023에서 `setup.sh` → `check.sh` → 01 강의 |
 | AL2023 libbpf-tools 실행 파일 이름 | 배포판별 이름 규칙 미확인. `bcc` 함수는 `/usr/sbin/<도구>`와 `bpf-<도구>`를 모두 찾음 | `rpm -ql libbpf-tools` |
 | WSL2 | Windows 환경 없음 | `check.sh` 결과로 판단 |
+
+## LAB 표준 러너 검증 (2026-12-06)
+
+`python3 scripts/lab_run.py observability/ebpf`로 강의 00~04의 bash 블록을 순서대로 실행하고 `<!-- lab: expect -->` 출력과 대조했습니다. 두 터미널이 필요하던 블록은 `with_load`(부하를 같은 셸 뒤에서 돌림)와 `EBPF_TIMEOUT`(N초 뒤 Ctrl-C처럼 멈춤)으로 바꿨습니다.
+
+| 환경 | 결과 |
+| --- | --- |
+| 클라우드 컨테이너(Ubuntu 24.04, 커널 6.18, bpftrace 0.20.2, libbpf-tools 0.29.1) | 00·01·03·04 통과. 02의 `tcpconnect`(kprobe 없음)와 03의 `ss`(미설치) 두 블록만 환경 탓 실패 |
+| GitHub Actions ubuntu-latest(Ubuntu 26.04) | 아래 차이를 고친 뒤 full 실행(결과는 PR #41 CI) |
+
+Ubuntu 26.04 러너에서 처음 발견한 차이와 대응:
+
+| 차이 | 대응 |
+| --- | --- |
+| BCC 파이썬 도구(`*-bpfcc`)가 커널 헤더가 있어도 모두 `Failed to compile BPF module` | `bcc` 함수가 libbpf-tools를 먼저 쓰도록 변경, `setup.sh`에 `libbpf-tools` 추가 |
+| libbpf-tools 0.35는 실행 파일 이름이 `<도구>-libbpf` (24.04의 0.29는 `/usr/sbin/<도구>`) | `_core_tool`이 두 이름 규칙을 모두 찾음 |
+| 새 bpftrace는 필터 줄 끝의 `//` 주석에서 `syntax error, unexpected }` | [tcpconnect.bt](bt/tcpconnect.bt) 주석을 줄 위로 이동 |
+| 첫 줄이 `Attaching 1 probe...`(0.20) → `Attached 1 probe` | 예상 출력에서 그 줄을 빼고 본문에 두 문구를 설명 |
+| `bpftrace -v`의 verifier 로그 형식 변경 | LAB 0-5 출력을 "출력 예시"로 |
+| `ps -C dd`로 부모를 찾는 줄이 dd가 사이에 끝나면 빈 PID로 실패 | `sched_process_exec` tracepoint에서 `curtask->real_parent->comm`을 찍는 원라이너로 교체 |
 
 ## 작성 중 발견한 사항
 

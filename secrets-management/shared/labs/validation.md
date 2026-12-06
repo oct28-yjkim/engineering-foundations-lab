@@ -2,6 +2,17 @@
 
 [LAB 도구](README.md) · [코스 홈](../../README.md)
 
+## 2026-12-06 LAB 표준 러너 전환
+
+`python3 scripts/lab_run.py secrets-management/shared`가 강의 00~08의 bash 블록을 순서대로 실행하고 예상 출력과 대조합니다. 토큰·lease ID·인증서 serial·시각처럼 매번 바뀌는 값은 `lab.yaml`의 `runner.masks`로 가립니다.
+
+| 환경 | 결과 |
+| --- | --- |
+| 클라우드 컨테이너(Ubuntu 24.04, Docker 29.9, OpenSSL 3.0.13) | 00~08 통과, `lab_up` → `lab_check` → `lab_down` 뒤 남은 컨테이너·볼륨 0 |
+| GitHub Actions ubuntu-latest(Ubuntu 26.04) | full 통과 |
+
+러너에서 바뀐 점: 00의 apt 설치 블록과 07의 Vault 전용 블록은 사유를 달아 건너뜁니다. 06의 `openssl verify` 실패 시연은 `expect-fail`입니다. Ubuntu 26.04의 새 OpenSSL은 인증서 주체를 `CN=...`(이전 `CN = ...`)로 찍어 마스크로 맞췄고, 08의 Raft 리더는 실행마다 다른 노드가 될 수 있어 노드 이름을 비교하지 않습니다.
+
 ## 2026-12-06 통합 딥다이브 재작성
 
 환경: Ubuntu 24.04 클라우드 컨테이너, Docker Engine 29.9.3, curl, jq, Python 3, OpenSSL 3.0.13.

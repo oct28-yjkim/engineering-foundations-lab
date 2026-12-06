@@ -95,7 +95,7 @@ sequenceDiagram
 source observability/ebpf/labs/env.sh   # 저장소 루트에서
 ```
 
-`bcc <도구>`는 libbpf-tools 버전(`/usr/sbin/<도구>`)이 있으면 그것을, 없으면 Ubuntu에서 `<도구>-bpfcc`, Amazon Linux에서 `/usr/share/bcc/tools/<도구>`를 실행합니다. libbpf-tools를 먼저 쓰는 이유는 시작이 빠르고, 새 커널(예: Ubuntu 26.04)에서 BCC 파이썬 도구가 `Failed to compile BPF module`로 깨지는 경우를 피하기 때문입니다. BCC 파이썬 버전을 직접 보고 싶으면 `EBPF_TOOLS=bcc bcc execsnoop`처럼 실행합니다.
+`bcc <도구>`는 libbpf-tools 버전(Ubuntu 24.04는 `/usr/sbin/<도구>`, 26.04는 `<도구>-libbpf`)이 있으면 그것을, 없으면 Ubuntu에서 `<도구>-bpfcc`, Amazon Linux에서 `/usr/share/bcc/tools/<도구>`를 실행합니다. libbpf-tools를 먼저 쓰는 이유는 시작이 빠르고, 새 커널(예: Ubuntu 26.04)에서 BCC 파이썬 도구가 `Failed to compile BPF module`로 깨지는 경우를 피하기 때문입니다. BCC 파이썬 버전을 직접 보고 싶으면 `EBPF_TOOLS=bcc bcc execsnoop`처럼 실행합니다.
 
 ### LAB 2-1. 프로세스: 무엇이 실행되고 끝나나
 
@@ -202,7 +202,7 @@ with_load cpu 6 bcc runqlat 5 1     # CPU 부하와 함께
 
 `runqlat`은 "실행할 준비가 됐는데 CPU를 못 받아 기다린 시간"입니다. CPU 사용률 100%보다 **실제로 기다린 시간**이 응답 지연에 직접 연결됩니다.
 
-CPU를 누가 쓰는지는 샘플링으로 봅니다. Ubuntu의 libbpf-tools 패키지에는 `profile`이 없으므로, 같은 일을 bpftrace의 `profile` probe로 합니다.
+CPU를 누가 쓰는지는 샘플링으로 봅니다. Ubuntu 24.04의 libbpf-tools(0.29)에는 `profile`이 없으므로(26.04의 0.35에는 `profile-libbpf`가 있음), 어느 배포판에서나 도는 bpftrace의 `profile` probe로 합니다.
 
 ```bash
 with_load cpu 5 bt -e 'profile:hz:99 { @samples[comm] = count(); }'   # 5초 동안 99Hz로 "지금 CPU에서 도는 프로세스" 세기
@@ -225,7 +225,8 @@ with_load cpu 5 bt -e 'profile:hz:99 { @samples[comm] = count(); }'   # 5초 동
 | BCC 시작 비용 | 실행마다 컴파일: CPU 수 초, 메모리 수백 MB | 작은 VM·운영 서버에서는 libbpf-tools |
 | 도구마다 hook이 다름 | `tcpconnect`(BCC·libbpf)는 kprobe 사용 → kprobe가 없는 커널에서 실패. `tcplife`는 tracepoint 사용 | 실패하면 tracepoint 기반 대안(`bt/tcpconnect.bt`, `tcplife`) |
 | 옵션 차이 | BCC와 libbpf-tools 버전의 옵션이 조금 다름 | `bcc <도구> -h`로 확인 |
-| 배포판 이름 차이 | Ubuntu `-bpfcc`, AL2023 `/usr/share/bcc/tools/`, libbpf-tools는 배포판마다 이름 규칙이 다를 수 있음 | `env.sh`의 `bcc` 함수 사용 |
+| 배포판 이름 차이 | Ubuntu `-bpfcc`, AL2023 `/usr/share/bcc/tools/`. libbpf-tools는 Ubuntu 24.04 `/usr/sbin/<도구>`, 26.04 `<도구>-libbpf`, Fedora 계열 `bpf-<도구>` | `env.sh`의 `bcc` 함수 사용 |
+| 새 커널과 BCC 파이썬 | Ubuntu 26.04 GitHub 러너에서 `execsnoop-bpfcc` 등 BCC 파이썬 도구가 헤더가 있어도 전부 `Failed to compile BPF module`(2026-12 실측) | libbpf-tools 버전 사용(`bcc` 함수 기본값) |
 | 오버헤드 | `biosnoop`, `opensnoop`처럼 이벤트마다 출력하는 도구는 I/O·파일 열기가 초당 수만 건이면 부담 | 먼저 `*lat`·`*top`·`syscount`로 요약을 보고, 필요한 범위만 snoop(`-p PID`) |
 | 컨테이너 안 프로세스 | PID가 호스트 기준으로 보임 | 컨테이너 PID는 `docker inspect -f '{{.State.Pid}}'`로 호스트 PID 확인 |
 

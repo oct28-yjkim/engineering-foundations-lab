@@ -58,8 +58,10 @@ _has_kheaders() {
 
 _core_tool() {  # libbpf-tools(CO-RE 버전): 커널 헤더 없이 BTF만으로 동작
   local name=$1
-  if [ -x "/usr/sbin/${name}" ] && [ ! -L "/usr/sbin/${name}" ] && dpkg -S "/usr/sbin/${name}" 2>/dev/null | grep -q libbpf-tools; then
-    echo "/usr/sbin/${name}"            # Ubuntu libbpf-tools 패키지
+  if command -v "${name}-libbpf" >/dev/null 2>&1; then
+    command -v "${name}-libbpf"         # Ubuntu 26.04+ libbpf-tools 0.35 이름 규칙
+  elif [ -x "/usr/sbin/${name}" ] && [ ! -L "/usr/sbin/${name}" ] && dpkg -S "/usr/sbin/${name}" 2>/dev/null | grep -q libbpf-tools; then
+    echo "/usr/sbin/${name}"            # Ubuntu 24.04 libbpf-tools 0.29 패키지
   elif command -v "bpf-${name}" >/dev/null 2>&1; then
     command -v "bpf-${name}"            # Fedora 계열 libbpf-tools 이름 규칙
   fi
