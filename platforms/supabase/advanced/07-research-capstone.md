@@ -64,7 +64,7 @@ membership은 DB의 trusted 상태를 사용하고 tenant admin과 server mainte
 | 이전 모듈 코드 통합 | 8 | login/API/command/object/reconcile 최소 흐름 |
 | 보안·실패 주입 | 6 | oracle18개와 아래 두 장애의 raw evidence |
 | 새 대상 복원·문서 | 4 | SU12 bounded restore 증거 재사용 또는 재실행 |
-| 동료 리뷰·설명 | 3 | 반례 질의, 제한사항, 후속 설계 결정 |
+| 동료 리뷰·설명 | 3 | 반례 질문, 제한사항, 후속 설계 결정 |
 
 범위를 넘기면 새 UI나 부가기능을 줄이고 보안/정확성 증거는 유지합니다. 큰 dataset·고급 HA·완전한 배포 자동화는 별도 과제입니다.
 

@@ -105,7 +105,7 @@ SELECT relname, n_live_tup, n_dead_tup, last_autovacuum, last_autoanalyze
 FROM pg_stat_user_tables WHERE relname LIKE 'su_lab_%';
 ```
 
-관측 부하 실험은 제한된 연결 수와 timeout을 사용하고 차단 세션이 자신의 실험인지 확인합니다. 에러 유도 후 경보가 원인을 구분하는지 테스트하되 JWT/쿠키/업로드 내용/DB password는 telemetry에서 제거합니다. signing key와 server secret의 회전 대상·소비자·cache·rollback 가능 여부를 구분한 runbook도 제출합니다.
+관측 부하 실험은 제한된 연결 수와 timeout을 사용하고 차단 세션이 자신의 실험인지 확인합니다. 에러 유도 후 경보가 원인을 구분하는지 테스트하되 JWT/쿠키/업로드 내용/DB password는 telemetry에서 제거합니다. signing key와 server secret의 회전 대상·사용처·cache·rollback 가능 여부를 구분한 runbook도 제출합니다.
 
 **통과:** 다른 target에서 실제18개 authz oracle·객체 hash 일치, 측정 RPO/RTO, backup scope 누락표, 탐지→복구→검증 시간선. bytes 복원 없이 “Supabase 백업 완료”, 미실행 PITR을 “복구 완료”로 쓰면 재수행합니다.
 

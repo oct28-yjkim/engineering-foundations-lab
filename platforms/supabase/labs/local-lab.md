@@ -1,98 +1,88 @@
-# Supabase 실습 준비: 관리 계정의 성공과 사용자 격리를 구분하기
+# Supabase LAB 환경 — 로컬 핵심 스택 7개 컨테이너
 
-[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+[← 학습 순서](../learning-path.md) · [코스 개요](../README.md)
 
-이 저장소는 Supabase 전체 스택, CLI, Auth 사용자, SDK 앱을 미리 생성하지 않습니다. 아래 환경 준비 다음 **[RLS 입문 SQL 실습](rls-walkthrough.md)**을 수행하고, [18개 권한 reference case](authorization-oracle.json)와 준비·검증 명세로 확장합니다. JSON은 **기대 결과**이며 RLS 실행기나 JWT 발급기가 아닙니다. 실제 정책·테스트·서비스는 학습자가 구현합니다.
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 기본 트랙 00~08의 모든 LAB을 실행할 Supabase 핵심 스택(게이트웨이·Auth·Data API·Realtime·Storage·Edge Functions·Postgres)을 한 명령으로 띄우고 지움 |
+| 관련 강의 | [00 전체 구조](../lessons/00-overview-first-request.md)(구성 요소와 요청 경로), [08 운영](../lessons/08-operations.md)(백업 대상) |
+| 구조 | [00 강의 그림 0-1](../lessons/00-overview-first-request.md#2-구조) 물리 구조 |
+| 제약 | 공식 self-hosted 구성의 축소판(Studio·Supavisor·imgproxy·로그 분석 없음), 옛 방식 HS256 키만, 로컬 전용 비밀값, 비용 없음. 첫 실행 이미지 약 5GB, 메모리 약 2GB |
 
-## 1. 세 환경을 구분한다
+## 1. 띄우기·확인·지우기
 
-기존 승인 환경이 있으면 설치부터 반복하지 말고 [운영 실습](../operations.md)의 read-only 연결/lock/query baseline으로 시작합니다. 실제 지표·로그·Auth/RLS·Realtime/Storage 증상과 회복 검증이 기본이며 JSON/모형 검사는 보조 자료입니다. 새 환경이 필요할 때만 아래 준비를 수동 수행합니다.
+리포지토리 루트에서 실행합니다.
 
-| 환경 | 준비 방법 | 확인할 범위 |
+```bash
+source platforms/supabase/labs/env.sh
+lab_up
+lab_check
+```
+
+<!-- lab: expect -->
+```text
+준비 완료: 게이트웨이 http://127.0.0.1:8000, DB 127.0.0.1:54322 (17.12)
+OK: Auth 가입·JWT·게이트웨이 키 확인·PostgREST·RLS 정상
+```
+
+```bash
+lab_down
+```
+
+`lab_down`은 컨테이너와 볼륨(DB 데이터·Storage 파일)을 모두 지웁니다. 다음 `lab_up`은 빈 DB에서 다시 시작합니다.
+
+## 2. 파일 구성
+
+| 파일 | 내용 |
+| --- | --- |
+| [compose.yaml](compose.yaml) | 컨테이너 7개와 볼륨 2개. 이미지 태그 고정 |
+| [env.sh](env.sh) | 로컬 비밀값, API 키 생성(`sb_jwt`), `lab_up`·`lab_down`·`lab_check`, 셸 함수 |
+| [init/00-roles.sql](init/00-roles.sql) | DB 초기화 때 서비스 역할 비밀번호·JWT 만료·`_realtime` 스키마 설정 |
+| [gateway/envoy.template.yaml](gateway/envoy.template.yaml) | 게이트웨이 경로 분기와 `apikey` 확인. 컨테이너 시작 때 키를 채워 넣음 |
+| [functions/main/index.ts](functions/main/index.ts) 외 | Edge Functions 메인 서비스(`main`)와 예제 함수 `hello`·`whoami`·`counter` |
+| [rt.mjs](rt.mjs) | Realtime WebSocket 클라이언트(Node 22 내장 WebSocket, 외부 패키지 없음) |
+| [authorization-oracle.json](authorization-oracle.json) | 심화 트랙의 18개 권한 기준 사례(기대 결과) |
+| [lab.yaml](lab.yaml) | LAB 메타데이터([LAB 표준](../../../foundations/lab-standard.md)) |
+
+## 3. 셸 함수
+
+| 함수 | 하는 일 |
+| --- | --- |
+| `sbq` / `sbqa` | DB 컨테이너 안 psql(`postgres` / 슈퍼유저 `supabase_admin`) |
+| `sbapi METHOD 경로 [curl 인자]` | 게이트웨이로 요청. `apikey`는 `APIKEY`(기본 anon), Authorization은 `TOKEN`(없으면 `APIKEY`) |
+| `sb_user 이메일 비밀번호` | 가입(이미 있으면 로그인)하고 액세스 토큰 출력 |
+| `sb_signup` / `sb_login` | 가입 / 로그인만 |
+| `sb_uid TOKEN`, `jwt_claims TOKEN` | 토큰의 사용자 UUID / 클레임 JSON |
+| `sb_jwt ROLE [초]` | 로컬 JWT 비밀로 서명한 JWT(API 키 만들기, 만료 토큰 실험) |
+| `sbrt listen …` / `sbrt send …` | Realtime 채널 구독·Broadcast 전송([rt.mjs](rt.mjs) 맨 위 사용법) |
+| `sb_rt_wait` | Postgres Changes 복제 슬롯이 활성화될 때까지 대기 |
+| `sb_ensure_notes` | 00 강의의 `notes` 테이블이 없으면 만듦 |
+| `sblogs 서비스 [줄 수]` | 컨테이너 로그 |
+
+## 4. 다른 환경과의 차이
+
+| 환경 | 준비 | 이 LAB과 다른 점 |
 | --- | --- | --- |
-| RLS 연습 DB | [labs/compose.yaml](compose.yaml)의 `supabase/postgres` 하나, `lab_up`([RLS 입문](rls-walkthrough.md)) | Supabase 역할·`auth.uid()`·RLS SQL. Auth 서버·API는 없음 |
-| 기존 PostgreSQL lab | [PostgreSQL 전용 Compose](../../../databases/postgresql/compose.yaml)와 [환경 안내](../../../databases/shared/environment.md); 다른 제품과 독립 실행 | SQL·MVCC·WAL·일반 role/RLS 원리. Supabase Auth/API는 없음 |
-| Supabase CLI local | 별도 초기화한 학습 폴더 + 고정 CLI + Docker | 해당 local stack의 Auth·API·RLS·Realtime·Storage·Functions |
-| hosted / self-hosted | 별도 프로젝트 또는 공식 배포 구성 | 실제 배포의 pooling·network·backup·권한·운영 계약 |
+| 이 리포지토리의 로컬 스택(기본) | `lab_up` | 핵심 서비스만, 옛 방식 키, 메일 서버 없이 가입 즉시 확인 |
+| Supabase CLI 로컬 개발 | [CLI 설치](https://supabase.com/docs/guides/local-development/cli/getting-started) 후 `supabase init` → `supabase start` | Studio·Supavisor·메일 테스트 서버(Inbucket/Mailpit)까지 포함, 새 키 체계. 강의의 `sbapi`는 URL·키만 바꾸면 그대로 씀 |
+| 공식 self-hosted | [Self-Hosting with Docker](https://supabase.com/docs/guides/self-hosting/docker) | 같은 이미지 계열 + Studio·풀러·로그 분석, 운영 비밀 관리가 사용자 몫 |
+| 호스팅 Supabase | 대시보드에서 프로젝트 생성 | 관리형 게이트웨이·풀러·백업·PITR, 요금제별 한도. 이 코스 LAB은 호스팅을 쓰지 않음 |
 
-넷은 같은 환경이 아닙니다. local stack의 동작으로 hosted의 plan·보존·지역·가용성을 증명하지 않습니다. 자체 호스팅은 [공식 안내](https://supabase.com/docs/guides/self-hosting)를 따르는 추가 운영 과제입니다.
+Supabase CLI로 강의를 따라 하려면 `supabase status`가 알려 주는 API URL과 키로 바꿉니다.
 
-## 2. 학습자가 준비할 CLI local
-
-CLI는 [공식 설치 문서](https://supabase.com/docs/guides/local-development/cli/getting-started)에서 지원하는 방법을 선택하고 정확 버전을 기록합니다. 프로젝트 dependency 방식을 쓰면 lockfile에 고정하고 그 프로젝트의 runner로 실행합니다. 아래는 **전역 `supabase` 명령이 준비된 경우**의 예입니다. 이 저장소에서 `npx`로 임의 최신 버전을 자동 설치하는 절차는 제공하지 않습니다.
-
-저장소 루트 아래 `lab-workspaces/supabase-local`이라는 **새로운 실습 폴더**를 만들고 그 폴더로 이동합니다. 이 경로는 실습용 비밀과 생성 파일을 실수로 커밋하지 않도록 `.gitignore`에 포함했습니다. 이미 사용 중인 프로젝트가 있다면 다른 새 폴더를 선택합니다. 다음 명령은 저장소 루트가 아니라 새 실습 폴더 안에서 실행합니다.
-
-```text
-supabase --version
-docker version
-supabase init
-supabase start
-supabase status
+```bash
+export SB_URL=http://127.0.0.1:54321          # supabase status의 API URL
+export SB_ANON_KEY=…  SB_SERVICE_KEY=…         # supabase status의 키
 ```
 
-`init`은 최초 한 번만 수행하고, `start`의 성공 및 서비스 상태를 확인합니다. `status` 출력에는 로컬 개발용 key·DB 접속 정보 등이 포함될 수 있으므로 전체 출력을 저장소·스크린샷·보고서에 붙이지 않습니다. endpoint의 host/port, 제품 버전, 비밀이 아닌 설정만 골라 기록합니다. [공식 local workflow](https://supabase.com/docs/guides/local-development)
+DB 접속(`sbq`)은 컨테이너 이름이 달라 그대로는 안 되므로 `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres`를 씁니다.
 
-CLI가 생성한 config의 project ID·포트·노출 범위를 확인합니다. 루트 PostgreSQL의 포트/volume에 연결된 것으로 가정하지 않습니다. 여러 local 프로젝트는 포트가 겹칠 수 있고, Docker 엔진이 없으면 시작할 수 없습니다. SDK 앱은 `status`에서 확인한 **자기 local endpoint**만 사용하도록 검사합니다. local 개발키도 로그에 남기는 습관을 만들지 않습니다.
+## 5. 문제 해결
 
-CLI local stack은 운영용 보안 구성이 아니므로 외부 트래픽에 공개하지 않습니다. 호스트 방화벽·Docker 포트 바인딩도 확인하고, 인터넷 공개가 필요한 경우에는 이 개발 구성을 그대로 노출하지 말고 별도 배포 설계를 수행합니다.
-
-일반 종료는 같은 실습 폴더에서 다음을 사용합니다.
-
-```text
-supabase stop
-```
-
-여기에는 `db reset`, `stop --no-backup`, 원격 `link`, `db push`, `deploy`를 넣지 않습니다. reset은 데이터가 사라지는 재초기화이며 migration 검증에는 별도 disposable 프로젝트를 먼저 준비합니다. 원격 연결·배포는 명시적으로 대상과 권한을 결정한 다음 수행하는 별도 과제입니다.
-
-## 3. 구성요소별 지문
-
-CLI 버전 하나로 전체 runtime 버전을 대신하지 않습니다. 다음을 비밀 없이 기록합니다.
-
-```text
-run_id / local·hosted·self-hosted / CLI 버전·설치 방식
-CLI config / 실제 서비스와 이미지 digest / PostgreSQL version·extension
-Auth / PostgREST / Realtime / Storage / Edge Runtime / gateway / pooler
-SDK 정확 버전·lockfile / 사용한 API key 종류 / 실제 user role
-JWT 검증 방식·issuer/audience 정책·서명 key 식별자(비밀 값 제외)
-migration revision / exposed schema·grants·RLS / source baseline SHA
-복구 범위(DB, Auth 설정, Storage object bytes, Functions·secrets)
-```
-
-publishable/secret API key와 legacy anon/service_role, 사용자의 access token을 구별합니다. key 종류만 보고 실제 요청의 사용자·역할을 추측하지 말고 선택 SDK의 session과 Authorization 전달을 확인합니다. privileged client와 일반 user client를 별도 인스턴스로 분리합니다. [API key 계약](https://supabase.com/docs/guides/getting-started/api-keys)
-
-## 4. 권한 oracle를 실제 테스트로 바꾸기
-
-`authorization-oracle.json`의 symbolic user/tenant ID를 자신의 **합성 Auth 사용자 및 실제 ID**에 매핑합니다. 이 파일의 문자열로 JWT를 꾸며내지 않습니다. 비밀번호·refresh/access token은 source에 넣지 않습니다. 입력 DB는 `a1`, `a2`(tenant A), `b1`(tenant B) 문서 3개로 시작합니다.
-
-업무 계약은 다음과 같습니다. 이것은 Supabase의 기본 권한이 아니라 **학습자가 구현할 정책**입니다.
-
-- active member는 자기 tenant의 문서를 읽고, 자기 소유 문서를 추가하거나 제목을 수정합니다. 일반 member의 삭제는 허용하지 않습니다.
-- tenant admin은 자기 tenant의 제목 변경·삭제가 가능하지만 다른 tenant에 접근하지 못합니다.
-- `tenant_id`와 `owner_id`는 일반 앱 API에서 변경할 수 없습니다. admin도 예외가 아닙니다.
-- membership은 신뢰된 서버 상태를 확인합니다. 이 fixture에서는 아직 만료되지 않은 토큰이어도 membership을 해제하면 즉시 접근이 막혀야 합니다.
-
-마지막 조건은 claim-only 권한 모델의 반례를 만드는 업무 요구입니다. 서비스마다 즉시 해제와 token 만료 시 적용 중 무엇을 요구할지 결정해야 하며, claim이 오래됐는데 기대 결과만 바꾸어 통과시키지 않습니다. user-editable metadata나 요청의 tenant 값을 신뢰된 membership으로 사용하지 않습니다.
-
-18개 case는 읽기 6개와 쓰기 12개입니다. **쓰기마다 원래 fixture에서 독립 실행**합니다. 실제 migration에 grants와 RLS를 함께 넣고, `USING`/`WITH CHECK`, column 권한, 제한된 RPC 또는 필요한 trigger 등으로 불변식을 구현합니다. row policy만으로 이전/이후 값의 모든 불변 조건이 자동 해결된다고 가정하지 않습니다. view·SECURITY DEFINER 함수·service role이 우회 경로가 되는지도 따로 조사합니다. [공식 RLS 안내](https://supabase.com/docs/guides/database/postgres/row-level-security)
-
-허용 요청은 반환 행뿐 아니라 실제 새 값까지 검산합니다. 금지된 SELECT가 오류 대신 빈 결과를 줄 수 있고 UPDATE/DELETE가 오류 없이 0행에 적용될 수 있으므로 HTTP status만 검사하지 않습니다. **일반 사용자 응답에 다른 tenant의 payload가 없고 금지 쓰기 후 원본 상태가 변하지 않았음**을 독립 관측자 결과로 확인합니다. 관측용 관리자 계정으로 읽은 전체 행을 사용자 API의 반환으로 혼동하지 않습니다.
-
-`signed_out`은 세션이 없고, `anonymous_auth_user`는 Auth의 anonymous sign-in을 한 별도 사용자입니다. 후자가 `authenticated` 역할을 사용하는 경우를 `anon` PostgreSQL role과 혼동하지 않습니다. 이 fixture에서는 둘 모두 membership이 없어서 접근을 허용하지 않습니다.
-
-최소 두 층의 테스트가 필요합니다.
-
-1. SQL/pgTAP: 실제 역할·claims를 명시하고 정책/권한의 허용·거절을 검사합니다. superuser·table owner·BYPASSRLS로만 테스트하면 사용자 격리 증거가 아닙니다.
-2. SDK/HTTP: 실제 local Auth 세션으로 사용자 A/B/admin/세션 없음의 요청을 보내 JWT 검증·role 매핑·API·RLS 전체 경계를 검증합니다. SQL에서 claims를 설정한 모형은 JWT 검증을 증명하지 않습니다.
-
-실제 test 파일을 작성한 뒤에만 local 프로젝트 폴더에서 `supabase test db`를 실행합니다. test 0개, skip, 잘못된 user session으로 실행한 성공을 통과로 세지 않습니다. 이 repo의 JSON 검사 성공은 위 두 실행의 대체가 아닙니다.
-
-## 5. 다른 경계까지 확장
-
-SU07–SU10에서 같은 A/B 권한 원장을 Realtime 채널, Storage path와 다운로드 URL, Edge Function 호출로 확장합니다. DB REST에서 거부됐다는 사실만으로 다른 경로의 격리가 증명되지 않습니다. reconnect 후 데이터 동기화와 인가 해제, signed URL 수명, retry한 함수의 외부 부작용을 각각 검증합니다.
-
-복구는 DB schema/row와 Storage 객체 bytes, Auth 구성/서명 키 수명, 함수 배포·secret 참조를 나눕니다. **DB backup에는 Storage 객체 bytes가 포함되지 않는 범위**를 별도 보완해야 합니다. [백업 문서](https://supabase.com/docs/guides/platform/backups)와 선택 배포의 실제 backup/restore 지원을 대조합니다. 전체 dump가 존재한다는 사실만으로 제품 전체 복원이 완료되지 않습니다.
-
-## 6. 검증 상태
-
-2026-10-04 작성 환경에서 JSON 문법 및 18개 case ID의 유일성을 확인했습니다. 전역 Supabase CLI가 발견되지 않았고 Docker Linux 엔진도 실행되지 않아 **Supabase 기동·실제 JWT·RLS·API 테스트는 미실행**입니다. 결과표에는 기대값과 실제 관측을 별도 칸으로 남깁니다. 준비 후 [28주 과정](../curriculum.md)으로 이어집니다.
+| 증상 | 원인 | 확인 |
+| --- | --- | --- |
+| `FAIL: compose up 실패` | 이미지 내려받기 실패, 포트 8000·54322 사용 중 | `docker compose -f platforms/supabase/labs/compose.yaml ps -a`, `ss -ltnp` |
+| `auth`가 계속 재시작 | DB 초기화 스크립트 실패로 Auth 마이그레이션 오류 | `sblogs auth 5`, `lab_down` 후 다시 `lab_up` |
+| `realtime`이 healthy가 안 됨 | 테넌트 생성 전, DB 접속 실패 | `sblogs realtime 30` |
+| 게이트웨이 설정을 고쳤는데 반영 안 됨 | 컨테이너가 재생성되지 않음 | `docker compose -f platforms/supabase/labs/compose.yaml up -d --force-recreate gateway` |
+| `sbrt`가 `WebSocket is not defined` | Node 22 미만 | `node -v` |

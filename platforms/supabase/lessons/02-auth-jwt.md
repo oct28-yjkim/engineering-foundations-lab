@@ -1,77 +1,333 @@
-# SU03–SU04. 인증 정보의 수명과 SSR 경계
+# 02. Auth·JWT 딥다이브 — 토큰이 증명하는 것과 증명하지 못하는 것
 
-[← 이전 강의](01-platform-postgres.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-rls-api.md)
+[← 01 Postgres 역할·스키마](01-postgres-roles.md) · [학습 순서](../learning-path.md) · [다음: 03 RLS →](03-rls.md)
 
-[커리큘럼](../curriculum.md) · 이전: [플랫폼](01-platform-postgres.md) · 다음: [RLS와 API](03-rls-api.md)
+[용어 사전](../glossary.md#인증) · [공식 문서: Auth](https://supabase.com/docs/guides/auth) · [JWT](https://supabase.com/docs/guides/auth/jwts) · [Sessions](https://supabase.com/docs/guides/auth/sessions) · [API keys](https://supabase.com/docs/guides/api/api-keys)
 
-<a id="su03"></a>
-## SU03 API key와 사용자 JWT는 무엇을 증명하는가 · BUILD
+**한 줄 요약:** Auth(GoTrue)는 로그인한 사용자에게 짧게 사는 **access token(JWT)** 과 오래 사는 **refresh token**을 줍니다. Data API·Storage·Realtime은 access token의 **서명과 만료만** 보고 믿기 때문에, 로그아웃해도 이미 발급된 access token은 만료될 때까지 데이터 요청에 통합니다. 즉시 막아야 하는 권한은 토큰이 아니라 DB의 현재 상태로 판단해야 합니다.
 
-**선수 조건:** SU01, HTTP header, encoding과 encryption의 차이, 공개키 서명의 목적. [로컬 준비](../labs/local-lab.md) 후 테스트 사용자만 사용합니다.
+이 강의를 마치면:
 
-### 원리
+- 가입·로그인·갱신·로그아웃을 HTTP로 직접 하고 `auth` 스키마에 남는 행을 찾습니다.
+- access token 클레임(`sub`, `role`, `aud`, `exp`, `session_id`, `aal`, `is_anonymous`)을 읽습니다.
+- 로그아웃 뒤에도 Data API가 같은 토큰을 받아 주는 것을 재현하고, 그 이유를 설명합니다.
+- 서명을 위조한 토큰이 어디서 거절되는지 확인합니다.
 
-현재 publishable `sb_publishable_...`와 secret `sb_secret_...`는 애플리케이션 credential이며 JWT 자체가 아닙니다. legacy `anon`/`service_role`은 JWT 형식입니다. publishable 경로에서 사용자 JWT가 없으면 anon, 인증된 사용자 문맥이면 authenticated가 적용됩니다. server secret 경로의 service_role은 BYPASSRLS 권한을 가지므로 서버 전용입니다. grants까지 없어도 모든 객체를 읽는 만능 권한이라는 뜻은 아닙니다. 실제 Authorization 문맥과 SDK의 세션/헤더를 확인해야 하며, 키 이름만 보고 최종 role을 추측하지 않습니다. [API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+## 1. 쉬운 말로 먼저
 
-JWT payload를 Base64URL decode한 결과는 검증된 사용자 정보가 아닙니다. signature·허용 algorithm·issuer·expiry·서비스가 요구하는 audience 등을 검증하고 나서 claim을 사용합니다. Supabase Auth 토큰은 `getClaims()` 또는 적절한 검증 라이브러리로 확인합니다. JWKS에는 비대칭 signing key의 공개 부분만 나오므로 legacy shared-secret 방식에서 빈 JWKS가 관찰될 수 있습니다. `sub`는 사용자 식별, `role`은 DB 역할 문맥이며, 문자열 tenant ID가 들어 있다는 사실만으로 tenant 가입을 증명하지 않습니다. [JWT 문서](https://supabase.com/docs/guides/auth/jwts)
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| access token | 1시간짜리 일일 출입증 | 사용자 JWT. 이 LAB은 `GOTRUE_JWT_EXP=3600`(1시간). 서비스들은 서명·만료만 검사 |
+| refresh token | 출입증 재발급 쿠폰 | 12자 정도의 불투명 문자열. 한 번 쓰면 새 쿠폰으로 바뀜(rotation). `auth.refresh_tokens`에 저장 |
+| 세션(session) | 출입 기록 장부의 한 줄 | 로그인 한 번 = `auth.sessions` 한 행. access token의 `session_id` 클레임이 가리킴 |
+| `sub` | 신분증 번호 | 사용자 UUID(`auth.users.id`). RLS의 `auth.uid()`가 이 값을 읽음 |
+| `role` | 출입증 등급 | `authenticated`(로그인), `anon`, `service_role`. PostgREST가 이 이름으로 `SET ROLE` |
+| `aal` | 인증 강도 | `aal1`=비밀번호 등 1단계, `aal2`=MFA 통과 |
+| `app_metadata` / `user_metadata` | 회사가 적는 칸 / 본인이 적는 칸 | `user_metadata`는 사용자가 직접 바꿀 수 있으므로 권한 판단에 쓰면 안 됨 |
+| 익명 로그인(anonymous sign-in) | 이름 없는 임시 출입증 | 이메일 없이 사용자 행을 만듦. 역할은 `authenticated`, 클레임 `is_anonymous=true` |
+| JWT 비밀(JWT secret) | 도장 | HS256 서명 키. Auth가 찍고, 나머지 서비스가 같은 키로 확인 |
 
-서명 키 회전, API key 폐기, 사용자 logout, tenant 탈퇴는 서로 다른 사건입니다. 캐시된 공개키, 이미 발행된 access token, refresh session, DB membership의 수명이 다르기 때문입니다. “관리 화면에서 제거 버튼을 눌렀으니 모든 요청이 즉시 거부된다”를 요구사항으로 삼으려면 각 검증 경로의 지연과 추가 검사를 설계해야 합니다. [Signing keys](https://supabase.com/docs/guides/auth/signing-keys)
+## 2. 구조
 
-### 실험: credential 행렬과 조작 토큰
+**그림 2-1. 물리 구조: Auth 컨테이너와 auth 스키마**
 
-완성 앱은 제공하지 않습니다. 학습자가 최소 Node/브라우저 harness를 작성하여 **공개 키를 쓰는 사용자 client와 관리 client를 분리**합니다. 로컬 Auth API/SDK로 테스트 사용자 A/B를 만들고 정상 login 결과를 얻습니다. 관리 credential로 사용자 세션을 생성하거나 로그인하는 일을 같은 client에서 섞지 않습니다. 실제 사용자 UUID는 이후 fixture의 가명 A/B에 매핑합니다.
+```mermaid
+flowchart TB
+    CLIENT["클라이언트"]
+    subgraph NET["Docker 네트워크"]
+        GW["gateway (Envoy)<br/>:8000 /auth/v1"]
+        AUTH["auth (GoTrue, Go)<br/>:9999"]
+        REST["rest (PostgREST)"]
+        subgraph DBC["db 컨테이너"]
+            AS[("스키마 auth<br/>users · identities · sessions<br/>refresh_tokens · audit_log_entries")]
+        end
+    end
+    SECRET["JWT 비밀<br/>환경 변수 GOTRUE_JWT_SECRET<br/>= PGRST_JWT_SECRET"]
+    CLIENT -->|"POST /auth/v1/token"| GW
+    GW -->|"접두사 떼고 전달"| AUTH
+    AUTH -->|"supabase_auth_admin으로 SQL"| AS
+    SECRET -.->|"서명"| AUTH
+    SECRET -.->|"검증"| REST
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class GW,AUTH,REST proc
+    class AS store
+    class SECRET ctrl
+    class CLIENT ext
+```
 
-다음 여섯 요청을 같은 test table에 보냅니다. 원문 token은 출력하지 않고 상태·에러 분류·반환된 PK 집합·credential 종류만 기록합니다.
+**그림 2-2. 논리 구조: 사용자·세션·토큰의 관계**
 
-| 요청 | 사전 예상할 검사 |
+```mermaid
+flowchart LR
+    U["auth.users<br/>id · email · encrypted_password<br/>raw_app_meta_data"] -->|"1:N 로그인 수단"| I["auth.identities<br/>provider=email"]
+    U -->|"1:N 로그인마다"| S["auth.sessions<br/>id · aal · not_after"]
+    S -->|"1:N 갱신마다 새 행"| RT["auth.refresh_tokens<br/>token · revoked · parent"]
+    S -.->|"session_id 클레임"| AT["access token (JWT)<br/>DB에 저장 안 됨"]
+    U -.->|"sub 클레임"| AT
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class U,I,S,RT store
+```
+
+access token은 어디에도 저장되지 않습니다. 서명만 맞으면 믿는 "자기 완결형" 증명서라서 빠르지만, 발급 뒤에는 취소할 장부가 없습니다.
+
+| 구성 요소 | 하는 일 |
 | --- | --- |
-| credential 없음 | gateway/API가 어떤 인증 누락으로 거부하는가 |
-| publishable만 있음 | anon context; 사용자용 데이터는0행 또는 grant 거부 |
-| publishable + 유효한 A JWT | A 정책만 통과 |
-| publishable + B JWT | B 정책만 통과, A PK 필터로 우회 불가 |
-| 서명 부분이 잘못된 A JWT / 만료 token | RLS 전에 인증 거부; 단순 decode와 구별 |
-| 서버 격리 client의 secret 또는 해당 환경 legacy service key | 명시된 privileged operation만 실행; RLS 우회 위험이 관찰됨 |
+| GoTrue 서버 | 가입·로그인·토큰 발급·갱신·로그아웃, 이메일·OAuth·OTP·MFA, 관리 API(`/admin/*`) |
+| `auth.users` | 사용자 한 명 = 한 행. 비밀번호는 bcrypt 해시(`encrypted_password`) |
+| `auth.sessions` / `auth.refresh_tokens` | 로그인 상태와 재발급 쿠폰. 로그아웃하면 지워짐 |
+| `auth.uid()`·`auth.jwt()` | SQL에서 현재 요청의 클레임을 읽는 함수(PostgREST가 `request.jwt.claims`에 넣은 값) |
 
-SU05 이전에는 접근을 닫은 SU02 table로 인증/권한 에러 분류만 수행하고, PK oracle은 SU05 이후 재실행합니다. 토큰 조작은 **학습용 본인 프로젝트의 테스트 토큰**에만 수행합니다. 임의 문자열을 정상 JWT처럼 표시하지 않습니다. SDK 버전/서명키 방식에 따라 검증이 로컬 공개키 확인인지 Auth 서버 호출인지 network trace로 구분합니다.
+## 3. 동작 흐름
 
-**반증:** A JWT의 `sub`를 B로 바꾼 뒤 signature는 그대로 둡니다. decode는 가능하지만 검증은 실패해야 합니다. `user_metadata`에 `admin:true`를 넣을 수 있다는 사실은 SU05에서 권한 근거로 쓰면 안 되는 이유가 됩니다. 사용자 통제 metadata와 서버 관리 claim을 별도 취급합니다.
+**그림 2-3. 동작 흐름: 로그인 → 갱신 → 로그아웃, 그리고 남는 access token**
 
-**독립 oracle:** 기대 principal과 허용 PK는 token payload가 아니라 테스트 사용자 등록 원장·membership fixture에서 결정합니다. bundle·source map·로그에서 secret prefix, legacy privileged JWT, refresh token이 발견되지 않는지 검사합니다. 발견 시 값 자체를 보고서에 복사하지 말고 노출 위치만 기록하고 해당 테스트 credential을 폐기합니다.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant A as Auth (GoTrue)
+    participant D as auth 스키마
+    participant R as Data API (PostgREST)
+    C->>A: POST /token?grant_type=password
+    A->>D: 비밀번호 해시 비교, sessions·refresh_tokens INSERT
+    A-->>C: access token AT1 (exp=+1h) + refresh token RT1
+    C->>A: POST /token?grant_type=refresh_token (RT1)
+    A->>D: RT1 revoked=true, RT2 INSERT
+    A-->>C: AT2 + RT2
+    C->>A: POST /logout (Bearer AT2)
+    A->>D: 세션과 refresh token 삭제
+    A-->>C: 204
+    C->>R: GET /notes (Bearer AT2)
+    R->>R: 서명·만료만 검사 → 통과
+    R-->>C: 200 (데이터 반환)
+    C->>A: GET /user (Bearer AT2)
+    A->>D: session_id 조회 → 없음
+    A-->>C: 403 session_not_found
+```
 
-**산출물·통과:** credential matrix6개, negative token2개 이상, 검증 호출 경로, 키 회전/캐시 설계표. claim decode를 인증으로 쓰거나 비밀키를 browser에 두면 점수와 관계없이 재수행합니다. [소스 지도](../source-reading.md)에서 SDK 요청 구성과 Auth token 검증 중 한 경로를 추적합니다.
+같은 AT2를 두고 Auth는 거절하고 Data API는 받아 줍니다. Auth는 세션 테이블을 확인하지만 PostgREST는 DB의 세션을 보지 않기 때문입니다. 이 간격(최대 `exp`까지)을 줄이려면 만료 시간을 짧게 두거나, RLS 정책에서 `auth.sessions`·멤버십 테이블 같은 현재 상태를 함께 확인합니다.
 
-<a id="su04"></a>
-## SU04 refresh rotation, SSR, 권한 철회 · BUILD / HOSTED-DESIGN
+## 4. 기능 한눈에
 
-**선수 조건:** SU03, cookies, CSRF/XSS, async 경쟁 조건. 실제 provider 이메일·OAuth 설정이 없으면 local 테스트 방식으로 제한하고 외부 login을 완료했다고 쓰지 않습니다.
+| 하고 싶은 것 | 요청(게이트웨이 `/auth/v1` 기준) |
+| --- | --- |
+| 이메일 가입 | `POST /signup {"email","password"}` |
+| 비밀번호 로그인 | `POST /token?grant_type=password` |
+| 토큰 갱신 | `POST /token?grant_type=refresh_token {"refresh_token"}` |
+| 내 정보 | `GET /user` (Bearer access token) |
+| 메타데이터 수정 | `PUT /user {"data":{…}}` → `user_metadata` |
+| 로그아웃 | `POST /logout` (기본 scope=global: 그 사용자의 모든 세션) |
+| 익명 로그인 | `POST /signup {}` (`GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED=true`일 때) |
+| 사용자 관리(서버 전용) | `GET/POST /admin/users` (service_role 키) |
+| 설정 확인 | `GET /settings` |
 
-### 원리
+## 5. LAB
 
-access token은 유효기간 동안 검증 가능한 증명이고 refresh token은 새 access token을 얻는 세션 credential입니다. refresh는 rotation과 재사용 탐지를 포함하며, 응답이 유실된 정상 client와 탈취된 token 재사용을 구별하기 위한 예외가 존재합니다. 현재 기본 reuse interval과 active token의 parent 처리 같은 구체 규칙은 설치된 Auth 버전과 [세션 문서](https://supabase.com/docs/guides/auth/sessions)를 대조합니다. 숫자를 보안 보장으로 하드코딩하지 않습니다.
+```bash
+source platforms/supabase/labs/env.sh
+lab_up >/dev/null
+sb_ensure_notes          # 00 강의의 notes 테이블(자기 행만 정책)이 없으면 만듦
+CAROL=$(sb_user carol@example.com carol-pw-1)
+[ "${#CAROL}" -gt 500 ] && echo "carol 토큰 받음"
+```
 
-SSR은 browser와 server가 같은 사용자의 최신 세션을 공유해야 합니다. PKCE code 교환, cookie 갱신, 요청별 client 생성, 응답 cache 정책이 함께 맞아야 합니다. 다른 사용자 요청에 session을 가진 client를 전역 재사용하거나 `Set-Cookie` 응답을 공용 cache에 넣으면 사용자 간 인증 정보가 뒤섞일 수 있습니다. DB connection pool 재사용과 **사용자 세션을 가진 Supabase client 재사용**은 별개의 판단입니다. [SSR advanced guide](https://supabase.com/docs/guides/auth/server-side/advanced-guide)
+<!-- lab: expect -->
+```text
+carol 토큰 받음
+```
 
-`getSession()`으로 local cookie/storage에서 읽은 session만으로 서버 권한을 확정하지 않습니다. 서명·만료 확인과 session의 현재 폐기 여부 확인도 구별합니다. 민감 작업에 현재 사용자 확인, membership 조회, 재인증/MFA 중 무엇이 필요한지 위협 모델에서 정합니다. [서버 client 구성](https://supabase.com/docs/guides/auth/server-side/creating-a-client)
+### LAB 2-1. access token 클레임 읽기
 
-### 실험 A: 두 browser의 세션 격리
+```bash
+jwt_claims "$CAROL" | jq -c '{role, aud, aal, is_anonymous, email, iss, provider: .app_metadata.provider}'
+jwt_claims "$CAROL" | jq '.exp - .iat'
+```
 
-BUILD로 최소 SSR 페이지 한 개와 API endpoint 한 개를 만듭니다. 화면은 실제 이메일 대신 테스트 가명·tenant ID만 표시합니다. 사용자 A/B를 독립 browser context에서 login하고, 요청별 server client를 만듭니다. framework용 공식 cookie adapter가 갱신 cookie와 필요한 cache header를 실제 response에 적용하는지 검사합니다. httpOnly cookie 사용 가능성은 server-only/BFF와 browser SDK refresh 구조에 따라 달라지므로 옵션 하나로 모든 보안 문제가 해결된다고 주장하지 않습니다.
+<!-- lab: expect -->
+```text
+{"role":"authenticated","aud":"authenticated","aal":"aal1","is_anonymous":false,"email":"carol@example.com","iss":"http://127.0.0.1:8000/auth/v1","provider":"email"}
+3600
+```
 
-1. A/B 요청을 교대로20회, 이어 동시에20회 보내고 각 응답 principal을 원장과 대조합니다.
-2. refresh가 일어나는 시점에 같은 과정을 반복합니다. `Set-Cookie`가 다른 사용자의 응답에서 재사용되지 않는지 fingerprint만 비교합니다.
-3. 수동으로 cookie payload를 변경한 요청은 인증 오류가 나야 합니다. `getSession()`만 믿는 잘못된 구현은 로컬 mock 단위 테스트로 비교하고 외부에 배포하지 않습니다.
-4. CDN을 실제 사용하지 않으면 production CDN 검증은 HOSTED-DESIGN입니다. cache key·private/no-store·실제 cache policy 및 동적 route 구성을 점검하는 절차를 제출합니다.
+`exp - iat = 3600`초. 이 토큰은 1시간 동안 서명만으로 통합니다.
 
-### 실험 B: 권한 철회는 언제 반영되는가
+### LAB 2-2. auth 스키마에 남은 행
 
-A의 access token을 보관한 client와 별도 관리자 동작을 분리합니다. tenant membership 제거, refresh session 폐기, signing key 회전은 한 번에 하나씩만 바꿉니다. local에서 지원하지 않는 회전은 설계로 남깁니다. 변화 전후에 기존 JWT 검증, 새 access token 발급, membership 기반 RLS 조회를 각각 호출합니다. 시각·token `exp`·세션 ID의 비식별 fingerprint·DB membership 상태를 나란히 기록합니다.
+```bash
+UID_C=$(sb_uid "$CAROL")
+sbq -c "select email, encrypted_password like '\$2a\$%' as bcrypt, email_confirmed_at is not null as confirmed
+  from auth.users where id = '$UID_C'"
+sbq -At -c "select 'identities=' || (select count(*) from auth.identities where user_id = '$UID_C')
+  || ' has_session=' || exists (select 1 from auth.sessions where user_id = '$UID_C')"
+```
 
-JWT `app_metadata` 기반 정책에서는 기존 claim이 refresh 전까지 남을 수 있습니다. DB membership 기반 정책은 새 DB snapshot에서 제거가 반영될 수 있지만 열린 Realtime 채널의 권한 갱신은 별도 계약입니다. access token의 offline 서명 검증이 성공해도 “그 session은 현재 폐기되지 않았다”까지 증명한 것은 아닙니다. [세션 종료와 JWT](https://supabase.com/docs/guides/auth/sessions)
+<!-- lab: expect -->
+```text
+       email       | bcrypt | confirmed
+-------------------+--------+-----------
+ carol@example.com | t      | t
+(1 row)
 
-**실패 주입:** refresh 응답을 client가 저장하기 직전에 버리는 네트워크 mock을 넣습니다. 다음 시도에 어떤 token을 재사용하는지 기록하되 재사용 예외를 공격 방지 전체로 과대해석하지 않습니다. 외부 요청을 무제한 재시도하거나 실제 사용자 계정으로 실험하지 않습니다.
+identities=1 has_session=true
+```
 
-**통과:** A/B 교차 principal0건, 변조 token 승인0건, refresh 실패/재시도 경로1건, logout·membership·key rotation의 서로 다른 반영 시점 설명. 실제 실행한 시간선과 미실행 설계를 구별해야 합니다. 비밀값 없는 threat model과 회귀 테스트를 다음 SU05에 전달합니다.
+비밀번호는 bcrypt 해시로만 남습니다. 이메일 가입이라 로그인 수단(`identities`)이 하나 있고, 가입 응답으로 토큰을 받는 순간 세션 행이 생겼습니다. 로그인할 때마다 세션 행이 하나씩 늘어납니다.
+
+### LAB 2-3. 갱신하면 refresh token이 바뀐다
+
+```bash
+R1=$(sbapi POST '/auth/v1/token?grant_type=password' -H 'Content-Type: application/json' \
+  -d '{"email":"carol@example.com","password":"carol-pw-1"}')
+AT1=$(jq -r .access_token <<<"$R1"); RT1=$(jq -r .refresh_token <<<"$R1")
+R2=$(sbapi POST '/auth/v1/token?grant_type=refresh_token' -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$RT1\"}")
+AT2=$(jq -r .access_token <<<"$R2"); RT2=$(jq -r .refresh_token <<<"$R2")
+echo "RT1 길이 ${#RT1}, RT2 길이 ${#RT2}, 같은가: $([ "$RT1" = "$RT2" ] && echo 예 || echo 아니오)"
+echo "같은 세션인가: $([ "$(jwt_claims "$AT1" | jq -r .session_id)" = "$(jwt_claims "$AT2" | jq -r .session_id)" ] && echo 예 || echo 아니오)"
+SID=$(jwt_claims "$AT2" | jq -r .session_id)
+sbq -c "select revoked, parent is null as first from auth.refresh_tokens where session_id = '$SID' order by id"
+```
+
+<!-- lab: expect -->
+```text
+RT1 길이 12, RT2 길이 12, 같은가: 아니오
+같은 세션인가: 예
+ revoked | first
+---------+-------
+ t       | t
+ f       | f
+(2 rows)
+```
+
+갱신은 같은 세션 안에서 refresh token을 새것으로 바꾸고(이전 것은 `revoked=t`), access token도 새로 줍니다. 탈취된 옛 refresh token을 다시 쓰면 재사용 감지로 세션 전체가 끊깁니다(재사용 허용 간격 `GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL` 기본 10초).
+
+### LAB 2-4. 로그아웃해도 access token은 Data API에서 통한다
+
+```bash
+TOKEN=$AT2 sbapi POST /auth/v1/logout -o /dev/null -w 'logout %{http_code}\n'
+TOKEN=$AT2 sbapi GET '/rest/v1/notes?select=id' -o /dev/null -w 'rest   %{http_code}\n'
+TOKEN=$AT2 sbapi GET /auth/v1/user -w ' user %{http_code}\n'
+sbapi POST '/auth/v1/token?grant_type=refresh_token' -H 'Content-Type: application/json' \
+  -d "{\"refresh_token\":\"$RT2\"}" -w ' refresh %{http_code}\n'
+```
+
+<!-- lab: expect -->
+```text
+logout 204
+rest   200
+{"code":403,"error_code":"session_not_found","msg":"Session from session_id claim in JWT does not exist"} user 403
+{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token: Refresh Token Not Found"} refresh 400
+```
+
+로그아웃 직후에도 Data API는 200입니다. Auth의 `/user`와 갱신은 세션이 사라졌으니 거절합니다. 앱 화면에서 로그아웃 버튼을 눌러도, 그 전에 유출된 access token은 최대 1시간 동안 데이터를 읽을 수 있습니다.
+
+### LAB 2-5. 위조한 토큰은 어디서 막히나
+
+내용(payload)의 `role`을 `service_role`로 바꾸고 서명은 그대로 둔 토큰, 그리고 다른 비밀로 서명한 토큰을 만듭니다.
+
+```bash
+FORGED=$(python3 - "$CAROL" <<'PY'
+import base64, json, sys
+h, p, s = sys.argv[1].split(".")
+c = json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)))
+c["role"] = "service_role"
+p2 = base64.urlsafe_b64encode(json.dumps(c).encode()).rstrip(b"=").decode()
+print(f"{h}.{p2}.{s}")
+PY
+)
+OTHER=$(SB_JWT_SECRET="someone-elses-secret-with-32-chars-long!!" sb_jwt service_role)
+TOKEN=$FORGED sbapi GET /rest/v1/notes; echo
+TOKEN=$OTHER sbapi GET /rest/v1/notes; echo
+TOKEN=$OTHER sbapi GET /auth/v1/user -w ' %{http_code}\n'
+```
+
+<!-- lab: expect -->
+```text
+{"code":"PGRST301","details":"None of the keys was able to decode the JWT","hint":null,"message":"No suitable key or wrong key type"}
+{"code":"PGRST301","details":"None of the keys was able to decode the JWT","hint":null,"message":"No suitable key or wrong key type"}
+{"code":403,"error_code":"bad_jwt","msg":"invalid JWT: unable to parse or verify signature, token signature is invalid: signature is invalid"} 403
+```
+
+PostgREST는 `PGRST301`(서명 불일치)로 거절합니다. 비밀을 모르는 한 역할을 바꿀 수 없습니다. 반대로 말하면, 비밀이 새면 누구든 `service_role` 토큰을 만들 수 있습니다.
+
+### LAB 2-6. 사용자가 고칠 수 있는 칸, 없는 칸
+
+LAB 2-4의 로그아웃은 기본값 `scope=global`이라 carol의 **모든** 세션을 끝냈습니다. 처음 받은 `$CAROL` 토큰도 Auth에서는 더 이상 통하지 않으므로 다시 로그인합니다.
+
+```bash
+TOKEN=$CAROL sbapi GET /auth/v1/user | jq -r .error_code
+CAROL=$(sb_login carol@example.com carol-pw-1)
+TOKEN=$CAROL sbapi PUT /auth/v1/user -H 'Content-Type: application/json' -d '{"data":{"role":"admin"}}' \
+  | jq -c '{user_metadata: .user_metadata.role, app_metadata: .app_metadata}'
+APIKEY=$SB_SERVICE_KEY sbapi PUT "/auth/v1/admin/users/$UID_C" -H 'Content-Type: application/json' \
+  -d '{"app_metadata":{"tenant":"t1"}}' | jq -c '.app_metadata'
+sbapi GET "/auth/v1/admin/users/$UID_C" -w ' %{http_code}\n'
+```
+
+<!-- lab: expect -->
+```text
+session_not_found
+{"user_metadata":"admin","app_metadata":{"provider":"email","providers":["email"]}}
+{"provider":"email","providers":["email"],"tenant":"t1"}
+{"code":403,"error_code":"not_admin","msg":"User not allowed"} 403
+```
+
+사용자는 자기 `user_metadata`에 `role: admin`을 써 넣을 수 있습니다. 권한 판단에는 서버만 쓰는 `app_metadata`(관리 API, service_role 키 필요)나 DB 테이블을 씁니다. anon 키로 관리 API를 부르면 403입니다. 단, `app_metadata`도 **토큰을 새로 받을 때까지** 옛 값이 클레임에 남습니다.
+
+### LAB 2-7. 익명 로그인
+
+```bash
+ANONU=$(sbapi POST /auth/v1/signup -H 'Content-Type: application/json' -d '{}' | jq -r .access_token)
+jwt_claims "$ANONU" | jq -c '{role, is_anonymous, email}'
+TOKEN=$ANONU sbapi POST /rest/v1/notes -H 'Content-Type: application/json' -d '{"title":"익명 메모"}' -w '%{http_code}\n'
+```
+
+<!-- lab: expect -->
+```text
+{"role":"authenticated","is_anonymous":true,"email":""}
+201
+```
+
+익명 사용자도 역할은 `authenticated`이고 `sub`가 있으므로 "자기 행만" 정책을 통과해 쓸 수 있습니다. 익명 사용자를 막으려면 정책에 `(auth.jwt() ->> 'is_anonymous')::boolean is false`를 더합니다.
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 로그아웃·사용자 삭제 뒤에도 access token은 `exp`까지 Data API에서 유효 | 서비스들이 서명·만료만 검사(세션 조회 없음) | JWT 만료 짧게(기본 3600초, 너무 짧으면 갱신 부하). 즉시 철회가 필요한 권한은 RLS에서 DB 상태 확인 |
+| `user_metadata`는 사용자가 바꿈 | `PUT /user`로 누구나 수정 | 권한은 `app_metadata` 또는 DB 테이블로 |
+| `app_metadata` 변경은 다음 토큰부터 반영 | 클레임은 발급 순간의 사본 | 중요한 변경 뒤 클라이언트가 `refreshSession` 하게 하거나 DB 조회로 판단 |
+| JWT 비밀 하나로 모든 역할 토큰 생성 가능 | 대칭 서명(HS256) | 호스팅 Supabase는 비대칭 서명 키(ES256, JWKS 공개 키로 검증)와 새 API 키로 전환 중. 비밀 교체 시 모든 토큰·키 재발급 |
+| 새 API 키(`sb_publishable_…`·`sb_secret_…`)는 이 LAB에 없음 | 게이트웨이가 새 키를 내부 JWT로 바꾸는 구조, 축소판에서 생략 | 호스팅·공식 self-hosted에서 확인. 새 키는 JWT가 아니라 교체·폐기가 독립적 |
+| 가입 즉시 확인(LAB 설정) | 메일 서버 없이 실습 | 운영은 `GOTRUE_MAILER_AUTOCONFIRM=false` + SMTP, 가입 남용 방지(CAPTCHA, 속도 제한) |
+| 속도 제한 | GoTrue 기본: 이메일 발송·토큰 갱신 등에 시간당 한도 | 부하 시험 전 한도 확인(`GOTRUE_RATE_LIMIT_*`) |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| Data API `401 PGRST301` / `JWSError` | 서명 비밀 불일치, 토큰 잘림 | `jwt_claims "$TOKEN"`, Auth와 PostgREST의 비밀이 같은지 |
+| Data API `401 PGRST303` "JWT expired" | access token 만료 | `jwt_claims "$TOKEN"`의 `exp`와 `date +%s` 비교, 갱신 |
+| `/auth/v1/user` 403 `session_not_found` | 로그아웃·세션 만료로 세션 행이 없음 | `select * from auth.sessions where id = '<session_id>'` |
+| 갱신 400 `refresh_token_not_found` / `already_used` | 이미 쓴 refresh token, 로그아웃됨 | `auth.refresh_tokens`의 `revoked` |
+| 가입 응답 `user_already_exists` | 같은 이메일 | 로그인으로 전환(`sb_user`) |
+
+## 확인 문제
+
+1. 로그아웃한 사용자의 access token이 Data API에서는 통하고 `/auth/v1/user`에서는 막히는 이유는?
+2. "관리자만 수정" 정책을 `auth.jwt() -> 'user_metadata' ->> 'role' = 'admin'`으로 쓰면 무엇이 문제인가요?
+3. 퇴사자의 권한을 즉시 막아야 합니다. 토큰 만료를 기다리지 않으려면 정책을 어떻게 짜야 하나요?
+
+<details><summary>답 보기</summary>
+
+1. PostgREST는 JWT의 서명과 `exp`만 검사하고 `auth.sessions`를 보지 않습니다. Auth의 `/user`는 `session_id`로 세션 행을 조회하므로 로그아웃 뒤에는 403입니다.
+2. `user_metadata`는 사용자가 `PUT /user`로 직접 바꿀 수 있어, 누구나 자기를 admin으로 만들 수 있습니다(LAB 2-6).
+3. 정책에서 토큰 클레임 대신 DB의 현재 멤버십 테이블(예: `members.active = true`)이나 `auth.sessions` 존재를 확인합니다. 행을 바꾸는 즉시 다음 요청부터 막힙니다.
+
+</details>
 
 ---
 
-[← 이전 강의](01-platform-postgres.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-rls-api.md)
+[← 01 Postgres 역할·스키마](01-postgres-roles.md) · [학습 순서](../learning-path.md) · [다음: 03 RLS →](03-rls.md)
