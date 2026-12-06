@@ -1,67 +1,227 @@
-# Istio 수동·직접 구현 LAB
+# Istio 심화 과제
 
-[계획](curriculum.md) · [환경](../environment.md) · [공통 fixture](../lab-contract.md) · [책 연결](istio-in-action.md)
+[시작](README.md) · [주차 계획](curriculum.md) · [Istio in Action 연결](istio-in-action.md) · [운영 진단](../project/operations.md)
 
-> 아래 과제 전에 딥다이브 강의의 LAB을 먼저 실행합니다: [I-01](lessons/01-sidecar-traffic.md#5-lab) · [I-02](lessons/02-traffic-policy.md#5-lab) · [I-03](lessons/03-security-mtls-authz.md#5-lab) · [I-04](lessons/04-ambient-ztunnel-waypoint.md#5-lab)
-
-고정 릴리스의 공식 sample 또는 직접 작성한 v1/v2 앱을 사용합니다. istioctl과 설치 릴리스·sample commit을 맞추고 install profile과 namespace label을 기록합니다. 아래 명령의 netlab은 본인이 만든 실습 namespace입니다.
-
-## I-L1 — mesh 전후와 ingress
-
-1. mesh 밖에서 client→v1 호출을 20건 검산합니다.
-2. sidecar 모드의 설치·injection을 구성하고 workload를 필요한 방식으로 다시 생성합니다. Pod container와 proxy 상태를 직접 확인합니다.
-3. 같은 요청을 다시 보내 version·request ID가 유지되는지 확인합니다.
-4. Kubernetes Gateway API 경로 또는 책의 Istio Gateway+VirtualService 경로 하나를 선택해 외부 진입을 만듭니다. 전체 GVK와 관리 컨트롤러를 적습니다.
-5. 잘못된 route host/backend 참조 하나를 넣고 API 분석·proxy 설정·앱 로그로 원인을 가른 뒤 원복합니다.
+강의 LAB을 따라 한 뒤, 이번에는 **설정을 직접 바꾸고 결과를 먼저 예측한 다음 확인**합니다. I-L1~I-L3는 [I-01](lessons/01-sidecar-traffic.md#5-lab)~[I-03](lessons/03-security-mtls-authz.md#5-lab) LAB이 끝난 클러스터 `istio-lab`의 namespace `netlab`(curl, other, nomesh, helloworld v1·v2, httpbin)에서, I-L4는 [I-04](lessons/04-ambient-ztunnel-waypoint.md#5-lab)의 `ambient-lab`에서 시작합니다.
 
 ```bash
-istioctl version
-istioctl analyze -n netlab
-istioctl proxy-status
-kubectl -n netlab get pods,services,endpointslices
+export PATH=$HOME/netlab/bin:$HOME/netlab/istio-1.32.1/bin:$PATH
+cd ~/netlab
+kubectl config use-context kind-istio-lab
+CURL=$(kubectl -n netlab get pod -l app=curl -o jsonpath='{.items[0].metadata.name}')
+k() { kubectl -n netlab exec "$CURL" -c curl -- "$@"; }
+istioctl proxy-status | awk 'NR==1 || /netlab/'
 ```
 
-proxy-config의 대상 Pod·namespace는 실제 조회 결과로 선택합니다. 분석 경고가 없다는 사실과 실제 요청 성공을 각각 검증합니다.
+예상 출력: `netlab`의 모든 프록시가 CDS·LDS·EDS·RDS 칸에 `SYNCED`.
 
-**완료:** mesh 전/후와 외부 진입의 동일 정답, 실제 sidecar·route 증거, 원복 후 20건.
+| 과제 | 시작점 | 핵심 |
+| --- | --- | --- |
+| [I-L1](#i-l1--mesh-전후와-진입) | I-01 LAB 끝 | mesh 밖·안·진입 세 경로를 같은 요청으로 비교 |
+| [I-L2](#i-l2--분배와-실패-처리) | I-02 LAB 끝 | header + 가중치 조합, retry 예산 예측 |
+| [I-L3](#i-l3--보안) | I-03 LAB 끝 | namespace 기본 거부, 허용/거부 행렬 |
+| [I-L4](#i-l4--ambient) | I-04 LAB 끝 | sidecar와 ambient 비교, waypoint 미경유 사건 |
+
+## I-L1 — mesh 전후와 진입
+
+**목표:** 같은 `/hello` 요청을 세 경로로 보내 응답이 같고, 거쳐 간 프록시만 다르다는 것을 증거로 남깁니다.
+
+**먼저 예측:** 세 경로 각각 응답 header에 `x-envoy-upstream-service-time`이 있을까요?
+
+```bash
+row() { printf '%-10s %s\n' "$1" "$2"; }
+row "mesh 밖"  "$(kubectl -n netlab exec nomesh -- curl -s -D- -o /dev/null helloworld:5000/hello | grep -ci x-envoy)"
+row "mesh 안"  "$(k curl -s -D- -o /dev/null helloworld:5000/hello | grep -ci x-envoy)"
+GW=$(kubectl -n netlab get svc hello-gw-istio -o jsonpath='{.spec.clusterIP}')
+row "진입"     "$(k curl -s -D- -o /dev/null http://$GW/hello | grep -ci x-envoy)"
+```
+
+**통과 기준:**
+
+```text
+mesh 밖    1
+mesh 안    1
+진입       1
+```
+
+셋 다 받는 쪽 sidecar가 응답에 header를 붙여서 1입니다. 차이는 access log에 있습니다: `kubectl -n netlab logs deploy/helloworld-v1 -c istio-proxy --tail=3`에서 mesh 밖 요청은 `downstream_peer_principal`이 비어 있고(평문), 나머지는 `spiffe://...`가 찍힙니다.
+
+**사건:** 진입 route의 backend 포트를 틀리게 바꿉니다.
+
+```bash
+kubectl -n netlab patch httproute hello --type=json -p='[{"op":"replace","path":"/spec/rules/0/backendRefs/0/port","value":5001}]'
+sleep 3
+k curl -s -o /dev/null -w '%{http_code}\n' http://$GW/hello
+kubectl -n netlab get httproute hello -o json | jq -c '.status.parents[0].conditions[] | {type,status,reason}'
+istioctl analyze -n netlab
+```
+
+**통과 기준:** 상태 코드 `500`, `ResolvedRefs`가 `False`(reason `BackendNotFound`), `analyze`가 포트 문제를 지적. 원인을 status에서 먼저 찾았는지 기록합니다.
+
+**원복:**
+
+```bash
+kubectl -n netlab patch httproute hello --type=json -p='[{"op":"replace","path":"/spec/rules/0/backendRefs/0/port","value":5000}]'
+for i in $(seq 1 20); do k curl -s http://$GW/hello; done | awk '{print $3}' | sort | uniq -c
+```
 
 ## I-L2 — 분배와 실패 처리
 
-sidecar 기본 경로에서 v1/v2 subset·route 또는 분리된 version Service를 구성합니다. header 분기와 90:10 분배를 별도로 시험하고, 잘못된 subset/backend 참조로 endpoint가 없는 경우를 진단·복구합니다.
+### 과제 2-A. header 분기 + 가중치
 
-지연/오류는 공통 backend의 /delay/2000과 /fail에서 먼저 만듭니다. timeout과 retry 설정 전후 client 요청·upstream 시도·지연을 비교합니다. 다음 실험에서만 Istio fault injection을 단독 적용합니다. fault injection과 retry/timeout을 같은 요청에 중첩해 상호작용을 혼동하지 않습니다. connection pool 제한과 outlier 제외도 별도의 입력으로 검산합니다.
+**목표:** `x-tester: yes` header가 있으면 무조건 v2, 없으면 80:20으로 보내는 VirtualService를 직접 씁니다.
 
-**완료:** 분배 표·시간 예산·시도 수, route 불능 사건 회복. 응답 200만 보고 장애가 숨겨졌는지 판단하지 않고 backend 로그까지 셉니다.
+```bash
+cat <<'EOF' | kubectl apply -f -
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata: {name: helloworld, namespace: netlab}
+spec:
+  hosts: [helloworld]
+  http:
+  - match: [{headers: {x-tester: {exact: "yes"}}}]
+    route: [{destination: {host: helloworld, subset: v2}}]
+  - route:
+    - {destination: {host: helloworld, subset: v1}, weight: 80}
+    - {destination: {host: helloworld, subset: v2}, weight: 20}
+EOF
+sleep 3
+for i in $(seq 1 20); do k curl -s -H 'x-tester: yes' helloworld:5000/hello; done | awk '{print $3}' | sort | uniq -c
+for i in $(seq 1 200); do k curl -s helloworld:5000/hello; done | awk '{print $3}' | sort | uniq -c
+```
 
-## I-L3 — mTLS·신원·인가
+**통과 기준:** 첫 집계는 `20 v2,`, 두 번째는 v1 약 160건·v2 약 40건. 규칙 순서를 바꾸면(가중치 규칙을 위로) header 요청도 80:20이 되는 것을 확인해 봅니다.
 
-1. allow-client와 deny-client를 다른 ServiceAccount로 만들고, 비mesh client도 별도로 준비합니다.
-2. 정상 호출을 기록한 뒤 대상 workload에 STRICT mTLS 정책을 적용합니다. mesh client와 비mesh client의 예상 수락 결과를 먼저 표로 씁니다.
-3. 인증서/신원 메타데이터·설정·telemetry로 mTLS 경로를 확인합니다. 개인키·토큰은 보고서에 넣지 않습니다.
-4. allow-client의 GET /private만 허용하는 최소 AuthorizationPolicy를 구성합니다. allow/deny caller와 허용/비허용 method/path를 교차 시험합니다.
-5. 의도적으로 principal 하나를 틀려 정상 사용자가 거부되게 합니다. 인증 실패와 인가 실패를 구분할 증거를 모으고 principal을 복원합니다.
-6. 정상 client의 회복과 deny-client의 계속된 거부를 함께 검산합니다.
+**원복:** I-02 LAB 2-1의 90:10 VirtualService를 다시 적용합니다.
 
-선택 JWT 실험은 유효/만료/서명 오류/미제공 토큰을 별도 fixture로 준비합니다. RequestAuthentication과 인가 정책 각각의 효과를 비교합니다.
+### 과제 2-B. retry 예산 예측과 실측
 
-**완료:** mTLS와 인가를 분리한 행렬, 정상 거부와 설정 오류의 차이, 최소 권한 회복. 보안 정책을 모두 제거해 요청이 성공한 상태는 이 과제의 완료가 아닙니다.
+**목표:** `timeout`·`perTryTimeout`·`attempts`로 시도 수를 먼저 계산하고 access log로 셉니다.
 
-## I-L4 — ambient와 waypoint 비교
+| 설정 | 계산 | 예상 시도 수 |
+| --- | --- | --- |
+| `timeout: 2s`, `perTryTimeout: 500ms`, `attempts: 5`, `/delay/1` | 시도마다 0.5초에 끊김 → 2초 안에 | 3~4번, client는 504 |
 
-별도 임시 클러스터에서 현재 공식 ambient 설치 절차를 따릅니다. sidecar가 없는 workload를 등록하고 ztunnel workload 상태·신원·실제 호출을 확인합니다. mesh 밖 client를 포함해 L4 허용 행렬을 다시 만듭니다.
+```bash
+cat <<'EOF' | kubectl apply -f -
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata: {name: httpbin, namespace: netlab}
+spec:
+  hosts: [httpbin]
+  http:
+  - timeout: 2s
+    retries: {attempts: 5, perTryTimeout: 500ms, retryOn: 5xx,reset}
+    route: [{destination: {host: httpbin, port: {number: 8000}}}]
+EOF
+sleep 3
+HB=$(kubectl -n netlab get pod -l app=httpbin -o jsonpath='{.items[0].metadata.name}')
+SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+k curl -s -o /dev/null -w 'client %{http_code} %{time_total}s\n' httpbin:8000/delay/1
+sleep 2
+echo "upstream 시도: $(kubectl -n netlab logs "$HB" -c istio-proxy --since-time="$SINCE" | grep -c '/delay/1')"
+```
 
-다음으로 waypoint를 배치하고 대상 namespace/Service를 등록합니다. 선택 버전에서 지원하는 L7 정책을 올바른 targetRefs에 연결합니다. 등록 전후 요청 경로와 access log를 비교합니다. waypoint Pod가 존재한다는 사실만으로 요청이 경유했다고 결론내리지 않습니다.
+**통과 기준:** `client 504 2.0xs`, upstream 시도 3~4. 예측표와 다르면 backoff(기본 25ms부터)를 빼먹지 않았는지 다시 계산합니다.
 
-등록 label 또는 policy target 하나를 틀리게 한 뒤 실제 경로/정책 적용 여부를 조사하고 복원합니다. sidecar의 selector 정책을 그대로 복사하지 않습니다. ingress→ambient가 waypoint를 통과하는지도 별도 조사 대상으로 기록합니다.
+**원복:** `kubectl -n netlab delete virtualservice httpbin`
 
-**완료:** ztunnel-only와 waypoint 추가 상태의 요청·정책·관측 차이, 잘못된 연결의 복구. [공식 waypoint 절차](https://istio.io/latest/docs/ambient/usage/waypoint/)와 [마이그레이션 차이](https://istio.io/latest/docs/ambient/migrate/)를 실행 버전과 대조합니다.
+## I-L3 — 보안
 
-## I-L5 — 선택: HCM과 custom handler
+**목표:** namespace 전체를 기본 거부로 바꾸고, 필요한 호출만 하나씩 열면서 허용/거부 행렬 5칸을 채웁니다.
 
-[확장 목차](../extensions/README.md)의 X00–X06을 순서대로 수행합니다. 먼저 독립 Envoy의 HCM→Lua→router에서 정상 요청·local reply를 구분하고, X02의 sidecar EnvoyFilter로 요청·응답 표식을 확인합니다. X03의 waypoint와 X04–X05의 외부 서버·xDS는 별도 환경/구현 과제입니다.
+```bash
+kubectl -n netlab delete authorizationpolicy --all
+cat <<'EOF' | kubectl apply -f -
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: deny-all, namespace: netlab}
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: allow-curl-hello, namespace: netlab}
+spec:
+  selector: {matchLabels: {app: helloworld}}
+  action: ALLOW
+  rules:
+  - from: [{source: {principals: ["cluster.local/ns/netlab/sa/curl"]}}]
+    to: [{operation: {methods: ["GET"], paths: ["/hello"]}}]
+EOF
+sleep 5
+code() { kubectl -n netlab exec "$1" -c "${3:-curl}" -- curl -s -o /dev/null -w '%{http_code}' "$2"; }
+printf '%-26s %s\n' "curl → helloworld /hello" "$(code "$CURL" helloworld:5000/hello)"
+printf '%-26s %s\n' "curl → httpbin /get"      "$(code "$CURL" httpbin:8000/get)"
+printf '%-26s %s\n' "other → helloworld /hello" "$(code other helloworld:5000/hello other)"
+printf '%-26s %s\n' "nomesh → helloworld /hello" "$(code nomesh helloworld:5000/hello nomesh)"
+printf '%-26s %s\n' "curl → helloworld /health" "$(code "$CURL" helloworld:5000/health)"
+```
 
-**완료:** 실제 active filter 순서, backend가 받은 request와 client가 받은 response, 적용 범위 밖 요청, 오류·원복 결과. 제공 예시의 예상값과 자신의 실행값을 구분합니다.
+**먼저 예측하고 실행:**
+
+```text
+curl → helloworld /hello   200
+curl → httpbin /get        403
+other → helloworld /hello  403
+nomesh → helloworld /hello 000
+curl → helloworld /health  403
+```
+
+- `httpbin /get` 403: `deny-all`(빈 spec = 아무것도 허용 안 함)에 걸림.
+- `nomesh` 000: I-03에서 STRICT mTLS를 켰다면 평문 연결 자체가 끊김(PERMISSIVE로 되돌렸다면 403).
+- `/health` 403: 경로가 허용 목록에 없음.
+
+**추가 과제:** `other`가 `httpbin /headers`만 GET할 수 있게 정책 하나를 더 써서 행렬에 한 줄을 추가합니다.
+
+**원복:**
+
+```bash
+kubectl -n netlab delete authorizationpolicy deny-all allow-curl-hello
+```
+
+## I-L4 — ambient
+
+**시작점:** I-04 LAB이 끝난 `ambient-lab` 클러스터(`kubectl config use-context kind-ambient-lab`).
+
+### 과제 4-A. 같은 앱, 다른 데이터 경로
+
+```bash
+CURL=$(kubectl -n ambient-lab get pod -l app=curl -o jsonpath='{.items[0].metadata.name}')
+ka() { kubectl -n ambient-lab exec "$CURL" -- "$@"; }
+kubectl -n ambient-lab get pods -o custom-columns=NAME:.metadata.name,CONTAINERS:.spec.containers[*].name,RESTARTS:.status.containerStatuses[0].restartCount
+istioctl ztunnel-config workloads | grep -E 'NAMESPACE|ambient-lab'
+ka curl -s -D- -o /dev/null httpbin:8000/get | grep -i -E '^HTTP|x-envoy|server'
+```
+
+**통과 기준:** Pod마다 컨테이너가 앱 하나뿐(`istio-proxy` 없음), RESTARTS 0, PROTOCOL `HBONE`, WAYPOINT `waypoint`. 응답 header의 `server`가 `istio-envoy`이면 waypoint(Envoy)를 거친 것입니다. I-L1의 sidecar 결과와 표로 비교합니다.
+
+### 과제 4-B. 사건 — waypoint를 거치지 않는 L7 정책
+
+```bash
+kubectl label ns ambient-lab istio.io/use-waypoint-
+sleep 5
+istioctl ztunnel-config workloads | grep -E 'NAMESPACE|httpbin'
+ka curl -s -o /dev/null -w '%{http_code}\n' -X POST httpbin:8000/post
+kubectl -n ambient-lab get authorizationpolicy httpbin-l7 -o json | jq -c '.status.conditions'
+```
+
+**통과 기준:** WAYPOINT가 `None`으로 바뀌고, I-04 LAB 4-5에서 막았던 요청이 이제 통과(`200`)합니다. 정책 status에 waypoint에 붙지 않았다는 condition이 보입니다. "정책은 있는데 안 먹는다"의 원인이 **경유 경로**였다는 증거입니다.
+
+**원복:**
+
+```bash
+kubectl label ns ambient-lab istio.io/use-waypoint=waypoint
+sleep 5
+ka curl -s -o /dev/null -w '%{http_code}\n' -X POST httpbin:8000/post     # 다시 403
+```
+
+## 정리
+
+```bash
+kind delete cluster --name istio-lab
+kind delete cluster --name ambient-lab
+```
 
 ---
 
-[이전: Istio 계획](curriculum.md) · [전체 읽기 순서](../learning-path.md) · [다음: 운영 진단](../operations.md)
+[← 주차 계획](curriculum.md) · [학습 순서](../learning-path.md) · [다음: 운영 진단 →](../project/operations.md)

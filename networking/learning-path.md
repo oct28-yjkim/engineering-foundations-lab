@@ -9,9 +9,9 @@
 | 순서 | 읽을 문서 | 읽은 뒤 할 일 |
 | --- | --- | --- |
 | 01 | [00 요청 한 번의 여행](basics/00-request-path.md) | curl 종료 코드로 DNS·TCP·TLS·HTTP 실패 구분 |
-| 02 | [Kubernetes·Gateway API 기초](basics/foundations.md) | Service·EndpointSlice·Route 책임 구별 |
-| 03 | [신원·mTLS·인가](basics/01-identity-mtls.md) | workload와 사용자 신원, 인증과 권한 구별 |
-| 04 | [Request 제어](basics/02-request-control.md) · [Response 제어](basics/03-response-control.md) | 라우팅·rewrite·header·timeout/retry, 응답 처리 구별 |
+| 02 | [Kubernetes·Gateway API 기초](basics/01-kubernetes-gateway-api.md) | Service·EndpointSlice·Route 책임 구별 |
+| 03 | [신원·mTLS·인가](basics/02-identity-mtls.md) | workload와 사용자 신원, 인증과 권한 구별 |
+| 04 | [Request 제어](basics/03-request-control.md) · [Response 제어](basics/04-response-control.md) | 라우팅·rewrite·header·timeout/retry, 응답 처리 구별 |
 | 05 | Envoy 강의 [E-01](envoy/lessons/01-static-proxy.md) → [E-02](envoy/lessons/02-routing.md) → [E-03](envoy/lessons/03-timeout-retry.md) → [E-04](envoy/lessons/04-protection.md) → [E-05](envoy/lessons/05-tls-xds.md) | Docker로 Envoy를 띄워 각 강의 LAB 실행 |
 | 06 | [Envoy 심화 과제](envoy/labs.md) · [주차 계획](envoy/curriculum.md) | E-L1~E-L3를 자기 설정으로 다시 구성 |
 | 07 | Cilium 강의 [C-01](cilium-gateway/lessons/01-gateway-api-first-route.md) → [C-02](cilium-gateway/lessons/02-routing-tls.md) → [C-03](cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) | kind + Cilium으로 Gateway·HTTPRoute |
@@ -19,11 +19,11 @@
 | 09 | [Istio in Action 독서 안내](istio/istio-in-action.md) | 책 주제와 현재 버전 차이 확인 |
 | 10 | Istio 강의 [I-01](istio/lessons/01-sidecar-traffic.md) → [I-02](istio/lessons/02-traffic-policy.md) → [I-03](istio/lessons/03-security-mtls-authz.md) → [I-04](istio/lessons/04-ambient-ztunnel-waypoint.md) | sidecar → 정책 → 보안 → ambient |
 | 11 | [Istio 심화 과제](istio/labs.md) · [주차 계획](istio/curriculum.md) | I-L1~I-L4 |
-| 12 | [운영 진단](operations.md) | 다른 층의 사건 두 개 복구 |
-| 13 | [평가](assessment.md) | 정상·거부·복구와 미수행 기록 |
-| 14 | [비교 프로젝트](capstone.md) | 같은 요구·입력으로 구성 선택 설명 |
+| 12 | [운영 진단](project/operations.md) | 다른 층의 사건 두 개 복구 |
+| 13 | [평가](project/assessment.md) | 정상·거부·복구와 미수행 기록 |
+| 14 | [비교 프로젝트](project/capstone.md) | 같은 요구·입력으로 구성 선택 설명 |
 
-첫 실행 전에 [환경](environment.md)과 [공통 fixture 계약](lab-contract.md)을 봅니다. Envoy 강의는 리포의 [`envoy/lab/`](envoy/lab/backend.py) 파일(backend.py, env.sh, 설정 YAML)을 그대로 복사해 씁니다.
+첫 실행 전에 [환경](environment.md)과 [공통 fixture 계약](reference/lab-contract.md)을 봅니다. Envoy 강의는 리포의 [`envoy/lab/`](envoy/lab/backend.py) 파일(backend.py, env.sh, 설정 YAML)을 그대로 복사해 씁니다.
 
 ## HCM·custom handler 선택 경로
 
@@ -31,7 +31,7 @@ E-01 뒤에 [X00 HttpConnectionManager와 독립 Lua](extensions/00-http-connect
 
 ## 1. 요청 경로를 종이에 그린다
 
-[기초 F01](basics/foundations.md)에서 DNS → TCP → TLS → HTTP → backend를 읽습니다. 예를 들어 인증서 이름 오류는 HTTP 라우팅에 도달하기 전 실패할 수 있습니다. 상태 코드만으로 모든 네트워크 오류를 분류할 수 없는 이유를 적습니다.
+[기초 F01](basics/01-kubernetes-gateway-api.md)에서 DNS → TCP → TLS → HTTP → backend를 읽습니다. 예를 들어 인증서 이름 오류는 HTTP 라우팅에 도달하기 전 실패할 수 있습니다. 상태 코드만으로 모든 네트워크 오류를 분류할 수 없는 이유를 적습니다.
 
 ## 2. 실행 환경과 비교 대상을 고른다
 
@@ -39,7 +39,7 @@ E-01 뒤에 [X00 HttpConnectionManager와 독립 Lua](extensions/00-http-connect
 
 ## 3. 작은 정상 요청을 만든다
 
-[공통 fixture 계약](lab-contract.md)에 맞는 v1/v2 응답 서비스를 준비합니다. 처음에는 정상 GET 20건에서 상태·version·request ID를 확인합니다. 프록시를 넣기 전 backend에 직접 요청한 결과를 정답으로 남깁니다.
+[공통 fixture 계약](reference/lab-contract.md)에 맞는 v1/v2 응답 서비스를 준비합니다. 처음에는 정상 GET 20건에서 상태·version·request ID를 확인합니다. 프록시를 넣기 전 backend에 직접 요청한 결과를 정답으로 남깁니다.
 
 ## 4. 설명 한 묶음과 LAB 하나를 함께 한다
 
@@ -53,8 +53,8 @@ E-01 뒤에 [X00 HttpConnectionManager와 독립 Lua](extensions/00-http-connect
 
 ## 5. 정상 기준선 이후 사건 두 개를 복구한다
 
-[운영 진단](operations.md)에서 서로 다른 층의 사건을 고릅니다. route 오타와 route의 다른 오타 두 개보다, route 연결 오류와 endpoint 불능처럼 다른 가설을 구분하는 과제가 좋습니다. 조치 후 처음의 요청 묶음을 그대로 재실행합니다.
+[운영 진단](project/operations.md)에서 서로 다른 층의 사건을 고릅니다. route 오타와 route의 다른 오타 두 개보다, route 연결 오류와 endpoint 불능처럼 다른 가설을 구분하는 과제가 좋습니다. 조치 후 처음의 요청 묶음을 그대로 재실행합니다.
 
 ## 6. 결과를 평가하고 비교한다
 
-[평가](assessment.md)로 기본 LAB을 마친 뒤 [최종 프로젝트](capstone.md)로 이동합니다. 같은 클러스터 결합은 공식 호환 조건을 확인한 추가 과제로 남길 수 있습니다.
+[평가](project/assessment.md)로 기본 LAB을 마친 뒤 [최종 프로젝트](project/capstone.md)로 이동합니다. 같은 클러스터 결합은 공식 호환 조건을 확인한 추가 과제로 남길 수 있습니다.

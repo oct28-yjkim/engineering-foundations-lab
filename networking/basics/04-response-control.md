@@ -1,4 +1,4 @@
-# 03 — Response: 돌려주는 내용과 실패 처리
+# 04 — Response: 돌려주는 내용과 실패 처리
 
 [읽는 순서](../learning-path.md)
 
@@ -75,4 +75,4 @@ request 표식만 넣었을 때 response header에도 표식이 자동 생기는
 
 ---
 
-[이전: Request 제어](02-request-control.md) · [전체 읽기 순서](../learning-path.md) · [다음: Envoy E-01 정적 프록시](../envoy/lessons/01-static-proxy.md)
+[이전: Request 제어](03-request-control.md) · [전체 읽기 순서](../learning-path.md) · [다음: Envoy E-01 정적 프록시](../envoy/lessons/01-static-proxy.md)

@@ -1,41 +1,160 @@
-# Envoy 수동·직접 구현 LAB
+# Envoy 심화 과제 — 강의 설정을 내 손으로 바꿔 보기
 
-[계획](curriculum.md) · [환경](../environment.md) · [fixture·측정](../lab-contract.md)
+[전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › [Envoy](README.md) › 심화 과제
 
-> 아래 과제 전에 딥다이브 강의의 LAB을 먼저 실행합니다: [E-01](lessons/01-static-proxy.md#5-lab) · [E-02](lessons/02-routing.md#5-lab) · [E-03](lessons/03-timeout-retry.md#5-lab) · [E-04](lessons/04-protection.md#5-lab) · [E-05](lessons/05-tls-xds.md#5-lab). 강의의 `lab/` 파일을 출발점으로 삼아 자기 설정을 만듭니다.
+[주차 계획](curriculum.md) · [환경](README.md#4-실습-환경-준비) · [운영 진단](../project/operations.md)
 
-모든 LAB은 **공식 예제 기반 직접 구성**입니다. 고정 Envoy 이미지와 공식 예제 commit을 기록하고, 본인이 만든 설정 파일을 저장합니다. Envoy admin은 제한된 로컬 접근만 사용합니다.
+강의 LAB은 준비된 설정으로 결과를 확인했습니다. 여기서는 **설정을 직접 고치고, 고친 결과를 명령으로 증명**합니다. 모든 과제는 `~/netlab`에서 `source env.sh && backends_up` 상태로 시작합니다. 강의 LAB을 먼저 끝냅니다: [E-01](lessons/01-static-proxy.md#5-lab) · [E-02](lessons/02-routing.md#5-lab) · [E-03](lessons/03-timeout-retry.md#5-lab) · [E-04](lessons/04-protection.md#5-lab) · [E-05](lessons/05-tls-xds.md#5-lab).
 
-## E-L1 — 정상 경로와 서로 다른 두 사건
+| 과제 | 시작 설정 | 만드는 것 | 시간 |
+| --- | --- | --- | --- |
+| E-L1 | `01-static.yaml` | 두 번째 사이트, `/v2/` 경로, 카나리 | 1~2주 |
+| E-L2 | `03-timeout-retry.yaml`, `04-protection.yaml` | 서비스별 시간 예산, retry 제한, 3대 풀 | 2주 |
+| E-L3 | `05-tls.yaml`, `05-xds-bootstrap.yaml` | HTTPS 리다이렉트, mTLS, xDS로 endpoint 교체 | 2주 |
 
-**정상:** 공통 v1/v2 backend를 준비하고 Envoy listener → HTTP route → v1 cluster를 연결합니다. 설정 검증 모드로 파일을 검사한 뒤 시작합니다. backend 직접 요청과 프록시 요청 각각 20건의 version·ID를 확인합니다.
+## E-L1 — 내 설정으로 정상 경로와 사건 두 개
 
-**관측:** admin의 /config_dump, /clusters, /stats에서 실제 listener·route·endpoint를 확인합니다. access log에 request ID, upstream host, response code, response flags, response code details, duration을 남깁니다. 설정 위치와 실제 포트를 문서에 기록합니다.
+**목표:** `01-static.yaml`을 복사해 `my-01.yaml`을 만들고 아래 4가지를 넣습니다.
 
-**사건 A:** 정상 Host를 잘못된 Host로 바꿉니다. 앱 404인지 proxy의 route 불일치인지 backend 로그 유무와 선택 route를 비교합니다. Host를 복원하고 20건을 다시 검산합니다.
+| 번호 | 바꿀 것 | 힌트 |
+| --- | --- | --- |
+| 1 | virtual host `admin.local` 추가: 모든 요청을 `app_v2`로 | `virtual_hosts`에 항목 추가, cluster `app_v2` 정의([02-routing.yaml](lab/02-routing.yaml) 참고) |
+| 2 | `shop.local`에서 `/v2/`로 시작하면 `app_v2`로, 경로 앞 `/v2`는 떼고 | `prefix: "/v2/"` + `prefix_rewrite: "/"`, `/` route보다 위에 |
+| 3 | `shop.local` 나머지는 v1 80 : v2 20 | `weighted_clusters` |
+| 4 | 응답 header `x-served-by: <cluster 이름>` | `response_headers_to_add` 값에 `%UPSTREAM_CLUSTER%` |
 
-**사건 B:** route를 그대로 둔 채 해당 backend 프로세스만 중지합니다. route는 존재하지만 upstream 연결이 실패한다는 가설과 route 누락 가설을 로그·endpoint로 가릅니다. backend를 복원하고 동일 입력을 확인합니다.
+```bash
+cp 01-static.yaml my-01.yaml   # 편집기로 위 4가지 추가
+envoy_check my-01.yaml && envoy_up my-01.yaml
+curl -s -H 'Host: admin.local' localhost:10000/version | jq -r .version
+curl -s -H 'Host: shop.local' localhost:10000/v2/version | jq -r .version
+curl -si -H 'Host: shop.local' localhost:10000/version | grep -i x-served-by
+for i in $(seq 500); do curl -s -H 'Host: shop.local' localhost:10000/version | jq -r .version; done | sort | uniq -c
+```
 
-**완료:** 정상/사건/회복 설정과 로그, 다른 두 원인의 설명. 제품이 항상 같은 503/flag를 낸다고 고정하지 말고 관측한 값의 해당 버전 의미를 확인합니다.
+**통과 기준:**
+
+```text
+v2
+v2
+x-served-by: app_v1        (또는 app_v2)
+    400 v1                 (대략 370~430)
+    100 v2
+```
+
+**사건 A (route):** `/v2/` route를 `/` route 아래로 옮기고 다시 실행합니다. `/v2/version`이 v1의 404가 되는 것을 `access_log`의 `details=via_upstream`, `upstream=127.0.0.1:18081`로 증명합니다. 원래 순서로 되돌리고 통과 기준을 다시 확인합니다.
+
+**사건 B (endpoint):** `pkill -f 'backend.py --name v2'` 후 `admin.local` 요청이 503 `UF`인지, `shop.local` 카나리에서 20%만 실패하는지 셉니다. `backends_up`으로 복구합니다.
+
+```bash
+pkill -f 'backend.py --name v2'
+for i in $(seq 100); do curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: shop.local' localhost:10000/version; done | sort | uniq -c
+access_log 3 | grep -c 'flags=UF'
+backends_up
+```
+
+**기록:** 설정 diff(`diff 01-static.yaml my-01.yaml`), 통과 출력, 사건 두 개의 flag와 원인 한 줄씩.
 
 ## E-L2 — 시간 예산·재시도·보호
 
-1. /delay/2000의 직접 응답 시간을 측정합니다. request timeout을 1초로 제한하고 retry를 끈 채 프록시 응답과 backend 완료 시각을 비교합니다.
-2. /fail에서 retry를 끈 경우와 추가 retry 최대 1회를 설정한 경우를 비교합니다. client 20건의 요청에 대해 upstream 시도 수와 지연을 셉니다.
-3. timeout과 per-try timeout을 함께 설정할 때 총 예산 안에 몇 번의 시도가 가능한지 먼저 계산합니다. 설정 변경 뒤 실제 시도와 차이를 설명합니다.
-4. 별도의 실험에서 낮은 동시 요청 한계와 지연 backend를 사용해 overflow를 시도합니다. [부하 상한](../environment.md) 안에서 재현하지 못하면 미재현으로 남깁니다.
-5. 최소 두 endpoint 중 하나에만 503을 넣고 outlier 설정·최대 제외 비율·healthy/panic 조건을 기록합니다. 탐지·제외·재편입을 관측하고 오류 주입을 해제합니다.
+**목표:** "결제 API는 2초 안에 답하거나 실패, 조회 API는 retry 허용, 동시 요청은 5개까지"를 설정으로 표현합니다.
 
-**완료:** 정상/실패 요청을 분리한 지연, retry 증폭률, overflow와 endpoint 제외의 차이. 이 LAB의 GET 결과로 비멱등 쓰기 요청의 retry 안전성을 주장하지 않습니다.
+| 번호 | 바꿀 것 | 통과 기준 |
+| --- | --- | --- |
+| 1 | `/pay/` → `app_v1`, `timeout: 2s`, retry 없음, 경로 앞 `/pay` 제거 | `/pay/delay/3000` → 약 2초에 504 `UT`, backend 로그 1건 |
+| 2 | `/read/` → `app_pool`, `retry_on: 5xx,reset`, `num_retries: 2`, `retry_host_predicate: previous_hosts` | v2만 `sick`일 때 `/read/version` 20건 모두 200 |
+| 3 | `app_pool` endpoint 3개(18081·18082·18083) | 18083에 `python3 backend.py --name v3 --port 18083 &` |
+| 4 | `app_pool` circuit breaker `max_requests: 5`, `max_pending_requests: 0` | 동시 20개 중 200이 5개 근처, 나머지 503 `UO` |
+| 5 | outlier `consecutive_5xx: 2`, `max_ejection_percent: 34` | 한 대 sick → 그 한 대만 `failed_outlier_check` |
+
+```bash
+cp 04-protection.yaml my-02.yaml   # 위 1~5를 추가
+python3 backend.py --name v3 --port 18083 > v3.log 2>&1 &
+envoy_check my-02.yaml && envoy_up my-02.yaml
+
+curl -s -o /dev/null -w '%{http_code} %{time_total}s\n' -H 'Host: shop.local' -H 'x-request-id: pay-1' localhost:10000/pay/delay/3000
+grep -c 'rid=pay-1' v1.log                                   # 1
+
+curl -s localhost:18082/admin/sick >/dev/null
+for i in $(seq 20); do curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: shop.local' localhost:10000/read/version; done | sort | uniq -c
+curl -s localhost:9901/clusters | grep -E 'app_pool::.*health_flags'
+stat 'cluster.app_pool.upstream_rq_retry(_success)?$'
+curl -s localhost:18082/admin/heal >/dev/null
+
+seq 20 | xargs -P 20 -I{} curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: shop.local' localhost:10000/read/delay/1000 | sort | uniq -c
+```
+
+**통과 기준:**
+
+```text
+504 2.00...s
+1
+     20 200
+app_pool::127.0.0.1:18081::health_flags::healthy
+app_pool::127.0.0.1:18082::health_flags::/failed_outlier_check
+app_pool::127.0.0.1:18083::health_flags::healthy
+cluster.app_pool.upstream_rq_retry: 2        (값은 제외 전 실패 수에 따라 1~3)
+cluster.app_pool.upstream_rq_retry_success: 2
+      5 200                                  (4~6)
+     15 503
+```
+
+**설명할 것:** retry 덕분에 client는 20건 모두 성공했지만 backend 호출은 몇 건이었나(`stat cluster.app_pool.upstream_rq_total`)? `previous_hosts`가 없으면 같은 아픈 서버로 다시 갈 확률은?
+
+**원복:** `pkill -f 'backend.py --name v3'`, `envoy_down`.
 
 ## E-L3 — TLS와 xDS
 
-TLS는 직접 만든 CA·서버 인증서로 시작합니다. 올바른 DNS 이름과 CA로 성공한 뒤 이름 또는 CA 하나만 바꿔 실패시킵니다. curl의 검증을 끄지 않고 정상값으로 되돌립니다. downstream과 upstream 중 어느 구간을 암호화했는지 표시합니다.
+**목표 1 (TLS):** `05-tls.yaml`을 복사해 `my-03.yaml`을 만듭니다.
 
-xDS는 [공식 개요와 예제 링크](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/operations/dynamic_configuration)에서 해당 릴리스와 맞는 관리 서버 예제를 골라 별도로 기동합니다. 정상 route 업데이트를 보낸 뒤, 필드 검증에 실패하는 업데이트 하나를 보내 수락/거절과 version·nonce를 기록합니다. 관리 서버 로그, Envoy 로그, active config, 실제 요청을 함께 비교합니다. 실패한 업데이트 이후 이전 설정의 처리 상태를 측정하고 정상 업데이트로 복구합니다.
+| 번호 | 바꿀 것 | 통과 기준 |
+| --- | --- | --- |
+| 1 | 평문 listener :10000 추가, 모든 요청을 `https`로 301 리다이렉트 | `curl -sI -H 'Host: shop.local' localhost:10000/version` → `301`, `location: https://shop.local/version` |
+| 2 | TLS listener에 client 인증서 요구(mTLS) | 인증서 없이 → curl exit 56 또는 35, client 인증서로 → 200 |
 
-**완료:** TLS 구간도와 검증 결과, xDS 정상 변경·거절·회복 기록. 관리 서버를 준비하지 못했다면 E06은 조사 완료·실행 미수행으로 표시합니다.
+```bash
+cd ~/netlab/tls
+openssl req -newkey rsa:2048 -nodes -keyout client.key -out client.csr -subj "/CN=allow-client"
+openssl x509 -req -in client.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out client.crt -days 30
+chmod 644 client.key && cd ..
+# my-03.yaml: DownstreamTlsContext에
+#   require_client_certificate: true
+#   common_tls_context.validation_context.trusted_ca.filename: /lab/tls/ca.crt
+envoy_check my-03.yaml && envoy_up my-03.yaml
+curl -sI -H 'Host: shop.local' localhost:10000/version | sed -n '1p;/^location/Ip'
+curl -sS --cacert tls/ca.crt --resolve shop.local:10443:127.0.0.1 https://shop.local:10443/version; echo "exit=$?"
+curl -sS --cacert tls/ca.crt --cert tls/client.crt --key tls/client.key \
+  --resolve shop.local:10443:127.0.0.1 https://shop.local:10443/version | jq -r .version
+```
+
+**통과 기준:**
+
+```text
+HTTP/1.1 301 Moved Permanently
+location: https://shop.local/version
+curl: (56) ... alert certificate required      (OpenSSL 버전에 따라 exit 35)
+exit=56
+v1
+```
+
+**목표 2 (xDS):** `05-xds-bootstrap.yaml`에 EDS를 더해 endpoint만 파일로 바꿉니다.
+
+| 번호 | 바꿀 것 | 통과 기준 |
+| --- | --- | --- |
+| 1 | `xds/cds.yaml`의 `app_v1`을 `type: EDS` + `eds_cluster_config.eds_config.path_config_source: /lab/xds/eds.yaml`로 | `stat cluster_manager.cds.update_success` 증가 |
+| 2 | `xds/eds.yaml`에 `ClusterLoadAssignment` (endpoint 18081) | `/version` → v1 |
+| 3 | `eds.yaml`의 포트를 18082로 바꿔 `mv`로 교체 | 재시작 없이 `/version` → v2, `/clusters`의 주소 변경 |
+| 4 | 존재하지 않는 필드를 넣어 교체 | `cluster.app_v1.update_rejected` 증가, 응답은 이전 endpoint |
+
+```bash
+stat 'cluster_manager.cds.update_(success|rejected)$'
+stat 'cluster.app_v1.update_(success|rejected)$'
+curl -s localhost:9901/clusters | grep -E '^app_v1::.*::cx_active'
+curl -s localhost:10000/version | jq -r .version
+```
+
+**기록:** 각 단계의 통계 전후 값, 거절 때 `docker logs envoy-lab | grep rejected` 한 줄, 회복 확인.
 
 ---
 
-[이전: E-05 TLS·동적 설정](lessons/05-tls-xds.md) · [전체 읽기 순서](../learning-path.md) · [다음: Cilium C-01](../cilium-gateway/lessons/01-gateway-api-first-route.md)
+[← E-05 TLS·동적 설정](lessons/05-tls-xds.md) · [학습 순서](../learning-path.md) · [다음: Cilium Gateway API →](../cilium-gateway/README.md)

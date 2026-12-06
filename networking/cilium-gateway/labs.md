@@ -1,51 +1,221 @@
-# Cilium Gateway API 수동·직접 구현 LAB
+# Cilium Gateway API 심화 과제
 
-[계획](curriculum.md) · [환경 관문](../environment.md) · [공통 입력](../lab-contract.md)
+[시작](README.md) · [주차 계획](curriculum.md) · [운영 진단](../project/operations.md)
 
-> 아래 과제 전에 딥다이브 강의의 LAB을 먼저 실행합니다: [C-01](lessons/01-gateway-api-first-route.md#5-lab) · [C-02](lessons/02-routing-tls.md#5-lab) · [C-03](lessons/03-policy-hubble-troubleshooting.md#5-lab)
-
-공식 Gateway API 예제를 선택한 릴리스로 고정한 뒤 netlab의 v1/v2 fixture에 맞춰 수정합니다. Cilium, Gateway API CRD, 접근 가능한 Gateway 주소를 별도로 준비해야 합니다.
-
-## C-L1 — 정상 진입과 연결 실패
-
-1. [환경 관문](../environment.md)을 통과하고 cilium status 및 backend 직접/Service 요청을 남깁니다.
-2. 실제 GatewayClass의 controllerName을 확인하고 Gateway listener 하나, HTTPRoute 하나를 작성합니다. hostname은 netlab.test, backend는 v1으로 정합니다.
-3. 실제 주소·포트로 Host를 맞춰 20건을 보냅니다. Gateway/Route 상태와 version·ID 결과를 함께 저장합니다. 외부 진입을 시험할 클라이언트 위치를 명시합니다.
-4. parentRefs의 listener sectionName 또는 Gateway 이름 중 하나만 틀리게 바꿉니다. API 저장 성공, Route 부착 상태, 실제 응답의 차이를 기록합니다. 변경을 되돌리고 정상 20건을 확인합니다.
-5. 별도 사건에서는 정상 route를 유지하고 backend를 제거해 ready endpoint가 없어지게 합니다. condition만으로 검출되는지, endpoint·proxy 로그가 더 필요한지 확인하고 backend를 복구합니다.
-
-**관측 시작 명령:**
+강의 LAB을 따라 한 뒤, 이번에는 **설정을 직접 바꾸고 결과를 예측한 다음 확인**합니다. 모든 과제는 [C-01](lessons/01-gateway-api-first-route.md#5-lab)~[C-03](lessons/03-policy-hubble-troubleshooting.md#5-lab) LAB이 끝난 클러스터(`cilium-lab`, namespace `netlab`, Gateway `web-gw`)에서 시작합니다.
 
 ```bash
-cilium status
-kubectl get gatewayclasses -o yaml
-kubectl -n netlab get gateways,httproutes -o yaml
-kubectl -n netlab get services,endpointslices,pods -o wide
-kubectl -n netlab get events --sort-by=.metadata.creationTimestamp
+export PATH=$HOME/netlab/bin:$PATH
+cd ~/netlab
+kubectl config current-context        # kind-cilium-lab 이어야 함
+kubectl -n netlab get gateway,httproute
 ```
 
-Hubble 연결과 필터는 설치한 CLI 도움말로 확인해 netlab flow를 수집합니다. Cilium/Envoy 로그는 실제 Pod와 container 이름을 조회한 뒤 수집합니다. 로그가 없다는 사실만으로 요청이 없었다고 단정하지 않습니다.
+예상 출력:
 
-**완료:** 부모 연결 오류와 backend 불능의 구분 증거, 각각의 원복 diff와 동일 입력 회복. port-forward만 시험했다면 외부 도달성은 미수행으로 남깁니다.
+```text
+kind-cilium-lab
+NAME                                       CLASS    ADDRESS      PROGRAMMED   AGE
+gateway.gateway.networking.k8s.io/web-gw   cilium   172.18.0.3   True         1h
+NAME                                         HOSTNAMES              AGE
+httproute.gateway.networking.k8s.io/web                             1h
+httproute.gateway.networking.k8s.io/http-redirect  ["web.netlab.local"]   40m
+```
 
-## C-L2 — 라우팅·가중치·TLS
+| 과제 | 시작점 | 핵심 |
+| --- | --- | --- |
+| [C-L1](#c-l1--설치와-정상-경로) | C-01 LAB 끝 | 같은 포트에 hostname이 다른 listener 추가 |
+| [C-L2](#c-l2--라우팅과-tls) | C-02 LAB 끝 | 카나리 비율 변경, 인증서 교체, 참조 허락 회수 |
+| [C-L3](#c-l3--경계와-진단) | C-03 LAB 끝 | 정책으로 막고 Hubble로 찾기, 사건 두 개 복구 |
 
-정상표를 먼저 작성합니다: /version 기본 요청→v1, 지정 header→v2, 지정하지 않은 hostname/path→예상한 거부 또는 fallback. 경로 중첩을 만들고 우선순위를 해당 버전 API 문서와 실제 결과로 검산합니다. v1/v2 weight 실험은 두 응답을 구분해 건수를 집계합니다.
+## C-L1 — 설치와 정상 경로
 
-HTTPS listener와 실습 인증서를 구성하고, 실습 CA를 신뢰한 클라이언트에서 검증합니다. 이름이나 Secret 참조 하나를 잘못 바꿔 TLS/참조 실패를 만들고 되돌립니다. TLS termination과 passthrough는 서로 다른 실험으로 분리합니다. backend TLS는 선택한 구현의 BackendTLSPolicy 지원을 확인한 추가 과제입니다.
+**목표:** listener 하나에 route 하나였던 구성을 "hostname별 listener + route"로 늘리고, 다른 hostname 요청이 섞이지 않는지 확인합니다.
 
-**완료:** 요청 표, version 건수·실패 건수, 인증서 검증과 종료 지점. client→gateway HTTPS 성공으로 gateway→backend도 암호화됐다고 보고하지 않습니다.
+**바꿀 것:** `web-gw`에 `admin.netlab.local` 전용 listener를 같은 8080 포트로 추가하고, 그 listener에만 붙는 route를 만듭니다.
 
-## C-L3 — namespace·정책·관측
+```bash
+kubectl -n netlab patch gateway web-gw --type=json -p='[
+  {"op":"add","path":"/spec/listeners/-","value":
+    {"name":"http-admin","port":8080,"protocol":"HTTP","hostname":"admin.netlab.local",
+     "allowedRoutes":{"namespaces":{"from":"Same"}}}}]'
+cat <<'EOF' | kubectl apply -f -
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: {name: admin, namespace: netlab}
+spec:
+  parentRefs: [{name: web-gw, sectionName: http-admin}]
+  rules:
+  - backendRefs: [{name: echo-v2, port: 8080}]
+EOF
+kubectl -n netlab wait --for=condition=Programmed gateway/web-gw --timeout=60s
+```
 
-1. Gateway와 Route namespace를 분리하고 allowedRoutes의 허용/거부를 먼저 시험합니다.
-2. Route와 backend namespace도 분리하고 ReferenceGrant가 없는 경우와 최소 참조를 허용한 경우를 비교합니다. 두 변경은 동시에 하지 않습니다.
-3. 정상 경로를 복구한 뒤 Cilium 정책으로 실습 backend의 특정 트래픽만 거부합니다. 먼저 DNS·제어 통신에 필요한 허용과 Gateway 경유의 실제 identity를 조사합니다.
-4. 외부→Gateway와 Gateway→backend를 나누어 Hubble flow, proxy access log, 앱 로그를 수집합니다. 첫 클라이언트 신원과 프록시 이후의 신원이 같은지 관측합니다.
-5. 정책만 원복한 후 정상 요청과 여전히 거부되어야 하는 cross-namespace 요청을 재검산합니다.
+**먼저 예측:** `Host: admin.netlab.local`은 어디로? Host 없이 `localhost`는 어디로?
 
-**완료:** 허용 행렬, policy/route/endpoint 중 원인 층을 가르는 증거, 최소 허용으로 회복한 결과. 분리 클러스터 기본 LAB에서는 Istio mTLS를 넣지 않습니다.
+**확인 명령:**
+
+```bash
+kubectl -n netlab get gateway web-gw -o json | jq -c '.status.listeners[] | {name, attachedRoutes}'
+for i in $(seq 1 20); do curl -s -H 'Host: admin.netlab.local' localhost:8080/; done | sort | uniq -c
+for i in $(seq 1 20); do curl -s localhost:8080/; done | sort | uniq -c
+```
+
+**통과 기준:**
+
+```text
+{"name":"http","attachedRoutes":1}
+{"name":"https","attachedRoutes":1}
+{"name":"http-admin","attachedRoutes":1}
+     20 echo-v2
+     18 echo-v1
+      2 echo-v2
+```
+
+`admin.netlab.local`은 20건 모두 `echo-v2`, `localhost`는 기존 `web` route의 90:10 분배를 그대로 따릅니다(v2 건수는 매번 조금씩 다름). hostname이 있는 listener가 그 이름의 요청을 먼저 가져갑니다.
+
+**재현성 확인:** `kind delete cluster --name cilium-lab` 후 C-01 LAB 1-1~1-4와 이 과제를 다시 실행해 같은 결과가 나오는지 봅니다. 기록에 남긴 명령만으로 다시 만들어지면 통과입니다.
+
+**원복:**
+
+```bash
+kubectl -n netlab delete httproute admin
+kubectl -n netlab patch gateway web-gw --type=json -p='[{"op":"remove","path":"/spec/listeners/2"}]'
+```
+
+## C-L2 — 라우팅과 TLS
+
+### 과제 2-A. 카나리 비율 바꾸기
+
+**목표:** 90:10을 50:50 → 0:100으로 옮기며 실제 건수를 표로 남깁니다.
+
+```bash
+canary() {   # canary <v1 weight> <v2 weight>
+  kubectl -n netlab get httproute web -o json \
+  | jq --argjson a "$1" --argjson b "$2" '
+      (.spec.rules[] | select(.backendRefs|length==2) | .backendRefs) =
+      [{"name":"echo-v1","port":8080,"weight":$a},{"name":"echo-v2","port":8080,"weight":$b}]' \
+  | kubectl apply -f - >/dev/null
+  sleep 3
+  printf '%3s:%-3s ' "$1" "$2"
+  for i in $(seq 1 200); do curl -s localhost:8080/; done | sort | uniq -c | tr '\n' ' '; echo
+}
+canary 90 10; canary 50 50; canary 0 100; canary 90 10
+```
+
+**통과 기준(건수는 대략):**
+
+```text
+ 90:10   180 echo-v1    20 echo-v2
+ 50:50   100 echo-v1   100 echo-v2
+  0:100  200 echo-v2
+ 90:10   181 echo-v1    19 echo-v2
+```
+
+`0:100`에서 v1이 한 건이라도 나오면 다른 규칙(`/v2`, header 분기)과 순서를 확인합니다. 마지막 줄이 원복입니다.
+
+### 과제 2-B. 인증서 교체
+
+**목표:** 만료일이 다른 새 인증서로 Secret만 바꾸고, Gateway를 다시 만들지 않아도 새 인증서가 나가는지 확인합니다.
+
+```bash
+openssl req -newkey rsa:2048 -nodes -keyout web2.key -out web2.csr -subj "/CN=web.netlab.local" 2>/dev/null
+printf 'subjectAltName=DNS:web.netlab.local\n' > web2.ext
+openssl x509 -req -in web2.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out web2.crt -days 7 -extfile web2.ext 2>/dev/null
+before=$(openssl s_client -connect 127.0.0.1:8443 -servername web.netlab.local </dev/null 2>/dev/null | openssl x509 -noout -enddate)
+kubectl -n netlab create secret tls web-tls --cert=web2.crt --key=web2.key --dry-run=client -o yaml | kubectl apply -f -
+sleep 10
+after=$(openssl s_client -connect 127.0.0.1:8443 -servername web.netlab.local </dev/null 2>/dev/null | openssl x509 -noout -enddate)
+echo "before $before"; echo "after  $after"
+curl -s -o /dev/null -w '%{http_code}\n' --cacert ca.crt --resolve web.netlab.local:8443:127.0.0.1 https://web.netlab.local:8443/v2
+```
+
+**통과 기준:** `after`의 `notAfter`가 오늘부터 7일 뒤로 바뀌고, 마지막 요청은 `200`. 같은 CA로 서명했으니 클라이언트는 아무것도 바꿀 필요가 없습니다.
+
+**원복:** C-02 LAB 2-4에서 만든 원래 `web.crt`·`web.key`로 같은 `kubectl create secret ... | kubectl apply -f -`를 실행합니다.
+
+### 과제 2-C. 다른 namespace 참조 허락 회수
+
+**목표:** ReferenceGrant를 지우면 즉시 끊기는지, status에 무엇이 남는지 봅니다.
+
+```bash
+kubectl -n shared delete referencegrant allow-netlab-routes
+sleep 5
+curl -s -w ' %{http_code}\n' localhost:8080/shared
+kubectl -n netlab get httproute web -o json | jq -c '.status.parents[0].conditions[] | select(.type=="ResolvedRefs") | {status,reason}'
+```
+
+**통과 기준:**
+
+```text
+ 500
+{"status":"False","reason":"RefNotPermitted"}
+```
+
+`/shared`만 실패하고 다른 경로는 계속 정상입니다(`curl -s localhost:8080/v2`로 확인).
+
+**원복:** C-02 LAB 2-6의 ReferenceGrant YAML을 다시 적용하고 `curl -s localhost:8080/shared`가 정상 응답인지 확인합니다.
+
+## C-L3 — 경계와 진단
+
+### 과제 3-A. 막고 찾기
+
+**목표:** 정책 하나를 일부러 잘못 넣고, Hubble만 보고 어떤 정책이 무엇을 막았는지 찾습니다.
+
+```bash
+cat <<'EOF' | kubectl apply -f -
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata: {name: lab-wrong-port, namespace: netlab}
+spec:
+  endpointSelector: {matchLabels: {app: echo}}
+  ingress:
+  - fromEntities: [ingress]
+    toPorts: [{ports: [{port: "9090", protocol: TCP}]}]
+EOF
+sleep 3
+curl -s -m 5 -o /dev/null -w '%{http_code}\n' localhost:8080/
+hubble observe -n netlab --verdict DROPPED --last 5
+```
+
+**통과 기준:** curl이 `503` 또는 timeout(`000`)이고, Hubble에 `(ingress) -> netlab/echo-v1-...:8080 ... Policy denied DROPPED` 줄이 보입니다. 포트 8080이 허용 목록(9090)에 없어서입니다.
+
+**원복:** `kubectl -n netlab delete cnp lab-wrong-port` 후 20건이 다시 정상인지 확인합니다.
+
+### 과제 3-B. 사건 두 개를 4단계로
+
+아래 두 사건을 **하나씩** 만들고, C-03 LAB 3-5의 4단계(선언 → Envoy 설정 → 노드 LB → 흐름)로 원인을 찾습니다.
+
+| 사건 | 만드는 명령 | 4단계 중 처음 이상이 보이는 곳 |
+| --- | --- | --- |
+| backend Pod 0개 | `kubectl -n netlab scale deploy echo-v1 --replicas=0` | 3단계: 노드 LB에 backend 없음 |
+| route가 없는 Service를 가리킴 | 아래 `break_ref` 실행 (가중치 규칙의 `echo-v1`을 `echo-v9`로) | 1단계: `ResolvedRefs False BackendNotFound` |
+
+```bash
+break_ref() {
+  kubectl -n netlab get httproute web -o json \
+  | jq '(.spec.rules[].backendRefs[] | select(.name=="echo-v1")).name = "echo-v9"' \
+  | kubectl apply -f -
+}
+```
+
+```bash
+kubectl -n netlab get httproute web -o json | jq -c '.status.parents[0].conditions[] | {type,status,reason}'
+kubectl -n netlab get ciliumenvoyconfig cilium-gateway-web-gw -o json | jq -r '.spec.resources[] | select(."@type"|test("Cluster")) | .name'
+kubectl -n kube-system exec ds/cilium -- cilium-dbg service list | grep -A3 8080
+hubble observe -n netlab --last 10
+```
+
+**통과 기준:** 사건마다 "처음 이상이 보인 단계, 그 출력 한 줄, 원복 명령, 원복 후 20건 결과"를 기록합니다.
+
+**원복:** `kubectl -n netlab scale deploy echo-v1 --replicas=2`, route는 같은 jq 식에서 `echo-v9`를 `echo-v1`로 바꿔 다시 적용합니다.
+
+## 정리
+
+```bash
+kind delete cluster --name cilium-lab
+```
 
 ---
 
-[이전: Cilium 계획](curriculum.md) · [전체 읽기 순서](../learning-path.md) · [다음: 책 연결](../istio/istio-in-action.md)
+[← 주차 계획](curriculum.md) · [학습 순서](../learning-path.md) · [다음: Istio I-01 Sidecar →](../istio/lessons/01-sidecar-traffic.md)

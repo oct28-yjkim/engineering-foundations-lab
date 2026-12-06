@@ -1,6 +1,6 @@
 # 평가와 수료 기준
 
-[시작](README.md) · [실습 계약](lab-contract.md) · [프로젝트](capstone.md)
+[시작](../README.md) · [실습 계약](../reference/lab-contract.md) · [프로젝트](capstone.md)
 
 ## 기본 LAB 관문
 
@@ -37,4 +37,4 @@
 
 ---
 
-[이전: 운영 진단](operations.md) · [전체 읽기 순서](learning-path.md) · [다음: 비교 프로젝트](capstone.md)
+[이전: 운영 진단](operations.md) · [전체 읽기 순서](../learning-path.md) · [다음: 비교 프로젝트](capstone.md)

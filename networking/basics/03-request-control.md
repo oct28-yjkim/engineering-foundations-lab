@@ -1,4 +1,4 @@
-# 02 — Request: 받아들이고, 바꾸고, 전달하기
+# 03 — Request: 받아들이고, 바꾸고, 전달하기
 
 [읽는 순서](../learning-path.md)
 
@@ -77,4 +77,4 @@ echo 앱에 실제 받은 method/path/X-Lab-Route를 보여주는 /inspect 동�
 
 ---
 
-[이전: 신원·mTLS·인가](01-identity-mtls.md) · [전체 읽기 순서](../learning-path.md) · [다음: Response 제어](03-response-control.md)
+[이전: 신원·mTLS·인가](02-identity-mtls.md) · [전체 읽기 순서](../learning-path.md) · [다음: Response 제어](04-response-control.md)

@@ -22,8 +22,25 @@ SKIP_NAMES = {"__pycache__", ".terraform", ".terragrunt-cache", ".DS_Store", "mk
 # 코스 디렉터리 안에서 앞쪽에 둘 항목. 나머지는 이름순.
 PRIORITY = [
     "README.md", "learning-path.md", "curriculum.md", "environment.md",
+    # 서비스 네트워킹: 공통 기초 → 제품 순서 → 확장 → 마무리
+    "basics", "envoy", "cilium-gateway", "istio", "extensions",
     "lessons", "labs", "assessment.md", "operations.md", "source-reading.md",
+    "project", "reference",
 ]
+
+# 폴더 이름 대신 사이드바에 보일 제목 (해당 경로에만 적용)
+DIR_TITLES = {
+    "networking/basics": "공통 기초",
+    "networking/envoy": "Envoy",
+    "networking/envoy/lessons": "딥다이브 강의",
+    "networking/cilium-gateway": "Cilium Gateway API",
+    "networking/cilium-gateway/lessons": "딥다이브 강의",
+    "networking/istio": "Istio",
+    "networking/istio/lessons": "딥다이브 강의",
+    "networking/extensions": "프록시 확장",
+    "networking/project": "운영·평가·프로젝트",
+    "networking/reference": "참고 자료",
+}
 
 # README.md의 '시작할 곳' 표에서 [이름](dir/README.md) 형식의 카테고리를 읽습니다.
 CATEGORY_ROW = re.compile(r"^\|\s*\[([^\]]+)\]\(([\w.-]+)/README\.md\)")
@@ -87,6 +104,8 @@ def write_order_files(cats):
         lines = []
         if rel in titles:
             lines.append(f"title: {titles[rel]}")
+        elif rel in DIR_TITLES:
+            lines.append(f"title: {DIR_TITLES[rel]}")
         lines.append("nav:")
         lines += [f"  - {e}" for e in entries]
         write_pages(dirpath, lines)

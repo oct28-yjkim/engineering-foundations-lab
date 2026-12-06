@@ -37,9 +37,9 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 
 | 제품 | 관측·진단에서 먼저 보는 것 |
 | --- | --- |
-| [Envoy](../networking/operations.md) | listener·route·cluster·upstream·timeout/retry·active config; 직접 구성 LAB |
-| [Cilium Gateway API](../networking/operations.md) | Gateway/Route condition·참조·endpoint·외부 도달성·Hubble; 수동 LAB |
-| [Istio](../networking/operations.md) | proxy config·mTLS·principal·인가·ztunnel/waypoint 경로; 수동 LAB |
+| [Envoy](../networking/project/operations.md) | listener·route·cluster·upstream·timeout/retry·active config; 직접 구성 LAB |
+| [Cilium Gateway API](../networking/project/operations.md) | Gateway/Route condition·참조·endpoint·외부 도달성·Hubble; 수동 LAB |
+| [Istio](../networking/project/operations.md) | proxy config·mTLS·principal·인가·ztunnel/waypoint 경로; 수동 LAB |
 | [PostgreSQL](../databases/postgresql/operations.md) | active session·wait·blocking·계획·vacuum·복제/WAL |
 | [ClickHouse](../databases/clickhouse/operations.md) | query log·parts/merges·memory·replication queue·Keeper |
 | [MySQL](../databases/mysql/operations.md) | Performance Schema·lock·InnoDB·statement digest·복제 |
@@ -62,7 +62,7 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 | [vLLM](../ai/serving/vllm/operations.md) | completion/stream·TTFT·queue·KV·VRAM·모델 계약·취소/재시작 |
 | [llm-d](../ai/serving/llm-d/operations.md) | InferencePool·backend readiness·EPP/proxy·prefix/load·rollout/복구 |
 
-서비스 네트워킹의 새 문서와 실제 제품 미실행 범위는 [별도 검증 기록](../networking/validation.md)에 있습니다. 완성 manifest·자동 runner·dashboard는 제공하지 않으며 공식 예제 수정과 직접 구현 과제로 진행합니다.
+서비스 네트워킹의 새 문서와 실제 제품 미실행 범위는 [별도 검증 기록](../networking/reference/validation.md)에 있습니다. 완성 manifest·자동 runner·dashboard는 제공하지 않으며 공식 예제 수정과 직접 구현 과제로 진행합니다.
 
 ## 공통 실습 루프
 
