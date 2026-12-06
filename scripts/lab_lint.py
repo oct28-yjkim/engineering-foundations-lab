@@ -107,6 +107,10 @@ def check_schema(rep):
                 rep.error(where, f"versions.{key}는 compose 이미지 태그에서 자동으로 읽으므로 지웁니다")
 
 
+# 두 자리가 곧 패치 버전인 제품(PostgreSQL 10+는 MAJOR.MINOR, 18.7 = 18의 7번째 패치)
+TWO_PART_VERSIONS = {"postgres"}
+
+
 def check_images(rep):
     for f in sorted(ROOT.rglob("compose*.y*ml")):
         rel = str(f.relative_to(ROOT))
@@ -118,7 +122,8 @@ def check_images(rep):
                 rep.error(rel, f"{m.group(1)}: 태그를 패치 버전까지 고정하세요(latest·태그 없음 금지)")
             elif tag != "digest" and re.fullmatch(r"v?\d+", tag):
                 rep.migrate(rel, f"{m.group(1)}: 메이저만 고정 — 패치 버전까지 고정하세요")
-            elif tag != "digest" and re.fullmatch(r"v?\d+\.\d+", tag):
+            elif tag != "digest" and re.fullmatch(r"v?\d+\.\d+(?:-[\w.]+)?", tag) \
+                    and name.rsplit("/", 1)[-1] not in TWO_PART_VERSIONS:
                 rep.warn(rel, f"{m.group(1)}: 마이너까지만 고정")
 
 

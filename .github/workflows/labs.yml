@@ -40,7 +40,7 @@ jobs:
           cache-dependency-path: requirements-lab.txt
       - run: pip install -r requirements-lab.txt
       - name: lab.yaml·마커·이미지 태그 검사
-        run: python3 scripts/lab_lint.py
+        run: python3 scripts/lab_lint.py --strict   # 전환 완료(2026-12-06): 경고도 실패로
       - name: LAB 도구 단위 테스트
         run: python3 -B -m unittest discover -s scripts/lab -p 'test_*.py'
       - name: 콘텐츠 표준 검사(경고만) — foundations/lesson-standard.md
@@ -71,7 +71,15 @@ jobs:
           PICK: ${{ github.event.inputs.courses }}
         run: |
           : > changed.txt
-          if [ "$EVENT" = pull_request ]; then git diff --name-only "$BASE"...HEAD > changed.txt; fi
+          # PR의 checkout은 merge ref(부모1 = main, 부모2 = PR head). base.sha...HEAD는 그사이 main에 머지된
+          # 다른 PR 변경까지 잡으므로, 두 부모의 merge-base부터 PR head까지만 봅니다.
+          if [ "$EVENT" = pull_request ]; then
+            if git rev-parse -q --verify HEAD^2 >/dev/null; then
+              git diff --name-only HEAD^1...HEAD^2 > changed.txt
+            else
+              git diff --name-only "$BASE"...HEAD > changed.txt
+            fi
+          fi
           m=$(python3 scripts/lab_ci.py plan --event "$EVENT" --changed changed.txt --courses "$PICK")
           echo "matrix=$m" >> "$GITHUB_OUTPUT"
           echo "any=$(echo "$m" | python3 -c 'import json,sys; print(str(bool(json.load(sys.stdin)["include"])).lower())')" >> "$GITHUB_OUTPUT"

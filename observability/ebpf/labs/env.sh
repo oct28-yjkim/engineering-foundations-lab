@@ -123,7 +123,8 @@ lab_up() {        # 도구 설치 확인 + BPF 프로그램 로드 시험(설치
 }
 lab_check() {     # 부하를 주며 tracepoint 집계가 실제로 잡히는지. 통과 exit 0, 실패면 FAIL: 이유
   local out
-  out=$(with_load files 3 bt -e 'tracepoint:syscalls:sys_enter_openat /comm == "cat"/ { @opens = count(); }' 2>&1)
+  # bpftrace 부착에 수 초가 걸릴 수 있어(GitHub 러너, 앞 강의의 디스크 부하) 부하를 10초 줍니다.
+  out=$(with_load files 10 bt -e 'tracepoint:syscalls:sys_enter_openat /comm == "cat"/ { @opens = count(); }' 2>&1)
   grep -Eq '^@opens: [1-9]' <<<"$out" || { echo "FAIL: cat의 openat을 세지 못함"; return 1; }
   echo "OK: $(grep -E '^@opens' <<<"$out")"
 }
