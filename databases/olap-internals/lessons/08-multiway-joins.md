@@ -28,6 +28,8 @@
 
 ## 2. 구조: 이진 조인 vs generic join
 
+**그림 8-1. 논리 구조: 이진 조인과 generic join의 중간 결과**
+
 ```mermaid
 flowchart TB
     subgraph B["이진 조인: (R ⋈ S) ⋈ T"]
@@ -44,6 +46,8 @@ flowchart TB
     end
 ```
 
+**물리 구조: 해당 없음** — 이 강의는 조인 순서와 중간 결과 크기(알고리즘)를 다룹니다. 해시 테이블이 메모리·캐시에 놓이는 모습은 [07강 그림](07-hash-joins.md)을 봅니다.
+
 | 방식 | 대표 | 장점 | 단점 |
 | --- | --- | --- | --- |
 | 이진 조인 | 거의 모든 RDBMS | 성숙한 옵티마이저·벡터화·병렬화 | 순환 쿼리에서 중간 결과 폭발 |
@@ -52,6 +56,8 @@ flowchart TB
 | 혼합 | Umbra | 옵티마이저가 폭발을 예상할 때만 WCOJ | 그 예상이 카디널리티 추정에 달림([11강](11-cost-models.md)) |
 
 ## 3. 동작 흐름: Hash Trie Join이 메모리를 아끼는 법
+
+**그림 8-2. 동작 흐름: Hash Trie Join이 메모리를 아끼는 법**
 
 ```mermaid
 sequenceDiagram

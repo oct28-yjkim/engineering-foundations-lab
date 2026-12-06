@@ -30,6 +30,8 @@
 
 ## 2. 구조: 잠금 관리자와 계층
 
+**그림 12-1. 논리 구조: 잠금 관리자와 잠금 계층**
+
 ```mermaid
 flowchart TB
     T1["T1"] -- "X(A) 요청" --> LM["잠금 관리자<br/>객체 → 보유자·대기 큐"]
@@ -42,6 +44,26 @@ flowchart TB
     end
 ```
 
+**그림 12-2. 물리 구조: 잠금 테이블이 메모리에 놓인 모습**
+
+```mermaid
+flowchart TB
+    subgraph MEM["DBMS 공유 메모리"]
+        HT["잠금 해시 테이블<br/>객체 ID → 잠금 항목"]
+        E1["항목: 테이블 T<br/>보유 IX(T1) · 대기 없음"]
+        E2["항목: 튜플 A<br/>보유 X(T1) · 대기 큐 S(T2)"]
+        TX["트랜잭션 표<br/>T1·T2가 보유한 잠금 목록"]
+    end
+    HT --> E1
+    HT --> E2
+    TX -.-> E2
+    DD["교착 탐지 스레드<br/>주기적으로 대기 그래프 검사"] --> TX
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class HT,E1,E2,TX store
+    class DD ctrl
+```
+
 | 호환 | IS | IX | S | SIX | X |
 | --- | --- | --- | --- | --- | --- |
 | IS | O | O | O | O | X |
@@ -51,6 +73,8 @@ flowchart TB
 | X | X | X | X | X | X |
 
 ## 3. 동작 흐름: 교착과 탐지
+
+**그림 12-3. 동작 흐름: 교착과 탐지**
 
 ```mermaid
 sequenceDiagram

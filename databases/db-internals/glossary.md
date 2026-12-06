@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | DBMS | Database Management System | 데이터베이스를 저장·조회·보호하는 소프트웨어 | [01](lessons/01-relational-sql.md) |
 | 데이터 모델 / 스키마 | data model / schema | 표현 규칙 / 그 규칙으로 만든 구체적 설계도 | [01](lessons/01-relational-sql.md) |
-| 관계·튜플·속성 | relation · tuple · attribute | 테이블·행·컬럼 | [01](lessons/01-relational-sql.md) |
+| 관계·튜플·속성 | relation · tuple · attribute | 테이블·행·열 | [01](lessons/01-relational-sql.md) |
 | 기본 키·외래 키 | primary key · foreign key | 튜플을 유일하게 가리키는 키 / 다른 관계의 키를 가리키는 속성 | [01](lessons/01-relational-sql.md) |
 | 데이터 독립성 | data independence | 저장 방식이 바뀌어도 쿼리는 그대로 | [01](lessons/01-relational-sql.md) |
 | 관계 대수 | relational algebra | σ 선택, π 투영, ∪, ∩, −, × 곱, ⋈ 조인 | [01](lessons/01-relational-sql.md) |
@@ -25,7 +25,7 @@
 | 힙 파일·페이지 디렉터리 | heap file · page directory | 순서 없는 페이지 모음 / page_id → 위치 지도 | [02](lessons/02-storage.md) |
 | 슬롯 페이지 | slotted page | 앞쪽 슬롯 배열이 뒤쪽 튜플 위치를 가리키는 페이지 | [02](lessons/02-storage.md) |
 | record ID | — | (페이지, 슬롯). PostgreSQL ctid | [02](lessons/02-storage.md) |
-| NULL 비트맵 | null bitmap | 튜플 헤더에서 컬럼별 NULL 여부를 비트로 | [02](lessons/02-storage.md) |
+| NULL 비트맵 | null bitmap | 튜플 헤더에서 열별 NULL 여부를 비트로 | [02](lessons/02-storage.md) |
 | 찢어진 쓰기 | torn write | 페이지 일부만 디스크에 기록된 상태 | [02](lessons/02-storage.md) |
 | 오버플로·TOAST | overflow page · The Oversized-Attribute Storage Technique | 큰 값을 별도 페이지에 | [02](lessons/02-storage.md) |
 | LSM 트리 | log-structured merge tree | MemTable → 정렬된 SSTable → 병합 | [02](lessons/02-storage.md) |
@@ -51,8 +51,8 @@
 | 용어 | 영문 | 쉬운 말 | 강의 |
 | --- | --- | --- | --- |
 | OLTP·OLAP·HTAP | Transaction · Analytical · Hybrid Processing | 짧은 트랜잭션 / 대량 분석 / 둘 다 | [04](lessons/04-storage-models.md) |
-| NSM·DSM·PAX | N-ary · Decomposition Storage Model · Partition Attributes Across | 행 저장 / 컬럼 저장 / 행 그룹 안 컬럼 저장 | [04](lessons/04-storage-models.md) |
-| 늦은 실체화 | late materialization | 끝까지 컬럼·압축 상태로 처리하고 마지막에 튜플 조립 | [04](lessons/04-storage-models.md) |
+| NSM·DSM·PAX | N-ary · Decomposition Storage Model · Partition Attributes Across | 행 저장 / 열 저장 / 행 그룹 안 열 저장 | [04](lessons/04-storage-models.md) |
+| 늦은 실체화 | late materialization | 끝까지 열·압축 상태로 처리하고 마지막에 튜플 조립 | [04](lessons/04-storage-models.md) |
 | RLE | Run-Length Encoding | (값, 개수) | [04](lessons/04-storage-models.md) |
 | 비트 패킹 | bit packing | 필요한 비트 수만 사용 | [04](lessons/04-storage-models.md) |
 | 델타 | delta encoding | 이전 값과의 차이 | [04](lessons/04-storage-models.md) |
@@ -80,7 +80,7 @@
 | 분할·병합 | split · merge | 넘치면 둘로 / 절반 미만이면 합침 | [06](lessons/06-indexes.md) |
 | 클러스터드 인덱스 | clustered index | 테이블이 인덱스 순서로 저장 | [06](lessons/06-indexes.md) |
 | 커버링 인덱스 | covering index | 인덱스만으로 쿼리 응답 | [06](lessons/06-indexes.md) |
-| skip scan | — | 복합 키 첫 컬럼 없이 뒤 컬럼으로 조회 | [06](lessons/06-indexes.md) |
+| skip scan | — | 복합 키 첫 열 없이 뒤 열로 조회 | [06](lessons/06-indexes.md) |
 | 블룸 필터 | Bloom filter | "확실히 없음" 또는 "아마 있음" | [06](lessons/06-indexes.md) |
 | 트라이·ART | trie · Adaptive Radix Tree | 키 앞부분을 공유하는 트리 / 적응형 기수 트리 | [06](lessons/06-indexes.md) |
 | 역인덱스 | inverted index | 단어 → 문서 목록 | [06](lessons/06-indexes.md) |
@@ -167,7 +167,7 @@
 | 팬텀 | phantom | 조건 조회 사이에 새 행 등장 | [13](lessons/13-occ-mvcc.md) |
 | gap·키 범위 잠금 | gap lock · key-range lock | 인덱스 키 사이 구간 잠금 | [13](lessons/13-occ-mvcc.md) |
 | 격리 수준 | isolation level | SERIALIZABLE, REPEATABLE READ, READ COMMITTED, READ UNCOMMITTED | [13](lessons/13-occ-mvcc.md) |
-| 스냅샷 격리 | snapshot isolation | 시작 시점 스냅숏 + first-committer-wins | [13](lessons/13-occ-mvcc.md) |
+| 스냅샷 격리 | snapshot isolation | 시작 시점 스냅샷 + first-committer-wins | [13](lessons/13-occ-mvcc.md) |
 | 쓰기 치우침 | write skew | SI가 허용하는 비직렬 결과 | [13](lessons/13-occ-mvcc.md) |
 | 추가 전용·시간 여행·델타 | append-only · time-travel · delta storage | MVCC 버전 저장 방식 | [13](lessons/13-occ-mvcc.md) |
 | GC·VACUUM | garbage collection | 볼 수 없는 버전 회수 | [13](lessons/13-occ-mvcc.md) |

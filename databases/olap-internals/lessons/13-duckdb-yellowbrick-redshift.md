@@ -29,6 +29,8 @@
 
 ## 2. 구조: 세 시스템의 위치
 
+**그림 13-1. 물리 구조: DuckDB·Yellowbrick·Redshift의 배치**
+
 ```mermaid
 flowchart LR
     subgraph DK["DuckDB (프로세스 안)"]
@@ -50,6 +52,20 @@ flowchart LR
     end
 ```
 
+**그림 13-2. 논리 구조: 세 시스템의 실행 방식 비교**
+
+```mermaid
+flowchart LR
+    Q["같은 물리 계획"] --> D["DuckDB<br/>push 기반 벡터화 + morsel"]
+    Q --> Y["Yellowbrick<br/>C++ 생성 → LLVM 컴파일<br/>+ 코루틴 워커"]
+    Q --> R["Redshift<br/>C++ 생성 컴파일<br/>+ 전역 컴파일 캐시"]
+    D --> X1["컴파일 없음<br/>해석 비용을 벡터로 나눔"]
+    Y --> X2["컴파일 비용 vs 실행 속도"]
+    R --> X3["캐시로 컴파일 비용 숨김"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class D,Y,R proc
+```
+
 | 항목 | DuckDB | Yellowbrick | Redshift |
 | --- | --- | --- | --- |
 | 배포 | 라이브러리(서버 없음), WASM으로 브라우저도 | Kubernetes, 클라우드·온프레미스 | AWS 관리형, 서버리스 |
@@ -58,6 +74,8 @@ flowchart LR
 | 특이점 | DataFrame 직접 쿼리, extension | OS 우회(HFT식) | 전역 컴파일 캐시, 자동 튜닝 |
 
 ## 3. 동작 흐름: DuckDB가 pull에서 push로 바꾼 이유
+
+**그림 13-3. 동작 흐름: DuckDB가 pull에서 push로 바꾼 이유**
 
 ```mermaid
 sequenceDiagram
@@ -90,7 +108,7 @@ sequenceDiagram
 | Redshift | 전역 컴파일 캐시 | 논문 기준 적중률 99.95%, 로컬 미스 중 87%가 전역에서 적중 |
 | Redshift | AQUA | 저장 계층 옆 전용 칩으로 필터·집계 pushdown |
 | Redshift | 자동 튜닝(ATO) | 정렬·분배 키를 사용 패턴으로 자동 추천·적용 |
-| Redshift | 컬럼별 인코딩 | AZ64, delta, runlength, bytedict, zstd 등 열마다 지정 |
+| Redshift | 열별 인코딩 | AZ64, delta, runlength, bytedict, zstd 등 열마다 지정 |
 
 ## 5. LAB
 

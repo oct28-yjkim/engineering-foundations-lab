@@ -21,14 +21,14 @@ Carnegie Mellon University의 **15-445/645 Intro to Database Systems** 공개 �
 | [03](lessons/03-buffer-pool.md) | 버퍼 풀 | #04 | 프레임, pin·dirty, mmap 반대, LRU·CLOCK·LRU-K·ARC |
 | [04](lessons/04-storage-models.md) | 저장 모델과 압축 | #06 | NSM·DSM·PAX, RLE, 사전, 비트 패킹, 델타 |
 | [05](lessons/05-hash-tables.md) | 해시 테이블 | #07 | 선형 탐사, 쿠쿠, 확장 해싱, 선형 해싱 |
-| [06](lessons/06-indexes.md) | B+트리와 인덱스 | #08, #09 | 분할·병합, 클러스터드, 블룸 필터, 트라이, 역색인, 벡터 |
+| [06](lessons/06-indexes.md) | B+트리와 인덱스 | #08, #09 | 분할·병합, 클러스터드, 블룸 필터, 트라이, 역인덱스, 벡터 |
 | [07](lessons/07-index-concurrency.md) | 인덱스 동시성 | #10 | latch, 래치 크래빙, 낙관적 크래빙, no-wait |
 | [08](lessons/08-sorting-aggregation.md) | 정렬과 집계 | #11 | 외부 병합 정렬, top-N 힙, 외부 해시 집계 |
 | [09](lessons/09-joins.md) | 조인 알고리즘 | #12 | 중첩 루프, 정렬-병합, Grace·하이브리드 해시 |
 | [10](lessons/10-query-execution.md) | 쿼리 실행 | #13, #14 | 반복자·벡터화, zone map, 핼러윈 문제, exchange |
 | [11](lessons/11-query-optimization.md) | 쿼리 최적화 | #15, #16 | 규칙 재작성, 히스토그램, 독립 가정, Selinger, Cascades |
 | [12](lessons/12-concurrency-2pl.md) | 동시성 제어와 2PL | #17, #18 | ACID, 충돌 직렬성, 강한 엄격 2PL, 교착, 의도 잠금 |
-| [13](lessons/13-occ-mvcc.md) | 낙관적 제어와 MVCC | #19, #20 | OCC, 팬텀, 격리 수준, 스냅숏 격리, 버전 저장 |
+| [13](lessons/13-occ-mvcc.md) | 낙관적 제어와 MVCC | #19, #20 | OCC, 팬텀, 격리 수준, 스냅샷 격리, 버전 저장 |
 | [14](lessons/14-logging-recovery.md) | 로깅과 복구 | #21, #22 | steal/force, WAL, 그룹 커밋, ARIES, CLR |
 | [15](lessons/15-distributed.md) | 분산 데이터베이스 | #23, #24 | shared nothing·disk, 일관 해싱, 2PC, Raft, CAP, 셔플 |
 
@@ -58,12 +58,12 @@ dbi aries         # 14강: ARIES 복구 추적
 | 강의 발언 | 확인한 사실 | 근거 |
 | --- | --- | --- |
 | PostgreSQL GEQO는 테이블 13개부터 | 기본값 12 | [PostgreSQL 문서 geqo_threshold](https://www.postgresql.org/docs/current/runtime-config-query.html#GUC-GEQO-THRESHOLD) |
-| PostgreSQL 컬럼 수 한계 2<sup>16</sup> | 1600 | [PostgreSQL Appendix K](https://www.postgresql.org/docs/current/limits.html) |
+| PostgreSQL 열 수 한계 2<sup>16</sup> | 1600 | [PostgreSQL Appendix K](https://www.postgresql.org/docs/current/limits.html) |
 | SQLite는 파일 형식을 2035년까지 지원 | 2050년까지 | [SQLite LTS](https://www.sqlite.org/lts.html) |
 | Parquet 메타데이터는 protobuf | Thrift | [Parquet 메타데이터 문서](https://parquet.apache.org/docs/file-format/metadata/) |
 
 ## 다른 코스와의 연결
 
 - 원리를 실제 엔진에서 확인: [PostgreSQL](../postgresql/README.md), [MySQL](../mysql/README.md) — 개념별 위치는 [대응표](mapping.md)
-- 컬럼 저장·벡터화 실행을 실제로: [DuckDB](../duckdb/README.md), [ClickHouse](../clickhouse/README.md)
+- 열 저장·벡터화 실행을 실제로: [DuckDB](../duckdb/README.md), [ClickHouse](../clickhouse/README.md)
 - 추가 전용 로그와 복제(ISR): [Kafka](../../streaming/kafka/README.md)

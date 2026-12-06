@@ -20,7 +20,7 @@ dbi list
 | `dbi.py` | 명령 진입점. 옵션은 `dbi <명령> --help` |
 | `minidb/storage.py` | 슬롯 페이지, 튜플 레이아웃, 블룸 필터, LSM |
 | `minidb/buffer.py` | LRU, CLOCK, LRU-2, ARC 축약판, 순차 범람 |
-| `minidb/layout.py` | NSM·DSM 읽기량, 컬럼 압축 |
+| `minidb/layout.py` | NSM·DSM 읽기량, 열 압축 |
 | `minidb/hashing.py` | 선형 탐사, 로빈 후드, 쿠쿠, 확장 해싱, 선형 해싱 |
 | `minidb/btree.py` | B+트리 삽입·분할·검색·범위, 래치 크래빙 추적 |
 | `minidb/execution.py` | 외부 정렬, 조인 비용·실행, 처리 모델 |

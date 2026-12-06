@@ -28,6 +28,8 @@
 
 ## 2. 구조: 정적 vs 동적
 
+**그림 5-1. 논리 구조: 크기를 아는지에 따라 해시 테이블 고르기**
+
 ```mermaid
 flowchart TB
     K["키"] --> HF["해시 함수<br/>XXHash3, Murmur"]
@@ -39,7 +41,31 @@ flowchart TB
     ST -- "아니오" --> D3["동적: 선형 해싱<br/>split 포인터, 디렉터리 없음"]
 ```
 
+**그림 5-2. 물리 구조: 선형 탐사 해시 테이블의 메모리 배치**
+
+```mermaid
+flowchart TB
+    K["키 hash(k) mod 8 = 3"] --> S3
+    subgraph ARR["연속된 배열 (슬롯 8개)"]
+        S0["0: 빈 칸"]
+        S1["1: k7 · v7"]
+        S2["2: 빈 칸"]
+        S3["3: k1 · v1"]
+        S4["4: 묘비"]
+        S5["5: k9 · v9"]
+        S6["6: 빈 칸"]
+        S7["7: k4 · v4"]
+    end
+    S3 -- "자리가 차 있으면 다음 칸" --> S4
+    S4 -- "묘비는 건너뛰고 계속" --> S5
+    S5 --> S6
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class S1,S3,S5,S7 store
+```
+
 ## 3. 동작 흐름: 확장 해싱의 버킷 분할
+
+**그림 5-3. 동작 흐름: 확장 해싱의 버킷 분할**
 
 ```mermaid
 sequenceDiagram
