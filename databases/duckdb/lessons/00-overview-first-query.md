@@ -1,0 +1,225 @@
+# 00. DuckDB 전체 구조와 첫 쿼리 — 서버 없이 도는 분석 DB
+
+[코스 개요](../README.md) · [학습 순서](../learning-path.md) · [다음: 01 저장 구조 →](01-storage.md)
+
+[용어 사전](../glossary.md) · [공식 문서](https://duckdb.org/docs/2.0/)
+
+**한 줄 요약:** DuckDB는 **프로그램 안에 라이브러리로 들어가서 도는 분석용(OLAP) SQL DB**입니다. 서버 설치·계정·포트 없이 파일 하나(`shop.duckdb`)나 CSV·Parquet 파일을 바로 SQL로 읽습니다.
+
+이 강의를 마치면:
+
+- DuckDB가 PostgreSQL·MySQL 같은 서버형 DB, SQLite 같은 임베디드 OLTP DB와 어디가 다른지 설명합니다.
+- 쿼리 한 줄이 DuckDB 안에서 어떤 단계를 거치는지 그림으로 그립니다.
+- CLI로 DB 파일을 만들고, 테이블과 CSV 파일을 SQL로 조회합니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| In-process (임베디드) | 계산기 앱이 엑셀 안에 들어 있음 | DB 엔진이 별도 서버가 아니라 내 프로그램(CLI, Python) 프로세스 안에서 실행 |
+| OLAP | 월말 결산 | 많은 행을 훑어서 합계·평균을 내는 분석 작업. 반대는 OLTP(주문 한 건 넣기·고치기) |
+| 열 지향(Columnar) | 엑셀에서 열 하나만 골라 읽기 | 같은 열 값끼리 모아 저장해서 필요한 열만 읽음 |
+| 데이터베이스 파일 | 엑셀 파일 하나 | `.duckdb` 파일 하나에 테이블·인덱스·메타데이터가 모두 들어감 |
+| In-memory DB | 저장 안 한 새 문서 | 파일 없이 열면 프로그램을 끄는 순간 사라짐 |
+| Extension | 브라우저 확장 | Parquet, JSON, S3(httpfs), PostgreSQL 연결 같은 기능을 필요할 때 로드 |
+
+## 2. 구조
+
+```mermaid
+flowchart LR
+    subgraph P["내 프로세스 (duckdb CLI 또는 python)"]
+        API["클라이언트 API<br/>CLI · Python · JDBC"] --> PARSER["Parser<br/>SQL → 구문 트리"]
+        PARSER --> BINDER["Binder<br/>테이블·열 이름 확인"]
+        BINDER --> OPT["Optimizer<br/>필터 내리기·조인 순서"]
+        OPT --> EXEC["Execution<br/>벡터 단위 파이프라인 · 멀티스레드"]
+        EXEC <--> BM["Buffer Manager<br/>메모리 한도 · 디스크 spill"]
+    end
+    BM <--> DBF[("shop.duckdb<br/>+ shop.duckdb.wal")]
+    EXEC <--> EXT[("CSV · Parquet · JSON<br/>S3 · 다른 DB")]
+```
+
+| 구성 | 하는 일 | 확인 방법 |
+| --- | --- | --- |
+| Parser·Binder | SQL 문법 해석, 이름을 실제 테이블·열·타입에 연결 | 오타가 있으면 `Binder Error` |
+| Optimizer | 필요 없는 열 빼기, 필터를 스캔까지 내리기, 조인 순서 결정 | `EXPLAIN` |
+| Execution | 2,048행 묶음(vector)으로 연산, CPU 코어 수만큼 병렬 | `EXPLAIN ANALYZE` |
+| Buffer Manager | 메모리 한도 안에서 블록을 올리고 내림, 넘치면 임시 파일로 | `duckdb_memory()`, `memory_limit` |
+| Storage | 단일 파일 + 변경 기록(WAL) | `PRAGMA database_size` |
+
+서버형 DB와 결정적으로 다른 점: **"접속"이 없습니다.** CLI를 실행하면 그 프로세스가 곧 DB 엔진이고, 프로세스가 끝나면 엔진도 끝납니다. 그래서 같은 파일을 쓰기 모드로 여는 프로세스는 **한 번에 하나**입니다(03강에서 실험).
+
+### 다른 DB와 비교
+
+| | DuckDB | SQLite | PostgreSQL | ClickHouse |
+| --- | --- | --- | --- | --- |
+| 실행 형태 | 내 프로세스 안 | 내 프로세스 안 | 별도 서버 | 별도 서버 |
+| 잘하는 일 | 분석(OLAP) | 작은 트랜잭션(OLTP) | 범용 OLTP | 대규모 분석, 여러 노드 |
+| 저장 | 열 지향 단일 파일 | 행 지향 단일 파일 | 행 지향(heap) 디렉터리 | 열 지향 part 디렉터리 |
+| 동시 쓰기 | 한 프로세스 안에서 여러 스레드 | 한 번에 하나 | 많은 세션 | 많은 세션 |
+| 파일 직접 조회 | CSV·Parquet·JSON을 테이블처럼 | 확장 필요 | `COPY`/FDW 필요 | table function |
+
+## 3. 동작 흐름: `SELECT city, sum(amount) FROM orders GROUP BY city`
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자 (CLI)
+    participant P as Parser·Binder
+    participant O as Optimizer
+    participant E as 실행 스레드들
+    participant B as Buffer Manager
+    participant F as shop.duckdb
+    U->>P: SQL 문자열
+    P->>O: 논리 계획 (orders 테이블, city·amount 열)
+    O->>E: 물리 계획: Scan(city, amount) → Hash Group By
+    loop 스레드마다 row group 하나씩
+        E->>B: city·amount 열 블록 요청
+        B->>F: 필요한 블록만 읽기 (다른 열은 안 읽음)
+        B-->>E: 압축 해제된 2,048행 vector
+        E->>E: 스레드별 부분 합계
+    end
+    E->>E: 부분 합계 합치기
+    E-->>U: 결과 4행
+```
+
+- 3단계에서 **필요한 열 두 개만** 계획에 남습니다. 나머지 열(order_id, order_date 등)은 디스크에서 읽지도 않습니다.
+- 4~7단계는 코어 수만큼 동시에 돕니다. 100만 행 집계가 수 밀리초에 끝나는 이유입니다.
+
+## 4. 기능 한눈에
+
+| 기능 | 명령 예 |
+| --- | --- |
+| DB 파일 열기 (없으면 생성) | `duckdb shop.duckdb` |
+| 메모리 DB | `duckdb` (파일 이름 없이) |
+| 파일 바로 조회 | `SELECT * FROM 'data.csv';`, `FROM 'data.parquet';` |
+| 테이블 목록·구조 | `SHOW TABLES;`, `DESCRIBE orders;` |
+| 요약 통계 | `SUMMARIZE orders;` |
+| 결과를 파일로 | `COPY (SELECT ...) TO 'out.parquet' (FORMAT parquet);` |
+| 다른 DB 파일 붙이기 | `ATTACH 'other.duckdb' AS other;` |
+| CLI 명령 | `.tables`, `.timer on`, `.mode line`, `.exit` |
+
+## 5. LAB
+
+모든 LAB은 Ubuntu 또는 Amazon Linux의 bash에서 실행합니다. 설치가 아직이면 [LAB 환경 준비](../labs/README.md)를 먼저 끝냅니다.
+
+```bash
+mkdir -p ~/duckdb-lab && cd ~/duckdb-lab
+cp <저장소 경로>/databases/duckdb/labs/setup.sql .
+duckdb shop.duckdb < setup.sql       # 주문 100만 건, 고객 1,000명 생성 (수 초)
+duckdb shop.duckdb                    # 이후 SQL 블록은 이 프롬프트(D)에 붙여 넣기
+```
+
+### LAB 0-1. 무엇이 만들어졌나
+
+```sql
+SHOW TABLES;
+DESCRIBE orders;
+SELECT * FROM orders LIMIT 5;
+SUMMARIZE orders;
+```
+
+`SUMMARIZE`는 열마다 최솟값·최댓값·고유값 추정·NULL 비율을 한 번에 보여 줍니다. 처음 보는 데이터의 모양을 파악할 때 가장 먼저 씁니다.
+
+### LAB 0-2. 첫 집계와 실행 시간
+
+```text
+.timer on
+```
+
+`.`으로 시작하는 줄은 SQL이 아니라 CLI 명령입니다. 이후 쿼리마다 실행 시간이 표시됩니다.
+
+```sql
+SELECT city, count(*) AS orders, sum(amount) AS revenue
+FROM orders
+GROUP BY city
+ORDER BY revenue DESC;
+
+SELECT c.grade, count(*) AS orders, round(avg(o.amount)) AS avg_amount
+FROM orders o JOIN customers c USING (customer_id)
+GROUP BY c.grade
+ORDER BY c.grade;
+```
+
+예상: 도시 4행, 등급 3행. 100만 행 조인·집계가 대부분 0.1초 안에 끝납니다(`Run Time` 줄 확인).
+
+### LAB 0-3. 파일을 테이블처럼
+
+```sql
+COPY (SELECT * FROM orders WHERE city = 'busan' LIMIT 1000) TO 'busan.csv';
+COPY (SELECT * FROM orders) TO 'orders.parquet' (FORMAT parquet);
+
+SELECT count(*), min(order_date), max(order_date) FROM 'busan.csv';
+SELECT city, count(*) FROM 'orders.parquet' GROUP BY city ORDER BY city;
+```
+
+```bash
+ls -lh ~/duckdb-lab      # 다른 터미널에서: shop.duckdb, busan.csv, orders.parquet 크기 비교
+```
+
+CSV는 가져오기(import) 없이 바로 조회됩니다. 열 이름과 타입은 DuckDB가 파일 앞부분을 보고 추측합니다(04강).
+
+### LAB 0-4. 메모리 DB와 파일 DB의 차이
+
+```sql
+ATTACH ':memory:' AS scratch;
+CREATE TABLE scratch.tmp AS SELECT 42 AS answer;
+SELECT * FROM scratch.tmp;
+SHOW DATABASES;
+```
+
+CLI를 끄고(`.exit`) 다시 `duckdb shop.duckdb`로 열면 `orders`는 남아 있지만 `scratch.tmp`는 사라졌습니다.
+
+### LAB 0-5. 일부러 틀려 보기
+
+<!-- check: error -->
+```sql
+SELECT citty FROM orders;
+```
+
+<!-- check: error -->
+```sql
+SELECT city, sum(amount) FROM orders;
+```
+
+첫 번째는 `Binder Error: Referenced column "citty" not found` 와 비슷한 후보(`city`)를 알려 줍니다. 두 번째는 `GROUP BY` 없이 일반 열과 집계를 섞어서 생기는 오류입니다. `GROUP BY ALL`을 붙이면 집계가 아닌 열을 자동으로 묶습니다.
+
+```sql
+SELECT city, sum(amount) FROM orders GROUP BY ALL ORDER BY city;
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
+| --- | --- | --- |
+| 쓰기 프로세스는 파일당 하나 | 두 번째 프로세스가 같은 파일을 열면 `Could not set lock on file` | 한 프로세스에서 여러 스레드로 쓰기, 또는 2.0의 Quack 서버 모드(03강) |
+| OLTP용이 아님 | 한 행씩 수만 번 `INSERT`하면 느림 | 묶어서 넣기(`INSERT ... SELECT`, `COPY`, Appender) |
+| 메모리 DB는 휘발성 | 프로세스가 끝나면 데이터 소실 | 남길 데이터는 파일 DB나 Parquet로 |
+| 파일 형식 호환 | 2.0이 만든 파일은 1.5 이하에서 못 엶 | 섞어 써야 하면 `storage_compatibility_version` 지정(06강) |
+| 사용자·권한 개념 없음 | 파일을 읽을 수 있으면 모든 데이터를 읽음 | OS 파일 권한으로 보호 |
+
+## 7. 문제 해결
+
+| 증상 | 먼저 볼 것 |
+| --- | --- |
+| `duckdb: command not found` | 설치 경로(`~/.duckdb/cli/latest`)가 PATH에 있는지, 새 셸을 열었는지 |
+| `Could not set lock on file` | 같은 파일을 연 다른 CLI·Python 프로세스(`ps aux | grep duckdb`) |
+| `Catalog Error: Table ... does not exist` | 다른 파일을 열지 않았는지(`PRAGMA database_list;`), setup.sql 실행 여부 |
+| 결과 한글이 깨짐 | 터미널 인코딩이 UTF-8인지(`locale`) |
+
+## 확인 문제
+
+1. DuckDB를 "설치"했는데 실행 중인 서버 프로세스가 없습니다. 정상인가요?
+2. 열 10개짜리 테이블에서 열 2개만 집계할 때, 행 지향 DB보다 유리한 이유는?
+3. 같은 `shop.duckdb`를 터미널 두 개에서 동시에 열면 어떻게 될까요?
+
+<details><summary>답 보기</summary>
+
+1. 정상입니다. DuckDB는 CLI·Python 같은 내 프로세스 안에서 도는 라이브러리라서, 쿼리를 실행하는 동안만 그 프로세스가 엔진 역할을 합니다.
+2. 같은 열 값이 붙어 있어서 필요한 2개 열의 블록만 읽고, 비슷한 값끼리 모여 압축도 잘 됩니다. 행 지향은 행 전체를 읽은 뒤 열을 골라야 합니다.
+3. 두 번째 프로세스는 잠금 오류로 열지 못합니다. 둘 다 `-readonly`로 열면 함께 읽을 수 있습니다(03강).
+
+</details>
+
+---
+
+[코스 개요](../README.md) · [학습 순서](../learning-path.md) · [다음: 01 저장 구조 →](01-storage.md)

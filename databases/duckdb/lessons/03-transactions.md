@@ -1,0 +1,292 @@
+# 03. 트랜잭션·WAL·동시성 딥다이브 — 누가 언제 쓸 수 있나
+
+[← 02 실행 엔진](02-execution.md) · [학습 순서](../learning-path.md) · [다음: 04 외부 파일 →](04-external-data.md)
+
+[용어 사전](../glossary.md) · [공식 문서: Concurrency](https://duckdb.org/docs/2.0/connect/concurrency) · [Transactions](https://duckdb.org/docs/2.0/sql/statements/transactions)
+
+**한 줄 요약:** DuckDB는 **MVCC(스냅샷)** 로 트랜잭션을 격리하고, 변경은 먼저 **WAL 파일**에 적었다가 **체크포인트** 때 본 파일에 반영합니다. 쓰기는 **한 프로세스 안에서만** 여러 연결이 나눠 할 수 있고, 다른 프로세스는 파일 잠금 때문에 열지 못합니다.
+
+이 강의를 마치면:
+
+- `BEGIN`/`COMMIT`/`ROLLBACK`과 오류 뒤 트랜잭션 상태를 직접 확인합니다.
+- 두 연결이 같은 행을 고칠 때 생기는 `Conflict on update`를 재현합니다.
+- 프로세스를 강제로 죽인 뒤 WAL로 데이터가 복구되는 과정을 봅니다.
+- "프로세스 하나가 쓰기, 여럿이 읽기 전용" 규칙을 터미널 두 개로 확인합니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 트랜잭션 | 은행 이체 한 건 | 여러 변경을 "전부 되거나 전부 안 되게" 묶은 단위 |
+| MVCC / 스냅샷 | 시작할 때 찍은 사진을 보며 일하기 | 트랜잭션이 시작 시점의 데이터를 계속 봄. 다른 사람의 이후 변경은 안 보임 |
+| 쓰기 충돌 | 같은 서류를 두 사람이 동시에 고침 | 두 트랜잭션이 같은 행을 바꾸면 나중 쪽이 실패(낙관적 동시성) |
+| WAL | 금고에 넣기 전 임시 장부 | `shop.duckdb.wal`. 커밋된 변경을 먼저 순서대로 적어 두는 파일 |
+| 체크포인트 | 임시 장부를 본 장부에 옮기고 비우기 | WAL 내용을 본 파일 블록에 반영하고 WAL 삭제 |
+| 파일 잠금 | 문서를 "편집 중"으로 잠그기 | OS 파일 잠금. 쓰기 모드는 프로세스 하나만, 읽기 전용은 여럿 가능 |
+
+## 2. 구조
+
+```mermaid
+flowchart LR
+    subgraph PROC["프로세스 1 (쓰기 모드)"]
+        C1["연결 A"] --> TM["Transaction Manager<br/>스냅샷·충돌 검사"]
+        C2["연결 B"] --> TM
+        TM --> UNDO["메모리의 변경 전 값<br/>(다른 트랜잭션용 옛 버전)"]
+        TM --> WALW["WAL 기록"]
+    end
+    WALW --> WAL[("shop.duckdb.wal")]
+    WAL -- "체크포인트" --> DB[("shop.duckdb")]
+    P2["프로세스 2 (쓰기 모드)"] -. "잠금 실패" .-> DB
+    subgraph RO["읽기 전용 프로세스들"]
+        R1["-readonly 1"]
+        R2["-readonly 2"]
+    end
+    RO -. "쓰기 프로세스가 없을 때만" .-> DB
+```
+
+| 규칙 | 결과 |
+| --- | --- |
+| 쓰기 모드 프로세스 1개 | 그 안에서 연결(Python `cursor()`, 스레드) 여러 개가 동시에 읽고 씀 |
+| 읽기 전용 프로세스 여러 개 | 동시에 읽기 가능. 단, 쓰기 모드 프로세스가 열려 있으면 못 엶 |
+| 쓰기 1 + 다른 프로세스 | 다른 프로세스는 읽기든 쓰기든 `Could not set lock on file` |
+
+여러 프로그램이 동시에 써야 하면 DuckDB 2.0의 **Quack 서버 모드**(`duckdb -serve`)로 한 프로세스가 파일을 잡고 나머지는 클라이언트로 붙습니다(LAB 3-6).
+
+## 3. 동작 흐름
+
+### 커밋과 체크포인트
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 연결 A
+    participant TM as Transaction Manager
+    participant W as shop.duckdb.wal
+    participant F as shop.duckdb
+    A->>TM: BEGIN
+    A->>TM: UPDATE acct ... (메모리에서 변경, 옛 값 보관)
+    A->>TM: COMMIT
+    TM->>TM: 충돌 검사 통과
+    TM->>W: 변경 내용 추가 기록 + fsync
+    TM-->>A: 커밋 완료
+    Note over W: WAL이 16MB를 넘거나<br/>CHECKPOINT 또는 정상 종료 시
+    TM->>F: 변경된 row group을 새 블록에 쓰기
+    TM->>W: WAL 비우기 (파일 삭제)
+```
+
+- **커밋이 끝났다 = WAL에 기록됐다**입니다. 본 파일 반영은 나중입니다.
+- 프로세스가 체크포인트 전에 죽으면, 다음에 파일을 열 때 WAL을 처음부터 다시 적용(replay)합니다.
+
+### 쓰기 충돌
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 연결 A
+    participant B as 연결 B
+    participant T as acct 테이블 (id=1, bal 100)
+    A->>T: BEGIN; UPDATE bal-10 WHERE id=1
+    Note over T: id=1에 A의 미커밋 변경 표시
+    B->>T: BEGIN; UPDATE bal-20 WHERE id=1
+    T-->>B: TransactionContext Error: Conflict on update!
+    B->>B: ROLLBACK (재시도는 애플리케이션 몫)
+    A->>T: COMMIT → bal 90
+```
+
+DuckDB는 잠금을 걸고 **기다리지 않습니다.** 충돌을 발견하면 바로 실패시키고(낙관적), 재시도는 프로그램이 합니다. PostgreSQL·MySQL처럼 행 잠금 대기·교착 상태(deadlock)가 생기지 않는 대신, 같은 행을 자주 동시에 고치는 OLTP 업무에는 맞지 않습니다.
+
+## 4. 기능 한눈에
+
+| 기능 | 명령 |
+| --- | --- |
+| 트랜잭션 | `BEGIN TRANSACTION;` … `COMMIT;` / `ROLLBACK;` |
+| 체크포인트 | `CHECKPOINT;` (실행 중인 트랜잭션 기다림), `FORCE CHECKPOINT;` |
+| 자동 체크포인트 크기 | `SET wal_autocheckpoint = '16MB';` (기본 16MB) |
+| 읽기 전용으로 열기 | `duckdb -readonly shop.duckdb`, Python `duckdb.connect(path, read_only=True)` |
+| 다른 연결 만들기 (Python) | `con.cursor()` |
+| 서버 모드 (2.0) | `duckdb -serve`, 클라이언트 `duckdb -connect` |
+
+## 5. LAB
+
+```bash
+cd ~/duckdb-lab
+cp <저장소 경로>/databases/duckdb/labs/{conflict,crash}.py .
+```
+
+LAB 3-3, 3-4는 Python 패키지가 필요합니다([환경 준비 2단계](../labs/README.md#2-python-패키지-선택)).
+
+### LAB 3-1. 커밋·롤백과 오류 뒤 상태
+
+`duckdb shop.duckdb`를 열고 실행합니다.
+
+```sql
+CREATE OR REPLACE TABLE acct (id INT PRIMARY KEY, owner VARCHAR, bal INT);
+INSERT INTO acct VALUES (1, 'kim', 100), (2, 'lee', 100);
+
+BEGIN TRANSACTION;
+UPDATE acct SET bal = bal - 30 WHERE id = 1;
+UPDATE acct SET bal = bal + 30 WHERE id = 2;
+SELECT * FROM acct ORDER BY id;     -- 트랜잭션 안: 70 / 130
+ROLLBACK;
+SELECT * FROM acct ORDER BY id;     -- 되돌아감: 100 / 100
+```
+
+이제 트랜잭션 중간에 오류를 냅니다.
+
+<!-- check: error -->
+```sql
+BEGIN TRANSACTION;
+INSERT INTO acct VALUES (3, 'park', 50);
+INSERT INTO acct VALUES (1, 'dup', 0);     -- 기본 키 중복 → Constraint Error
+SELECT * FROM acct;                         -- Current transaction is aborted (please ROLLBACK)
+```
+
+<!-- check: skip -->
+```sql
+ROLLBACK;
+SELECT * FROM acct ORDER BY id;     -- park도 없음: 트랜잭션 전체가 취소됨
+```
+
+**오류가 한 번 나면 그 트랜잭션은 어떤 문장도 못 하는 상태**가 됩니다. `ROLLBACK`으로 끝내고 처음부터 다시 해야 합니다.
+
+### LAB 3-2. 파일 잠금 규칙 (터미널 두 개)
+
+`duckdb` 프롬프트는 닫고 bash로 돌아옵니다.
+
+<!-- check: skip -->
+```bash
+# 터미널 1: 쓰기 모드로 열어 둠 (프롬프트를 그대로 둠)
+duckdb ~/duckdb-lab/shop.duckdb
+```
+
+<!-- check: skip -->
+```bash
+# 터미널 2
+cd ~/duckdb-lab
+duckdb shop.duckdb -c "SELECT 1"              # 쓰기 모드: 잠금 실패
+duckdb -readonly shop.duckdb -c "SELECT 1"    # 읽기 전용도 실패
+ps aux | grep '[d]uckdb'                       # 잠금을 쥔 프로세스(PID) 확인
+```
+
+예상 오류: `IO Error: Could not set lock on file ".../shop.duckdb": Conflicting lock is held in .../duckdb (PID 1234)`. 오류 메시지에 **잠금을 쥔 프로그램과 PID**가 나옵니다.
+
+터미널 1을 `.exit`로 닫고, 이번에는 읽기 전용 두 개 + 쓰기 하나를 시도합니다.
+
+<!-- check: skip -->
+```bash
+cd ~/duckdb-lab
+(sleep 30 | duckdb -readonly shop.duckdb > /dev/null) &   # 읽기 전용 1 (30초 유지)
+(sleep 30 | duckdb -readonly shop.duckdb > /dev/null) &   # 읽기 전용 2
+sleep 1
+duckdb -readonly shop.duckdb -c "SELECT 'third reader ok'"   # 성공
+duckdb shop.duckdb -c "SELECT 1"                             # 실패: 읽는 프로세스가 있으면 쓰기 불가
+wait
+```
+
+쓰기 실패 메시지 끝에 `you would be able to open this database in read-only mode`라는 안내가 붙습니다.
+
+### LAB 3-3. 스냅샷과 쓰기 충돌 (Python 연결 두 개)
+
+<!-- check: skip -->
+```bash
+cd ~/duckdb-lab && python3 conflict.py
+```
+
+예상 출력:
+
+```text
+A 시작 시 잔액: (100,)
+B 변경 후 A가 본 잔액: (100,)        ← B가 0으로 바꿨지만 A의 스냅샷은 그대로
+A 커밋 후 다시 읽기: (0,)            ← 새 트랜잭션은 최신 값
+B 실패: TransactionContext Error: Conflict on update!
+최종: [(1, 'kim', 90), (2, 'lee', 100)]
+서로 다른 행: [(1, 'kim', 91), (2, 'lee', 101)]   ← 다른 행은 동시에 수정 가능
+```
+
+[conflict.py](../labs/conflict.py)를 열어 각 출력이 어느 줄에서 나왔는지 대조합니다.
+
+### LAB 3-4. 강제 종료와 WAL 복구
+
+<!-- check: skip -->
+```bash
+cd ~/duckdb-lab
+python3 crash.py                     # WAL에 기록만 하고 강제 종료
+ls -l shop.duckdb*                   # shop.duckdb.wal 파일이 남아 있음
+duckdb shop.duckdb -c "SELECT count(*), max(i) FROM crash_test"
+ls -l shop.duckdb*                   # CLI가 정상 종료하며 체크포인트 → .wal 사라짐
+```
+
+| 시점 | 예상 |
+| --- | --- |
+| crash.py 직후 | `shop.duckdb.wal`이 수 KB로 남음 |
+| 다시 열어 조회 | `1001 | 424242` — 커밋된 데이터가 WAL replay로 살아남 |
+| CLI 종료 후 | `.wal` 파일 없음 |
+
+**절대 하지 말 것:** `.wal` 파일만 지우거나 `.duckdb` 파일만 복사하기. 커밋된 변경을 잃습니다. 백업은 프로세스를 닫은 뒤(또는 `CHECKPOINT` 뒤) 하거나 `EXPORT DATABASE`를 씁니다.
+
+### LAB 3-5. 체크포인트를 직접 보기
+
+```sql
+SET wal_autocheckpoint = '1GB';
+CREATE OR REPLACE TABLE wal_demo AS SELECT range AS i FROM range(500000);
+SELECT wal_size FROM pragma_database_size();    -- WAL에 쌓임
+CHECKPOINT;
+SELECT wal_size FROM pragma_database_size();    -- 0 bytes
+DROP TABLE wal_demo;
+RESET wal_autocheckpoint;
+```
+
+### LAB 3-6. 여러 프로세스가 써야 할 때: Quack 서버 (2.0)
+
+<!-- check: skip -->
+```bash
+# 터미널 1: 서버 (이 프로세스가 파일을 잡음, localhost만 열림)
+cd ~/duckdb-lab && duckdb -serve shop.duckdb
+```
+
+<!-- check: skip -->
+```bash
+# 터미널 2, 3: 클라이언트 여러 개가 동시에 접속
+duckdb -connect
+```
+
+처음 실행하면 `quack` 확장을 인터넷에서 내려받습니다. 서버는 기본으로 localhost에서만 받으므로, 다른 서버에서 붙어야 하면 TLS 리버스 프록시를 앞에 둡니다. 옵션과 토큰 설정은 [DuckDB 2.0 발표의 Quack 절](https://duckdb.org/2026/10/21/announcing-duckdb-200)을 봅니다. 이 LAB은 확장 다운로드가 필요해서 저장소 검증 스크립트로는 실행하지 않았습니다.
+
+## 6. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
+| --- | --- | --- |
+| 쓰기 프로세스는 하나 | 웹 서버 워커 여러 개가 각자 파일을 열면 잠금 오류 | 프로세스 하나가 소유하고 나머지는 그 프로세스에 요청, 또는 Quack 서버 |
+| 충돌은 기다리지 않고 실패 | 같은 행 동시 수정이 잦으면 실패·재시도가 반복 | 쓰기를 한 곳으로 모으기, 재시도 로직 |
+| 오류 난 트랜잭션은 사용 불가 | 이후 모든 문장이 `Current transaction is aborted` | `ROLLBACK` 후 재실행 |
+| 커밋 = WAL 기록 | `.wal`만 따로 잃으면 최근 커밋 손실 | `.duckdb`와 `.wal`을 같이 다루기, 백업 전 `CHECKPOINT` |
+| NFS·네트워크 드라이브 | OS 파일 잠금이 제대로 안 돼 손상 위험 | 로컬 디스크에 두기 |
+| 긴 읽기 트랜잭션 | 옛 버전을 오래 보관해 메모리 증가, 체크포인트 지연 | 분석 쿼리는 자동 커밋으로, 트랜잭션은 짧게 |
+
+## 7. 문제 해결
+
+| 증상 | 먼저 볼 것 |
+| --- | --- |
+| `Could not set lock on file ... (PID n)` | 메시지의 PID 프로세스(`ps -p n -o pid,cmd`), Jupyter 커널·백그라운드 스크립트 |
+| `Conflict on update!` | 같은 행을 고치는 동시 작업, 재시도 여부 |
+| `Current transaction is aborted` | 앞에서 실패한 문장, `ROLLBACK` 실행 |
+| `.wal` 파일이 사라지지 않음 | 열린 채 남은 프로세스, 긴 트랜잭션 |
+| 다시 열 때 오래 걸림 | 큰 WAL replay 중. 정상 종료·`CHECKPOINT` 습관 |
+
+## 확인 문제
+
+1. Python 웹 서버의 워커 프로세스 4개가 같은 `.duckdb` 파일에 쓰려고 합니다. 무엇이 문제이고 어떻게 바꿔야 할까요?
+2. 커밋 직후 전원이 꺼졌습니다. 데이터는 남아 있을까요?
+3. A가 트랜잭션 안에서 잔액을 읽는 동안 B가 그 잔액을 바꾸고 커밋했습니다. A가 다시 읽으면?
+
+<details><summary>답 보기</summary>
+
+1. 쓰기 모드는 프로세스 하나만 열 수 있어 나머지 워커는 잠금 오류가 납니다. 한 프로세스만 DB를 소유하게 하거나(나머지는 API로 요청), Quack 서버로 띄워 워커를 클라이언트로 붙입니다.
+2. 남아 있습니다. 커밋은 WAL에 기록되고 fsync된 뒤 끝나므로, 다음에 열 때 WAL replay로 복구됩니다.
+3. 같은 트랜잭션 안이면 처음 본 값(스냅샷)을 그대로 봅니다. A가 커밋하고 새 트랜잭션에서 읽어야 B의 변경이 보입니다.
+
+</details>
+
+---
+
+[← 02 실행 엔진](02-execution.md) · [학습 순서](../learning-path.md) · [다음: 04 외부 파일 →](04-external-data.md)

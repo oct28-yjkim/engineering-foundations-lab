@@ -1,0 +1,47 @@
+# DuckDB — 서버 없이 도는 분석 DB 딥다이브
+
+[전체 지도](../../STUDY_GUIDE.md) › [데이터베이스](../README.md) › DuckDB
+
+DuckDB는 내 프로그램(CLI, Python) 안에서 라이브러리로 도는 **열 지향 분석(OLAP) DB**입니다. 서버 설치 없이 `.duckdb` 파일 하나나 CSV·Parquet·JSON 파일을 바로 SQL로 읽고, 노트북 한 대에서 수천만~수억 행을 집계합니다. 이 코스는 **DuckDB 2.0 LTS(2026-10 출시, 2027-10 이후까지 지원)** 기준입니다.
+
+## 이 코스에서 얻는 것
+
+- 파일 하나 안에서 데이터가 **블록 → row group → 열 세그먼트**로 저장되고, min/max 통계로 건너뛰는 원리
+- 쿼리가 **2,048행 vector 단위 파이프라인**으로 여러 코어에 나뉘어 실행되는 과정과 실행 계획 읽기
+- **MVCC·WAL·파일 잠금**: 누가 언제 쓸 수 있고, 강제 종료 뒤 무엇이 남는지
+- CSV·Parquet·JSON을 가져오지 않고 바로 쿼리하는 법과 형식이 깨졌을 때 대처
+- 메모리보다 큰 데이터를 **spill**로 처리하는 법과 `Out of Memory` 대응
+- Python(pandas·Arrow) 연동과 운영 장애 6종 훈련
+
+## 강의 구성
+
+모든 강의는 [OpenStack 코스](../../infrastructure/openstack/learning-path.md)와 같은 틀입니다: **쉬운 말 표 → 구조 그림 → 동작 흐름 → 기능 한눈에 → LAB(복사해 실행) → 제약사항 → 문제 해결 → 확인 문제**.
+
+| 강의 | 주제 | 대표 LAB |
+| --- | --- | --- |
+| [00](lessons/00-overview-first-query.md) | 전체 구조와 첫 쿼리 | 100만 행 집계, CSV·Parquet 직접 조회 |
+| [01](lessons/01-storage.md) | 저장 구조 | row group·압축 조회, 정렬로 읽는 양 줄이기 |
+| [02](lessons/02-execution.md) | 실행 엔진 | 실행 계획 읽기, 스레드 수 비교, 프로파일 |
+| [03](lessons/03-transactions.md) | 트랜잭션·WAL·동시성 | 쓰기 충돌, 강제 종료 후 복구, 파일 잠금 |
+| [04](lessons/04-external-data.md) | CSV·Parquet·JSON | 깨진 CSV 격리, Parquet 내부, hive 파티션 |
+| [05](lessons/05-memory.md) | 메모리·대용량 | 100MB로 1,000만 그룹 집계(spill), OOM 재현 |
+| [06](lessons/06-python-operations.md) | Python 연동·운영 장애 훈련 | pandas 조인, 잠금·CSV·OOM·버전·백업 사건 |
+
+## 시작하기
+
+1. [LAB 환경 준비](labs/README.md): Ubuntu 또는 Amazon Linux에서 CLI 설치, 실습 데이터 생성 (10분)
+2. [학습 순서](learning-path.md)대로 00강부터 진행
+3. 막히는 용어는 [쉬운 용어 사전](glossary.md)
+
+## 다른 코스와의 연결
+
+| 코스 | 연결되는 주제 |
+| --- | --- |
+| [ClickHouse](../clickhouse/README.md) | 같은 열 지향 분석 DB의 서버·분산 버전: part·granule vs row group |
+| [PostgreSQL](../postgresql/README.md) | 행 지향 OLTP와의 비교, DuckDB에서 PostgreSQL 테이블을 직접 조회(`postgres` 확장) |
+| [Apache Spark](../../data-processing/spark/README.md) | 한 대에서 끝나는 작업은 DuckDB, 여러 대가 필요하면 Spark |
+| [Databricks](../../data-processing/databricks/README.md) | Parquet·Delta 파일을 DuckDB로 로컬 분석 |
+
+## 공식 자료
+
+- [DuckDB 2.0 문서](https://duckdb.org/docs/2.0/) · [2.0.0 LTS 발표](https://duckdb.org/2026/10/21/announcing-duckdb-200) · [소스 코드](https://github.com/duckdb/duckdb)
