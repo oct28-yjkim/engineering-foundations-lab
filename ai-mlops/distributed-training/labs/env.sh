@@ -13,6 +13,10 @@ n1() {
 }
 
 # LAB 표준 함수(foundations/lab-standard.md)
+# 실패 진단: 노드1의 slurmd 로그(slurmstepd 오류 포함)에서 오류·cgroup 줄
+_dt_diag() {
+  _dt_dc exec -T node1 sh -c 'grep -iE "error|fatal|cgroup" /var/log/slurm/slurmd.log | tail -25' 2>&1
+}
 lab_up() {
   _dt_dc up -d --build >/dev/null 2>&1 || { echo "FAIL: docker compose up 실패 (_dt_dc logs로 확인)"; return 1; }
   local i
@@ -36,7 +40,7 @@ lab_check() {
   # 강의 끝(02의 down -v) 뒤처럼 클러스터가 없으면 먼저 띄움
   [ "$(n1 sinfo -h -t idle -o %D 2>/dev/null)" = 3 ] || lab_up >/dev/null || { echo "FAIL: 클러스터를 띄우지 못함"; return 1; }
   out=$(n1 srun -N3 --ntasks-per-node=1 hostname 2>&1 | sort | tr '\n' ' ')
-  [ "$out" = "node1 node2 node3 " ] || { echo "FAIL: srun -N3 hostname = '$out'"; _dt_dc logs --tail 8 2>&1 | grep -iE "error|fatal|cgroup" | tail -12; return 1; }
+  [ "$out" = "node1 node2 node3 " ] || { echo "FAIL: srun -N3 hostname = '$out'"; _dt_diag; return 1; }
   n1 bash -c 'munge -n | unmunge' 2>/dev/null | grep -q 'Success (0)' || { echo "FAIL: munge 인증 실패"; return 1; }
   out=$(n1 srun -N2 --ntasks-per-node=1 bash -c 'MASTER_ADDR=node1 MASTER_PORT=29599 python3 ring_allreduce.py --sizes 64K --iters 1' 2>&1)
   echo "$out" | grep -q ' OK$' || { echo "FAIL: ring all-reduce 검사 실패 — $(echo "$out" | tail -1)"; return 1; }
