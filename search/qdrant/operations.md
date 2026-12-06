@@ -2,7 +2,7 @@
 
 [← 이 코스의 학습 순서·다음 단계](learning-path.md)
 
-[기본 LAB](labs/README.md) · [고급 기능](labs/advanced.md) · [분산 LAB](labs/cluster.md)
+[LAB 안내](labs/README.md) · [06 운영 기능](lessons/06-operations-features.md) · [07 분산](lessons/07-distributed.md)
 
 <a id="basic-lab"></a>
 
