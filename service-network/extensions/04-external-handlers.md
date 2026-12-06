@@ -14,13 +14,29 @@ xDS callback으로 들어온 요청은 사용자의 GET /private가 아닙니다
 
 ## A. ext_authz — 접근 허용 여부
 
-~~~text
-client → HCM → ext_authz filter ─Check→ authorization service
-                      ↓ allow
-                    router → backend
-                      ↓ deny/error
-                    local reply → client
-~~~
+**그림 X4-1. 동작 흐름: ext_authz 허용·거부**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as client
+    participant H as HCM
+    participant A as ext_authz 필터
+    participant S as authorization service
+    participant R as router
+    participant B as backend
+    C->>H: 요청
+    H->>A: HTTP 필터 실행
+    A->>S: Check
+    S-->>A: allow / deny / 오류
+    alt allow
+        A->>R: 다음 필터로 진행
+        R->>B: upstream 전달
+        B-->>C: 응답 (필터를 거꾸로 통과)
+    else deny 또는 오류
+        A-->>C: local reply (backend 미도착)
+    end
+```
 
 Istio에서는 meshConfig.extensionProviders에 외부 서버를 등록하고 AuthorizationPolicy의 CUSTOM이 provider 이름을 참조합니다. [공식 CUSTOM 실습](https://istio.io/latest/docs/tasks/security/authorization/authz-custom/).
 
@@ -68,18 +84,25 @@ Check(request):
 
 ext_proc는 요청·응답의 headers/body/trailers 이벤트를 양방향 gRPC stream으로 보냅니다. 모든 이벤트가 항상 전송되는 것은 아니며 processing_mode가 지정한 범위를 처리합니다. [ext_proc filter](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/ext_proc_filter).
 
-~~~text
-Envoy                             processor
- request_headers  ──────────────→
-                  ←────────────── request_headers 응답: header mutation
- request_body     ──────────────→  mode에 따라 buffered/chunk 처리
-                  ←────────────── request_body 응답
-       router → application
- response_headers ──────────────→
-                  ←────────────── response_headers 응답
- response_body    ──────────────→
-                  ←────────────── response_body 응답
-~~~
+**그림 X4-2. 동작 흐름: ext_proc 양방향 스트림**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant E as Envoy
+    participant P as processor
+    participant APP as application
+    E->>P: request_headers
+    P-->>E: request_headers 응답 (header mutation)
+    E->>P: request_body (mode에 따라 buffered·chunk)
+    P-->>E: request_body 응답
+    E->>APP: router가 upstream 전달
+    APP-->>E: 응답
+    E->>P: response_headers
+    P-->>E: response_headers 응답
+    E->>P: response_body
+    P-->>E: response_body 응답
+```
 
 입문 handler는 request/response header 이벤트만 처리하고 body 전송은 끕니다. 받은 이벤트에 해당하는 응답 타입으로 승인하거나 정해진 header를 변경합니다. 다음 단계에서 body 처리 모드, 크기 제한, gRPC deadline/message timeout, 취소·stream 종료, 처리 서비스 장애 동작을 명시합니다. streaming chunk 하나가 JSON 문서 전체나 UTF-8 문자 경계라고 가정하지 않습니다.
 
