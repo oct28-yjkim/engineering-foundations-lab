@@ -1,6 +1,6 @@
 # X06 — 확장 설정의 검증·진단·원복
 
-[이전: 직접 xDS 서버](05-custom-xds-server.md) · [다음: 운영 진단](../../operations.md) · [확장 목차](README.md)
+[이전: 직접 xDS 서버](05-custom-xds-server.md) · [다음: 운영 진단](../operations.md) · [확장 목차](README.md)
 
 ## 한 번의 성공으로 합치지 않는 여섯 단계
 
@@ -41,4 +41,4 @@ API에 저장됐다는 사실과 HTTP 요청이 성공했다는 사실을 각각
 
 ## 이 저장소 작성 시의 검증 범위
 
-문서 링크·Markdown 구조·설정/코드의 정적 검토와 로컬 Python fixture 확인을 수행합니다. Envoy binary validation, 실제 Lua 실행, istiod schema/생성 결과, sidecar·waypoint 요청, 외부 서버·Wasm·xDS 실행 결과는 별도입니다. 정확한 수행 결과는 [저장소 검증 기록](../../validation.md)에 남깁니다. 예제의 예상값 표를 실행 로그로 간주하지 않습니다.
+문서 링크·Markdown 구조·설정/코드의 정적 검토와 로컬 Python fixture 확인을 수행합니다. Envoy binary validation, 실제 Lua 실행, istiod schema/생성 결과, sidecar·waypoint 요청, 외부 서버·Wasm·xDS 실행 결과는 별도입니다. 정확한 수행 결과는 [저장소 검증 기록](../validation.md)에 남깁니다. 예제의 예상값 표를 실행 로그로 간주하지 않습니다.

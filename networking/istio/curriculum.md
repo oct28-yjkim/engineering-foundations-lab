@@ -2,6 +2,8 @@
 
 [시작](README.md) · [책 연결](istio-in-action.md) · [LAB](labs.md)
 
+> 딥다이브 강의: [I-01 Sidecar](lessons/01-sidecar-traffic.md) · [I-02 트래픽 정책](lessons/02-traffic-policy.md) · [I-03 mTLS·인가](lessons/03-security-mtls-authz.md) · [I-04 Ambient](lessons/04-ambient-ztunnel-waypoint.md) — 개념과 복사해 실행하는 LAB은 여기서 먼저 익힙니다.
+
 ## 먼저 이해할 구조
 
 istiod가 서비스·정책을 보고 프록시에 구성을 전달합니다. sidecar에서는 workload 옆의 Envoy를, ambient에서는 노드의 ztunnel과 선택한 waypoint를 관측합니다. 외부 진입 gateway와 서비스 간 mesh 경로도 별도로 그립니다. 같은 HTTP 403이어도 어떤 정책과 프록시가 거부했는지 찾아야 합니다.
@@ -31,7 +33,7 @@ ambient에서 ztunnel은 L4 보안을, waypoint는 선택한 L7 기능을 다룹
 
 ## HCM·xDS·custom handler 연결
 
-[확장 과정 X00–X06](extensions/README.md)을 I07의 proxy config, I09의 waypoint, I10의 호환성·원복과 연결합니다. X00은 HCM 내부 HTTP filter와 독립 Lua 실습, X02는 같은 동작을 Istio EnvoyFilter로 구성하는 실습입니다. xDS callback과 HTTP callback을 구분하고 외부 인증/처리까지 선택합니다. 상세 구현 12–24시간은 기본 10주에 자동 합산하지 않는 선택 과제입니다.
+[확장 과정 X00–X06](../extensions/README.md)을 I07의 proxy config, I09의 waypoint, I10의 호환성·원복과 연결합니다. X00은 HCM 내부 HTTP filter와 독립 Lua 실습, X02는 같은 동작을 Istio EnvoyFilter로 구성하는 실습입니다. xDS callback과 HTTP callback을 구분하고 외부 인증/처리까지 선택합니다. 상세 구현 12–24시간은 기본 10주에 자동 합산하지 않는 선택 과제입니다.
 
 ## 선택 심화
 

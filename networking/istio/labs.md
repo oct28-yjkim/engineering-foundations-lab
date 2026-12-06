@@ -2,6 +2,8 @@
 
 [계획](curriculum.md) · [환경](../environment.md) · [공통 fixture](../lab-contract.md) · [책 연결](istio-in-action.md)
 
+> 아래 과제 전에 딥다이브 강의의 LAB을 먼저 실행합니다: [I-01](lessons/01-sidecar-traffic.md#5-lab) · [I-02](lessons/02-traffic-policy.md#5-lab) · [I-03](lessons/03-security-mtls-authz.md#5-lab) · [I-04](lessons/04-ambient-ztunnel-waypoint.md#5-lab)
+
 고정 릴리스의 공식 sample 또는 직접 작성한 v1/v2 앱을 사용합니다. istioctl과 설치 릴리스·sample commit을 맞추고 install profile과 namespace label을 기록합니다. 아래 명령의 netlab은 본인이 만든 실습 namespace입니다.
 
 ## I-L1 — mesh 전후와 ingress
@@ -56,7 +58,7 @@ sidecar 기본 경로에서 v1/v2 subset·route 또는 분리된 version Service
 
 ## I-L5 — 선택: HCM과 custom handler
 
-[확장 목차](extensions/README.md)의 X00–X06을 순서대로 수행합니다. 먼저 독립 Envoy의 HCM→Lua→router에서 정상 요청·local reply를 구분하고, X02의 sidecar EnvoyFilter로 요청·응답 표식을 확인합니다. X03의 waypoint와 X04–X05의 외부 서버·xDS는 별도 환경/구현 과제입니다.
+[확장 목차](../extensions/README.md)의 X00–X06을 순서대로 수행합니다. 먼저 독립 Envoy의 HCM→Lua→router에서 정상 요청·local reply를 구분하고, X02의 sidecar EnvoyFilter로 요청·응답 표식을 확인합니다. X03의 waypoint와 X04–X05의 외부 서버·xDS는 별도 환경/구현 과제입니다.
 
 **완료:** 실제 active filter 순서, backend가 받은 request와 client가 받은 response, 적용 범위 밖 요청, 오류·원복 결과. 제공 예시의 예상값과 자신의 실행값을 구분합니다.
 

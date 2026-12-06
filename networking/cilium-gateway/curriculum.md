@@ -2,6 +2,8 @@
 
 [시작](README.md) · [실습](labs.md) · [공식 자료](../references.md)
 
+> 딥다이브 강의: [C-01 첫 Gateway](lessons/01-gateway-api-first-route.md) · [C-02 라우팅·TLS](lessons/02-routing-tls.md) · [C-03 정책·Hubble](lessons/03-policy-hubble-troubleshooting.md) — 개념과 복사해 실행하는 LAB은 여기서 먼저 익힙니다.
+
 ## 먼저 이해할 구조
 
 GatewayClass는 구현 컨트롤러를 선택하고 Gateway는 listener와 진입 구성을, HTTPRoute는 요청과 backend의 연결을 표현합니다. Cilium에서는 Kubernetes 선언, 제어 주체, 노드의 트래픽 전달, Envoy의 L7 처리, Service backend를 이어서 봅니다. Cilium이 사용하는 Envoy의 배치 형태와 리소스 소유권은 실제 Helm values와 Pod를 확인합니다.

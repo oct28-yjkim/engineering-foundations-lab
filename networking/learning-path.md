@@ -4,34 +4,34 @@
 
 ## 문서 순서대로 읽기
 
-처음에는 아래 번호대로 읽고 각 페이지 아래의 **이전·다음** 링크로 이동합니다. 02–04는 새 개념 설명이며 공통 기초와 기존 제품 모듈 안에서 다시 읽습니다. 전체 28주·336시간은 그대로입니다.
+각 제품은 **딥다이브 강의(복사해 실행하는 LAB 포함) → 심화 과제(`labs.md`)** 순서입니다. 각 페이지 위아래의 이전·다음 링크로 이동합니다. 전체 28주·336시간은 그대로입니다.
 
 | 순서 | 읽을 문서 | 읽은 뒤 할 일 |
 | --- | --- | --- |
-| 01 | [네트워크·Kubernetes 기초](foundations.md) | DNS·TCP·TLS·HTTP·Service·Route 구별 |
-| 02 | [신원·mTLS·인가](lessons/01-identity-mtls.md) | workload와 사용자 신원, 인증과 권한 구별 |
-| 03 | [Request 제어](lessons/02-request-control.md) | 라우팅·rewrite·header·timeout/retry 입력표 |
-| 04 | [Response 제어](lessons/03-response-control.md) | 응답 header·local reply·body 처리 구별 |
-| 05 | [Envoy 설명과 계획](envoy/curriculum.md) | E01 설명부터 시작 |
-| 06 | [Envoy LAB](envoy/labs.md) | E01→E-L1, 다음 모듈→연결 LAB을 반복 |
-| 07 | [Cilium 설명과 계획](cilium-gateway/curriculum.md) | C01 환경·C02 첫 route 이해 |
-| 08 | [Cilium LAB](cilium-gateway/labs.md) | C-L1→C-L2→C-L3, 관련 모듈을 함께 읽기 |
-| 09 | [Istio in Action 독서 안내](istio/istio-in-action.md) | 책 주제와 현재 보완 범위 확인 |
-| 10 | [Istio 설명과 계획](istio/curriculum.md) | I01부터 sidecar→보안→ambient 순서 |
-| 11 | [Istio LAB](istio/labs.md) | I-L1→I-L2→I-L3→I-L4 |
+| 01 | [00 요청 한 번의 여행](basics/00-request-path.md) | curl 종료 코드로 DNS·TCP·TLS·HTTP 실패 구분 |
+| 02 | [Kubernetes·Gateway API 기초](basics/foundations.md) | Service·EndpointSlice·Route 책임 구별 |
+| 03 | [신원·mTLS·인가](basics/01-identity-mtls.md) | workload와 사용자 신원, 인증과 권한 구별 |
+| 04 | [Request 제어](basics/02-request-control.md) · [Response 제어](basics/03-response-control.md) | 라우팅·rewrite·header·timeout/retry, 응답 처리 구별 |
+| 05 | Envoy 강의 [E-01](envoy/lessons/01-static-proxy.md) → [E-02](envoy/lessons/02-routing.md) → [E-03](envoy/lessons/03-timeout-retry.md) → [E-04](envoy/lessons/04-protection.md) → [E-05](envoy/lessons/05-tls-xds.md) | Docker로 Envoy를 띄워 각 강의 LAB 실행 |
+| 06 | [Envoy 심화 과제](envoy/labs.md) · [주차 계획](envoy/curriculum.md) | E-L1~E-L3를 자기 설정으로 다시 구성 |
+| 07 | Cilium 강의 [C-01](cilium-gateway/lessons/01-gateway-api-first-route.md) → [C-02](cilium-gateway/lessons/02-routing-tls.md) → [C-03](cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) | kind + Cilium으로 Gateway·HTTPRoute |
+| 08 | [Cilium 심화 과제](cilium-gateway/labs.md) · [주차 계획](cilium-gateway/curriculum.md) | C-L1~C-L3 |
+| 09 | [Istio in Action 독서 안내](istio/istio-in-action.md) | 책 주제와 현재 버전 차이 확인 |
+| 10 | Istio 강의 [I-01](istio/lessons/01-sidecar-traffic.md) → [I-02](istio/lessons/02-traffic-policy.md) → [I-03](istio/lessons/03-security-mtls-authz.md) → [I-04](istio/lessons/04-ambient-ztunnel-waypoint.md) | sidecar → 정책 → 보안 → ambient |
+| 11 | [Istio 심화 과제](istio/labs.md) · [주차 계획](istio/curriculum.md) | I-L1~I-L4 |
 | 12 | [운영 진단](operations.md) | 다른 층의 사건 두 개 복구 |
 | 13 | [평가](assessment.md) | 정상·거부·복구와 미수행 기록 |
 | 14 | [비교 프로젝트](capstone.md) | 같은 요구·입력으로 구성 선택 설명 |
 
-첫 실행 전에는 [환경](environment.md)과 [공통 fixture 계약](lab-contract.md)을 준비합니다. 05–11에서는 계획 전체를 외운 뒤 실행하지 말고 **모듈 설명 하나 → 연결 LAB → 결과 설명**을 반복합니다. 전용 환경이 없으면 설명을 읽고 예상 표를 작성한 조사 단계로 진행할 수 있습니다.
+첫 실행 전에 [환경](environment.md)과 [공통 fixture 계약](lab-contract.md)을 봅니다. Envoy 강의는 리포의 [`envoy/lab/`](envoy/lab/backend.py) 파일(backend.py, env.sh, 설정 YAML)을 그대로 복사해 씁니다.
 
 ## HCM·custom handler 선택 경로
 
-05의 E01에서 [X00 HttpConnectionManager와 독립 Lua](istio/extensions/00-http-connection-manager.md)를 먼저 읽을 수 있습니다. 11의 Istio LAB 뒤에는 [확장 목차 X00–X06](istio/extensions/README.md) 순서로 xDS·Lua/EnvoyFilter·Wasm·외부 handler·직접 xDS 서버를 연결하고 12 운영 진단으로 돌아옵니다. 확장 문서에도 이전·다음 링크가 있습니다. 별도 구현 과제의 선택 예산은 12–24시간이며 기본 28주·336시간에 자동 합산하지 않습니다.
+E-01 뒤에 [X00 HttpConnectionManager와 독립 Lua](extensions/00-http-connection-manager.md)를 먼저 읽을 수 있습니다. Istio 과제 뒤에는 [확장 목차 X00–X06](extensions/README.md) 순서로 xDS·Lua/EnvoyFilter·Wasm·외부 handler·직접 xDS 서버를 연결하고 운영 진단으로 돌아옵니다. 확장 문서에도 이전·다음 링크가 있습니다. 별도 구현 과제의 선택 예산은 12–24시간이며 기본 28주·336시간에 자동 합산하지 않습니다.
 
 ## 1. 요청 경로를 종이에 그린다
 
-[기초 F01](foundations.md)에서 DNS → TCP → TLS → HTTP → backend를 읽습니다. 예를 들어 인증서 이름 오류는 HTTP 라우팅에 도달하기 전 실패할 수 있습니다. 상태 코드만으로 모든 네트워크 오류를 분류할 수 없는 이유를 적습니다.
+[기초 F01](basics/foundations.md)에서 DNS → TCP → TLS → HTTP → backend를 읽습니다. 예를 들어 인증서 이름 오류는 HTTP 라우팅에 도달하기 전 실패할 수 있습니다. 상태 코드만으로 모든 네트워크 오류를 분류할 수 없는 이유를 적습니다.
 
 ## 2. 실행 환경과 비교 대상을 고른다
 

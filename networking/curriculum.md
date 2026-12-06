@@ -6,8 +6,8 @@
 
 | 전체 주차 | 모듈 | 핵심 질문 | 실습·제출물 |
 | --- | --- | --- | --- |
-| 01 | F01 TCP·HTTP·TLS | 연결 성공과 HTTP 성공은 어떻게 다른가? | [기초](foundations.md): DNS/연결/TLS/HTTP 실패를 서로 다른 증거로 분류 |
-| 02 | F02 Kubernetes·Gateway API | Service endpoint와 Route 연결은 누가 관리하나? | [기초](foundations.md): API 관계도, Service/EndpointSlice 기준선 |
+| 01 | F01 TCP·HTTP·TLS | 연결 성공과 HTTP 성공은 어떻게 다른가? | [기초](basics/foundations.md): DNS/연결/TLS/HTTP 실패를 서로 다른 증거로 분류 |
+| 02 | F02 Kubernetes·Gateway API | Service endpoint와 Route 연결은 누가 관리하나? | [기초](basics/foundations.md): API 관계도, Service/EndpointSlice 기준선 |
 | 03–08 | E01–E06 Envoy | 요청을 처리하는 프록시를 어떻게 설명하고 보호하나? | [6주 세부 계획](envoy/curriculum.md), 정상 라우팅·시간 예산·xDS·사건 2개 |
 | 09–16 | C01–C08 Cilium Gateway API | 선언한 경로가 실제 네트워크에서 동작하는가? | [8주 세부 계획](cilium-gateway/curriculum.md), route 상태·TLS·Hubble·사건 2개 |
 | 17–26 | I01–I10 Istio | 서비스 신원과 트래픽 정책을 어디에서 집행하나? | [10주 세부 계획](istio/curriculum.md), sidecar·mTLS·ambient 비교·사건 2개 |

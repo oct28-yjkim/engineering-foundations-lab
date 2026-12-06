@@ -56,13 +56,13 @@ http_filters:
 
 ~~~bash
 # 터미널 A: fixture. 인증 토큰이나 전체 header를 반사하지 않는다.
-cd networking/istio/extensions/examples/standalone
+cd networking/extensions/examples/standalone
 python3 echo.py
 ~~~
 
 ~~~bash
 # 터미널 B: 작업 디렉터리가 handler.lua 경로의 기준이다.
-cd networking/istio/extensions/examples/standalone
+cd networking/extensions/examples/standalone
 envoy --version
 envoy --mode validate -c envoy.yaml
 # validation이 성공한 경우에만 다음 명령 실행
@@ -98,7 +98,7 @@ curl -sS 'http://127.0.0.1:9901/stats?filter=lua'
 
 admin은 loopback에만 바인딩했습니다. config_dump에서 HCM type URL, Lua→router 순서, route의 echo와 cluster 이름 연결을 찾습니다. backend를 터미널 A에서 멈추고 /inspect를 호출하면 upstream 실패가 나지만, /blocked는 backend를 호출하지 않는 분기인지 따로 확인할 수 있습니다. 코드 변경 후 이 static 예제는 Envoy를 재시작해 다시 읽습니다. 파일 저장만으로 xDS 업데이트가 발생하지 않습니다.
 
-원복은 해당 실습의 A/B 프로세스를 Ctrl+C로 종료하는 것입니다. 전체 Docker/클러스터 리소스를 지우는 절차는 없습니다. 실제 실행 여부와 결과는 [검증 기록](../../validation.md)을 따릅니다.
+원복은 해당 실습의 A/B 프로세스를 Ctrl+C로 종료하는 것입니다. 전체 Docker/클러스터 리소스를 지우는 절차는 없습니다. 실제 실행 여부와 결과는 [검증 기록](../validation.md)을 따릅니다.
 
 ## 3. 같은 구조를 Istio로 옮긴다
 
@@ -120,4 +120,4 @@ admin은 loopback에만 바인딩했습니다. config_dump에서 HCM type URL, L
 
 TLS/mTLS를 설정한 연결에서는 인증된 peer 정보와 HTTP 내용이 서로 다른 층에서 생깁니다. x-user, x-role 같은 임의 header를 Lua가 읽었다고 인증된 신원이 되지 않습니다. Istio에서는 인증된 workload principal과 AuthorizationPolicy를 함께 다루고, 필요할 때 신뢰 경계를 명확히 한 외부 인증 handler로 넘깁니다.
 
-이 독립 예제는 HTTP loopback 통신으로, mTLS를 구성하지 않았습니다. 보안 실습은 [신원·mTLS](../../lessons/01-identity-mtls.md)와 [외부 handler](04-external-handlers.md)에서 별도로 연결합니다.
+이 독립 예제는 HTTP loopback 통신으로, mTLS를 구성하지 않았습니다. 보안 실습은 [신원·mTLS](../basics/01-identity-mtls.md)와 [외부 handler](04-external-handlers.md)에서 별도로 연결합니다.

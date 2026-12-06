@@ -1,8 +1,10 @@
 # 공통 기초 — F01·F02
 
-[학습 순서](learning-path.md) · [실습 계약](lab-contract.md)
+[학습 순서](../learning-path.md) · [실습 계약](../lab-contract.md)
 
 ## F01 — 요청 실패를 층별로 읽기
+
+> 실습은 [00 요청 한 번의 여행](00-request-path.md)의 LAB으로 바로 할 수 있습니다(로컬 HTTP/HTTPS 서버, 실습 CA, curl 종료 코드 표 포함).
 
 클라이언트는 이름을 IP로 찾고 연결을 맺은 뒤, HTTPS이면 TLS 협상을 하고 HTTP 요청을 보냅니다. SNI는 TLS 단계의 서버 이름이고 Host 또는 :authority는 HTTP 라우팅 입력입니다. DNS 해석을 우회하더라도 인증서 검증용 이름과 HTTP 호스트가 저절로 원하는 값이 되지는 않습니다.
 
@@ -30,4 +32,4 @@ Gateway 리소스를 저장했다는 것은 외부에서 요청이 성공한다�
 
 ---
 
-[이전: 학습 순서](learning-path.md) · [전체 읽기 순서](learning-path.md) · [다음: 신원·mTLS·인가](lessons/01-identity-mtls.md)
+[이전: 00 요청 한 번의 여행](00-request-path.md) · [전체 읽기 순서](../learning-path.md) · [다음: 신원·mTLS·인가](01-identity-mtls.md)

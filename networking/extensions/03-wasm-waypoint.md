@@ -71,7 +71,7 @@ TrafficExtension이 없거나 설치한 control plane/proxy가 지원하지 않�
 
 ## Lua로 waypoint 적용 위치를 먼저 확인한다
 
-[waypoint Lua YAML](examples/lua-waypoint-trafficextension.yaml)은 netlab의 echo Service를 targetRefs로 지정합니다. 기존 [I-L4](../labs.md)에서 ambient 등록과 waypoint 경유를 확인한 별도 환경을 사용합니다. selector를 복사하는 예제가 아닙니다.
+[waypoint Lua YAML](examples/lua-waypoint-trafficextension.yaml)은 netlab의 echo Service를 targetRefs로 지정합니다. 기존 [I-L4](../istio/labs.md)에서 ambient 등록과 waypoint 경유를 확인한 별도 환경을 사용합니다. selector를 복사하는 예제가 아닙니다.
 
 1. sidecar Lua 예제가 적용되지 않은 환경에서 정상 요청을 기록합니다.
 2. echo Service를 처리하는 waypoint와 실제 client 경로를 확인합니다.
@@ -80,13 +80,13 @@ TrafficExtension이 없거나 설치한 control plane/proxy가 지원하지 않�
 5. 적용한 파일 하나만 삭제하고 표식 소멸과 기존 정상 요청을 확인합니다.
 
 ~~~bash
-kubectl --context "$NETLAB_CONTEXT" apply --dry-run=server -f networking/istio/extensions/examples/lua-waypoint-trafficextension.yaml
-istioctl --context "$NETLAB_CONTEXT" analyze -n netlab -f networking/istio/extensions/examples/lua-waypoint-trafficextension.yaml
-kubectl --context "$NETLAB_CONTEXT" apply -f networking/istio/extensions/examples/lua-waypoint-trafficextension.yaml
+kubectl --context "$NETLAB_CONTEXT" apply --dry-run=server -f networking/extensions/examples/lua-waypoint-trafficextension.yaml
+istioctl --context "$NETLAB_CONTEXT" analyze -n netlab -f networking/extensions/examples/lua-waypoint-trafficextension.yaml
+kubectl --context "$NETLAB_CONTEXT" apply -f networking/extensions/examples/lua-waypoint-trafficextension.yaml
 ~~~
 
 중간 검증에서 예상 표식은 waypoint-lua-v1입니다. 지원 여부, 경유 여부, handler 실행 여부를 각각 기록한 뒤 원복합니다.
 
 ~~~bash
-kubectl --context "$NETLAB_CONTEXT" delete -f networking/istio/extensions/examples/lua-waypoint-trafficextension.yaml
+kubectl --context "$NETLAB_CONTEXT" delete -f networking/extensions/examples/lua-waypoint-trafficextension.yaml
 ~~~
