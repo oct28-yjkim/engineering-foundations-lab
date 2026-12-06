@@ -2,7 +2,7 @@
 
 ## 기본 LAB의 단계별 완료
 
-심화 점수를 받기 전에 기본 LAB을 시작할 수 있습니다. 정상 색인·검색의 ID/값 검산 → analyzer/refresh 등 동작 설명 → 직접 수집한 API/지표 의미 → 환경·제품 제약 → [서로 다른 사건 두 개](labs/incidents.md)의 가설/조치/회복 검산을 제출하면 기본 LAB 완료로 평가합니다. [관측 비교](labs/observation.md)의 `MEASURED`나 사건의 `VERIFIED` 출력만으로 설명·진단 보고서를 대체하지 않습니다. 3→4노드 실측, 보안/ANN/복원과 아래 28주 심화 gate는 별도입니다.
+심화 점수를 받기 전에 기본 LAB을 시작할 수 있습니다. 정상 인덱싱·검색의 ID/값 검산 → analyzer/refresh 등 동작 설명 → 직접 수집한 API/지표 의미 → 환경·제품 제약 → [서로 다른 사건 두 개](labs/incidents.md)의 가설/조치/회복 검산을 제출하면 기본 LAB 완료로 평가합니다. [관측 비교](labs/observation.md)의 `MEASURED`나 사건의 `VERIFIED` 출력만으로 설명·진단 보고서를 대체하지 않습니다. 3→4노드 실측, 보안/ANN/복원과 아래 28주 심화 gate는 별도입니다.
 
 ## 공통 필수 운영 관문
 
@@ -13,7 +13,7 @@
 
 [커리큘럼](curriculum.md) · [실습 범위](labs/README.md) · [소스 지도](source-reading.md)
 
-평가의 대상은 DSL 암기량이 아니라 **검색 의미·물리 실행·복구·권한·품질의 경계를 증거로 설명하는 능력**입니다. OFFLINE, LOCAL-ENGINE, CLUSTER-LAB, SECURITY-LAB, ANN-LAB, BUILD를 구별하며 하위 실험의 성공을 상위 환경의 보장으로 확대하지 않습니다.
+평가의 대상은 DSL 암기량이 아니라 **검색 의미·물리 실행·복구·권한·품쿼리 경계를 증거로 설명하는 능력**입니다. OFFLINE, LOCAL-ENGINE, CLUSTER-LAB, SECURITY-LAB, ANN-LAB, BUILD를 구별하며 하위 실험의 성공을 상위 환경의 보장으로 확대하지 않습니다.
 
 ## 점수와 필수 gate
 

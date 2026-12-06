@@ -1,6 +1,9 @@
-# 02. Write·상태 — ACK, 가시성, 내구성은 다른 계약이다
+# 심화 OS03–OS04 · Write·상태 — ACK, 가시성, 내구성은 다른 계약이다
 
 [← 이전 강의](01-lucene-schema.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-query-ranking.md)
+
+> 기본 트랙 [02 쓰기·새로 고침·내구성](../lessons/02-write-refresh-durability.md) 강의와 LAB을 먼저 마친 뒤 읽는 심화 과제입니다. 심화 목록: [심화 강의](README.md) · [28주 커리큘럼](../curriculum.md)
+
 
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 

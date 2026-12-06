@@ -4,6 +4,13 @@
 
 [OpenSearch 트랙](../README.md) · [실습 실행 안내](README.md) · [구현](offline_lab.py) · [단위 테스트](test_offline_lab.py)
 
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | BM25·새로 고침 가시성·분산 top-k·하이브리드 필터를 작은 입력의 손계산과 비교하는 오프라인 모형 |
+| 관련 강의 | [03](../lessons/03-query-scoring.md), [04](../lessons/04-shards-replicas.md), [06](../lessons/06-vector-hybrid.md) |
+| 구조 | **물리 구조: 해당 없음** — Python 표준 라이브러리만 쓰는 단일 프로세스 모형 |
+| 제약 | 실제 Lucene 점수·fsync·HNSW·네트워크를 구현하지 않음. 비용 없음, 1분 이내 |
+
 이 실험은 OpenSearch를 흉내 내는 호환 구현이 아니다. 작은 입력에 대해 정답을 손으로 계산하고, **가정이 바뀌면 어떤 보장이 사라지는지** 확인하는 네 가지 독립 모델이다. Python 3.10 이상과 표준 라이브러리만 사용한다. 실행 코드는 파일 쓰기·네트워크·외부 프로세스·클라우드 인증을 사용하지 않는다. 아래 명령의 `-B`는 Python bytecode 캐시 파일 생성도 방지한다.
 
 ```bash
