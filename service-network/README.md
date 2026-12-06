@@ -72,9 +72,9 @@ service-network/
 | 코스 | 등장하는 것 | 이 코스에서 먼저 볼 강의 |
 | --- | --- | --- |
 | [Kubeflow](../ai/mlops/kubeflow/README.md) | Istio(인증 경로·AuthorizationPolicy), Dex | [I-03 mTLS·인가](istio/lessons/03-security-mtls-authz.md) |
-| [llm-d](../ai/serving/llm-d/README.md) | Envoy ext_proc, Gateway API Inference Extension(InferencePool) | [E-01](envoy/lessons/01-static-proxy.md), [X04 외부 handler](extensions/04-external-handlers.md) |
+| [llm-d](../ai/inference/llm-d/README.md) | Envoy ext_proc, Gateway API Inference Extension(InferencePool) | [E-01](envoy/lessons/01-static-proxy.md), [X04 외부 handler](extensions/04-external-handlers.md) |
 | [Supabase 소스 읽기](../platforms/supabase/source-reading.md) | API gateway로 쓰는 Envoy 설정 | [E-02 라우팅](envoy/lessons/02-routing.md) |
-| [OpenStack Neutron](../infrastructure/openstack/lessons/05-neutron.md) | VM 네트워크(OVN), 보안 그룹 | 다른 층(L2/L3 SDN). 이 코스는 L7 요청 처리 |
+| [OpenStack Neutron](../provisioning/openstack/lessons/05-neutron.md) | VM 네트워크(OVN), 보안 그룹 | 다른 층(L2/L3 SDN). 이 코스는 L7 요청 처리 |
 | [eBPF](../observability/ebpf/README.md) | 커널 관측 도구 | Cilium 데이터 경로는 [C-03](cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) |
 
 ## 기술의 역할
@@ -119,8 +119,8 @@ flowchart LR
 
 | 카테고리 | 연결되는 주제 |
 | --- | --- |
-| [인프라](../infrastructure/README.md) | 클러스터와 네트워크 자원 준비 |
-| [비밀·신원 보안](../security/README.md) | mTLS 인증서와 workload 신원 |
-| [관측·제품 분석](../observability/README.md) | 요청 경로의 오류·trace |
+| [프로비저닝](../provisioning/README.md) | 클러스터와 네트워크 자원 준비 |
+| [비밀 관리](../secrets-management/README.md) | mTLS 인증서와 workload 신원 |
+| [관측](../observability/README.md) | 요청 경로의 오류·trace |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

@@ -14,7 +14,7 @@ Neo4j는 데이터를 **노드(점)와 관계(선)** 로 저장하는 그래프 
 
 ## 강의 구성
 
-모든 강의는 [OpenStack 코스](../../infrastructure/openstack/learning-path.md)·[DuckDB 코스](../duckdb/learning-path.md)와 같은 틀입니다: **쉬운 말 표 → 구조 그림 → 동작 흐름 → 기능 한눈에 → LAB(복사해 실행) → 제약사항 → 문제 해결 → 확인 문제**.
+모든 강의는 [OpenStack 코스](../../provisioning/openstack/learning-path.md)·[DuckDB 코스](../duckdb/learning-path.md)와 같은 틀입니다: **쉬운 말 표 → 구조 그림 → 동작 흐름 → 기능 한눈에 → LAB(복사해 실행) → 제약사항 → 문제 해결 → 확인 문제**.
 
 | 강의 | 주제 | 대표 LAB |
 | --- | --- | --- |

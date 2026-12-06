@@ -1,6 +1,6 @@
 # ML에서 DL과 LLM으로 이어지는 논문 학습 경로
 
-[AI 전체](../README.md) · [선수 기초](../foundations/README.md) · [수학 보충](../foundations/math/README.md) · [ML 시스템 설계](../mlops/ml-systems/README.md) · [실행 환경](paper-labs-environment.md) · [단계별 평가](paper-labs-assessment.md)
+[AI 전체](../README.md) · [선수 기초](../math/four-week-plan.md) · [수학 보충](../math/README.md) · [ML 시스템 설계](../mlops/ml-systems/README.md) · [실행 환경](paper-labs-environment.md) · [단계별 평가](paper-labs-assessment.md)
 
 목표는 논문 이름을 외우는 것이 아니라 **데이터로부터 무엇을 학습하는지 설명하고, 계산을 구현하며, 성능 개선의 원인을 검증하는 것**입니다. ML은 DL을 배우고 버리는 옛 기술이 아닙니다. 데이터 분할·일반화·최적화·평가의 기준을 만들고, DL은 학습 가능한 표현을 추가하며, LLM은 이를 언어의 조건부 확률과 대규모 학습·추론으로 확장합니다. 업무에 따라 선형 모델이나 트리 모델을 선택하는 것도 올바른 결론입니다.
 
@@ -8,14 +8,14 @@
 
 | 단계 | 중심 질문 | 과정·자료 | 다음 단계로 넘길 증거 |
 | --- | --- | --- | --- |
-| 선택 기초 | 벡터·미분·확률·코드를 연결할 수 있는가? | [4주 빠른 순환](../foundations/README.md), [12문항 진단·보충](../foundations/math/diagnostic.md) | shape 계산, 손실/gradient 손계산, train/test 구분; 부족한 영역은 추가 학습 |
+| 선택 기초 | 벡터·미분·확률·코드를 연결할 수 있는가? | [4주 빠른 순환](../math/four-week-plan.md), [12문항 진단·보충](../math/diagnostic.md) | shape 계산, 손실/gradient 손계산, train/test 구분; 부족한 영역은 추가 학습 |
 | ML | 어떤 가정 아래 데이터 밖에서도 예측하는가? | [16주·8모듈](ml-paper-lab/curriculum.md), [논문](ml-paper-lab/papers.md), CPU LAB 4개 | 누출 없는 baseline, loss와 업무 지표의 차이, regularization·앙상블·표현의 한계 |
 | DL | 특징 자체를 학습할 때 무엇이 달라지는가? | [20주·10모듈](dl-paper-lab/curriculum.md), [논문](dl-paper-lab/papers.md), CPU LAB 4개 | 역전파 검산, 실제 parameter 업데이트, 학습 실패 진단, 시퀀스와 causal 조건 |
 | LLM | 다음 token 학습을 어떤 모델·추론·평가 시스템으로 확장하는가? | [기존 28주·14모듈](llm-paper-lab/curriculum.md), [논문 20편](llm-paper-lab/papers.md), CPU 모형 6개 | attention·적응·정렬·추론·검색·평가의 가정과 실제 모델 실험 구분 |
 
 주 12시간 기준 **ML 192 + DL 240 + LLM 336 = 768시간, 순차 64주**를 명목 예산으로 둡니다. 선수 기초 4주·48시간까지 필요하면 68주·816시간입니다. 기존 데이터베이스 공통 기초 8주, MCP 28주, 제품별 과정은 이 합계에 포함하지 않습니다. 기간은 숙련도 보증이 아니며 진단을 통과한 내용은 줄이고 실패한 관문은 반복합니다.
 
-수학을 처음 배우면 4주보다 더 필요할 수 있습니다. [수학 자료 지도](../foundations/math/resources.md)에서 약한 영역의 첫 자료와 확장 자료를 고르고 재검산을 통과할 때 복귀합니다. **[ML 시스템 설계 16주](../mlops/ml-systems/curriculum.md)는 별도 선택 병행 경로**입니다. 모델/평가 기초를 익힌 ML 단계부터 시작할 수 있고 LLM 종료까지 기다리지 않습니다. 64주 합계에 자동 가산하지 않습니다.
+수학을 처음 배우면 4주보다 더 필요할 수 있습니다. [수학 자료 지도](../math/resources.md)에서 약한 영역의 첫 자료와 확장 자료를 고르고 재검산을 통과할 때 복귀합니다. **[ML 시스템 설계 16주](../mlops/ml-systems/curriculum.md)는 별도 선택 병행 경로**입니다. 모델/평가 기초를 익힌 ML 단계부터 시작할 수 있고 LLM 종료까지 기다리지 않습니다. 64주 합계에 자동 가산하지 않습니다.
 
 ## 같은 질문을 단계마다 확장하기
 
@@ -30,7 +30,7 @@
 
 ## 처음 일주일의 진행
 
-1. [수학 진단 12문항](../foundations/math/diagnostic.md)을 풀고 모르는 영역을 보충합니다. [기초 요약](../foundations/README.md)의 네 예제는 빠른 복습용입니다.
+1. [수학 진단 12문항](../math/diagnostic.md)을 풀고 모르는 영역을 보충합니다. [기초 요약](../math/four-week-plan.md)의 네 예제는 빠른 복습용입니다.
 2. ML `ridge`를 실행하기 전에 train 평균과 shrinkage 방향을 적습니다.
 3. 실행 결과에서 손계산과 맞는 항목 하나, 일반화 결론을 내릴 수 없는 항목 하나를 찾습니다.
 4. [ML 첫 강의](ml-paper-lab/lessons/01-generalization.md)와 ML02/ML10 논문을 읽고 baseline·분할·반증 조건을 기록합니다.
@@ -68,6 +68,6 @@ ML의 모델/평가 기초를 배운 뒤 [시스템 설계 과정](../mlops/ml-s
 
 기본 코드는 합성 데이터의 계산·학습 경로를 재현합니다. 실제 데이터 확장은 라이선스·민감 정보·split·평가 예산을 먼저 정하고, 기준선 하나와 변경 하나만 선택합니다. GPU/API 없이도 ML과 작은 DL 학습이 가능합니다. GPU 확장은 같은 코드가 빠르게 도는지뿐 아니라 수치·batch·메모리·동일 품질 조건이 유지되는지를 검증합니다.
 
-RAG는 언어모델 기초 이후 [Qdrant](../../search/qdrant/README.md)·[OpenSearch](../../search/opensearch/README.md)에서 검색 품질·필터·운영을, 도구 사용은 [MCP](../applications/mcp/README.md)에서 프로토콜·권한·실행을 학습합니다. 이 제품들을 설치하는 것은 ML/DL 기본 LAB의 선수 조건이 아닙니다.
+RAG는 언어모델 기초 이후 [Qdrant](../../search/qdrant/README.md)·[OpenSearch](../../search/opensearch/README.md)에서 검색 품질·필터·운영을, 도구 사용은 [MCP](../agents/mcp/README.md)에서 프로토콜·권한·실행을 학습합니다. 이 제품들을 설치하는 것은 ML/DL 기본 LAB의 선수 조건이 아닙니다.
 
 논문 읽기 양식은 [기존 paper review](llm-paper-lab/templates/paper-review.md)를 재사용합니다. 실험 보고서는 [공통 평가 규칙](paper-labs-assessment.md)에 따라 범위를 `ML-CPU` 또는 `DL-CPU`로 명시합니다. 구현·실행·원논문 재현은 서로 다른 완료 상태입니다.

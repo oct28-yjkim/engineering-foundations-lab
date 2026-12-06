@@ -1,6 +1,6 @@
 # 변경과 복구를 검증하는 IaC 통합 연구 8주
 
-[Terraform](../infrastructure/terraform/README.md)과 [Terragrunt](../infrastructure/terragrunt/README.md)의 2주 미니 캡스톤 다음에 선택하는 별도 8주 과정입니다. 모든 cloud를 배포하는 프로젝트가 아니라 **계획한 변경, 승인한 변경, 실제 반영된 상태가 언제 달라지는지** 추적합니다.
+[Terraform](../provisioning/terraform/README.md)과 [Terragrunt](../provisioning/terragrunt/README.md)의 2주 미니 캡스톤 다음에 선택하는 별도 8주 과정입니다. 모든 cloud를 배포하는 프로젝트가 아니라 **계획한 변경, 승인한 변경, 실제 반영된 상태가 언제 달라지는지** 추적합니다.
 
 ## 범위와 불변식
 

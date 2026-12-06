@@ -41,4 +41,4 @@ LLM 논문 과정은 attention·적응 학습·추론 효율·검색·추론 제
 
 이 안내의 문서 연결 점검은 제품/GPU/cloud를 새로 실행했다는 뜻이 아닙니다. 실제 수행한 단계와 결과만 자신의 학습 기록에 표시합니다.
 
-[실제 추론 엔진: vLLM](../../serving/vllm/learning-path.md)
+[실제 추론 엔진: vLLM](../../inference/vllm/learning-path.md)

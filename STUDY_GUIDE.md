@@ -14,11 +14,12 @@
 | [검색](search/README.md) | 색인·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
 | [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
 | [앱 백엔드 플랫폼](platforms/README.md) | 인증·권한·API·Realtime·Storage | Supabase |
-| [관측·제품 분석](observability/README.md) | 오류·trace·행동 이벤트 분석·리눅스 커널 관측 | Sentry · Amplitude · eBPF |
-| [비밀·신원 보안](security/README.md) | 비밀 수명·workload 인증·암호 서비스 | OpenBao · Vault |
-| [인프라](infrastructure/README.md) | IaC·state·사설 클라우드 | Terraform · Terragrunt · OpenStack |
+| [관측](observability/README.md) | 오류·trace·리눅스 커널·GPU 지표 관측 | Sentry · eBPF · GPU 관측 |
+| [제품 분석](product-analytics/README.md) | 행동 이벤트·사용자 식별·전환·유지 분석 | Amplitude |
+| [비밀 관리](secrets-management/README.md) | 비밀 수명·workload 인증·암호 서비스(CNCF Key Management) | OpenBao · Vault |
+| [프로비저닝](provisioning/README.md) | IaC·state·사설 클라우드(CNCF Provisioning) | Terraform · Terragrunt · OpenStack |
 | [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
-| [AI](ai/README.md) | 선수 기초 · 모델 원리 · MLOps · 추론 서빙 · AI 애플리케이션 | 논문 실험 · ML 시스템 · Kubeflow · vLLM · llm-d · GPU 관측 · MCP |
+| [AI](ai/README.md) | 수학 기초(math) · 모델 원리(models) · MLOps · 추론(inference) · 에이전트(agents) | 논문 실험 · ML 시스템 · Kubeflow · vLLM · llm-d · GPU 관측 · MCP |
 | [운영 지도](operations/README.md) | 제품별 관측·진단·복구 시작점 | 24개 제품·도구 |
 | [통합 연구](capstones/README.md) | 여러 코스를 묶는 선택 8주 연구 | 캡스톤 9개 |
 
@@ -52,7 +53,7 @@
 | 서비스 네트워킹 | [공통 기초 → Envoy → Cilium Gateway API → Istio → 비교](service-network/learning-path.md) | 요청 처리부터 Kubernetes 진입·서비스 신원·mesh 정책으로 확장 |
 | DB와 데이터 흐름 | 공통 기초 → PostgreSQL 또는 MySQL → Kafka 또는 NATS → ClickHouse → 통합 연구 | 저장·트랜잭션 다음 전달·재처리와 분석을 연결 |
 | 검색 | SQL/데이터 모델 기초 → OpenSearch 또는 Qdrant → 품질/복구 연구 | 정확한 결과 집합을 정한 뒤 ranking·ANN·운영 확장 |
-| 인프라 | Terraform → Terragrunt, 가상화 플랫폼은 OpenStack 별도 경로 | 한 state의 변경부터 여러 unit·서비스 운영으로 확장 |
+| 프로비저닝 | Terraform → Terragrunt, 가상화 플랫폼은 OpenStack 별도 경로 | 한 state의 변경부터 여러 unit·서비스 운영으로 확장 |
 | 앱 플랫폼·관측 | Supabase → Sentry, 행동 분석은 Amplitude 병행 | 인증/데이터 경계와 오류/행동 관측을 연결 |
 | 리눅스 성능 관측 | [eBPF](observability/ebpf/README.md): bpftrace → BCC 도구 → 시나리오 → Prometheus | 앱 로그·`top`이 못 보는 프로세스·파일·네트워크·디스크·CPU 대기를 커널에서 직접 측정 |
 | Lakehouse | Spark → Databricks → Lakehouse 연구 | 실행 엔진 이해 후 관리형 권한·배포·비용으로 확장 |
@@ -79,36 +80,36 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | Apache Kafka | [순서·기능·실습·지원 범위](streaming/kafka/learning-path.md) | log·partition: 순서는 partition 안에서 정의된다 → 운영/평가 또는 다음 학습 |
 | NATS | [순서·기능·실습·지원 범위](streaming/nats/learning-path.md) | Core·subject: 이름이 라우팅과 권한의 입력이다 → 운영/평가 또는 다음 학습 |
 | Sentry | [순서·기능·실습·지원 범위](observability/sentry/learning-path.md) | telemetry 계약: 오류 건수와 issue 수는 다르다 → 운영/평가 또는 다음 학습 |
-| Amplitude | [순서·기능·실습·지원 범위](observability/amplitude/learning-path.md) | 이벤트 계약: 한 행동의 이름·속성·분모를 고정한다 → 운영/평가 또는 다음 학습 |
+| Amplitude | [순서·기능·실습·지원 범위](product-analytics/amplitude/learning-path.md) | 이벤트 계약: 한 행동의 이름·속성·분모를 고정한다 → 운영/평가 또는 다음 학습 |
 | eBPF | [환경 준비](observability/ebpf/environment.md) → [00 개요](observability/ebpf/lessons/00-overview.md) | 00 구조·첫 프로그램 → bpftrace 기본 → BCC 도구 → 증상별 모니터링 시나리오 → Prometheus 상시 수집 |
 | Supabase | [순서·기능·실습·지원 범위](platforms/supabase/learning-path.md) | Postgres·API: 요청이 거치는 역할과 데이터 경계를 그린다 → 운영/평가 또는 다음 학습 |
 | Apache Spark | [순서·기능·실습·지원 범위](data-processing/spark/learning-path.md) | 실행 모델: lazy plan과 실행 attempt를 구분한다 → 운영/평가 또는 다음 학습 |
 | Databricks | [순서·기능·실습·지원 범위](data-processing/databricks/learning-path.md) | 플랫폼·runtime: 실행 주체와 runtime 지문을 고정한다 → 운영/평가 또는 다음 학습 |
-| Terraform | [순서·기능·실습·지원 범위](infrastructure/terraform/learning-path.md) | 01 HCL·값 → 그래프·provider·state·plan·모듈·테스트·복구 딥다이브 → 07 내부 구조 |
-| Terragrunt | [순서·기능·실습·지원 범위](infrastructure/terragrunt/learning-path.md) | 01 unit·include → dependency·cache·stack·hook·부분 실패 딥다이브 → 07 내부 구조 |
-| OpenStack | [순서·기능·실습·지원 범위](infrastructure/openstack/learning-path.md) | 00 구조·첫 VM → Keystone·Glance·Nova·Placement·Neutron·Cinder 딥다이브 → 07 운영·장애 훈련 → 심화 |
+| Terraform | [순서·기능·실습·지원 범위](provisioning/terraform/learning-path.md) | 01 HCL·값 → 그래프·provider·state·plan·모듈·테스트·복구 딥다이브 → 07 내부 구조 |
+| Terragrunt | [순서·기능·실습·지원 범위](provisioning/terragrunt/learning-path.md) | 01 unit·include → dependency·cache·stack·hook·부분 실패 딥다이브 → 07 내부 구조 |
+| OpenStack | [순서·기능·실습·지원 범위](provisioning/openstack/learning-path.md) | 00 구조·첫 VM → Keystone·Glance·Nova·Placement·Neutron·Cinder 딥다이브 → 07 운영·장애 훈련 → 심화 |
 | OpenSearch | [순서·기능·실습·지원 범위](search/opensearch/learning-path.md) | schema·분석기: text와 keyword는 검색 계약이 다르다 → 운영/평가 또는 다음 학습 |
 | Qdrant | [순서·기능·실습·지원 범위](search/qdrant/learning-path.md) | 벡터·filter: 표현 계약과 검색 자격 조건을 고정한다 → 운영/평가 또는 다음 학습 |
-| OpenBao · Vault | [통합 딥다이브 순서·실습](security/README.md) | 00 구조·첫 비밀 → Seal·인증·KV·동적 DB·Transit·PKI·감사·Raft 딥다이브(두 제품 공통 LAB) → 제품 비교·전환 |
-| MCP | [순서·기능·실습·지원 범위](ai/applications/mcp/learning-path.md) | 구조·revision: 명세 세대와 SDK 동작을 고정한다 → 운영/평가 또는 다음 학습 |
+| OpenBao · Vault | [통합 딥다이브 순서·실습](secrets-management/README.md) | 00 구조·첫 비밀 → Seal·인증·KV·동적 DB·Transit·PKI·감사·Raft 딥다이브(두 제품 공통 LAB) → 제품 비교·전환 |
+| MCP | [순서·기능·실습·지원 범위](ai/agents/mcp/learning-path.md) | 구조·revision: 명세 세대와 SDK 동작을 고정한다 → 운영/평가 또는 다음 학습 |
 | Kubeflow | [순서·기능·실습·지원 범위](ai/mlops/kubeflow/learning-path.md) | 환경·Profile: 사용자 작업 공간과 cluster 자원을 구분한다 → 운영/평가 또는 다음 학습 |
-| vLLM | [순서·기능·실습·지원 범위](ai/serving/vllm/learning-path.md) | 설치·artifact: driver/runtime/model/tokenizer를 맞춘다 → 운영/평가 또는 다음 학습 |
-| llm-d | [순서·기능·실습·지원 범위](ai/serving/llm-d/learning-path.md) | 설치: CRD·chart·context의 역할을 구분한다 → 운영/평가 또는 다음 학습 |
-| 수학 기초 | [순서·기능·실습·지원 범위](ai/foundations/math/learning-path.md) | 벡터·행렬: 내적과 행렬 곱의 크기를 먼저 정한다 → 운영/평가 또는 다음 학습 |
+| vLLM | [순서·기능·실습·지원 범위](ai/inference/vllm/learning-path.md) | 설치·artifact: driver/runtime/model/tokenizer를 맞춘다 → 운영/평가 또는 다음 학습 |
+| llm-d | [순서·기능·실습·지원 범위](ai/inference/llm-d/learning-path.md) | 설치: CRD·chart·context의 역할을 구분한다 → 운영/평가 또는 다음 학습 |
+| 수학 기초 | [순서·기능·실습·지원 범위](ai/math/learning-path.md) | 벡터·행렬: 내적과 행렬 곱의 크기를 먼저 정한다 → 운영/평가 또는 다음 학습 |
 | ML 논문 실험 | [순서·기능·실습·지원 범위](ai/models/ml-paper-lab/learning-path.md) | 일반화: 학습과 평가가 본 정보를 분리한다 → 운영/평가 또는 다음 학습 |
 | DL 논문 실험 | [순서·기능·실습·지원 범위](ai/models/dl-paper-lab/learning-path.md) | 역전파·최적화: graph의 gradient와 optimizer 상태가 다르다 → 운영/평가 또는 다음 학습 |
 | LLM 논문 실험 | [순서·기능·실습·지원 범위](ai/models/llm-paper-lab/learning-path.md) | Transformer·scaling: causal 계산과 학습 예산을 구별한다 → 운영/평가 또는 다음 학습 |
 | ML 시스템 설계 | [순서·기능·실습·지원 범위](ai/mlops/ml-systems/learning-path.md) | 문제·데이터: 예측 시점에 사용 가능한 정보만 쓴다 → 운영/평가 또는 다음 학습 |
-| GPU 관측 | [순서·기능·실습·지원 범위](ai/serving/gpu-observability/learning-path.md) | 측정 계약: 값의 단위·분모·수집 주기를 정한다 → 운영/평가 또는 다음 학습 |
+| GPU 관측 | [순서·기능·실습·지원 범위](ai/inference/gpu-observability/learning-path.md) | 측정 계약: 값의 단위·분모·수집 주기를 정한다 → 운영/평가 또는 다음 학습 |
 | GPT-2 × Kubeflow | [순서·기능·실습·지원 범위](ai/mlops/kubeflow/llm/learning-path.md) | L00 실행 경로: 같은 코드/config를 Job으로 실행한다 → 운영/평가 또는 다음 학습 |
-| GPT-2 구현 → 추론 → 배포 | [순서·기능·실습·지원 범위](ai/serving/vllm/gpt2/learning-path.md) | G01 공개 GPT-2: 서빙 경로의 기준선을 먼저 만든다 → 운영/평가 또는 다음 학습 |
+| GPT-2 구현 → 추론 → 배포 | [순서·기능·실습·지원 범위](ai/inference/vllm/gpt2/learning-path.md) | G01 공개 GPT-2: 서빙 경로의 기준선을 먼저 만든다 → 운영/평가 또는 다음 학습 |
 
 ## 공통 기초·연구 문서는 언제 읽는가
 
 | 문서 | 읽는 시점 | 따라갈 순서 |
 | --- | --- | --- |
 | [데이터/시스템 기초](foundations/systems-foundations.md) | DB·스트리밍·검색·인프라의 선수 지식이 부족할 때 | SQL/자료구조 → OS/I/O → 확률/측정 → 분산 기초, 필요한 모듈부터 보충 |
-| [AI 선수 기초](ai/foundations/README.md) | ML 진입 전 | Python·행렬·미분·확률 진단 → 수학 강의/LAB → ML 진입 |
+| [AI 선수 기초](ai/math/four-week-plan.md) | ML 진입 전 | Python·행렬·미분·확률 진단 → 수학 강의/LAB → ML 진입 |
 | [실험 방법](foundations/experiment-method.md) | 첫 실험 전, 성능 주장 전 재확인 | 가설 → 독립 정답 → 한 변인 → 반복/오차 → 반증 |
 | [운영 지도](operations/README.md) | 정상 기능과 관측 기준선 확보 후 | 선택 제품 runbook → 사건 재현 → 진단 → 조치 → 동일 정답 회복 |
 | [사건 기록 양식](foundations/templates/incident-report.md) | 운영 LAB마다 | 증상/환경 → 가설 → 증거 → 조치/원복 → 회복/한계 |
@@ -126,7 +127,7 @@ Envoy·Cilium Gateway API·Istio는 공통 2주와 비교 프로젝트 2주를 �
 | 데이터 흐름 | PostgreSQL·Kafka·ClickHouse → [통합 연구](capstones/data-pipeline-pg-kafka-ch.md) | 원본/sink ID·재처리·복구 |
 | 보안·관측 앱 | Supabase·Sentry → [앱 연구](capstones/secure-observable-app.md) | tenant 격리·privacy·전체 상태 복원 |
 | Lakehouse | Spark·Databricks → [Lakehouse 연구](capstones/governed-lakehouse.md) | version·권한·재처리·비용 |
-| 인프라 | Terraform·Terragrunt → [인프라 연구](capstones/reproducible-infrastructure.md) | state 소유권·부분 적용·회복 |
+| 프로비저닝 | Terraform·Terragrunt → [인프라 연구](capstones/reproducible-infrastructure.md) | state 소유권·부분 적용·회복 |
 | 검색 | OpenSearch → [검색 연구](capstones/search-quality-recovery.md) | relevance·freshness·복원 |
 | MySQL | MySQL → [트랜잭션 연구](capstones/mysql-transaction-recovery.md) | 업무 불변식·복제 지연·복구 |
 | 비밀·신원 | OpenBao 또는 Vault → [비밀 관리 연구](capstones/secrets-identity-recovery.md) | 회수·키 수명·audit·복원 |
