@@ -1,0 +1,143 @@
+# 00. 매니지드 클라우드 운영 한눈에 보기 — 무엇을 맡기고 무엇을 운영하나
+
+[학습 순서](../README.md) · [다음: 01 IAM →](01-iam.md)
+
+[용어 사전](../glossary.md) · [3사 비교표](../comparison.md) · [실습 비용 총정리](../cost.md)
+
+**한 줄 요약:** 매니지드 서비스는 **서버를 대신 돌려 주는 것**이지 **운영을 대신해 주는 것**이 아닙니다. 클라우드는 control plane(API 서버, DB 엔진 패치, 하드웨어)을 맡고, 우리는 **누가 접근하나(IAM), 어디로 통신하나(네트워크), 언제 올리나(업그레이드), 어떻게 되돌리나(백업), 무엇을 보나(관측), 얼마 내나(비용)**를 운영합니다.
+
+이 강의를 마치면:
+
+- AWS·GCP·Azure의 계정·프로젝트·구독 계층을 같은 그림으로 설명합니다.
+- "클라우드가 하는 일 / 내가 하는 일"을 서비스별로 나눌 수 있습니다.
+- 첫 LAB에서 **예산 알림을 먼저 만들고** 태그(라벨)가 붙은 리소스 하나를 만들었다 지웁니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 매니지드 서비스 | 관리인이 있는 오피스텔 | 서버·OS·엔진 설치와 패치를 클라우드가 하고, 우리는 API로 설정만 하는 서비스 |
+| 책임 공유 모델 | 관리인은 건물, 입주자는 집 안 | 클라우드는 "클라우드 자체"의 보안, 고객은 "클라우드 안"(권한·데이터·설정)의 보안 |
+| 리소스 계층 | 회사 → 부서 → 팀 금고 | AWS Organization → OU → Account / GCP Organization → Folder → Project / Azure Tenant → Management group → Subscription → Resource group |
+| 리전(Region) | 도시 | 데이터센터 묶음이 있는 지역. 가격과 지원 서비스가 다름 |
+| 가용 영역(Zone, AZ) | 도시 안의 건물 | 전원·냉각이 분리된 데이터센터. HA는 "여러 존에 나눠 두기" |
+| Control plane | 관리 사무소 | API로 리소스를 만들고 바꾸는 쪽. 클라우드가 운영 |
+| Data plane | 실제 집 | VM·Pod·DB 데이터·패킷이 흐르는 쪽. 상당 부분이 고객 책임 |
+| 태그 / 라벨 | 물건에 붙인 이름표 | 비용 집계, 정리 대상 찾기, 권한 조건에 쓰는 key=value |
+| 예산 알림 | 카드 사용액 문자 | 월 비용이 정한 금액의 몇 %를 넘으면 이메일 발송. **멈춰 주지는 않음** |
+
+## 2. 구조
+
+세 클라우드 모두 "조직 → 결제 단위 → 리소스 묶음 → 리소스"의 네 층입니다. 이름과 경계가 조금씩 다릅니다.
+
+```mermaid
+flowchart TB
+    subgraph AWS
+        A1["Organization"] --> A2["OU"] --> A3["Account<br/>(결제·권한·리소스 경계)"] --> A4["리소스<br/>(리전별)"]
+    end
+    subgraph GCP
+        G1["Organization"] --> G2["Folder"] --> G3["Project<br/>(API 활성화·IAM·리소스 경계)"] --> G4["리소스"]
+        GB["Billing account"] -. "연결" .-> G3
+    end
+    subgraph Azure
+        Z0["Entra ID tenant<br/>(사람·앱 신원)"] --> Z1["Management group"] --> Z2["Subscription<br/>(결제·한도 경계)"] --> Z3["Resource group<br/>(수명 주기 묶음)"] --> Z4["리소스"]
+    end
+```
+
+| 질문 | AWS | GCP | Azure |
+| --- | --- | --- | --- |
+| 비용이 청구되는 단위 | Account (Organization이면 관리 계정이 통합 결제) | Billing account (여러 Project 연결) | Subscription (Billing account 아래) |
+| 리소스를 한 번에 지우는 단위 | 없음. 리소스별 삭제(또는 Account 해지) | **Project 삭제** | **Resource group 삭제** |
+| 신원(사람)이 사는 곳 | IAM 사용자 / IAM Identity Center | Google 계정·Cloud Identity | Entra ID tenant |
+| 리전 선택 | 대부분 리전 단위 리소스 (IAM·Route 53은 전역) | VPC·IAM은 전역, 서브넷·VM은 리전/존 | Resource group에도 위치가 있지만 안의 리소스는 다른 리전 가능 |
+
+이 차이가 **LAB 정리 방법**을 결정합니다. GCP는 실습용 Project, Azure는 실습용 Resource group 하나를 지우면 대부분 끝납니다. AWS는 그런 상자가 없어서 **태그로 찾아 하나씩 지우는 스크립트**가 필요합니다([AWS 정리 스크립트](../../aws/labs/cleanup.sh)).
+
+## 3. 동작 흐름 — CLI 명령 하나가 리소스가 되기까지
+
+```mermaid
+sequenceDiagram
+    participant U as 나 (aws / gcloud / az)
+    participant ID as 인증 (STS / OAuth / Entra ID)
+    participant API as 리소스 API (control plane)
+    participant POL as 권한·정책 평가
+    participant Q as 할당량(quota)
+    participant DP as Data plane (실제 서버·네트워크)
+    participant BILL as 과금·감사 로그
+    U->>ID: 자격 증명으로 토큰 요청
+    ID-->>U: 짧게 사는 토큰
+    U->>API: 생성 요청 + 토큰
+    API->>POL: 이 신원이 이 작업을 이 리소스에 해도 되나?
+    POL-->>API: 허용 / 거부(AccessDenied·403)
+    API->>Q: 남은 한도 확인
+    API->>DP: 비동기 생성 시작
+    API-->>U: 요청 ID / 작업 ID (아직 "생성 중")
+    API->>BILL: 감사 로그(누가·언제·무엇) 기록
+    DP-->>API: 준비 완료 → 이때부터 시간당 과금
+```
+
+운영에서 자주 헷갈리는 점 세 가지:
+
+1. **명령이 성공했다 ≠ 리소스가 준비됐다.** 대부분 비동기라서 `wait`, `--wait`, `operations describe`로 끝까지 확인해야 합니다.
+2. **거부는 세 군데서 납니다.** 권한(IAM), 조직 정책(SCP·Organization Policy·Azure Policy), 할당량(quota). 오류 메시지 단어로 구분합니다(07 강의).
+3. **과금은 "존재하는 시간"입니다.** 멈춘 VM의 디스크, 붙어 있지 않은 공인 IP, 아무도 안 쓰는 NAT 게이트웨이도 돈이 나갑니다(06 강의).
+
+## 4. 운영 지도 — 이 코스의 8개 축
+
+| 강의 | 운영 축 | 핵심 질문 | AWS | GCP | Azure |
+| --- | --- | --- | --- | --- | --- |
+| 00 | 계정·가드레일 | 어디에 만들고, 비용 폭주를 어떻게 알아채나 | Account·Budgets | Project·Budgets | Subscription·RG·Budgets |
+| [01](01-iam.md) | IAM | 누가 무엇을 할 수 있나 | IAM role·policy | IAM role binding·SA | Entra ID + Azure RBAC |
+| [02](02-network.md) | 네트워크 | 어디서 어디로 통신하나 | VPC·SG·NAT GW | VPC(전역)·방화벽·Cloud NAT | VNet·NSG·NAT GW |
+| [03](03-kubernetes.md) | 관리형 Kubernetes | 클러스터를 어떻게 만들고 올리나 | EKS | GKE | AKS |
+| [04](04-database.md) | 관리형 DB | 백업·복구·장애 조치를 어떻게 하나 | RDS | Cloud SQL | Azure DB for PostgreSQL |
+| [05](05-observability.md) | 모니터링·로깅 | 무엇을 보고 언제 깨우나 | CloudWatch·CloudTrail | Cloud Monitoring·Logging | Azure Monitor·Log Analytics |
+| [06](06-cost.md) | 비용 관리 | 돈이 어디로 새나 | Cost Explorer | Billing reports·BigQuery export | Cost Management |
+| [07](07-incident-response.md) | 장애 대응 | 깨졌을 때 무엇부터 보나 | Health Dashboard | Service Health | Service Health·Resource Health |
+
+## 5. 책임 경계 — 서비스별로 누가 하나
+
+| 일 | 관리형 Kubernetes | 관리형 DB | 고객이 놓치기 쉬운 것 |
+| --- | --- | --- | --- |
+| 하드웨어·가상화 | 클라우드 | 클라우드 | — |
+| Control plane 가용성·패치 | 클라우드 (SLA는 유료 티어에서만인 경우 있음) | 클라우드 | AKS Free 티어는 SLA 없음 |
+| 버전 업그레이드 **결정** | **고객** (지원 종료가 오면 강제 업그레이드 또는 연장 지원 요금) | 마이너 패치는 유지보수 창, 메이저는 **고객** | EKS·GKE 연장 지원은 시간당 요금이 6배 |
+| 노드 OS·노드 업그레이드 | 고객이 트리거 (자동 옵션 있음) | 클라우드 | 노드 풀 버전이 컨트롤 플레인보다 많이 뒤처지면 업그레이드 불가 |
+| 네트워크·방화벽 규칙 | 고객 | 고객 | DB 공인 접근을 0.0.0.0/0로 여는 실수 |
+| 백업 정책·복구 **연습** | 고객 (etcd는 클라우드, 앱 데이터는 고객) | 자동 백업은 클라우드, 보존 기간·복구 테스트는 **고객** | 복구해 본 적 없는 백업 |
+| 권한 | 고객 | 고객 | 장기 액세스 키 |
+| 비용 | 고객 | 고객 | 끄지 않은 실습 리소스 |
+
+비교 대상으로 [OpenStack 00 강의](../../../provisioning/openstack/lessons/00-overview-first-vm.md)를 보면, 사설 클라우드에서는 위 표의 "클라우드" 칸까지 전부 우리 일입니다.
+
+## 6. LAB — 예산 알림 먼저, 그다음 첫 리소스
+
+**LAB 순서 규칙:** 어느 클라우드든 00 LAB의 **예산 알림부터** 만듭니다. 그 뒤 01~07을 진행하고, 매 LAB 끝의 정리 명령을 실행합니다.
+
+| 클라우드 | 00 LAB | 이 LAB의 비용 |
+| --- | --- | --- |
+| AWS | [AWS 00 — 계정 확인·Budgets·태그](../../aws/lessons/00-account-guardrails.md) | 0원 (Budgets 처음 2개 무료, S3 잠깐 사용) |
+| GCP | [GCP 00 — Project·결제 연결·Budgets](../../gcp/lessons/00-project-guardrails.md) | 0원 |
+| Azure | [Azure 00 — 구독·Resource group·Budgets](../../azure/lessons/00-subscription-guardrails.md) | 0원 |
+
+## 7. 제약사항
+
+| 제약 | 내용 | 대응 |
+| --- | --- | --- |
+| 예산은 멈추지 않음 | 세 클라우드 모두 기본 예산은 알림만 보냄. 청구 데이터는 몇 시간 늦게 반영 | 매 LAB 끝에 정리 명령 실행, 시간 단위로 생각 |
+| 무료 혜택은 조건부 | AWS 신규 크레딧 최대 $200·6개월, GCP $300·90일, Azure $200·30일 + 12개월 무료 서비스. 대상 리소스·리전이 정해져 있음 | 각 LAB의 비용 표에서 "무료 대상" 칸 확인 |
+| 리전마다 가격·기능 다름 | 서울 리전은 미국 동부보다 대체로 비쌈 | 기본값은 미국 리전, 변수 하나로 바꿀 수 있게 작성 |
+| 할당량 | 신규 계정은 vCPU·공인 IP 한도가 작음 | 07 강의의 할당량 확인 명령 |
+
+## 8. 확인 문제
+
+1. GCP에서 실습 리소스를 한 번에 정리하는 단위와 Azure에서 같은 역할을 하는 단위는 무엇인가요? AWS는 왜 태그 스크립트가 필요할까요?
+2. EKS 클러스터를 만든 뒤 `kubectl`로 노드를 하나도 띄우지 않았다면 비용이 0일까요?
+3. 예산 알림 메일을 받았을 때 리소스가 자동으로 멈추나요?
+4. 관리형 DB의 자동 백업이 켜져 있으면 고객이 할 일은 없나요?
+
+## 참고 자료
+
+- [AWS 책임 공유 모델](https://aws.amazon.com/compliance/shared-responsibility-model/) · [Google Cloud 책임 공유](https://cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate) · [Azure 책임 공유](https://learn.microsoft.com/azure/security/fundamentals/shared-responsibility)
+- [AWS 리소스 계층(Organizations)](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html) · [GCP 리소스 계층](https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy) · [Azure 관리 그룹·구독·리소스 그룹](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-setup-guide/organize-resources)
+- 무료 혜택: [AWS Free Tier](https://aws.amazon.com/free/) · [Google Cloud Free Program](https://cloud.google.com/free/docs/free-cloud-features) · [Azure 무료 서비스](https://azure.microsoft.com/pricing/free-services/)

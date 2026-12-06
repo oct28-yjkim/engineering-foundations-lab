@@ -1,0 +1,141 @@
+# GCP 07. 장애 훈련 — 노드 VM 삭제·DB 재시작·권한 회수·할당량·범인 찾기
+
+[← GCP 06](06-cost.md) · [GCP 코스](../README.md) · [공통 강의 07](../../shared/lessons/07-incident-response.md)
+
+**한 줄 요약:** 03의 GKE와 04의 Cloud SQL이 살아 있는 상태에서 D1~D5 장애를 일으키고 관찰·회복을 기록합니다. 끝나면 **프로젝트를 삭제**해 코스 리소스를 한 번에 정리합니다.
+
+## 1. GCP에서 장애를 볼 곳
+
+| 질문 | 도구 | 명령/위치 |
+| --- | --- | --- |
+| Google 쪽 장애인가 | Service Health(공개) / **Personalized Service Health**(내 프로젝트) | `status.cloud.google.com`, Service Health API |
+| 최근 누가 바꿨나 | Admin Activity 감사 로그 | `gcloud logging read` |
+| 한도 문제인가 | Cloud Quotas | `gcloud compute regions describe`, `gcloud compute project-info describe` |
+| 노드 교체가 되나 | MIG 작업, GKE 노드 자동 복구 | `gcloud compute operations list` |
+| DB에 무슨 일이 | Cloud SQL operations | `gcloud sql operations list` |
+
+## 2. 실습 비용
+
+03(약 $0.08/시간)과 04(약 $0.013/시간)를 켜 둔 시간만큼입니다. 훈련 40분이면 약 **$0.07**입니다.
+
+## 3. 준비
+
+```bash
+source managed-cloud/gcp/labs/env.sh
+gcloud container clusters get-credentials "$CLUSTER" --zone="$ZONE"
+kubectl get nodes; gcloud sql instances describe "$SQL" --format='value(state)'
+kubectl create deployment web --image=nginx:1.29 --replicas=4 2>/dev/null || kubectl scale deploy/web --replicas=4
+kubectl wait --for=condition=available deploy/web --timeout=180s
+gcloud services enable servicehealth.googleapis.com
+```
+
+사건마다 [사건 기록 양식](../../../foundations/templates/incident-report.md)에 시각·증상·증거를 적습니다.
+
+## 4. 훈련
+
+### D0. Personalized Service Health 확인
+
+```bash
+curl -s -H "Authorization: Bearer $(token)" \
+  "https://servicehealth.googleapis.com/v1/projects/$PROJECT/locations/global/events?filter=state%3DACTIVE" \
+  | jq '.events // [] | map({title, category, state, startTime})'
+```
+
+비어 있으면 현재 내 프로젝트에 영향을 주는 Google 쪽 사건이 없다는 뜻입니다. 장애 대응 첫 5분에 이것부터 봅니다.
+
+### D1. 노드 VM 직접 삭제
+
+```bash
+NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}'); T0=$(date -u +%FT%TZ)
+gcloud compute instances delete "$NODE" --zone="$ZONE" --quiet &
+kubectl get nodes -w & W=$!
+sleep 300; kill $W 2>/dev/null; wait
+kubectl get nodes; kubectl get pods -o wide
+gcloud compute operations list --filter="targetLink~$NODE" --format='table(operationType, status, user, insertTime)'
+```
+
+MIG가 같은 이름의 VM을 다시 만듭니다(`operationType: insert`, `user`가 Google 서비스 계정). 노드 이름이 같으므로 Kubernetes에는 **같은 노드가 잠깐 NotReady였다가 돌아온 것**처럼 보입니다.
+
+### D2. Cloud SQL 재시작과 연결 끊김 시간
+
+```bash
+export PGPASSWORD="$PGPASS_LAB" PGUSER=postgres PGDATABASE=postgres PGSSLMODE=require
+( for i in $(seq 1 90); do printf '%s ' "$(date +%T)"; psql -h "$PGHOST" -tAc "select 'ok'" 2>&1 | head -1; sleep 2; done ) > /tmp/d2.log &
+sleep 6; gcloud sql instances restart "$SQL" --quiet; sleep 20; kill %1 2>/dev/null
+grep -v ' ok$' /tmp/d2.log | sed -n '1p;$p'
+gcloud sql operations list --instance="$SQL" --limit=3 --format='table(operationType, status, startTime, endTime)'
+```
+
+### D3. 권한 회수 → 거부 → 감사 로그
+
+03 LAB 3-4의 Workload Identity 바인딩을 지웁니다.
+
+```bash
+WI_MEMBER="principal://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$PROJECT.svc.id.goog/subject/ns/default/sa/net-reader"
+kubectl get sa net-reader >/dev/null 2>&1 || kubectl create serviceaccount net-reader
+gcloud projects remove-iam-policy-binding "$PROJECT" --role=roles/compute.viewer --member="$WI_MEMBER" --condition=None
+sleep 60
+kubectl run wi-d3 --rm -i --restart=Never --image=google/cloud-sdk:slim \
+  --overrides='{"spec":{"serviceAccountName":"net-reader"}}' -- gcloud compute networks list --project="$PROJECT" 2>&1 | tail -2
+gcloud logging read "logName=\"projects/$PROJECT/logs/cloudaudit.googleapis.com%2Factivity\" AND protoPayload.methodName=\"SetIamPolicy\"" \
+  --freshness=15m --limit=3 --format='table(timestamp, protoPayload.authenticationInfo.principalEmail)'
+gcloud projects add-iam-policy-binding "$PROJECT" --role=roles/compute.viewer --member="$WI_MEMBER" --condition=None   # 회복
+```
+
+### D4. 할당량 확인
+
+`describe` 명령은 `--filter`를 받지 않으므로 표로 펼친 뒤 `grep`으로 고릅니다.
+
+```bash
+gcloud compute regions describe "$REGION" --flatten=quotas \
+  --format='table(quotas.metric, quotas.limit, quotas.usage)' | grep -E '^(METRIC|CPUS|E2_CPUS|IN_USE_ADDRESSES|SSD_TOTAL_GB) '
+gcloud compute project-info describe --flatten=quotas \
+  --format='table(quotas.metric, quotas.limit, quotas.usage)' | grep -E '^(METRIC|CPUS_ALL_REGIONS|NETWORKS|FIREWALLS) '
+gcloud container clusters resize "$CLUSTER" --node-pool=default-pool --num-nodes=40 --zone="$ZONE" --async --quiet 2>&1 | tail -2
+gcloud container clusters resize "$CLUSTER" --node-pool=default-pool --num-nodes=2 --zone="$ZONE" --quiet
+```
+
+신규 체험 계정은 `CPUS_ALL_REGIONS`가 작아(보통 12~32) 40노드 요청이 `QUOTA_EXCEEDED` 류로 거부되거나 일부만 만들어집니다. 바로 2대로 되돌립니다.
+
+| 오류 문구 | 원인 | 대응 |
+| --- | --- | --- |
+| `Quota 'CPUS' exceeded` | 리전 vCPU 할당량 | 할당량 증설 요청, 다른 리전 |
+| `ZONE_RESOURCE_POOL_EXHAUSTED` | 그 존에 재고 없음 | 다른 존·머신 종류 |
+| `IP_SPACE_EXHAUSTED` | 서브넷·보조 대역 부족 | 대역 확장 |
+
+### D5. "누가 내 노드를 지웠나"
+
+```bash
+gcloud logging read "logName=\"projects/$PROJECT/logs/cloudaudit.googleapis.com%2Factivity\" AND protoPayload.methodName=\"v1.compute.instances.delete\"" \
+  --freshness=2h --limit=5 \
+  --format='table(timestamp, protoPayload.resourceName.basename(), protoPayload.authenticationInfo.principalEmail)'
+```
+
+D1에서 내가 지운 기록(내 계정)과, D4 축소 때 GKE가 지운 기록(`...@container-engine-robot.iam.gserviceaccount.com` 등 서비스 에이전트)이 구분됩니다.
+
+## 5. 회복 확인 체크리스트
+
+| 항목 | 명령 | 기대값 |
+| --- | --- | --- |
+| 노드 | `kubectl get nodes` | Ready 2대 |
+| 워크로드 | `kubectl get deploy web` | 4/4 |
+| DB | `psql -h "$PGHOST" -tAc "select count(*) from orders"` | 100 |
+| 권한 | D3 테스트 재실행 | 네트워크 목록 |
+
+## 6. 코스 전체 정리 — 프로젝트 삭제
+
+```bash
+lab_resources                                    # 무엇이 지워질지 마지막 확인
+gcloud projects delete "$PROJECT" --quiet        # 과금 즉시 중단, 30일 후 완전 삭제
+gcloud projects describe "$PROJECT" --format='value(lifecycleState)'   # DELETE_REQUESTED
+gcloud billing budgets list --billing-account="$BILLING_ACCOUNT" --format='value(name,displayName)'
+# 예산은 결제 계정 소속이라 남음. 지우려면: gcloud billing budgets delete <name>
+rm -f "$LAB_STATE" "$LAB_VARS"
+```
+
+30일 안에 `gcloud projects undelete "$PROJECT"`로 되살릴 수 있지만 안의 리소스(VM 디스크 등)는 복구되지 않을 수 있습니다.
+
+## 7. 확인 문제
+
+1. D1에서 노드 이름이 그대로였던 이유는? AWS의 D1과 무엇이 다른가요?
+2. D5에서 사람의 삭제와 GKE 자동화의 삭제를 무엇으로 구분하나요?

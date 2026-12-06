@@ -1,0 +1,133 @@
+# 05. 모니터링·로깅·감사 — 무엇을 보고 언제 깨우나
+
+[← 04 관리형 DB](04-database.md) · [학습 순서](../README.md) · [다음: 06 비용 관리 →](06-cost.md)
+
+[용어 사전](../glossary.md#모니터링로깅) · [3사 비교표](../comparison.md#모니터링로깅)
+
+**한 줄 요약:** 클라우드 관측은 세 가지 기록을 구분하는 데서 시작합니다. **지표(숫자, 시계열)**, **로그(사건의 문장)**, **감사 로그(누가 API로 무엇을 바꿨나)**. 관리형 서비스는 지표와 감사 로그를 기본으로 주고, 상세 로그는 **켜야(그리고 돈을 내야)** 남습니다.
+
+이 강의를 마치면:
+
+- 세 클라우드의 지표·로그·감사 서비스를 이름으로 대응시킵니다.
+- DB CPU 지표로 경보를 만들고 이메일 알림까지 연결합니다.
+- 감사 로그에서 "누가 이 리소스를 지웠나"를 찾습니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 지표 (metric) | 체온계 기록 | 시간별 숫자. CPU %, 연결 수, 지연 시간 |
+| 로그 (log) | 일기 | 시간 + 문장(또는 JSON). 앱 로그, DB 로그, K8s control plane 로그 |
+| 감사 로그 | CCTV + 출입 기록 | 누가·언제·어떤 API를 호출했나. AWS CloudTrail, GCP Cloud Audit Logs, Azure Activity log |
+| 경보 (alarm / alert) | 화재 경보기 | 지표가 조건을 일정 시간 넘으면 상태 전환 + 알림 |
+| 알림 경로 | 경보기와 연결된 전화 | SNS 토픽 / Notification channel / Action group |
+| 로그 쿼리 언어 | 일기 검색 | CloudWatch Logs Insights, Logging query language(+ Log Analytics SQL), **KQL** |
+| 진단 설정 | 녹화 켜기 | Azure 리소스의 로그·지표를 Log Analytics로 보내는 설정. AWS·GCP도 서비스별로 로그 활성화 필요 |
+| 보존 기간 | 녹화 보관 기간 | 길수록 비쌈. 기본값이 "무기한"인 곳도 있음(CloudWatch Logs) |
+
+## 2. 구조
+
+```mermaid
+flowchart LR
+    subgraph SRC["관리형 리소스"]
+        K8S["K8s control plane"]
+        DB["관리형 DB"]
+        VM["노드·VM·앱"]
+    end
+    subgraph SINK["관측 서비스"]
+        MET[("지표 저장소")]
+        LOG[("로그 저장소")]
+        AUD[("감사 로그")]
+    end
+    ALR["경보 규칙"]
+    NOTI["알림: 이메일·Slack·PagerDuty"]
+    API["클라우드 API"] -- "모든 변경 호출" --> AUD
+    DB -- "기본 제공" --> MET
+    K8S -- "켜야 함 (과금)" --> LOG
+    DB -- "켜야 함" --> LOG
+    VM -- "에이전트 설치" --> LOG
+    VM -- "에이전트 / 기본 지표" --> MET
+    MET --> ALR --> NOTI
+    LOG -- "로그 기반 지표" --> MET
+```
+
+| 역할 | AWS | GCP | Azure |
+| --- | --- | --- | --- |
+| 지표 | CloudWatch Metrics | Cloud Monitoring | Azure Monitor Metrics |
+| 로그 | CloudWatch Logs | Cloud Logging | Log Analytics workspace (Azure Monitor Logs) |
+| 로그 쿼리 | Logs Insights | Logging query language / Log Analytics(SQL) | KQL |
+| 감사 | CloudTrail (이벤트 기록 90일 무료) | Admin Activity 감사 로그(무료, 400일) | Activity log (90일 무료) |
+| 경보 → 알림 | Alarm → SNS topic | Alerting policy → Notification channel | Metric alert → Action group |
+| K8s 컨테이너 관측 | Container Insights | GKE 기본 시스템 지표·로그 | Container insights / Managed Prometheus |
+| 관리형 Prometheus | Amazon Managed Service for Prometheus | Managed Service for Prometheus | Azure Monitor managed Prometheus |
+
+## 3. 동작 흐름 — DB CPU 경보가 울리기까지
+
+```mermaid
+sequenceDiagram
+    participant DB as 관리형 DB
+    participant M as 지표 저장소
+    participant A as 경보 규칙 (CPU > 80%, 5분 중 3번)
+    participant N as 알림 경로
+    participant O as 운영자
+    loop 1분마다
+        DB->>M: CPUUtilization 기록
+    end
+    M->>A: 평가 (데이터 포인트 3/5 초과)
+    A->>A: 상태 OK → ALARM
+    A->>N: 알림 발송
+    N->>O: 이메일 (구독 확인을 해 뒀다면)
+    O->>M: 대시보드에서 같은 시간대 연결 수·IOPS 확인
+    O->>O: 감사 로그에서 직전 변경(파라미터·크기) 확인
+```
+
+알림이 안 오는 가장 흔한 이유는 **이메일 구독 확인 링크를 누르지 않은 것**(SNS, GCP 이메일 채널은 확인 불필요, Azure Action group은 즉시)입니다.
+
+## 4. 무엇을 경보로 만들까 — 최소 세트
+
+| 대상 | 지표 | 왜 |
+| --- | --- | --- |
+| 관리형 DB | CPU, 남은 스토리지, 연결 수, (Burstable) CPU 크레딧 | 스토리지 가득 = 쓰기 중단 |
+| Kubernetes | 노드 NotReady 수, Pending Pod 수, API 서버 5xx | 용량·업그레이드 문제 조기 발견 |
+| NAT | 처리 바이트, 포트 할당 실패 | 비용 폭주·연결 실패 |
+| 비용 | 예산 80%, 이상 탐지 | 06 강의 |
+| 감사 | 루트/소유자 로그인, IAM 정책 변경, 로그 비활성화 | 보안 사고 |
+
+## 5. LAB
+
+| 클라우드 | LAB | 비용 |
+| --- | --- | --- |
+| AWS | [AWS 05 — CloudWatch 경보·Logs Insights·CloudTrail](../../aws/lessons/05-cloudwatch.md) | 경보 $0.10/월(비례), 로그 수집 $0.50/GB, 실습량이면 수 센트 |
+| GCP | [GCP 05 — Cloud Logging 쿼리·로그 기반 지표·알림 정책·감사 로그](../../gcp/lessons/05-observability.md) | 로그 월 50GiB 무료, 무료 지표 기반 경보는 실습량 무료 수준 |
+| Azure | [Azure 05 — Log Analytics·진단 설정·KQL·Metric alert·Activity log](../../azure/lessons/05-monitor.md) | Log Analytics 수집 GB당 과금(월 첫 5GB 무료 범위), 실습량이면 수 센트 |
+
+## 6. 제약사항
+
+| 제약 | 내용 |
+| --- | --- |
+| 수집 지연 | 지표 1~5분, 로그 수십 초~수 분, 감사 로그 최대 15분(CloudTrail). LAB에서 바로 안 보여도 기다림 |
+| 기본 보존 | CloudWatch Logs 기본 **무기한** → 보존 기간 설정 필수. Log Analytics 기본 30일, GCP `_Default` 버킷 30일 |
+| 데이터 이벤트 | S3 객체 읽기 같은 데이터 접근 감사는 기본 꺼짐, 켜면 비쌈 |
+| 지표 해상도 | 기본 1분/5분. 초 단위는 사용자 지정 지표·추가 요금 |
+
+## 7. 문제 해결
+
+| 증상 | 의심 |
+| --- | --- |
+| 경보가 `INSUFFICIENT_DATA`에 머묾 | 지표 이름·차원(인스턴스 ID) 오타, 지표가 아직 없음 |
+| 알림이 안 옴 | 구독 미확인, 스팸함, 알림 경로가 경보에 연결 안 됨 |
+| 로그가 비어 있음 | 서비스 로그 활성화·진단 설정 누락, 권한(로그 쓰기 역할) |
+| 로그 비용 급증 | 디버그 로그 레벨, K8s audit 로그 전부 수집, 보존 무기한 |
+
+## 8. 확인 문제
+
+1. "누가 DB를 지웠나"는 지표·로그·감사 로그 중 어디서 찾나요? 세 클라우드에서 각각 서비스 이름은?
+2. CloudWatch Logs 그룹을 보존 기간 설정 없이 만들면 어떤 일이 생기나요?
+3. 경보 조건을 "1분 중 1번 초과"로 두면 운영에서 어떤 문제가 생기나요?
+
+## 참고 자료
+
+- [CloudWatch 요금](https://aws.amazon.com/cloudwatch/pricing/) · [CloudTrail 이벤트 기록](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html) · [Logs Insights 쿼리 문법](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_QuerySyntax.html)
+- [Cloud Logging 쿼리 언어](https://cloud.google.com/logging/docs/view/logging-query-language) · [Cloud Audit Logs](https://cloud.google.com/logging/docs/audit) · [Observability 요금](https://cloud.google.com/stackdriver/pricing)
+- [Azure Monitor 개요](https://learn.microsoft.com/azure/azure-monitor/overview) · [KQL 개요](https://learn.microsoft.com/kusto/query/) · [Azure Monitor 요금](https://azure.microsoft.com/pricing/details/monitor/)
+- 오류·trace·커널 관측은 [관측 카테고리](../../../observability/README.md) (Sentry·eBPF)에서 이어집니다.

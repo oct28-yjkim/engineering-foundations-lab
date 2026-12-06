@@ -1,0 +1,144 @@
+# AWS 06. 비용 — Cost Explorer·태그 활성화·고아 리소스·요금 조회
+
+[← AWS 05](05-cloudwatch.md) · [AWS 코스](../README.md) · [공통 강의 06](../../shared/lessons/06-cost.md) · [다음: AWS 07 장애 훈련 →](07-incident-drills.md)
+
+**한 줄 요약:** Cost Explorer API로 서비스별·사용 유형별 비용을 쪼개 보고, `LabId` 태그를 비용 할당 태그로 켜고, **남아 있는 NAT·EIP·디스크·스냅샷**을 명령 한 줄씩으로 찾습니다. 마지막으로 공개 요금 파일에서 시간당 요금을 직접 조회합니다.
+
+## 1. AWS에서의 이름
+
+| 공통 개념 | AWS |
+| --- | --- |
+| 비용 조회 | Cost Explorer (`aws ce`) — **API 요청당 $0.01** |
+| 태그별 비용 | Cost allocation tags (활성화 후부터 반영, 최대 24시간) |
+| 이상 탐지 | Cost Anomaly Detection (무료) |
+| 권장 사항 | Compute Optimizer, Trusted Advisor, Cost Optimization Hub |
+| 요금표 | Price List (공개 오퍼 파일 / `aws pricing` API) |
+
+## 2. 실습 비용
+
+| 항목 | 요금 | 공식 |
+| --- | --- | --- |
+| `aws ce get-cost-and-usage` 등 | 요청당 $0.01 → 이 LAB 약 $0.05 | [Cost Explorer 요금](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/) |
+| 비용 할당 태그·이상 탐지 | 무료 | [Cost Anomaly Detection](https://aws.amazon.com/aws-cost-management/aws-cost-anomaly-detection/) |
+| 공개 요금 파일 다운로드 | 무료 | [Price List 문서](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-price-list-query-api.html) |
+
+## 3. LAB
+
+```bash
+source managed-cloud/aws/labs/env.sh
+M_START=$(date -u +%Y-%m-01); TOMORROW=$(date -u -d '+1 day' +%F)
+```
+
+### LAB 6-1. 이번 달 서비스별 비용 ($0.01)
+
+```bash
+aws ce get-cost-and-usage --time-period "Start=$M_START,End=$TOMORROW" \
+  --granularity MONTHLY --metrics UnblendedCost \
+  --group-by Type=DIMENSION,Key=SERVICE \
+  --query 'ResultsByTime[0].Groups[?Metrics.UnblendedCost.Amount>`0.001`].[Keys[0],Metrics.UnblendedCost.Amount]' \
+  --output table
+```
+
+크레딧이 적용된 계정은 `UnblendedCost`가 0에 가깝게 보일 수 있습니다. 크레딧 전 금액을 보려면 `--filter '{"Not":{"Dimensions":{"Key":"RECORD_TYPE","Values":["Credit"]}}}'`를 붙입니다.
+
+### LAB 6-2. "EC2-Other"를 사용 유형으로 쪼개기 ($0.01)
+
+NAT·EBS·공인 IP는 콘솔에서 `EC2 - Other`로 뭉쳐 보입니다.
+
+```bash
+aws ce get-cost-and-usage --time-period "Start=$M_START,End=$TOMORROW" \
+  --granularity MONTHLY --metrics UnblendedCost \
+  --filter '{"Dimensions":{"Key":"SERVICE","Values":["EC2 - Other"]}}' \
+  --group-by Type=DIMENSION,Key=USAGE_TYPE \
+  --query 'ResultsByTime[0].Groups[].[Keys[0],Metrics.UnblendedCost.Amount]' --output table
+```
+
+`NatGateway-Hours`, `NatGateway-Bytes`, `EBS:VolumeUsage.gp3`, `PublicIPv4:InUseAddress` 같은 이름이 보입니다.
+
+### LAB 6-3. 태그별 비용 켜기
+
+```bash
+aws ce list-cost-allocation-tags --status Inactive --query 'CostAllocationTags[].TagKey' --output text
+aws ce update-cost-allocation-tags-status \
+  --cost-allocation-tags-status "TagKey=LabId,Status=Active" "TagKey=$TAG_KEY,Status=Active"
+```
+
+태그 키가 목록에 없으면 아직 그 태그가 붙은 리소스의 청구 데이터가 없는 것입니다(최대 24시간). 활성화 **이후** 비용만 태그별로 나뉩니다. 다음 날 확인:
+
+```bash
+aws ce get-cost-and-usage --time-period "Start=$M_START,End=$TOMORROW" --granularity DAILY \
+  --metrics UnblendedCost --group-by Type=TAG,Key=LabId \
+  --query 'ResultsByTime[].[TimePeriod.Start,Groups[0].Keys[0],Groups[0].Metrics.UnblendedCost.Amount]' --output text
+```
+
+### LAB 6-4. 고아 리소스 찾기 (무료)
+
+청구 데이터는 늦게 오므로 **리소스 목록으로** 찾는 것이 정확합니다.
+
+```bash
+echo "== NAT Gateway (available)";  aws ec2 describe-nat-gateways --filter Name=state,Values=available \
+  --query 'NatGateways[].[NatGatewayId,SubnetId,CreateTime]' --output text
+echo "== 연결 안 된 EIP";            aws ec2 describe-addresses \
+  --query 'Addresses[?AssociationId==null].[AllocationId,PublicIp]' --output text
+echo "== 붙지 않은 EBS";             aws ec2 describe-volumes --filters Name=status,Values=available \
+  --query 'Volumes[].[VolumeId,Size,CreateTime]' --output text
+echo "== 내 EBS 스냅샷";             aws ec2 describe-snapshots --owner-ids self \
+  --query 'Snapshots[].[SnapshotId,VolumeSize,StartTime]' --output text
+echo "== RDS 수동 스냅샷";           aws rds describe-db-snapshots --snapshot-type manual \
+  --query 'DBSnapshots[].[DBSnapshotIdentifier,AllocatedStorage]' --output text
+echo "== EKS 클러스터";              aws eks list-clusters --query clusters --output text
+echo "== 로드 밸런서";               aws elbv2 describe-load-balancers --query 'LoadBalancers[].[LoadBalancerName,Type]' --output text
+echo "== 보존 기간 없는 로그 그룹";   aws logs describe-log-groups \
+  --query 'logGroups[?retentionInDays==null].[logGroupName,storedBytes]' --output text
+```
+
+다른 리전도 확인하려면 앞에 `for r in $(aws ec2 describe-regions --query 'Regions[].RegionName' --output text); do AWS_REGION=$r ...; done`로 감쌉니다.
+
+### LAB 6-5. 이상 탐지 켜기 (무료)
+
+```bash
+MON=$(aws ce create-anomaly-monitor --anomaly-monitor \
+  '{"MonitorName":"efl-services","MonitorType":"DIMENSIONAL","MonitorDimension":"SERVICE"}' \
+  --query MonitorArn --output text)
+aws ce create-anomaly-subscription --anomaly-subscription "{
+  \"SubscriptionName\":\"efl-daily\",\"MonitorArnList\":[\"$MON\"],
+  \"Subscribers\":[{\"Type\":\"EMAIL\",\"Address\":\"you@example.com\"}],
+  \"Frequency\":\"DAILY\",
+  \"ThresholdExpression\":{\"Dimensions\":{\"Key\":\"ANOMALY_TOTAL_IMPACT_ABSOLUTE\",\"Values\":[\"5\"],\"MatchOptions\":[\"GREATER_THAN_OR_EQUAL\"]}}}"
+```
+
+### LAB 6-6. 시간당 요금을 공개 요금 파일에서 직접 조회 (무료)
+
+```bash
+B=https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws
+curl -s "$B/AmazonEKS/current/$AWS_REGION/index.csv" | grep '"OnDemand"' \
+  | grep -i 'cluster usage' | awk -F'","' '{print $10, $5}' | sort -u | head -5
+curl -s "$B/AmazonRDS/current/$AWS_REGION/index.csv" | grep '"OnDemand"' | grep '"db.t4g.micro"' \
+  | grep '"PostgreSQL"' | grep -m2 '"Single-AZ"\|"Multi-AZ"' | awk -F'","' '{print $10, $5}'
+```
+
+10번째 열이 USD 단가, 5번째 열이 요금 설명입니다(9번째 열이 단위). RDS 파일은 수백 MB라 1~3분 걸립니다. 서울 리전은 `AWS_REGION=ap-northeast-2`로 같은 명령을 실행해 비교합니다.
+
+## 4. 정리
+
+```bash
+aws ce get-anomaly-subscriptions --query 'AnomalySubscriptions[?SubscriptionName==`efl-daily`].SubscriptionArn' --output text \
+  | xargs -r -n1 aws ce delete-anomaly-subscription --subscription-arn
+aws ce get-anomaly-monitors --query 'AnomalyMonitors[?MonitorName==`efl-services`].MonitorArn' --output text \
+  | xargs -r -n1 aws ce delete-anomaly-monitor --monitor-arn
+```
+
+이상 탐지는 무료이므로 남겨 둬도 됩니다. 비용 할당 태그 활성화도 그대로 둡니다.
+
+## 5. 제약·함정
+
+| 함정 | 설명 |
+| --- | --- |
+| `ce` 호출 비용 | 스크립트로 반복 호출하면 쌓임. 하루 1회면 충분 |
+| 크레딧 상쇄 | 무료 플랜 크레딧이 비용을 0으로 보이게 함 → `RECORD_TYPE` 필터 |
+| 리전 | 고아 리소스 명령은 리전별. 실습한 리전을 모두 확인 |
+
+## 6. 확인 문제
+
+1. LAB 6-2 결과에 `NatGateway-Hours`가 계속 늘어난다면 어떤 명령으로 찾아 지우나요?
+2. 태그를 오늘 활성화했을 때 지난주 비용을 태그별로 볼 수 있나요?
