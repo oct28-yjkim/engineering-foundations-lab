@@ -27,4 +27,10 @@ su -s /bin/sh munge -c /usr/sbin/munged
 if [ "$(hostname)" = node1 ]; then
   slurmctld
 fi
-exec slurmd -D -s
+# slurmd를 PID 1로 exec하지 않습니다. cgroup v2에서 slurmstepd는 /proc/1/cgroup을 기준으로
+# slurmd 자리(system.slice/<노드>_slurmstepd.scope)를 계산하는데, PID 1이 slurmd이면 그 안으로
+# 옮겨간 뒤라 경로가 두 번 겹쳐 srun이 "Task launch failed"로 끝납니다(실서버의 PID 1은 systemd).
+slurmd -D -s &
+pid=$!
+trap 'kill -TERM "$pid" 2>/dev/null' TERM INT
+wait "$pid"
