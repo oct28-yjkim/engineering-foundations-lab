@@ -28,6 +28,8 @@
 
 ## 2. 구조: 온톨로지 → 도구 → 에이전트
 
+**그림 6-1. 논리 구조: 온톨로지 → 도구 → 에이전트**
+
 ```mermaid
 flowchart LR
     subgraph ONT["온톨로지 (파일)"]
@@ -53,6 +55,29 @@ flowchart LR
     H["사람"] -->|"y / n"| T4
 ```
 
+**그림 6-2. 물리 구조: 에이전트 프로세스와 외부 호출**
+
+```mermaid
+flowchart TB
+    HUMAN["사람 (터미널 y/n)"]
+    subgraph HOST["LAB 호스트"]
+        AG["agent.py 프로세스<br/>도구 4개 + rdflib 그래프"]
+        ONT[("shop-ontology · actions · shapes .ttl")]
+        STATE[("state.ttl<br/>run_action이 고침")]
+    end
+    CLAUDE["Claude API<br/>api.anthropic.com"]
+    AG -->|"읽기"| ONT
+    AG -->|"읽기·쓰기"| STATE
+    AG -->|"HTTPS messages + tools"| CLAUDE
+    HUMAN -->|"승인"| AG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class AG proc
+    class ONT,STATE store
+    class CLAUDE,HUMAN ext
+```
+
 | 도구 | 온톨로지의 어디서 오나 | 막는 사고 |
 | --- | --- | --- |
 | `describe_ontology` | 클래스·관계의 `rdfs:label`, domain·range, 특성(전이·역관계) | 없는 속성 이름을 지어내는 질의 |
@@ -72,6 +97,8 @@ flowchart LR
 **GraphRAG와의 차이.** [GraphRAG](https://arxiv.org/abs/2404.16130)는 LLM이 **문서에서** 개체·관계를 뽑아 그래프를 만들고, 군집 요약으로 "문서 전체에 대한 질문"에 답합니다. 이 코스의 온톨로지는 **사람이 설계한** 스키마와 업무 시스템 데이터에서 출발합니다. 그래프는 같아도 신뢰 수준이 다릅니다: 추출 그래프는 근사적이라 검색·요약에, 설계된 온톨로지는 규칙·행동이 걸린 업무 판단에 씁니다. 둘을 합칠 때는 문서에서 뽑은 개체를 온톨로지 클래스에 맞춰 넣고(04강 관문 검증 통과) 연결합니다. 벡터 검색과 그래프를 함께 쓰는 구성은 [Neo4j](../../../databases/neo4j/README.md)·[Qdrant](../../../search/qdrant/README.md) 코스와 이어집니다.
 
 ## 3. 동작 흐름: 에이전트 루프 한 바퀴
+
+**그림 6-3. 동작 흐름: 에이전트 루프 한 바퀴**
 
 ```mermaid
 sequenceDiagram

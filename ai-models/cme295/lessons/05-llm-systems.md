@@ -30,6 +30,8 @@
 
 ## 2. 구조: GPU 메모리 계층과 병렬화 축
 
+**그림 5-1. 물리 구조: GPU 메모리 계층과 여러 GPU**
+
 ```mermaid
 flowchart TB
     subgraph GPU
@@ -45,9 +47,25 @@ flowchart TB
     end
 ```
 
+**그림 5-2. 논리 구조: 병렬화 축이 나누는 대상**
+
+```mermaid
+flowchart LR
+    MODEL["모델 파라미터"] -->|"층 단위로 나눔"| PP["PP 파이프라인"]
+    MODEL -->|"행렬·헤드 단위로 나눔"| TP["TP 텐서"]
+    MODEL -->|"전문가 단위로 나눔"| EP["EP 전문가"]
+    BATCH["배치"] -->|"나눔, 모델은 복제"| DP["DP (+ZeRO는 상태도 나눔)"]
+    SEQ["시퀀스"] -->|"나눔"| CP["CP 컨텍스트"]
+    DP -->|"격자로 조합"| MESH["device mesh<br/>DP × TP × PP …"]
+    TP -->|"격자로 조합"| MESH
+    PP -->|"격자로 조합"| MESH
+```
+
 냅킨 계산: 1000억 파라미터 × 2바이트 = 200GB > 141GB. 학습은 여기에 활성값·기울기·Adam 상태까지 필요합니다.
 
 ## 3. 동작 흐름: FlashAttention이 한 Query 행을 계산하는 법
+
+**그림 5-3. 동작 흐름: FlashAttention이 한 Query 행을 계산하는 법**
 
 ```mermaid
 sequenceDiagram

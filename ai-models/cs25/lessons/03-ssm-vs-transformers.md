@@ -26,6 +26,8 @@
 
 ## 2. 구조: 두 가지 자기회귀 상태
 
+**그림 3-1. 논리 구조: 두 가지 자기회귀 상태**
+
 ```mermaid
 flowchart LR
     subgraph T["트랜스포머 = 데이터베이스"]
@@ -42,7 +44,11 @@ flowchart LR
     end
 ```
 
+**물리 구조: 해당 없음** — 모델 구조 비교 강연입니다.
+
 ## 3. 동작 흐름: H-Net의 동적 청킹
+
+**그림 3-2. 동작 흐름: H-Net의 동적 청킹**
 
 ```mermaid
 sequenceDiagram

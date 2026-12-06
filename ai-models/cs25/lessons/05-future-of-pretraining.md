@@ -29,6 +29,8 @@
 
 강연은 같은 데이터를 가진 학생 넷을 비교합니다. 마지막 Hopper가 Pascal보다 약 60% 상대 향상(강연자의 대략적 합산).
 
+**그림 5-1. 논리 구조: 학생 4명 비유**
+
 ```mermaid
 flowchart LR
     P["Pascal<br/>무작위 순서<br/>추론 데이터 안 씀<br/>관찰만"] --> V["Volta<br/>+ 2단계 커리큘럼<br/>(+17% vs Pascal)"]
@@ -36,7 +38,11 @@ flowchart LR
     A --> H["Hopper<br/>+ RLP 생각하며 배우기<br/>(+8% vs Ampere, 사후학습 후)"]
 ```
 
+**물리 구조: 해당 없음** — 학습 목표 설계 강연입니다.
+
 ## 3. 동작 흐름: RLP 한 위치의 학습
+
+**그림 5-2. 동작 흐름: RLP 한 위치의 학습**
 
 ```mermaid
 sequenceDiagram

@@ -32,6 +32,8 @@
 
 이 코스의 출발점인 특강 [Ontology-Based AI Agent Builder](https://www.youtube.com/watch?v=DWRDGv3eoug)(세종사이버대학교 컴퓨터·AI공학과, 2025-06)가 다루는 관점은 "에이전트를 만들기 전에 업무를 온톨로지로 먼저 모델링한다"입니다. 아래 4층 구조로 코스 전체를 정리합니다.
 
+**그림 0-1. 논리 구조: 온톨로지 기반 에이전트는 어떻게 쌓이나**
+
 ```mermaid
 flowchart TB
     subgraph L4["④ 에이전트 (06강)"]
@@ -57,6 +59,33 @@ flowchart TB
     T --> S
 ```
 
+**그림 0-2. 물리 구조: LAB에서 실행되는 것**
+
+```mermaid
+flowchart TB
+    USER["터미널"]
+    subgraph HOST["LAB 호스트"]
+        PY["python3 ont.py · agent.py<br/>rdflib 그래프는 메모리"]
+        FILES[("labs/data/*.ttl · csv")]
+        subgraph CT["컨테이너 fuseki-lab (03강부터, 선택)"]
+            FUS["Fuseki (Java)<br/>127.0.0.1:3030"]
+        end
+        VOL[("볼륨 fuseki-lab-data<br/>TDB2")]
+    end
+    API["Claude API<br/>(--demo면 안 씀)"]
+    USER -->|"명령"| PY
+    PY -->|"읽기"| FILES
+    PY -->|"HTTP SPARQL"| FUS
+    FUS -->|"저장"| VOL
+    PY -->|"HTTPS tool_use"| API
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class PY,FUS proc
+    class FILES,VOL store
+    class USER,API ext
+```
+
 | 층 | 하는 일 | 이 코스의 파일·도구 |
 | --- | --- | --- |
 | ① 데이터 | 실제 사실을 트리플로 저장, SPARQL로 조회 | `labs/data/shop-data.ttl`, rdflib, Apache Jena Fuseki 6.3.0 |
@@ -75,6 +104,8 @@ flowchart TB
 | 강점 | 여러 조직 데이터 통합, 의미 공유, 규칙 검증 | 깊은 경로 탐색 성능, 개발 편의 |
 
 ## 3. 동작 흐름: "배송 늦은 주문에 쿠폰 줘"가 처리되는 순서
+
+**그림 0-3. 동작 흐름: "배송 늦은 주문에 쿠폰 줘"가 처리되는 순서**
 
 ```mermaid
 sequenceDiagram

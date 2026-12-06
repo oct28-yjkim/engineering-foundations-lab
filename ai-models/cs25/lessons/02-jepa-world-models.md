@@ -27,6 +27,8 @@
 
 ## 2. 구조: 생성형 vs JEPA
 
+**그림 2-1. 논리 구조: 생성형 vs JEPA**
+
 ```mermaid
 flowchart LR
     subgraph 생성형["생성형 세계 모델"]
@@ -40,9 +42,13 @@ flowchart LR
     end
 ```
 
+**물리 구조: 해당 없음** — 학습 목표와 모델 설계 강연입니다.
+
 강연자 말로 JEPA는 새 구조가 아니라 **학습 틀**입니다. LeWorldModel의 인코더와 예측기도 트랜스포머입니다.
 
 ## 3. 동작 흐름: LeWorldModel 학습과 계획
+
+**그림 2-2. 동작 흐름: LeWorldModel 학습과 계획**
 
 ```mermaid
 sequenceDiagram

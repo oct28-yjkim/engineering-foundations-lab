@@ -29,6 +29,8 @@
 
 ## 2. 구조: 업무 온톨로지 4계층
 
+**그림 5-1. 논리 구조: 업무 온톨로지 4계층**
+
 ```mermaid
 flowchart TB
     subgraph SRC["원본 시스템"]
@@ -59,6 +61,8 @@ flowchart TB
     RUN --> AUD
 ```
 
+**물리 구조: 해당 없음** — 업무 모델 설계 강의입니다. 실행 위치는 실행 위치는 [00 개요의 물리 구조](00-overview-first-graph.md)에서 다룹니다.
+
 | 계층 | 질문 | 실패하면 |
 | --- | --- | --- |
 | 매핑 | 원본의 한 행이 어떤 객체 몇 개가 되나 | 같은 사람이 두 객체로, 숫자가 문자열로 |
@@ -69,6 +73,8 @@ flowchart TB
 ## 3. 동작 흐름: 행동 하나가 실행되는 순서
 
 `shop:IssueDelayCoupon`(배송 지연 보상 쿠폰 발급) 정의는 `labs/data/shop-actions.ttl`에 있습니다.
+
+**그림 5-2. 동작 흐름: 행동 하나가 실행되는 순서**
 
 ```mermaid
 sequenceDiagram

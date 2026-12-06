@@ -28,6 +28,8 @@
 
 ## 2. 구조: GRPO 학습 루프
 
+**그림 13-1. 논리 구조: GRPO 학습 루프**
+
 ```mermaid
 flowchart LR
     P["문제 묶음<br/>(정답 있음)"] --> S["정책으로 문제당 G개 생성<br/>(vLLM 등 추론 엔진)"]
@@ -37,7 +39,35 @@ flowchart LR
     U -->|"가중치 동기화"| S
 ```
 
+**그림 13-2. 물리 구조: 생성과 학습을 나눈 배치**
+
+```mermaid
+flowchart TB
+    subgraph G0["GPU 0: 추론 엔진 (vLLM 등)"]
+        GEN["문제당 G개 생성"]
+        W0[("정책 가중치 사본")]
+    end
+    subgraph G1["GPU 1: 학습"]
+        TRAIN["GRPO 손실 · 역전파"]
+        W1[("정책 가중치 + 옵티마이저 상태")]
+    end
+    subgraph CPUH["CPU"]
+        REWARD["보상 함수<br/>정답 비교"]
+    end
+    GEN -->|"응답"| REWARD
+    REWARD -->|"보상 · 이점"| TRAIN
+    TRAIN -->|"갱신"| W1
+    W1 -.->|"주기적 가중치 동기화"| W0
+    GEN -->|"사용"| W0
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class GEN,TRAIN,REWARD proc
+    class W0,W1 store
+```
+
 ## 3. 동작 흐름: 문제 하나의 그룹
+
+**그림 13-3. 동작 흐름: 문제 하나의 그룹**
 
 ```mermaid
 sequenceDiagram

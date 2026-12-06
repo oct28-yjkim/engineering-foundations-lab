@@ -28,6 +28,8 @@
 
 ## 2. 구조: 서빙 스택 전체
 
+**그림 9-1. 논리 구조: 서빙 스택 전체**
+
 ```mermaid
 flowchart TB
     APP["애플리케이션 유형<br/>챗봇+ · 백그라운드 에이전트 · 데이터 처리기"] --> WL["워크로드·SLO<br/>QPS, 입출력 토큰, 접두사 재사용, TTFT·TPOT"]
@@ -38,7 +40,40 @@ flowchart TB
     OBS --> OPT["성능 최적화<br/>추측 디코딩·양자화 → 호스트 병목 → 커널"]
 ```
 
+**그림 9-2. 물리 구조: 서빙 레플리카 배치**
+
+```mermaid
+flowchart TB
+    CLIENT["클라이언트"]
+    LB["로드 밸런서 · 라우터<br/>접두사 인식 가능"]
+    subgraph R1["레플리카 1 (GPU 노드)"]
+        ENG1["엔진 프로세스<br/>vLLM · SGLang"]
+        HBM1[("HBM<br/>가중치 + KV 캐시")]
+    end
+    subgraph R2["레플리카 2 (GPU 노드)"]
+        ENG2["엔진 프로세스"]
+        HBM2[("HBM<br/>가중치 + KV 캐시")]
+    end
+    WS[("모델 저장소<br/>지연 로딩 파일시스템")]
+    MET[("지표 · 토큰 ID 로그")]
+    CLIENT -->|"HTTP 스트리밍"| LB
+    LB -->|"요청"| ENG1
+    LB -->|"요청"| ENG2
+    ENG1 -->|"읽기·쓰기"| HBM1
+    ENG2 -->|"읽기·쓰기"| HBM2
+    WS -.->|"기동 시 가중치 로드"| ENG1
+    ENG1 -.->|"레플리카별 지표"| MET
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class LB,ENG1,ENG2 proc
+    class HBM1,HBM2,WS,MET store
+    class CLIENT ext
+```
+
 ## 3. 동작 흐름: 레플리카 하나 벤치마크
+
+**그림 9-3. 동작 흐름: 레플리카 하나 벤치마크**
 
 ```mermaid
 sequenceDiagram

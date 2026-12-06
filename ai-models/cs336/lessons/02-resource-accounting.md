@@ -28,6 +28,8 @@
 
 ## 2. 구조: 학습 한 스텝에서 메모리를 차지하는 것
 
+**그림 2-1. 물리 구조: 학습 한 스텝에서 HBM을 차지하는 것**
+
 ```mermaid
 flowchart TB
     subgraph GPU["GPU 메모리(HBM)"]
@@ -45,7 +47,21 @@ flowchart TB
     U --> P
 ```
 
+**그림 2-2. 논리 구조: 자원 계산식의 관계**
+
+```mermaid
+flowchart LR
+    N["파라미터 수 N"] -->|"× 토큰 수 D × 6"| FLOP["학습 FLOPs ≈ 6ND"]
+    N -->|"× 약 16바이트 (혼합 정밀도 + AdamW)"| MEM["상태 메모리"]
+    ACT["배치 · 길이 · 폭 · 층"] -->|"비례"| AMEM["활성값 메모리"]
+    FLOP -->|"÷ (GPU 성능 × MFU)"| TIME["학습 시간"]
+    MEM -->|"+"| TOTAL["필요 HBM"]
+    AMEM -->|"+"| TOTAL
+```
+
 ## 3. 동작 흐름: 행렬곱 한 번의 FLOPs와 시간
+
+**그림 2-3. 동작 흐름: 행렬곱 한 번의 FLOPs와 시간**
 
 ```mermaid
 sequenceDiagram
