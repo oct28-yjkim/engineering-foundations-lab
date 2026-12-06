@@ -343,6 +343,8 @@ openstack server delete --wait ops-vm
 | 모든 명령이 느림 | RabbitMQ 메시지 적체, DB 연결 부족 | `rabbitmqctl list_queues`(쌓인 메시지) | DB 연결 수 | API 로그의 처리 시간 |
 | 볼륨 `error` | cinder-volume `down`, LVM 볼륨 그룹 공간 부족 | `openstack volume service list` | `sudo vgs` | `journalctl -u devstack@c-vol` |
 
+표의 "중앙 로그 수집·검색, 지표·알림"은 [온프레미스 모니터링](../../../observability/onprem-monitoring/README.md) 코스에서 직접 구성합니다. 이 강의의 4개 점검 명령을 blackbox·textfile 지표로 상시화하고, 서비스 로그를 Alloy로 Loki에 모아 요청 ID로 검색하며, [10 장애 훈련](../../../observability/onprem-monitoring/lessons/10-incident-drills.md) 방식으로 감지 시간을 잴 수 있습니다.
+
 DevStack은 **구조와 흐름을 배우는 도구**입니다. 운영을 위한 설치 도구는 Kolla-Ansible, OpenStack-Ansible 등이 있으며 [멀티노드 LAB](../labs/multinode.md)과 [자동화 LAB](../labs/automation.md)에서 다룹니다.
 
 ## 확인 문제

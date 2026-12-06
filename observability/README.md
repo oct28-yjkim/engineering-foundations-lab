@@ -1,10 +1,10 @@
-# 관측 — 오류·커널·GPU 지표
+# 관측 — 오류·커널·데이터센터·GPU 지표
 
 [전체 지도](../STUDY_GUIDE.md) › 관측
 
 처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
 
-이 경로는 **시스템이 지금 정상인지, 아니라면 어디가 문제인지**를 신호로 확인하는 학습입니다. CNCF Landscape의 Observability 범주(오류 추적·trace·metric·커널 관측)에 해당합니다. [Sentry](sentry/README.md)는 오류·trace·사용자 영향을, [eBPF](ebpf/README.md)는 리눅스 커널에서 프로세스·파일·네트워크·디스크·CPU 대기를 직접 측정하는 방법을, GPU 관측은 모델 서버 지표를 다룹니다. 사용자 행동 이벤트 분석(Amplitude)은 목적과 지표가 달라 [제품 분석](../product-analytics/README.md)으로 분리했습니다.
+이 경로는 **시스템이 지금 정상인지, 아니라면 어디가 문제인지**를 신호로 확인하는 학습입니다. CNCF Landscape의 Observability 범주(오류 추적·trace·metric·커널 관측)에 해당합니다. [Sentry](sentry/README.md)는 오류·trace·사용자 영향을, [eBPF](ebpf/README.md)는 리눅스 커널에서 프로세스·파일·네트워크·디스크·CPU 대기를 직접 측정하는 방법을, [온프레미스 모니터링](onprem-monitoring/README.md)은 클라우드 관리형 모니터링이 없는 자체 데이터센터에서 서버·스위치·BMC·앱의 지표·로그·트레이스·알림을 직접 구성하는 방법을, GPU 관측은 모델 서버 지표를 다룹니다. 사용자 행동 이벤트 분석(Amplitude)은 목적과 지표가 달라 [제품 분석](../product-analytics/README.md)으로 분리했습니다.
 
 ## Sentry 시작점
 
@@ -16,6 +16,18 @@
 - [보안·관측 앱 캡스톤](../capstones/secure-observable-app.md): Supabase 기반 앱의 권한·상태·관측 검증
 
 공통 [실험 방법](../foundations/experiment-method.md)과 [보고서 양식](../foundations/templates/experiment-report.md)을 재사용합니다. Sentry는 “에러가 있으면 알림이 온다”로만 배우지 않습니다. 이벤트가 없어도 앱에 오류가 없었다고 단정하지 않고, 입력 원장→수집 시도→처리/제외→가시성→사용자 조치의 경계를 분리합니다.
+
+## 온프레미스 모니터링 시작점
+
+Docker Compose로 만든 가상 데이터센터(서버 4대, 스위치 2대, BMC 2대, CMDB)를 Prometheus·Loki·Tempo·Grafana·Alertmanager·Thanos로 감시하고, 같은 데이터센터를 Zabbix로도 감시해 비교합니다. 마지막에 장애를 일부러 넣어 알림이 오기까지 걸린 시간을 잽니다. 로컬 비용 0원, 메모리 약 1.6GB.
+
+| 묶음 | 강의 |
+| --- | --- |
+| 지표 수집 | [00 개요](onprem-monitoring/lessons/00-overview.md) · [01 Prometheus·node_exporter](onprem-monitoring/lessons/01-prometheus-node-exporter.md) · [02 SNMP·blackbox](onprem-monitoring/lessons/02-network-snmp-blackbox.md) · [03 IPMI·Redfish](onprem-monitoring/lessons/03-hardware-ipmi-redfish.md) · [04 서비스 디스커버리](onprem-monitoring/lessons/04-service-discovery.md) |
+| 로그·트레이스 | [05 Loki·Alloy·syslog](onprem-monitoring/lessons/05-logs-loki-alloy.md) · [06 OTel Collector·Tempo](onprem-monitoring/lessons/06-traces-otel-tempo.md) |
+| 알림·운영 | [07 Grafana·Alertmanager](onprem-monitoring/lessons/07-grafana-alertmanager.md) · [08 Thanos HA](onprem-monitoring/lessons/08-long-term-ha.md) · [09 Zabbix와 대안](onprem-monitoring/lessons/09-zabbix-alternatives.md) · [10 장애 훈련](onprem-monitoring/lessons/10-incident-drills.md) |
+
+[코스 개요](onprem-monitoring/README.md) · [용어 사전](onprem-monitoring/glossary.md) · [검증 기록](onprem-monitoring/labs/validation.md). 지표로 "어느 서버"까지 좁힌 뒤 "어느 프로세스·syscall"은 eBPF로 내려갑니다.
 
 ## eBPF 시작점
 
@@ -55,6 +67,8 @@ Kafka/ClickHouse 전 과정을 먼저 끝내야 Sentry를 시작할 수 있는 �
 | [AI 추론](../ai-inference/README.md) | GPU 관측·모델 서버 지표 |
 | [앱 백엔드 플랫폼](../platforms/README.md) | Supabase 앱의 오류·권한 관측 |
 | [운영 지도](../operations/README.md) | 제품별 관측·진단 시작점 |
+| [관리형 클라우드](../managed-cloud/README.md) | CloudWatch·Cloud Monitoring·Azure Monitor와 온프레미스 스택 대응 |
+| [프로비저닝](../provisioning/README.md) | OpenStack 사설 클라우드 운영 상태를 온프레미스 스택으로 상시 감시 |
 | [서비스 네트워킹](../service-network/README.md) | eBPF 기반 데이터 경로(Cilium)·Hubble 흐름 관측 |
 | [제품 분석](../product-analytics/README.md) | 같은 앱의 행동 이벤트·전환 분석(Amplitude) |
 | [통합 연구](../capstones/README.md) | 보안·관측 앱 연구 |

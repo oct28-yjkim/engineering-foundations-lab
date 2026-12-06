@@ -164,3 +164,4 @@ sequenceDiagram
 - [Cloud Logging 쿼리 언어](https://cloud.google.com/logging/docs/view/logging-query-language) · [Cloud Audit Logs](https://cloud.google.com/logging/docs/audit) · [Observability 요금](https://cloud.google.com/stackdriver/pricing)
 - [Azure Monitor 개요](https://learn.microsoft.com/azure/azure-monitor/overview) · [KQL 개요](https://learn.microsoft.com/kusto/query/) · [Azure Monitor 요금](https://azure.microsoft.com/pricing/details/monitor/)
 - 오류·trace·커널 관측은 [관측 카테고리](../../../observability/README.md) (Sentry·eBPF)에서 이어집니다.
+- 관리형 서비스 없이 같은 일을 직접 구성하는 방법(Prometheus·Loki·Tempo·Alertmanager·Thanos, 서비스별 대응표)은 [온프레미스 모니터링](../../../observability/onprem-monitoring/README.md#클라우드-관리형과-무엇이-다른가)에 있습니다.

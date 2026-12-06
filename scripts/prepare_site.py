@@ -57,7 +57,7 @@ NAME_TITLES = {
     "clickhouse": "ClickHouse", "duckdb": "DuckDB", "mysql": "MySQL", "neo4j": "Neo4j",
     "postgresql": "PostgreSQL", "kafka": "Kafka", "nats": "NATS", "opensearch": "OpenSearch",
     "qdrant": "Qdrant", "databricks": "Databricks", "spark": "Spark", "supabase": "Supabase",
-    "ebpf": "eBPF", "sentry": "Sentry", "amplitude": "Amplitude", "openbao": "OpenBao",
+    "ebpf": "eBPF", "onprem-monitoring": "온프레미스 모니터링", "sentry": "Sentry", "amplitude": "Amplitude", "openbao": "OpenBao",
     "vault": "Vault", "openstack": "OpenStack", "terraform": "Terraform",
     "terragrunt": "Terragrunt", "envoy": "Envoy", "cilium-gateway": "Cilium Gateway API",
     "istio": "Istio", "mcp": "MCP", "ontology": "온톨로지", "cme295": "CME295 트랜스포머·LLM", "cs336": "CS336 LLM 밑바닥부터", "cs25": "CS25 트랜스포머 연구 강연", "db-internals": "DB 내부 구조(CMU 15-445)", "olap-internals": "OLAP 내부 구조(CMU 15-721)", "gpu-observability": "GPU 관측", "llm-d": "llm-d",
