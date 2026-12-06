@@ -110,6 +110,9 @@ SELECT ?order ?promised ?delivered WHERE {
 } ORDER BY ?order'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 order     | promised   | delivered
 ----------+------------+-----------
@@ -135,6 +138,9 @@ SELECT ?order ?name ?promised (?today - ?promised AS ?late) WHERE {
 }'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 order     | name   | promised   | late
 ----------+--------+------------+-----
@@ -153,6 +159,9 @@ SELECT ?supplier (COUNT(?order) AS ?lines) (SUM(?price) AS ?revenue) WHERE {
 } GROUP BY ?supplier ORDER BY DESC(?revenue)'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 supplier      | lines | revenue
 --------------+-------+--------
@@ -179,6 +188,9 @@ CONSTRUCT { ?order shop:delayedFor ?c } WHERE {
   FILTER NOT EXISTS { ?s shop:deliveredDate ?d } FILTER(?p < "2026-12-05"^^xsd:date) }'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 @prefix ex: <https://example.org/data/> .
 @prefix shop: <https://example.org/shop#> .
@@ -207,7 +219,7 @@ fz_up mem
 curl -s --noproxy '*' "$FUSEKI_URL/\$/ping"; echo
 ```
 
-`Fuseki 준비됨 (mem)`과 현재 시각이 나오면 성공입니다. `fz_up`은 Maven Central에서 공식 `jena-fuseki-server-6.3.0.jar`(약 56MB)를 한 번 내려받아 `eclipse-temurin:21-jre` 이미지에서 실행합니다(Jena 6은 Java 21 이상 필요).
+`Fuseki 준비됨 (mem)`과 현재 시각이 나오면 성공입니다. `fz_up`은 Maven Central에서 공식 `jena-fuseki-server-6.3.0.jar`(약 56MB)를 한 번 내려받아 `eclipse-temurin:21.0.13.1_2-jre` 이미지에서 실행합니다(Jena 6은 Java 21 이상 필요).
 
 ### LAB 3-8. 적재·조회·변경을 HTTP로
 

@@ -59,11 +59,10 @@ ont stats "$SCHEMA" "$DATA"
 | `data/csv/*.csv` | 원본 시스템 표 (일부러 오류 포함) | 05 |
 | `map_csv.py` | CSV → 온톨로지 매핑 | 05 |
 | `gen_big.py` | 장애 훈련용 데이터 생성 | 07 |
-| `check_lessons.py` | 강의의 bash 블록을 일괄 실행해 깨진 명령 확인 | 유지보수 |
 
 ## 3. Fuseki (03·07강)
 
-Apache Jena는 공식 Docker 이미지를 배포하지 않습니다. 그래서 `fz_up`은 Maven Central의 공식 `jena-fuseki-server-6.3.0.jar`를 `~/.cache/fuseki/`에 한 번 내려받고, `eclipse-temurin:21-jre` 이미지에 읽기 전용으로 붙여 실행합니다(Jena 6은 Java 21 이상).
+Apache Jena는 공식 Docker 이미지를 배포하지 않습니다. 그래서 `fz_up`은 Maven Central의 공식 `jena-fuseki-server-6.3.0.jar`를 `~/.cache/fuseki/`에 한 번 내려받고, `eclipse-temurin:21.0.13.1_2-jre` 이미지에 읽기 전용으로 붙여 실행합니다(Jena 6은 Java 21 이상).
 
 ```bash
 # Docker 설치 (처음 한 번)
@@ -86,11 +85,19 @@ fz_down
 
 브라우저 UI는 `http://127.0.0.1:3030/`입니다. EC2라면 `ssh -L 3030:localhost:3030 ec2-user@<EC2 주소>` 후 내 PC 브라우저에서 엽니다.
 
-## 4. 검증 기록 (2026-12-06)
+## 4. 강의 LAB 일괄 검증
 
-| 범위 | 결과 |
+강의 문서의 bash 블록을 공통 러너로 모두 실행하고, "예상 출력" 블록을 실제 출력과 비교합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)). `lab_up`이 가상환경을 준비하고, 03·07강 Fuseki 블록은 Docker로 서버를 띄웠다 지우며, 끝나면 `lab_down`이 컨테이너·볼륨·`$ONT_STATE`를 지웁니다. 06강 LAB 6-5(실제 Claude)는 `paid` 마커라 `--include-paid`일 때만 실행합니다.
+
+```bash
+python3 scripts/lab_run.py ai-agents/ontology            # 전체 강의(약 2분)
+python3 scripts/lab_run.py ai-agents/ontology 03         # 03 강의만
+python3 scripts/lab_run.py ai-agents/ontology --fill 03  # 명령을 고친 뒤 예상 출력을 실측값으로 다시 채움
+```
+
+| 범위 | 결과 (2026-12-06) |
 | --- | --- |
-| 00~07강 bash 블록 (Fuseki·실제 Claude 제외) | `python3 ai-agents/ontology/labs/check_lessons.py`로 Ubuntu 24.04 + Python 3.13, rdflib 7.6.0·owlrl 7.6.2·pySHACL 0.40.2에서 일괄 실행. 강의의 예상 출력은 이 실행 결과에서 옮김 |
+| 00~07강 bash 블록(Fuseki 포함) | 공통 러너로 Ubuntu 24.04 + Python 3.13, rdflib 7.6.0·owlrl 7.6.2·pySHACL 0.40.2, Fuseki 6.3.0(`eclipse-temurin:21.0.13.1_2-jre`)에서 전체 통과 |
 | `agent.py --demo` | 루프·도구·승인·감사 경로 실행 확인 |
-| `agent.py` + Claude API | 검증 환경에 API 인증이 없어 미실행. SDK 2.17.0의 `beta.messages.create(fallbacks=...)` 서명까지 확인 |
-| Fuseki (03강 LAB 3-7~3-9, 07강 LAB 7-1) | jar 다운로드(Maven Central, 56MB)와 `eclipse-temurin:21-jre` 이미지 pull까지 확인. 서버 기동은 검증 환경 정책으로 실행하지 못함 → 명령은 [Fuseki 문서](https://jena.apache.org/documentation/fuseki2/) 기준 |
+| `agent.py` + Claude API | SDK 2.17.0의 `beta.messages.create(fallbacks=...)` 서명까지 확인. 실제 호출 여부는 [lab.yaml](lab.yaml)의 `status` |
+

@@ -112,6 +112,9 @@ ont query "$ONT_STATE/first.ttl" -q '
 SELECT ?p ?t WHERE { ex:p-lamp ?p ?v FILTER(isLiteral(?v)) BIND(DATATYPE(?v) AS ?t) } ORDER BY ?p'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 p              | t
 ---------------+---------------
@@ -130,6 +133,9 @@ SELECT (?price > 9000 AS ?asNumber) (?text > "9000" AS ?asString)
 WHERE { ex:p-lamp shop:price ?price ; shop:priceText ?text }'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 asNumber | asString
 ---------+---------
@@ -158,6 +164,7 @@ ont stats "$ONT_STATE/first.ttl" "$ONT_STATE/first.ttl" | head -1
 
 ### LAB 1-6. 형식 바꾸기와 문법 오류 읽기
 
+<!-- lab: expect-fail -->
 ```bash
 ont convert "$DATA" --to json-ld | head -15
 printf '@prefix ex: <https://example.org/data/> .\nex:a ex:b ex:c\nex:d ex:e ex:f .\n' > "$ONT_STATE/broken.ttl"
