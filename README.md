@@ -1,8 +1,8 @@
 # Engineering Foundations Lab — Zero to Hero
 
-> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 46개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
+> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 47개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
 
-데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, DuckDB, Neo4j, DB 내부 구조(CMU 15-445), Apache Kafka, NATS, Sentry, Amplitude, eBPF, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, AWS·GCP·Azure 관리형 서비스 운영, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), 온톨로지(RDF·OWL·SHACL 기반 AI 에이전트), Kubeflow, vLLM, llm-d, LiteLLM(AI 게이트웨이), AWS GPU 인프라(용량 계획·분산 학습·클라우드 GPU 서빙)와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
+데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, DuckDB, Neo4j, DB 내부 구조(CMU 15-445), OLAP 내부 구조(CMU 15-721), Apache Kafka, NATS, Sentry, Amplitude, eBPF, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, AWS·GCP·Azure 관리형 서비스 운영, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), 온톨로지(RDF·OWL·SHACL 기반 AI 에이전트), Kubeflow, vLLM, llm-d, LiteLLM(AI 게이트웨이), AWS GPU 인프라(용량 계획·분산 학습·클라우드 GPU 서빙)와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
 
 SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 스트리밍, 관측, 인증·인가, 성능 측정, 소스 코드 분석을 연결합니다. 가장 높은 단계의 완료 기준은 낯선 현상을 최소 재현으로 줄이고, 원인을 코드와 측정값으로 설명하며, 수정안의 회귀를 검증하는 것입니다.
 
@@ -17,7 +17,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | 카테고리 | 다루는 계층 | 코스 |
 | --- | --- | --- |
 | [공통 기초](foundations/README.md) | 모든 영역의 선수 기초·실험 방법·LAB 규격·보고서 양식 | — |
-| [데이터베이스](databases/README.md) | 저장·트랜잭션·실행 엔진·복구 | PostgreSQL · ClickHouse · MySQL · DuckDB · Neo4j · DB 내부 구조(CMU 15-445) |
+| [데이터베이스](databases/README.md) | 저장·트랜잭션·실행 엔진·복구 | PostgreSQL · ClickHouse · MySQL · DuckDB · Neo4j · DB 내부 구조(CMU 15-445) · OLAP 내부 구조(CMU 15-721) |
 | [이벤트 스트리밍](streaming/README.md) | 로그·전달·재처리·복제 | Kafka · NATS |
 | [검색](search/README.md) | 색인·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
 | [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
@@ -151,6 +151,7 @@ OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심�
 | MySQL | [단일 엔진·SQL](databases/mysql/labs/README.md) | [Performance Schema·InnoDB·복제 진단](databases/mysql/operations.md) |
 | DuckDB | [CLI 설치·실습 데이터](databases/duckdb/labs/README.md) (서버·Compose 없음) | [잠금·CSV·OOM·버전·백업 사건 훈련](databases/duckdb/lessons/06-python-operations.md) |
 | DB 내부 구조(CMU 15-445) | [python3 LAB 31개](databases/db-internals/labs/README.md) (설치·서버 없음) | [버퍼 풀·B+트리·조인·2PL·ARIES·분산 원리 재현](databases/db-internals/learning-path.md) |
+| OLAP 내부 구조(CMU 15-721) | [DuckDB CLI + ClickHouse Compose + python3](databases/olap-internals/labs/README.md) | [벡터화·조인 알고리즘·옵티마이저 측정](databases/olap-internals/learning-path.md) |
 | Neo4j | [Docker 컨테이너·실습 그래프](databases/neo4j/labs/README.md) | [교착·메모리 한도·백업·supernode 훈련](databases/neo4j/lessons/05-operations.md) |
 | Kafka | [KRaft Compose·로컬 실습](streaming/kafka/labs/local-lab.md) | [lag·ISR·request latency·장애 대응](streaming/kafka/operations.md) |
 | NATS | [격리 서버·SDK](streaming/nats/labs/README.md) | [consumer·ACK·slow consumer·stream 상태](streaming/nats/operations.md) |
