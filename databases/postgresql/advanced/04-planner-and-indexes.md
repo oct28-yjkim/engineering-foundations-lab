@@ -1,6 +1,6 @@
 # M07–08. 카디널리티 추정과 접근 경로
 
-[← 이전 강의](03-mvcc-ssi-locking.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-executor-and-maintenance.md)
+[← 이전 강의](03-mvcc-ssi-locking.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](05-executor-and-maintenance.md)
 
 ## M07. 실행 계획은 미래에 대한 추정이다
 
@@ -113,4 +113,4 @@ SELECT * FROM deep_lab.m08_skip WHERE event_id=54321;
 
 ---
 
-[← 이전 강의](03-mvcc-ssi-locking.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-executor-and-maintenance.md)
+[← 이전 강의](03-mvcc-ssi-locking.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](05-executor-and-maintenance.md)

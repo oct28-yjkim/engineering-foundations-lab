@@ -1,6 +1,6 @@
 # M11–12. 복구의 증명, WAL 계보, 복제와 장애조치
 
-[← 이전 강의](05-executor-and-maintenance.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-production-and-capstone.md)
+[← 이전 강의](05-executor-and-maintenance.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](07-production-and-capstone.md)
 
 ## M11. 백업 생성에서 서비스 복원까지
 
@@ -137,4 +137,4 @@ S 승격만으로 서비스 장애조치가 끝나지 않습니다. P의 재접�
 
 ---
 
-[← 이전 강의](05-executor-and-maintenance.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-production-and-capstone.md)
+[← 이전 강의](05-executor-and-maintenance.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](07-production-and-capstone.md)

@@ -1,6 +1,6 @@
 # M03–04. 저장 페이지, 버퍼, WAL과 내구성
 
-[← 이전 강의](01-foundations-and-architecture.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-mvcc-ssi-locking.md)
+[← 이전 강의](01-foundations-and-architecture.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](03-mvcc-ssi-locking.md)
 
 ## M03. 행을 바이트와 페이지로 내려가기
 
@@ -98,4 +98,4 @@ SELECT * FROM pg_stat_checkpointer;
 
 ---
 
-[← 이전 강의](01-foundations-and-architecture.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-mvcc-ssi-locking.md)
+[← 이전 강의](01-foundations-and-architecture.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](03-mvcc-ssi-locking.md)

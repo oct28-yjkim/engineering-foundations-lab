@@ -1,6 +1,6 @@
 # M09–10. 실행기의 자원 소비와 버전 정리
 
-[← 이전 강의](04-planner-and-indexes.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-recovery-and-replication.md)
+[← 이전 강의](04-planner-and-indexes.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](06-recovery-and-replication.md)
 
 ## M09. node 하나의 속도에서 동시 실행의 비용까지
 
@@ -142,4 +142,4 @@ FREEZE를 했으니 모든 age가 0이 된다고 가정하지 않습니다. tupl
 
 ---
 
-[← 이전 강의](04-planner-and-indexes.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-recovery-and-replication.md)
+[← 이전 강의](04-planner-and-indexes.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](06-recovery-and-replication.md)
