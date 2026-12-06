@@ -1,54 +1,430 @@
-# 05. 부작용, 재시도, 실행 신뢰
+# 05. Hook·run_cmd·errors 딥다이브 — 설정 파일이 명령을 실행하는 순간들
 
 [← 이전 강의](04-stacks-blast-radius.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-delivery-recovery.md)
 
-[과정](../README.md) · [소스 지도](../source-reading.md)
+[과정](../README.md) · [소스 지도](../source-reading.md) · [공식 문서: Hooks](https://docs.terragrunt.com/features/units/hooks)
+
+**한 줄 요약:** `terragrunt.hcl`은 값만 적는 파일이 아닙니다. **hook은 Terraform 명령 앞뒤에, run_cmd는 설정을 읽을 때마다** 셸 명령을 실행합니다. errors 블록은 실패를 다시 시도하거나 성공으로 바꿔 버립니다. 언제 무엇이 실행되는지 알면 안전하게 쓸 수 있습니다.
+
+이 강의를 마치면:
+
+- before/after/error hook이 실행되는 순서와 작업 폴더를 직접 기록으로 확인합니다.
+- `run_cmd`가 `plan`뿐 아니라 `render`, `hcl validate`처럼 "읽기만 하는" 명령에서도 실행된다는 것을 숫자로 확인합니다.
+- `errors { retry / ignore }`가 exit code를 어떻게 바꾸는지 보고, 비밀 값이 `TF_VAR_`·state·debug 파일로 흘러가는 경로를 추적합니다.
 
 <a id="tg09"></a>
-## TG09 — 선언형 입력이 실행을 순수 함수로 만들지는 않는다
+## 1. 쉬운 말로 먼저
 
-`run_cmd`는 HCL 평가 중 명령을 실행할 수 있고 hook은 engine 작업 전후 또는 오류 경로에서 외부 동작을 수행합니다. 출력 캐싱과 멱등성은 다릅니다. 동일 명령이 여러 parser pass, 다른 unit, 재시도, 새 CI job에서 몇 번 실행될지는 실행 조건과 cache scope에 달려 있습니다. [공식 Functions](https://docs.terragrunt.com/reference/hcl/functions/#run_cmd), [Hooks](https://docs.terragrunt.com/features/units/hooks/)
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| before_hook | 출발 전 점검표 | 지정한 Terraform 명령(`plan`, `apply` 등) **직전**에 실행하는 셸 명령 |
+| after_hook | 도착 후 기록 | 명령 **직후** 실행. `run_on_error = true`면 실패해도 실행 |
+| error_hook | 사고 보고서 | 명령이 실패하고 오류 메시지가 `on_errors` 정규식과 맞을 때만 실행 |
+| run_cmd | 설정 파일 속 계산기 | HCL을 **파싱하는 순간** 명령을 실행하고 stdout을 값으로 씀 |
+| errors.retry | 다시 걸기 | 오류 메시지가 정규식과 맞으면 몇 번 더 시도 |
+| errors.ignore | 못 본 척 | 오류 메시지가 맞으면 **실패를 성공(exit 0)으로 바꿈** |
+| error-signals.json | 쪽지 | ignore 블록의 `signals` 값을 파일로 남겨 CI가 읽게 함 |
+| iam_role | 출입증 바꿔 달기 | Terraform 실행 전에 AWS 역할(AssumeRole)로 전환 |
+| TF_VAR_ 환경 변수 | 택배 상자 | Terragrunt가 `inputs`를 Terraform에 넘기는 통로 |
 
-plan에서 외부 API를 호출하는 hook, data source의 custom executable, 인증 helper가 있다면 “plan만 실행했다”는 말로 변경 부재를 보장할 수 없습니다. 기본 fixture는 외부 명령·cloud provider 없이 유지하고, 아래 확장은 합성 local effect ledger만 사용합니다.
+## 2. 구조
 
-### 학습자 확장 실험
+```mermaid
+flowchart LR
+    subgraph Parse["① 설정 읽기 (모든 명령)"]
+        H[terragrunt.hcl] --> L[locals 평가]
+        L --> RC[run_cmd 실행]
+        L --> D[dependency output 읽기]
+    end
+    subgraph Run["② 실행 (run 명령만)"]
+        BH[before_hook] --> TF[terraform plan/apply]
+        TF --> AH[after_hook]
+        TF -->|실패| EB{errors 블록}
+        EB -->|retry 정규식 일치| TF
+        EB -->|ignore 정규식 일치| OK[exit 0 + error-signals.json]
+        AH --> EH[error_hook<br/>실패했을 때만]
+    end
+    Parse --> Run
+    Run --> ENV[inputs → TF_VAR_* 환경 변수]
+```
 
-1. 전용 새 실습 폴더에만 기록하는 helper를 작성합니다. invocation ID, unit, phase, attempt, operation key를 append-only ledger에 저장합니다. 운영 API·이메일·과금 작업은 사용하지 않습니다.
-2. 외부 효과 기록 뒤 오류를 반환하는 helper와 효과 기록 전 오류를 반환하는 helper를 비교합니다. 둘 다 exit 1이지만 재시도 판단에 필요한 정보는 다릅니다.
-3. operation key에 deduplication이 없는 경우와 atomic check-and-record가 있는 경우를 비교합니다. process-local 메모리의 체크는 다음 process의 재시도를 막지 못합니다.
-4. unknown outcome 상태를 도입합니다. 응답 timeout이 발생했지만 효과가 실행됐는지 모르면 “실패이므로 재시도” 대신 원장·대상 조회가 필요합니다.
+| 기능 | 언제 실행되나 | 작업 폴더 | 실행을 막는 방법 |
+| --- | --- | --- | --- |
+| `run_cmd` | 설정을 파싱할 때마다 (`render`, `hcl validate`, `run`, `run --all`) | `terragrunt.hcl`이 있는 폴더 | 없음. 파싱하면 실행됨 |
+| before/after hook | `commands`에 적은 Terraform 명령 직전·직후 | `.terragrunt-cache/<해시>/<해시>` (Terraform 작업 폴더) | `--no-hooks` (1.1.6에서는 `optional-hooks` 실험 기능) |
+| error_hook | 명령 실패 + `on_errors` 일치 | 위와 같음 | 위와 같음 |
+| `errors` 블록 | Terraform 명령이 실패했을 때 | - | `--no-auto-retry`는 내장 자동 재시도만 끔 |
+| `iam_role` / `--iam-assume-role` | Terraform 실행 전, 자격 증명 준비 단계 | - | 설정에서 제거 |
 
-각 실패는 transient, deterministic invalid configuration, permission denied, ambiguous external effect로 분류합니다. 재시도는 횟수·전체 기한·backoff·허용 오류를 제한하고, 전체 unit 재실행이 이미 성공한 hook을 다시 수행할 수 있는지 기록합니다. 오류 무시로 성공처럼 보이게 만드는 규칙은 부정 시험으로 걸러냅니다. [오류·retry 제어](https://docs.terragrunt.com/features/units/runtime-control/)
+## 3. 동작 흐름: `terragrunt run -- plan` 한 번에 일어나는 일
 
-**불변식:** 승인된 operation key당 외부 효과 최대 한 번이라는 계약을 정했다면 crash/retry 구간에서 ledger로 검사합니다. 로그 메시지 한 줄만 보고 deduplication 성공을 판단하지 않습니다. 이 조건은 별도 helper의 계약이며 Terraform/Terragrunt가 임의 외부 효과에 제공하는 보장이 아닙니다.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant TG as terragrunt
+    participant SH as 셸
+    participant TF as terraform
+    U->>TG: run -- plan
+    TG->>TG: terragrunt.hcl 파싱
+    TG->>SH: run_cmd (locals 안)
+    SH-->>TG: stdout → 값
+    TG->>TG: inputs를 TF_VAR_* 로 변환
+    TG->>SH: before_hook (cache 폴더에서)
+    TG->>TF: terraform plan
+    alt 성공
+        TF-->>TG: exit 0/2
+        TG->>SH: after_hook
+    else 실패
+        TF-->>TG: exit 1 + 오류 메시지
+        TG->>TG: errors.ignore / retry 정규식 검사
+        TG->>SH: after_hook (run_on_error = true일 때)
+        TG->>SH: error_hook (on_errors 일치)
+    end
+    TG-->>U: 최종 exit code
+```
 
-**소스:** `internal/runner/run/run.go`의 `RunActionWithHooks` 주변 실패 반환과 실행 순서를 추적합니다. helper의 idempotency와 Terragrunt의 retry 정책을 분리해서 테스트합니다.
+- **2~4단계는 `run`이 아닌 명령에서도 일어납니다.** `render`나 `hcl validate`도 설정을 파싱하므로 `run_cmd`가 실행됩니다. `run_cmd` 안에서 파일을 쓰거나 API를 부르면, "설정 확인만 했는데" 부수효과가 생깁니다.
+- **hook은 Terraform 작업 폴더(cache)에서 실행됩니다.** 상대 경로로 파일을 쓰면 cache 안에 생기므로, 남겨야 할 기록은 `${get_terragrunt_dir()}` 같은 절대 경로로 씁니다.
+- 실행 순서는 소스 [`RunActionWithHooks`](https://github.com/gruntwork-io/terragrunt/blob/v1.1.6/internal/runner/run/run.go#L435)에 그대로 있습니다: before → (before가 성공했을 때만) 명령 → after → error.
+
+## 4. 기능 한눈에
+
+| 기능 | 설정 예 |
+| --- | --- |
+| 명령 전 hook | `before_hook "x" { commands = ["plan"]  execute = ["bash", "-c", "..."] }` |
+| 실패해도 도는 after hook | `after_hook "x" { ... run_on_error = true }` |
+| 오류 전용 hook | `error_hook "x" { commands = ["apply"]  execute = [...]  on_errors = [".*"] }` |
+| 설정 안에서 명령 실행 | `run_cmd("bash", "-c", "echo hi")` |
+| 로그에 출력 숨김 | `run_cmd("--terragrunt-quiet", "./get-secret.sh")` |
+| 캐시 끄기 / 전역 캐시 | `run_cmd("--terragrunt-no-cache", "date", "+%s")`, `run_cmd("--terragrunt-global-cache", ...)` |
+| 재시도 | `errors { retry "net" { retryable_errors = [".*timeout.*"]  max_attempts = 3  sleep_interval_sec = 5 } }` |
+| 실패 무시 + CI 신호 | `errors { ignore "x" { ignorable_errors = [".*"]  message = "..."  signals = { safe_to_revert = true } } }` |
+| AWS 역할 전환 | `iam_role = "arn:aws:iam::<계정>:role/<역할>"` 또는 `--iam-assume-role` |
+| inputs 확인용 파일 | `terragrunt run --inputs-debug -- plan` → `terragrunt-debug.tfvars.json` |
+
+## 5. LAB
+
+[환경 준비](../../shared/environment.md)에서 만든 터미널(`$IAC_RUN`, `$TERRAFORM`, `$TERRAGRUNT`)에서 이어서 실행합니다. 모든 hook과 `run_cmd`는 실습 사본 안에 기록 파일을 쓰는 `echo`/`date`만 합니다. 명령을 짧게 쓰려고 함수 하나를 만듭니다.
+
+```bash
+tgrun() { "$TERRAGRUNT" --no-color --no-tips --log-level warn run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir --tf-forward-stdout "$@" </dev/null; }
+TG_LAB=$IAC_RUN/tg-lab
+mkdir -p "$TG_LAB"
+```
+
+### LAB 5-1. hook 세 종류의 실행 순서와 작업 폴더
+
+```bash
+mkdir -p "$TG_LAB/hooks" && cd "$TG_LAB/hooks"
+cat > terragrunt.hcl <<'EOF'
+terraform {
+  source = "${get_terragrunt_dir()}/../../infrastructure/shared/modules/contract"
+
+  before_hook "log_start" {
+    commands = ["plan", "apply"]
+    execute  = ["bash", "-c", "echo \"before cwd=$(basename $PWD)\" >> ${get_terragrunt_dir()}/hook.log"]
+  }
+
+  after_hook "log_end" {
+    commands     = ["plan", "apply"]
+    execute      = ["bash", "-c", "echo after >> ${get_terragrunt_dir()}/hook.log"]
+    run_on_error = true
+  }
+
+  error_hook "log_error" {
+    commands  = ["plan", "apply"]
+    execute   = ["bash", "-c", "echo error-hook >> ${get_terragrunt_dir()}/hook.log"]
+    on_errors = [".*"]
+  }
+}
+
+inputs = {
+  unit_name = get_env("LAB_UNIT_NAME", "hooks-lab")
+}
+EOF
+tgrun -- plan -input=false -no-color | grep '^Plan:'
+cat hook.log
+```
+
+예상 출력:
+
+```text
+Plan: 3 to add, 0 to change, 0 to destroy.
+before cwd=kPy0DdW518IHpBzTOWtGQjM3BRc
+after
+```
+
+`cwd`가 unit 폴더(`hooks`)가 아니라 `.terragrunt-cache` 안의 해시 폴더입니다(해시 값은 환경마다 다름). 성공했으므로 error hook은 없습니다. 이제 일부러 실패시킵니다. 모듈의 변수 검사(소문자·숫자·하이픈만)를 어기는 이름을 넣습니다.
+
+```bash
+rm -f hook.log
+LAB_UNIT_NAME="BAD NAME" tgrun -- plan -input=false -no-color 2>&1 | grep -o 'Error: Invalid value for variable' | sort -u; echo "exit=${PIPESTATUS[0]}"
+cat hook.log
+```
+
+예상 출력:
+
+```text
+Error: Invalid value for variable
+exit=1
+before cwd=kPy0DdW518IHpBzTOWtGQjM3BRc
+after
+error-hook
+```
+
+`run_on_error = true`인 after hook과 error hook이 모두 실행됐고, 최종 exit는 그대로 1입니다. hook은 실패를 고치지 않고 기록만 합니다.
+
+### LAB 5-2. run_cmd는 "읽기만 하는" 명령에서도 실행된다
+
+```bash
+mkdir -p "$TG_LAB/runcmd" && cd "$TG_LAB/runcmd"
+cat > terragrunt.hcl <<'EOF'
+terraform {
+  source = "${get_terragrunt_dir()}/../../infrastructure/shared/modules/contract"
+}
+
+locals {
+  stamp = run_cmd("--terragrunt-quiet", "bash", "-c", "echo parsed >> ${get_terragrunt_dir()}/run_cmd.log; echo runcmd-lab")
+}
+
+inputs = {
+  unit_name = local.stamp
+}
+EOF
+count() { wc -l < run_cmd.log 2>/dev/null || echo 0; }
+"$TERRAGRUNT" --no-color --log-level warn render --format json >/dev/null 2>&1; echo "render 후: $(count)"
+"$TERRAGRUNT" --no-color --log-level warn hcl validate >/dev/null 2>&1;     echo "hcl validate 후: $(count)"
+tgrun -- plan -input=false -no-color >/dev/null 2>&1;                       echo "plan 후: $(count)"
+tgrun -- plan -input=false -no-color | grep 'unit_name     ='
+```
+
+예상 출력:
+
+```text
+render 후: 1
+hcl validate 후: 2
+plan 후: 3
+          + unit_name     = "runcmd-lab"
+```
+
+명령 하나마다 `run_cmd`가 한 번씩 실행됐습니다. `render`와 `hcl validate`는 Terraform을 부르지 않지만 설정을 파싱하므로 실행됩니다. 같은 프로세스 안에서는 "폴더 + 인자"를 키로 캐시하므로 한 명령 안에서 여러 번 참조해도 한 번만 실행됩니다. `--terragrunt-quiet`가 없으면 stdout(`runcmd-lab`)이 로그에도 찍힙니다.
+
+### LAB 5-3. errors 블록: retry는 다시 하고, ignore는 성공으로 바꾼다
+
+```bash
+mkdir -p "$TG_LAB/errors" && cd "$TG_LAB/errors"
+cat > terragrunt.hcl <<'EOF'
+terraform {
+  source = "${get_terragrunt_dir()}/../../infrastructure/shared/modules/contract"
+}
+
+inputs = {
+  unit_name = get_env("LAB_UNIT_NAME", "errors-lab")
+}
+
+errors {
+  retry "invalid_name" {
+    retryable_errors   = [".*Invalid value for variable.*"]
+    max_attempts       = 3
+    sleep_interval_sec = 1
+  }
+}
+EOF
+LAB_UNIT_NAME="BAD NAME" "$TERRAGRUNT" --no-color --no-tips run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- plan -input=false -no-color </dev/null 2>&1 \
+  | grep -E 'retryable|Attempt|max retry' | sed 's/^[0-9:. ]*//'; echo "exit=${PIPESTATUS[0]}"
+```
+
+예상 출력:
+
+```text
+WARN   Encountered retryable error: invalid_name
+Attempt 1 of 3. Waiting 1 second(s) before retrying...
+WARN   Encountered retryable error: invalid_name
+Attempt 2 of 3. Waiting 1 second(s) before retrying...
+ERROR  max retry attempts (3) reached for error: error occurred:
+exit=1
+```
+
+입력이 잘못된 오류는 몇 번을 다시 해도 똑같이 실패합니다. retry는 네트워크 끊김·API 속도 제한처럼 **기다리면 풀리는 오류**에만 씁니다. 이제 ignore 블록을 앞에 추가합니다.
+
+```bash
+python3 - <<'PY'
+p = "terragrunt.hcl"
+s = open(p).read()
+s = s.replace("errors {", '''errors {
+  ignore "known_bad_name" {
+    ignorable_errors = [".*Invalid value for variable.*"]
+    message          = "lab: invalid name ignored"
+    signals = {
+      lab_ignored = true
+    }
+  }
+''', 1)
+open(p, "w").write(s)
+PY
+LAB_UNIT_NAME="BAD NAME" "$TERRAGRUNT" --no-color --no-tips run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- plan -input=false -no-color </dev/null 2>&1 \
+  | grep -E 'Ignoring|signals' | sed 's/^[0-9:. ]*//'; echo "exit=${PIPESTATUS[0]}"
+cat error-signals.json
+```
+
+예상 출력:
+
+```text
+WARN   Ignoring error, reason: lab: invalid name ignored
+WARN   Writing error signals to .../tg-lab/errors/error-signals.json
+exit=0
+{
+  "lab_ignored": true
+}
+```
+
+**Terraform plan은 실패했는데 exit는 0입니다.** CI가 exit code만 보면 "성공"으로 기록합니다. ignore를 쓰는 unit은 CI에서 `error-signals.json`이 생겼는지 반드시 따로 검사해야 합니다. 정규식 앞에 `!`를 붙이면 "이 오류는 무시하지 말 것"을 지정할 수 있습니다.
 
 <a id="tg10"></a>
-## TG10 — 같은 프로세스 계열 안에도 여러 신원이 있다
+### LAB 5-4. 비밀 값이 지나가는 길: 환경 변수 → TF_VAR → state → debug 파일
 
-Terragrunt의 dependency output 조회, backend bootstrap/migration, Terraform backend, provider API, source 다운로드, hook은 각각 다른 신원과 신뢰 대상에 접근할 수 있습니다. provider의 assume-role 설정이 모든 Terragrunt 작업에 자동 적용된다고 가정하지 않습니다. [공식 Authentication](https://docs.terragrunt.com/features/units/authentication/)
+`sensitive = true`인 변수 하나만 가진 작은 모듈을 만들고, 가짜 토큰을 환경 변수로 넘깁니다.
 
-기본 과정에서는 실제 토큰을 발급하지 않고 아래 matrix를 설계합니다. cloud 선택 확장은 별도 sandbox와 승인이 있을 때만 수행합니다.
+```bash
+mkdir -p "$TG_LAB/secret/module" && cd "$TG_LAB/secret"
+cat > module/main.tf <<'EOF'
+variable "token" {
+  type      = string
+  sensitive = true
+}
 
-| 상황 | 기대 | 검증해야 할 근거 |
+resource "terraform_data" "consumer" {
+  input = var.token
+}
+
+output "token_length" {
+  value     = length(var.token)
+  sensitive = true
+}
+EOF
+cat > terragrunt.hcl <<'EOF'
+terraform {
+  source = "${get_terragrunt_dir()}/module"
+}
+
+inputs = {
+  token = get_env("LAB_TOKEN")
+}
+EOF
+export LAB_TOKEN="fake-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
+tgrun -- apply -input=false -no-color -auto-approve | grep -E 'Apply complete|token_length'
+STATE=$(find .terragrunt-cache -name terraform.tfstate | head -1)
+echo "state 안 토큰 등장 횟수: $(grep -c "$LAB_TOKEN" "$STATE")"
+jq -c '.resources[0].instances[0].attributes.input' "$STATE"
+```
+
+예상 출력(토큰 값은 매번 다름):
+
+```text
+  + token_length = (sensitive value)
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+token_length = <sensitive>
+state 안 토큰 등장 횟수: 2
+{"value":"fake-1672aac8","type":"string"}
+```
+
+화면에는 `<sensitive>`로 가려졌지만 **state 파일에는 평문**으로 들어 있습니다. 그리고 이 unit은 `remote_state`가 없어서 state가 `.terragrunt-cache` 안에 생겼습니다. cache를 지우면 state도 사라집니다. 이번에는 inputs 확인용 debug 파일을 만듭니다.
+
+```bash
+tgrun --inputs-debug -- plan -input=false -no-color >/dev/null 2>&1
+ls -l terragrunt-debug.tfvars.json
+cat terragrunt-debug.tfvars.json
+unset LAB_TOKEN
+tgrun -- plan -input=false -no-color 2>&1 | grep -m1 -o 'Required environment variable LAB_TOKEN - not found'
+```
+
+예상 출력:
+
+```text
+-rw------- 1 user user 31 ... terragrunt-debug.tfvars.json
+{
+  "token": "fake-1672aac8"
+}
+Required environment variable LAB_TOKEN - not found
+```
+
+`--inputs-debug`는 inputs를 **unit 폴더(cache 밖)**에 평문 JSON으로 씁니다. 권한은 `600`이지만 Git에 올리거나 CI 아티팩트로 남기면 유출됩니다. 기본값 없는 `get_env("LAB_TOKEN")`는 값이 없을 때 파싱 단계에서 바로 실패하므로, "빈 비밀로 apply"하는 사고를 막아 줍니다.
+
+### LAB 5-5. AWS 역할 전환 설정 읽기 (계정 없이)
+
+실제 AWS 호출 없이, `iam_role`이 설정에 어떻게 들어가는지만 확인합니다.
+
+```bash
+cd "$TG_LAB/hooks"
+printf '\niam_role = "arn:aws:iam::111122223333:role/lab-readonly"\n' >> terragrunt.hcl
+"$TERRAGRUNT" --no-color --log-level warn render --format json 2>/dev/null | jq -r '.iam_role'
+sed -i '/iam_role/d' terragrunt.hcl
+```
+
+예상 출력:
+
+```text
+arn:aws:iam::111122223333:role/lab-readonly
+```
+
+이 상태로 `run -- plan`을 하면 Terragrunt가 Terraform을 부르기 전에 AWS STS AssumeRole을 호출하고, 받은 임시 자격 증명을 환경 변수로 넘깁니다. 자격 증명이 없는 이 실습 환경에서는 그 단계에서 실패하므로 `render`까지만 합니다.
+
+### 정리
+
+```bash
+cd "$IAC_RUN" && rm -rf "$TG_LAB/hooks" "$TG_LAB/runcmd" "$TG_LAB/errors" "$TG_LAB/secret"
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
 | --- | --- | --- |
-| 승인된 repository·branch·environment의 짧은 세션 | 명시한 plan 범위 허용 | subject/audience/issuer·세션·대상 identity |
-| fork PR 또는 다른 branch | privileged role 거부 | trust policy deny와 정상 대조군 |
-| 만료되거나 다른 audience 토큰 | 거부 | 실제 인증 오류; 단순 네트워크 오류와 분리 |
-| planner의 backend 생성·권한 변경 | 거부 | bootstrap/admin 권한과 분리 |
-| applier의 미승인 환경·unit | 거부 | identity policy와 별도 exact 대상 allowlist |
+| `run_cmd`는 파싱마다 실행 | `render`, `hcl validate`, `list --dag`, 의존 unit 파싱에서도 명령이 돈다 | `run_cmd`는 값을 **읽기만** 하는 명령(조회)으로 제한. 쓰기·배포는 hook으로 |
+| `run --all`에서는 unit마다 실행 | `root.hcl`의 `run_cmd`가 unit 수만큼 실행(4 unit → 4번 실측) | 폴더와 무관한 값이면 `--terragrunt-global-cache` |
+| hook은 cache 폴더에서 실행 | 상대 경로로 쓴 파일이 `.terragrunt-cache` 안에 생겨 사라짐 | `${get_terragrunt_dir()}` 절대 경로, 또는 `working_dir` 속성 |
+| before hook 실패 시 명령 생략 | Terraform이 아예 실행되지 않음, after/error hook은 실행 | before hook은 점검(포맷·lint)만 넣고 빠르게 실패 |
+| `errors.ignore`는 exit 0 | CI가 성공으로 착각 | `error-signals.json` 존재 검사를 CI 단계로 추가 |
+| `errors.retry`는 같은 입력으로 재실행 | 입력 오류·권한 오류는 시간만 낭비 | 일시적 오류 메시지(timeout, throttling)만 정규식에 넣기 |
+| `--no-hooks`는 실험 기능 | 1.1.6에서는 `--experiment optional-hooks` 없이 쓸 수 없음 | hook이 문제면 설정에서 직접 제거 |
+| `sensitive`는 화면만 가림 | state·plan 파일·debug 파일에는 평문 | state backend 암호화와 접근 제어, `--inputs-debug` 파일 즉시 삭제 |
+| inputs는 `TF_VAR_*` 환경 변수로 전달 | 같은 프로세스의 hook·하위 명령이 값을 볼 수 있음 | hook에 비밀이 필요 없으면 hook에서 쓰지 않기 |
+| `iam_role`은 Terraform 실행 전 STS 호출 | 자격 증명이 없으면 plan 전에 실패 | CI에서는 `--iam-assume-role-web-identity-token`(OIDC) 사용 |
 
-“OIDC 사용” 자체는 least privilege의 증거가 아닙니다. claim 조건이 넓거나 untrusted PR 코드가 privileged job에서 실행되면 장기 키가 없어도 위험합니다. 권한 없는 secret 값 접근은 아무 내용도 출력하지 않는 deny 시험으로 검사하고, 정상 identity의 성공을 함께 확인해 test 자체의 오류를 배제합니다.
+## 7. 문제 해결
 
-### 공급망 과제
+| 증상 | 먼저 볼 것 |
+| --- | --- |
+| hook이 쓴 파일이 안 보임 | 상대 경로를 썼는가 → `.terragrunt-cache/*/*/` 안을 확인 |
+| `render`만 했는데 외부 시스템에 흔적이 남음 | `locals`의 `run_cmd`. `--log-level debug`로 `run_cmd output` 줄 확인 |
+| plan이 실패했는데 CI가 초록색 | `errors.ignore` 블록, unit 폴더의 `error-signals.json` |
+| 같은 오류로 몇 분씩 멈춤 | `errors.retry`의 `max_attempts × sleep_interval_sec`, 내장 자동 재시도(`--no-auto-retry`로 비교) |
+| `Required environment variable ... not found` | 기본값 없는 `get_env`. CI 비밀 주입 단계가 Terragrunt보다 먼저 실행됐는가 |
+| 비밀이 로그에 찍힘 | `run_cmd`에 `--terragrunt-quiet`가 있는가, Terraform output에 `sensitive = true`가 있는가 |
 
-- Terragrunt와 Terraform executable의 version·출처·checksum을 기록합니다. 서명/attestation 확인은 해당 릴리스가 제공하는 검증 절차를 따라 별도 기록합니다.
-- Git source commit, provider lock·checksum, CI action commit, helper 코드·실행 인자를 모두 review 대상에 넣습니다. source pin은 신뢰 결정을 고정할 뿐 코드의 선함을 증명하지 않습니다.
-- provider cache와 download cache에 여러 신뢰 영역의 job이 동시에 쓰게 하지 않습니다. shared cache를 최적화하기 전에 소유권·검증·동시 접근 계약을 정합니다.
-- plan JSON, state, debug inputs, crash log를 secret-bearing artifact로 취급합니다. stdout masking을 저장 데이터 암호화라고 부르지 않습니다.
+## 8. 소스·공식 문서로 더 보기
 
-**통과:** 허용/거부 사례가 분리되고 어떤 executable이 어떤 신원으로 어떤 대상에 접근하는지 설명해야 합니다. 설계 matrix만 있으면 `CLOUD-DESIGN`이며 실제 IAM 거부를 검증했다고 쓰지 않습니다.
+- hook 설정과 `run_on_error`, `working_dir`: [Hooks](https://docs.terragrunt.com/features/units/hooks)
+- `run_cmd`의 특수 인자와 캐시 규칙: [Functions — run_cmd](https://docs.terragrunt.com/reference/hcl/functions#run_cmd)
+- `errors` 블록(retry/ignore/signals): [Blocks — errors](https://docs.terragrunt.com/reference/hcl/blocks#errors)
+- `iam_role`, OIDC, `--auth-provider-cmd`: [Authentication](https://docs.terragrunt.com/features/units/authentication), [Attributes — iam_role](https://docs.terragrunt.com/reference/hcl/attributes#iam_role)
+- 소스(v1.1.6): hook 순서 `internal/runner/run/run.go`의 `RunActionWithHooks`, hook 실행 `internal/runner/run/hook.go`, `run_cmd` 캐시 `pkg/config/config_helpers.go`의 `runCommandImpl`, inputs → `TF_VAR_` 변환 `SetTerragruntInputsAsEnvVars`
+
+## 확인 문제
+
+1. `locals`에 `run_cmd("./notify-slack.sh")`를 넣으면 `terragrunt render`만 해도 알림이 갈까요?
+2. after hook에 `run_on_error = true`가 없으면 plan 실패 시 after hook은 실행될까요? error hook은요?
+3. `errors.ignore`로 무시한 unit이 있는 파이프라인에서 exit code 0만 보고 다음 단계(apply)로 넘어가면 어떤 위험이 있나요?
+4. `sensitive = true` 변수의 값이 디스크에 평문으로 남는 곳 세 군데를 LAB에서 찾은 대로 적으세요.
+
+<details><summary>답 보기</summary>
+
+1. 갑니다. `render`도 설정을 파싱하고, 파싱 중에 `run_cmd`가 실행됩니다(LAB 5-2에서 render 후 카운트 1). 알림 같은 부수효과는 `after_hook`으로 옮깁니다.
+2. after hook은 실행되지 않습니다. error hook은 `on_errors` 정규식이 오류 메시지와 맞으면 실행됩니다.
+3. plan이 실제로 만들어지지 않았거나 일부 unit이 실패했는데도 "검토 완료"로 기록됩니다. 다음 단계가 이전 계획이나 다른 상태를 적용할 수 있습니다. `error-signals.json`을 검사해 멈춰야 합니다.
+4. state 파일(`terraform.tfstate`, 여기서는 cache 안), `--inputs-debug`가 만든 `terragrunt-debug.tfvars.json`, 저장한 plan 파일(`-out`). 화면 출력에서만 `<sensitive>`로 가려집니다.
+
+</details>
 
 ---
 

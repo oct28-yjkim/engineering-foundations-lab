@@ -1,57 +1,300 @@
-# 01. 평가 순서와 구성의 경계
+# 01. unit·include·inputs 딥다이브 — 설정 파일 여러 개가 하나의 실행값이 되기까지
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-dependency-queue.md)
+[학습 순서·지원 범위](../learning-path.md) · [다음: 02 dependency와 실행 큐 →](02-dependency-queue.md)
 
-[과정](../README.md) · [소스 지도](../source-reading.md) · [로컬 실습](../labs/README.md)
+[과정](../README.md) · [로컬 실습](../labs/README.md) · [공식 문서: HCL 블록](https://docs.terragrunt.com/reference/hcl/blocks/)
+
+**한 줄 요약:** Terragrunt는 **폴더 하나(unit)마다 Terraform을 한 번 실행해 주는 감독**입니다. 여러 `.hcl` 파일을 합쳐 최종 입력값을 만들고, 그 값을 `TF_VAR_*` 환경 변수로 Terraform에 넘깁니다.
+
+이 강의를 마치면:
+
+- unit, `terragrunt.hcl`, `root.hcl`, `include`, `locals`, `inputs`가 각각 무엇인지 설명합니다.
+- 공통 설정이 자식 설정과 합쳐지는 규칙(shallow·deep)을 실제 결과로 비교합니다.
+- `inputs`가 `TF_VAR_*`로 바뀌어 Terraform 변수에 들어가는 경로를 직접 확인합니다.
+- 설정이 어떤 순서로 평가되는지 알고, 순서 때문에 생기는 오류를 읽습니다.
 
 <a id="tg01"></a>
-## TG01 — Terraform 밖에 추가된 실행 계층
+## 1. 쉬운 말로 먼저
 
-Terraform module은 `.tf` 구성의 재사용 단위입니다. Terragrunt unit은 engine 실행의 설정 단위이며 보통 독립 state를 가집니다. stack은 unit을 묶거나 생성하는 구성 계층입니다. 디렉터리를 나눈 사실만으로 state가 분리되지 않으며 같은 backend key를 지정한 두 unit은 충돌할 수 있습니다. [공식 용어](https://docs.terragrunt.com/getting-started/terminology/)
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| unit | 작업 지시서 한 장 | `terragrunt.hcl`이 들어 있는 폴더 하나. Terraform root module 한 번 실행 + state 하나 |
+| `terragrunt.hcl` | 지시서 본문 | 어떤 모듈을(`terraform.source`), 어떤 값으로(`inputs`), 어디에 state를 둘지(`remote_state`) 적는 파일 |
+| `root.hcl` | 회사 공통 양식 | 여러 unit이 함께 쓰는 설정. 스스로는 실행되지 않고 `include`로 불려 들어감 |
+| `include` | "공통 양식 붙여 넣기" | 부모 설정을 현재 unit 설정과 합침. 이름을 붙여 여러 개 둘 수 있음 |
+| `expose = true` | 공통 양식 내용 들여다보기 | 부모의 `locals`·`inputs`를 `include.<이름>.locals.x`로 읽을 수 있게 함 |
+| `merge_strategy` | 붙여 넣을 때 덮어쓰기 규칙 | `shallow`(기본): 같은 키는 통째로 교체 / `deep`: map 안쪽까지 합침 / `no_merge` |
+| `locals` | 메모장 | 이 파일 안에서만 쓰는 이름 붙은 값. Terraform에 전달되지 않음 |
+| `inputs` | Terraform에 넘길 값 | 실행 직전에 `TF_VAR_<이름>` 환경 변수로 바뀜 |
+| `render` | 최종 지시서 미리 보기 | include·함수·locals를 모두 계산한 최종 설정을 출력 |
 
-실행을 `configuration → discovery/selection → ordered units → engine process → state/provider effects`로 분해합니다. Terraform는 한 root module 내부 resource graph를 평가하고, Terragrunt는 그 engine 실행들 사이의 관계를 관리합니다. 이 계층 추가는 전역 transaction coordinator의 도입이 아닙니다.
+## 2. 구조
 
-### 수행 과제
+```mermaid
+flowchart TB
+    subgraph files["설정 파일"]
+        R["root.hcl<br/>공통 inputs·locals"]
+        E["dev/env.hcl<br/>환경 locals"]
+        U["dev/app/terragrunt.hcl<br/>unit 설정"]
+    end
+    R -- include --> U
+    E -- read_terragrunt_config --> U
+    U --> M["병합된 최종 설정<br/>(terragrunt render로 확인)"]
+    M -- "inputs → TF_VAR_*" --> T["terraform plan/apply<br/>(.terragrunt-cache 안에서 실행)"]
+    T --> S[("unit의 state")]
+```
 
-1. [제공 local fixture](../labs/README.md)를 먼저 읽고 Terraform executable, version, unit 경로, source 경로, engine cwd, state 경로를 빈 표에 예상합니다. engine 선택은 명시적이어야 합니다.
-2. 별도 준비된 local 환경에서 단일 unit의 validate/plan을 실행하고 실제 값과 대조합니다. engine/provider 설치나 cloud credential 요청이 나오면 자동 승인하지 말고 실행 범위를 재검토합니다.
-3. 출력이 같은 두 unit을 만들더라도 독립 backend identity를 사용합니다. 반대로 같은 key가 발견되면 실행 전에 실패시키는 identity uniqueness 검사 과제를 추가합니다.
-4. 읽기 전용 진단, 로컬 파일 작성, provider 호출, remote state 접근을 구분한 effect ledger를 작성합니다. 처음 보는 HCL의 render/discovery도 명령 실행을 포함할 수 있다는 가정을 검사합니다.
+| 구성 | 하는 일 | 이 강의 LAB에서 |
+| --- | --- | --- |
+| `root.hcl` | 모든 unit에 공통인 입력·버전 제약·backend | `revision`, `components`, `locals.owner` |
+| `env.hcl` | 환경별(dev·prod) 값 | `locals.env = "dev"` |
+| unit `terragrunt.hcl` | 모듈 위치와 unit 고유 입력 | `unit_name`, `components.serve` 덮어쓰기 |
+| Terraform 모듈 | 실제 리소스 정의, `variable` 선언 | `infrastructure/shared/modules/contract` |
 
-**독립 oracle:** unit별 예상 backend identity 목록을 사람이 먼저 작성합니다. 실행 로그의 경로를 그대로 복사해 기대값으로 삼지 않습니다. 제출물은 ID 매핑과 1개 잘못된 backend identity를 잡는 부정 시험입니다.
-
-**구술:** 같은 `.tf` source를 공유하는 두 unit의 plan은 왜 달라질 수 있는가? unit 경로를 rename하면 어떤 identifier가 유지되고 어떤 값이 달라지는가? Terraform binary를 바꿨지만 HCL이 같으면 같은 실험인가?
+`include`는 **설정 블록을 합치는 것**, `read_terragrunt_config()`는 **다른 파일을 값처럼 읽기만 하는 것**입니다. 앞은 `inputs`가 자동으로 합쳐지고, 뒤는 꺼내 쓴 값만 반영됩니다.
 
 <a id="tg02"></a>
-## TG02 — HCL은 평가 시점이 있는 프로그램이다
+## 3. 동작 흐름: 설정 파일이 Terraform 변수가 되기까지
 
-단일 구성에서는 include·locals·인증 관련 값·의존성·나머지 표현식의 평가 순서가 중요합니다. locals에서 아직 얻지 않은 dependency output을 사용할 수 없습니다. `--all`은 unit graph 발견을 위한 부분 평가와 unit 실행 시 평가를 나누므로, 첫 pass에서 존재하지 않는 output으로 dependency 경로를 결정하도록 설계하지 않습니다. 정확한 단계는 [공식 parsing order](https://docs.terragrunt.com/reference/hcl/)와 고정 소스를 대조합니다.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant TG as Terragrunt
+    participant FS as 설정 파일들
+    participant C as .terragrunt-cache
+    participant TF as Terraform
+    U->>TG: terragrunt run -- plan
+    TG->>FS: include 블록 먼저 읽기 (root.hcl 위치 찾기)
+    TG->>FS: locals 계산 (read_terragrunt_config 포함)
+    TG->>FS: dependency 블록 해석 (다른 unit output 읽기)
+    TG->>TG: 나머지 블록(terraform, remote_state, inputs) 계산
+    TG->>TG: 부모·자식 설정 병합 (merge_strategy)
+    TG->>C: 모듈 복사 + backend.tf 등 generate
+    TG->>TF: TF_VAR_unit_name=... 환경 변수와 함께 실행
+    TF->>TF: variable 선언된 것만 받아 들임
+    TF-->>U: plan 결과
+```
 
-공유 파일은 `root.hcl`, 실행 unit은 `terragrunt.hcl`로 구분합니다. root 파일이 실행 unit으로 발견되는 모호함을 제거하는 것이 목적이며 이름 변경만으로 설정이 안전해지지는 않습니다. [root 구성 migration](https://docs.terragrunt.com/migrate/migrating-from-root-terragrunt-hcl/)
+- **평가 순서가 정해져 있습니다.** `include` → `locals` → `dependency` → 나머지 순서입니다. 그래서 `locals` 안에서 `dependency.x.outputs`를 쓰면 아직 값이 없어 실패합니다(LAB 1-6).
+- **Terraform에 직접 전달되는 것은 `inputs`뿐입니다.** `locals`는 Terragrunt 내부 메모입니다.
+- **선언되지 않은 입력은 조용히 버려집니다.** Terraform은 모르는 `TF_VAR_*`를 경고 없이 무시합니다. 오타를 낸 입력 이름은 에러 없이 기본값이 쓰이는 원인이 됩니다.
+- **명령줄 `-var`가 `TF_VAR_*`보다 우선입니다.** Terraform의 변수 우선순위 규칙 그대로입니다.
 
-### Merge를 손으로 검산하기
+## 4. 기능 한눈에
 
-다음은 **inputs의 값**을 deep merge할 때의 작은 oracle입니다. 블록 전체와 inputs 값의 규칙을 혼동하지 않습니다.
+| 기능 | 명령·문법 예 |
+| --- | --- |
+| 공통 설정 붙이기 | `include "root" { path = find_in_parent_folders("root.hcl") }` |
+| 부모 값 읽기 | `expose = true` 후 `include.root.locals.owner` |
+| 합치는 규칙 바꾸기 | `merge_strategy = "deep"` |
+| 다른 설정을 값으로 읽기 | `read_terragrunt_config(find_in_parent_folders("env.hcl"))` |
+| 최종 설정 보기 | `terragrunt render --json` (HCL은 `--format hcl`) |
+| 실제 넘어간 입력 파일 보기 | `terragrunt run --inputs-debug -- plan` → `terragrunt-debug.tfvars.json` |
+| Terragrunt 환경으로 아무 명령 실행 | `terragrunt exec -- env` |
+| 현재 unit 위치 | `get_terragrunt_dir()`, 부모 파일 위치는 `get_parent_terragrunt_dir()` |
 
-| 종류 | 부모 / 자식 | 예상 결과 |
+## 5. LAB
+
+[환경 준비](../../shared/environment.md)의 "새 실습 사본 만들기"를 끝낸 터미널에서 진행합니다. `$IAC_RUN`, `$TERRAFORM`, `$TERRAGRUNT`가 설정되어 있어야 합니다. 리소스는 built-in `terraform_data`뿐이라 외부 다운로드가 없습니다.
+
+```bash
+"$TERRAGRUNT" --version     # terragrunt version v1.1.6
+L=$IAC_RUN/tg-lab/compose
+mkdir -p "$L/dev/app" && cd "$L"
+```
+
+### LAB 1-1. 공통 설정과 unit 설정 만들기
+
+```bash
+cat > root.hcl <<'EOF'
+locals {
+  owner = "platform-team"
+}
+inputs = {
+  revision   = 1
+  components = { ingest = 1, serve = 2 }
+}
+EOF
+
+cat > dev/env.hcl <<'EOF'
+locals {
+  env = "dev"
+}
+EOF
+
+cat > dev/app/terragrunt.hcl <<'EOF'
+include "root" {
+  path   = find_in_parent_folders("root.hcl")
+  expose = true
+}
+locals {
+  env_vars = read_terragrunt_config(find_in_parent_folders("env.hcl"))
+  env      = local.env_vars.locals.env
+}
+terraform {
+  source = "${get_terragrunt_dir()}/../../../../infrastructure/shared/modules/contract"
+}
+inputs = {
+  unit_name  = "app-${local.env}"
+  components = { serve = 3 }
+  owner_note = include.root.locals.owner
+}
+EOF
+
+cd dev/app
+"$TERRAGRUNT" render --json --tf-path "$TERRAFORM" | jq -c .inputs
+```
+
+예상 출력:
+
+```text
+{"components":{"serve":3},"owner_note":"platform-team","revision":1,"unit_name":"app-dev"}
+```
+
+`components`에서 `ingest`가 사라졌습니다. 기본 규칙 `shallow`는 **같은 키(`components`)를 통째로 자식 값으로 교체**합니다. `revision`처럼 자식에 없는 키는 부모 값이 남습니다.
+
+### LAB 1-2. deep 병합으로 바꾸기
+
+```bash
+sed -i 's/^  expose = true$/  expose         = true\n  merge_strategy = "deep"/' terragrunt.hcl
+"$TERRAGRUNT" render --json --tf-path "$TERRAFORM" | jq -c .inputs
+```
+
+예상 출력:
+
+```text
+{"components":{"ingest":1,"serve":3},"owner_note":"platform-team","revision":1,"unit_name":"app-dev"}
+```
+
+`deep`은 map 안쪽까지 합쳐 `ingest=1`을 살리고 `serve`만 3으로 바꿉니다. 공통 map에 기본값을 두고 unit에서 일부만 바꾸고 싶을 때 씁니다.
+
+### LAB 1-3. inputs가 TF_VAR_로 바뀌는 것 보기
+
+```bash
+"$TERRAGRUNT" --log-format bare exec --tf-path "$TERRAFORM" -- env | grep '^TF_VAR_' | sort
+```
+
+예상 출력:
+
+```text
+TF_VAR_components={"ingest":1,"serve":3}
+TF_VAR_owner_note=platform-team
+TF_VAR_revision=1
+TF_VAR_unit_name=app-dev
+```
+
+map은 JSON 문자열로 바뀌어 들어갑니다. Terraform이 변수 `type`을 보고 다시 map으로 해석합니다.
+
+### LAB 1-4. Terraform이 실제로 받은 입력만 보기
+
+```bash
+"$TERRAGRUNT" --log-format bare run --inputs-debug --tf-path "$TERRAFORM" --no-auto-provider-cache-dir \
+  -- plan -input=false -no-color | grep -E '^Plan:'
+jq -c . terragrunt-debug.tfvars.json
+```
+
+예상 출력:
+
+```text
+Plan: 3 to add, 0 to change, 0 to destroy.
+{"components":{"ingest":1,"serve":3},"revision":1,"unit_name":"app-dev"}
+```
+
+`owner_note`가 빠졌습니다. 모듈에 `variable "owner_note"`가 없으니 Terraform이 받지 않은 것입니다. 에러도 경고도 없다는 점을 기억합니다. 입력 이름 오타를 찾을 때 이 파일을 봅니다.
+
+### LAB 1-5. 명령줄 -var가 이긴다
+
+```bash
+"$TERRAGRUNT" --log-format bare run --tf-path "$TERRAFORM" --no-auto-provider-cache-dir \
+  -- plan -input=false -no-color -var unit_name=cli-wins | grep -m1 'unit_name     ='
+```
+
+예상 출력:
+
+```text
+          + unit_name     = "cli-wins"
+```
+
+`inputs`의 `app-dev`(환경 변수)보다 `-var`가 우선합니다. CI에서 누군가 `-var`를 덧붙이면 `terragrunt.hcl`에 적힌 값이 무시된다는 뜻입니다.
+
+### LAB 1-6. 평가 순서 때문에 실패하는 설정
+
+```bash
+mkdir -p "$L/order/a" "$L/order/b" && cd "$L/order"
+echo 'terraform { source = "." }' > b/terragrunt.hcl
+cat > a/terragrunt.hcl <<'EOF'
+locals {
+  x = dependency.b.outputs.y
+}
+dependency "b" {
+  config_path  = "../b"
+  mock_outputs = { y = "mock" }
+}
+inputs = { v = local.x }
+EOF
+cd a && "$TERRAGRUNT" --log-format bare render --tf-path "$TERRAFORM" 2>&1 | tail -2
+```
+
+예상 출력:
+
+```text
+Could not evaluate all locals in block.
+```
+
+`locals`는 `dependency`보다 먼저 계산되므로 `dependency.b`를 아직 모릅니다. 고치는 법: `locals`에서 빼고 `inputs = { v = dependency.b.outputs.y }`처럼 나머지 블록에서 직접 씁니다.
+
+### 정리
+
+```bash
+cd "$IAC_RUN" && rm -rf "$L"
+```
+
+state는 각 unit의 `.terragrunt-cache` 안에만 있었고 실제 리소스는 없습니다(plan만 실행).
+
+## 6. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
 | --- | --- | --- |
-| scalar | `region="a"` / `region="b"` | `region="b"` |
-| list | `zones=["a"]` / `zones=["b"]` | `zones=["a","b"]` |
-| map | `{a=1,nested={x=2}}` / `{nested={y=3}}` | `{a=1,nested={x=2,y=3}}` |
-| locals | 부모 `local.region` / 자식 locals | 자동 병합 아님; expose된 namespace와 구분 |
+| 기본 병합은 shallow | 자식이 map 키 하나만 바꾸려다 부모 map 전체가 사라짐 | `merge_strategy = "deep"` 또는 자식에서 map 전체를 다시 적기 |
+| 선언 안 된 입력은 무시 | 입력 이름 오타가 에러 없이 기본값으로 실행됨 | `--inputs-debug` 파일 확인, 모듈 변수에 `default`를 두지 않아 누락 시 실패하게 |
+| `locals`에서 `dependency` 사용 불가 | `Could not evaluate all locals in block.` | dependency 값은 `inputs` 등 나머지 블록에서 사용 |
+| include는 한 단계만 | include된 파일이 또 다른 파일을 include할 수 없음 | 공통 값은 `read_terragrunt_config()`로 읽어 조합 |
+| `-var`, `*.auto.tfvars`가 `TF_VAR_`보다 우선 | `inputs`에 적은 값이 덮어써짐 | CI의 `extra_arguments`·명령줄 인수를 같이 검토 |
+| 함수는 파싱 중 실행됨 | `run_cmd()`·`get_env()`는 `render`·`plan`에서도 실행 | 공통 설정에 부작용 있는 함수를 넣지 않기 (05강) |
+| `root.hcl`은 실행 대상이 아님 | 루트 폴더에서 `terragrunt plan`을 하면 unit이 아니라서 실패 | 실행은 unit 폴더나 `run --all`로 |
 
-`remote_state`·`generate`에는 deep merge 예외가 있습니다. 모든 block이 JSON처럼 재귀 병합된다고 가정하면 backend 설정이 예상과 달라집니다. `expose=true`는 값 참조 기능이지 모든 평가 단계에서 모든 dependency 값이 존재한다는 뜻이 아닙니다. [공식 include·merge 정의](https://docs.terragrunt.com/reference/hcl/blocks/#include)
+## 7. 문제 해결
 
-### 반례 실험과 제출
+| 증상 | 먼저 볼 것 |
+| --- | --- |
+| `find_in_parent_folders` 오류 | 상위 폴더에 그 파일 이름이 정확히 있는가. 인수로 파일 이름(`"root.hcl"`)을 꼭 적기 |
+| 입력이 반영되지 않음 | `terragrunt render --json | jq .inputs`로 최종값, `--inputs-debug`로 실제 전달값 비교 |
+| map 일부가 사라짐 | include의 `merge_strategy`가 shallow인지 |
+| `There is no variable named "include"` | 해당 include에 `expose = true`가 있는가 |
+| `Could not evaluate all locals in block.` | locals 안에서 dependency나 아직 없는 local을 참조했는가 |
+| `Only one level of includes is allowed.` | include된 파일 안에 또 include가 있는가. 둘째 단계는 `read_terragrunt_config()`로 |
 
-- 순수 synthetic 설정에서 shallow/deep/no_merge 세 구성을 비교합니다. list에 중복 원소를 넣어 집합 union과 list concatenation을 구별합니다.
-- 부모 locals를 자동 상속한다고 가정한 구성을 실패시키고, expose 참조와 이름 충돌의 결과를 명시합니다.
-- dependency output을 locals에 연결한 실패를 “값이 빈 경우”와 “평가 순서상 사용할 수 없는 경우”로 구분합니다.
-- root 설정 한 줄이 두 환경의 inputs를 바꾸는 예를 만듭니다. DRY의 줄 수 절약과 변경 영향 범위 확대를 동시에 측정합니다.
-- 각 출력 값에 origin file·merge rule·evaluation phase를 붙입니다. secret-bearing render 결과를 공개 저장소에 올리지 않습니다.
+## 8. 소스·공식 문서로 더 보기
 
-**소스 과제:** `pkg/config/config.go`, `pkg/config/include.go`, 관련 테스트에서 merge 입력과 결과를 연결합니다. 정적 표와 실제 parser 결과가 다르면 버전·실험 flag·expose·동명 block을 먼저 조사합니다. 실행하지 않았다면 예상 oracle과 설계만 제출합니다.
+- [HCL 블록 레퍼런스: include·locals·inputs](https://docs.terragrunt.com/reference/hcl/blocks/) · [내장 함수](https://docs.terragrunt.com/reference/hcl/functions/)
+- [render 명령](https://docs.terragrunt.com/reference/cli/commands/render/) · [Terraform 변수 우선순위](https://developer.hashicorp.com/terraform/language/values/variables#variable-definition-precedence)
+- 소스: [Terragrunt v1.1.6](https://github.com/gruntwork-io/terragrunt/tree/v1.1.6)의 `config/` 폴더(파싱 단계·include 병합). 이 코스의 [소스 지도](../source-reading.md)도 함께 봅니다.
+
+## 확인 문제
+
+1. 부모 `inputs = { tags = { team = "a", env = "dev" } }`, 자식 `inputs = { tags = { env = "prod" } }`일 때 기본 설정에서 최종 `tags`는?
+2. `inputs`에 `regoin = "ap-northeast-2"`라고 오타를 냈습니다. 어떤 일이 생기고, 어떻게 발견하나요?
+3. `locals`와 `inputs`의 차이를 Terraform 쪽에서 보면?
+
+<details><summary>답 보기</summary>
+
+1. `{ env = "prod" }`. shallow 병합은 `tags` 키를 통째로 교체합니다. `deep`이면 `{ team = "a", env = "prod" }`.
+2. Terraform이 `TF_VAR_regoin`을 무시하고 `region` 변수의 기본값(없으면 오류)으로 실행합니다. `--inputs-debug`로 만든 `terragrunt-debug.tfvars.json`에 `regoin`이 없는 것으로 발견합니다.
+3. Terraform은 `locals`를 전혀 모릅니다. `inputs`만 `TF_VAR_*` 환경 변수로 받습니다.
+
+</details>
 
 ---
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-dependency-queue.md)
+[학습 순서·지원 범위](../learning-path.md) · [다음: 02 dependency와 실행 큐 →](02-dependency-queue.md)

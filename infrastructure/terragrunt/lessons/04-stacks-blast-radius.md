@@ -1,59 +1,423 @@
-# 04. Stack 구성과 변경 영향 범위
+# 04. stack과 실행 범위 딥다이브 — 찍어 내는 설계도, 좁게 쏘는 실행
 
-[← 이전 강의](03-cache-backend.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-effects-security.md)
+[← 03 cache와 backend](03-cache-backend.md) · [학습 순서](../learning-path.md) · [다음 강의 →](05-effects-security.md)
 
-[과정](../README.md) · [공통 CPU 모형](../../shared/labs/README.md)
+[과정](../README.md) · [공식 문서: stack 블록](https://docs.terragrunt.com/features/stacks/explicit/) · [filter](https://docs.terragrunt.com/features/filter/graph/)
+
+**한 줄 요약:** `terragrunt.stack.hcl`은 **unit 폴더를 찍어 내는 틀**입니다. `stack generate`가 틀에 값을 넣어 `.terragrunt-stack/` 아래에 진짜 unit들을 만들고, `--filter`로 그중 원하는 unit만 골라 실행해 한 번에 바뀌는 범위(blast radius)를 줄입니다.
+
+이 강의를 마치면:
+
+- `unit`·`stack` 블록과 `values`가 생성된 unit으로 바뀌는 과정을 파일로 확인합니다.
+- dev·prod 환경을 같은 틀로 찍어 내고 `stack run`·`stack output`·`stack clean`을 씁니다.
+- `--filter`로 실행 대상을 좁히고, 부정 필터·의존 확장(`...`)의 결과를 미리 확인합니다.
+- 변경 하나가 몇 개 unit·state에 닿는지 설계 단계에서 따져 봅니다.
 
 <a id="tg07"></a>
-## TG07 — 생성 규칙과 생성된 unit은 다른 검토 대상이다
+## 1. 쉬운 말로 먼저
 
-implicit stack은 발견되는 unit 집합이며 explicit stack은 `terragrunt.stack.hcl`에 unit/stack 생성 규칙을 선언합니다. 재사용 module source, 재사용 unit 설정, 여러 unit을 생성하는 stack을 같은 abstraction으로 취급하지 않습니다. 생성 후에는 실제 unit 경로·inputs·dependencies·backend identity가 실행의 기준입니다. [Explicit Stacks](https://docs.terragrunt.com/features/stacks/explicit/)
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| `terragrunt.stack.hcl` | 찍어 내기 주문서 | 어떤 unit 틀을 어느 경로에 어떤 값으로 만들지 적은 파일 |
+| `unit` 블록 | 틀 하나 + 붙일 이름표 | `source`(unit 틀 폴더), `path`(생성 위치), `values`(넣을 값) |
+| `stack` 블록 | 주문서 묶음 | 다른 `terragrunt.stack.hcl`을 통째로 불러옴. 환경(dev·prod) 단위로 쓰기 좋음 |
+| `values` | 이름표에 적는 값 | 생성된 unit 폴더의 `terragrunt.values.hcl`에 기록, unit에서 `values.x`로 읽음 |
+| `.terragrunt-stack/` | 찍어 낸 결과물 창고 | `stack generate`가 만드는 폴더. 사람이 고치지 않음 |
+| `stack run` | 결과물 전체 실행 | 생성(자동) 후 그 아래 unit 전부에 `run --all` |
+| `--filter` | 과녁 고르기 | 이름·경로·속성·의존 관계로 실행 대상을 고름 |
+| blast radius | 폭발 반경 | 명령 한 번, 변경 하나로 영향받는 unit·state·리소스 범위 |
 
-### 설계·실험 과제
+## 2. 구조
 
-1. dev/prod 두 환경에 network/app 두 unit씩 있는 총 네 unit을 손으로 작성한 구성과 생성 기반 구성으로 표현합니다. 기본 제공 fixture를 자동 확장하지 말고 별도 학습자 실습 폴더를 사용합니다.
-2. 생성 전 source commit·values·설정 hash, 생성 후 unit 경로·effective inputs·dependency 경로·backend identity를 기록합니다. 네 unit이라는 count뿐 아니라 각 tuple의 정확한 동일성을 검사합니다.
-3. 생성 파일을 수동 수정한 뒤 재생성 때 결과가 바뀌는 반례를 만듭니다. generated artifact를 편집할지 원본 catalog를 편집할지 책임 경계를 문서화합니다.
-4. stack 내부 unit 이름 또는 path를 바꾸면 backend key와 dependency path가 어떻게 달라지는지 검토합니다. “구조 리팩터링이라 리소스 변경이 없다”는 주장을 plan으로 반증합니다.
-5. config 생성, unit 발견, engine 실행을 별도 단계로 관측합니다. 일부 명령의 자동 stack generation 때문에 발견 단계가 항상 파일 시스템 읽기 전용이라고 가정하지 않습니다.
-
-catalog는 플랫폼 팀, live values는 서비스 팀이 소유한다는 단순 모델로 변경 승인을 설계합니다. 팀 간 역할을 나눠도 신뢰하는 source code를 실행하는 권한은 남습니다. source의 tag/branch 대신 immutable commit을 사용하고 생성 후 diff를 검토합니다.
-
-**버전 경계:** 1.1.6의 stable stack 기능만 baseline으로 사용합니다. 최신 문서의 OCI·반복 block·bounded discovery 예시는 별도 실험 상태와 요구 버전을 확인해야 합니다. 학습을 위해 모든 experiment를 한꺼번에 켜지 않습니다.
-
-**통과:** 네 unit의 이름·backend·의존성·inputs가 기대 tuple과 일치하고 prod를 dev key에 연결한 음성 대조군이 실패해야 합니다. 생성 성공은 apply 성공 또는 실행 권한 검증이 아닙니다.
-
-<a id="tg08"></a>
-## TG08 — Changed files와 affected units는 같지 않다
-
-`A → B`는 B가 A를 소비한다는 표기입니다. prerequisites 집합은 실행 준비 조건이고 dependents 집합은 변경의 전파 후보입니다. TG04 diamond와 독립 X에서 A의 변경 전파 후보는 A/B/C/D이며 D 실행의 prerequisites는 A/B/C/D입니다. X는 둘 모두에서 제외되어야 합니다.
-
-graph filter에서 target 뒤의 `...`는 dependencies, 앞의 `...`는 dependents 방향입니다. [공식 graph filter](https://docs.terragrunt.com/features/filter/graph/)의 작은 예제와 손으로 계산한 집합을 비교합니다. 아래는 **검토한 synthetic 설정**에서만 쓰는 발견 명령 예입니다. discovery도 HCL 평가·인증·파일 쓰기를 유발할 수 있습니다.
-
-```bash
-terragrunt find --filter 'application...'
-terragrunt find --filter '...foundation'
+```mermaid
+flowchart TB
+    subgraph catalog["catalog/ (틀)"]
+        UT["units/service/terragrunt.hcl<br/>values.name, values.module ..."]
+        ST["stacks/env/terragrunt.stack.hcl<br/>unit network, unit api"]
+    end
+    L["live/terragrunt.stack.hcl<br/>stack dev, stack prod"]
+    L -- "stack generate" --> G
+    ST -.불러옴.-> L
+    UT -.복사.-> G
+    subgraph G["live/.terragrunt-stack/ (생성물)"]
+        D["dev/.terragrunt-stack/<br/>network, api"]
+        P["prod/.terragrunt-stack/<br/>network, api"]
+    end
+    D --> S[("live/state/<br/>dev-*.tfstate, prod-*.tfstate")]
+    P --> S
 ```
 
-두 방향의 union이 무조건 안전한 실행 범위는 아닙니다. 영향 분석은 넓게 하되 실행은 승인된 exact unit 집합으로 제한해야 합니다. 현재 디렉터리는 authorization boundary가 아니며 graph traversal이 밖의 dependency를 찾을 수 있습니다. 1.1.6의 bounded discovery는 실험 기능이므로 이 과정은 이를 보안 격리 장치로 의존하지 않습니다.
-
-### 여섯 가지 음성 대조군
-
-| 변경 | 단순 Git path 필터의 위험 | 독립 기대값 |
+| 구성 | 하는 일 | 이 LAB에서 |
 | --- | --- | --- |
-| unit HCL 한 개 | consumer 재검토 누락 | 변경 unit과 필요한 downstream 영향 |
-| 공유 root.hcl | root만 선택 또는 모든 환경 무작정 선택 | 실제 include/read 소비자 집합 |
-| 외부 YAML/JSON 값 | unit 폴더 밖이라 누락 | 파일→reader mapping에 따른 집합 |
-| module source pin | live 파일이 다른 경로 | pin 소비 unit과 계약 영향 |
-| unit rename/delete | 현재 tree에 예전 경로가 없음 | 이전/현재 identity와 state 소유권 mapping |
-| 경계 밖 dependency | 환경 범위 초과 실행 | 발견 집합에 포함하되 미승인 실행 중단 |
+| unit 틀 | 실제 `terragrunt.hcl`. `values.*`로 값을 받음 | `catalog/units/service` |
+| 환경 stack 틀 | 한 환경에 들어갈 unit 목록 | `catalog/stacks/env` (network, api) |
+| 최상위 stack 파일 | 환경별로 틀을 찍어 냄 | `live/terragrunt.stack.hcl` (dev, prod) |
+| 생성물 | 진짜 unit 폴더 + `terragrunt.values.hcl` | `live/.terragrunt-stack/...` |
+| state | 생성물 **밖**에 둬서 `stack clean`에도 유지 | `live/state/<이름>.tfstate` |
 
-파일→unit 대응은 학습자가 먼저 정하고, 공통 `blast-radius` 모형에는 변경된 unit 집합을 입력하여 graph closure를 검산합니다. 모형이 파일 diff·reader mapping을 구현하거나 실제 Terragrunt Git filter의 parser·worktree·read tracking을 재현하는 것은 아닙니다. 동적 `run_cmd`나 외부 시스템 입력은 파일 diff만으로 추적되지 않을 수 있으므로 누락 가능성을 기록합니다.
+## 3. 동작 흐름: stack run plan
 
-**실행 전 gate:** `actual_selected == approved_units`를 exact set으로 검사하고, canonical path·symlink/junction·repo boundary를 별도로 검사합니다. approved set에 모든 prerequisites가 없으면 해당 값이 이미 유효하게 배포됐는지 판단해야 하며 자동으로 경계 밖 apply를 추가하지 않습니다.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant TG as Terragrunt
+    participant SF as terragrunt.stack.hcl
+    participant G as .terragrunt-stack/
+    participant Q as 실행 큐
+    U->>TG: terragrunt stack run --filter ... -- plan
+    TG->>SF: 최상위 stack 파일 읽기 (locals, stack 블록)
+    TG->>G: stack 블록마다 하위 stack 파일 복사 + values 기록
+    TG->>G: 하위 unit 블록마다 unit 틀 복사 + terragrunt.values.hcl 기록
+    TG->>Q: 생성된 unit을 찾아 DAG 구성
+    TG->>Q: --filter로 대상 줄이기
+    Q->>Q: 남은 unit만 run --all 방식으로 실행
+    Q-->>U: unit별 plan + Run Summary
+```
 
-**소스 과제:** `internal/filter/filter.go`의 Parse/Evaluate, `internal/discovery/phase_graph.go`, filter 테스트를 연결합니다. 삭제된 unit을 처리하는 이전 revision worktree가 어떤 코드·state를 가리키는지 추가 조사합니다. 이 확장 연구에서 실제 destroy를 실행할 필요는 없습니다.
+- **생성은 매번 다시 합니다.** `stack run`은 실행 전에 자동으로 `stack generate`를 합니다(`--no-stack-generate`로 끔). 그래서 `.terragrunt-stack/` 안을 손으로 고쳐도 다음 실행에서 사라집니다.
+- **`values`는 실행 순서를 만들지 않습니다.** `upstream = "dev-network"` 같은 문자열은 그냥 값입니다. 순서가 필요하면 unit 틀 안에 `dependency` 블록을 둡니다. LAB에서 network와 api가 동시에 적용되는 것을 볼 수 있습니다.
+- **`stack run apply`는 `run --all apply`와 같습니다.** 확인창 없이 `-auto-approve`가 붙습니다.
+
+<a id="tg08"></a>
+## 4. 기능 한눈에
+
+| 기능 | 명령 예 |
+| --- | --- |
+| 생성만 | `terragrunt stack generate` |
+| 생성 + 전체 실행 | `terragrunt stack run --tf-path "$TERRAFORM" -- plan` |
+| 생성물의 output 모아 보기 | `terragrunt stack output --json` |
+| 생성물 지우기 | `terragrunt stack clean` |
+| 대상 목록 미리 보기 | `terragrunt list --filter '<필터>'` |
+| 이름으로 고르기 | `--filter api` 또는 `--filter name=api` |
+| 경로(glob)로 고르기 | `--filter './.terragrunt-stack/prod/**'` |
+| 빼기 | `--filter '!./.terragrunt-stack/prod/**'` |
+| 의존하는 쪽까지 | `--filter '...network'` (network + network에 의존하는 unit) |
+| 의존받는 쪽까지 | `--filter 'app...'` (app + app이 의존하는 unit) |
+| 종류로 고르기 | `--filter type=unit` |
+| Git 변경분만 | `--filter-affected` (= `--filter '[main...HEAD]'`) |
+| 필터를 파일로 | `.terragrunt-filters` (한 줄에 하나) 또는 `--filters-file` |
+
+`--filter`를 여러 번 주면 **합집합**이고, `!`로 시작하는 필터는 그 결과에서 **빼는** 역할을 합니다.
+
+## 5. LAB
+
+[환경 준비](../../shared/environment.md)의 새 실습 사본 터미널에서 진행합니다. built-in `terraform_data`만 쓰며 state는 `live/state/`에 둡니다.
+
+### LAB 4-1. unit 틀, 환경 stack 틀, 최상위 stack 파일
+
+```bash
+S=$IAC_RUN/tg-lab/stack
+mkdir -p "$S/catalog/units/service" "$S/catalog/stacks/env" "$S/live" && cd "$S"
+
+cat > catalog/units/service/terragrunt.hcl <<'EOF'
+terraform {
+  source = values.module
+}
+remote_state {
+  backend = "local"
+  generate = {
+    path      = "backend.tf"
+    if_exists = "overwrite_terragrunt"
+  }
+  config = {
+    path = "${values.state_dir}/${values.name}.tfstate"
+  }
+}
+inputs = {
+  unit_name     = values.name
+  upstream_unit = try(values.upstream, "none")
+  revision      = try(values.revision, 1)
+}
+EOF
+
+cat > catalog/stacks/env/terragrunt.stack.hcl <<'EOF'
+unit "network" {
+  source = "${values.catalog}/units/service"
+  path   = "network"
+  values = {
+    module    = values.module
+    state_dir = values.state_dir
+    name      = "${values.env}-network"
+  }
+}
+unit "api" {
+  source = "${values.catalog}/units/service"
+  path   = "api"
+  values = {
+    module    = values.module
+    state_dir = values.state_dir
+    name      = "${values.env}-api"
+    upstream  = "${values.env}-network"
+    revision  = values.api_revision
+  }
+}
+EOF
+
+cat > live/terragrunt.stack.hcl <<'EOF'
+locals {
+  catalog   = "${get_terragrunt_dir()}/../catalog"
+  module    = "${get_terragrunt_dir()}/../../../infrastructure/shared/modules/contract"
+  state_dir = "${get_terragrunt_dir()}/state"
+}
+stack "dev" {
+  source = "${local.catalog}/stacks/env"
+  path   = "dev"
+  values = {
+    env          = "dev"
+    api_revision = 1
+    catalog      = local.catalog
+    module       = local.module
+    state_dir    = local.state_dir
+  }
+}
+stack "prod" {
+  source = "${local.catalog}/stacks/env"
+  path   = "prod"
+  values = {
+    env          = "prod"
+    api_revision = 1
+    catalog      = local.catalog
+    module       = local.module
+    state_dir    = local.state_dir
+  }
+}
+EOF
+```
+
+모듈과 state 경로를 최상위 파일에서 **절대 경로로 계산해 values로 내려보냅니다.** 생성된 unit은 `.terragrunt-stack/.../` 깊숙이 복사되므로, 틀 안에 상대 경로를 쓰면 기준점이 바뀌어 깨지기 쉽습니다.
+
+### LAB 4-2. 찍어 내고 결과 보기
+
+```bash
+cd "$S/live"
+"$TERRAGRUNT" --no-color stack generate 2>&1 | cut -d' ' -f3-
+find .terragrunt-stack -name 'terragrunt*.hcl' | sort
+cat .terragrunt-stack/prod/.terragrunt-stack/api/terragrunt.values.hcl
+"$TERRAGRUNT" list --filter type=unit
+```
+
+예상 출력(경로 일부는 `...`로 줄임):
+
+```text
+  Generating stack prod from ./terragrunt.stack.hcl
+  Generating stack dev from ./terragrunt.stack.hcl
+  [.terragrunt-stack/prod] Generating unit api from ./.terragrunt-stack/prod/terragrunt.stack.hcl
+  [.terragrunt-stack/prod] Generating unit network from ./.terragrunt-stack/prod/terragrunt.stack.hcl
+  [.terragrunt-stack/dev] Generating unit network from ./.terragrunt-stack/dev/terragrunt.stack.hcl
+  [.terragrunt-stack/dev] Generating unit api from ./.terragrunt-stack/dev/terragrunt.stack.hcl
+.terragrunt-stack/dev/.terragrunt-stack/api/terragrunt.hcl
+.terragrunt-stack/dev/.terragrunt-stack/api/terragrunt.values.hcl
+.terragrunt-stack/dev/.terragrunt-stack/network/terragrunt.hcl
+.terragrunt-stack/dev/.terragrunt-stack/network/terragrunt.values.hcl
+.terragrunt-stack/dev/terragrunt.stack.hcl
+.terragrunt-stack/dev/terragrunt.values.hcl
+.terragrunt-stack/prod/.terragrunt-stack/api/terragrunt.hcl
+.terragrunt-stack/prod/.terragrunt-stack/api/terragrunt.values.hcl
+.terragrunt-stack/prod/.terragrunt-stack/network/terragrunt.hcl
+.terragrunt-stack/prod/.terragrunt-stack/network/terragrunt.values.hcl
+.terragrunt-stack/prod/terragrunt.stack.hcl
+.terragrunt-stack/prod/terragrunt.values.hcl
+# Auto-generated by the terragrunt.stack.hcl file by Terragrunt. Do not edit manually
+module    = "/.../tg-lab/stack/live/../../../infrastructure/shared/modules/contract"
+name      = "prod-api"
+revision  = 1
+state_dir = "/.../tg-lab/stack/live/state"
+upstream  = "prod-network"
+.terragrunt-stack/dev/.terragrunt-stack/api
+.terragrunt-stack/dev/.terragrunt-stack/network
+.terragrunt-stack/prod/.terragrunt-stack/api
+.terragrunt-stack/prod/.terragrunt-stack/network
+```
+
+stack 2개 × unit 2개 = unit 4개가 생겼습니다. 각 unit 폴더의 `terragrunt.hcl`은 틀을 그대로 복사한 것이고, 차이는 `terragrunt.values.hcl`뿐입니다.
+
+### LAB 4-3. 전체 적용 (확인창 없음에 주의)
+
+```bash
+TG_RUN="--tf-path $TERRAFORM --no-auto-provider-cache-dir"
+"$TERRAGRUNT" --no-color stack run $TG_RUN -- apply -input=false -no-color > apply.log 2>&1; echo "exit=$?"
+grep -E 'Apply complete' apply.log | cut -d' ' -f3-
+sed -n '/Run Summary/,/Succeeded/p' apply.log
+ls state
+```
+
+예상 출력(순서는 매번 다를 수 있음):
+
+```text
+exit=0
+[.terragrunt-stack/dev/.terragrunt-stack/api] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+[.terragrunt-stack/prod/.terragrunt-stack/network] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+[.terragrunt-stack/dev/.terragrunt-stack/network] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+[.terragrunt-stack/prod/.terragrunt-stack/api] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+❯❯ Run Summary  4 units  173ms
+   ────────────────────────────
+   Succeeded    4
+dev-api.tfstate
+dev-network.tfstate
+prod-api.tfstate
+prod-network.tfstate
+```
+
+- 명령 하나로 dev와 prod가 **함께, 확인 없이** 적용됐습니다. 이것이 stack의 blast radius입니다.
+- network와 api가 정해진 순서 없이 동시에 실행됩니다(위 출력에서는 dev-api가 dev-network보다 먼저 끝남). `values`의 `upstream` 문자열은 순서를 만들지 않기 때문입니다.
+
+### LAB 4-4. 생성물 output을 한 번에
+
+```bash
+"$TERRAGRUNT" stack output --json --tf-path "$TERRAFORM" 2>/dev/null \
+  | jq -c 'paths(objects) as $p | select(getpath($p) | has("unit_name") and has("unit_id")) | {unit: ($p | join(".")), name: getpath($p).unit_name}'
+```
+
+예상 출력:
+
+```text
+{"unit":"dev.api","name":"dev-api"}
+{"unit":"dev.network","name":"dev-network"}
+{"unit":"prod.api","name":"prod-api"}
+{"unit":"prod.network","name":"prod-network"}
+```
+
+output이 stack 구조(`dev.api` 등) 그대로 묶여 나옵니다.
+
+### LAB 4-5. prod api만 바꾸면 어디까지 영향이 가나
+
+```bash
+sed -i '/stack "prod"/,/^}/ s/api_revision = 1/api_revision = 2/' terragrunt.stack.hcl
+"$TERRAGRUNT" --no-color stack run $TG_RUN -- plan -input=false -no-color -detailed-exitcode > plan.log 2>&1; echo "exit=$?"
+grep -E 'terraform: (Plan:|No changes)' plan.log | cut -d' ' -f3- | sort
+```
+
+예상 출력:
+
+```text
+exit=2
+[.terragrunt-stack/dev/.terragrunt-stack/api] terraform: No changes. Your infrastructure matches the configuration.
+[.terragrunt-stack/dev/.terragrunt-stack/network] terraform: No changes. Your infrastructure matches the configuration.
+[.terragrunt-stack/prod/.terragrunt-stack/api] terraform: Plan: 1 to add, 2 to change, 1 to destroy.
+[.terragrunt-stack/prod/.terragrunt-stack/network] terraform: No changes. Your infrastructure matches the configuration.
+```
+
+실제 변경은 prod api 하나(교체 1 + 수정 2)지만, 명령은 unit 4개를 모두 건드렸습니다(init, state 읽기·잠금). 이걸 apply로 했다면 4개 state 전부가 실행 대상이었습니다.
+
+### LAB 4-6. 필터로 과녁 미리 보기
+
+```bash
+for f in 'api' 'name=api' './.terragrunt-stack/prod/**' '...network'; do
+  printf '%-30s → ' "$f"; "$TERRAGRUNT" list --filter "$f" | tr -s ' \n' ' '; echo
+done
+"$TERRAGRUNT" list --filter type=unit --filter '!./.terragrunt-stack/prod/**'
+```
+
+예상 출력:
+
+```text
+api                            → .terragrunt-stack/dev/.terragrunt-stack/api .terragrunt-stack/prod/.terragrunt-stack/api
+name=api                       → .terragrunt-stack/dev/.terragrunt-stack/api .terragrunt-stack/prod/.terragrunt-stack/api
+./.terragrunt-stack/prod/**    → .terragrunt-stack/prod/.terragrunt-stack/api .terragrunt-stack/prod/.terragrunt-stack/network
+...network                     → .terragrunt-stack/dev/.terragrunt-stack/network .terragrunt-stack/prod/.terragrunt-stack/network
+.terragrunt-stack/dev/.terragrunt-stack/api
+.terragrunt-stack/dev/.terragrunt-stack/network
+```
+
+- 이름 `api`는 dev·prod 양쪽에 걸립니다. **이름만으로 고르면 다른 환경까지 맞습니다.**
+- 마지막 줄들: 합집합(type=unit) 뒤에 `!` 필터가 prod를 뺐습니다.
+- `...network`에 api가 없는 것은 api가 network에 `dependency`로 연결되지 않았기 때문입니다.
+
+### LAB 4-7. prod만 실행하기
+
+```bash
+"$TERRAGRUNT" --no-color stack run --filter './.terragrunt-stack/prod/**' $TG_RUN \
+  -- plan -input=false -no-color -detailed-exitcode > plan.log 2>&1; echo "exit=$?"
+grep -E 'terraform: (Plan:|No changes)' plan.log | cut -d' ' -f3- | sort
+sed -n '/Run Summary/p' plan.log
+```
+
+예상 출력:
+
+```text
+exit=2
+[.terragrunt-stack/prod/.terragrunt-stack/api] terraform: Plan: 1 to add, 2 to change, 1 to destroy.
+[.terragrunt-stack/prod/.terragrunt-stack/network] terraform: No changes. Your infrastructure matches the configuration.
+❯❯ Run Summary  2 units  100ms
+```
+
+더 좁히려면 필터를 겹칩니다: `--filter name=api --filter '!./.terragrunt-stack/dev/**'` → prod api 하나만 실행됩니다.
+
+### LAB 4-8. stack clean 뒤에도 state는 남는다
+
+```bash
+"$TERRAGRUNT" --no-color stack clean 2>&1 | cut -d' ' -f3-
+ls -A
+sed -i '/stack "prod"/,/^}/ s/api_revision = 2/api_revision = 1/' terragrunt.stack.hcl
+"$TERRAGRUNT" --no-color stack run $TG_RUN -- plan -input=false -no-color -detailed-exitcode > plan.log 2>&1; echo "exit=$?"
+grep -cE 'terraform: No changes' plan.log
+```
+
+예상 출력:
+
+```text
+  Deleting stack directory: .terragrunt-stack
+apply.log
+plan.log
+state
+terragrunt.stack.hcl
+exit=0
+4
+```
+
+생성물이 모두 지워졌다가 다시 생성됐고, state가 `live/state/`에 있었기 때문에 4개 unit 모두 "변경 없음"입니다. state를 생성물 안(cache)에 뒀다면 `stack clean`이 곧 state 삭제였습니다.
+
+### 정리
+
+```bash
+cd "$IAC_RUN" && rm -rf "$S"
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
+| --- | --- | --- |
+| `.terragrunt-stack/`은 매번 재생성 | 생성물을 손으로 고쳐도 사라짐 | 고칠 곳은 틀(catalog)이나 stack 파일 |
+| `values`는 순서를 만들지 않음 | 의존 unit이 동시에 실행됨 | 틀 안에 `dependency` 블록 (경로도 values로) |
+| `stack run apply` = 전체 자동 승인 | dev·prod가 한 명령으로 함께 바뀜 | 환경마다 별도 stack 파일, `--filter`로 좁히기, `--no-auto-approve` |
+| 이름 필터는 환경을 가리지 않음 | `--filter api`가 dev·prod 모두 선택 | 경로 glob과 함께 쓰고 `list --filter`로 먼저 확인 |
+| 틀 안의 상대 경로 | 생성 위치가 깊어져 source·state 경로가 깨짐 | 최상위에서 절대 경로를 계산해 values로 전달 |
+| state를 생성물 안에 두면 | `stack clean`이 state 삭제가 됨 | `remote_state`로 생성물 밖(원격 backend)에 |
+| 1.x에서 바뀐 옵션 | 예전 `--queue-include-dir`류는 도움말에서 빠짐 | 새 설정은 `--filter`로 작성 |
+| stack이 커질수록 | plan 한 번에 init·state 잠금 수십 개 | 환경·소유 팀 단위로 stack을 나누기 |
+
+## 7. 문제 해결
+
+| 증상 | 먼저 볼 것 |
+| --- | --- |
+| `values.x` 관련 오류 | 생성된 unit의 `terragrunt.values.hcl`에 그 키가 있는가. 선택 값은 `try(values.x, 기본값)` |
+| 모듈을 못 찾음 | 생성 위치 기준 경로인가. `cat .terragrunt-stack/.../terragrunt.values.hcl`로 실제 값 확인 |
+| 필터가 아무것도 안 고름 | `list --filter '<필터>'`로 먼저 확인. 경로 필터는 `./`로 시작, glob은 따옴표로 감싸기 |
+| 순서대로 실행되지 않음 | 틀에 `dependency`가 있는가. `list --dag -l --dependencies`로 확인 |
+| `stack clean` 후 전부 새로 만든다고 함 | state가 생성물 안(cache)에 있었음. `remote_state` 경로 확인 |
+
+## 8. 소스·공식 문서로 더 보기
+
+- [stack 블록과 생성 과정](https://docs.terragrunt.com/features/stacks/explicit/) · [실행 큐](https://docs.terragrunt.com/features/stacks/run-queue/)
+- [filter 문법](https://docs.terragrunt.com/features/filter/graph/) · [run 명령](https://docs.terragrunt.com/reference/cli/commands/run/)
+- [HCL 블록: unit·stack](https://docs.terragrunt.com/reference/hcl/blocks/)
+- 소스: [Terragrunt v1.1.6](https://github.com/gruntwork-io/terragrunt/tree/v1.1.6)의 stack 생성·filter 부분, 이 코스의 [소스 지도](../source-reading.md)
+
+## 확인 문제
+
+1. `.terragrunt-stack/prod/.terragrunt-stack/api/terragrunt.hcl`을 직접 고쳤습니다. 다음 `stack run`에서 어떻게 되나요?
+2. `--filter api -- apply`를 실행하면 LAB 구조에서 몇 개 unit이 바뀔 수 있나요? 더 안전하게 쓰려면?
+3. network를 바꾸면 api도 같이 다시 계획되게 하려면 무엇을 추가해야 하나요?
+
+<details><summary>답 보기</summary>
+
+1. `stack run`이 실행 전에 다시 생성하므로 수정이 사라집니다. 틀(`catalog/units/service`)이나 stack 파일을 고칩니다.
+2. dev api와 prod api 2개입니다. `list --filter`로 먼저 확인하고, 경로 glob(`./.terragrunt-stack/prod/**`)이나 `!` 필터를 겹쳐 하나로 좁힙니다.
+3. api 틀에 network를 가리키는 `dependency` 블록을 넣습니다. 그러면 DAG에 화살표가 생겨 `...network` 필터나 실행 순서에 api가 포함됩니다.
+
+</details>
 
 ---
 
-[← 이전 강의](03-cache-backend.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-effects-security.md)
+[← 03 cache와 backend](03-cache-backend.md) · [학습 순서](../learning-path.md) · [다음 강의 →](05-effects-security.md)

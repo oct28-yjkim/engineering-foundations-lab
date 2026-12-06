@@ -8,6 +8,20 @@ Terragrunt를 설정 중복 제거 도구로만 배우지 않습니다. **HCL �
 
 [28주 커리큘럼](curriculum.md) · [평가 기준](assessment.md) · [운영·트러블슈팅](operations.md) · [고정 소스 지도](source-reading.md) · [로컬 실습](labs/README.md) · [선택 원리 모형](../shared/labs/README.md)
 
+## 딥다이브 강의 (컴포넌트 → 동작 흐름 → LAB)
+
+강의마다 **쉬운 말 표 → 구조 그림 → 동작 순서 → 기능 표 → 복사해 실행하는 LAB(실측 예상 출력) → 제약사항 → 문제 해결 → 확인 문제** 순서입니다. LAB은 bash(Ubuntu·Amazon Linux, Windows는 WSL2)와 Terragrunt 1.1.6 + Terraform 1.16.5, built-in `terraform_data`만 씁니다. 먼저 [환경 준비](../shared/environment.md)로 CLI와 실습 사본을 만듭니다.
+
+| 강의 | 무엇을 보나 |
+| --- | --- |
+| [01 unit·include·inputs](lessons/01-evaluation-composition.md) | 설정 파일 병합(shallow/deep), inputs가 `TF_VAR_`로 넘어가는 과정, 평가 순서 |
+| [02 dependency와 실행 큐](lessons/02-dependency-queue.md) | DAG, `dag graph`·`list --dag`, mock_outputs, 가운데 unit 실패 시 큐 동작 |
+| [03 cache와 backend](lessons/03-cache-backend.md) | `.terragrunt-cache` 작업 폴더, 생성되는 `backend.tf`, cache 삭제와 state 위치 |
+| [04 stack과 실행 범위](lessons/04-stacks-blast-radius.md) | `terragrunt.stack.hcl`, `stack generate/run/output`, `--filter`로 영향 범위 줄이기 |
+| [05 hook·run_cmd·errors](lessons/05-effects-security.md) | 명령이 실행되는 시점, retry/ignore, 비밀 값이 남는 곳, `iam_role` |
+| [06 배포 흐름과 부분 실패](lessons/06-delivery-recovery.md) | 합계 exit code, 실행 보고서, 부분 apply 실패 후 남은 부분만 재계획 |
+| [07 내부 구조와 캡스톤](lessons/07-research-capstone.md) | v1.1.6 소스와 debug 로그로 설정 읽기→큐→cache→실행 경로 추적 |
+
 ## 기본 LAB 입구
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. foundation/application 두 unit의 정상 의존성과 no-op부터 익힌 뒤 mock·입력·실행/미실행을 구분합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.

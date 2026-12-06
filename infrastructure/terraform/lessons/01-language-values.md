@@ -1,49 +1,397 @@
-# 01. 선언형 구성과 값의 의미
+# 01. HCL과 값 딥다이브 — 변수·타입·unknown, 그리고 init→plan→apply
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-graph-provider.md)
+[학습 순서·지원 범위](../learning-path.md) · [다음: 02 그래프와 provider →](02-graph-provider.md)
 
-[과정](../curriculum.md) · [로컬 실습](../labs/README.md)
+[과정](../curriculum.md) · [로컬 실습](../labs/README.md) · [환경 준비](../../shared/environment.md)
+
+**한 줄 요약:** Terraform 코드는 "이런 모습이 되게 해 줘"라는 **주문서**입니다. Terraform은 주문서(코드)와 장부(state)를 비교해 할 일 목록(plan)을 만들고, 승인하면 실행(apply)합니다.
+
+이 강의를 마치면:
+
+- 블록 종류(`terraform`, `variable`, `locals`, `resource`, `output`)가 각각 무슨 일을 하는지 설명합니다.
+- 타입, `null`, unknown(`known after apply`)을 구별하고 plan 화면과 JSON에서 찾아냅니다.
+- `init → validate → plan → apply`가 각각 무엇을 읽고 무엇을 바꾸는지 직접 확인합니다.
 
 <a id="tf01"></a>
-## TF01 — 선언은 명령 목록이 아니다
+## 1. 쉬운 말로 먼저
 
-### 핵심 원리
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| Configuration (`.tf` 파일) | 주문서 | 원하는 최종 모습. 한 폴더의 `.tf` 파일 전체가 하나의 **root module** |
+| Resource | 주문 항목 한 줄 | Terraform이 만들고 고치고 지우는 대상. 주소는 `타입.이름` (예: `terraform_data.app`) |
+| Variable | 주문서의 빈칸 | 실행할 때 채우는 입력값. `-var`, `*.tfvars`, `TF_VAR_이름` 환경 변수로 넣음 |
+| Local | 메모 계산 | 코드 안에서 여러 번 쓰는 중간 계산값. 밖에서 바꿀 수 없음 |
+| Output | 영수증 | 실행 후 밖으로 보여 주는 값. 다른 코드나 사람이 읽음 |
+| State (`terraform.tfstate`) | 장부 | "코드의 이 주소 = 실제 이 객체(ID)"를 적어 둔 JSON 파일 |
+| Plan | 견적서 | 코드와 장부를 비교해 만든 생성(+)·수정(~)·교체(-/+)·삭제(-) 목록 |
+| Unknown (`known after apply`) | "도착해 봐야 앎" | 아직 정해지지 않은 값. 실제로 만들어져야 알 수 있는 ID 같은 것 |
+| `null` | 빈칸 그대로 | "값을 주지 않음". 빈 문자열 `""`이나 빈 목록 `[]`과 다름 |
 
-구성은 원하는 객체와 관계를 기술합니다. state는 구성 주소와 관리 객체의 binding 및 관측 정보를 유지하고, provider가 실제 시스템을 읽거나 변경합니다. plan은 이 입력을 비교해 제안한 실행이며 실제 시스템의 모든 미래 변화를 고정하지 않습니다. “같은 HCL을 반복하면 항상 같은 결과”에는 외부 drift, provider 버전, 동적 입력, 권한, API 가용성이 같다는 전제가 숨어 있습니다.
+## 2. 구조
 
-처음에는 provider 설치가 없는 `terraform_data` fixture로 input과 output, 계획과 적용 후 값의 차이를 읽습니다. 이 내장 resource의 상태 변화는 클라우드 API의 eventual consistency를 재현하지 않습니다. `init`, `validate`, `plan`, `apply`가 각각 어떤 파일·plugin·state·API에 접근하는지 별도 원장으로 작성합니다. `validate` 성공이 운영 자격 증명·quota·API의 성공을 증명하지는 않습니다. [내장 resource](https://developer.hashicorp.com/terraform/language/resources/terraform-data)와 [validate](https://developer.hashicorp.com/terraform/cli/commands/validate)를 참고합니다.
+```mermaid
+flowchart LR
+    subgraph 입력
+        V[variable<br/>-var · tfvars · TF_VAR_]
+    end
+    subgraph 코드["주문서 (.tf)"]
+        L[locals<br/>중간 계산]
+        R[resource<br/>관리 대상]
+        O[output<br/>영수증]
+    end
+    S[(state<br/>장부)]
+    P[provider<br/>실제 API 담당]
+    V --> L --> R --> O
+    R <-->|읽기·쓰기| S
+    R -->|생성·수정 요청| P
+```
 
-### 실험과 반례
+| 블록 | 하는 일 | 예 |
+| --- | --- | --- |
+| `terraform {}` | Terraform 버전, provider, backend 설정 | `required_version = ">= 1.6"` |
+| `variable "x" {}` | 입력 선언. 타입·기본값·검증 규칙 | `type = number`, `default = 2`, `validation {}` |
+| `locals {}` | 코드 안 계산 | `full_name = "${var.app_name}-${terraform.workspace}"` |
+| `resource "타입" "이름" {}` | 관리 대상 선언 | `resource "terraform_data" "app"` |
+| `output "x" {}` | 결과 공개 | `value = terraform_data.app.id` |
 
-1. 제공 로컬 fixture를 별도 작업 폴더로 복사하는 실습 안내를 따릅니다. 처음에는 실제 CLI 없이 구성·예상 값만 읽어도 됩니다.
-2. 각 객체의 `address / intended input / observed output / operation`을 손으로 예측합니다. 최초 생성, 같은 입력 재계획, 입력 변경의 세 경우를 비교합니다.
-3. 작은 속성 하나만 바꿨을 때 전체 resource 교체인지 in-place 변경인지 provider schema와 계획을 보고 판단합니다. 문자열 diff 길이로 결정하지 않습니다.
-4. 잘못된 변수 타입, 의도하지 않은 instance 추가를 음성 대조군으로 넣습니다. “exit 0이면 안전” 검사와 주소별 예상 원장 검사를 비교합니다.
+자주 쓰는 타입:
 
-산출물은 네 개의 분리된 원장(config/state/observed object/plan)과 미실행 경계입니다. 구술 질문: “상태에 없지만 실제 존재하는 객체를 구성에 추가하면 자동으로 소유권이 발견되는가?” 자동 발견을 전제하지 않고 import·identity의 검토로 연결하면 통과합니다.
+| 타입 | 예 | 기억할 점 |
+| --- | --- | --- |
+| `string`, `number`, `bool` | `"web"`, `2`, `true` | `"3"`은 `number` 자리에서 3으로 자동 변환됨. `"abc"`는 오류 |
+| `list(T)` | `["web", "api"]` | 순서 있음. 위치(0, 1, …)로 꺼냄 |
+| `set(T)` | `toset(["web", "api"])` | 순서 없음, 중복 없음. `for_each`에 자주 씀 |
+| `map(T)` | `{ team = "platform" }` | 키 → 값. 모든 값이 같은 타입 |
+| `object({...})` | `{ name = string, replicas = number }` | 키마다 타입이 다를 수 있음 |
+
+[타입 공식 문서](https://developer.hashicorp.com/terraform/language/expressions/types) · [참조 표현식](https://developer.hashicorp.com/terraform/language/expressions/references)
+
+## 3. 동작 흐름: init → validate → plan → apply
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant T as terraform CLI
+    participant D as .terraform/ 폴더
+    participant S as state 파일
+    participant P as provider
+    U->>T: terraform init
+    T->>D: provider·module 설치, backend 준비
+    U->>T: terraform validate
+    T->>T: 문법·타입·참조 검사 (state·API 안 봄)
+    U->>T: terraform plan -out=v1.tfplan
+    T->>S: 현재 장부 읽기 (+ lock)
+    T->>P: 실제 상태 새로 읽기(refresh), 변경안 계산
+    T-->>U: + 생성 / ~ 수정 / -/+ 교체 / - 삭제
+    U->>T: terraform apply v1.tfplan
+    T->>P: 순서대로 생성·수정·삭제
+    P-->>T: 새 ID 등 결과값 (unknown이 known으로)
+    T->>S: 장부 갱신
+    T-->>U: Outputs
+```
+
+- **validate는 실제 시스템을 보지 않습니다.** 문법과 타입이 맞는지만 봅니다. 권한, 할당량, API 오류는 plan·apply에서 드러납니다. [validate](https://developer.hashicorp.com/terraform/cli/commands/validate)
+- **plan은 계산만 하고 장부를 바꾸지 않습니다.** `-out`으로 저장한 plan을 apply하면 확인 질문 없이 그대로 실행합니다. [plan](https://developer.hashicorp.com/terraform/cli/commands/plan)
+- **unknown은 apply 중에 채워집니다.** 그래서 plan에서 `(known after apply)`였던 값이 apply 출력의 `id=...`로 바뀝니다.
 
 <a id="tf02"></a>
-## TF02 — HCL, 타입, null과 unknown
+## 4. 기능 한눈에
 
-### 핵심 원리
+| 기능 | 명령 예 |
+| --- | --- |
+| 폴더 준비 | `terraform init` |
+| 문법·타입 검사 | `terraform validate` |
+| 코드 정렬 | `terraform fmt -check -diff` |
+| 표현식 실험 | `echo 'type(var.tags)' \| terraform console` |
+| 견적 만들기·저장 | `terraform plan -out=v1.tfplan` |
+| 변경 있음/없음을 종료 코드로 | `terraform plan -detailed-exitcode` (0 없음, 1 오류, 2 있음) |
+| 견적 JSON | `terraform show -json v1.tfplan \| jq .` |
+| 실행 | `terraform apply v1.tfplan` |
+| 결과값 | `terraform output -json`, `terraform output -raw app_id` |
+| 입력 넣기 | `-var=replicas=3`, `terraform.tfvars`, `TF_VAR_replicas=3` |
 
-HCL의 표현식 결과를 타입과 값으로 읽습니다. 문자열·숫자·bool뿐 아니라 object/map, tuple/list/set이 서로 다른 제약을 갖습니다. 구성의 `null`은 생략 의미로 쓰일 수 있지만 provider의 필수·선택·계산 속성 및 변수의 nullable/default 조건에 따라 결과가 달라집니다. unknown은 값이 아직 결정되지 않았다는 뜻이며 null, 오류, 빈 컬렉션과 다릅니다. Core가 쓰는 cty 수준에서는 타입을 가진 null/unknown을 구분하므로 사용자 문법의 단순 설명을 내부 표현에 그대로 대입하지 않습니다. [타입](https://developer.hashicorp.com/terraform/language/expressions/types)과 [cty 값 모델](https://github.com/zclconf/go-cty/blob/main/docs/types.md)을 함께 읽습니다.
+입력 우선순위(뒤가 이김): 기본값 → `TF_VAR_` 환경 변수 → `terraform.tfvars` → `*.auto.tfvars` → `-var`/`-var-file`. [변수 공식 문서](https://developer.hashicorp.com/terraform/language/values/variables)
 
-knownness는 객체 전체와 leaf가 다를 수 있습니다. 키 집합은 알려졌지만 그 값이 아직 unknown인 map과, 키 집합 자체가 unknown인 map을 구분합니다. `for_each` instance key가 계획 단계에서 결정되어야 하는 이유는 stable address를 구성해야 하기 때문입니다. 비밀 값으로 instance key를 만들면 주소 노출과 평가 제한도 생깁니다. [for_each](https://developer.hashicorp.com/terraform/language/meta-arguments/for_each)의 제한을 확인합니다.
+## 5. LAB
 
-### 작은 실험
+[환경 준비](../../shared/environment.md)의 "새 실습 사본 만들기"를 마친 bash 터미널에서 진행합니다(`$IAC_RUN`, `$TERRAFORM` 사용). built-in `terraform_data`만 쓰므로 인터넷·클라우드 계정이 필요 없습니다.
 
-| 입력 조건 | 미리 예측할 것 | 반례 |
+### LAB 1-1. 첫 주문서 만들기
+
+```bash
+mkdir -p "$IAC_RUN/tf-lab/values" && cd "$IAC_RUN/tf-lab/values"
+cat > main.tf <<'EOF'
+terraform {
+  required_version = ">= 1.6"
+}
+
+variable "app_name" {
+  type    = string
+  default = "demo"
+}
+
+variable "replicas" {
+  type    = number
+  default = 2
+}
+
+variable "tags" {
+  type    = map(string)
+  default = { team = "platform" }
+}
+
+variable "owner" {
+  type    = string
+  default = null
+}
+
+locals {
+  full_name = "${var.app_name}-${terraform.workspace}"
+  owner     = coalesce(var.owner, "nobody")
+}
+
+resource "terraform_data" "app" {
+  input = {
+    name     = local.full_name
+    replicas = var.replicas
+    owner    = local.owner
+  }
+}
+
+output "app_id" {
+  value = terraform_data.app.id
+}
+
+output "summary" {
+  value = "${local.full_name} x${var.replicas} (owner=${local.owner})"
+}
+EOF
+"$TERRAFORM" init -input=false -no-color
+"$TERRAFORM" validate -no-color
+ls -a
+```
+
+예상 출력(요약):
+
+```text
+- terraform.io/builtin/terraform is built in to Terraform
+Terraform has been successfully initialized!
+Success! The configuration is valid.
+.  ..  main.tf
+```
+
+built-in provider만 쓰므로 `.terraform.lock.hcl`도, 다운로드도 없습니다. 외부 provider를 쓰면 여기서 설치와 잠금 파일이 생깁니다(02강).
+
+### LAB 1-2. console로 값과 타입 실험
+
+```bash
+echo 'var.tags'            | "$TERRAFORM" console
+echo 'type(var.tags)'      | "$TERRAFORM" console
+echo 'local.full_name'     | "$TERRAFORM" console
+echo 'var.owner == null'   | "$TERRAFORM" console
+echo 'tonumber("3") + 1'   | "$TERRAFORM" console
+echo 'coalesce("", "x")'   | "$TERRAFORM" console
+echo 'terraform_data.app.id' | "$TERRAFORM" console
+echo 'tonumber("abc")'     | "$TERRAFORM" console -no-color 2>&1 | grep -E 'Error|Invalid value'
+```
+
+예상 출력:
+
+```text
+tomap({
+  "team" = "platform"
+})
+map(string)
+"demo-default"
+true
+4
+"x"
+(known after apply)
+Error: Invalid function argument
+Invalid value for "v" parameter: cannot convert "abc" to number; given string
+```
+
+- `demo-default`의 `default`는 현재 workspace 이름입니다(03강 workspace 실습과 연결).
+- `coalesce`는 `null`뿐 아니라 **빈 문자열도 건너뜁니다**. "빈칸"과 "빈 문자열"을 같게 취급하고 싶을 때만 씁니다.
+- 아직 만들지 않은 resource의 ID는 `(known after apply)`, 즉 unknown입니다.
+
+### LAB 1-3. plan을 저장하고 JSON에서 unknown 찾기
+
+```bash
+"$TERRAFORM" plan -input=false -no-color -out=v1.tfplan
+"$TERRAFORM" show -json v1.tfplan | jq '.resource_changes[] | {address, actions: .change.actions, after: .change.after, after_unknown: .change.after_unknown}'
+```
+
+예상 출력(요약):
+
+```text
+  + resource "terraform_data" "app" {
+      + id     = (known after apply)
+      + input  = {
+          + name     = "demo-default"
+          + owner    = "nobody"
+          + replicas = 2
+        }
+      + output = (known after apply)
+    }
+Plan: 1 to add, 0 to change, 0 to destroy.
+```
+
+```json
+{
+  "address": "terraform_data.app",
+  "actions": ["create"],
+  "after": { "input": { "name": "demo-default", "owner": "nobody", "replicas": 2 }, "store": null, "triggers_replace": null },
+  "after_unknown": { "id": true, "input": {}, "output": true }
+}
+```
+
+`after`에 없는 값이라도 `after_unknown`에서 `true`면 "아직 모름"입니다. 자동 검사 스크립트는 `after`만 보고 판단하면 안 됩니다.
+
+### LAB 1-4. 적용하고 다시 plan하기
+
+```bash
+"$TERRAFORM" apply -input=false -no-color v1.tfplan
+"$TERRAFORM" output -json | jq .
+"$TERRAFORM" plan -input=false -no-color -detailed-exitcode > /dev/null; echo "exit=$?"
+```
+
+예상 출력(ID는 실행마다 다름):
+
+```text
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+Outputs:
+app_id = "4b020096-39b4-8570-dbb7-61b5bb8291fa"
+summary = "demo-default x2 (owner=nobody)"
+...
+exit=0
+```
+
+같은 코드·같은 입력으로 다시 plan하면 exit 0(변경 없음)입니다.
+
+### LAB 1-5. 입력을 바꾸는 세 가지 방법과 우선순위
+
+```bash
+"$TERRAFORM" plan -input=false -no-color -detailed-exitcode -var=replicas=3 > /dev/null; echo "exit=$?"
+echo 'replicas = 5' > terraform.tfvars
+"$TERRAFORM" plan -input=false -no-color | grep '~ replicas'
+TF_VAR_replicas=7 "$TERRAFORM" plan -input=false -no-color | grep '~ replicas'
+"$TERRAFORM" plan -input=false -no-color -var=replicas=9 | grep '~ replicas'
+rm terraform.tfvars
+"$TERRAFORM" plan -input=false -no-color -var=replicas=many 2>&1 | grep -A1 'Unsuitable'
+```
+
+예상 출력:
+
+```text
+exit=2
+          ~ replicas = 2 -> 5
+          ~ replicas = 2 -> 5
+          ~ replicas = 2 -> 9
+Unsuitable value for var.replicas set using -var="replicas=...": a number is
+required.
+```
+
+`TF_VAR_replicas=7`이 무시되고 5가 나온 이유: `terraform.tfvars`가 환경 변수보다 우선합니다. `-var`가 가장 셉니다.
+
+### LAB 1-6. unknown으로 `for_each` 키를 만들면
+
+```bash
+mkdir -p "$IAC_RUN/tf-lab/unknown" && cd "$IAC_RUN/tf-lab/unknown"
+cat > main.tf <<'EOF'
+resource "terraform_data" "seed" {
+  input = "x"
+}
+
+resource "terraform_data" "per_key" {
+  for_each = toset([terraform_data.seed.id])
+  input    = each.key
+}
+EOF
+"$TERRAFORM" init -input=false -no-color > /dev/null
+"$TERRAFORM" plan -input=false -no-color 2>&1 | grep -A5 'Error'
+```
+
+예상 출력:
+
+```text
+Error: Invalid for_each argument
+  on main.tf line 6, in resource "terraform_data" "per_key":
+   6:   for_each = toset([terraform_data.seed.id])
+    ├────────────────
+    │ terraform_data.seed.id is a string, known only after apply
+```
+
+키는 resource 주소(`per_key["..."]`)가 되므로 plan 때 반드시 알아야 합니다. **키는 코드에 고정하고, 값만 나중에 정해지게** 고치면 됩니다.
+
+```bash
+cat > main.tf <<'EOF'
+resource "terraform_data" "seed" {
+  input = "x"
+}
+
+resource "terraform_data" "per_key" {
+  for_each = { primary = terraform_data.seed.id }
+  input    = each.value
+}
+EOF
+"$TERRAFORM" plan -input=false -no-color | grep -E '^  # |Plan:'
+```
+
+예상 출력:
+
+```text
+  # terraform_data.per_key["primary"] will be created
+  # terraform_data.seed will be created
+Plan: 2 to add, 0 to change, 0 to destroy.
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
 | --- | --- | --- |
-| `null`, 빈 문자열, 빈 list | 생략·실제 값·collection cardinality | 세 경우를 모두 기본값으로 치환 |
-| known keys + unknown values | instance 주소를 알 수 있는가 | 값 unknown을 이유로 모든 구조가 unknown이라고 단정 |
-| unknown keys | 계획에서 identity를 결정할 수 있는가 | 나중에 알 값으로 `for_each` 키 구성 |
-| 숫자와 숫자 문자열 | type constraint 변환과 equality | 변환 가능한 값은 항상 `==`도 같다는 주장 |
+| validate는 실제 시스템을 안 봄 | 통과해도 plan/apply에서 권한·할당량 오류 | CI에서 validate 뒤에 plan까지 실행 |
+| `for_each`/`count` 키는 plan 때 알아야 함 | `Invalid for_each argument` | 키는 코드·변수로 고정, apply 결과는 값에만 사용 |
+| unknown은 `null`·`false`가 아님 | 정책 스크립트가 `after`만 보면 "값 없음"으로 오판 | `after_unknown`을 함께 검사, 모르면 통과시키지 않기 |
+| `"3"` → 3 자동 변환 | 타입이 엄격하지 않다고 착각 | 변수에 `type`을 반드시 선언, `validation`으로 범위 검사 |
+| 입력 우선순위 | 환경 변수가 tfvars에 덮여 "왜 안 바뀌지?" | 우선순위 표 기억, plan 출력에서 실제 값 확인 |
+| `-var` 값은 저장되지 않음 | 다음 plan에서 기본값으로 돌아가 변경이 생김 | 환경별 값은 `.tfvars` 파일로 관리 |
+| saved plan apply는 확인 질문 없음 | 검토 안 한 plan이 바로 실행 | `show`로 검토한 plan 파일만 apply |
 
-LOCAL-TERRAFORM에서는 `terraform console`과 plan JSON의 `after_unknown`을 합성 값으로 관찰합니다. 실제 unknown 생성은 fixture의 computed output을 이용하고, Python의 `None`을 Terraform unknown이라고 부르지 않습니다. `try`/`can`은 모든 unknown을 기본값으로 바꾸는 연산자가 아니므로 오류·unknown 사례를 분리해 추가 검증합니다.
+## 7. 문제 해결
 
-산출물은 최소 8개 입력의 타입/knownness/결과 표와 예상 실패 사례 2개입니다. SOURCE 확장에서는 [소스 지도](../source-reading.md)의 평가·instance expansion 경로를 따라 동일 현상이 어디서 진단되는지 찾습니다. 구술에서 “unknown이 false가 아닌 이유”를 plan 승인 정책의 fail-closed 조건으로 연결합니다.
+| 증상 | 먼저 볼 것 |
+| --- | --- |
+| `Unsuitable value for var.x` | 변수 `type`과 넣은 값. `-var=x=...`의 따옴표 |
+| `Invalid for_each argument ... known only after apply` | 키에 resource 속성을 쓰지 않았는지. map 키를 고정 |
+| 입력을 바꿨는데 plan에 반영 안 됨 | tfvars·`TF_VAR_`·`-var` 우선순위, 다른 폴더에서 실행 중인지 |
+| `Module not installed` / `init required` | 모듈·provider·backend 변경 후 `terraform init` 다시 |
+| 매번 같은 변경이 계속 나옴 | `-var`로 넣은 값이 다음 실행에 없음 → tfvars로 고정 |
+
+## 8. 공식 문서로 더 보기
+
+- 변수: [Input variables](https://developer.hashicorp.com/terraform/language/values/variables) · locals: [Local values](https://developer.hashicorp.com/terraform/language/values/locals) · output: [Output values](https://developer.hashicorp.com/terraform/language/values/outputs)
+- `terraform_data`: [built-in resource](https://developer.hashicorp.com/terraform/language/resources/terraform-data) · `for_each` 제약: [for_each](https://developer.hashicorp.com/terraform/language/meta-arguments/for_each)
+- plan JSON의 `after_unknown`: [JSON output format](https://developer.hashicorp.com/terraform/internals/json-format)
+- 값 모델(null·unknown 내부 구현): [go-cty types](https://github.com/zclconf/go-cty/blob/main/docs/types.md)
+
+## 확인 문제
+
+1. `terraform validate`가 성공했는데 apply에서 권한 오류가 났습니다. 이상한 일인가요?
+2. plan JSON에서 `after.id`가 없고 `after_unknown.id`가 `true`입니다. "ID가 null로 만들어진다"고 판단해도 되나요?
+3. `TF_VAR_replicas=7`을 줬는데 plan에 5가 나왔습니다. 가장 먼저 의심할 것은?
+4. `for_each = toset([terraform_data.seed.id])`가 실패하는 이유와 고치는 방법은?
+
+<details><summary>답 보기</summary>
+
+1. 아닙니다. validate는 문법·타입·참조만 보고 실제 시스템에 접속하지 않습니다.
+2. 안 됩니다. "apply해 봐야 아는 값"입니다. null과 unknown은 다릅니다.
+3. 같은 폴더의 `terraform.tfvars`(또는 `*.auto.tfvars`)가 환경 변수보다 우선합니다.
+4. `for_each` 키가 resource 주소가 되는데, 그 키가 apply 후에야 정해지기 때문입니다. `{ primary = terraform_data.seed.id }`처럼 키를 고정하고 값만 unknown으로 둡니다.
+
+</details>
 
 ---
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-graph-provider.md)
+[학습 순서·지원 범위](../learning-path.md) · [다음: 02 그래프와 provider →](02-graph-provider.md)
