@@ -84,7 +84,10 @@ sb_rt_wait() {
 lab_up() {
   command -v docker >/dev/null || { echo "FAIL: docker 없음"; return 1; }
   "${SB_COMPOSE[@]}" up -d --wait --wait-timeout 240 --quiet-pull >/dev/null 2>&1 \
-    || { echo "FAIL: compose up 실패"; "${SB_COMPOSE[@]}" ps -a; return 1; }
+    || { echo "FAIL: compose up 실패"; "${SB_COMPOSE[@]}" ps -a
+         local s; for s in $("${SB_COMPOSE[@]}" ps --format '{{.Service}} {{.Health}}' | awk '$2 != "healthy" {print $1}'); do
+           echo "--- $s 로그(마지막 20줄)"; "${SB_COMPOSE[@]}" logs --tail 20 "$s"; done
+         return 1; }
   local i
   for i in $(seq 1 60); do   # Auth 마이그레이션·PostgREST 스키마 캐시가 끝날 때까지
     [ "$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "$SB_URL/rest/v1/" -H "apikey: $SB_ANON_KEY")" = 200 ] \
