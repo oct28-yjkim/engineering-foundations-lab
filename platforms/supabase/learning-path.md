@@ -2,41 +2,62 @@
 
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
-## 1. 무엇을 배우는가
+## 1. 이 코스의 구성
 
-Supabase는 PostgreSQL을 중심으로 Auth·데이터 API·Realtime·Storage·Functions를 연결한 플랫폼입니다. API key는 프로젝트 접근 경로를, 사용자 JWT는 사용자 신원을, RLS는 각 행에 대한 허용 범위를 결정합니다. 먼저 두 사용자가 같은 테이블을 조회해 서로 다른 행을 보는 이유를 확인합니다.
+Supabase는 게이트웨이, Auth, Data API, Realtime, Storage, Edge Functions가 PostgreSQL 하나를 둘러싼 시스템입니다. 그래서 이 코스는 **구성 요소마다 한 강의씩 깊게 파는 기본 트랙(00~08)** 과, 그 위에서 반례·실패 주입·소스 추적을 하는 **심화 트랙(SU01~SU14)** 으로 나뉩니다.
 
-## 2. 첫 실행까지
+기본 트랙의 모든 강의는 [강의 표준](../../foundations/lesson-standard.md)의 여덟 칸을 같은 순서로 씁니다.
 
-1. [환경과 선수 조건](labs/local-lab.md)을 읽고 사용할 OS·도구·자원·버전을 확인합니다. 명령을 실행할 셸과 작업 디렉터리는 해당 문서를 따릅니다.
-2. 아래 표의 **첫 설명 문서**를 먼저 읽습니다. 입력이 어디로 들어가 어떤 결과로 나오는지 말로 설명한 뒤 실행합니다.
-3. [첫 실습](labs/rls-walkthrough.md)에서 정상 입력의 기대값을 적고 명령을 한 구역씩 수행합니다. 새 local 프로젝트에서 RLS SQL을 실행해 A/B/세션 없음의 결과와 거부된 쓰기 후 원본 보존을 확인합니다.
-4. 아래 표를 위에서 아래로 진행합니다. 한 강의 안에 모듈이 둘 이상이면 모듈 번호 순서입니다. 이미 끝낸 기본 실습은 결과를 다시 읽고 연결하며 불필요하게 환경을 새로 만들지 않습니다.
+| 순서 | 섹션 | 무엇을 얻나 |
+| --- | --- | --- |
+| 1 | 쉬운 말로 먼저 | 용어 · 비유 · 실제 뜻 표 |
+| 2 | 구조 | 물리 구조 그림(어디서 실행·저장되나)과 논리 구조 그림(무엇이 무엇과 관계있나) |
+| 3 | 동작 흐름 | 요청 하나가 처리되는 순서(시퀀스 그림) |
+| 4 | 기능 한눈에 | 주요 기능과 대표 요청·SQL |
+| 5 | LAB | 복사해 실행하는 bash 블록과 실제 실행으로 확인한 예상 출력 |
+| 6 | 제약사항과 주의점 | 제약 · 이유 · 대처 |
+| 7 | 문제 해결 | 증상 · 원인 · 확인 명령 |
+| - | 확인 문제 | 접어 둔 답과 함께 |
 
-## 3. 기능 → 설명 → 실습 → 완료 기준
+막히는 용어는 [용어 사전](glossary.md)에서 찾습니다.
 
-제공 코드는 저장소 파일을 실행하는 단계, 수동 절차는 문서의 명령/화면을 따라가는 단계입니다. 직접 구현은 강의 명세로 앱·실험을 작성하는 과제이고, 별도 환경은 장비·계정·추가 토폴로지가 필요합니다. 기능의 제품 지원 여부와 이 코스의 제공 수준은 다릅니다.
+## 2. 준비
 
-| 순서 | 기능과 동작 설명 | 읽을 문서 | 이어서 할 실습 | 완료 증거 | 제공 수준 |
-| --- | --- | --- | --- | --- | --- |
-| 01 | Postgres·API: 요청이 거치는 역할과 데이터 경계를 그린다 | [설명 1](lessons/01-platform-postgres.md) |local stack 시작 후 RLS walkthrough의 schema·fixture 생성 — [실습으로 이동](labs/rls-walkthrough.md) | 두 행의 원본과 role별 결과 | 수동 절차 |
-| 02 | Auth·JWT: 로그인·갱신·철회는 서로 다른 시점이다 | [설명 2](lessons/02-auth-jwt.md) |RLS SQL 다음 실제 Auth/HTTP 단계 수행 — [실습으로 이동](labs/rls-walkthrough.md) | 발급된 사용자 ID와 API 반환 행 대응 | 수동 절차 + 직접 구현 |
-| 03 | RLS·API: grant와 row policy를 함께 적용한다 | [설명 3](lessons/03-rls-api.md) |A/B/무세션 SELECT·허용 UPDATE·금지 UPDATE 비교 — [실습으로 이동](labs/rls-walkthrough.md) | 허용 행, 0행/오류 차이, 변경되지 않은 타인 행 | 수동 절차 |
-| 04 | Realtime: HTTP 조회 권한만으로 구독 권한을 증명하지 않는다 | [설명 4](lessons/04-realtime.md) |같은 A/B 원장을 채널·reconnect 실험으로 확장 — [실습으로 이동](lessons/04-realtime.md) | 전달 이벤트와 권한 철회 후 결과 | 직접 구현 |
-| 05 | Storage·Functions: metadata·bytes·외부 부작용을 나눈다 | [설명 5](lessons/05-storage-functions.md) |같은 사용자 원장으로 객체 다운로드·함수 retry 구현 — [실습으로 이동](lessons/05-storage-functions.md) | signed URL 수명, 중복 부작용 여부 | 직접 구현 |
-| 06 | migration·복구: DB dump와 전체 플랫폼 복원은 다르다 | [설명 6](lessons/06-operations-migrations.md) |별도 복구 대상에 DB·객체·Auth·함수의 복구 목록 적용 — [실습으로 이동](lessons/06-operations-migrations.md) | 구성요소별 정답과 복구 시점 | 직접 구현 + 별도 환경 |
-| 07 | 소스·연구: 하나의 tenant 업무 흐름을 끝까지 검증한다 | [설명 7](lessons/07-research-capstone.md) |18개 reference case를 실제 SQL/HTTP 테스트로 확장 — [실습으로 이동](lessons/07-research-capstone.md) | 기대/실제 결과, 우회 경로와 회귀 | 직접 구현 |
+| 항목 | 내용 |
+| --- | --- |
+| 실행 환경 | Docker Compose v2가 되는 Ubuntu·Amazon Linux·macOS. Windows는 WSL2 Ubuntu |
+| 도구 | `bash`, `curl`, `jq`, `python3`, Node.js 22 이상(Realtime 클라이언트가 내장 WebSocket 사용) |
+| 자원 | 디스크 약 6GB(이미지 약 5GB), 여유 메모리 약 2GB |
+| 환경 | [labs/compose.yaml](labs/compose.yaml)의 컨테이너 7개. 자세한 구성과 제약은 [LAB 환경 안내](labs/local-lab.md) |
+| 비용 | 없음(로컬 Docker만 사용) |
 
-## 4. 어디까지 제공되는가
+```bash
+source platforms/supabase/labs/env.sh
+lab_up
+```
 
-CLI local 준비와 작은 RLS SQL walkthrough, 18개 권한 기대값을 제공합니다. 작은 예제는 owner별 격리이며 tenant admin/membership 전체 정책의 완성본이 아닙니다. Realtime·Storage·Functions 앱과 hosted 운영 환경은 확장 과제입니다.
+강의는 앞 강의의 테이블에 기대지 않도록, 각 LAB 첫 블록에서 필요한 사용자·테이블을 다시 만듭니다. 그래도 00부터 순서대로 읽는 것을 권합니다.
 
-직접 구현·별도 환경 행도 학습 순서에 포함됩니다. 준비하지 않았다면 해당 행을 **설명 학습/설계 완료·실행 미완료**로 기록하고, 기본 실습 완료와 전체 심화 이수를 구분합니다. 제품의 세부 지원 조건은 해당 강의의 고정 버전·공식 출처에서 확인합니다.
+## 3. 기본 트랙
+
+| 강의 | 핵심 질문 | 대표 LAB |
+| --- | --- | --- |
+| [00 전체 구조](lessons/00-overview-first-request.md) | 요청 하나가 어떤 컨테이너를 거쳐 Postgres까지 가나? | 가입 → 첫 노트 쓰기 → 다른 사용자는 0행, 게이트웨이 로그 |
+| [01 Postgres 역할·스키마](lessons/01-postgres-roles.md) | 새 테이블은 왜 anon에게 열려 있나? | 기본 권한 확인, RLS 켜기 전후 anon 조회 |
+| [02 Auth·JWT](lessons/02-auth-jwt.md) | 토큰은 무엇을 증명하고 무엇을 못 하나? | 갱신·로그아웃 뒤에도 통하는 액세스 토큰, 위조 토큰 거절 |
+| [03 RLS](lessons/03-rls.md) | `USING`과 `WITH CHECK`는 각각 무엇을 막나? | 팀 단위 정책, 200 `[]`와 403의 차이, 열 권한 |
+| [04 Data API](lessons/04-data-api.md) | URL은 어떤 SQL이 되나? | DB 로그로 본 실제 SQL, 1,000행 제한, definer RPC 노출 |
+| [05 Realtime](lessons/05-realtime.md) | 변경 알림은 누구에게, 언제 가나? | RLS로 걸러지는 Postgres Changes, 비공개 채널 |
+| [06 Storage](lessons/06-storage.md) | 파일 권한과 백업은 어디서 정하나? | 자기 폴더 정책, 서명 URL, DB 행과 디스크 파일 |
+| [07 Edge Functions](lessons/07-edge-functions.md) | 함수는 어떤 권한으로 데이터를 읽나? | 토큰마다 다른 결과, 워커 전역 변수의 수명 |
+| [08 운영](lessons/08-operations.md) | 배포·연결·백업·키 교체를 어떻게 하나? | 마이그레이션 기록, 연결 예산, `pg_dump` 복구 |
+
+## 4. 심화 트랙
+
+기본 트랙을 마친 뒤 [심화 트랙](advanced/README.md)으로 갑니다. 18개 권한 기준 사례([authorization-oracle.json](labs/authorization-oracle.json))를 실제 테스트로 바꾸고, 장애 두 가지를 주입해 복구를 검산하고, 서비스별 소스를 추적합니다. 모듈·시간 계획은 [curriculum.md](curriculum.md), 평가 기준은 [assessment.md](assessment.md)입니다.
 
 ## 5. 마치고 다음으로
 
-각 단계마다 `입력/설정 → 예상 → 실제 결과 → 이유 → 제약 → 다음 확인`을 짧게 남깁니다. 실행 성공 메시지만 붙이지 말고 표의 완료 증거를 직접 확인합니다. 제품 코스의 운영 단계에서는 정상 기준선을 확보한 다음 서로 다른 문제 두 개를 진단하고 같은 입력으로 회복을 검산합니다.
-
-[전체 모듈·시간 계획](curriculum.md) · [운영·진단](operations.md) · [평가·완료 기준](assessment.md)
-
-이 안내의 문서 연결 점검은 제품/GPU/cloud를 새로 실행했다는 뜻이 아닙니다. 실제 수행한 단계와 결과만 자신의 학습 기록에 표시합니다.
+- 같은 Postgres 권한 모델을 더 깊게: [PostgreSQL](../../databases/postgresql/README.md)
+- 게이트웨이(Envoy) 라우팅: [서비스 네트워크 — Envoy](../../service-network/envoy/README.md)
+- 오류·트레이스 관측을 붙이는 통합 과제: [보안·관측 앱 캡스톤](../../capstones/secure-observable-app.md)
