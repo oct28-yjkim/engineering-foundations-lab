@@ -2,6 +2,13 @@
 
 [실습 시작점](README.md) · [트랙](../README.md) · [코드](offline_lab.py) · [테스트](test_offline_lab.py)
 
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 서브젝트 매칭·중복 제거·ACK 재전달·보존 정책의 상태 전이를 서버 없이 손으로 검산(선택 부록) |
+| 관련 강의 | [01](../lessons/01-architecture-subjects.md) · [03](../lessons/03-streams-publishing.md) · [04](../lessons/04-consumers-ack.md) |
+| 구조 | **물리 구조: 해당 없음** — 파이썬 프로세스 하나 안의 메모리 모형. 실제 배치는 [그림 0-1](../lessons/00-overview-first-message.md#2-구조) |
+| 제약 | 실제 소켓·디스크·Raft·시간 경계를 검증하지 않음. 비용 0원, 1초 미만 |
+
 검토 기준일 **2026-10-04**. 이 코드는 NATS 서버·SDK·호환성 시험이 아니라, 서로 혼동하기 쉬운 네 가지 상태를 분리한 교육용 모델이다. Python 3.10+ 표준 라이브러리만 사용한다. 네트워크, 파일, 외부 프로세스, Docker, 클라우드, API key가 필요 없다. 실험의 논리 시간은 실행 시간이나 서버 성능과 무관하다.
 
 트랙의 실제 엔진 기준은 nats-server **2.15.0**, Python SDK **nats-py 2.16.0**이다. CPU 모델이 이 버전의 전체 동작을 복제한다는 의미가 아니다. 공식 문서는 rolling이므로 [환경·버전 기준](../environment.md)과 고정 소스도 함께 읽는다.
@@ -28,7 +35,7 @@ python3 -B -O -m unittest discover -s streaming/nats/labs -p test_offline_lab.py
 
 테스트의 리터럴 예상값은 구현 함수를 다시 호출해서 만들지 않는다. CLI 자체도 전체 출력이 손으로 계산한 독립 oracle와 같은지 타입까지 확인하고, 틀리면 성공 JSON 없이 종료 코드 1을 반환한다. `true`, `1`, `1.0`은 혼동하지 않는다. 결과 동일성, invalid-input 원자성, 경계 시간, immutable snapshot, 반례와 고의로 깨뜨린 CLI 결과를 확인한다. **95개 CPU 테스트**가 Python 3.12.14에서 일반·`-O` 모드 각각 통과했다. 실제 엔진 검증은 [별도 기록](validation.md)을 확인한다.
 
-## 1. subject-routing: 어느 구독에 복사본이 가는가
+## 1. subject-routing: 어느 구독에 사본이 가는가
 
 `matches(pattern, subject)`는 token 단위로 판정한다. 발행 subject는 literal이고, `*`는 token 하나, 마지막 `>`는 하나 이상의 나머지 token을 받는다. 그래서 `orders.>`는 `orders.created`를 받지만 `orders` 자체는 받지 않는다. `orders` 문자열 prefix만 비교하면 틀린 결과가 나온다. [공식 subject 규칙](https://docs.nats.io/concepts/subjects)
 

@@ -4,67 +4,58 @@
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
-Core NATS와 JetStream을 **라우팅·전달 보장·저장·복제·업무 부작용의 서로 다른 경계**로 분석하는 28주·14모듈·7강 과정입니다. 실제 서버의 정상 상태를 관측하고, 지표로 장애 가설을 검증한 뒤 wire protocol, 저장 엔진, consumer 상태 기계, Raft 소스로 원인을 설명합니다. GPU·모델 API는 필요하지 않으며 CPU 모형은 선택 원리 보충 자료입니다.
+Core NATS와 JetStream을 **라우팅·전달 보장·저장·복제·업무 부작용의 서로 다른 경계**로 이해하는 코스입니다. 서버 바이너리를 내 컴퓨터에서 직접 띄우고(Docker·클라우드 계정 불필요), 서브젝트 매칭부터 3노드 Raft 장애·백업 복원·계정 격리·KV까지 복사해 실행하는 LAB으로 확인합니다.
 
-기준일은 **2026-10-04**, 서버는 **nats-server 2.15.0**, 선택 Python client는 **nats-py 2.16.0**입니다. 서버·client·CLI·문서 revision은 별도로 기록합니다. rolling 문서의 최신 기능을 고정 버전이 모두 제공한다고 가정하지 않습니다. [서버 릴리스](https://github.com/nats-io/nats-server/releases/tag/v2.15.0), [Python client 릴리스](https://github.com/nats-io/nats.py/releases/tag/v2.16.0)
+기준은 **nats-server 2.15.0**, Python 클라이언트 **nats-py 2.16.0**입니다(2026-12-06 기준 최신 패치는 서버 2.15.3, 클라이언트 2.17.0. LAB은 SHA256으로 고정한 2.15.0으로 실측). [서버 릴리스](https://github.com/nats-io/nats-server/releases/tag/v2.15.0), [Python 클라이언트 릴리스](https://github.com/nats-io/nats.py/releases/tag/v2.16.0)
 
-## 기본 LAB 입구
+## 읽는 순서
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. Core 전달과 JetStream의 저장·수신·ACK를 실제 서버에서 먼저 구분한 뒤 pending·재전달을 읽습니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
+**기본 트랙**: 구성 요소별 딥다이브 8강. 모든 강의가 [강의 표준](../../foundations/lesson-standard.md)의 여덟 칸(쉬운 말 → 구조(물리·논리 그림) → 동작 흐름 → 기능 → LAB → 제약 → 문제 해결 → 확인 문제)으로 되어 있습니다. [학습 순서](learning-path.md) · [쉬운 용어 사전](glossary.md)
 
-[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+| 강의 | 구성 요소 | 대표 LAB |
+| --- | --- | --- |
+| [00](lessons/00-overview-first-message.md) | 전체 구조 + 첫 메시지 | 서버 띄우기, Core vs JetStream 첫 메시지, 저장 디렉터리 보기 |
+| [01](lessons/01-architecture-subjects.md) | Core 서버·프로토콜·서브젝트 | bash `/dev/tcp`로 프로토콜 직접 말하기, 와일드카드 매칭 표 |
+| [02](lessons/02-delivery-clients.md) | 전달 패턴·클라이언트 | 팬아웃 vs 큐 그룹, no responders vs 시간 초과, 느린 구독자, drain |
+| [03](lessons/03-streams-publishing.md) | 스트림·발행 | 블록 파일, 중복 제거 창, discard old·new, 보존 정책 세 가지, 재시작 |
+| [04](lessons/04-consumers-ack.md) | 컨슈머·ACK | ack_floor, NAK·TERM, AckWait·MaxDeliver·advisory, in-progress |
+| [05](lessons/05-raft-recovery.md) | 클러스터·Raft·복구 | 3노드 클러스터, 리더 장애·과반 상실, 클라이언트 재연결, 백업 복원 |
+| [06](lessons/06-security-operations.md) | 보안·운영 | 계정 격리·export/import, 권한 위반, 계정 JetStream 한도, 모니터링 |
+| [07](lessons/07-source-research.md) | KV·Object Store·소스 읽기 | CAS·watch·purge·TTL, 파일 조각 저장, 소스에서 기본값 찾기 |
 
-## 시작 순서
-
-1. [환경·안전 경계](environment.md), [커리큘럼](curriculum.md), [평가 기준](assessment.md)을 읽습니다. TCP·비동기 처리·트랜잭션·기초 합의 알고리즘이 부족하면 별도 보충합니다.
-2. [운영 관측·트러블슈팅](operations.md)에서 실제 서버의 정상 baseline과 consumer·stream·접속 상태를 읽습니다. 환경이 없으면 정제된 실측 자료로 분석 연습을 하고 실행 gate는 미완료로 남깁니다.
-3. [실제 서버 실습](labs/README.md)을 준비하고, 소유한 격리 환경에서만 장애를 재현→진단→완화→복구 검증합니다. 한 서버의 성공으로 다중 노드 내구성을 판정하지 않습니다.
-4. [소스 지도](source-reading.md)를 따라 가설→자료구조→상태 전이→회귀 시험을 연결하고 [검증 기록](labs/validation.md)에 실행 증거와 미검증 항목을 남깁니다.
-
-선택 부록인 [원리 모형](labs/offline.md)이 필요할 때만 아래 명령을 사용합니다. 필수 선수 과정이나 운영 수료 조건이 아닙니다.
-
-```bash
-python3 -B streaming/nats/labs/offline_lab.py --lab all
-python3 -B -m unittest discover -s streaming/nats/labs -p 'test_*.py'
-```
-
-실제 서버 실습은 `env.sh`로 준비합니다. `lab_up`은 nats-server 2.15.0(공식 archive, SHA256 확인)과 nats-py 2.16.0 venv를 `lab-workspaces/`에 준비하고, `lab_check`는 자기 소유 loopback 서버로 정확성 검사 10개를 돌립니다. 자세한 단계는 [실습 안내](labs/README.md)와 [실제 서버 실습](labs/native.md)을 따릅니다.
+**LAB 환경:** 강의의 bash 블록은 리포지토리 루트에서 실행합니다. [labs/env.sh](labs/env.sh)를 불러오면 `lab_up`(바이너리·가상 환경 준비), `nats_reset`(빈 단일 서버), `cluster_up`(3노드), 이 코스용 CLI `nt`([labs/ntcli.py](labs/ntcli.py)), 모니터링 조회 `mon`이 생깁니다.
 
 ```bash
 source streaming/nats/labs/env.sh
-lab_up && lab_check
-python3 scripts/lab_run.py streaming/nats      # labs 페이지의 블록 전체 실행·비교 후 lab_down
+lab_up && nats_reset
+nt server
 ```
 
-외부 broker, 조직 자격 증명, 클라우드 자원에 자동 연결하지 않습니다.
+강의 00~07의 블록을 차례로 실행하고 예상 출력과 비교하려면 공통 러너를 씁니다([LAB 표준](../../foundations/lab-standard.md)). 전체 실행은 약 3분 걸리고 끝나면 `lab_down`까지 합니다.
 
-| 모듈 | 강의 | 핵심 질문 |
+```bash
+python3 scripts/lab_run.py streaming/nats              # 강의 00~07 전체 + lab_check
+python3 scripts/lab_run.py streaming/nats --mode smoke # lab_up → lab_check → lab_down
+```
+
+**심화 트랙**: 모듈 NT01~NT14의 가설·반례·독립 검산 과제와 소스 추적. [심화 트랙 안내](advanced/README.md)
+
+참고: [28주 심화 커리큘럼](curriculum.md) · [운영 관측·트러블슈팅](operations.md) · [환경·안전 경계](environment.md) · [고정 소스 지도](source-reading.md) · [평가 기준](assessment.md) · [실습 안내](labs/README.md) · [검증 기록](labs/validation.md)
+
+## 제공 환경과 실행 범위
+
+| 범위 | 제공 | 이 환경이 증명하지 않는 것 |
 | --- | --- | --- |
-| NT01–02 | [아키텍처·subject·라우팅](lessons/01-architecture-subjects.md) | 연결·관심·전달·영속화의 책임은 어디에서 나뉘는가? |
-| NT03–04 | [전달 패턴·client 내부](lessons/02-delivery-clients.md) | queue·request/reply·재연결·drain은 무엇을 보장하지 않는가? |
-| NT05–06 | [stream·저장·publish 확인](lessons/03-streams-publishing.md) | 보관·수락·중복 제거·업무 중복은 어떻게 다른가? |
-| NT07–08 | [consumer·ACK·재전달](lessons/04-consumers-ack.md) | 처리 중·전달 완료·ACK 완료·업무 완료를 어떻게 검산하는가? |
-| NT09–10 | [Raft·토폴로지·복구](lessons/05-raft-recovery.md) | 어떤 장애에서 어떤 그룹이 진행할 수 있으며 무엇을 복구했는가? |
-| NT11–12 | [보안·관측·용량](lessons/06-security-operations.md) | 연결 인증과 subject/API 권한, 처리량과 안정성을 어떻게 분리하는가? |
-| NT13–14 | [KV·Object Store·소스·연구](lessons/07-source-research.md) | 편의 API의 보장 경계를 구현과 독립 실험으로 반증할 수 있는가? |
+| 단일 서버 | `nats_reset` + `nt`로 Core·JetStream·KV·Object Store 전체(강의 00~04·06·07) | 전원 차단 내구성, 운영 TLS |
+| 3노드 클러스터 | `cluster_up`으로 한 컴퓨터 안 n1~n3(강의 05) | 실제 가용 영역 장애, 네트워크 분할 |
+| 정확성 검사 | [native.md](labs/native.md)의 검사 10개(`lab_check`) | 장애 시나리오 |
+| 원리 모형(선택) | [offline.md](labs/offline.md) CPU 모형 4개 | 실제 소켓·디스크·Raft |
+| 심화 과제 | [advanced/](advanced/README.md)의 설계·실험 명세 | 실행하지 않은 과제의 결과 |
 
-**28주 × 주 12시간 = 336시간**입니다. NT14는 기존 fixture에서 한 결론을 검증하는 2주 미니 연구입니다. [8주 NATS 전달·복구 캡스톤](../../capstones/nats-delivery-recovery.md)은 별도 96시간 확장이며 28주에 포함되지 않습니다.
-
-## 제공물과 실행 범위
-
-| 범위 | 제공 또는 추가 과제 | 증명하지 않는 것 |
-| --- | --- | --- |
-| OFFLINE | `subject-routing`, `publish-dedup`, `ack-redelivery`, `retention-gates` 결정적 CPU 모형 | 실제 socket·client·disk·Raft·보안·성능 |
-| LOCAL-NATIVE | 고정 client와 소유한 loopback 단일 서버를 이용하는 선택 fixture | 다중 노드 quorum·전원 장애 내구성·TLS·운영 인증 |
-| CLIENT-LAB | 강의의 reconnect·drain·slow consumer·request timeout 추가 과제 | 모든 SDK·OS·프록시 조합 |
-| CLUSTER-RECOVERY | 별도 전용 다중 노드 환경의 리더 변경·분할·복구 과제 | 단일 서버 또는 단일 호스트만으로 실제 가용 영역 장애 |
-| SECURITY-OPS | 합성 계정·subject 권한·TLS·관측·용량 실험 | CPU 권한 표만으로 실제 서명 검증 또는 운영 보안 |
-| BUILD/RESEARCH | 고정 source test·KV/Object Store·논문 가설·미니 연구 | 소스 읽기만으로 빌드 성공·성능 향상·형식 검증 |
-
-LOCAL-NATIVE가 자동으로 강의의 모든 추가 과제를 실행하는 것은 아닙니다. 실행·설계·결과 검증·실패·미검증을 별도 상태로 표시합니다.
+외부 브로커, 조직 자격 증명, 클라우드 자원에 자동 연결하지 않습니다. LAB 서버는 127.0.0.1에만 바인딩합니다.
 
 ## 가장 중요한 구별
 
-Core NATS는 best-effort, at-most-once 전달을 제공합니다. JetStream은 저장 및 consumer 상태를 추가하지만, publisher의 중복 제거와 consumer ACK 확인이 외부 DB의 트랜잭션을 대신하지는 않습니다. 같은 업무 작업이 재실행되어도 결과가 보존되는지는 별도 idempotency key·업무 원장·commit 경계로 증명해야 합니다. [Core NATS](https://docs.nats.io/learn/core-nats/), [JetStream](https://docs.nats.io/concepts/jetstream)
+Core NATS는 저장하지 않는 최대 한 번(at-most-once) 전달입니다. JetStream은 저장과 컨슈머 상태를 더해 최소 한 번(at-least-once)을 제공하지만, 발행자 중복 제거와 컨슈머 ACK가 외부 DB의 트랜잭션을 대신하지는 않습니다. 같은 업무가 다시 실행돼도 결과가 같은지는 업무 키·고유 제약·커밋 경계로 따로 보장해야 합니다([04강 LAB 4-7](lessons/04-consumers-ack.md#lab-4-7-재전달을-업무-중복으로-만들지-않기)). [Core NATS](https://docs.nats.io/learn/core-nats/), [JetStream](https://docs.nats.io/concepts/jetstream)
 
-subject는 Kafka partition이 아니고 queue group은 Kafka consumer group과 동일한 offset/rebalance 모델이 아닙니다. 비교는 [Kafka 트랙](../kafka/README.md)과 같은 workload·실패 조건·관측 지점에서 수행합니다. 과거 **NATS Streaming(STAN)** 자료를 JetStream의 설정이나 내구성 근거로 재사용하지 않습니다.
+서브젝트는 Kafka 파티션이 아니고, 큐 그룹은 Kafka 컨슈머 그룹과 같은 오프셋·리밸런스 모델이 아닙니다. 비교는 [Kafka 코스](../kafka/README.md)와 같은 작업·실패 조건·관측 지점에서 합니다. 과거 **NATS Streaming(STAN)** 자료를 JetStream의 설정이나 내구성 근거로 쓰지 않습니다.

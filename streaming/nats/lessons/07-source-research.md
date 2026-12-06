@@ -1,76 +1,389 @@
-# 07. KV·Object Store·소스·Kafka 비교·2주 미니 연구
+# 07. KV·Object Store 딥다이브와 소스 읽기 — 스트림 위에 얹은 저장소
 
-[← 이전 강의](06-security-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 06 보안·운영](06-security-operations.md) · [학습 순서](../learning-path.md) · [심화: 가설·실험 과제 →](../advanced/README.md)
 
-[커리큘럼](../curriculum.md) · [실습](../labs/README.md) · [소스 지도](../source-reading.md)
+[용어 사전](../glossary.md) · [공식 문서: Key/Value Store](https://docs.nats.io/nats-concepts/jetstream/key-value-store) · [Object Store](https://docs.nats.io/nats-concepts/jetstream/obj_store) · [소스 지도](../source-reading.md)
 
-<a id="nt13"></a>
-## NT13: 편의 API가 감춘 저장·전달 계약을 다시 드러낸다
+**한 줄 요약:** KV와 Object Store는 새 저장 엔진이 아니라 **스트림의 이름 규칙과 설정을 정해 둔 사용법**입니다. KV 버킷 `config`는 스트림 `KV_config`이고, 키 `app.mode`는 서브젝트 `$KV.config.app.mode`, 값의 버전(revision)은 스트림 순번입니다. 서브젝트별 한도(`max_msgs_per_subject`)가 "키마다 최근 N개"를 남깁니다. Object Store는 큰 파일을 128KiB 조각 메시지로 나눠 저장합니다. 그래서 앞 강의의 보존·복제·권한 규칙이 그대로 적용됩니다.
 
-선수 조건: NT01–12, CAS, checksum, source/test 탐색. KV와 Object Store는 JetStream을 이용하는 상위 추상화입니다. 별도의 관계형 transaction engine이나 모든 S3 동작을 제공하는 것으로 설명하지 않습니다. [KV 공식 자료](https://docs.nats.io/learn/key-value/), [Object Store 공식 자료](https://docs.nats.io/learn/object-store/)
+이 강의를 마치면:
 
-### 원리와 내부동작
+- KV 버킷을 만들고 그 밑의 스트림·서브젝트·순번이 키·값·revision과 어떻게 대응하는지 봅니다.
+- 기대 revision이 맞을 때만 쓰는 비교 후 쓰기(CAS)로 동시 수정 충돌을 막습니다.
+- watch·삭제 표식·history·purge·TTL이 스트림에서 어떤 메시지로 남는지 확인합니다.
+- 파일을 Object Store에 올리고 조각 수와 SHA-256 다이제스트로 내려받은 파일을 검증합니다.
+- nats-server 2.15.0 소스에서 강의에 나온 기본값(4222, 1MiB, AckWait 30초 등)의 정의를 찾습니다.
 
-KV bucket/key/revision/history/watch/TTL과 실제 stream·subject·consumer의 대응을 조사합니다. 단일 key CAS와 다중 key transaction은 다르고, read consistency는 API·replica·direct read 경로의 가정에 영향을 받습니다. “가장 최신으로 읽었다”는 claim은 관측 경로와 실패 조건을 명시해야 합니다.
+## 1. 쉬운 말로 먼저
 
-Object Store에서는 metadata와 chunk의 관계, digest 검증, 부분 upload, 교체, 삭제·purge·link의 차이를 분석합니다. 크기와 시간 상한이 있는 합성 byte fixture만 사용합니다. chunk가 존재하거나 upload 함수가 반환한 사실만으로 독립 download 결과를 대신하지 않습니다.
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| KV 버킷(bucket) | 이름표 붙은 서랍장 | 스트림 `KV_<버킷>` 하나. 서브젝트 `$KV.<버킷>.>`를 담음 |
+| 키(key) | 서랍 이름 | 서브젝트의 마지막 부분. `app.mode`처럼 점으로 나눠 와일드카드 watch 가능 |
+| revision | 서랍에 넣은 순서 번호 | 그 값이 저장된 스트림 순번. 버킷 전체에서 증가 |
+| history | 서랍마다 남기는 이전 값 수 | `max_msgs_per_subject`. 기본 1, 최대 64 |
+| CAS(비교 후 쓰기) | "내가 본 게 3번이면 바꿔" | `update(key, value, last=rev)`. 그사이 누가 바꿨으면 거부 |
+| create | 빈 서랍일 때만 넣기 | 키가 없을 때만 쓰기. 분산 잠금·선착순에 씀 |
+| 삭제 표식(DEL) | "비었음" 쪽지 | 삭제도 메시지 하나(헤더 `KV-Operation: DEL`). 이전 값은 history에 남음 |
+| purge(키) | 서랍 통째로 비우기 | 그 키의 이전 값을 모두 지우고 표식 하나만 남김(`PURGE`) |
+| watch | 서랍 감시 카메라 | 키 변화를 실시간으로 받음. 내부적으로 순서 보장 컨슈머 |
+| TTL | 유통기한 | 버킷의 `max_age`. 지나면 값이 사라짐 |
+| Object Store | 큰 짐 보관소 | 스트림 `OBJ_<버킷>`. 파일을 조각(chunk) 메시지로 나누고 메타데이터 메시지 하나를 따로 둠 |
+| 다이제스트(digest) | 짐 무게·지문 | 파일 전체의 SHA-256. 내려받은 뒤 같은지 비교 |
 
-가설 H13: “KV update와 Object Store put을 제공하므로 다중 key 원자성과 영구 파일 보관도 자동 보장된다.”
+## 2. 구조
 
-### 실험
+**그림 7-1. 물리 구조: KV 버킷과 Object Store가 디스크에 놓이는 곳**
 
-1. KV 합성 key 하나를 두 writer가 같은 revision에서 변경하게 합니다. 사전에 정한 CAS 성공/충돌 기대값과 실제 최종 revision/value를 비교합니다. unconditional put의 lost update 대조군을 만듭니다.
-2. 두 key를 별도로 갱신하다 중간에 종료하는 실험으로 다중 key 원자성 가정을 반증합니다. TTL/history 상한과 delete/purge 후 watch 관측을 각각 기록합니다. 새 기능은 고정 SDK/server 지원을 먼저 확인합니다.
-3. 작고 결정적인 byte 배열의 원본 SHA-256을 SDK 외부에서 계산합니다. 다중 chunk upload/download 후 digest·크기·metadata를 비교하고, 부분 업로드·교체·삭제 도중 종료는 별도 전용 bucket에서 수행합니다.
-4. KV/Object Store source에서 client가 생성하는 stream config·subject·header·consumer와 서버의 실제 상태를 연결합니다. low-level stream을 직접 조작하는 잘못된 설계가 상위 invariant를 어떻게 깨는지 먼저 설계로 분석합니다.
-5. [Kafka](../../kafka/README.md)와 같은 업무 workload를 비교합니다. subject/partition, queue/shared consumer, stream sequence/partition offset, ACK/commit, retention, replay, 복제, 업무 idempotency를 별개 축으로 다룹니다. 기본 설정과 완료 조건이 다른 benchmark로 우열을 정하지 않습니다.
+```mermaid
+flowchart TB
+    subgraph HOST["내 컴퓨터"]
+        subgraph PROC["nats-server 프로세스"]
+            KVS["스트림 KV_config<br/>서브젝트 $KV.config.>"]
+            OBS["스트림 OBJ_files<br/>서브젝트 $O.files.C.> · $O.files.M.>"]
+        end
+        subgraph DIR["jetstream/$G/streams"]
+            KVD[("KV_config/msgs/1.blk")]
+            OBD[("OBJ_files/msgs/1.blk<br/>조각 메시지 + 메타 메시지")]
+        end
+        APP["애플리케이션<br/>kv.put · obs.put"]
+    end
+    APP -->|"PUB $KV.config.app.mode"| KVS
+    APP -->|"PUB $O.files.C.(nuid) 조각들"| OBS
+    KVS -->|"append"| KVD
+    OBS -->|"append"| OBD
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class KVS,OBS proc
+    class KVD,OBD store
+    class APP ext
+```
 
-독립 oracle: KV는 key→expected revision/value와 CAS 결과 원장, Object Store는 원본 byte count/digest입니다. SDK가 검증했다고 출력한 digest를 그대로 다시 기대값으로 사용하지 않습니다. 파일 완전성과 권한·내구성·업무 적합성도 다른 평가 축입니다.
+| 구성 요소 | 스트림 설정 |
+| --- | --- |
+| KV 버킷 | `max_msgs_per_subject=history`, `discard=new`, `allow_rollup_hdrs`(purge용), `allow_direct`(빠른 읽기), TTL이면 `max_age` |
+| Object Store | 조각 서브젝트 `$O.<버킷>.C.<nuid>`, 메타 서브젝트 `$O.<버킷>.M.<이름 base64>`. 조각 기본 128KiB |
+| 복제·백업 | 버킷 생성 때 복제본 수를 정하면 스트림 복제(05강)가 그대로 적용. 백업도 스트림 백업 |
 
-실패 조건: stale revision, TTL 만료, watch 재연결, 불완전 chunk, metadata만 남은 상태, 잘못된 delete/purge, 다른 client version. 어떤 상태가 실제로 가능했는지는 fault timing·source·관측 증거를 제출하고 추측을 결과로 적지 않습니다.
+**그림 7-2. 논리 구조: KV 개념과 스트림 개념의 대응**
 
-소스 과제: [고정 소스 지도](../source-reading.md)에서 최소 5개 symbol, 2개 상태 자료구조, 1개 실제 시험을 제출합니다. 권장 경로는 SDK KV/Object Store→JetStream API→stream/consumer/store입니다. 문서 표현과 구현이 다르면 version·조건·최소 재현을 함께 기록합니다.
+```mermaid
+flowchart LR
+    B["버킷 config"] -->|"= 스트림"| S[("KV_config")]
+    K["키 app.mode"] -->|"= 서브젝트"| SUBJ["$KV.config.app.mode"]
+    V["값 + revision 3"] -->|"= 메시지 + 순번 3"| MSG["순번 3의 메시지"]
+    H["history 5"] -->|"= 서브젝트별 한도"| LIM["max_msgs_per_subject=5"]
+    D["삭제"] -->|"= 헤더 KV-Operation: DEL 메시지"| MSG
+    W["watch"] -->|"= 순서 보장 컨슈머"| SUBJ
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class S,MSG store
+```
 
-제출물·통과: CAS 원장, 독립 checksum, API→stream 매핑, source/test 설명, 업무 요구를 기준으로 한 Kafka/NATS 선택 ADR. key revision을 stream 전체 transaction ID로 해석하거나 Object Store를 무조건적인 장기 archive로 선택하면 미통과입니다.
+**핵심 규칙:** KV는 **키 하나 단위**로만 원자적입니다. 키 두 개를 함께 바꾸는 트랜잭션은 없습니다. Object Store는 공유 파일 시스템이 아니라 "조각 메시지 묶음"이므로 부분 수정·추가 쓰기가 없고, 같은 이름으로 다시 올리면 새 조각을 저장한 뒤 옛 조각을 지웁니다.
 
-<a id="nt14"></a>
-## NT14: 2주 안에 한 주장만 재현하고 반증한다
+## 3. 동작 흐름
 
-선수 조건: NT13, 앞선 fixture와 evidence. 이 모듈은 새로운 제품 여러 개를 묶는 프로젝트가 아니라 기존 자산으로 **한 경로·한 개선·실패 조건 둘**을 연구하는 24시간입니다. 별도 [8주 캡스톤](../../../capstones/nats-delivery-recovery.md)과 시간을 합산하지 않습니다.
+**그림 7-3. 동작 흐름: 두 작업자가 같은 키를 CAS로 수정**
 
-### 연구 질문과 1차 자료
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 작업자 A
+    participant B as 작업자 B
+    participant KV as 버킷 config (스트림)
+    A->>KV: get app.mode
+    KV-->>A: green (revision 2)
+    B->>KV: get app.mode
+    KV-->>B: green (revision 2)
+    A->>KV: update app.mode=red, last=2
+    KV-->>A: 성공 (revision 3)
+    B->>KV: update app.mode=blue, last=2
+    KV-->>B: 거부 wrong last sequence: 3
+    Note over B: 다시 읽고(revision 3) 판단한 뒤 재시도
+```
 
-다음 중 한 가지를 선택합니다. 논문/설계 문서를 읽고 그 보장에 필요한 가정을 먼저 적습니다. “논문에 안전하다고 쓰였다”는 이유로 특정 서버의 전체 구현을 증명했다고 하지 않습니다.
+1. CAS는 발행 헤더 `Nats-Expected-Last-Subject-Sequence`로 구현됩니다. 서버는 그 서브젝트의 마지막 순번이 기대값과 같을 때만 저장합니다.
+2. 같은 revision을 읽은 두 작업자 중 먼저 쓴 쪽만 성공하고, 나머지는 거부를 받아 다시 읽습니다. 잠금 없이 "잃어버린 갱신"을 막습니다.
+3. `create`는 기대값 0(키 없음)으로 쓰는 것과 같아, 여러 작업자 중 한 명만 성공합니다(선출·분산 잠금).
 
-| 선택 경로 | 연구 질문 | 변인 하나 | 최소 반례 두 개 |
+**그림 7-4. 상태 변화: 키 하나의 수명**
+
+```mermaid
+stateDiagram-v2
+    state "없음" as ABSENT
+    state "값 있음" as PRESENT
+    state "삭제 표식" as DELETED
+    state "purge 표식" as PURGED
+    [*] --> ABSENT
+    ABSENT --> PRESENT: put · create
+    PRESENT --> PRESENT: put · update(last 일치)
+    PRESENT --> DELETED: delete (이전 값은 history에 남음)
+    PRESENT --> PURGED: purge (이전 값 모두 제거)
+    DELETED --> PRESENT: put · create
+    PURGED --> PRESENT: put · create
+    PRESENT --> ABSENT: TTL 만료
+```
+
+## 4. 기능 한눈에
+
+| 기능 | 무엇을 하나 | 이 코스 명령 | nats-py API |
 | --- | --- | --- | --- |
-| consumer 업무 원장 | ACK와 업무 commit 사이의 crash에도 결과를 보존하는가? | transaction 안의 operation-key 검사 | commit 직후 crash, 재전달과 늦은 ACK |
-| pull capacity | batch가 유용한 완료율과 tail을 어떻게 바꾸는가? | batch 크기 | 느린 worker, 연결 중단 |
-| stream 보관 | 보관 정책이 재처리 요구를 만족하는가? | retention 또는 limit 하나 | 늦은 consumer, backlog 중 expiry |
-| routing/권한 | namespace 변경이 필요한 접근만 유지하는가? | subject/filter 설계 | 과도한 wildcard, 권한 축소 |
-| Raft 실패 분석 | 관측한 failover가 어떤 안전성 가정과 연결되는가? | 지정 그룹의 link 하나 | leader 격리, quorum 상실 |
+| 버킷 생성 | history·TTL·복제본 | `nt kv add 버킷 --history 5 --ttl 1h` | `js.create_key_value(bucket=, history=, ttl=)` |
+| 쓰기·읽기 | 최신 값과 revision | `nt kv put·get 버킷 키 [값]` | `kv.put`, `kv.get` |
+| CAS | 기대 revision일 때만 | `nt kv update 버킷 키 값 --last N` | `kv.update(key, value, last=N)` |
+| 없을 때만 쓰기 | 선착순·잠금 | `nt kv create 버킷 키 값` | `kv.create` |
+| 삭제·purge | 표식 남김 / 이전 값 제거 | `nt kv del·purge 버킷 키` | `kv.delete`, `kv.purge` |
+| 이력 | 키의 이전 값들 | `nt kv history 버킷 키` | `kv.history` |
+| 감시 | 변화 실시간 수신 | `nt kv watch 버킷 '키패턴' --count N` | `kv.watch` |
+| 키 목록 | 현재 키 | `nt kv keys 버킷` | `kv.keys` |
+| 파일 올리기 | 조각으로 나눠 저장 | `nt obj put 버킷 파일 [--chunk N]` | `obs.put` |
+| 파일 받기·정보 | 다이제스트 확인 | `nt obj get·info 버킷 이름` | `obs.get`, `obs.get_info` |
 
-합의 경로의 필수 1차 자료는 Ongaro·Ousterhout의 [Raft 원 논문](https://raft.github.io/raft.pdf)입니다. leader election·log replication·safety에서 주장 하나를 선택하여 membership·timing·stable storage 가정을 정리합니다. source의 해당 상태 전이와 시험으로 연결하되, 논문의 일반 안전성 증명과 NATS 특정 revision의 실험 결과를 분리합니다.
+## 5. LAB
 
-다른 경로는 [공식 client protocol](https://docs.nats.io/reference/protocols/client), [ACK/redelivery](https://docs.nats.io/learn/jetstream/acknowledgment), [고정 구현·회귀 시험](../source-reading.md)을 1차 자료로 사용합니다. 과거 버전의 버그 보고서를 쓰면 재현 버전·수정 여부·현재 버전 결과를 별도로 확인합니다. 이 과정에는 특정 과거 결함이 현재에도 존재한다는 주장이 없습니다.
+```bash
+source streaming/nats/labs/env.sh
+lab_up > /dev/null
+nats_reset
+```
 
-### 2주 실험 계획
+### LAB 7-1. KV 버킷 = 스트림
 
-1. 1–4시간: 요구·가설·범위·독립 oracle·실패 모델·중단 조건을 먼저 고정합니다. 개선하지 않은 baseline에서 오류를 잡아내는 의도적인 음성 대조군을 만듭니다.
-2. 5–12시간: baseline 반복과 두 실패 조건을 실행합니다. 모형·mock·실제 서버·cluster 중 사용한 층을 명시합니다. 필요한 환경이 없으면 가설 검증 미실행으로 남깁니다.
-3. 13–18시간: 한 개선만 적용하고 동일 oracle로 반복합니다. 의미적 결과가 바뀌지 않았는지 먼저 확인한 뒤 latency·error·resource를 비교합니다.
-4. 19–24시간: 소스 근거, 경쟁 가설, 최소 반례, 재현 명령, 실패/미검증 범위, 운영 적용 전 추가 검증을 작성하고 구술합니다.
+```bash
+nt kv add config --history 5
+nt stream info KV_config
+nt kv put config app.mode blue
+nt kv put config app.mode green
+nt kv put config app.limit 10
+nt kv get config app.mode
+nt stream subjects KV_config
+nt stream get KV_config --seq 2
+```
 
-독립 oracle은 개선 코드와 계산을 공유하지 않습니다. 원래 ID/digest fixture, 외부 업무 원장, 수작업 matching 표, quorum 계산 등 별도 증거를 사용합니다. ACK count·stream count·업무 count가 우연히 같은 결과를 통과로 삼지 않습니다.
+예상 출력:
 
-### 실패·제출·통과
+<!-- lab: expect -->
+```text
+bucket config: history=5 ttl=0s stream=KV_config
+stream KV_config: subjects=$KV.config.> storage=file retention=limits replicas=1
+  limits: max_per_subject=5 discard=new dupe_window=2m
+  state: messages=0 bytes=0 first_seq=0 last_seq=0 consumers=0
+app.mode = blue (revision 1)
+app.mode = green (revision 2)
+app.limit = 10 (revision 3)
+app.mode = green (revision 2)
+$KV.config.app.limit: 1
+$KV.config.app.mode: 2
+seq=2 subject=$KV.config.app.mode data=green
+```
 
-실패 조건은 가설 기각 자체가 아닙니다. 재현되지 않은 이득을 성공으로 꾸미기, 실패 표본 제거, source 미확인, 주입하지 않은 장애를 실행했다고 표기하기가 연구 실패입니다. 가설이 기각돼도 원인이 좁혀지고 재현 가능하면 유효한 결과입니다.
+버킷은 `max_per_subject=5`(history)인 스트림입니다. 키마다 6번째 값을 쓰면 같은 키의 가장 오래된 값이 지워집니다. `discard=new`는 버킷 전체 용량 한도(`max_bytes`)에 닿았을 때 새 쓰기를 거부한다는 뜻입니다. revision 2는 스트림 순번 2와 같은 메시지입니다. revision은 **키마다가 아니라 버킷 전체에서** 증가합니다(app.limit이 3).
 
-제출물은 2–4쪽 연구 보고서, 버전/config manifest, raw 합성 결과, 독립 oracle, source symbol/test 목록, 실행/설계/미검증 표입니다. 성능 수치에는 표본 수·반복·오류율·tail·자원·계측 한계를 포함합니다.
+### LAB 7-2. CAS — 동시 수정 충돌 막기
 
-통과하려면 [평가표](../assessment.md)의 네 영역과 필수 gate를 충족해야 합니다. 구술에서는 임의 메시지의 publish→store→delivery→business→ACK→recovery 경로를 설명하고, 알 수 없는 지점과 그 지점을 검증할 다음 실험을 말할 수 있어야 합니다.
+두 작업자가 모두 revision 2(green)를 읽었다고 가정합니다.
 
----
+<!-- lab: allow-fail -->
+```bash
+nt kv update config app.mode red --last 2
+nt kv update config app.mode blue --last 2
+nt kv create config app.mode yellow
+nt kv create config lock.leader worker-a
+nt kv create config lock.leader worker-b
+```
 
-[← 이전 강의](06-security-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+예상 출력:
+
+<!-- lab: expect -->
+```text
+app.mode = red (revision 4, 기대 revision 2 일치)
+오류: revision 불일치 — wrong last sequence: 4
+오류: revision 불일치 — wrong last sequence: 4
+lock.leader = worker-a (revision 5, 새로 만듦)
+오류: revision 불일치 — wrong last sequence: 5
+```
+
+먼저 쓴 A만 성공(revision 4)하고 B는 거부됐습니다. `create`는 키가 이미 있으면 거부되므로, `lock.leader`를 먼저 만든 worker-a만 리더가 됩니다. 리더가 죽으면 키가 남아 있게 되므로, 실제 잠금에는 TTL 버킷과 주기적 갱신을 함께 씁니다.
+
+### LAB 7-3. watch·삭제·history·purge
+
+```bash
+bgrun w nt kv watch config 'app.*' --count 3
+nt kv put config app.mode purple > /dev/null
+nt kv del config app.mode
+bgwait w
+nt kv history config app.mode
+nt kv get config app.mode
+nt kv purge config app.mode
+nt kv history config app.mode
+nt kv keys config
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+삭제 표식: app.mode
+watch: app.limit PUT 10 (revision 3)
+watch: app.mode PUT red (revision 4)
+watch: app.mode PUT purple (revision 6)
+revision 1: PUT blue
+revision 2: PUT green
+revision 4: PUT red
+revision 6: PUT purple
+revision 7: DEL
+오류: 키 없음 — app.mode
+purge: app.mode의 이전 값 모두 제거
+revision 8: PURGE
+app.limit lock.leader
+```
+
+watch는 시작할 때 **현재 값**(app.limit=10, app.mode=red)을 먼저 주고 이후 변화를 줍니다. 이 LAB은 3건만 받고 끝나므로 마지막 삭제는 history로 확인합니다. 삭제 후에도 이전 값은 history에 남아 있고, `get`은 키가 없다고 답합니다. purge는 그 키의 이전 값을 모두 지우고 `PURGE` 표식 하나만 남깁니다. 개인 정보처럼 **값 자체를 지워야 할 때는 delete가 아니라 purge**입니다.
+
+### LAB 7-4. TTL — 유통기한 있는 값
+
+세션·잠금처럼 일정 시간이 지나면 사라져야 하는 값입니다.
+
+<!-- lab: allow-fail -->
+```bash
+nt kv add sessions --ttl 1s
+nt kv put sessions user-42 alive
+nt kv get sessions user-42
+sleep 1.5
+nt kv get sessions user-42
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+bucket sessions: history=1 ttl=1s stream=KV_sessions
+user-42 = alive (revision 1)
+user-42 = alive (revision 1)
+오류: 키 없음 — user-42
+```
+
+TTL은 버킷 스트림의 `max_age`입니다. **버킷 전체에 같은 TTL**이 적용되고, 값을 다시 쓰면 그 값의 시간이 새로 시작됩니다. 키마다 다른 TTL은 서버 2.11부터의 메시지별 TTL(`Nats-TTL` 헤더) 기능을 따로 켜야 합니다.
+
+### LAB 7-5. Object Store — 큰 파일을 조각으로
+
+348,894바이트짜리 파일을 올리고 내려받아 비교합니다. 메시지 한 건 한도(1MiB, 01강)보다 큰 파일도 이 방식으로 저장합니다.
+
+```bash
+seq 1 60000 > /tmp/report.csv
+nt obj add files
+nt obj put files /tmp/report.csv
+nt stream info OBJ_files | sed -n 3p | sed 's/ consumers=[0-9]*//'
+nt stream subjects OBJ_files | sed 's/C\.[A-Za-z0-9]*:/C.<조각 ID>:/'
+nt obj get files report.csv /tmp/report-copy.csv
+cmp /tmp/report.csv /tmp/report-copy.csv && echo "원본과 같음"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+object store files: stream=OBJ_files
+put report.csv: size=348894 chunks=3 digest=SHA-256=ZyNSgeu-UAxADLn9eUBxJdVHl1-f_-ZxkX4KgADffdM=
+  state: messages=4 bytes=349446 first_seq=1 last_seq=4
+$O.files.C.<조각 ID>: 3
+$O.files.M.cmVwb3J0LmNzdg==: 1
+get report.csv: 348894 bytes → report-copy.csv SHA-256=ZyNSgeu-UAxADLn9eUBxJdVHl1-f_-ZxkX4KgADffdM=
+원본과 같음
+```
+
+128KiB 조각 3개 + 메타데이터 메시지 1개 = 스트림 메시지 4건입니다. 메타 서브젝트 끝의 `cmVwb3J0LmNzdg==`는 파일 이름 `report.csv`의 base64입니다. 받을 때 라이브러리가 조각을 순서대로 이어 붙이고 다이제스트를 다시 계산해 비교합니다.
+
+### LAB 7-6. 소스에서 기본값 찾기
+
+강의에 나온 숫자들이 서버 소스 어디에 정의돼 있는지 확인합니다. 2.15.0 태그만 얕게 받습니다(약 10MB).
+
+```bash
+SRC=lab-workspaces/nats-server-src
+[ -d "$SRC/.git" ] || git clone -q --depth 1 --branch v2.15.0 https://github.com/nats-io/nats-server "$SRC" 2> /dev/null
+cd "$SRC"
+git describe --tags
+grep -n "DEFAULT_PORT = \|DEFAULT_HTTP_PORT = \|MAX_PAYLOAD_SIZE = \|MAX_PENDING_SIZE = \|DEFAULT_FLUSH_DEADLINE = \|DEFAULT_ROUTE_POOL_SIZE = " server/const.go
+grep -n "JsAckWaitDefault *= \|JsDefaultMaxAckPending *= " server/consumer.go
+grep -n "defaultSyncInterval *= " server/filestore.go
+grep -n "^func (s \*Sublist) Match\|^func (c \*client) parse\|^func (o \*consumer) processAck\|^func (n \*raft) runAsLeader" server/sublist.go server/parser.go server/consumer.go server/raft.go
+cd - > /dev/null
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+v2.15.0
+78:	DEFAULT_PORT = 4222
+94:	MAX_PAYLOAD_SIZE = (1024 * 1024)
+102:	MAX_PENDING_SIZE = (64 * 1024 * 1024)
+132:	DEFAULT_FLUSH_DEADLINE = 10 * time.Second
+135:	DEFAULT_HTTP_PORT = 8222
+159:	DEFAULT_ROUTE_POOL_SIZE = 3
+597:	JsAckWaitDefault = 30 * time.Second
+604:	JsDefaultMaxAckPending = 1000
+339:	defaultSyncInterval = 2 * time.Minute
+server/sublist.go:532:func (s *Sublist) Match(subject string) *SublistResult {
+server/sublist.go:538:func (s *Sublist) MatchBytes(subject []byte) *SublistResult {
+server/parser.go:137:func (c *client) parse(buf []byte) error {
+server/consumer.go:2838:func (o *consumer) processAck(subject, reply string, hdr int, rmsg []byte) {
+server/consumer.go:3728:func (o *consumer) processAckMsg(sseq, dseq, dc uint64, reply string, doSample bool) bool {
+server/consumer.go:3732:func (o *consumer) processAckMsgLocked(sseq, dseq, dc uint64, reply string, doSample bool, needLock bool) bool {
+server/raft.go:3458:func (n *raft) runAsLeader() {
+```
+
+| 소스 위치 | 강의 |
+| --- | --- |
+| `const.go` 포트·`MAX_PAYLOAD_SIZE`·`MAX_PENDING_SIZE`·`DEFAULT_FLUSH_DEADLINE` | 00·01·02강 (4222·8222·1MiB·64MiB·10초) |
+| `const.go` `DEFAULT_ROUTE_POOL_SIZE` | 05강 라우트 8개 |
+| `consumer.go` `JsAckWaitDefault`·`JsDefaultMaxAckPending` | 04강 (30초·1,000) |
+| `filestore.go` `defaultSyncInterval` | 03강 (2분 fsync) |
+| `Sublist.Match` · `client.parse` · `consumer.processAck` · `raft.runAsLeader` | 01·04·05강의 동작 흐름을 코드로 따라가는 출발점 |
+
+더 깊이 읽을 파일 목록과 순서는 [소스 지도](../source-reading.md)에 있습니다. 가설을 세우고 반증하는 연구형 과제는 [심화 과제](../advanced/README.md)로 이어집니다.
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 키 여러 개를 한 번에 바꾸는 트랜잭션 없음 | 키 하나 = 서브젝트 하나의 CAS | 함께 바뀌어야 하는 값은 한 키의 JSON으로 묶거나 DB 사용 |
+| history 최대 64 | 클라이언트 제한(`KeyHistoryTooLargeError`) | 긴 이력은 일반 스트림으로 |
+| 삭제는 값이 남음 | 삭제도 메시지 | 값을 지워야 하면 purge |
+| TTL은 버킷 단위 | 스트림 `max_age` | 키별 만료는 메시지별 TTL(`allow_msg_ttl`, 2.11+) |
+| watch 시작 시 현재 값 전부 전달 | 초기 상태를 맞추기 위해 | 키가 많은 버킷은 키 패턴을 좁히거나 `include_history`를 신중히 |
+| 키 이름 규칙 | 서브젝트 토큰 규칙을 따름 | 공백·와일드카드 금지. 점으로 계층화 |
+| Object Store는 부분 수정 없음 | 조각 메시지 묶음 | 파일 전체를 다시 올림 |
+| Object Store 큰 파일은 스트림 용량을 씀 | 조각도 스트림 메시지 | 계정 `max_file`·스트림 `max_bytes` 확인(06강) |
+| 소스 줄 번호는 버전마다 바뀜 | 코드가 계속 변경 | 항상 태그를 고정해 읽음 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| `wrong last sequence` | CAS 기대값이 오래됨(다른 작업자가 먼저 씀) | `nt kv get 버킷 키`로 현재 revision 확인 후 재시도 |
+| `키 없음`인데 history에는 값이 있음 | 삭제 표식 또는 TTL 만료 | `nt kv history 버킷 키` |
+| 값을 지웠는데 디스크가 안 줄어듦 | delete는 표식을 추가할 뿐 | `nt kv purge`, 버킷 스트림 `nt stream info KV_버킷` |
+| 버킷 생성 실패 `history` | 64 초과 | 버킷 설정 |
+| Object Store 받기에서 다이제스트 불일치 | 조각 누락(한도·삭제) | `nt stream info OBJ_버킷`, `nt obj info` |
+| `nats-server-src` 클론 실패 | 네트워크 차단 | GitHub 웹에서 같은 태그의 파일을 열어 같은 이름을 검색 |
+
+## 확인 문제
+
+1. LAB 7-1에서 `app.limit`의 revision이 1이 아니라 3인 이유는?
+2. 재고 수량을 여러 작업자가 동시에 줄일 때 `put` 대신 무엇을 써야 하나요?
+3. 고객이 개인 정보 삭제를 요청했습니다. KV에서 `delete`만 하면 충분한가요?
+4. Object Store에 300KB 파일을 올리면 스트림 메시지는 몇 건 생기나요(조각 128KiB)?
+5. AckWait 기본 30초는 서버 소스의 어느 상수인가요?
+
+<details>
+<summary>답 보기</summary>
+
+1. revision은 버킷 스트림의 순번이라 버킷 전체에서 증가합니다. app.mode가 1·2를 썼으므로 app.limit은 3입니다.
+2. `update(key, value, last=revision)`으로 읽은 revision을 기대값으로 걸어야 합니다. 거부되면 다시 읽고 계산해 재시도합니다.
+3. 아닙니다. delete는 삭제 표식을 추가할 뿐 이전 값이 history에 남습니다. `purge`로 그 키의 이전 값을 모두 지워야 합니다.
+4. 300KB ÷ 128KiB(131,072바이트) → 조각 3개 + 메타데이터 1개 = 4건입니다.
+5. `server/consumer.go`의 `JsAckWaitDefault = 30 * time.Second`입니다.
+
+</details>

@@ -1,5 +1,7 @@
 # NATS 환경과 증거 경계
 
+> 강의 LAB 준비는 [실습 안내](labs/README.md)의 `source streaming/nats/labs/env.sh && lab_up` 한 줄로 끝납니다. 아래는 버전 고정·검증 범위와 수동 준비 방법입니다.
+
 기준일 **2026-10-04**, 서버 **2.15.0**, 선택 Python client **nats-py 2.16.0**입니다. Core NATS와 JetStream을 다루며, 과거 NATS Streaming(STAN)의 채널·프로토콜·운영 방법을 JetStream과 혼합하지 않습니다. [서버 릴리스](https://github.com/nats-io/nats-server/releases/tag/v2.15.0), [Python 릴리스](https://github.com/nats-io/nats.py/releases/tag/v2.16.0).
 
 ## 실행 수준

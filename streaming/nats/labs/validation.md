@@ -1,5 +1,22 @@
 # NATS 검증 기록
 
+## 2026-12-06 강의 표준 재작성 후 실측 (Ubuntu 24.04)
+
+`python3 scripts/lab_run.py streaming/nats`로 `lab_up` → 강의 00~07([첫 강의](../lessons/00-overview-first-message.md)부터)의 bash 블록 60개 → `lab_check` → `lab_down`을 실행해 **통과**했습니다(Python 3.13, x86_64, nats-server 2.15.0, nats-py 2.16.0). 05강(3노드 클러스터)은 리더 선출·재연결 타이밍이 흔들리기 쉬워 따로 4회 연속 실행해 모두 통과했습니다.
+
+| 강의 | 블록 | 실측으로 확인한 값 |
+| --- | --- | --- |
+| 00 개요·첫 메시지 | 5 | `max_payload=1048576`, 구독자 없는 서브젝트 발행은 오류 없이 사라짐 |
+| 01 아키텍처·서브젝트 | 5 | 와일드카드 `*`·`>` 매칭, `max_payload` 초과는 클라이언트가 보내기 전에 거부 |
+| 02 전달·클라이언트 | 7 | 큐 그룹 분배, 느린 소비자 버림(SlowConsumer), drain과 close의 처리 건수 차이 |
+| 03 스트림·발행 | 11 | 중복 제거 창 2분, workqueue 보존, Core 발행도 서브젝트가 맞으면 저장 |
+| 04 컨슈머·ACK | 11 | explicit `ack_wait=30s`·`max_ack_pending=1000`·`max_waiting=512`, nak 지연·term·in_progress |
+| 05 Raft·복구 | 8 | 노드당 라우트 8개, R3 스트림 = Raft 그룹(메타·스트림·컨슈머), 리더 장애 뒤 자동 선출·재연결, 과반 상실 시 즉시 no responders·`/healthz` 503, 백업·복원 뒤 컨슈머 ack_floor 유지 |
+| 06 보안·운영 | 6 | 계정 격리, 권한 위반 `-ERR`, `/connz?auth=true` |
+| 07 KV·Object Store·소스 | 7 | KV 리비전은 버킷 전체 공유, Object Store 조각 128KiB, v2.15.0 소스 상수 위치 |
+
+함정과 대응: 노드를 끄는 실습은 `wait_leader`·`wait_health`·`cluster_msgs`로 상태가 맞춰질 때까지 기다린 뒤 출력합니다. 리더 노드 번호·Raft 그룹 ID는 `lab.yaml` 마스크로 가립니다. 단위 테스트 158개도 통과했습니다.
+
 ## 2026-12-06 공통 러너 실측 (Ubuntu 24.04)
 
 `python3 scripts/lab_run.py streaming/nats`로 `lab_up` → labs 페이지의 bash 블록 전체 → `lab_check` → `lab_down`을 실행해 **통과**했습니다(Python 3.13, x86_64).
