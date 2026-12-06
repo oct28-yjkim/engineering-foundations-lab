@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 5-1. 논리 구조: TLS 구간과 동적 설정 출처**
+
 ```mermaid
 flowchart LR
     subgraph TLS 구간
@@ -38,6 +40,37 @@ flowchart LR
       F2["xds/cds.yaml"] -.파일 감시.-> E2
       CP["Istio istiod / Cilium operator<br/>= gRPC 관리 서버"] -.같은 xDS 형식.-> E2
     end
+```
+
+**그림 5-2. 물리 구조: 인증서·xDS 파일과 관리 서버의 위치**
+
+```mermaid
+flowchart TB
+    CURL["curl --cacert ca.crt"]
+    subgraph HOST["LAB 호스트"]
+        subgraph CT["컨테이너 envoy-lab"]
+            ENV["envoy<br/>:10443 TLS · :10000"]
+        end
+        CERTS[("tls/<br/>ca.crt · server.crt · server.key")]
+        XDS[("xds/lds.yaml · cds.yaml<br/>파일 감시")]
+        V1["backend.py v1 :18081"]
+    end
+    subgraph K8S["운영 예: Kubernetes"]
+        CP["istiod · cilium-operator<br/>gRPC xDS :15010 등"]
+    end
+    CURL -->|"TLS SNI shop.local"| ENV
+    ENV -->|"읽기"| CERTS
+    ENV -.->|"inotify로 다시 읽기"| XDS
+    ENV -->|"평문 HTTP"| V1
+    CP -.->|"같은 xDS 형식 (스트림)"| ENV
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class ENV,V1 proc
+    class CERTS,XDS store
+    class CP ctrl
+    class CURL ext
 ```
 
 | 파일 | 내용 |
@@ -68,6 +101,8 @@ dynamic_resources:
 ```
 
 ## 3. 동작 흐름
+
+**그림 5-3. 동작 흐름: 파일 xDS 변경의 ACK와 NACK**
 
 ```mermaid
 sequenceDiagram

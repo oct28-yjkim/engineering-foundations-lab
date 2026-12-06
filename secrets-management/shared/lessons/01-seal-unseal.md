@@ -28,6 +28,8 @@
 
 핵심은 **암호화 키와 열쇠 조각은 서로 다른 물건**이라는 점입니다. 데이터는 keyring으로 암호화되고, keyring은 루트 키로 잠기며, 루트 키는 조각으로 나뉘어 사람들에게 흩어져 있습니다.
 
+**그림 1-1. 논리 구조: 조각 → 루트 키 → keyring → barrier**
+
 ```mermaid
 flowchart LR
     subgraph People["열쇠 보관자 5명"]
@@ -41,6 +43,31 @@ flowchart LR
     RK -- "복호화" --> KR["keyring (암호화 키 묶음)"]
     KR -- "암호화·복호화" --> B["Barrier"]
     B <--> S[("Storage: Raft 파일\n(전부 암호문)")]
+```
+
+**그림 1-2. 물리 구조: 키가 실제로 놓이는 곳**
+
+```mermaid
+flowchart TB
+    subgraph PEOPLE["보관자 5명 (오프라인)"]
+        SH[("unseal 조각 5개<br/>각자 따로 보관")]
+    end
+    subgraph CT["컨테이너 seclab-seal"]
+        SRV["서버 프로세스"]
+        RAM[("메모리<br/>루트 키 · keyring 평문")]
+    end
+    VOL[("docker 볼륨 seclab-seal-data<br/>Raft 파일 = 암호문만")]
+    KMS["클라우드 KMS<br/>auto-unseal 쓸 때"]
+    SH -->|"unseal 3번 입력"| SRV
+    SRV -->|"재시작하면 사라짐"| RAM
+    SRV -->|"암호문 쓰기"| VOL
+    KMS -.->|"루트 키 복호화 (자동)"| SRV
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class SRV proc
+    class SH,RAM,VOL store
+    class KMS ext
 ```
 
 ## 2. 구조: 서버 안에서 무엇이 잠기고 풀리나
@@ -64,6 +91,8 @@ flowchart LR
 | 503 | 잠김 (sealed) |
 
 ## 3. 동작 흐름: init부터 요청 처리까지
+
+**그림 1-3. 동작 흐름: init부터 요청 처리까지**
 
 ```mermaid
 sequenceDiagram

@@ -31,6 +31,8 @@ KV(03 강의)는 **사람이 넣은 값을 보관**합니다. Database 엔진은
 
 ## 2. 구조: 누가 DB 계정을 만들고 지우나
 
+**그림 4-1. 논리 구조: Database 엔진·role·lease**
+
 ```mermaid
 flowchart LR
     APP["애플리케이션 (토큰 보유)"] -->|"GET database/creds/readonly"| CORE["서버 Core"]
@@ -43,6 +45,33 @@ flowchart LR
     CORE --> TOK["Token Store — 토큰 ↔ lease 연결"]
 ```
 
+**그림 4-2. 물리 구조: LAB 컨테이너 배치**
+
+```mermaid
+flowchart TB
+    APP["앱 · psql<br/>(호스트 셸)"]
+    subgraph NET["docker 네트워크 seclab"]
+        subgraph CT1["컨테이너 seclab-openbao"]
+            SRV["서버 프로세스<br/>Expiration Manager 타이머"]
+        end
+        subgraph CT2["컨테이너 seclab-pg (postgres)"]
+            PG["PostgreSQL :5432"]
+            ROLES[("pg_authid<br/>v-token-readonly-… 계정")]
+        end
+    end
+    APP -->|"GET database/creds/readonly"| SRV
+    SRV -->|"root 계정으로 CREATE ROLE"| PG
+    PG -->|"계정 저장"| ROLES
+    APP -->|"받은 계정으로 접속"| PG
+    SRV -.->|"TTL 만료 시 DROP ROLE"| PG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class SRV,PG proc
+    class ROLES store
+    class APP ext
+```
+
 | 구성 | 하는 일 | 확인 경로 |
 | --- | --- | --- |
 | Database 엔진 | 플러그인으로 DB에 접속해 계정 생성·삭제 | `database/config/<이름>`, `database/roles/<이름>` |
@@ -53,6 +82,8 @@ flowchart LR
 lease는 **그것을 빌린 토큰에 매달려 있습니다**. 토큰이 만료·폐기되면 그 토큰으로 받은 DB 계정도 회수됩니다(LAB 4-6).
 
 ## 3. 동작 흐름: 발급부터 회수까지
+
+**그림 4-3. 동작 흐름: 발급부터 회수까지**
 
 ```mermaid
 sequenceDiagram

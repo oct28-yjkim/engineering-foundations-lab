@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 물리 구조: 노드 eBPF 판정과 Hubble 수집 경로**
+
 ```mermaid
 flowchart LR
     U["밖 curl"] --> GW["cilium-envoy<br/>Gateway<br/>identity: ingress"]
@@ -40,6 +42,17 @@ flowchart LR
     CNP["CiliumNetworkPolicy<br/>fromEntities: ingress"] -. agent가 eBPF map에 반영 .-> BPF
 ```
 
+**그림 3-2. 논리 구조: 라벨·identity·정책의 관계**
+
+```mermaid
+flowchart LR
+    LBL["Pod 라벨<br/>app=echo-v1"] -->|"묶음마다 번호"| ID["Cilium identity"]
+    CNP["CiliumNetworkPolicy"] -->|"endpointSelector"| ID
+    CNP -->|"fromEntities: ingress"| ING["예약 identity ingress<br/>(Gateway Envoy)"]
+    CNP -->|"허용 목록에 없음"| TMP["tmp Pod identity"]
+    ID -->|"판정 결과"| FLOW["Hubble flow<br/>FORWARDED · DROPPED"]
+```
+
 | 구성 | 하는 일 | 확인 명령 |
 | --- | --- | --- |
 | cilium-agent | 정책을 identity 기준 eBPF map으로 변환 | `kubectl -n kube-system exec ds/cilium -- cilium-dbg policy get` |
@@ -49,6 +62,8 @@ flowchart LR
 | hubble CLI | flow 조회·필터 | `hubble observe --namespace netlab` |
 
 ## 3. 동작 흐름: 정책에 막힌 요청이 Hubble에 남기까지
+
+**그림 3-3. 동작 흐름: 정책에 막힌 요청이 Hubble에 보이기까지**
 
 ```mermaid
 sequenceDiagram

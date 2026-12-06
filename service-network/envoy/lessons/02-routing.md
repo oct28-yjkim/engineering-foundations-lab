@@ -26,6 +26,8 @@
 
 ## 2. 구조
 
+**그림 2-1. 논리 구조: route 일치 순서**
+
 ```mermaid
 flowchart TB
     R["요청 Host: shop.local"] --> M1{"x-canary: true?"}
@@ -35,6 +37,33 @@ flowchart TB
     M2 -->|아니오| M3{"path /maintenance?"}
     M3 -->|예| D["Envoy가 503 '점검 중입니다'"]
     M3 -->|아니오| W["weighted: app_v1 90 / app_v2 10<br/>+ 응답 x-route: weighted"]
+```
+
+**그림 2-2. 물리 구조: 같은 호스트에서 v1·v2로 나뉘는 연결**
+
+```mermaid
+flowchart TB
+    CURL["curl (같은 호스트)"]
+    subgraph HOST["LAB 호스트 (Ubuntu · Amazon Linux)"]
+        subgraph CT["Docker 컨테이너 envoy-lab (--network host)"]
+            ENV["envoy 프로세스<br/>listener :10000 · route 표"]
+            ADMIN["admin :9901"]
+        end
+        CFG[("02-routing.yaml<br/>-v $PWD:/lab")]
+        V1["backend.py v1<br/>:18081"]
+        V2["backend.py v2<br/>:18082"]
+    end
+    CURL -->|"HTTP :10000"| ENV
+    ENV -->|"읽기"| CFG
+    ENV -->|"HTTP 127.0.0.1:18081"| V1
+    ENV -->|"HTTP 127.0.0.1:18082"| V2
+    CURL -.->|"stats · clusters 조회"| ADMIN
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class ENV,ADMIN,V1,V2 proc
+    class CFG store
+    class CURL ext
 ```
 
 `02-routing.yaml`의 route 순서가 위 그림 순서와 같습니다.
@@ -59,6 +88,8 @@ routes:
 ```
 
 ## 3. 동작 흐름
+
+**그림 2-3. 동작 흐름: route 일치, 경로 바꾸기, 가중치 선택**
 
 ```mermaid
 sequenceDiagram

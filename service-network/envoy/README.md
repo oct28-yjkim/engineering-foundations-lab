@@ -20,6 +20,8 @@
 
 ## 2. 구조
 
+**그림 0-1. 논리 구조: Envoy 안 Listener·route·cluster와 xDS 공급자**
+
 ```mermaid
 flowchart LR
     C["client"] --> L["Listener :10000"]

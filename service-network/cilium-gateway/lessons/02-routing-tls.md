@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 2-1. 논리 구조: listener·HTTPRoute 규칙·ReferenceGrant**
+
 ```mermaid
 flowchart LR
     U["curl"] -->|HTTP :8080| L1["listener http"]
@@ -45,6 +47,33 @@ flowchart LR
     RG["ReferenceGrant<br/>namespace shared"] -. 허락 .-> R
 ```
 
+**그림 2-2. 물리 구조: TLS가 끝나는 곳과 namespace별 Pod**
+
+```mermaid
+flowchart TB
+    CURL["호스트 curl<br/>:8080 · :8443"]
+    subgraph KIND["kind 클러스터 cilium-lab (Docker 컨테이너 2대)"]
+        subgraph CPN["control-plane 노드 (hostPort 8080·8443)"]
+            CE["cilium-envoy<br/>TLS 종료"]
+            SEC[("Secret web-tls<br/>netlab namespace")]
+        end
+        subgraph WK["worker 노드"]
+            P1["echo-v1 · echo-v2 Pod<br/>netlab"]
+            P2["shared-echo Pod<br/>shared"]
+        end
+    end
+    CURL -->|"HTTP · HTTPS"| CE
+    CE -->|"인증서 읽기 (agent 경유)"| SEC
+    CE -->|"평문 HTTP"| P1
+    CE -->|"평문 HTTP"| P2
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class CE,P1,P2 proc
+    class SEC store
+    class CURL ext
+```
+
 | 리소스 | 이 강의에서 하는 일 |
 | --- | --- |
 | Gateway listener `http` (8080) | 평문 요청, 나중에 HTTPS로 redirect |
@@ -54,6 +83,8 @@ flowchart LR
 | ReferenceGrant | `shared` namespace의 Service를 `netlab` route가 참조하도록 허락 |
 
 ## 3. 동작 흐름: HTTPS 요청 한 건
+
+**그림 2-3. 동작 흐름: HTTPS 요청 한 건**
 
 ```mermaid
 sequenceDiagram

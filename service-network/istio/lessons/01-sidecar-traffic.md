@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 1-1. 물리 구조: Pod마다 붙은 istio-proxy와 istiod**
+
 ```mermaid
 flowchart LR
     U["클러스터 밖 curl"] --> GW["Gateway Pod<br/>Envoy"]
@@ -55,6 +57,20 @@ flowchart LR
     ISTIOD -. xDS .-> S3
 ```
 
+**그림 1-2. 논리 구조: Service가 Envoy 설정이 되는 방식**
+
+```mermaid
+flowchart LR
+    SVC["Service helloworld :5000"] -->|"selector"| EPS["EndpointSlice<br/>v1 · v2 Pod IP"]
+    SVC -->|"istiod가 번역"| CL["Envoy cluster<br/>outbound|5000||helloworld"]
+    EPS -->|"EDS"| CL
+    OUT["outbound listener :15001<br/>iptables로 가로챔"] -->|"route"| CL
+    IN["inbound listener :15006"] -->|"로컬 앱"| APP["앱 :5000"]
+    INJ["istio-injection=enabled"] -.->|"Pod 생성 시 sidecar 추가"| OUT
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class INJ ctrl
+```
+
 | 구성 | 하는 일 | 어디서 확인 |
 | --- | --- | --- |
 | istiod | Service·Endpoint·VirtualService·정책을 Envoy 설정으로 번역, 워크로드 인증서 발급 | `kubectl -n istio-system get deploy istiod` |
@@ -74,6 +90,8 @@ flowchart LR
 | 15012 | istiod xDS(mTLS) |
 
 ## 3. 동작 흐름: curl Pod가 helloworld를 부를 때
+
+**그림 1-3. 동작 흐름: curl Pod가 helloworld를 부를 때**
 
 ```mermaid
 sequenceDiagram

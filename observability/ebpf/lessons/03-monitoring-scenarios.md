@@ -24,6 +24,8 @@
 
 ## 2. 구조: 영역별로 어떤 도구를 붙이나
 
+**그림 3-1. 논리 구조: 영역별로 붙이는 도구**
+
 ```mermaid
 flowchart LR
     APP["앱 프로세스"] -->|"fork/exec"| P["프로세스<br/>execsnoop · exitsnoop<br/>bt: sched_process_exec"]
@@ -34,7 +36,41 @@ flowchart LR
     SYS["syscount<br/>(어느 영역에 시스템 호출이 몰리나)"] -.-> P & F & N & S
 ```
 
+**그림 3-2. 물리 구조: 도구가 붙는 커널 계층**
+
+```mermaid
+flowchart TB
+    subgraph US["사용자 공간"]
+        APP["앱 프로세스"]
+    end
+    subgraph KERN["커널"]
+        SC["시스템 호출 진입<br/>syscount · execsnoop · opensnoop"]
+        VFS["VFS · 파일 시스템<br/>filetop · readlat.bt"]
+        TCP["TCP/IP 스택<br/>tcpconnect · tcplife · tcpretrans"]
+        BLK["블록 계층<br/>biolatency · biosnoop"]
+        SCHED["스케줄러<br/>runqlat · offcputime"]
+    end
+    subgraph HW["하드웨어"]
+        DISK[("디스크")]
+        NIC["NIC"]
+        CPU["CPU<br/>profile 99Hz"]
+    end
+    APP -->|"syscall"| SC
+    SC -->|"파일"| VFS
+    SC -->|"소켓"| TCP
+    VFS -->|"I/O 요청"| BLK
+    BLK -->|"읽기·쓰기"| DISK
+    TCP -->|"패킷"| NIC
+    SCHED -.->|"실행 배정"| CPU
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class APP,SC,VFS,TCP,BLK,SCHED,NIC,CPU proc
+    class DISK store
+```
+
 ## 3. 동작 흐름: 진단 순서
+
+**그림 3-3. 동작 흐름: 진단 순서**
 
 ```mermaid
 sequenceDiagram

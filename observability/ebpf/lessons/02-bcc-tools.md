@@ -26,6 +26,8 @@
 
 ## 2. 구조: 두 가지 구현
 
+**그림 2-1. 논리 구조: BCC와 libbpf-tools의 빌드·로드 경로**
+
 ```mermaid
 flowchart TB
     subgraph BCC["BCC 파이썬 도구 (execsnoop-bpfcc 등)"]
@@ -40,6 +42,33 @@ flowchart TB
     RELO --> KERN
 ```
 
+**그림 2-2. 물리 구조: 두 도구 묶음이 설치되는 곳**
+
+```mermaid
+flowchart TB
+    subgraph HOST["리눅스 호스트"]
+        subgraph PKG1["패키지 bpfcc-tools (Ubuntu) · bcc-tools (AL2023)"]
+            PYS[("/usr/sbin/*-bpfcc<br/>/usr/share/bcc/tools/*<br/>Python 스크립트")]
+            LLVM[("libbcc + LLVM<br/>수십 MB")]
+        end
+        subgraph PKG2["패키지 libbpf-tools (Ubuntu)"]
+            BINS[("/usr/sbin/execsnoop ...<br/>(26.04+: *-libbpf)<br/>실행 파일 + 내장 .bpf.o")]
+        end
+        HDR[("/lib/modules/커널/build<br/>커널 헤더")]
+        BTF[("/sys/kernel/btf/vmlinux")]
+        KERN["커널 eBPF 서브시스템"]
+    end
+    PYS -->|"실행 시 C 컴파일"| LLVM
+    LLVM -->|"읽기"| HDR
+    LLVM -->|"bpf() 로드"| KERN
+    BINS -->|"CO-RE 보정 정보"| BTF
+    BINS -->|"bpf() 로드"| KERN
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class KERN proc
+    class PYS,LLVM,BINS,HDR,BTF store
+```
+
 | 비교 | BCC 파이썬 | libbpf-tools |
 | --- | --- | --- |
 | 설치 | Ubuntu `bpfcc-tools`, AL2023 `bcc-tools` | Ubuntu·AL2023 `libbpf-tools` |
@@ -50,6 +79,8 @@ flowchart TB
 | 이 코스의 `bcc` 함수 | libbpf-tools에 없는 도구, 또는 `EBPF_TOOLS=bcc` | 설치돼 있으면 먼저 선택, `EBPF_TOOLS=core`로 강제 |
 
 ## 3. 동작 흐름: `opensnoop`이 한 줄을 출력하기까지
+
+**그림 2-3. 동작 흐름: `opensnoop`이 한 줄을 출력하기까지**
 
 ```mermaid
 sequenceDiagram

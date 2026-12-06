@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 1-1. 논리 구조: Listener → HCM → route → cluster → endpoint**
+
 ```mermaid
 flowchart LR
     C["curl<br/>Host: shop.local"] --> L["Listener :10000"]
@@ -40,6 +42,33 @@ flowchart LR
       A["admin :9901"]
     end
     CL --> E["endpoint 127.0.0.1:18081<br/>backend.py v1"]
+```
+
+**그림 1-2. 물리 구조: LAB 호스트의 Envoy 컨테이너와 backend 프로세스**
+
+```mermaid
+flowchart TB
+    CURL["curl (같은 호스트)"]
+    subgraph HOST["LAB 호스트 (Ubuntu · Amazon Linux)"]
+        subgraph CT["Docker 컨테이너 envoy-lab (--network host)"]
+            ENV["envoy 프로세스<br/>listener :10000"]
+            ADMIN["admin :9901"]
+        end
+        CFG[("01-static.yaml<br/>-v $PWD:/lab")]
+        V1["backend.py v1<br/>:18081"]
+        V2["backend.py v2<br/>:18082"]
+    end
+    CURL -->|"HTTP :10000 Host: shop.local"| ENV
+    ENV -->|"읽기"| CFG
+    ENV -->|"HTTP 127.0.0.1:18081"| V1
+    ENV -->|"HTTP 127.0.0.1:18082"| V2
+    CURL -.->|"stats · clusters 조회"| ADMIN
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class ENV,ADMIN,V1,V2 proc
+    class CFG store
+    class CURL ext
 ```
 
 | 설정 위치 (`01-static.yaml`) | 하는 일 |
@@ -69,6 +98,8 @@ clusters:
 ```
 
 ## 3. 동작 흐름
+
+**그림 1-3. 동작 흐름: shop.local 요청 하나**
 
 ```mermaid
 sequenceDiagram

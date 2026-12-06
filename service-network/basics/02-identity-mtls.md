@@ -27,8 +27,11 @@ Cilium은 label에서 유도한 identity로 정책 대상을 표현합니다. �
 
 Istio sidecar 예에서는 frontend 옆 Envoy와 orders 옆 Envoy 사이가 보호 구간입니다.
 
+**그림 2-1. 동작 흐름: sidecar 사이 mTLS 요청 하나**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant F as frontend 앱
     participant FP as frontend Envoy
     participant OP as orders Envoy

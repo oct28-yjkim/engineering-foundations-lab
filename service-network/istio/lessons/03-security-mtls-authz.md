@@ -29,6 +29,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 물리 구조: 인증서를 받는 Pod와 검사하는 sidecar**
+
 ```mermaid
 flowchart LR
     subgraph CP["istio-system"]
@@ -47,6 +49,17 @@ flowchart LR
     CA -. 인증서 발급·갱신 .-> HP
 ```
 
+**그림 3-2. 논리 구조: 신원·인증서·정책의 관계**
+
+```mermaid
+flowchart LR
+    SA["ServiceAccount curl"] -->|"SPIFFE ID"| SID["spiffe://cluster.local/ns/netlab/sa/curl"]
+    SID -->|"인증서 SAN"| CERT["워크로드 인증서<br/>istiod CA 서명"]
+    PA["PeerAuthentication<br/>STRICT · PERMISSIVE"] -->|"평문 허용 여부"| CHK["httpbin istio-proxy 검사"]
+    AP["AuthorizationPolicy<br/>from principals · to methods"] -->|"DENY 먼저, 다음 ALLOW"| CHK
+    CERT -->|"mTLS로 제시"| CHK
+```
+
 | 검사 | 어디서 | 실패하면 |
 | --- | --- | --- |
 | PeerAuthentication STRICT | **받는 쪽** sidecar의 inbound listener(TLS 단계) | 연결 reset (HTTP 응답 없음, curl 종료 코드 56) |
@@ -56,6 +69,8 @@ flowchart LR
 정책 평가 순서: **CUSTOM → DENY → ALLOW**. DENY에 걸리면 ALLOW와 무관하게 거부. 어떤 ALLOW 정책이 하나라도 그 워크로드에 있으면, ALLOW에 맞지 않는 요청은 모두 거부됩니다.
 
 ## 3. 동작 흐름: curl이 httpbin을 부를 때 보안 검사
+
+**그림 3-3. 동작 흐름: curl이 httpbin을 부를 때 검사 순서**
 
 ```mermaid
 sequenceDiagram

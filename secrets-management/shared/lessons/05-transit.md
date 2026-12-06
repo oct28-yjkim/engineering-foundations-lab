@@ -33,6 +33,8 @@
 
 ## 2. 구조: Transit 안에는 무엇이 있나
 
+**그림 5-1. 논리 구조: 앱·Transit·키링의 관계**
+
 ```mermaid
 flowchart LR
     App["주문 서비스"] -- "평문(base64)" --> T
@@ -49,6 +51,29 @@ flowchart LR
     P -.-> T
 ```
 
+**그림 5-2. 물리 구조: 평문·암호문·키가 놓이는 곳**
+
+```mermaid
+flowchart TB
+    subgraph APPH["앱 서버"]
+        SVC["주문 서비스<br/>평문은 메모리에만"]
+    end
+    subgraph DBH["DB 서버"]
+        DB[("주문 DB<br/>vault:v2:… 암호문 열")]
+    end
+    subgraph SRVH["서버 컨테이너"]
+        TR["Transit 엔진"]
+        KEYS[("키링 orders v1·v2·v3<br/>barrier로 암호화돼 저장")]
+    end
+    SVC -->|"encrypt · decrypt API"| TR
+    TR -->|"키 사용 (밖으로 안 나감)"| KEYS
+    SVC -->|"암호문만 저장"| DB
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class SVC,TR proc
+    class DB,KEYS store
+```
+
 | 구성 | 하는 일 | 확인 방법 |
 | --- | --- | --- |
 | Transit 마운트 | 암호화 API 제공. 기본 경로 `transit/` | `api GET sys/mounts/transit` |
@@ -58,6 +83,8 @@ flowchart LR
 | barrier | 키링 자체는 저장소에 암호화되어 저장 | 01 강의의 seal |
 
 ## 3. 동작 흐름: 암호화 → 키 교체 → rewrap
+
+**그림 5-3. 동작 흐름: 암호화 → 키 교체 → rewrap**
 
 ```mermaid
 sequenceDiagram

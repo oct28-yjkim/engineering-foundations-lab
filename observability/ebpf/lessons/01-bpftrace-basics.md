@@ -35,6 +35,8 @@ probe /filter/ { action }
 
 ## 2. 구조: bpftrace 안에서 일어나는 일
 
+**그림 1-1. 논리 구조: bpftrace 스크립트가 커널 map이 되는 단계**
+
 ```mermaid
 flowchart LR
     S["스크립트<br/>probe /filter/ { action }"] --> P["파서·의미 분석<br/>probe 존재·인자 타입 확인 (BTF·tracefs)"]
@@ -47,6 +49,39 @@ flowchart LR
     RB -- "실시간" --> O
 ```
 
+**그림 1-2. 물리 구조: bpftrace 프로세스와 커널 자원**
+
+```mermaid
+flowchart TB
+    TERM["터미널 (sudo)"]
+    subgraph HOST["리눅스 호스트"]
+        subgraph US["사용자 공간"]
+            BT["bpftrace 프로세스<br/>내장 LLVM"]
+        end
+        BTF[("/sys/kernel/btf/vmlinux<br/>타입 정보")]
+        TRF[("/sys/kernel/tracing<br/>tracepoint 목록·형식")]
+        subgraph KERN["커널"]
+            PROG["eBPF 프로그램 (JIT 기계어)"]
+            MAP[("@map")]
+            RB[("ring buffer")]
+        end
+    end
+    TERM -->|"bpftrace -e"| BT
+    BT -->|"읽기"| BTF
+    BT -->|"읽기"| TRF
+    BT -->|"bpf() 로드·attach"| PROG
+    PROG -->|"갱신"| MAP
+    PROG -->|"printf"| RB
+    BT -->|"종료 시 읽기"| MAP
+    BT -->|"poll"| RB
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class BT,PROG proc
+    class BTF,TRF,MAP,RB store
+    class TERM ext
+```
+
 | 출력 방식 | 언제 | 비용 |
 | --- | --- | --- |
 | `printf()` | 이벤트 하나하나를 봐야 할 때 (누가 무엇을 열었나) | 이벤트마다 사용자 공간으로 전달 → 빈번한 이벤트에는 무거움 |
@@ -56,6 +91,8 @@ flowchart LR
 ## 3. 동작 흐름: 지연 시간을 재는 패턴
 
 "`clock_nanosleep()`이 얼마나 걸렸나"를 재는 것은 **시작 시각 저장 → 끝에서 차이 계산 → 히스토그램**의 3단계입니다. 디스크·네트워크·락 지연도 모두 같은 패턴입니다.
+
+**그림 1-3. 동작 흐름: 지연 시간을 재는 패턴**
 
 ```mermaid
 sequenceDiagram

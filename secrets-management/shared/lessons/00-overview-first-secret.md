@@ -33,6 +33,8 @@
 
 ## 2. 구조: 서버 안에는 무엇이 있나
 
+**그림 0-1. 논리 구조: 서버 Core와 마운트**
+
 ```mermaid
 flowchart TB
     C["클라이언트<br/>CLI · curl · SDK · Agent"] -->|"HTTPS /v1/..."| L["HTTP 리스너"]
@@ -53,6 +55,31 @@ flowchart TB
     SEAL["Seal<br/>Shamir 조각 · KMS"] -. "root key 해제" .-> B
 ```
 
+**그림 0-2. 물리 구조: LAB의 dev 서버 컨테이너**
+
+```mermaid
+flowchart TB
+    USER["호스트 셸<br/>lab_cli · curl"]
+    subgraph HOST["LAB 호스트"]
+        subgraph NET["docker 네트워크 seclab"]
+            subgraph CT["컨테이너 seclab-openbao (또는 seclab-vault)"]
+                SRV["서버 프로세스 (-dev)<br/>listen 0.0.0.0:8200"]
+                MEM[("inmem 저장소<br/>컨테이너를 지우면 사라짐")]
+            end
+        end
+        PORT["127.0.0.1:8200<br/>호스트에만 열림"]
+    end
+    USER -->|"HTTP, 토큰 lab-root"| PORT
+    PORT -->|"포트 연결"| SRV
+    SRV -->|"암호문 저장"| MEM
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class SRV proc
+    class MEM store
+    class USER ext
+```
+
 | 부품 | 하는 일 | LAB에서 보는 곳 |
 | --- | --- | --- |
 | HTTP 리스너 | `/v1/...` API 수신. CLI도 결국 이 API를 부름 | `listener "tcp"` 설정, dev는 `0.0.0.0:8200` |
@@ -69,6 +96,8 @@ flowchart TB
 `sys/`는 서버 관리용 경로(정책, 마운트, seal, raft 등), `cubbyhole/`은 토큰마다 따로 있는 개인 서랍, `identity/`는 사람·프로그램을 하나의 entity로 묶는 저장소입니다. 세 경로는 항상 기본으로 붙어 있습니다.
 
 ## 3. 동작 흐름: 요청 하나가 처리되는 순서
+
+**그림 0-3. 동작 흐름: 요청 하나가 처리되는 순서**
 
 ```mermaid
 sequenceDiagram
