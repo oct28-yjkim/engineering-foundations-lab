@@ -20,15 +20,16 @@
                                             (contains|exact|regex|lines, 줄 하나가 ...이면 아무 줄)
 """
 import argparse
+import getpass
 import json
 import os
 import pathlib
 import re
 import shutil
 import subprocess
-import sys
-import getpass
+import signal
 import socket
+import sys
 import tempfile
 import time
 
@@ -38,14 +39,27 @@ from lab.common import RUN_LANGS, ROOT, courses, load_lab, parse_blocks  # noqa:
 BEGIN, END = "@@LAB:BEGIN:", "@@LAB:END:"
 DEFAULT_FAIL = [r"Traceback \(most recent call last\)", r"command not found", r"syntax error near"]
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+# (이름, 정규식, 표식). 코스는 runner.builtin_masks로 일부만 켜거나(false면 전부 끔) 할 수 있습니다.
+# 콜론 16진수(인증서 serial 12:ab:..)와 이름-숫자(retry-1 ms=3)는 시각·시간 값으로 보지 않습니다.
 MASKS = [
-    (r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?", "<TIME>"),
-    (r"\b\d{2}:\d{2}:\d{2}(?:[.,]\d+)?\b", "<TIME>"),
-    (r"\b\d{4}-\d{2}-\d{2}\b", "<DATE>"),
-    (r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b", "<UUID>"),
-    (r"\b[0-9a-fA-F]{16,}\b", "<HEX>"),
-    (r"\b\d+(?:\.\d+)?\s?(?:ns|µs|us|ms|s|sec|secs|seconds)\b", "<DUR>"),
+    ("TIME", r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?", "<TIME>"),
+    ("TIME", r"(?<![0-9A-Fa-f]:)\b\d{2}:\d{2}:\d{2}(?:[.,]\d+)?\b(?!:[0-9A-Fa-f])", "<TIME>"),
+    ("DATE", r"\b\d{4}-\d{2}-\d{2}\b", "<DATE>"),
+    ("UUID", r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b", "<UUID>"),
+    ("HEX", r"\b[0-9a-fA-F]{16,}\b", "<HEX>"),
+    ("DUR", r"(?<![\w.-])\d+(?:\.\d+)?\s?(?:ns|µs|us|ms|s|sec|secs|seconds)\b(?![=:])", "<DUR>"),
 ]
+MASK_NAMES = sorted({m[0] for m in MASKS})
+
+
+def builtin_masks(runner):
+    """runner.builtin_masks: 생략·true = 전부, false = 끔, [이름...] = 그 이름만."""
+    sel = runner.get("builtin_masks", True)
+    if sel is True:
+        return [(p, r) for _, p, r in MASKS]
+    if not sel:
+        return []
+    return [(p, r) for n, p, r in MASKS if n in sel]
 
 
 # ------------------------------------------------------------------ 비교
@@ -72,9 +86,10 @@ def apply_env_masks(text, tmp=None):
     return text
 
 
-def normalize(text, extra_masks):
+def normalize(text, extra_masks, builtin=None):
     text = ANSI.sub("", text).replace("\r", "")
-    for pat, rep in MASKS + extra_masks:
+    base = [(p, r) for _, p, r in MASKS] if builtin is None else builtin
+    for pat, rep in base + extra_masks:
         text = re.sub(pat, rep, text)
     return [l.rstrip() for l in text.strip("\n").split("\n")]
 
@@ -83,8 +98,8 @@ def squash(line):
     return re.sub(r"\s+", " ", line.strip())
 
 
-def compare(expected, actual, mode, extra_masks):
-    exp, act = normalize(expected, extra_masks), normalize(actual, extra_masks)
+def compare(expected, actual, mode, extra_masks, builtin=None):
+    exp, act = normalize(expected, extra_masks, builtin), normalize(actual, extra_masks, builtin)
     if mode == "exact":
         return exp == act, None if exp == act else "전체 출력이 다릅니다"
     if mode == "lines":
@@ -167,15 +182,29 @@ def sh(value):
 
 
 def run_script(lines, timeout, log_path):
-    with open(log_path, "w", encoding="utf-8") as log:
+    """bash 하나로 실행. 출력은 파이프가 아니라 로그 파일로 받습니다.
+    블록이 띄운 백그라운드 프로세스가 stdout을 쥐고 있어도 bash가 끝나면 바로 돌아오기 위해서입니다.
+    시간 초과면 새 세션(프로세스 그룹) 전체를 정리합니다. 정상 종료 때는 그대로 둡니다
+    (lab_up이 띄운 서버를 다음 단계가 써야 하므로)."""
+    timed_out = False
+    with open(log_path, "wb") as log:
+        proc = subprocess.Popen(["bash", "-c", "\n".join(lines)], stdin=subprocess.DEVNULL,
+                                stdout=log, stderr=subprocess.STDOUT, cwd=ROOT, start_new_session=True)
         try:
-            proc = subprocess.run(["bash", "-c", "\n".join(lines)], stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                  timeout=timeout, cwd=ROOT)
-            out, timed_out = proc.stdout.decode("utf-8", "replace"), False
-        except subprocess.TimeoutExpired as exc:
-            out, timed_out = (exc.stdout or b"").decode("utf-8", "replace"), True
-        log.write(out)
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            for sig, wait in ((signal.SIGTERM, 5), (signal.SIGKILL, 5)):
+                try:
+                    os.killpg(proc.pid, sig)
+                except ProcessLookupError:
+                    break
+                try:
+                    proc.wait(timeout=wait)
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
+    out = pathlib.Path(log_path).read_bytes().decode("utf-8", "replace")
     return out, timed_out
 
 
@@ -188,7 +217,7 @@ def split_output(out):
     return result
 
 
-def judge(step, out, rc, fail_patterns, masks):
+def judge(step, out, rc, fail_patterns, masks, builtin=None):
     step.output, step.rc = out, rc
     bad = next((p for p in fail_patterns if re.search(p, out)), None)
     failed = rc is None or rc != 0 or bad is not None
@@ -205,7 +234,7 @@ def judge(step, out, rc, fail_patterns, masks):
         step.detail = (f"종료 코드 {rc}" if rc else f"출력에 '{bad}'") if failed else ""
     for exp in step.expects:
         mode = exp["block"].markers.get("match", "contains")
-        ok, why = compare(exp["block"].code, out, mode, masks)
+        ok, why = compare(exp["block"].code, out, mode, masks, builtin)
         exp["status"], exp["detail"] = ("ok" if ok else "mismatch"), (why or "")
         if not ok and step.status == "ok":
             step.status, step.detail = "mismatch", why
@@ -239,7 +268,7 @@ def run_lesson(course_dir, lab, md, include_paid, logdir):
     masks = [(m["pattern"], m["replace"]) for m in runner.get("masks", [])] + env_masks(tmp)
     for s in todo:
         o, rc = parts.get(str(s.idx), ("", None))
-        judge(s, o, rc, patterns, masks)
+        judge(s, o, rc, patterns, masks, builtin_masks(runner))
         s.output = apply_env_masks(s.output, tmp)   # 보고서와 --fill에는 절대경로를 남기지 않음
     shutil.rmtree(tmp, ignore_errors=True)
     if timed_out:
