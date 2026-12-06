@@ -29,6 +29,8 @@
 
 ## 2. 구조: Fuseki 안에는 무엇이 있나
 
+**그림 3-1. 물리 구조: Fuseki 서버 엔드포인트와 저장소**
+
 ```mermaid
 flowchart LR
     C["클라이언트<br/>curl · rdflib · 에이전트"] -->|"HTTP"| F
@@ -46,6 +48,17 @@ flowchart LR
     ARQ --> T["TDB2 (--tdb2)<br/>디스크, 트랜잭션"]
 ```
 
+**그림 3-2. 논리 구조: 데이터 세트와 그래프**
+
+```mermaid
+flowchart LR
+    DS["데이터 세트 /shop"] -->|"가짐"| DG["기본 그래프"]
+    DS -->|"가짐"| NG["이름 있는 그래프<br/>graph/schema · graph/data"]
+    QRY["SELECT · ASK · CONSTRUCT"] -->|"읽기"| DS
+    UPD["INSERT DATA · DELETE WHERE"] -->|"쓰기"| DS
+    GSP["Graph Store Protocol<br/>GET · PUT · POST"] -->|"그래프 통째로"| NG
+```
+
 | 구성 | 하는 일 | 이 LAB에서 |
 | --- | --- | --- |
 | 데이터셋 `/shop` | 기본 그래프 + named graph 묶음 | `fz_up`이 `/shop` 하나 생성 |
@@ -56,6 +69,8 @@ flowchart LR
 | TDB2 | Jena의 트리플 저장소. 트랜잭션(MVCC) 지원 | `fuseki-lab-data` Docker 볼륨 |
 
 ## 3. 동작 흐름: 질의 하나가 처리되는 순서
+
+**그림 3-3. 동작 흐름: 질의 하나가 처리되는 순서**
 
 ```mermaid
 sequenceDiagram

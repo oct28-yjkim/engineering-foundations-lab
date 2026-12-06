@@ -27,6 +27,8 @@
 
 ## 2. 구조: 실습 셰이프 파일 구성
 
+**그림 4-1. 논리 구조: 실습 셰이프 파일 구성**
+
 ```mermaid
 flowchart LR
     subgraph S["shop-shapes.ttl"]
@@ -47,6 +49,8 @@ flowchart LR
     PBU --> u1["주어는 Order"]
 ```
 
+**물리 구조: 해당 없음** — 규칙(셰이프) 정의 강의입니다. 검증은 pyshacl이 메모리 그래프에서 실행합니다.
+
 | OWL과 SHACL 비교 | OWL (02강) | SHACL (이번 강의) |
 | --- | --- | --- |
 | 목적 | 의미 정의, 추론 | 데이터 품질 검사 |
@@ -57,6 +61,8 @@ flowchart LR
 | 실습 파일 | `shop-ontology.ttl` | `shop-shapes.ttl` |
 
 ## 3. 동작 흐름: 검증기가 도는 순서
+
+**그림 4-2. 동작 흐름: 검증기가 도는 순서**
 
 ```mermaid
 sequenceDiagram

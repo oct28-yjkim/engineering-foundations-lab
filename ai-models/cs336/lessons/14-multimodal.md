@@ -28,6 +28,8 @@
 
 ## 2. 구조: LLaVA형 비전-언어 모델
 
+**그림 14-1. 논리 구조: LLaVA형 비전-언어 모델**
+
 ```mermaid
 flowchart LR
     IMG["이미지"] --> ENC["비전 인코더<br/>(CLIP·SigLIP ViT)"]
@@ -37,7 +39,11 @@ flowchart LR
     SEQ --> LLM["LLM 디코더"] --> OUT["답 텍스트"]
 ```
 
+**물리 구조: 해당 없음** — 모델 구조와 학습 목표 강의입니다.
+
 ## 3. 동작 흐름: CLIP 학습 한 배치
+
+**그림 14-2. 동작 흐름: CLIP 학습 한 배치**
 
 ```mermaid
 sequenceDiagram

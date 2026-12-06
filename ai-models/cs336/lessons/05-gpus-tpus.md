@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 5-1. 물리 구조: GPU 한 장의 메모리 계층**
+
 ```mermaid
 flowchart TB
     subgraph GPU["GPU 한 장"]
@@ -43,9 +45,23 @@ flowchart TB
     CPU["CPU·호스트 메모리"] <-->|"PCIe"| HBM
 ```
 
+**그림 5-2. 논리 구조: 커널 실행 단위와 하드웨어 대응**
+
+```mermaid
+flowchart LR
+    KERNEL["커널 실행 1번"] -->|"나눔"| GRID["grid"]
+    GRID -->|"여러 개"| BLOCK["thread block<br/>SM 하나에 배정"]
+    BLOCK -->|"32개씩"| WARP["warp<br/>같은 명령 동시 실행"]
+    WARP -->|"가짐"| THREAD["thread<br/>레지스터 사용"]
+    BLOCK -->|"공유"| SMEM["공유 메모리 타일"]
+    AI["산술 강도<br/>FLOPs ÷ 바이트"] -->|"루프라인으로 판정"| BOUND["계산 병목 · 메모리 병목"]
+```
+
 TPU도 큰 그림은 같습니다. 행렬곱 유닛(MXU)이 크고 단순한 대신 SM 수가 적고, 칩끼리 토러스 형태로 직접 연결됩니다.
 
 ## 3. 동작 흐름: FlashAttention 순전파(한 쿼리 타일)
+
+**그림 5-3. 동작 흐름: FlashAttention 순전파(한 쿼리 타일)**
 
 ```mermaid
 sequenceDiagram

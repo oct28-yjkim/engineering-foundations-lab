@@ -28,6 +28,8 @@
 
 ## 2. 구조: 추론 서버 안
 
+**그림 9-1. 논리 구조: 추론 서버 안**
+
 ```mermaid
 flowchart LR
     Q["요청 큐"] --> SCH["스케줄러<br/>연속 배칭"]
@@ -39,7 +41,40 @@ flowchart LR
     DR["초안 모델(선택)"] -.->|"k개 제안"| DC
 ```
 
+**그림 9-2. 물리 구조: 추론 서버 한 대 안**
+
+```mermaid
+flowchart TB
+    CLIENT["클라이언트"]
+    subgraph NODE["GPU 서버"]
+        subgraph CPUP["CPU 프로세스"]
+            API["HTTP 서버"]
+            SCHED["스케줄러 루프"]
+        end
+        subgraph GPUD["GPU"]
+            W[("HBM: 모델 가중치")]
+            KVP[("HBM: KV 캐시 블록 풀")]
+            DRAFT[("HBM: 초안 모델 (선택)")]
+            SMS["SM: prefill · decode 커널"]
+        end
+    end
+    CLIENT -->|"요청 · 토큰 스트림"| API
+    API -->|"큐"| SCHED
+    SCHED -->|"배치마다 커널 실행"| SMS
+    SMS -->|"읽기"| W
+    SMS -->|"읽기·쓰기"| KVP
+    SMS -.->|"추측 제안"| DRAFT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class API,SCHED,SMS proc
+    class W,KVP,DRAFT store
+    class CLIENT ext
+```
+
 ## 3. 동작 흐름: 추측 샘플링 한 라운드
+
+**그림 9-3. 동작 흐름: 추측 샘플링 한 라운드**
 
 ```mermaid
 sequenceDiagram

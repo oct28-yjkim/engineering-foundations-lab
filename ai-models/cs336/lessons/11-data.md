@@ -27,6 +27,8 @@
 
 ## 2. 구조: 사전학습 데이터 파이프라인
 
+**그림 11-1. 논리 구조: 사전학습 데이터 파이프라인**
+
 ```mermaid
 flowchart LR
     CC["Common Crawl WARC"] --> EX["텍스트 추출"]
@@ -39,7 +41,30 @@ flowchart LR
     MIX --> TOK["토큰화 → uint16 배열"]
 ```
 
+**그림 11-2. 물리 구조: 데이터 처리가 일어나는 곳**
+
+```mermaid
+flowchart TB
+    CC[("Common Crawl<br/>S3 공개 버킷, 월별 WARC·WET")]
+    subgraph CLUSTER["CPU 클러스터 (작업 수천 개)"]
+        EXT["추출 · 언어 판별 · 필터"]
+        DEDUP["MinHash · LSH 중복 제거"]
+    end
+    CLS["품질 분류기<br/>fastText 등, CPU"]
+    OUT[("토큰화 샤드<br/>학습 클러스터 스토리지")]
+    CC -->|"읽기"| EXT
+    EXT -->|"점수"| CLS
+    EXT -->|"통과 문서"| DEDUP
+    DEDUP -->|"쓰기"| OUT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class EXT,DEDUP,CLS proc
+    class CC,OUT store
+```
+
 ## 3. 동작 흐름: MinHash + LSH로 유사 중복 찾기
+
+**그림 11-3. 동작 흐름: MinHash + LSH로 유사 중복 찾기**
 
 ```mermaid
 sequenceDiagram

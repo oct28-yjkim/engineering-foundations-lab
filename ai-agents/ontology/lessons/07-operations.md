@@ -26,6 +26,8 @@
 
 ## 2. 구조: 운영 환경 한 장
 
+**그림 7-1. 논리 구조: 운영 환경 한 장**
+
 ```mermaid
 flowchart LR
     subgraph GIT["Git 저장소"]
@@ -53,6 +55,35 @@ flowchart LR
     AG --> SRV
 ```
 
+**그림 7-2. 물리 구조: 운영 배치 예**
+
+```mermaid
+flowchart TB
+    DEV["작성자 PC"]
+    GIT[("Git 리포지토리<br/>*.ttl")]
+    subgraph CI["CI 러너"]
+        GATE["SHACL 검증 · 추론"]
+    end
+    subgraph SRV["Fuseki 서버 (VM · 컨테이너)"]
+        FUS["Fuseki :3030"]
+        TDB[("TDB2 디스크")]
+    end
+    BKT[("백업 버킷<br/>N-Quads")]
+    AGENT["에이전트 서비스<br/>SPARQL 엔드포인트만"]
+    DEV -->|"push · 리뷰"| GIT
+    GIT -->|"트리거"| GATE
+    GATE -->|"그래프 업로드"| FUS
+    FUS -->|"쓰기"| TDB
+    FUS -.->|"정기 내보내기"| BKT
+    AGENT -->|"HTTP 질의"| FUS
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class GATE,FUS,AGENT proc
+    class GIT,TDB,BKT store
+    class DEV ext
+```
+
 | 운영 항목 | 권장 | 이유 |
 | --- | --- | --- |
 | 스키마·셰이프·행동 | Git으로 관리, PR 리뷰 | 단어 하나가 에이전트 행동을 바꿈(06강 LAB 6-4) |
@@ -62,6 +93,8 @@ flowchart LR
 | 백업 | 정기 내보내기 + 복원 시험 | TDB2 파일 복사는 서버 정지 상태에서만 안전 |
 
 ## 3. 동작 흐름: 스키마 변경 한 건을 배포하는 순서
+
+**그림 7-3. 동작 흐름: 스키마 변경 한 건을 배포하는 순서**
 
 ```mermaid
 sequenceDiagram

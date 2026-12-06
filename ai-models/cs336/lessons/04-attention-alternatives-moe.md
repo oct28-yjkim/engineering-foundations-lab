@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 논리 구조: 하이브리드 스택과 MoE FFN**
+
 ```mermaid
 flowchart LR
     subgraph H["하이브리드 스택(예: 3:1)"]
@@ -45,7 +47,11 @@ flowchart LR
     H --> M
 ```
 
+**물리 구조: 해당 없음** — 층 설계 강의입니다. 전문가를 GPU에 나눠 두는 전문가 병렬은 실행 위치는 [07 병렬화](07-parallelism.md)에서 다룹니다.
+
 ## 3. 동작 흐름: MoE 층에서 토큰 하나
+
+**그림 4-2. 동작 흐름: MoE 층에서 토큰 하나**
 
 ```mermaid
 sequenceDiagram

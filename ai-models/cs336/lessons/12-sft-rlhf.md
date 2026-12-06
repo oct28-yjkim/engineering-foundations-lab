@@ -28,6 +28,8 @@
 
 ## 2. 구조: InstructGPT식 3단계
 
+**그림 12-1. 논리 구조: InstructGPT식 3단계**
+
 ```mermaid
 flowchart LR
     PT["사전학습 모델"] --> SFT["1. SFT<br/>사람이 쓴 모범 응답"]
@@ -37,7 +39,11 @@ flowchart LR
     SFT -.->|"대안"| DPO["DPO<br/>선호 쌍으로 바로"]
 ```
 
+**물리 구조: 해당 없음** — 학습 단계와 목적 함수 강의입니다.
+
 ## 3. 동작 흐름: DPO 한 스텝
+
+**그림 12-2. 동작 흐름: DPO 한 스텝**
 
 ```mermaid
 sequenceDiagram

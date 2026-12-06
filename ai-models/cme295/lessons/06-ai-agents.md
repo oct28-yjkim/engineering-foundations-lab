@@ -29,6 +29,8 @@
 
 ## 2. 구조: RAG 2단계와 에이전트 루프
 
+**그림 6-1. 논리 구조: RAG 2단계**
+
 ```mermaid
 flowchart LR
     Q["질문"] --> C1["① 후보 검색(재현율)<br/>바이-인코더 + BM25 하이브리드<br/>수백만 → ~100"]
@@ -36,13 +38,46 @@ flowchart LR
     C2 --> P["프롬프트 보강"] --> L["LLM 답변"]
 ```
 
+**그림 6-2. 논리 구조: 에이전트 루프**
+
 ```mermaid
 flowchart LR
     I["입력"] --> O["관찰"] --> PL["계획"] --> A["행동(도구 호출)"] --> O
     O -- "만족" --> OUT["출력"]
 ```
 
+**그림 6-3. 물리 구조: RAG 서비스 배치 예**
+
+```mermaid
+flowchart TB
+    USER["사용자"]
+    subgraph APPS["앱 서버"]
+        ORCH["오케스트레이터<br/>에이전트 루프"]
+    end
+    subgraph SEARCH["검색 계층"]
+        VDB[("벡터 DB<br/>임베딩 색인")]
+        BM25[("키워드 인덱스<br/>BM25")]
+        RR["크로스-인코더 재순위<br/>GPU 서버"]
+    end
+    LLM["LLM API<br/>또는 GPU 서빙 서버"]
+    TOOLS["외부 도구 API"]
+    USER -->|"질문"| ORCH
+    ORCH -->|"후보 검색"| VDB
+    ORCH -->|"후보 검색"| BM25
+    ORCH -->|"~100개 재순위"| RR
+    ORCH -->|"보강 프롬프트"| LLM
+    ORCH -->|"도구 호출"| TOOLS
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class ORCH,RR,LLM proc
+    class VDB,BM25 store
+    class USER,TOOLS ext
+```
+
 ## 3. 동작 흐름: "근처 곰 인형 찾아줘"
+
+**그림 6-4. 동작 흐름: "근처 곰 인형 찾아줘"**
 
 ```mermaid
 sequenceDiagram

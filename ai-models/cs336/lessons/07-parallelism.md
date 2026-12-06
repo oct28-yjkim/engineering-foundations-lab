@@ -28,6 +28,8 @@
 
 ## 2. 구조: 큰 학습의 병렬화 배치
 
+**그림 7-1. 물리 구조: 큰 학습의 노드·GPU 배치**
+
 ```mermaid
 flowchart TB
     subgraph Node1["노드 1 (GPU 8장, NVLink 수백 GB/s)"]
@@ -44,9 +46,24 @@ flowchart TB
     DP["데이터 병렬/FSDP 차원<br/>(위 구성 전체를 복제, 기울기 all-reduce)"] -.-> Node1
 ```
 
+**그림 7-2. 논리 구조: 병렬화가 나누는 대상과 통신**
+
+```mermaid
+flowchart LR
+    DP["데이터 병렬 · FSDP"] -->|"배치를 나눔"| AR["기울기 all-reduce<br/>FSDP는 all-gather + reduce-scatter"]
+    TP["텐서 병렬"] -->|"층 안 행렬을 나눔"| TPC["블록마다 all-reduce"]
+    PP["파이프라인 병렬"] -->|"층 묶음을 나눔"| P2P["점대점 활성값 전송<br/>버블 생김"]
+    SP["시퀀스·컨텍스트 병렬"] -->|"길이를 나눔"| KV["K·V 교환"]
+    AR -->|"함께 설계"| MESH["device mesh"]
+    TPC -->|"함께 설계"| MESH
+    P2P -->|"함께 설계"| MESH
+```
+
 통신량이 많은 텐서 병렬은 가장 빠른 노드 안 연결에, 통신이 드문 데이터 병렬은 바깥에 둡니다.
 
 ## 3. 동작 흐름: DDP 한 스텝
+
+**그림 7-3. 동작 흐름: DDP 한 스텝**
 
 ```mermaid
 sequenceDiagram

@@ -26,6 +26,8 @@
 
 ## 2. 구조
 
+**그림 6-1. 논리 구조: 파이썬 코드가 GPU 기계어가 되는 경로**
+
 ```mermaid
 flowchart LR
     PY["PyTorch 코드"] -->|"연산마다"| K1["내장 커널(cuBLAS 등)"]
@@ -35,7 +37,32 @@ flowchart LR
     CU["CUDA C++ 커널"] --> PTX
 ```
 
+**그림 6-2. 물리 구조: 커널이 만들어지고 실행되는 곳**
+
+```mermaid
+flowchart TB
+    subgraph HOST["호스트 (CPU)"]
+        PY["python 프로세스<br/>PyTorch · Triton 컴파일러"]
+        CACHE[("~/.triton/cache<br/>컴파일된 커널")]
+        DRV["CUDA 드라이버"]
+    end
+    subgraph GPU["GPU"]
+        SM["SM들<br/>커널 실행"]
+        HBM[("HBM<br/>텐서")]
+    end
+    PY -->|"처음 호출 시 컴파일"| CACHE
+    PY -->|"커널 실행 요청 (비동기)"| DRV
+    DRV -->|"PCIe · 실행"| SM
+    SM -->|"읽기·쓰기"| HBM
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PY,DRV,SM proc
+    class CACHE,HBM store
+```
+
 ## 3. 동작 흐름: Triton GeLU 커널 한 번
+
+**그림 6-3. 동작 흐름: Triton GeLU 커널 한 번**
 
 ```mermaid
 sequenceDiagram

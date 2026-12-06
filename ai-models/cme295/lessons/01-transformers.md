@@ -29,6 +29,8 @@
 
 ## 2. 구조: 원조 트랜스포머(2017)
 
+**그림 1-1. 논리 구조: 원조 트랜스포머(2017)**
+
 ```mermaid
 flowchart LR
     subgraph ENC["인코더 × N(=6)"]
@@ -43,9 +45,13 @@ flowchart LR
     DEC --> OUT["Linear + softmax<br/>다음 토큰 확률"]
 ```
 
+**물리 구조: 해당 없음** — 이 강의는 모델 안의 계산 순서(논리)를 다루고 GPU·서버 배치를 다루지 않습니다. 실행 위치는 [05 LLM 시스템](05-llm-systems.md)에서 다룹니다.
+
 각 블록에는 잔차 연결(출력 = f(x) + x)과 레이어 정규화가 붙어 있습니다. 강사가 꼽은 핵심은 두 가지입니다: **어텐션 층**(토큰끼리 정보를 주고받음)과 **FFN**(파라미터 대부분이 있는 곳). 나머지는 학습을 돕는 요령입니다.
 
 ## 3. 동작 흐름: "A cute teddy bear is reading"을 프랑스어로
+
+**그림 1-2. 동작 흐름: "A cute teddy bear is reading"을 프랑스어로**
 
 ```mermaid
 sequenceDiagram

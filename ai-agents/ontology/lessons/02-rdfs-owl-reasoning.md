@@ -28,6 +28,8 @@
 
 ## 2. 구조: 실습 온톨로지의 클래스·관계 지도
 
+**그림 2-1. 논리 구조: 실습 온톨로지의 클래스·관계 지도**
+
 ```mermaid
 flowchart TB
     Party["shop:Party<br/>거래 당사자"]
@@ -43,6 +45,8 @@ flowchart TB
     Warehouse -->|"locatedIn (Transitive)"| Region["shop:Region"]
 ```
 
+**물리 구조: 해당 없음** — 어휘와 추론 규칙 강의입니다. 추론은 같은 파이썬 프로세스 메모리 안에서 돕니다.
+
 | 규칙 묶음 | 표준 | 이 코스에서 쓰는 이유 |
 | --- | --- | --- |
 | RDFS | RDF Schema 1.1 | 계층·domain·range만. 빠르고 거의 모든 저장소가 지원 |
@@ -50,6 +54,8 @@ flowchart TB
 | OWL 2 DL 전체 | OWL 2 | 존재 제약(`someValuesFrom`) 등 표현력이 크지만 추론이 무거움. Protégé+HermiT 같은 도구용, 이 코스 범위 밖 |
 
 ## 3. 동작 흐름: 규칙 기반 추론기(owlrl)가 도는 순서
+
+**그림 2-2. 동작 흐름: 규칙 기반 추론기(owlrl)가 도는 순서**
 
 ```mermaid
 sequenceDiagram

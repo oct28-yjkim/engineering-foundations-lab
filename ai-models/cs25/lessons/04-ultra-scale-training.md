@@ -29,6 +29,8 @@
 
 ## 2. 구조: 무엇을 어느 축으로 나누나
 
+**그림 4-1. 논리 구조: 무엇을 어느 축으로 나누나**
+
 ```mermaid
 flowchart TB
     M["1조 파라미터 모델 + 15조 토큰 + 백만 토큰 문맥"]
@@ -39,9 +41,36 @@ flowchart TB
     M --> EP["EP<br/>MoE 전문가를 나눔<br/>all-to-all 배달·회수"]
 ```
 
+**그림 4-2. 물리 구조: 노드 2대 × GPU 8개에 축을 놓는 예**
+
+```mermaid
+flowchart TB
+    subgraph N1["노드 1 (GPU 8개)"]
+        G1["GPU 0~7<br/>TP 그룹 1개"]
+        NV1["NVLink · NVSwitch<br/>노드 안 수백 GB/s"]
+    end
+    subgraph N2["노드 2 (GPU 8개)"]
+        G2["GPU 8~15<br/>TP 그룹 1개"]
+        NV2["NVLink · NVSwitch"]
+    end
+    IB["InfiniBand · RoCE<br/>노드 사이, 노드 안보다 느림"]
+    STORE[("공유 스토리지<br/>데이터 · 체크포인트")]
+    G1 -->|"TP AllReduce (블록마다)"| NV1
+    G2 -->|"TP AllReduce"| NV2
+    G1 -->|"DP 기울기 AllReduce · PP 활성값"| IB
+    G2 -->|"DP 기울기 AllReduce · PP 활성값"| IB
+    G1 -->|"읽기·저장"| STORE
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class G1,G2,NV1,NV2,IB proc
+    class STORE store
+```
+
 다섯 축은 서로 **직교**합니다. 배치는 DP 축에선 나뉘고 TP 축에선 복제되며, 모델은 그 반대입니다. 그래서 GPU를 DP×TP×PP… 격자(device mesh)로 놓고 축마다 통신 그룹을 만듭니다(TorchTitan·Megatron·Nanotron 공통).
 
 ## 3. 동작 흐름: FSDP 한 스텝
+
+**그림 4-3. 동작 흐름: FSDP 한 스텝**
 
 ```mermaid
 sequenceDiagram
