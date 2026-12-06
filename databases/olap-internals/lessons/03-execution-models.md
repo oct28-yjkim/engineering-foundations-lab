@@ -102,7 +102,7 @@ source databases/olap-internals/labs/env.sh
 olap models
 ```
 
-예상 결과(30만 행):
+예상 출력(30만 행):
 
 | 모델 | 시간 | 연산자 호출 | 중간 결과 최대 |
 | --- | --- | --- | --- |

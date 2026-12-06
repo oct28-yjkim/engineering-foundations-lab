@@ -96,13 +96,20 @@ dqt "SELECT count(*) AS 삼각형 FROM edges r JOIN edges s ON r.dst = s.src
      JOIN edges t ON t.src = r.src AND t.dst = s.dst" | tail -4
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
+┌──────────────┐
+│ 첫_조인_결과 │
+│    int64     │
+├──────────────┤
 │      1598333 │
-...
-│        59285 │
-Run Time (s): real 0.052 user 0.083006 sys 0.018432
+└──────────────┘
+├────────┤
+│  59285 │
+└────────┘
+Run Time (s): real 0.038 user 0.062200 sys 0.016764
 ```
 
 r ⋈ s 조인이 160만 행을 만들지만 최종 삼각형은 5.9만 개입니다. **96%가 버려집니다.** DuckDB는 빠른 해시 조인으로 0.05초에 끝내지만, 그래프가 커지면(허브가 많으면) 중간 결과가 제곱으로 늘어납니다.
@@ -114,12 +121,13 @@ dq "COPY edges TO 'data/edges.csv' (HEADER)"
 olap wcoj --csv "$OLAP_WORK/data/edges.csv"
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 간선 292,419개
-이진 조인     중간 결과    1,598,333행 → 삼각형 59,285  (0.804초)
-generic join  만든 튜플       59,285개 → 삼각형 59,285  (0.188초)
+이진 조인     중간 결과    1,598,333행 → 삼각형 59,285  (0.586초)
+generic join  만든 튜플       59,285개 → 삼각형 59,285  (0.147초)
 ```
 
 같은 Python 코드 수준에서 비교하면 generic join이 4배 빠릅니다. 정답 수만큼만 튜플을 만들기 때문입니다. (DuckDB 0.05초와 직접 비교하면 안 됩니다. 언어와 구현 수준이 다릅니다.)
@@ -140,8 +148,9 @@ olap amdahl                              # 강의 예: 60%를 2배
 olap amdahl --fraction 0.3 --speedup 10  # 30%를 10배
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 전체의 60%를 2.0배 빠르게 → 전체 1.43배 (한계: 2.50배)
 전체의 30%를 10.0배 빠르게 → 전체 1.37배 (한계: 1.43배)
@@ -156,12 +165,18 @@ dq "EXPLAIN ANALYZE SELECT count(*) FROM edges r JOIN edges s ON r.dst = s.src
     JOIN edges t ON t.src = r.src AND t.dst = s.dst" | grep -E 'Total Time|Hash Join|rows'
 ```
 
-예상 결과(요지):
+예상 출력(요지):
 
+<!-- lab: expect -->
 ```text
-│ Total Time: 0.0432s │
-│ 59,285 rows                                  30.0ms │
-│ 2,246,243 rows                               20.0ms │
+│ Total Time: 0.0473s │
+╭─ Hash Join ──────────────┴──────────────────────────╮
+│ 59,285 rows                                  40.0ms │
+╭─ Hash Join ──────────────┚┖─────────────────────────╮                                 ╭─ Table Scan ┴─────────────╮
+│ 2,246,243 rows                               30.0ms │                                 │ Projections: dst, src     │
+╭─ Table Scan ─────────────┴──────────────────────────╮  ╭─ Table Scan ┴─────────────╮  │ 292,404 rows          0µs │
+│ Dynamic Filters:                                    │  │ 292,419 rows          0µs │
+│ 292,410 rows                                    0µs │
 ```
 
 아래쪽 `Hash Join`의 행 수가 중간 결과입니다. DuckDB는 LAB 8-1에서 손으로 쓴 순서(r ⋈ s, 160만 행)가 아니라 s ⋈ t(같은 dst끼리, 약 225만 행)를 먼저 골랐습니다. 세 가지 순서를 다 세어 보면 어느 쪽도 작지 않습니다.
@@ -172,7 +187,7 @@ dq "SELECT (SELECT count(*) FROM edges r JOIN edges s ON r.dst = s.src) AS rs,
            (SELECT count(*) FROM edges s JOIN edges t ON t.dst = s.dst) AS st"
 ```
 
-160만, 224만, 225만 행. 순환 쿼리에서는 **좋은 이진 조인 순서가 존재하지 않는다**는 것이 WCOJ의 출발점입니다. 리눅스에 `perf`가 있으면 `perf record -g -- duckdb ...`로 함수 단위까지 볼 수 있습니다(검증 컨테이너에는 perf가 없어 생략했고, `valgrind --tool=callgrind`는 설치되어 있지만 수십 배 느려 이 크기에서는 비추천).
+160만, 224만, 225만 행. 순환 쿼리에서는 **좋은 이진 조인 순서가 존재하지 않는다**는 것이 WCOJ의 출발점입니다. 리눅스에 `perf`가 있으면 `perf record -g -- duckdb ...`로 함수 단위까지 볼 수 있습니다(`valgrind --tool=callgrind`는 수십 배 느려 이 크기에서는 비추천).
 
 ## 6. 제약사항
 

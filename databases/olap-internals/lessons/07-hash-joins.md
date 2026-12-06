@@ -91,9 +91,18 @@ source databases/olap-internals/labs/env.sh
 olap hashtable
 ```
 
-예상 결과(90% 부분):
+예상 출력(90% 부분):
 
+<!-- lab: expect -->
 ```text
+채움 비율 50%: 키 8,192개
+  linear probing  평균 거리  0.49  최대  28
+  robin hood      평균 거리  0.49  최대   7
+  chaining        평균 체인  1.49  최대   5
+채움 비율 70%: 키 11,468개
+  linear probing  평균 거리  1.17  최대  59
+  robin hood      평균 거리  1.17  최대  12
+  chaining        평균 체인  1.71  최대   9
 채움 비율 90%: 키 14,745개
   linear probing  평균 거리  4.50  최대 596
   robin hood      평균 거리  4.50  최대  28
@@ -108,8 +117,9 @@ olap hashtable
 olap radix
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 200,000개 키 → 16개 파티션(하위 4비트), 스레드 4개
 파티션 크기 최소 12,346 / 최대 12,642 / 평균 12,500
@@ -133,15 +143,16 @@ for a in hash parallel_hash grace_hash partial_merge full_sorting_merge; do
 done
 ```
 
-예상 결과(열: ms, 읽은 행, 읽은 크기, 메모리):
+예상 출력(열: ms, 읽은 행, 읽은 크기, 메모리):
 
+<!-- lab: expect -->
 ```text
-248655	124297431.00000001
-hash: 1. │ 51 │   5248655 │ 41.94 MiB │ 49.33 MiB │
-parallel_hash: 1. │ 42 │   5248655 │ 41.94 MiB │ 46.91 MiB │
-grace_hash: 1. │ 66 │   5248655 │ 41.94 MiB │ 51.86 MiB │
-partial_merge: 1. │ 80 │   5248655 │ 41.94 MiB │ 14.40 MiB │
-full_sorting_merge: 1. │ 101 │   5248655 │ 41.94 MiB │ 47.67 MiB │
+248655	124297430.99999996
+hash: 1. │ 44 │   5248655 │ 41.94 MiB │ 56.19 MiB │
+parallel_hash: 1. │ 63 │   5248655 │ 41.94 MiB │ 44.61 MiB │
+grace_hash: 1. │ 43 │   5248655 │ 41.94 MiB │ 47.68 MiB │
+partial_merge: 1. │ 82 │   5248655 │ 41.94 MiB │ 9.56 MiB │
+full_sorting_merge: 1. │ 87 │   5248655 │ 41.94 MiB │ 47.40 MiB │
 ```
 
 - 해시 테이블이 작으면(25만 키) 해시 방식이 빠릅니다. `parallel_hash`는 해시 테이블을 여러 조각으로 나눠 동시에 build합니다(파티셔닝의 일종).
@@ -160,14 +171,15 @@ done
 echo -n "옵티마이저에 맡김: "; cht "$Q2" | sed -n 2p
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-큰 쪽 build, hash: 1. │ 330 │   5248655 │ 41.94 MiB │ 343.25 MiB │
-큰 쪽 build, parallel_hash: 1. │ 132 │   5248655 │ 41.94 MiB │ 302.48 MiB │
-큰 쪽 build, grace_hash: 1. │ 223 │   5248655 │ 41.94 MiB │ 354.98 MiB │
-큰 쪽 build, full_sorting_merge: 1. │ 94 │   5248655 │ 41.94 MiB │ 47.01 MiB │
-옵티마이저에 맡김: 1. │ 56 │   5248655 │ 41.94 MiB │ 49.87 MiB │
+큰 쪽 build, hash: 1. │ 255 │   5248655 │ 41.94 MiB │ 336.80 MiB │
+큰 쪽 build, parallel_hash: 1. │ 111 │   5248655 │ 41.94 MiB │ 303.99 MiB │
+큰 쪽 build, grace_hash: 1. │ 174 │   5248655 │ 41.94 MiB │ 354.91 MiB │
+큰 쪽 build, full_sorting_merge: 1. │ 88 │   5248655 │ 41.94 MiB │ 48.41 MiB │
+옵티마이저에 맡김: 1. │ 55 │   5248655 │ 41.94 MiB │ 53.10 MiB │
 ```
 
 | 상황 | 시간 | 메모리 |

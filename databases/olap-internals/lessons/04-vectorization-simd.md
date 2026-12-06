@@ -94,7 +94,7 @@ source databases/olap-internals/labs/env.sh
 grep -o -w 'sse4_2\|avx\|avx2\|avx512f\|avx512bw\|avx512vl' /proc/cpuinfo | sort | uniq -c
 ```
 
-예상 결과(이 코스를 검증한 4 vCPU 클라우드 머신):
+출력 예시(이 코스를 검증한 4 vCPU 클라우드 머신):
 
 ```text
       4 avx

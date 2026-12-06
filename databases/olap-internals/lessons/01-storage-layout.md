@@ -107,8 +107,9 @@ tail -c 8 "$OLAP_WORK/data/sales.parquet" | od -An -c
 tail -c 8 "$OLAP_WORK/data/sales.parquet" | head -c 4 | od -An -tu4
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
  376 223  \0  \0   P   A   R   1
       37886
@@ -191,12 +192,16 @@ chq "EXPLAIN indexes = 1 SELECT sum(price) FROM sales WHERE sale_date = '2025-06
   | grep -E 'Keys|Condition|Parts|Granules'
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
+│  Keys:
       Parts: 1 | Granules: 2
+          Keys:
           Parts: 1/5
-          Granules: 135/612
+          Granules: 135/611
+          Keys:
           Condition: (sale_date in [20240, 20240])
           Parts: 1/1
           Granules: 2/135

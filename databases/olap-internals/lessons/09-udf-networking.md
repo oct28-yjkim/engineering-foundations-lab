@@ -99,16 +99,17 @@ Python 패키지가 필요합니다(`pip install duckdb pyarrow`, [LAB 안내](.
 python3 -I "$OLAP_LABS/udf.py"
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 세금 sum(round(price*1.1, 2)), sales 500만 행
-  Python UDF(행 단위)       결과   2,750,700,800.55   1.828초
-  Arrow UDF(벡터 단위)       결과   2,750,700,097.92   1.285초
-  SQL 매크로(인라인)           결과   2,750,700,844.26   0.036초
+  Python UDF(행 단위)       결과   2,750,700,800.55   1.995초
+  Arrow UDF(벡터 단위)       결과   2,750,700,097.92   1.022초
+  SQL 매크로(인라인)           결과   2,750,700,844.26   0.048초
 할인 규칙(IF/ELSE), sales 500만 행
-  Python UDF(행 단위)       결과   7,064,484,321.37   0.784초
-  CASE WHEN 매크로          결과   7,064,484,321.37   0.027초
+  Python UDF(행 단위)       결과   7,064,484,321.37   0.893초
+  CASE WHEN 매크로          결과   7,064,484,321.37   0.022초
 ```
 
 | 방식 | 세금 계산 | 할인 규칙 |
@@ -136,7 +137,7 @@ for f in TSV CSV JSONEachRow RowBinary Native ArrowStream Parquet; do
 done
 ```
 
-예상 결과(행 순서가 실행마다 조금 달라 바이트 수는 근사값):
+출력 예시(행 순서가 실행마다 조금 달라 바이트 수는 근사값):
 
 ```text
 형식       원본바이트 zstd바이트     ms
@@ -165,7 +166,7 @@ for f in TSV Parquet; do
 done
 ```
 
-예상 결과(요지, 호출 수는 네 번째 열):
+출력 예시(요지, 호출 수는 네 번째 열):
 
 ```text
 == TSV

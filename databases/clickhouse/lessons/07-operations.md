@@ -105,7 +105,7 @@ sequenceDiagram
 
 ## 5. LAB
 
-실측: ClickHouse 26.8.56.12, 4 vCPU 컨테이너. 서버는 [00](00-overview-first-query.md)에서 띄운 것을 씁니다.
+기준 버전: ClickHouse 26.8.56.12. 서버는 [00](00-overview-first-query.md)에서 띄운 것을 씁니다.
 
 ```bash
 # 저장소 루트에서

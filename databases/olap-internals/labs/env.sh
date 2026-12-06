@@ -4,7 +4,6 @@ OLAP_LABS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 export OLAP_WORK=${OLAP_WORK:-$HOME/olap-lab}     # 실습 데이터 폴더 (DuckDB 파일, Parquet)
 CH_URL=${CH_URL:-http://127.0.0.1:18123}
 CH_USER=lab; CH_PASS=lab_password; CH_DB=lab
-mkdir -p "$OLAP_WORK/data"
 
 # duckdb를 실습 DB 파일로 실행. 에이전트용 출력 모드는 끕니다.
 _duck() { (cd "$OLAP_WORK" && env -u AI_AGENT -u CLAUDECODE duckdb "$@"); }
@@ -17,11 +16,11 @@ dqt() { _duck olap.duckdb -c ".timer on" -c "$1"; }
 dqm() { _duck -c "$1"; }
 
 # 실습 데이터 생성: sales 500만 행 등 + Parquet 내보내기 (4코어 기준 약 5초)
-olap_data() { _duck olap.duckdb < "$OLAP_LABS/setup.sql"; }
+olap_data() { mkdir -p "$OLAP_WORK/data" && touch "$OLAP_WORK/.efl-olap-lab" && _duck olap.duckdb < "$OLAP_LABS/setup.sql"; }
 
 # ClickHouse 서버 시작/종료
 olap_up()   { docker compose -f "$OLAP_LABS/compose.yaml" up -d --wait; }
-olap_down() { docker compose -f "$OLAP_LABS/compose.yaml" down -v; }
+olap_down() { lab_down; }   # 옛 이름(별칭)
 
 # chq "SQL" [URL 파라미터...]   예) chq "SELECT 1" max_threads=1
 chq() {
@@ -60,3 +59,37 @@ olap_ch_load() {
 
 # 표준 라이브러리만 쓰는 축소판 실험 (python3 olap.py --help)
 olap() { python3 -I "$OLAP_LABS/olap.py" "$@"; }
+
+# ---- LAB 표준 함수 (foundations/lab-standard.md) ----
+# 데이터 생성(없을 때만) → ClickHouse 기동 → 적재(없을 때만). 두 번 불러도 안전합니다.
+lab_up() {
+  command -v duckdb >/dev/null || { echo "FAIL: duckdb CLI 없음 — labs/README.md 2단계"; return 1; }
+  if [ ! -f "$OLAP_WORK/olap.duckdb" ] || [ ! -f "$OLAP_WORK/data/sales.parquet" ]; then
+    olap_data >/dev/null || { echo "FAIL: olap_data 실패"; return 1; }
+  fi
+  local out
+  out="$(olap_up 2>&1)" || { echo "$out"; echo "FAIL: ClickHouse 기동 실패"; return 1; }
+  if [ "$(chq "SELECT count() FROM sales" 2>/dev/null)" != "5000000" ]; then
+    olap_ch_load >/dev/null || { echo "FAIL: olap_ch_load 실패"; return 1; }
+  fi
+  chq "SELECT table, sum(rows) AS rows FROM system.parts WHERE database = 'lab' AND active
+       AND table IN ('edges', 'products', 'sales', 'stores') GROUP BY table ORDER BY table"
+}
+
+# ClickHouse 컨테이너·볼륨과 실습 폴더($OLAP_WORK, lab_up이 만든 경우만)를 지웁니다.
+lab_down() {
+  OLAP_WORK="$OLAP_WORK" docker compose -f "$OLAP_LABS/compose.yaml" down -v --remove-orphans >/dev/null 2>&1
+  [ -f "$OLAP_WORK/.efl-olap-lab" ] && rm -rf "$OLAP_WORK"
+  local left
+  left="$(docker ps -aq --filter label=com.docker.compose.project=olap-internals-lab)$(docker volume ls -q --filter label=com.docker.compose.project=olap-internals-lab)"
+  [ -z "$left" ] && echo "남은 것 없음: 컨테이너·볼륨 삭제, $OLAP_WORK $( [ -e "$OLAP_WORK" ] && echo '남음(직접 만든 폴더)' || echo '삭제')" || echo "남은 것: $left"
+}
+
+# 두 엔진의 sales 행 수가 같은지 확인합니다.
+lab_check() {
+  local d c
+  d="$(_duck -readonly -csv -noheader olap.duckdb -c "SELECT count(*) FROM sales" 2>&1)" || { echo "FAIL: DuckDB olap.duckdb 열기 실패: $d"; return 1; }
+  c="$(chq "SELECT count() FROM sales" 2>&1)" || { echo "FAIL: ClickHouse 접속 실패: $c"; return 1; }
+  [ "$d" = "5000000" ] && [ "$c" = "5000000" ] || { echo "FAIL: sales 행 수 불일치(DuckDB $d, ClickHouse $c)"; return 1; }
+  echo "OK: DuckDB·ClickHouse sales 5000000행"
+}

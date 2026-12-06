@@ -90,7 +90,7 @@ sequenceDiagram
 
 ## 5. LAB
 
-실측: ClickHouse 26.8.56.12, 4 vCPU 컨테이너. 시간(`ms`)과 메모리는 실행마다 조금씩 달라집니다.
+기준 버전: ClickHouse 26.8.56.12. 시간(`ms`)과 메모리는 실행마다 조금씩 달라집니다.
 
 ```bash
 # 저장소 루트에서

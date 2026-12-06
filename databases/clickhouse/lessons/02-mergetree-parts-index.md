@@ -91,7 +91,7 @@ sequenceDiagram
 
 ## 5. LAB
 
-실측: ClickHouse 26.8.56.12, 4 vCPU 컨테이너. `read_rows`를 비교할 때는 `use_query_condition_cache=0`을 붙입니다. 26.8은 같은 WHERE 조건의 결과를 기억해 두 번째 실행부터 granule을 더 건너뛰기 때문에(LAB 2-6) 첫 실행과 숫자가 달라집니다.
+기준 버전: ClickHouse 26.8.56.12. `read_rows`를 비교할 때는 `use_query_condition_cache=0`을 붙입니다. 26.8은 같은 WHERE 조건의 결과를 기억해 두 번째 실행부터 granule을 더 건너뛰기 때문에(LAB 2-6) 첫 실행과 숫자가 달라집니다.
 
 ```bash
 docker compose -f databases/clickhouse/compose.yaml up -d --wait clickhouse

@@ -101,8 +101,9 @@ source databases/olap-internals/labs/env.sh
 olap morsel
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 1,000,000행, 워커 4개, 느린 구간 10%(10배), morsel 10,000행
 정적 분할   워커별 일: [250000, 480814, 919186, 250000] → 끝나는 시간 919,186
@@ -120,8 +121,9 @@ for m in 1000 10000 100000 250000; do
 done
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 morsel 1000행: morsel pull 워커별 일: [475000, 475000, 475000, 475000] → 끝나는 시간 475,000
 morsel 10000행: morsel pull 워커별 일: [480000, 479186, 470000, 470814] → 끝나는 시간 480,000
@@ -144,7 +146,7 @@ for t in 1 2 4; do
 done
 ```
 
-예상 결과(4 vCPU):
+예상 출력(4 vCPU):
 
 | 스레드 | DuckDB sales 500만 행 real(초) | ClickHouse rnd 2,000만 행(ms) |
 | --- | --- | --- |

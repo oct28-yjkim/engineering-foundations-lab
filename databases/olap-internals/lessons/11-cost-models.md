@@ -91,13 +91,18 @@ dq "EXPLAIN SELECT count(*) FROM sales WHERE status = 'paid'" | grep '~'
 dq "SELECT count(*) FROM sales WHERE status = 'paid'"
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 │ ~1 row                   │
 │ ~2,500,000 rows          │
-...
+┌──────────────┐
+│ count_star() │
+│    int64     │
+├──────────────┤
 │      4751345 │
+└──────────────┘
 ```
 
 추정 250만, 실제 475만. 이 데이터는 95%가 `paid`인데, DuckDB는 문자열 열의 값 분포(히스토그램)를 따로 보지 않고 기본 선택도를 씁니다. 균일 분포 가정이 쏠린 데이터에서 틀리는 전형적인 예입니다.
@@ -128,8 +133,9 @@ dq "$Q"
 olap cardest
 ```
 
-예상 결과:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 WHERE city=7 AND region=0: 추정(독립 가정) 0.8행 / 실제 4행 → 5배 과소추정
 조인을 k번 거치며 이런 오차가 곱해지면 오차는 (배수)^k로 커집니다:
