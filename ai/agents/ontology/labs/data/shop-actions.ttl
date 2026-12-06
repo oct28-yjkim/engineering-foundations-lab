@@ -1,0 +1,46 @@
+# 행동(Action) 정의. 에이전트와 사람이 데이터를 바꾸는 유일한 통로입니다.
+# 각 행동 = 입력(parameter) + 실행 조건(precondition, SPARQL ASK) + 변경(effect, SPARQL UPDATE)
+# 변경 뒤에는 shop-shapes.ttl 검증을 통과해야 저장됩니다(actions.py).
+@prefix shop: <https://example.org/shop#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+shop:Action a rdfs:Class ; rdfs:label "행동 유형"@ko .
+
+shop:IssueDelayCoupon a shop:Action ;
+    rdfs:label "배송 지연 보상 쿠폰 발급"@ko ;
+    rdfs:comment "약속 배송일이 지났는데 배송 완료되지 않은 주문의 고객에게 쿠폰을 발급한다. 주문당 1장."@ko ;
+    shop:parameter [ shop:paramName "order"  ; shop:paramClass shop:Order ] ,
+                   [ shop:paramName "amount" ; shop:paramDatatype xsd:integer ] ;
+    shop:precondition """
+        ASK {
+          ?order shop:status "SHIPPED" ; shop:shippedAs ?s .
+          ?s shop:promisedDate ?promised .
+          FILTER NOT EXISTS { ?s shop:deliveredDate ?d }
+          FILTER (?promised < ?today)
+          FILTER NOT EXISTS { ?c shop:compensates ?order }
+        }""" ;
+    shop:effect """
+        INSERT { ?coupon a shop:Coupon ; shop:issuedTo ?cust ; shop:compensates ?order ; shop:amount ?amount . }
+        WHERE  { ?order shop:placedBy ?cust .
+                 BIND (IRI(CONCAT("https://example.org/data/coupon-", STRAFTER(STR(?order), "data/"))) AS ?coupon) }""" .
+
+shop:CancelOrder a shop:Action ;
+    rdfs:label "주문 취소"@ko ;
+    rdfs:comment "아직 출고되지 않은(PLACED) 주문만 취소한다."@ko ;
+    shop:parameter [ shop:paramName "order" ; shop:paramClass shop:Order ] ;
+    shop:precondition """ASK { ?order shop:status "PLACED" }""" ;
+    shop:effect """
+        DELETE { ?order shop:status ?old } INSERT { ?order shop:status "CANCELLED" }
+        WHERE  { ?order shop:status ?old }""" .
+
+shop:MarkDelivered a shop:Action ;
+    rdfs:label "배송 완료 처리"@ko ;
+    rdfs:comment "출고된(SHIPPED) 주문을 배송 완료로 바꾸고 실제 배송일을 기록한다."@ko ;
+    shop:parameter [ shop:paramName "order" ; shop:paramClass shop:Order ] ,
+                   [ shop:paramName "date"  ; shop:paramDatatype xsd:date ] ;
+    shop:precondition """ASK { ?order shop:status "SHIPPED" ; shop:shippedAs ?s }""" ;
+    shop:effect """
+        DELETE { ?order shop:status "SHIPPED" }
+        INSERT { ?order shop:status "DELIVERED" . ?s shop:deliveredDate ?date }
+        WHERE  { ?order shop:shippedAs ?s }""" .
