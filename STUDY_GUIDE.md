@@ -9,7 +9,7 @@
 | 카테고리 | 다루는 계층 | 코스 |
 | --- | --- | --- |
 | [공통 기초](foundations/README.md) | 모든 영역의 선수 기초·실험 방법·LAB 규격·보고서 양식 | — |
-| [데이터베이스](databases/README.md) | 저장·트랜잭션·실행 엔진·복구 | PostgreSQL · ClickHouse · MySQL |
+| [데이터베이스](databases/README.md) | 저장·트랜잭션·실행 엔진·복구 | PostgreSQL · ClickHouse · MySQL · DuckDB · Neo4j |
 | [이벤트 스트리밍](streaming/README.md) | 로그·전달·재처리·복제 | Kafka · NATS |
 | [검색](search/README.md) | 색인·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
 | [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
@@ -74,6 +74,8 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | PostgreSQL | [순서·기능·실습·지원 범위](databases/postgresql/learning-path.md) | SQL·세션: 요청마다 결과의 의미와 실행 주체가 있다 → 운영/평가 또는 다음 학습 |
 | ClickHouse | [순서·기능·실습·지원 범위](databases/clickhouse/learning-path.md) | 타입·SQL 의미: NULL·중복·시간대가 집계 정답을 바꾼다 → 운영/평가 또는 다음 학습 |
 | MySQL | [순서·기능·실습·지원 범위](databases/mysql/learning-path.md) | SQL·clustered index: PK와 secondary index의 접근 비용이 다르다 → 운영/평가 또는 다음 학습 |
+| DuckDB | [순서·기능·실습](databases/duckdb/learning-path.md) | 00 구조·첫 쿼리 → 저장·실행·트랜잭션·외부 파일·메모리 딥다이브 → 06 Python·장애 훈련 |
+| Neo4j | [순서·기능·실습](databases/neo4j/learning-path.md) | 00 그래프 모델 → Cypher·저장 구조·인덱스/실행 계획·경로 딥다이브 → 05 트랜잭션·운영 |
 | Apache Kafka | [순서·기능·실습·지원 범위](streaming/kafka/learning-path.md) | log·partition: 순서는 partition 안에서 정의된다 → 운영/평가 또는 다음 학습 |
 | NATS | [순서·기능·실습·지원 범위](streaming/nats/learning-path.md) | Core·subject: 이름이 라우팅과 권한의 입력이다 → 운영/평가 또는 다음 학습 |
 | Sentry | [순서·기능·실습·지원 범위](observability/sentry/learning-path.md) | telemetry 계약: 오류 건수와 issue 수는 다르다 → 운영/평가 또는 다음 학습 |
