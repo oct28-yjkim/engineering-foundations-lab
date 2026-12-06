@@ -4,22 +4,30 @@
 
 | 파일 | 역할 |
 | --- | --- |
-| [env.sh](env.sh) | `chq`(SQL → TSV), `chj`(SQL → JSON 한 줄씩), `newid`(쿼리 ID), `qlog`(쿼리 영수증) 함수. 저장소 루트에서 `source databases/clickhouse/labs/env.sh` |
-| [run_lessons.py](run_lessons.py) | 강의 00~07의 `bash` 블록을 순서대로 실행하고 `Code: NNN` 오류 줄을 요약 |
+| [env.sh](env.sh) | `chq`(SQL → TSV), `chj`(SQL → JSON 한 줄씩), `newid`(쿼리 ID), `qlog`(쿼리 영수증) 함수와 표준 함수 `lab_up`·`lab_check`·`lab_down`. 저장소 루트에서 `source databases/clickhouse/labs/env.sh` |
+| [lab.yaml](lab.yaml) | LAB 메타데이터(버전·검증 상태·CI·비교에서 가리는 값) |
 
 ## 사용
 
 ```bash
-docker compose -f databases/clickhouse/compose.yaml up -d --wait clickhouse
 source databases/clickhouse/labs/env.sh
+lab_up                                           # 기동 + seed 확인
 chq "SELECT version()"
-python3 -I databases/clickhouse/labs/run_lessons.py 00 07   # 강의 일부만 검증
+lab_check                                        # OK: lab.events 500000행, 쓰기·읽기 정상
+lab_down                                         # 컨테이너·볼륨 삭제
 ```
 
-`run_lessons.py`가 보여 주는 오류는 대부분 강의가 일부러 내는 오류입니다(메모리 한도 241, part 폭증 252, 실패 mutation 등). 강의 본문의 예상 출력과 대조합니다.
+강의 전체 검증은 저장소 루트에서 공통 러너로 합니다([LAB 표준](../../../foundations/lab-standard.md)).
+
+```bash
+python3 scripts/lab_run.py databases/clickhouse          # 00~07 전체(약 1분), 예상 출력 비교
+python3 scripts/lab_run.py databases/clickhouse 04 07    # 일부 강의만
+```
+
+강의가 일부러 내는 오류(메모리 한도 241, part 폭증 252, 실패 mutation 등)도 **예상 출력**에 들어 있어서 같은 오류가 나야 통과합니다.
 
 ## 검증 기록
 
 | 날짜 | 버전 | 결과 |
 | --- | --- | --- |
-| 2026-12-06 | ClickHouse 26.8.56.12 (`clickhouse/clickhouse-server:26.8`, Docker Hub에서 정상 수신), 4 vCPU·16 GiB 컨테이너 | 강의 00~07 bash 블록 전체 실행. 나온 오류는 모두 강의가 의도한 것(00: 60, 03: 241·394, 04: 48, 05: 344, 06: 191, 07: 252·6) |
+| 2026-12-06 | ClickHouse 26.8.56.12 (`clickhouse/clickhouse-server:26.8.56.12`), 4 vCPU 컨테이너 | `lab_run.py` 전체 통과(블록 63개, 예상 출력 56곳 실측, 연속 2회). 시간·메모리·part 행 수 배분은 `lab.yaml`의 `masks`로 가림 |

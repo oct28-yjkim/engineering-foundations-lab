@@ -129,14 +129,16 @@ chj "SELECT metric, round(value) AS value FROM system.asynchronous_metrics
 chq "SELECT name, formatReadableSize(free_space) AS free, formatReadableSize(total_space) AS total FROM system.disks"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-26.8.56.12	796
+26.8.56.12
 lab	events	6	0
+1
 0
-0
-{"metric":"NumberOfTables","value":202}
-{"metric":"MaxPartCountForPartition","value":1}
-default	58.54 GiB	251.97 GiB
+{"metric":"NumberOfTables","value":197}
+...
 ```
 
 - `MaxPartCountForPartition`은 서버 전체에서 **가장 part가 많은 파티션의 part 수**입니다. 평소 수십 이하가 정상이고, 수백으로 오르면 LAB 7-3 상황을 의심합니다.
@@ -164,6 +166,9 @@ chq "SELECT count() AS runs, sum(read_rows) AS rows_read, round(avg(query_durati
      FORMAT PrettyCompactMonoBlock"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
    ┌─runs─┬─rows_read─┬─avg_ms─┬─sample───────────────────────────────────────────────────────┐
 1. │    3 │   1500000 │    4.3 │ SELECT count() FROM lab.events WHERE user_id = 11            │
@@ -188,12 +193,19 @@ done
 chq "SELECT count() FROM system.parts WHERE database = 'l07' AND table = 'small' AND active"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 insert 1:
 insert 2:
-...
+insert 3:
+insert 4:
+insert 5:
+insert 6:
+insert 7:
 insert 8:
-insert 9: Code: 252. DB::Exception: Too many parts (8 with average size of 703.00 B) in table 'l07.small (...)'. Merges are processing significantly slower than inserts. (TOO_MANY_PARTS) (version 26.8.56.12 (official build))
+insert 9: Code: 252. DB::Exception: Too many parts (8 with average size of 703.00 B) in table 'l07.small (961457ff-9cf1-4faf-a460-d77f1dc56ec9)'. Merges are processing significantly slower than inserts. (TOO_MANY_PARTS) (version 26.8.56.12 (official build))
 
 8
 ```
@@ -211,6 +223,9 @@ chq "INSERT INTO l07.small VALUES (100, 'y')" async_insert=0
 chq "SELECT count() FROM l07.small"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 1	8
 9
@@ -232,9 +247,12 @@ chj "SELECT mutation_id, is_done, parts_to_do, latest_fail_reason FROM system.mu
 chq "SELECT count(), sum(n) FROM l07.m"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 응답 코드: 0
-{"mutation_id":"mutation_3.txt","is_done":0,"parts_to_do":1,"latest_fail_reason":"Code: 6. DB::Exception: Cannot parse string 'abc' as UInt32: syntax error at"}
+{"mutation_id":"mutation_3.txt","is_done":0,"parts_to_do":1,"latest_fail_reason":"Code: 6. DB::Exception: Cannot parse string 'abc' as UInt32: syntax error at beg"}
 1001	499500
 ```
 
@@ -251,6 +269,9 @@ chq "SELECT count(), sum(n), countIf(n = 0) FROM l07.m"
 chq "SELECT count() FROM system.mutations WHERE database = 'l07' AND table = 'm' AND NOT is_done"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 waiting	l07	m	mutation_3.txt	(UPDATE n = toUInt32(s) WHERE 1)
 1001	499500	2
@@ -271,6 +292,9 @@ chq "SELECT count() FROM l07.ttl"
 chq "SELECT name, rows FROM system.parts WHERE database = 'l07' AND table = 'ttl' AND active"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 60
 all_1_1_0	60
@@ -288,6 +312,9 @@ chq "SELECT event_type, merge_reason, part_name, rows FROM system.part_log
      ORDER BY event_time_microseconds"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 30
 NewPart	NotAMerge	all_1_1_0	60
@@ -317,6 +344,9 @@ chq "RESTORE TABLE l07.orders AS l07.orders_restored FROM File('$B')" | cut -f2
 chq "SELECT count(), sum(amount) FROM l07.orders_restored"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 100000	4950000
 BACKUP_CREATED
@@ -336,6 +366,9 @@ chj "SELECT status, formatReadableSize(total_size) AS size, num_files FROM syste
      WHERE name LIKE '%$B%' ORDER BY start_time" | jq -c .
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 100000
 {"status":"BACKUP_CREATED","size":"404.33 KiB","num_files":12}

@@ -126,6 +126,9 @@ chq "SELECT name, rows FROM system.parts
      WHERE database = 'l04' AND table = 't' AND active AND rows > 100000 ORDER BY name"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 all_1_1_0	1000	0
 all_2_2_0	1	0
@@ -133,14 +136,13 @@ all_3_3_0	1	0
 all_4_4_0	1	0
 all_5_5_0	1	0
 all_6_6_0	1	0
-
-all_7_7_0	1111953
-all_8_8_0	776094
-all_9_9_0	1111953
+all_7_7_0
+all_8_8_0
+all_9_9_0
 ```
 
 - 1행짜리 INSERT도 **part를 하나씩** 만듭니다. 초당 수백 번 1행씩 넣으면 part가 계속 쌓입니다.
-- 반대로 300만 행 INSERT 한 번은 약 100만 행 단위 블록으로 나뉘어 **part 3개**가 됩니다.
+- 반대로 300만 행 INSERT 한 번은 약 100만 행 단위 블록으로 나뉘어 **part 3개**(`all_7_7_0`~`all_9_9_0`)가 됩니다. 세 part의 행 수(예: 776094, 1111953, 1111953)는 실행마다 배분이 달라서 위 출력에서 생략했습니다.
 - 이름 `all_7_7_0`: 파티션 없음(`all`), 블록 번호 7부터 7까지, merge 단계 0(갓 쓴 part).
 
 ### LAB 4-2. merge로 part가 합쳐지는 과정
@@ -163,16 +165,16 @@ chq "SELECT event_type, part_name, rows, length(merged_from) AS from_parts
      ORDER BY event_time_microseconds"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 all_1_6_1	1005	1
-all_7_7_0	1111953	0
-all_8_8_0	776094	0
-all_9_9_0	1111953	0
-
+all_7_7_0
+all_8_8_0
+all_9_9_0
 all_1_9_2	3001005	2
-
 1	10
-
 MergeParts	all_1_6_1	1005	6
 MergeParts	all_1_9_2	3001005	4
 ```
@@ -197,6 +199,9 @@ done; wait
 chq "SELECT v, count() AS rows, uniqExact(_part) AS parts FROM l04.a GROUP BY v ORDER BY v DESC"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 sync	10	10
 async	10	1
@@ -225,6 +230,9 @@ chq "SELECT count() FROM l04.t"
 chq "SELECT name, rows FROM system.parts WHERE database = 'l04' AND table = 't' AND active"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 3000000
 mutation_10.txt	0	1
@@ -264,14 +272,15 @@ chq "SELECT name, rows FROM system.parts WHERE database = 'l04' AND table = 'u' 
 chq "SELECT count() FROM system.mutations WHERE database = 'l04' AND table = 'u'"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 3000005
 all_1_9_2_12	3000505
 (UPDATE _row_exists = 0 WHERE (id >= 500) AND (id <= 999))
 all_1_9_3_12	3000005
-
 Code: 48. DB::Exception: Lightweight updates are not supported. Lightweight updates are supported only for tables with materialized _block_number column. Run 'MODIFY SETTING enable_block_number_column = 1' command to enable it. (NOT_IMPLEMENTED) (version 26.8.56.12 (official build))
-
 1000980
 all_1_1_0	1000000
 patch-f66a7fb29e113eb5444dffbf6befc91b-all_3_3_0_2	10
@@ -309,6 +318,9 @@ chq "INSERT INTO l04.d VALUES (3, 'c'), (4, 'd')" deduplicate_insert=disable
 chq "SELECT count() FROM l04.d"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 4
 6

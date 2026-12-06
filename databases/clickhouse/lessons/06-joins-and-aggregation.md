@@ -126,6 +126,9 @@ chq "SELECT count() FROM lab.events e JOIN l06.user_tags t USING user_id"
 chq "SELECT count() FROM lab.events e ANY LEFT JOIN l06.user_tags t USING user_id"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 500000	50000	75000
 500000
@@ -149,6 +152,9 @@ chq "SELECT count() FROM lab.events e LEFT ANTI JOIN (SELECT user_id FROM l06.us
 chq "SELECT count() FROM lab.events e ANY INNER JOIN l06.user_tags t USING user_id"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 50000
 50000
@@ -174,11 +180,14 @@ for a in hash grace_hash full_sorting_merge; do
 done
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-hash 500000 6444450 {"ms":32,"memory":"37.61 MiB"}
-parallel_hash 500000 6444450 {"ms":25,"memory":"41.14 MiB"}
-grace_hash 500000 6444450 {"ms":37,"memory":"38.15 MiB"}
-full_sorting_merge 500000 6444450 {"ms":32,"memory":"23.08 MiB"}
+hash 500000 6444450 {"ms":32,"memory":"30.80 MiB"}
+parallel_hash 500000 6444450 {"ms":29,"memory":"38.33 MiB"}
+grace_hash 500000 6444450 {"ms":57,"memory":"34.71 MiB"}
+full_sorting_merge 500000 6444450 {"ms":42,"memory":"21.71 MiB"}
 hash: Code: 191. DB::Exception: Limit for JOIN exceeded, max bytes: 3.81 MiB, current bytes: 4.88 MiB: While executi
 grace_hash: 500000	6444450
 full_sorting_merge: 500000	6444450
@@ -205,6 +214,9 @@ chq "SYSTEM RELOAD DICTIONARY l06.user_dict"
 chq "SELECT dictGet('l06.user_dict', 'tier', toUInt64(12)) AS dict_value"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 normal	450000	1815599.78
 vip	50000	198473.61
@@ -231,6 +243,9 @@ chq "SELECT length(toString(uniqExactState(event_id))) AS exact_bytes,
      FROM lab.events"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 uniqExact(event_id) = 500000  memory 17.16 MiB
 uniq(event_id) = 502643  memory 4.14 MiB
@@ -259,8 +274,11 @@ chq "SELECT country,
      FROM lab.events GROUP BY country WITH ROLLUP ORDER BY country"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-5000	5007	5000.305
+5000	5009	5000.3125
 	20091	2014073.39	0.201
 DE	4086	413686.07	0.201
 JP	4000	398322.8	0.201

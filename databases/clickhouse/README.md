@@ -71,7 +71,8 @@ ClickHouse를 **구성 요소 하나씩** 열어 봅니다. 기본 트랙의 각
 이전에 루트 Compose를 사용했다면 **아래 기동 전에 [기존 환경 전환 안내](../shared/compose-migration.md)를 먼저 확인합니다.** 기본 구성은 새 프로젝트 volume을 사용하며 기존 데이터를 자동으로 옮기지 않습니다. 기존 컨테이너가 실행 중이면 같은 호스트 포트도 충돌할 수 있습니다.
 
 ```bash
-docker compose -f databases/clickhouse/compose.yaml up -d --wait clickhouse
+source databases/clickhouse/labs/env.sh
+lab_up                 # docker compose up -d --wait + seed 50만 행 확인
 docker compose -f databases/clickhouse/compose.yaml exec clickhouse clickhouse-client --user lab --password lab_password --database lab
 ```
 
