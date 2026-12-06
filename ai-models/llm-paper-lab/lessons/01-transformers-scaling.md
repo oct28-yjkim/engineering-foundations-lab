@@ -1,46 +1,163 @@
-# 01. Transformer와 scaling: 수식에서 실험 계약까지
+# 01. Transformer와 스케일링 딥다이브 — 마스크 한 줄과 계산 예산 하나
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-adaptation-alignment.md)
+[학습 순서](../learning-path.md) · [다음: 02 적응과 정렬 →](02-adaptation-alignment.md)
 
-[트랙 소개](../README.md) · [논문 목록](../papers.md) · [실행 환경과 CPU 실습](../labs/README.md) · [평가 기준](../assessment.md)
+[용어 사전](../glossary.md#01-transformer와-스케일링) · 원문 [P01 Attention Is All You Need](https://arxiv.org/html/1706.03762v7) · [P02 GPT-3](https://arxiv.org/html/2005.14165v4) · [P03 Chinchilla](https://arxiv.org/html/2203.15556v1)
 
-이 문서는 M01–M02, 총 4주 과정이다. 논문을 읽은 뒤 구현의 invariant를 검증하고, 원래 결과가 성립했던 조건과 자신의 실험 조건을 비교한다. 아래 숫자형 실습 기준은 **이 Lab의 교육용 기준**이지 원논문의 성능 수치가 아니다.
+**한 줄 요약:** 어텐션(attention)은 `softmax(QKᵀ/√d_k + mask)V` 한 줄이고, 디코더의 정확성은 그중 **mask가 미래 토큰을 softmax 전에 지우는지**에 달려 있습니다. 스케일링은 "계산 예산 C가 정해지면 파라미터 수 N과 학습 토큰 수 D를 어떻게 나눌까"라는 질문이며, Chinchilla는 `C ≈ 6ND`와 손실 근사식 `L̂ = E + A/N^α + B/D^β`로 그 답을 냈습니다.
 
-원문 확인일: 2026-10-04. 읽기 기준은 P01 arXiv v7, P02 v4, P03 v1이며, 아래 원문 링크의 버전을 실험 기록에 적는다. GPT-3 논문은 연구 대상이지 현재 특정 API 사용 안내가 아니다.
+모듈: M01 어텐션과 in-context learning(1–2주) · M02 compute-optimal 스케일링(3–4주)
 
-## 시작 전 진단
+이 강의를 마치면:
 
-- 행렬 곱의 shape, chain rule, softmax와 cross-entropy를 종이에 계산한다.
-- train/validation/test의 역할과 tokenizer 학습 데이터의 누출 가능성을 설명한다.
-- 파라미터 수, FLOPs, GPU 메모리, wall-clock time이 서로 다른 예산임을 설명한다.
-- 같은 seed라도 장치·kernel·연산 순서가 달라지면 완전 동일 결과가 아닐 수 있음을 기록한다.
+- 인과 마스크가 맞는지 "미래를 바꿔도 앞 출력이 그대로인가"와 "마스크를 빼면 바뀌는가" 두 검사로 확인합니다.
+- `√d_k`로 나누는 이유와 큰 점수에서 최댓값을 빼는 안정화 softmax를 설명합니다.
+- 계산 예산이 같을 때 모델을 키우면 토큰이 줄어드는 맞교환(IsoFLOP)을 숫자로 보여 줍니다.
+- 발표된 Chinchilla 계수로 최적점을 계산하고, 논문 표와 어긋나는 부분을 찾아 기록합니다.
 
-모르는 항목이 있으면 작은 벡터·행렬 예제로 먼저 보완한다. 저장소의 공통 데이터베이스 기초 과정이 이 수학·Python 선수지식을 대신하지는 않는다.
+## 1. 쉬운 말로 먼저
 
-<a id="m01"></a>
-## M01 · Attention과 in-context learning — 1–2주
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 어텐션(attention) | 회의에서 누구 말을 얼마나 들을지 정하기 | Query와 각 Key의 내적으로 가중치를 만들고 Value를 가중 평균 |
+| Query·Key·Value | 질문·이름표·내용물 | 같은 입력을 세 행렬로 투영한 벡터. `d_q = d_k` |
+| 인과 마스크(causal mask) | 시험 중 뒷장 가리기 | 위치 i가 i보다 뒤의 Key를 못 보게 점수를 −∞로 만드는 것 |
+| 패딩 마스크(padding mask) | 빈 의자 치우기 | 길이를 맞추려 넣은 패딩 Key 열을 제외 |
+| 안정화 softmax | 기준점을 0으로 옮기고 계산 | `exp(s − max s)`로 오버플로를 막음. 결과는 같음 |
+| 멀티헤드(multi-head) | 여러 관점의 회의록 | 서로 다른 투영으로 어텐션을 여러 번 하고 이어 붙임 |
+| in-context learning | 예시 보고 따라 하기 | 가중치 업데이트 없이 프롬프트 안 예시만으로 과제를 수행 |
+| 오염(contamination) | 시험 문제 유출 | 평가 문제가 사전 학습 데이터에 이미 들어 있는 것 |
+| 계산 예산 C | 쓸 수 있는 연료 | 학습에 쓰는 총 FLOPs. 근사식 `C ≈ 6ND` |
+| IsoFLOP | 같은 연료로 갈 수 있는 경로들 | C를 고정하고 N과 D를 바꿔 손실을 비교하는 실험 |
+| compute-optimal | 연비가 가장 좋은 지점 | 정해진 C에서 손실이 최소인 N·D 조합 |
 
-### 읽을 질문과 핵심 원리
+## 2. 구조
 
-[P01 원문](https://arxiv.org/html/1706.03762v7)의 attention, masking, encoder/decoder 구성을 읽는다. 길이 `n`, key 차원 `d_k`, value 차원 `d_v`에 대해 다음 shape를 직접 대조한다.
+**그림 1-1. 논리 구조: 디코더 어텐션 한 층의 계산 순서**
 
-```text
-Q, K: [n, d_k]       V: [n, d_v]
-scores = Q K^T / sqrt(d_k) + mask      # [n, n]
-A = row_softmax(scores)               # [n, n]
-output = A V                         # [n, d_v]
+```mermaid
+flowchart LR
+    X["입력 X<br/>[n, d_model]"] -->|"W_q·W_k·W_v 투영"| QKV["Q, K: [n, d_k]<br/>V: [n, d_v]"]
+    QKV -->|"QKᵀ / √d_k"| S["점수 행렬<br/>[n, n]"]
+    M["인과 마스크<br/>j > i 이면 −∞"] -->|"softmax 전에 더함"| S
+    S -->|"행마다 안정화 softmax"| A["가중치 A<br/>행 합 = 1"]
+    A -->|"A · V"| OUT["출력<br/>[n, d_v]"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class QKV,S,A,OUT proc
+    class M ctrl
 ```
 
-독립·평균 0·분산 1인 성분을 가정하면 dot product 분산은 `d_k`이므로 scaling은 softmax 포화를 완화한다. decoder의 causal mask는 미래 key의 score를 softmax **전**에 제외한다. 원 Transformer는 encoder-decoder이며, 오늘의 decoder-only 모델 전체를 동일한 구조로 취급하지 않는다. Multi-head는 서로 다른 projection을 결합한다.
+**그림 1-2. 논리 구조: 스케일링 변수 사이의 관계**
 
-[P02 원문](https://arxiv.org/html/2005.14165v4)은 task 예시를 입력 문맥에 넣고, 평가 시 gradient update 없이 few-shot 성능을 측정한다. 이는 fine-tuning과 다른 실험이다. 논문의 오염 분석도 함께 읽고, 사전학습 데이터와 test의 중복이 관측된 성능에 어떤 대안 설명을 만드는지 적는다.
+```mermaid
+flowchart LR
+    C["계산 예산 C<br/>(FLOPs)"] -->|"C ≈ 6ND로 나눔"| N["파라미터 수 N"]
+    C -->|"C ≈ 6ND로 나눔"| D["학습 토큰 수 D"]
+    N -->|"A / N^α"| L["손실 근사 L̂<br/>= E + A/N^α + B/D^β"]
+    D -->|"B / D^β"| L
+    L -->|"dL̂/dN = 0"| OPT["최적점 N_opt, D_opt"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class N,D,L proc
+    class C,OPT ctrl
+```
 
-### 1주차: CPU 수치 검증
+**물리 구조: 해당 없음** — 이 강의는 식과 실험 설계(논리)를 다룹니다. LAB은 저장소 루트에서 Python 프로세스 하나로 끝나며 GPU·서버 배치가 없습니다. GPU 메모리 배치는 [03 효율적 추론](03-efficient-inference.md)의 그림 3-1에서 다룹니다.
 
-저장소 루트에서 제공되는 축소 모형을 실행한다. 코드가 포함한 검사는 [실습 문서](../labs/README.md)를 기준으로 확인하며, 아래 추가 실험은 학습자가 별도 작성한다.
+| 구성 요소 | 하는 일 | 확인할 점 |
+| --- | --- | --- |
+| 투영 행렬 `W_q·W_k·W_v` | 입력을 Query·Key·Value로 바꿈 | shape: `[d_model, d_k]`, `[d_model, d_v]` |
+| `√d_k` 나눗셈 | 내적 분산을 1로 맞춤 | 성분이 평균 0·분산 1이면 내적 분산은 `d_k` → softmax 포화 방지 |
+| 마스크 | 볼 수 없는 Key를 −∞로 | **softmax 전**에 더해야 함. 후에 0으로 만들면 행 합이 1이 아님 |
+| softmax | 점수를 확률로 | 최댓값을 빼고 지수. 전부 마스크된 행은 정의를 정하거나 거부 |
+| 손실 근사식 | N·D로 손실을 예측 | E = 줄일 수 없는 손실, A·B·α·β = 적합한 계수 |
+| `6ND` | 학습 FLOPs 근사 | 순전파 2ND + 역전파 4ND. 어텐션의 시퀀스 길이 항은 빠져 있음 |
+
+원 Transformer(P01)는 인코더-디코더이고 오늘의 디코더 전용 모델과 구조가 다릅니다. GPT-3(P02)는 같은 디코더 구조를 키워 few-shot 성능을 측정했고, Chinchilla(P03)는 같은 계산으로 더 작은 모델에 더 많은 토큰을 주는 편이 낫다고 보고했습니다(70B 파라미터·1.4T 토큰).
+
+## 3. 동작 흐름
+
+<a id="m01"></a>
+
+### 3-1. 인과 어텐션 한 행 계산과 두 가지 검사
+
+**그림 1-3. 동작 흐름: 위치 i의 출력을 만들고 마스크를 검사하기**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Q as 위치 i의 Query
+    participant K as Key 1..n
+    participant M as 인과 마스크
+    participant S as 안정화 softmax
+    participant V as Value 1..n
+    Q->>K: 내적 후 √d_k로 나눔
+    K->>M: 점수 n개
+    M->>S: j > i 점수를 −∞로 바꿈
+    S->>S: 최댓값을 빼고 exp, 합으로 나눔
+    S->>V: 가중치 (j > i는 0)
+    V-->>Q: 가중 평균 = 출력 i
+    Note over Q,V: 검사 1 - 미래 K·V를 크게 바꿔도 출력 1..i는 그대로
+    Note over Q,V: 검사 2 - 마스크를 빼면 같은 교란에 출력이 바뀌어야 함
+```
+
+1. 점수는 `q_i · k_j / √d_k`입니다. 큰 값(예: 10000)이 있어도 최댓값을 빼면 `exp`가 넘치지 않습니다.
+2. 마스크는 softmax **전에** −∞를 더합니다. 그래서 허용된 Key만으로 행 합이 1이 됩니다.
+3. 검사 1만 하면 "원래 미래 값이 출력에 영향을 못 주는 입력"에서 잘못된 마스크도 통과합니다. 검사 2(음성 대조군)가 있어야 검사 1이 의미가 있습니다.
+4. GPT-3식 in-context learning은 이 계산을 그대로 두고 입력 프롬프트에 예시를 넣습니다. 학습(가중치 변경) 없이 평가합니다.
+
+<a id="m02"></a>
+
+### 3-2. 계산 예산을 N과 D로 나누기
+
+**그림 1-4. 동작 흐름: IsoFLOP 실험과 최적점 계산**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as 연구자
+    participant T as 학습 실행 (N, D 조합)
+    participant F as 손실식 적합
+    participant H as 남겨 둔 예산 (hold-out)
+    R->>R: 예산 C 몇 개를 고정
+    loop 예산마다 N을 바꿈
+        R->>T: N 선택, D = C / 6N
+        T-->>R: 최종 손실
+    end
+    R->>F: (N, D, 손실) 전부
+    F-->>R: E, A, B, α, β
+    R->>R: D = C/6N 대입, dL̂/dN = 0
+    R->>H: 적합에 안 쓴 예산의 손실 예측
+    H-->>R: 예측 오차 (실패도 보고)
+```
+
+- 최적 조건은 `α·A·N^−α = β·B·D^−β`이고, 정리하면 `N_opt ∝ C^(β/(α+β))`, `D_opt ∝ C^(α/(α+β))`입니다. α = β이면 N과 D를 같은 비율로 늘립니다.
+- 적합 R²가 높아도 범위 밖 예측(외삽)은 따로 검증해야 합니다. 그래서 4단계의 hold-out 예산이 있습니다.
+- 한 학습 실행의 체크포인트 여러 개를 독립 실행처럼 세면 불확실성이 작게 보입니다.
+
+## 4. 기능 한눈에
+
+| 기능 | 무엇을 하나 | 대표 식·명령 |
+| --- | --- | --- |
+| 스케일드 닷 프로덕트 | 점수 계산 | `QKᵀ / √d_k` |
+| 인과·패딩 마스크 | 볼 수 없는 Key 제외 | `scores + mask` (−∞) |
+| 안정화 softmax | 오버플로 방지 | `exp(s − max s) / Σ` |
+| 마스크 검사 | 양성·음성 대조 | `lab.py --lab attention` |
+| few-shot 평가 | 예시 수만 바꿔 비교 | zero/one/few-shot, 같은 test split |
+| 손실 근사식 | N·D로 손실 예측 | `E + A/N^α + B/D^β` |
+| 최적점 계산 | 닫힌 식 vs 격자 탐색 | `paper_checks.py scaling` |
+
+## 5. LAB
+
+준비: 저장소 루트, Python 3.10 이상. 표준 라이브러리만 쓰므로 설치가 없고 비용은 $0입니다. 환경 설명은 [실습 안내](../labs/README.md)에 있습니다.
+
+### LAB 1-1. 인과 마스크의 양성·음성 검사
+
+토큰 3개, head 1개, head 차원 2인 어텐션을 계산하고, 3번째 토큰의 K·V를 크게 바꿨을 때 앞 두 출력이 그대로인지 봅니다.
 
 ```bash
-python3 ai-models/llm-paper-lab/labs/lab.py --lab attention
+python3 -B ai-models/llm-paper-lab/labs/lab.py --lab attention
 ```
 
 예상 출력(판정 줄만 비교):
@@ -55,86 +172,89 @@ python3 ai-models/llm-paper-lab/labs/lab.py --lab attention
 "normalization"
 ```
 
-1. 입력·출력과 mask의 shape를 주석으로 복원하고, softmax 행 합과 causal 영역을 독립 계산한다.
-2. 미래 token의 K/V를 크게 바꾼 뒤 이전 위치 출력의 불변성을 검사한다. 비교 허용오차는 float64 작은 배열 기준 `1e-10`처럼 실행 전에 정한다.
-3. mask를 제거한 대조군에서는 같은 교란이 출력에 영향을 주는 입력을 만든다. 단순히 모든 V가 같은 fixture로 비교하면 잘못된 mask도 통과할 수 있다.
-4. `exp(score-max(score))`와 naive exponential을 큰 score에서 비교한다. overflow, 전부 masked인 행, 길이 1을 정상 입력과 구분한다. 전부 masked인 행의 의미는 명시적으로 정의하거나 오류로 거부한다.
-5. 추가 구현으로 차원별 score 분산과 attention entropy를 측정한다. seed별 분포를 보고, 단일 attention heatmap을 모델의 인과적 설명으로 부르지 않는다.
+- `causal_weights`의 위 삼각이 전부 `0.0`이고 각 행 합이 1입니다.
+- `causal_prefix_max_error`가 `0.0`(미래를 바꿔도 앞 출력 동일), `unmasked_future_leak`이 약 786(마스크를 빼면 크게 바뀜)입니다. 두 값이 함께 있어야 마스크 검사가 성립합니다.
+- `stable_large_logit_probabilities`는 점수 10000·10001에서도 `[0.269, 0.731, 0.0]`입니다. 최댓값을 빼지 않으면 `exp(10001)`이 넘칩니다.
 
-제공 코드는 attention 메커니즘의 일부를 보는 CPU 모형이다. Transformer 학습, tokenizer, optimizer, 번역 품질, GPT-3 few-shot 학습은 제공하지 않는다.
+### LAB 1-2. Chinchilla 계수로 최적점 계산하기
 
-### 2주차: 선택적 실제 모델 비교 설계
+P03 부록의 Approach 3 계수(E=1.69, A=406.4, B=410.7, α=0.34, β=0.28)로 Chinchilla와 같은 예산(`6 × 70e9 × 1.4e12`)의 최적점을 닫힌 식과 격자 탐색으로 구하고, 논문 표 A3와 비교합니다.
 
-모델·데이터의 라이선스와 저장 위치, 다운로드 크기, 자원 상한을 먼저 정한 후 학습자가 별도 환경에서 구현한다. GPU/API 요청이나 모델 다운로드가 이 저장소 명령으로 자동 실행되지는 않는다.
-
-- 하나의 고정 모델·tokenizer revision으로 zero-shot/one-shot/few-shot을 비교한다. 같은 모델의 가중치 hash가 실행 전후 같은지 확인한다.
-- 직접 만든 합성 분류 과제에 서로 겹치지 않는 demonstration pool과 test를 둔다. seed는 예시 **선택**, 예시 **순서**, 생성 **샘플링**을 따로 둔다.
-- 올바른 예시, label을 섞은 예시, 과제와 무관한 예시를 비교한다. label leakage와 단순 format 모방을 분리할 수 있는 test를 만든다.
-- context budget과 실제 입력 token 수를 기록한다. few-shot의 비용 증가를 숨기기 위해 test 질문을 잘라내지 않는다.
-- exact match 또는 분류 정확도, 파싱 실패, abstention, 입력·출력 token, latency를 모두 저장한다. JSON 모양이 맞는 것을 정답으로 세지 않는다.
-- 같은 test item 단위 paired 비교와 bootstrap 구간을 사용한다. 여러 예시 순서의 반복값을 서로 독립 test item처럼 부풀리지 않는다.
-
-### 반례와 통과 기준
-
-- **통과:** causal 교란 검사가 통과하고, 고의 mask 제거가 검사를 실패시키며, zero-shot/few-shot을 동일 split에서 비교하는 설계가 있다.
-- **실패:** 작은 attention 함수 PASS를 Transformer/GPT-3 재현이라고 보고하거나, prompt에 test 정답을 넣거나, 예시 선택에 test 성능을 사용한다.
-- 결과가 “few-shot이 개선되지 않음”이어도 통제·오차 분석이 완전하면 통과한다. 성능 향상 자체가 합격 조건은 아니다.
-
-제출물: shape 추적표, 불변성·반례 테스트, 고정 prompt manifest, item별 원시 결과, 오염 점검, 원논문과 다른 조건 5개 이상.
-
-<a id="m02"></a>
-## M02 · Compute-optimal scaling — 3–4주
-
-### 읽을 질문과 핵심 원리
-
-[P03 원문](https://arxiv.org/html/2203.15556v1)의 IsoFLOP 비교와 parametric loss fitting을 읽는다. 파라미터 수 `N`, 학습 토큰 수 `D`, 계산 예산 `C`에 대해 다음은 논문에서 사용하는 근사 모델이다.
-
-```text
-C ≈ 6 N D
-L_hat(N, D) = E + A / N^alpha + B / D^beta
+```bash
+python3 -B ai-models/llm-paper-lab/labs/paper_checks.py scaling
 ```
 
-`6ND`는 모든 architecture·sequence length의 정확한 비용식이 아니다. 논문은 별도 FLOP 산정도 설명한다. 고정 예산에서 모델을 크게 하면 볼 수 있는 토큰 수가 줄어드는 trade-off를 분석한다. 이 결과를 “모든 모델은 언제나 고정 토큰/파라미터 비율이면 최적”이라는 규칙으로 사용하지 않는다.
+예상 출력:
 
-### 3주차: 손으로 최적점과 식별성 검증
+<!-- lab: expect -->
+```text
+예산 C = 6 x 70e9 x 1.4e12 = 5.880e+23 FLOPs
+닫힌 식 최적점   N_opt =   32.5B  D_opt =  3.02T  토큰/파라미터 =  92.8
+격자 탐색 최적점 N     =   32.5B  (닫힌 식과 차이 0.05%)
+N_opt ∝ C^0.452
+작은 모델·많은 토큰
+최적점
+큰 모델·적은 토큰
+C=1.71e+24  표 A3 N=  67B D= 4.10T  |  반올림 계수 N= 52.6B D= 5.42T
+PASS: 닫힌 식 = 격자 탐색, IsoFLOP 양쪽이 더 나쁨
+```
 
-제공 실행기에 scaling fit 기능은 없다. 다음은 학습자가 작성하는 소규모 수학 실습이다.
+- IsoFLOP 세 줄에서 최적점의 `L_hat`(1.9300)이 양쪽(1.9529, 1.9517)보다 낮습니다. 같은 예산에서 모델만 4배 키우거나 줄이면 손실이 오릅니다.
+- 발표된 반올림 계수로 계산하면 토큰/파라미터가 약 93이고, 같은 논문 표 A3의 예측(1.71e24 FLOPs에서 67B)과 최대 23% 어긋납니다. "파라미터당 약 20토큰"이라는 널리 알려진 비율은 Approach 1·2에서 나온 것이며, Approach 3 추정의 불일치는 [Besiroglu et al. 2024](https://arxiv.org/abs/2404.10102)가 재현 시도에서 지적했습니다. 논문 수치는 계수·표·본문을 서로 대조해서 씁니다.
+- 직접 해 보기: `chinchilla_optimum()`에 β를 α와 같게(0.34) 넣으면 지수가 0.5가 되어 N과 D가 같은 비율로 늘어납니다.
 
-1. `D=C/(6N)`을 loss 식에 대입해 미분한다. 최적점에서 `alpha*A*N^-alpha = beta*B*D^-beta`인지 확인한다.
-2. `N_opt ∝ C^(beta/(alpha+beta))`, `D_opt ∝ C^(alpha/(alpha+beta))`를 유도한다. 지수 두 개가 같은 조건을 설명한다.
-3. 교육용 계수를 직접 정하고 양의 loss를 생성한 뒤 noise를 더한다. 생성 계수, noise seed, 탐색 구간을 함께 저장한다. 이 데이터는 **논문의 실제 학습 관측값이 아니다**.
-4. 일부 예산 전체를 hold-out으로 남겨 fitting 결과를 예측 검증한다. 높은 fitting R²만으로 extrapolation을 정당화하지 않는다.
-5. 좁은 N 범위, 큰 noise, 고정 D만 있는 데이터에서 계수 식별이 어떻게 무너지는지 비교한다. bootstrap을 할 때 한 학습 run의 여러 checkpoint를 독립 run으로 처리하지 않는다.
+### 확장 과제(선택, 별도 환경)
 
-### 4주차: 선택적 GPU 축소 재현 설계
+모델 다운로드·GPU 학습은 이 저장소 명령이 자동으로 실행하지 않습니다. 직접 할 때는 모델·데이터 라이선스와 자원 상한을 먼저 정합니다.
 
-이 저장소는 pretraining trainer나 학습 corpus를 제공하지 않는다. 학습자가 구현할 때도 첫 목표는 원논문 수치 복원이 아니라 **고정 계산 예산의 비교가 공정한지** 확인하는 것이다.
-
-| 항목 | 고정·기록할 내용 | 의도적 비교 |
+| 과제 | 바꾸는 것 | 고정할 것 |
 | --- | --- | --- |
-| 데이터 | tokenizer revision, 동일 train 분포와 hold-out, 중복 처리 | unique token과 반복 노출 token 분리 |
-| 모델 | 동일 계열, 실제 parameter count, context length | 작은 N/많은 D와 큰 N/적은 D |
-| 최적화 | token batch, optimizer, precision, clipping | 동일 schedule 적용과 budget별 schedule 보정 |
-| 계산 | FLOP 추정식, 실제 token, 장치, elapsed time | IsoFLOP와 동일 wall-clock 비교를 별도 표로 |
-| 평가 | 동일 hold-out token, loss 산식, checkpoints | final loss와 best validation checkpoint 분리 |
+| few-shot 비교 | 예시 0·1·k개, 올바른/섞인/무관한 예시 | 모델·토크나이저 revision, test split, 디코딩 설정, 예시 선택·순서·샘플링 seed를 따로 |
+| 오염 점검 | — | test 문항과 사전 학습 데이터의 중복 여부 기록 |
+| 축소 IsoFLOP | 같은 C에서 N 3개 이상 | 토크나이저, 데이터 분포, 옵티마이저, 정밀도. 미완료 실행은 "미실행"으로 |
 
-- 먼저 자원 상한 내 pilot 1개로 비용을 측정하고 본 실험 수를 확정한다. 미완료 run을 저성능 결과처럼 쓰지 않는다.
-- 최소 여러 N과 D 조합을 두되 모델 크기만 바꾸고 learning-rate schedule이 중간에 잘리는 교란을 분석한다.
-- train compute 최적화에 inference lifetime 비용을 추가하면 다른 목적함수임을 명시한다. 이것은 P03의 원래 결론을 그대로 재현하는 것이 아니라 별도 공학 질문이다.
-- data quality, 중복, architecture, optimizer가 달라진 결과는 원논문 계수를 반증한 것으로 표현하지 않는다.
+통과 기준: 마스크를 고의로 빼면 검사가 실패해야 하고, 합성 데이터로 적합한 결과를 실측 스케일링 법칙이라고 부르지 않으며, hold-out 예산에서 틀린 예측도 보고합니다. 제출물은 shape 추적표, 마스크 양성·음성 테스트, 최적점 유도, 적합 잔차와 hold-out 결과입니다.
 
-### 반례와 통과 기준
+## 6. 제약사항과 주의점
 
-- **통과:** 근사 FLOP 식의 한계를 설명하고, toy fitting의 생성값·관측값·예측값을 분리하며, hold-out 예산에서 실패한 예측도 보고한다.
-- **실패:** 합성 데이터를 fit한 결과를 실증 scaling law라 부르거나, 같은 wall-clock을 같은 FLOPs로 가정하거나, test loss로 학습 예산을 반복 선택한다.
-- GPU를 쓰지 않으면 결과의 범위를 `수학·실험설계 검증`으로 제출한다. 실행하지 않은 GPU 결과 칸은 수치 대신 `미실행`으로 남긴다.
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| LAB 어텐션은 head 1개·토큰 3개 | 식과 마스크 불변식만 보는 크기 | 멀티헤드·학습·토크나이저는 확장 과제로 |
+| 패딩 마스크는 Key 열만 지움 | 패딩된 Query의 출력은 0이 되지 않음 | 손실 계산에서 패딩 위치를 따로 제외 |
+| 전부 마스크된 행 | softmax 분모가 0 | 이 LAB 구현은 오류로 거부. 라이브러리마다 처리가 다름 |
+| 같은 seed여도 결과가 다를 수 있음 | 장치·커널·연산 순서가 다르면 부동소수점 합이 달라짐 | 허용 오차를 실행 전에 정함(float64 작은 배열이면 `1e-10` 수준) |
+| `6ND`는 근사 | 어텐션의 시퀀스 길이 항·임베딩이 빠짐 | 긴 시퀀스·작은 모델이면 FLOPs를 직접 계산 |
+| 같은 실행 시간 ≠ 같은 FLOPs | 장치 활용률이 다름 | IsoFLOP 표와 같은 실행 시간 표를 따로 |
+| 발표 계수는 반올림 값 | α=0.34, β=0.28로 계산한 지수(0.452)가 논문 값 0.46과 다름 | 표·본문·재현 논문과 대조하고 차이를 기록 |
+| few-shot 개선은 보장이 아님 | GPT-3 결과는 특정 모델·데이터 조건의 관측 | 개선이 없어도 통제·오차 분석이 완전하면 유효한 결과 |
 
-제출물: 최적점 유도, 비용 모델, 실험 행렬, raw run manifest, fit 잔차·hold-out 결과, downstream 품질과 loss의 차이, 총 소요 자원 상한.
+## 7. 문제 해결
 
-## 다음 연결
+| 증상 | 원인 | 확인 명령·방법 |
+| --- | --- | --- |
+| softmax 결과에 `nan`·`inf` | 최댓값을 빼지 않았거나 전부 마스크된 행 | `lab.py --lab attention`의 `stable_large_logit_probabilities`와 비교 |
+| 미래 교란 검사는 통과하는데 마스크가 틀림 | 교란이 출력에 영향을 못 주는 입력(모든 V가 같음 등) | 마스크를 뺀 대조군에서 출력이 바뀌는지 확인 |
+| 행 합이 1이 아님 | softmax 후에 마스크 위치를 0으로 만듦 | 마스크를 softmax 전에 −∞로 더했는지 코드 확인 |
+| 최적점이 논문과 다름 | 반올림 계수, 다른 FLOPs 근사, 다른 Approach | `paper_checks.py scaling`의 표 A3 비교 줄 |
+| 적합은 좋은데 예측이 틀림 | N 범위가 좁거나 D가 고정 | hold-out 예산 오차, N·D를 모두 바꾼 데이터인지 |
+| `python3: command not found` | Python 미설치 | Ubuntu `sudo apt-get install -y python3`, AL2023 `sudo dnf install -y python3` |
 
-[적응·정렬 과정](02-adaptation-alignment.md)에서는 파라미터 예산과 목적함수를, [효율적 추론 과정](03-efficient-inference.md)에서는 FLOPs 외의 메모리·IO·서빙 조건을 분해한다.
+## 확인 문제
+
+1. 인과 마스크 검사에서 "미래를 바꿔도 앞 출력이 같다"만 확인하면 안 되는 이유는 무엇인가요?
+2. 마스크를 softmax 후에 적용하면 무엇이 틀어지나요?
+3. α = β이면 계산 예산이 4배가 될 때 N_opt와 D_opt는 각각 몇 배가 되나요?
+4. LAB 1-2에서 발표 계수로 계산한 토큰/파라미터 비율이 "약 20"과 다른 이유를 어떻게 설명하고 기록해야 하나요?
+
+<details><summary>답 보기</summary>
+
+1. 입력에 따라 미래 값이 원래 출력에 영향을 못 줄 수 있습니다(예: 모든 V가 같음). 마스크를 뺀 대조군에서 같은 교란이 출력을 바꾸는 것을 함께 보여야 검사가 마스크를 실제로 시험합니다.
+2. 미래 위치의 가중치를 0으로 만들어도 남은 가중치 합이 1보다 작아집니다. 분모에 미래 점수가 이미 들어갔기 때문입니다.
+3. 지수가 β/(α+β) = 0.5이므로 둘 다 2배입니다.
+4. "파라미터당 약 20토큰"은 Approach 1·2 결과이고, Approach 3의 발표 계수는 반올림돼 있으며 같은 논문의 표 A3와도 어긋납니다. 사용한 계수·출처·차이를 적고 재현 논문(Besiroglu et al. 2024)의 지적을 함께 기록합니다.
+
+</details>
 
 ---
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-adaptation-alignment.md)
+[학습 순서](../learning-path.md) · [다음: 02 적응과 정렬 →](02-adaptation-alignment.md)

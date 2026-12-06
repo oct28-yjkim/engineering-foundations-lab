@@ -1,44 +1,185 @@
-# 02. 적응과 정렬: 무엇을 업데이트하고 무엇을 최적화하는가
+# 02. 적응과 정렬 딥다이브 — 무엇을 업데이트하고 무엇을 최적화하나
 
-[← 이전 강의](01-transformers-scaling.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-efficient-inference.md)
+[← 01 Transformer와 스케일링](01-transformers-scaling.md) · [학습 순서](../learning-path.md) · [다음: 03 효율적 추론 →](03-efficient-inference.md)
 
-[트랙 소개](../README.md) · [논문 목록](../papers.md) · [실행 환경과 CPU 실습](../labs/README.md) · [평가 기준](../assessment.md)
+[용어 사전](../glossary.md#02-적응과-정렬) · 원문 [P04 LoRA](https://arxiv.org/html/2106.09685v2) · [P05 QLoRA](https://arxiv.org/html/2305.14314v1) · [P06 InstructGPT](https://arxiv.org/html/2203.02155v1) · [P07 DPO](https://arxiv.org/html/2305.18290v3)
 
-M03–M05, 총 6주 과정이다. 먼저 행렬 업데이트와 목적함수의 correctness를 검증한 후에 실제 언어모델 학습으로 확장한다. 제공 CPU 코드는 원논문 trainer가 아니며, GPU 학습과 인간 평가 데이터 수집은 학습자가 별도로 구현해야 한다.
+**한 줄 요약:** LoRA는 원래 가중치 `W0`를 얼리고 저랭크 행렬 두 개 `B·A`만 학습하며, QLoRA는 얼린 `W0`를 4비트 NF4로 저장해 메모리를 더 줄입니다. 정렬(alignment)은 "무엇을 잘했다고 칠까"의 문제로, InstructGPT는 SFT → 보상 모델 → PPO 세 단계를, DPO는 보상 모델 없이 **선호쌍과 기준 모델(reference)의 로그 확률 비**로 바로 학습합니다.
 
-원문 확인일: 2026-10-04. 읽기 기준은 P04 arXiv v2, P05 v1, P06 v1, P07 v3이다. 본문의 통과 기준과 소규모 실험은 이 Lab의 교육용 설계이며 논문의 benchmark 수치가 아니다.
+모듈: M03 LoRA·QLoRA(5–6주) · M04 SFT·보상 모델·RLHF(7–8주) · M05 DPO(9–10주)
 
-## 공통 실험 계약
+이 강의를 마치면:
 
-- 모델·tokenizer·dataset revision과 허용 라이선스를 고정한다. 사용자 대화나 사내 원문을 기본 학습 데이터로 사용하지 않는다.
-- split은 prompt·문서·사용자 그룹 등 누출 단위로 나눈다. 같은 prompt의 chosen/rejected를 서로 다른 split으로 보내지 않는다.
-- base model과 adapter, trainable parameter 수, optimizer state, activation, 임시 buffer의 메모리를 구분한다.
-- 실험 전 GPU 메모리·시간·최대 step 상한을 적는다. 이 저장소는 모델 다운로드, API 결제, cloud GPU 생성을 자동 실행하지 않는다.
-- 학습 loss, validation loss, 인간 선호, task correctness, 거절·안전성은 서로 다른 측정값으로 기록한다.
+- LoRA의 분기형 계산과 병합(merge)형 계산이 같은 함수임을 확인하고, 학습 파라미터 수 `r(d_in + d_out)`을 셉니다.
+- NF4 저장과 이중 양자화가 파라미터당 몇 비트를 쓰는지 계산해 QLoRA 논문의 "65B에서 약 3GB 절감"을 다시 얻습니다.
+- 길이만 보는 보상 모델이 긴 오답을 고르는 보상 악용(reward hacking) 반례를 만듭니다.
+- DPO 손실이 기준 모델과 같을 때 `log 2`이고, chosen 확률을 올리면 줄어드는 방향을 수치 미분으로 확인합니다.
 
-<a id="m03"></a>
-## M03 · LoRA와 QLoRA — 5–6주
+## 1. 쉬운 말로 먼저
 
-### 원리와 원문 경계
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 미세 조정(fine-tuning) | 기성복 수선 | 사전 학습 모델을 과제 데이터로 더 학습 |
+| LoRA | 원본은 두고 덧대는 천 | `W0 + (α/r)·B·A`. `A[r, d_in]`, `B[d_out, r]`만 학습 |
+| 랭크 r | 덧대는 천의 폭 | 업데이트 행렬의 최대 랭크. 작을수록 파라미터가 적음 |
+| 병합(merge) | 덧댄 천을 박음질 | 학습 후 `W0 + (α/r)BA`를 하나로 합쳐 추론 지연 없음 |
+| 양자화(quantization) | 사진 압축 | 가중치를 적은 비트로 저장. 계산할 때는 BF16으로 풀어서 곱함 |
+| NF4 | 정규분포에 맞춘 16칸 눈금 | 가중치가 정규분포라고 보고 만든 4비트 데이터 타입 |
+| 이중 양자화 | 압축 설정값도 압축 | 블록마다 붙는 양자화 상수(FP32)를 다시 8비트로 양자화 |
+| 페이지드 옵티마이저 | 넘치면 창고로 | GPU 메모리가 모자랄 때 옵티마이저 상태를 CPU RAM으로 자동 이동 |
+| SFT | 모범 답안 베끼기 | 사람이 쓴 시범 답변으로 다음 토큰 예측 학습 |
+| 보상 모델(reward model) | 채점관 | 두 답 중 사람이 더 좋아한 쪽에 높은 점수를 주도록 학습한 모델 |
+| PPO | 채점관 점수를 따라 연습 | 보상은 높이고 기준 모델에서 너무 멀어지지 않게(KL) 정책을 업데이트 |
+| 기준 모델(reference) | 출발점 사진 | 정렬 학습 전 SFT 모델. KL·DPO 비율의 기준 |
+| DPO | 채점관 없이 비교 답안으로 바로 학습 | 선호쌍의 정책/기준 로그 확률 비로 만든 손실 |
+| 보상 악용(reward hacking) | 채점 기준의 허점 공략 | 보상 점수는 오르는데 실제 목표는 나빠지는 현상 |
 
-[P04 LoRA](https://arxiv.org/html/2106.09685v2)는 frozen weight `W0`에 학습 가능한 저랭크 업데이트를 더한다.
+## 2. 구조
 
-```text
-W0: [d_out, d_in]
-A:  [r, d_in]           B: [d_out, r]
-W_effective = W0 + (alpha/r) B A
-y = W0 x + (alpha/r) B (A x)
-trainable parameters = r (d_in + d_out)   # bias 등은 제외
+**그림 2-1. 물리 구조: GPU 한 장에서 QLoRA 학습 메모리 배치**
+
+```mermaid
+flowchart TB
+    subgraph HOST["학습 서버 (호스트)"]
+        subgraph GPU["GPU 1장 (예: 48GB)"]
+            W4[("얼린 기본 가중치<br/>NF4 4비트 + 양자화 상수")]
+            LA[("LoRA 어댑터 A·B<br/>BF16, 학습 대상")]
+            ACT[("활성값·그래디언트<br/>BF16")]
+            K["행렬 곱 커널<br/>NF4 → BF16 풀어서 계산"]
+        end
+        RAM[("CPU RAM<br/>페이지드 옵티마이저 상태")]
+        DISK[("디스크<br/>체크포인트·어댑터 파일")]
+    end
+    W4 -->|"블록 단위로 풀기"| K
+    LA -->|"B·A·x 더하기"| K
+    K -->|"저장"| ACT
+    RAM -.->|"메모리 부족 시 자동 이동"| LA
+    LA -->|"어댑터만 저장 (수십 MB)"| DISK
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class K proc
+    class W4,LA,ACT,RAM,DISK store
 ```
 
-base weight 자체가 저랭크라는 주장이 아니다. 원문의 초기화는 A를 random, B를 zero로 두어 시작 시 업데이트를 0으로 만든다. 같은 arithmetic 조건에서 merge된 weight와 두 경로의 합은 같은 함수다.
+**그림 2-2. 논리 구조: SFT·보상 모델·PPO·DPO의 데이터와 모델 관계**
 
-[P05 QLoRA](https://arxiv.org/html/2305.14314v1)는 양자화된 frozen base와 학습 가능한 adapter를 결합한다. NF4 저장, quantization constant의 추가 양자화, memory spike를 다루는 paged optimizer가 핵심이다. 저장 dtype과 matmul 계산 dtype이 다르므로 “모든 학습을 4-bit로 한다”는 설명은 틀리다. 일반적인 int4 반올림은 NF4 구현이 아니다.
+```mermaid
+flowchart LR
+    DEMO[("시범 답변")] -->|"SFT"| SFT["SFT 모델"]
+    PAIR[("선호쌍<br/>y_w > y_l")] -->|"쌍 비교 손실"| RM["보상 모델 r_φ"]
+    SFT -->|"복사해 고정"| REF["기준 모델 π_ref"]
+    SFT -->|"초기값"| PPO["PPO 정책 π_θ"]
+    RM -->|"보상"| PPO
+    REF -.->|"KL 제약"| PPO
+    SFT -->|"초기값"| DPO["DPO 정책 π_θ"]
+    PAIR -->|"로그 확률 비 손실"| DPO
+    REF -.->|"기준 로그 확률"| DPO
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class SFT,RM,PPO,DPO proc
+    class DEMO,PAIR store
+    class REF ctrl
+```
 
-### 5주차: CPU 저랭크 모형과 독립 검사
+| 구성 요소 | 하는 일 | 크기·식 |
+| --- | --- | --- |
+| 얼린 `W0` | 원래 지식 보존, 그래디언트 없음 | `[d_out, d_in]`. QLoRA는 NF4 + 블록 64개당 상수 1개 |
+| LoRA `A`, `B` | 업데이트만 학습 | `r(d_in + d_out)`개. A는 무작위, B는 0으로 시작 → 처음 업데이트는 0 |
+| 스케일 `α/r` | 업데이트 크기 조절 | r을 바꿀 때 α를 고정하면 스케일도 바뀜 |
+| 보상 모델 | 쌍 비교 확률 | `P(y_w > y_l) = sigmoid(r(x,y_w) − r(x,y_l))`. 상수를 더해도 확률 같음 |
+| PPO 목표 | 보상 − KL | `E[r_φ(x,y)] − β·KL(π_θ ‖ π_ref)` |
+| DPO 손실 | 보상 모델 없이 선호 학습 | `−log sigmoid(β·[(log π_θ(y_w) − log π_ref(y_w)) − (log π_θ(y_l) − log π_ref(y_l))])` |
+
+논문이 보고한 규모: LoRA는 GPT-3 175B에서 학습 파라미터를 약 10,000분의 1, GPU 메모리를 약 3분의 1로 줄였고(P04 초록), QLoRA는 65B 모델을 48GB GPU 한 장에서 미세 조정했습니다(P05 초록). InstructGPT는 1.3B 모델의 출력이 175B GPT-3보다 사람 평가에서 선호됐다고 보고했습니다(P06 초록). 셋 다 각 논문의 모델·데이터·평가자 조건에서의 결과입니다.
+
+## 3. 동작 흐름
+
+<a id="m03"></a>
+
+### 3-1. LoRA 순전파와 첫 그래디언트
+
+`y = W0·x + (α/r)·B·(A·x)`. 시작할 때 B = 0이므로 업데이트는 0이고, A의 그래디언트도 0입니다(체인 룰에서 B가 곱해짐). B의 그래디언트는 0이 아니므로 첫 스텝에서 B부터 움직이고, 그다음 A가 움직입니다. A와 B를 모두 0으로 두면 둘 다 그래디언트가 0이어서 학습이 시작되지 않습니다.
+
+<a id="m04"></a>
+
+### 3-2. RLHF 세 단계
+
+**그림 2-3. 동작 흐름: InstructGPT의 SFT → 보상 모델 → PPO**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant H as 평가자 (사람)
+    participant S as SFT 모델
+    participant R as 보상 모델
+    participant P as PPO 정책
+    participant F as 기준 모델 (고정)
+    H->>S: 프롬프트별 시범 답변으로 SFT
+    S->>H: 프롬프트 하나에 답 여러 개 생성
+    H->>R: 답 순위 → 선호쌍으로 쌍 비교 학습
+    S->>P: 초기 가중치 복사
+    loop PPO 반복
+        P->>P: 프롬프트에 답 생성 (rollout)
+        P->>R: 답 채점 요청
+        R-->>P: 보상 r
+        P->>F: 같은 답의 로그 확률 요청
+        F-->>P: 기준 로그 확률 → KL 벌점
+        P->>P: 보상 − β·KL을 키우도록 업데이트
+    end
+```
+
+- InstructGPT 본문의 기본 모델은 PPO 그래디언트에 사전 학습 그래디언트를 섞은 **PPO-ptx**입니다. 공개 NLP 데이터셋 성능 하락을 줄이기 위해서입니다.
+- 같은 프롬프트에서 나온 비교쌍은 서로 독립이 아닙니다. 프롬프트 20개 × 후보 3개면 쌍은 60개지만 독립 단위는 20개이고, split도 프롬프트 단위로 나눕니다.
+
+<a id="m05"></a>
+
+### 3-3. DPO 한 배치
+
+**그림 2-4. 동작 흐름: DPO 손실 계산**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant D as 선호쌍 (x, y_w, y_l)
+    participant P as 정책 π_θ (학습)
+    participant F as 기준 π_ref (고정)
+    participant L as 손실
+    D->>P: y_w, y_l의 토큰 로그 확률
+    P-->>L: log π_θ(y_w|x), log π_θ(y_l|x) (토큰 합)
+    D->>F: 같은 입력
+    F-->>L: log π_ref(y_w|x), log π_ref(y_l|x)
+    L->>L: z = β·[(정책−기준)_w − (정책−기준)_l]
+    L->>L: loss = softplus(−z), dloss/dz = sigmoid(z) − 1
+    L-->>P: 그래디언트 (기준 모델에는 흐르지 않음)
+```
+
+- 완성 답의 로그 확률은 토큰 로그 확률의 **합**입니다. 평균으로 바꾸면 길이에 대해 다른 목적 함수가 됩니다.
+- 프롬프트·패딩 토큰 마스크, EOS 처리, 잘림(truncation) 뒤 chosen과 rejected가 같아진 쌍을 모두 검사해야 합니다.
+- 정책 = 기준이면 z = 0, 손실은 `log 2 ≈ 0.693`입니다. 이것이 학습 시작점의 기준값입니다.
+
+## 4. 기능 한눈에
+
+| 기능 | 무엇을 하나 | 대표 식·명령 |
+| --- | --- | --- |
+| LoRA 분기·병합 | 같은 함수 두 계산 | `W0x + (α/r)BAx` = `(W0 + (α/r)BA)x` |
+| 파라미터 장부 | 학습·저장 파라미터 분리 | base `d_out·d_in`, adapter `r(d_in+d_out)` |
+| NF4 + 이중 양자화 | 얼린 가중치 저장량 축소 | 4 + 0.127 비트/파라미터 |
+| 보상 모델 쌍 확률 | 선호 비교 | `sigmoid(r_w − r_l)` |
+| PPO + KL | 보상 따라가되 기준 근처 유지 | `r − β·KL` |
+| DPO 손실 | 보상 모델·PPO 없이 선호 학습 | `softplus(−z)` |
+| 검사 명령 | 수치 확인 | `lab.py --lab lora`, `--lab dpo`, `paper_checks.py qlora-memory`, `reward` |
+
+## 5. LAB
+
+준비: 저장소 루트, Python 3.10 이상, 설치 없음, 비용 $0.
+
+### LAB 2-1. LoRA 병합 동치와 첫 그래디언트
+
+`W[2,3]`, `A[1,3]`, `B[2,1]`(r=1, α/r=2)로 분기형과 병합형 출력을 비교하고, B=0에서 A·B 그래디언트를 수치 미분합니다.
 
 ```bash
-python3 ai-models/llm-paper-lab/labs/lab.py --lab lora
+python3 -B ai-models/llm-paper-lab/labs/lab.py --lab lora
 ```
 
 예상 출력(판정 줄만 비교):
@@ -52,99 +193,58 @@ python3 ai-models/llm-paper-lab/labs/lab.py --lab lora
 "initial A/B finite-difference gradients"
 ```
 
-제공 검사는 작은 선형층의 merge 동치, parameter 수, B=0 초기 상태의 A/B finite-difference gradient다. optimizer step은 제공하지 않는다. [실습 문서](../labs/README.md)를 확인하고 아래 학습·양자화 비교는 학습자가 확장한다.
+- `merged_max_error`가 `0.0`: 병합해도 같은 함수입니다.
+- `initial_B_zero_gradient_A`는 `[0.0, 0.0, 0.0]`, `initial_B_zero_gradient_B`는 해석해 `[0.16, −1.04]`와 소수 10자리까지 같습니다.
+- `base_parameters` 6, `adapter_trainable_parameters` 5: 이 크기에서는 절감이 없습니다. 절감은 `d`가 클 때 `r(2d)` vs `d²`에서 나옵니다(LAB 2-2 마지막 줄).
 
-1. base weight와 trainable 배열을 분리하고 한 step 전후 hash/값을 비교한다. adapter만 학습했는지 실제로 확인한다.
-2. 작은 입력에서 분기형 forward와 merge형 forward를 독립 계산한다. tolerance를 실행 전에 정하고, merge를 두 번 적용하는 오류를 고의 주입해 테스트가 잡는지 확인한다.
-3. target delta가 rank 1인 합성 회귀와 더 높은 rank인 합성 회귀를 별도 생성한다. 후자의 잔차를 rank 1 구현 버그와 혼동하지 않는다.
-4. rank만 비교할 때 `alpha/r`가 바뀌는 교란을 기록한다. 고정 alpha와 고정 alpha/r 두 실험의 질문은 다르다.
-5. A와 B를 모두 zero로 두는 대조군을 만들고, chain rule로 첫 gradient가 왜 사라지는지 설명한다. 모든 실험이 이 초기화를 기본으로 쓰지는 않는다.
-6. 추가 양자화 모형을 작성한다면 scale·codebook·metadata까지 바이트 수를 세고, NF4가 아니면 파일명과 결과에 `uniform toy quantization`으로 표시한다.
+### LAB 2-2. QLoRA 저장량 계산
 
-### 6주차: 선택적 GPU 확장
-
-학습자 구현 대상이다. 실제 kernel 설치·학습 명령은 제공하지 않는다.
-
-| 비교군 | 바꾸는 것 | 비교를 위해 고정할 것 |
-| --- | --- | --- |
-| Base → LoRA | adapter 학습 유무 | base/tokenizer, task test, decode 조건 |
-| LoRA rank sweep | rank 또는 scaling 중 하나 | target layers, token budget, seeds |
-| BF16 LoRA → QLoRA | base 저장 방식 | dataset, adapter targets, 학습·평가 token |
-| QLoRA ablation | NF4·double quantization·optimizer 하나 | 나머지 quantization와 학습 설정 |
-
-full fine-tuning이 자원 내에서 가능할 때만 baseline으로 넣는다. 실행 불가능하면 `미실행`이며, 문헌 수치를 같은 그래프의 자체 측정값으로 혼합하지 않는다. peak **allocated/reserved** GPU memory, host memory, step time, throughput, validation task 품질을 기록한다. optimizer offload가 OOM을 줄여도 page 이동 비용은 별도 측정한다.
-
-### 반례·통과·실패
-
-- **통과:** frozen base와 merge 동치가 검증되고, rank·scaling·target layer를 구분하며, 양자화 storage와 compute dtype을 따로 설명한다.
-- **실패:** parameter 감소율을 총 VRAM 감소율로 사용하거나, toy 행렬의 오차 감소를 실제 모델 품질 보존이라고 보고한다.
-- GPU에서는 NaN, OOM, adapter 미연결, trainable base 유출, 잘못된 tokenizer template를 실패로 보존한다. 실패한 run을 조용히 제거하지 않는다.
-
-제출물: parameter/memory 장부, merge 테스트, 합성 target 생성식, rank ablation, 실제 실행 여부가 적힌 GPU 확장 계획.
-
-<a id="m04"></a>
-## M04 · SFT, reward model, RLHF — 7–8주
-
-### 원리와 목적함수
-
-[P06 InstructGPT](https://arxiv.org/html/2203.02155v1)는 demonstration 기반 SFT, 출력 선호 비교로 학습한 reward model, PPO 기반 policy 개선을 구분한다. 원문은 특정 prompt·평가자 분포의 선호를 다루므로 보편적 인간 가치나 사실 정확성의 완성을 증명한 것이 아니다. pretraining mix가 있는 설정과 없는 설정도 구분해서 읽는다.
-
-다음은 학습용 표기이며 원문 전체 PPO 구현을 대체하지 않는다. `x`는 prompt, `y_w/y_l`은 선호/비선호 completion이다.
-
-```text
-SFT:       minimize - E[sum_t log pi_theta(y_t | x, y_<t)]
-RM pair:   minimize - E[log sigmoid(r_phi(x,y_w) - r_phi(x,y_l))]
-RL target: maximize E[r_phi(x,y)] - beta * KL(pi_theta || pi_ref)
-```
-
-SFT의 token mask, RM의 comparison loss, RL의 sampling policy와 reference는 각각 다른 데이터 경로다. reward가 높아지는 것과 실제 목표를 잘 달성하는 것은 동치가 아니다.
-
-### 7주차: 목적함수·데이터 분리 실습
-
-이 모듈의 SFT/RM/PPO trainer는 제공하지 않는다. 다음은 작은 수치·데이터 검증 과제다.
-
-1. 합성 prompt 20개와 각 completion 후보 3개를 만든다. `정답`, `문장 길이`, `근거 유무`를 별도 label로 둔다. 숫자는 교육용 fixture 크기다.
-2. 같은 prompt의 비교쌍을 모두 한 split에 둔다. 비교쌍 수를 독립 prompt 수로 세면 안 되는 이유를 적는다.
-3. 길이만 reward로 쓰는 고의로 잘못된 RM을 만든다. 긴 오답이 짧은 정답보다 높은 점수를 받는 반례를 만들어 offline scorer가 실제 목표를 대신할 수 없음을 보인다.
-4. 두 보상에 같은 상수를 더해도 pairwise 확률이 같은지 확인한다. RM 절대 점수 5와 다른 RM의 절대 점수 5를 직접 비교하지 않는다.
-5. label 순서를 뒤집은 fixture, tie, 평가자 불일치, parsing 실패를 정상 pair와 구분해 저장한다. tie를 임의 chosen으로 강제하지 않는다.
-6. loss를 계산할 때 prompt와 padding의 token을 어떻게 제외할지 명시한다. 이 마스킹 계약과 데이터 schema를 별도 단위 테스트로 검증한다.
-
-### 8주차: 선택적 실제 학습과 보상 악용 감사
-
-- SFT only와 SFT+선호 학습을 같은 base, 같은 test, 명시한 학습 자원으로 비교한다. RM/PPO를 구현하지 않았으면 RLHF 재현으로 제출하지 않는다.
-- PPO 확장은 rollout policy, old policy, reference policy, value model의 역할을 코드 위치까지 추적한다. PPO clipping과 reference KL 제약을 같은 것으로 취급하지 않는다.
-- reward 증가에 대해 task correctness, 길이, 반복, 생성 다양성, 명시적 안전 테스트, 분포 밖 prompt 결과를 같이 본다.
-- KL 계수·학습률·reward scale을 한 번에 바꾸지 않는다. KL이 커지는 run은 미리 정한 중단 기준에 따라 멈추고 원인을 기록한다.
-- 평가자는 비교 모델을 모르게 하고 출력 순서를 무작위화한다. 합성 label만 사용했으면 인간 선호 평가로 부르지 않는다.
-- 실제 사람의 평가를 수집할 경우 목적·보관·개인정보·보상 방침을 먼저 정한다. 기본 lab에는 외부 사람에게 연락하거나 데이터를 전송하는 과정이 없다.
-
-### 통과 기준
-
-SFT/RM/RL의 데이터·loss·reference 경계를 설명하고, 보상이 개선됐지만 정답률이 떨어지는 반례를 검출해야 한다. held-out prompt 분리나 실제 목표 평가 없이 train reward만 제시하면 실패한다. 원논문의 비공개 학습 데이터와 인력 평가 조건을 자신의 공개·합성 데이터로 대체한 한계를 명시한다.
-
-제출물: 데이터 lineage, 목적함수 분해, leakage 검사, reward-hacking 반례, 평가자 지침 초안, 학습·평가 분포 차이 문서.
-
-<a id="m05"></a>
-## M05 · DPO의 유도와 구현 감사 — 9–10주
-
-### 원리와 식
-
-[P07 DPO](https://arxiv.org/html/2305.18290v3)는 KL 정규화된 정책 최적화의 reward-policy 관계를 이용해 선호 확률을 policy log-ratio로 표현한다. Bradley-Terry 형태와 reference가 전제이며, 별도 reward model/PPO loop를 학습하지 않는 것이 선호 label·reference가 필요 없다는 뜻은 아니다.
-
-```text
-z = beta * [log pi_theta(y_w|x) - log pi_ref(y_w|x)
-          - log pi_theta(y_l|x) + log pi_ref(y_l|x)]
-loss = -log sigmoid(z) = softplus(-z)
-d loss / d z = sigmoid(z) - 1
-```
-
-completion log-probability는 조건부 token log-probability의 **합**이다. 평균으로 바꾸면 길이에 관한 다른 목적함수다. prompt/padding 마스킹, EOS 처리, truncation과 reference가 모두 이 값에 영향을 준다. beta는 목적함수의 계수이지 모든 학습 run에 동일한 empirical KL 상한을 보장하는 장치가 아니다.
-
-### 9주차: CPU scalar loss 검증
+65B 모델의 얼린 가중치를 BF16, NF4(블록 64, FP32 상수), NF4 + 이중 양자화(상수를 FP8 블록 256으로 다시 양자화)로 저장할 때 비트와 GB를 계산합니다.
 
 ```bash
-python3 ai-models/llm-paper-lab/labs/lab.py --lab dpo
+python3 -B ai-models/llm-paper-lab/labs/paper_checks.py qlora-memory
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+BF16 가중치                          16.000    130.00
+NF4 + FP32 상수(블록 64)               4.500     36.56
+NF4 + 이중 양자화                       4.127     33.53
+이중 양자화 절감: 0.373 비트/파라미터 = 3.03 GB
+LoRA 어댑터 예(d=4096, 32층, q·v, r=8): 학습 파라미터 4,194,304개
+PASS: 0.5 → 0.127 비트, 65B에서 약 3GB 절감(QLoRA 본문 수치와 같음)
+```
+
+- 상수 비트: FP32 상수 1개를 64개가 나눠 쓰면 `32/64 = 0.5`비트, 이중 양자화는 `8/64 + 32/(64·256) = 0.127`비트입니다. QLoRA 3절의 "0.373비트 절감, 65B에서 약 3GB"와 같습니다.
+- 이 표는 얼린 가중치만입니다. 어댑터·옵티마이저 상태·활성값·할당자 여유분은 따로 측정해야 합니다(6절).
+
+### LAB 2-3. 보상 모델의 쌍 비교와 보상 악용
+
+정답 여부와 길이가 다른 후보 3개를 "길이 보상"과 "정답 보상"으로 채점합니다.
+
+```bash
+python3 -B ai-models/llm-paper-lab/labs/paper_checks.py reward
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+길이RM이 고른 답: 긴 오답  /  정답RM이 고른 답: 짧은 정답
+쌍 비교 확률 sigmoid(r_w - r_l) = 0.952574, 두 점수에 +5 = 0.952574
+프롬프트 20개 x 후보 3개 → 비교쌍 60개, 독립 단위는 프롬프트 20개
+PASS: 길이 보상은 긴 오답을 고름(보상 악용), 쌍 확률은 상수 이동에 불변
+```
+
+- 보상 모델의 절대 점수는 의미가 없고 **차이**만 의미가 있습니다. 서로 다른 보상 모델의 "5점"을 비교하면 안 됩니다.
+- 보상 점수가 오르는데 정답률이 떨어지면 보상 악용입니다. 보상과 함께 정답률·길이·반복·거절률을 따로 기록합니다.
+
+### LAB 2-4. DPO 손실의 기준값과 방향
+
+```bash
+python3 -B ai-models/llm-paper-lab/labs/lab.py --lab dpo
 ```
 
 예상 출력(판정 줄만 비교):
@@ -159,30 +259,67 @@ python3 ai-models/llm-paper-lab/labs/lab.py --lab dpo
 "extreme-margin stability"
 ```
 
-제공 모형은 scalar 목적함수 검사다. 실제 LLM forward/backward나 인간 선호 개선을 실행하지 않는다. 아래는 독립 검산·확장 과제다.
+- `policy_equals_reference_loss` = 0.6931…(`log 2`), chosen 로그 확률을 1 올리면 `improved_chosen_loss` = 0.598로 줄어듭니다.
+- 그래디언트: chosen −0.1, rejected +0.1 = `∓β/2`(β=0.2, z=0에서 `sigmoid(0) − 1 = −0.5`).
+- 차이 ±2000에서도 손실이 `0.0`과 `2000.0`으로 `nan` 없이 나옵니다. `log(sigmoid(z))`를 그대로 계산하면 넘칩니다.
+- 직접 해 보기: `lab.py`의 `dpo_loss`에서 chosen과 rejected를 바꾸거나 기준 항을 지우면 어떤 검사가 실패하는지 [07강 LAB 7-1](07-research-capstone.md)에서 확인합니다.
 
-1. policy와 reference log-probability가 같으면 `z=0`, `loss=log(2)`인지 확인한다.
-2. 동일 reference에서 chosen의 policy 상대 log-probability만 늘릴 때 loss가 감소하는지 확인한다.
-3. finite difference와 analytic gradient를 비교한다. 작은 float64 값에서 허용오차를 정하되, 극단값은 stable softplus가 NaN/overflow 없이 동작하는지 별도 검사한다.
-4. chosen/rejected를 바꾼 오류, reference 항을 제거한 오류, beta 부호 오류를 각각 주입하고 무엇이 검출하는지 기록한다.
-5. `log-prob 합`과 `길이 평균` 두 scorer를 길이가 다른 completion에 적용한다. 이는 DPO 변형의 효과 실험이지 동일 구현의 numerical 오차가 아니다.
-6. 같은 prompt라도 tokenizer template·EOS 정책이 다른 reference log-prob cache를 거부하도록 cache manifest를 설계한다.
+### 확장 과제(선택, GPU)
 
-### 10주차: 선택적 GPU 확장과 반증
+| 비교 | 바꾸는 것 | 고정할 것 |
+| --- | --- | --- |
+| Base → LoRA | 어댑터 학습 유무 | 기본 모델·토크나이저, test, 디코딩 |
+| 랭크 스윕 | r 또는 α/r 중 하나 | 대상 층, 토큰 예산, seed |
+| BF16 LoRA → QLoRA | 기본 가중치 저장 방식 | 데이터, 어댑터 대상, 학습·평가 토큰 |
+| SFT → SFT + DPO | 선호 학습 유무 | 같은 SFT 체크포인트에서 시작, 같은 held-out 프롬프트 |
 
-- 고정 SFT checkpoint에서 시작해 reference를 freeze하고, 같은 held-out prompt의 SFT baseline과 비교한다.
-- beta sweep, label noise, chosen 길이 편향, reference 변경 중 하나씩 바꾼다. test set으로 beta를 고르지 않는다.
-- train preference accuracy, held-out preference accuracy, reference 대비 log-ratio, 실제 generation task 정확도·길이·거절률을 분리한다.
-- 같은 labeler/judge로 train label과 최종 평가를 모두 만들었다면 독립 검증이 아니라는 한계를 적는다. 사람이 검토한 오류 표본이나 독립 정답 과제를 추가한다.
-- 대화 전체와 마지막 assistant 응답만 학습하는 설정은 다르다. 적용된 chat template, loss mask, truncation 뒤 chosen/rejected의 유효 token 수를 검증한다.
+기록: GPU 메모리 할당(allocated)·예약(reserved) 최댓값, 스텝 시간, 처리량, 검증 과제 품질. NaN·OOM·어댑터 미연결·기본 가중치가 학습된 실수·잘못된 챗 템플릿은 실패로 남깁니다. β는 test가 아닌 dev로 고릅니다.
 
-### 통과 기준
+통과 기준: 병합 동치와 얼린 가중치가 검증되고, 저장 dtype과 계산 dtype을 구분하며, 보상은 올랐는데 정답률이 떨어지는 반례를 잡아냅니다. 제출물은 파라미터·메모리 장부, 목적 함수 분해, 누출 검사, 보상 악용 반례, 수치 미분 결과입니다.
 
-- **통과:** scalar loss의 경계값·gradient 검사가 있고, reference·token mask·length 처리를 명시한다. 성능이 개선되지 않아도 올바른 대조군과 실패 원인 분석이 있으면 통과한다.
-- **실패:** DPO loss 감소를 진실성·무해성 보장으로 설명하거나, chosen과 rejected가 truncation 뒤 동일해진 pair를 조용히 학습하거나, reference에 gradient가 들어간 것을 놓친다.
+## 6. 제약사항과 주의점
 
-제출물: 목적함수 유도, finite-difference 결과, 고의 오류 검출표, 데이터 편향 분석, 실제 학습 여부와 원논문 대비 변경점.
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 파라미터 감소율 ≠ VRAM 감소율 | 활성값·옵티마이저·임시 버퍼는 그대로 | 메모리를 항목별로 측정 |
+| NF4 저장 ≠ 4비트 계산 | 곱하기 전에 BF16으로 풀어서 계산 | 저장 dtype과 계산 dtype을 따로 기록 |
+| 단순 int4 반올림은 NF4가 아님 | NF4는 정규분포 분위수 눈금 | 직접 만든 양자화는 "uniform toy quantization"으로 표시 |
+| 랭크만 바꾸면 스케일도 바뀜 | `α/r`에서 α를 고정했을 때 | α 고정 실험과 `α/r` 고정 실험은 다른 질문 |
+| 페이지드 옵티마이저도 비용이 있음 | CPU↔GPU 페이지 이동 시간 | OOM이 사라져도 스텝 시간을 함께 기록 |
+| 보상 점수 ≠ 실제 목표 | 보상 모델은 특정 평가자·프롬프트 분포의 근사 | 정답률·안전 테스트·분포 밖 프롬프트를 따로 평가 |
+| 같은 프롬프트의 쌍은 독립이 아님 | 난이도·주제를 공유 | split과 신뢰구간을 프롬프트 단위로 |
+| DPO의 β는 KL 상한 보장이 아님 | 목적 함수의 계수일 뿐 | 실제 정책/기준 로그 비를 측정해 기록 |
+| 같은 평가자가 학습 라벨과 최종 평가를 다 만듦 | 독립 검증이 아님 | 사람이 검토한 표본이나 정답이 있는 과제 추가 |
+| 사람 평가 데이터 수집 | 개인정보·보상·보관 정책 필요 | 기본 LAB은 외부 사람·데이터 전송 없음. 수집 전 방침 결정 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령·방법 |
+| --- | --- | --- |
+| 학습 첫 스텝에 손실이 전혀 안 변함 | A·B를 모두 0으로 초기화 | 초기화 코드, `lab.py --lab lora`의 B=0 그래디언트 |
+| 병합 후 출력이 달라짐 | 병합을 두 번 적용, 스케일 누락 | 분기형·병합형 출력을 같은 입력으로 비교 |
+| 기본 가중치 해시가 학습 후 바뀜 | 얼리기(`requires_grad=False`) 누락 | 학습 전후 기본 가중치 해시 비교 |
+| QLoRA인데 OOM | 활성값·시퀀스 길이·배치가 큼 | 할당 최댓값을 항목별로, 그래디언트 체크포인팅 여부 |
+| DPO 손실이 `nan` | `log(sigmoid(z))`를 직접 계산 | `softplus(−z)`로 계산하는지, `lab.py --lab dpo` 극단값 검사 |
+| DPO 손실이 처음부터 `log 2`가 아님 | 정책과 기준이 다른 체크포인트, 템플릿 불일치 | 정책 = 기준에서 z = 0인지 확인 |
+| 보상은 오르는데 답이 길어지기만 함 | 보상 악용(길이 편향) | `paper_checks.py reward` 반례처럼 길이·정답을 따로 집계 |
+
+## 확인 문제
+
+1. LoRA에서 B를 0, A를 무작위로 초기화하는 이유와, 둘 다 0이면 생기는 문제는?
+2. QLoRA에서 "모든 학습을 4비트로 한다"는 설명이 틀린 이유는?
+3. 보상 모델 두 개가 같은 답에 각각 5점과 2점을 줬습니다. 첫 번째 모델이 그 답을 더 좋게 본다고 말할 수 있나요?
+4. DPO에서 완성 답의 로그 확률을 토큰 평균으로 계산하면 무엇이 달라지나요?
+
+<details><summary>답 보기</summary>
+
+1. 시작할 때 업데이트 `BA`가 0이라 사전 학습 모델과 같은 출력에서 출발합니다. B의 그래디언트는 0이 아니어서 학습이 시작됩니다. 둘 다 0이면 A·B 그래디언트가 모두 0이라 학습이 시작되지 않습니다.
+2. 4비트(NF4)는 얼린 가중치의 **저장** 형식입니다. 행렬 곱은 BF16으로 풀어서 계산하고, 학습하는 어댑터도 BF16입니다.
+3. 아닙니다. 쌍 비교 확률은 점수 차이에만 의존하므로 절대 점수는 모델마다 기준이 다릅니다.
+4. 길이에 대해 다른 목적 함수가 됩니다. 합은 긴 답일수록 로그 확률이 작아지고, 평균은 그 효과를 지웁니다. 같은 구현의 수치 오차가 아니라 다른 실험입니다.
+
+</details>
 
 ---
 
-[← 이전 강의](01-transformers-scaling.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-efficient-inference.md)
+[← 01 Transformer와 스케일링](01-transformers-scaling.md) · [학습 순서](../learning-path.md) · [다음: 03 효율적 추론 →](03-efficient-inference.md)

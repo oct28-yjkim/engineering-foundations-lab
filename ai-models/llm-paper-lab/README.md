@@ -17,8 +17,9 @@ attention의 행렬·gradient 또는 NLL에서 막히면 [수학 진단·보충]
 저장소 루트에서 Python 3.10 이상으로 실행합니다. Python 자체를 제외한 추가 패키지가 필요하지 않습니다.
 
 ```bash
-python3 ai-models/llm-paper-lab/labs/lab.py --lab all
-python3 -B -m unittest discover -s ai-models/llm-paper-lab/labs -p test_lab.py -v
+python3 -B ai-models/llm-paper-lab/labs/lab.py --lab all
+python3 -B ai-models/llm-paper-lab/labs/paper_checks.py all
+python3 -B -m unittest discover -s ai-models/llm-paper-lab/labs -p "test_*.py" -v
 ```
 
 `python`이 설치되지 않았거나 Windows Store 별칭이라 실행되지 않으면 보유한 실제 Python 실행 파일의 경로를 사용합니다. 자세한 내용은 [환경과 비용 경계](environment.md), 개별 명령과 검증 범위는 [실습 안내](labs/README.md)를 봅니다. 이 명령은 API 키·Docker·GPU 없이 합성 데이터와 수치 모형을 검사합니다.
@@ -29,13 +30,14 @@ python3 -B -m unittest discover -s ai-models/llm-paper-lab/labs -p test_lab.py -
 | --- | --- |
 | [핵심 논문 20편](papers.md) | 원문 링크, 선정 이유, 모듈·실험 대응 |
 | [28주 커리큘럼](curriculum.md) | 선수 조건, 주차별 산출물과 통과 기준 |
-| [구조와 스케일링](lessons/01-transformers-scaling.md) | M01–02, attention·언어모델·compute/data |
-| [적응과 정렬](lessons/02-adaptation-alignment.md) | M03–05, LoRA·QLoRA·SFT/RLHF·DPO |
-| [효율적 추론](lessons/03-efficient-inference.md) | M06–07, FlashAttention·PagedAttention·speculative decoding |
-| [검색과 문맥](lessons/04-retrieval-context.md) | M08–09, DPR·RAG·문맥 위치와 검색 실패 |
-| [추론 전략과 에이전트](lessons/05-reasoning-agents.md) | M10–11, CoT·self-consistency·ReAct·Toolformer |
-| [평가 설계](lessons/06-evaluation.md) | M12, HELM·IFEval·RAGAS·평가 편향 |
-| [최소 재현과 캡스톤](lessons/07-research-capstone.md) | M13–14, 한 주장에 대한 반증과 설계 방어 |
+| [01 Transformer와 스케일링](lessons/01-transformers-scaling.md) | M01–02, 인과 마스크·Chinchilla 최적점 |
+| [02 적응과 정렬](lessons/02-adaptation-alignment.md) | M03–05, LoRA·QLoRA 저장량·SFT/RLHF·DPO |
+| [03 효율적 추론](lessons/03-efficient-inference.md) | M06–07, online softmax·KV 블록·추측 디코딩 |
+| [04 검색과 문맥](lessons/04-retrieval-context.md) | M08–09, 권한 필터 검색·RAG 주변화·근거 위치 |
+| [05 추론 전략과 에이전트](lessons/05-reasoning-agents.md) | M10–11, 다수결 계약·도구 실행기·Toolformer 필터 |
+| [06 평가 설계](lessons/06-evaluation.md) | M12, 묶음 비교·부트스트랩 단위·checker 변이 |
+| [07 최소 재현과 캡스톤](lessons/07-research-capstone.md) | M13–14, 증거 수준·변이 검출·재현 매니페스트 |
+| [용어 사전](glossary.md) | 강의별 용어·영문·쉬운 말 |
 | [실험 계약](reproducibility.md) · [소스 읽기](source-reading.md) | split·baseline·seed·revision·지표·통계·한계 |
 | [평가 기준](assessment.md) | 영역별 점수와 필수 게이트 |
 
@@ -43,7 +45,7 @@ python3 -B -m unittest discover -s ai-models/llm-paper-lab/labs -p test_lab.py -
 
 | 단계 | 이 저장소의 제공물 | 완료로 부를 수 있는 범위 |
 | --- | --- | --- |
-| CPU-MODEL | 실행 코드 6개 선택지, 자체 합성 fixture, 단위 테스트 | 식·불변식·검산 로직의 작은 모형 검증 |
+| CPU-MODEL | `lab.py` 실험 6개 + `paper_checks.py` 보조 계산 14개, 자체 합성 fixture, 단위 테스트 | 식·불변식·검산 로직의 작은 모형 검증 |
 | SMALL-MODEL | 강의별 작은 모델 학습·추론 실험 설계 | 학습자가 실제 구현·실행한 축소 조건의 결과 |
 | GPU-EXTENSION | 고정 모델/데이터/커널의 비교·ablation 지침 | 실제 GPU에서 측정한 해당 설정의 결과 |
 | API-EXTENSION | 요청 예산·평가·권한·기록 지침 | 사용자가 선택한 API·시점·데이터의 black-box 결과 |

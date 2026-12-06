@@ -10,7 +10,7 @@ LLM 논문 과정은 attention·적응 학습·추론 효율·검색·추론 제
 
 1. [환경과 선수 조건](environment.md)을 읽고 사용할 OS·도구·자원·버전을 확인합니다. 명령을 실행할 셸과 작업 디렉터리는 해당 문서를 따릅니다.
 2. 아래 표의 **첫 설명 문서**를 먼저 읽습니다. 입력이 어디로 들어가 어떤 결과로 나오는지 말로 설명한 뒤 실행합니다.
-3. [첫 실습](labs/README.md)에서 정상 입력의 기대값을 적고 명령을 한 구역씩 수행합니다. 각 강의에 해당하는 attention/lora/dpo/kv-cache/retrieval/evaluation을 하나씩 실행합니다.
+3. [첫 실습](labs/README.md)에서 정상 입력의 기대값을 적고 명령을 한 구역씩 수행합니다. 각 강의의 `## 5. LAB`이 `lab.py`(실험 6개)와 `paper_checks.py`(보조 계산 14개)를 강의 순서대로 실행합니다.
 4. 아래 표를 위에서 아래로 진행합니다. 한 강의 안에 모듈이 둘 이상이면 모듈 번호 순서입니다. 이미 끝낸 기본 실습은 결과를 다시 읽고 연결하며 불필요하게 환경을 새로 만들지 않습니다.
 
 ## 3. 기능 → 설명 → 실습 → 완료 기준
@@ -19,13 +19,13 @@ LLM 논문 과정은 attention·적응 학습·추론 효율·검색·추론 제
 
 | 순서 | 기능과 동작 설명 | 읽을 문서 | 이어서 할 실습 | 완료 증거 | 제공 수준 |
 | --- | --- | --- | --- | --- | --- |
-| 01 | Transformer·scaling: causal 계산과 학습 예산을 구별한다 | [설명 1](lessons/01-transformers-scaling.md) |attention 모형→scaling 식·shape 수기 (M01–02) — [실습으로 이동](labs/README.md) | prefix 불변과 미래 누출 반례 | 제공 모형 + 수기 |
-| 02 | 적응·alignment: 저랭크 수정과 선호 목적함수를 나눈다 | [설명 2](lessons/02-adaptation-alignment.md) |lora→dpo, SFT/RLHF/QLoRA는 확장 (M03–05) — [실습으로 이동](labs/README.md) | merged 동치·gradient·log(2) 기준 | 제공 모형 + 직접 구현/GPU |
-| 03 | 추론 효율: 계산량·KV 용량·실측 시간을 구분한다 | [설명 3](lessons/03-efficient-inference.md) |kv-cache 계산 후 vLLM 기본 코스 또는 kernel 실험 (M06–07) — [실습으로 이동](labs/README.md) | 구조별 bytes와 실제 측정의 구분 | 제공 모형 + 별도 환경 |
-| 04 | 검색·context: 후보 회수와 생성 사용 능력이 다르다 | [설명 4](lessons/04-retrieval-context.md) |retrieval exact 지표→실제 RAG/위치 실험 (M08–09) — [실습으로 이동](labs/README.md) | Recall/MRR/NDCG와 실패 query | 제공 모형 + 직접 구현 |
-| 05 | reasoning·agent: 표본 집계와 도구 학습을 분리한다 | [설명 5](lessons/05-reasoning-agents.md) |강의의 고정 문제·예산·정답 checker 구성 (M10–11) — [실습으로 이동](lessons/05-reasoning-agents.md) | 비용 포함 정확도·tool 실패 원장 | 직접 구현 + 모델/API |
-| 06 | 평가: 평균 차이와 신뢰할 수 있는 개선은 다르다 | [설명 6](lessons/06-evaluation.md) |evaluation paired fixture→독립 checker (M12) — [실습으로 이동](labs/README.md) | paired delta 1/6·누출 반례·불확실성 | 제공 모형 + 직접 구현 |
-| 07 | 연구: 논문의 한 주장만 검증 가능하게 좁힌다 | [설명 7](lessons/07-research-capstone.md) |M13–14 한 가설·대조군·ablation 실행 — [실습으로 이동](lessons/07-research-capstone.md) | 재현 artifact·반례·실제 실행 범위 | 직접 구현 + 선택 환경 |
+| 01 | Transformer·scaling: causal 계산과 학습 예산을 구별한다 | [설명 1](lessons/01-transformers-scaling.md) |LAB 1-1 attention, 1-2 Chinchilla 최적점 (M01–02) — [실습으로 이동](lessons/01-transformers-scaling.md#5-lab) | prefix 불변과 미래 누출 반례, IsoFLOP U자 | 제공 모형 |
+| 02 | 적응·alignment: 저랭크 수정과 선호 목적함수를 나눈다 | [설명 2](lessons/02-adaptation-alignment.md) |LAB 2-1 lora, 2-2 QLoRA 저장량, 2-3 보상 악용, 2-4 dpo (M03–05) — [실습으로 이동](lessons/02-adaptation-alignment.md#5-lab) | merged 동치·0.127비트·log(2) 기준 | 제공 모형 + 직접 구현/GPU |
+| 03 | 추론 효율: 계산량·KV 용량·실측 시간을 구분한다 | [설명 3](lessons/03-efficient-inference.md) |LAB 3-1 online softmax, 3-2 kv-cache, 3-3 블록 할당, 3-4 추측 디코딩 (M06–07) — [실습으로 이동](lessons/03-efficient-inference.md#5-lab) | 블록 합성 = dense, 채택 + 잔여 = p | 제공 모형 + 별도 환경 |
+| 04 | 검색·context: 후보 회수와 생성 사용 능력이 다르다 | [설명 4](lessons/04-retrieval-context.md) |LAB 4-1 retrieval, 4-2 RAG 주변화, 4-3 위치 묶음 fixture (M08–09) — [실습으로 이동](lessons/04-retrieval-context.md#5-lab) | Recall/MRR/NDCG, 0.09 vs 0.25 | 제공 모형 + 직접 구현 |
+| 05 | reasoning·agent: 표본 집계와 도구 학습을 분리한다 | [설명 5](lessons/05-reasoning-agents.md) |LAB 5-1 다수결, 5-2 도구 실행기, 5-3 Toolformer 필터 (M10–11) — [실습으로 이동](lessons/05-reasoning-agents.md#5-lab) | 동률 유보·허용 목록 거부·손실 필터 | 제공 모형 + 모델/API |
+| 06 | 평가: 평균 차이와 신뢰할 수 있는 개선은 다르다 | [설명 6](lessons/06-evaluation.md) |LAB 6-1 evaluation, 6-2 checker·변이 (M12) — [실습으로 이동](lessons/06-evaluation.md#5-lab) | paired delta 1/6·누출 반례·변이 검출 | 제공 모형 + 직접 구현 |
+| 07 | 연구: 논문의 한 주장만 검증 가능하게 좁힌다 | [설명 7](lessons/07-research-capstone.md) |LAB 7-1 변이 검출, 7-2 매니페스트 (M13–14) — [실습으로 이동](lessons/07-research-capstone.md#5-lab) | 기대한 검사의 실패→복구, 재현 해시 | 제공 모형 + 직접 구현 |
 
 ## 4. 어디까지 제공되는가
 
