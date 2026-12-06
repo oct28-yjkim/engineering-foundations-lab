@@ -1,0 +1,72 @@
+# 실습 비용 총정리 — 무엇이 얼마이고, 어떻게 지우나
+
+[매니지드 클라우드 운영](../README.md) › [공통 강의](README.md) › 실습 비용
+
+**확인일: 2026-12-06.** AWS는 공개 요금 오퍼 파일(`pricing.us-east-1.amazonaws.com`)과 요금 페이지, GCP는 공식 요금 페이지에서 숫자를 확인했습니다. Azure 요금 페이지는 가격을 스크립트로 불러와 이 환경에서 숫자를 읽지 못했기 때문에 "약"으로 표기했습니다. Azure 단가는 [Azure 06 LAB 6-5](../azure/lessons/06-cost.md)의 Retail Prices API 명령으로 직접 확인할 수 있습니다. 요금은 바뀌므로 실습 전에 각 링크를 다시 확인합니다.
+
+## 신규 계정 혜택
+
+| 클라우드 | 혜택 | 기간 | 출처 |
+| --- | --- | --- | --- |
+| AWS | 가입 $100 + 활동 보상 최대 $100 크레딧 (무료 플랜) | 6개월 또는 크레딧 소진 시 | [AWS Free Tier](https://aws.amazon.com/free/) · [발표](https://aws.amazon.com/about-aws/whats-new/2025/07/aws-free-tier-credits-month-free-plan) |
+| GCP | $300 크레딧, Free Tier(e2-micro 미국 3개 리전, 로그 50GiB 등), GKE 월 $74.40 크레딧 | 90일 / 상시 | [Google Cloud 무료 프로그램](https://cloud.google.com/free/docs/free-cloud-features) |
+| Azure | $200 크레딧, 12개월 무료(PostgreSQL B1ms 750시간 등), 상시 무료(AKS Free 티어) | 30일 / 12개월 / 상시 | [Azure 무료 서비스](https://azure.microsoft.com/pricing/free-services/) |
+
+## AWS
+
+리전 us-east-1 기준.
+
+| 강의 | 과금 리소스 | 단가 | 1시간 예상 | 공식 요금 |
+| --- | --- | --- | --- | --- |
+| 00 | Budgets (2개까지 무료) | — | 0원 | [Budgets](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) |
+| 01 | IAM·STS | 무료 | 0원 | — |
+| 02 | NAT Gateway + EIP | $0.045/시간 + $0.045/GB, IPv4 $0.005/시간 | 약 $0.05 | [VPC](https://aws.amazon.com/vpc/pricing/) |
+| 03 | EKS control plane + t3.medium×2 + EBS + NAT | $0.10 + $0.0416×2 + 약 $0.004 + $0.05 | 약 $0.24 | [EKS](https://aws.amazon.com/eks/pricing/) · [EC2](https://aws.amazon.com/ec2/pricing/on-demand/) |
+| 04 | RDS db.t4g.micro + gp3 20GB (+복원본) | $0.016/시간 (Multi-AZ $0.032) | 약 $0.03 (+$0.02) | [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/pricing/) |
+| 05 | 경보·로그 | 경보 월 $0.10, 로그 $0.50/GB (무료 경보 10개·로그 5GB) | 수 센트 | [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) |
+| 06 | Cost Explorer API | 요청당 $0.01 | 약 $0.05 | [Cost Explorer](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/) |
+| 07 | 03·04 유지 | — | 약 $0.27 | — |
+
+**코스 전체(하루, 03·04를 3~4시간 유지): 약 $2~3.** 가장 큰 위험은 EKS·NAT를 지우지 않고 방치하는 것(월 약 $110 이상)입니다.
+
+## GCP
+
+리전 us-central1 기준.
+
+| 강의 | 과금 리소스 | 단가 | 1시간 예상 | 공식 요금 |
+| --- | --- | --- | --- | --- |
+| 00·01 | 프로젝트·예산·IAM | 무료 | 0원 | — |
+| 02 | Cloud NAT (VM 없으면 시간 요금 0) | VM당 $0.0014/시간 + $0.045/GiB | 0원 (2-4 선택 시 e2-micro 무료 대상) | [Cloud NAT](https://cloud.google.com/nat/pricing) |
+| 03 | GKE 관리 수수료 + e2-medium×2 + pd-balanced 30GB×2 + NAT | $0.10(크레딧 상쇄) + 약 $0.0335×2 + 약 $0.008 + $0.003 | 약 $0.08 | [GKE](https://cloud.google.com/kubernetes-engine/pricing) · [VM](https://cloud.google.com/compute/vm-instance-pricing) |
+| 04 | Cloud SQL db-f1-micro + SSD 10GB (+클론) | $0.0105/시간 (HA $0.021), SSD 약 $0.17/GiB-월 | 약 $0.013 (+$0.013) | [Cloud SQL](https://cloud.google.com/sql/pricing) |
+| 05 | 로그·지표·알림 | 로그 50GiB/월 무료 | 0원~수 센트 | [Observability](https://cloud.google.com/stackdriver/pricing) |
+| 06 | 조회 API | 무료 | 0원 | — |
+| 07 | 03·04 유지 | — | 약 $0.09 | — |
+
+**코스 전체(하루): 약 $0.5~1.** GKE 크레딧은 존 클러스터 1개에만 적용됩니다. 리전 클러스터나 두 번째 클러스터는 $0.10/시간이 그대로 나갑니다.
+
+## Azure
+
+리전 eastus 기준. "약" 값은 Retail Prices API로 확인하세요.
+
+| 강의 | 과금 리소스 | 단가 | 1시간 예상 | 공식 요금 |
+| --- | --- | --- | --- | --- |
+| 00·01 | RG·예산·RBAC·관리 ID | 무료 | 0원 | — |
+| 02 | NAT Gateway + Standard 공인 IP | 약 $0.045/시간 + $0.045/GB, IP 약 $0.005/시간 | 약 $0.05 | [NAT Gateway](https://azure.microsoft.com/pricing/details/azure-nat-gateway/) · [공인 IP](https://azure.microsoft.com/pricing/details/ip-addresses/) |
+| 03 | AKS Free 티어($0) + Standard_B2s×2 + 관리 디스크 + NAT | 약 $0.042×2 + 약 $0.014 + $0.05 | 약 $0.15 | [AKS](https://azure.microsoft.com/pricing/details/kubernetes-service/) · [Linux VM](https://azure.microsoft.com/pricing/details/virtual-machines/linux/) |
+| 04 | PostgreSQL Flexible B1ms + 32GB (+복원본) | 무료 계정 12개월 750시간, 아니면 시간당 약 2센트 | 0원 (무료 계정) | [PostgreSQL Flexible](https://azure.microsoft.com/pricing/details/postgresql/flexible-server/) |
+| 05 | Log Analytics 수집·Metric alert | 수집 GB당 약 $2.3 (월 5GB 무료) | 0원~수 센트 | [Azure Monitor](https://azure.microsoft.com/pricing/details/monitor/) |
+| 06 | 조회 API | 무료 | 0원 | — |
+| 07 | 03·04 유지 | — | 약 $0.15 | — |
+
+**코스 전체(하루): 약 $1~2.** `az aks stop`으로 노드 요금을 멈출 수 있지만 NAT Gateway는 계속 과금됩니다.
+
+## 정리 체크리스트
+
+| 클라우드 | 코스 끝 정리 | RG·프로젝트 밖에 남는 것 |
+| --- | --- | --- |
+| AWS | `bash managed-cloud/aws/labs/cleanup.sh` → 마지막 출력의 남은 리소스 목록이 비었는지 | 예산(무료), 비용 할당 태그 설정 |
+| GCP | `gcloud projects delete "$PROJECT"` | 예산(결제 계정 소속), 결제 계정 자체 |
+| Azure | `az group delete --name "$RG" --yes` + Network Watcher flow log 삭제 | 예산(구독 소속), `NetworkWatcherRG` |
+
+다음 날 한 번 더 확인합니다. 청구 데이터는 늦게 오므로 **비용 화면이 아니라 리소스 목록**으로 확인합니다([AWS 06 LAB 6-4](../aws/lessons/06-cost.md) · [GCP 06 LAB 6-2](../gcp/lessons/06-cost.md) · [Azure 06 LAB 6-3](../azure/lessons/06-cost.md)).

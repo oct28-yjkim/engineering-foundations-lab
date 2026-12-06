@@ -28,6 +28,7 @@ OpenStack은 독립 선택 과정이며 첫 4주가 28주에 포함됩니다. [�
 
 | 카테고리 | 연결되는 주제 |
 | --- | --- |
+| [매니지드 클라우드 운영](../managed-cloud/README.md) | AWS·GCP·Azure 관리형 서비스를 CLI로 운영해 본 뒤 같은 리소스를 Terraform으로 선언 |
 | [비밀 관리](../secrets-management/README.md) | provider credential과 state의 비밀 |
 | [서비스 네트워킹](../service-network/README.md) | Kubernetes 진입·서비스 메시 |
 | [MLOps](../ai-mlops/README.md) | Kubeflow 실행 환경 |

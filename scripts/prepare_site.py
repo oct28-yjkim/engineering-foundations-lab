@@ -37,6 +37,7 @@ DIR_TITLES = {
     "secrets-management/shared": "Vault·OpenBao 공통 강의",
     "databases/shared": "공통 환경",
     "provisioning/shared": "공통 환경·모듈",
+    "managed-cloud/shared": "공통 강의",
     "service-network/basics": "공통 기초",
     "service-network/envoy/lessons": "딥다이브 강의",
     "service-network/cilium-gateway/lessons": "딥다이브 강의",
@@ -61,6 +62,7 @@ NAME_TITLES = {
     "dl-paper-lab": "DL 논문 실험", "llm-paper-lab": "LLM 논문 실험",
     "ml-paper-lab": "ML 논문 실험", "gpu-capacity-planning": "GPU 용량 계획",
     "distributed-training": "분산 학습 인프라", "cloud-gpu-serving": "클라우드 GPU 서빙",
+    "aws": "AWS", "gcp": "GCP", "azure": "Azure",
     # 코스 안의 공통 폴더
     "lessons": "강의", "labs": "실습", "advanced": "심화", "shared": "공통",
     "common": "공통", "templates": "양식", "examples": "예제", "references": "참고 자료",

@@ -38,6 +38,7 @@
 - GPU 지표와 대시보드: [GPU 관측](../gpu-observability/README.md)
 - 인스턴스 선택과 KV cache 메모리 계산: [GPU 용량 계획](../../ai-mlops/gpu-capacity-planning/README.md)
 - 학습한 LoRA 어댑터 서빙: [분산 학습 03](../../ai-mlops/distributed-training/lessons/03-kuberay-lora.md)
+- EKS 자체 운영(VPC·노드 그룹·업그레이드·Pod Identity·비용·장애 훈련): [매니지드 클라우드 운영 — AWS 03 EKS](../../managed-cloud/aws/lessons/03-eks.md)
 
 ## 근거 자료
 

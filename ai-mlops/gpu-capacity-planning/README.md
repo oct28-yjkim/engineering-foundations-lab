@@ -34,6 +34,7 @@ GPU를 쓰기 전에 답해야 하는 질문 세 가지를 다룹니다. **어�
 - KV cache가 실제로 어떻게 쓰이는지: [vLLM](../../ai-inference/vllm/README.md), [클라우드 GPU 서빙 03](../../ai-inference/cloud-gpu-serving/lessons/03-dynamo-kv-routing.md)
 - 병렬화 방식과 통신량: [분산 학습 00](../distributed-training/lessons/00-overview.md)
 - 큰 모델 학습에 Capacity Block이 필요한 이유: [분산 학습 04](../distributed-training/lessons/04-large-scale-stack.md)
+- 할당량·비용 알림·고아 리소스 찾기 같은 클라우드 공통 운영: [매니지드 클라우드 운영](../../managed-cloud/README.md) ([AWS 06 비용](../../managed-cloud/aws/lessons/06-cost.md), [AWS 07 할당량](../../managed-cloud/aws/lessons/07-incident-drills.md))
 
 ## 근거 자료
 

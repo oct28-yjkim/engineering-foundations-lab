@@ -1,8 +1,8 @@
 # Engineering Foundations Lab — Zero to Hero
 
-> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 40개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
+> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 43개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
 
-데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, DuckDB, Neo4j, Apache Kafka, NATS, Sentry, Amplitude, eBPF, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), 온톨로지(RDF·OWL·SHACL 기반 AI 에이전트), Kubeflow, vLLM, llm-d, AWS GPU 인프라(용량 계획·분산 학습·클라우드 GPU 서빙)와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
+데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, DuckDB, Neo4j, Apache Kafka, NATS, Sentry, Amplitude, eBPF, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, AWS·GCP·Azure 관리형 서비스 운영, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), 온톨로지(RDF·OWL·SHACL 기반 AI 에이전트), Kubeflow, vLLM, llm-d, AWS GPU 인프라(용량 계획·분산 학습·클라우드 GPU 서빙)와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
 
 SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 스트리밍, 관측, 인증·인가, 성능 측정, 소스 코드 분석을 연결합니다. 가장 높은 단계의 완료 기준은 낯선 현상을 최소 재현으로 줄이고, 원인을 코드와 측정값으로 설명하며, 수정안의 회귀를 검증하는 것입니다.
 
@@ -26,6 +26,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [제품 분석](product-analytics/README.md) | 행동 이벤트·사용자 식별·전환·유지 분석 | Amplitude |
 | [비밀 관리](secrets-management/README.md) | 비밀 수명·workload 인증·암호 서비스(CNCF Key Management) | OpenBao · Vault |
 | [프로비저닝](provisioning/README.md) | IaC·state·사설 클라우드(CNCF Provisioning) | Terraform · Terragrunt · OpenStack |
+| [매니지드 클라우드 운영](managed-cloud/README.md) | 퍼블릭 클라우드 관리형 서비스 운영: IAM·네트워크·관리형 K8s·DB·관측·비용·장애 | AWS · GCP · Azure |
 | [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
 | [AI 모델 원리](ai-models/README.md) | 수학 기초·ML→DL→LLM 논문 실험 ([AI 전체 지도](ai-models/ai-overview.md)) | 수학 기초 · ML·DL·LLM 논문 실험 |
 | [MLOps](ai-mlops/README.md) | ML 시스템 설계·학습 파이프라인·GPU 용량·분산 학습 | ML 시스템 · Kubeflow · GPU 용량 계획 · 분산 학습 |

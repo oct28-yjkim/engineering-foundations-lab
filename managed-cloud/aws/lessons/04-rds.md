@@ -1,0 +1,194 @@
+# AWS 04. RDS for PostgreSQL — 생성·스냅샷·시점 복구(PITR)
+
+[← AWS 03](03-eks.md) · [AWS 코스](../README.md) · [공통 강의 04](../../shared/lessons/04-database.md) · [다음: AWS 05 CloudWatch →](05-cloudwatch.md)
+
+**한 줄 요약:** 02의 VPC에 가장 작은 RDS PostgreSQL(db.t4g.micro)을 만들고, 행을 넣고, 테이블을 지운 뒤 **지우기 직전 시각으로 새 인스턴스를 복원**해서 데이터를 되찾습니다.
+
+## 1. AWS에서의 이름
+
+| 공통 개념 | RDS |
+| --- | --- |
+| 인스턴스 | DB instance (`db.t4g.micro` 등 클래스) |
+| 배치 서브넷 | DB subnet group (2개 AZ 이상) |
+| 네트워크 노출 | `--publicly-accessible` + 보안 그룹 |
+| 자동 백업 | Backup retention period (0~35일), 매일 백업 창 |
+| 수동 스냅샷 | DB snapshot |
+| 시점 복구 | `restore-db-instance-to-point-in-time` → **새 인스턴스** |
+| HA | Multi-AZ (대기 1개, 읽기 불가) / Multi-AZ DB cluster (읽기 가능 대기 2개) |
+| 설정 | DB parameter group |
+| 운영 기록 | RDS events, pending maintenance actions |
+
+```mermaid
+flowchart LR
+    ME["내 PC psql"] -- "5432 (SG: 내 IP만)" --> EP["efl...-pg.xxxx.rds.amazonaws.com"]
+    EP --> P[("efl...-pg<br/>db.t4g.micro, AZ a")]
+    P -- "매일 스냅샷 + 5분마다 WAL 업로드" --> S3[("RDS 백업 (S3, 보이지 않음)")]
+    S3 -- "restore to point in time" --> R[("efl...-pg-restored<br/>새 엔드포인트")]
+```
+
+## 2. 실습 비용
+
+| 리소스 | 요금(us-east-1) | 무료 혜택 | 공식 요금 |
+| --- | --- | --- | --- |
+| db.t4g.micro PostgreSQL 단일 AZ | **$0.016/시간** (Multi-AZ $0.032) | 무료 플랜 크레딧 | [RDS PostgreSQL 요금](https://aws.amazon.com/rds/postgresql/pricing/) |
+| gp3 스토리지 20GB | GB당 월 $0.115 → 시간당 약 $0.003 | — | 같은 페이지 |
+| 백업 스토리지 | 할당 스토리지 크기까지 무료 | — | 같은 페이지 |
+| 공인 IPv4 (publicly accessible) | $0.005/시간 | — | [VPC 요금](https://aws.amazon.com/vpc/pricing/) |
+| CloudWatch Logs 내보내기 | 수집 GB당 $0.50 (실습량 미미) | — | [CloudWatch 요금](https://aws.amazon.com/cloudwatch/pricing/) |
+
+원본 1개 + 복원 1개를 1시간씩 쓰면 약 **$0.05**입니다. 생성·복원 대기 시간(각 10분 안팎)도 과금 시간에 들어갑니다.
+
+## 3. 준비
+
+```bash
+source managed-cloud/aws/labs/env.sh
+echo "$VPC_ID $PUB_A $PUB_B $SG_DB"        # 02에서 만든 값
+command -v psql || sudo apt-get install -y postgresql-client     # Amazon Linux: sudo dnf install -y postgresql17
+DB="$PREFIX-pg"; lab_save DB "$DB"
+if [ -z "${PGPASS_LAB:-}" ]; then lab_save PGPASS_LAB "$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"; fi
+chmod 600 "$LAB_VARS"
+```
+
+비밀번호는 상태 파일(권한 600)에 저장합니다. 운영에서는 `--manage-master-user-password`로 Secrets Manager가 생성·교체하게 합니다([비밀 관리 코스](../../../secrets-management/README.md)).
+
+## 4. LAB
+
+### LAB 4-1. 서브넷 그룹과 인스턴스 만들기
+
+```bash
+aws rds describe-db-engine-versions --engine postgres --default-only \
+  --query 'DBEngineVersions[0].EngineVersion' --output text     # 기본 버전 확인
+
+aws rds create-db-subnet-group --db-subnet-group-name "$PREFIX-dbsubnet" \
+  --db-subnet-group-description "efl lab" --subnet-ids "$PUB_A" "$PUB_B" --tags $TAGS_KV
+
+aws rds create-db-instance --db-instance-identifier "$DB" \
+  --engine postgres --db-instance-class db.t4g.micro \
+  --allocated-storage 20 --storage-type gp3 \
+  --master-username efladmin --master-user-password "$PGPASS_LAB" \
+  --db-subnet-group-name "$PREFIX-dbsubnet" --vpc-security-group-ids "$SG_DB" \
+  --publicly-accessible --no-multi-az \
+  --backup-retention-period 1 --preferred-backup-window 18:00-18:30 \
+  --preferred-maintenance-window sun:19:00-sun:19:30 \
+  --enable-cloudwatch-logs-exports postgresql \
+  --no-deletion-protection --tags $TAGS_KV
+aws rds wait db-instance-available --db-instance-identifier "$DB"     # 5~10분
+
+PGHOST=$(aws rds describe-db-instances --db-instance-identifier "$DB" \
+  --query 'DBInstances[0].Endpoint.Address' --output text); lab_save PGHOST "$PGHOST"
+```
+
+`--backup-retention-period 1`이 **자동 백업과 PITR을 켭니다.** 0이면 PITR이 불가능합니다. 백업·유지보수 창은 UTC입니다(18:00 UTC = 03:00 KST).
+
+### LAB 4-2. 접속하고 데이터 넣기
+
+```bash
+export PGPASSWORD="$PGPASS_LAB" PGUSER=efladmin PGDATABASE=postgres PGSSLMODE=require
+psql -h "$PGHOST" -c "select version();"
+psql -h "$PGHOST" <<'SQL'
+create table orders(id serial primary key, item text, created_at timestamptz default now());
+insert into orders(item) select 'item-' || g from generate_series(1,100) g;
+select count(*) from orders;
+SQL
+```
+
+### LAB 4-3. 사고 재현: 시각 기록 후 테이블 삭제
+
+```bash
+sleep 60
+T_GOOD=$(date -u +%Y-%m-%dT%H:%M:%SZ); lab_save T_GOOD "$T_GOOD"; echo "복원 목표 시각: $T_GOOD"
+sleep 60
+psql -h "$PGHOST" -c "drop table orders;"
+psql -h "$PGHOST" -c "select count(*) from orders;"      # ERROR: relation "orders" does not exist
+```
+
+### LAB 4-4. 시점 복구 (새 인스턴스)
+
+복원 가능한 최신 시각(`LatestRestorableTime`)은 보통 현재보다 5분 정도 늦습니다. 목표 시각을 넘을 때까지 기다립니다.
+
+```bash
+until [ "$(aws rds describe-db-instances --db-instance-identifier "$DB" \
+  --query 'DBInstances[0].LatestRestorableTime' --output text | cut -c1-19)Z" \> "$T_GOOD" ]; do
+  echo "WAL 업로드 대기..."; sleep 30; done
+
+aws rds restore-db-instance-to-point-in-time \
+  --source-db-instance-identifier "$DB" --target-db-instance-identifier "$DB-restored" \
+  --restore-time "$T_GOOD" --db-instance-class db.t4g.micro \
+  --db-subnet-group-name "$PREFIX-dbsubnet" --vpc-security-group-ids "$SG_DB" \
+  --publicly-accessible --no-multi-az --tags $TAGS_KV
+aws rds wait db-instance-available --db-instance-identifier "$DB-restored"   # 10분 안팎
+
+RHOST=$(aws rds describe-db-instances --db-instance-identifier "$DB-restored" \
+  --query 'DBInstances[0].Endpoint.Address' --output text)
+psql -h "$RHOST" -c "select count(*), max(created_at) from orders;"   # 100건 복구
+```
+
+복원 인스턴스는 **엔드포인트가 다릅니다.** 앱을 그대로 두고 테이블만 되돌리려면 덤프해서 원본에 넣습니다.
+
+```bash
+pg_dump -h "$RHOST" -t orders | psql -h "$PGHOST"
+psql -h "$PGHOST" -c "select count(*) from orders;"      # 100
+```
+
+### LAB 4-5. 수동 스냅샷·이벤트·유지보수 확인
+
+```bash
+aws rds create-db-snapshot --db-instance-identifier "$DB" --db-snapshot-identifier "$DB-manual-1" --tags $TAGS_KV
+aws rds wait db-snapshot-available --db-snapshot-identifier "$DB-manual-1"
+aws rds describe-db-snapshots --db-instance-identifier "$DB" \
+  --query 'DBSnapshots[].[DBSnapshotIdentifier,SnapshotType,AllocatedStorage,Status]' --output table   # automated + manual
+
+aws rds describe-events --source-type db-instance --source-identifier "$DB" --duration 180 \
+  --query 'Events[].[Date,Message]' --output table
+aws rds describe-pending-maintenance-actions --filters "Name=db-instance-id,Values=$DB"
+```
+
+### LAB 4-6. 재시작 (07 장애 훈련 예고)
+
+```bash
+aws rds reboot-db-instance --db-instance-identifier "$DB"
+for i in $(seq 1 20); do
+  psql -h "$PGHOST" -tAc "select now()" 2>/dev/null && break || { echo "끊김 $i"; sleep 5; }
+done
+```
+
+Multi-AZ 인스턴스면 `--force-failover`를 붙여 대기본으로 전환할 수 있습니다(요금 2배라 실습은 선택).
+
+## 5. 정리
+
+05 CloudWatch에서 이 DB의 지표·로그를 쓰므로 05를 이어서 하면 **복원본만** 지웁니다.
+
+```bash
+aws rds delete-db-instance --db-instance-identifier "$DB-restored" --skip-final-snapshot --delete-automated-backups
+# 05·07까지 끝난 뒤:
+aws rds delete-db-instance --db-instance-identifier "$DB" --skip-final-snapshot --delete-automated-backups
+aws rds wait db-instance-deleted --db-instance-identifier "$DB"
+aws rds delete-db-snapshot --db-snapshot-identifier "$DB-manual-1"
+aws rds delete-db-subnet-group --db-subnet-group-name "$PREFIX-dbsubnet"
+aws rds describe-db-instances --query 'DBInstances[].DBInstanceIdentifier'   # 비어 있으면 끝
+```
+
+**수동 스냅샷은 인스턴스를 지워도 남아 과금**됩니다. 마지막 줄까지 실행합니다.
+
+## 6. 제약·함정
+
+| 함정 | 설명 |
+| --- | --- |
+| `stop-db-instance` | 7일 뒤 자동으로 다시 켜짐 → 장기 보관은 스냅샷 후 삭제 |
+| 복원 인스턴스 설정 | 파라미터 그룹·보안 그룹·백업 보존이 원본과 같다고 가정하지 말고 명시 |
+| 공인 접근 | 실습 편의. 운영은 사설 서브넷 + 앱만 접근 |
+| 버스트 크레딧 | t4g는 CPU 크레딧 소진 시 느려짐(무제한 모드면 추가 과금) |
+
+## 7. 문제 해결
+
+| 증상 | 확인 |
+| --- | --- |
+| `psql` 타임아웃 | SG의 내 IP(공유기 IP가 바뀌었나 `myip`), 서브넷이 공인 라우팅인가 |
+| `no pg_hba.conf entry ... no encryption` | `PGSSLMODE=require` |
+| 복원 `InvalidParameterValue ... restore time` | 목표 시각이 `LatestRestorableTime`보다 늦음 |
+| 삭제 `InvalidDBInstanceState` | 아직 생성·백업 중 → 끝난 뒤 재시도 |
+
+## 8. 확인 문제
+
+1. 복원본에서 `max(created_at)`이 `T_GOOD`보다 늦은 행이 있을 수 있나요? 왜 그런가요?
+2. `--backup-retention-period 0`으로 만든 인스턴스에서 같은 사고가 나면 무엇으로 복구하나요?

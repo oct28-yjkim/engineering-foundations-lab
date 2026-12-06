@@ -1,0 +1,119 @@
+# AWS 00. 계정 확인·예산 알림·태그 — 실습 전 가드레일
+
+[AWS 코스](../README.md) · [공통 강의 00](../../shared/lessons/00-overview.md) · [다음: AWS 01 IAM →](01-iam.md)
+
+**한 줄 요약:** 실습을 시작하기 전에 **내가 어느 계정·리전에서 누구로 명령을 치는지** 확인하고, **월 $10 예산 알림**을 만들고, 모든 리소스에 붙일 **태그 규칙**을 정합니다.
+
+## 1. AWS에서의 이름
+
+| 공통 개념 | AWS |
+| --- | --- |
+| 결제·리소스 경계 | Account (12자리 ID) |
+| 조직 | AWS Organizations, OU, SCP |
+| 사람 로그인 | IAM Identity Center(SSO) 권장. 루트 사용자는 MFA 걸고 봉인 |
+| 예산 알림 | AWS Budgets |
+| 태그 검색 | Resource Groups Tagging API |
+
+## 2. 실습 비용
+
+| 리소스 | 요금 | 무료 혜택 | 공식 요금 |
+| --- | --- | --- | --- |
+| AWS Budgets | 예산 2개까지 무료, 이후 예산당 하루 $0.02 | — | [Budgets 요금](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) |
+| S3 버킷(빈 버킷, 몇 분) | 사실상 0원 | 무료 플랜 크레딧 | [S3 요금](https://aws.amazon.com/s3/pricing/) |
+| 신규 계정 무료 플랜 | 가입 $100 + 활동 보상 최대 $100, **6개월 또는 크레딧 소진 시 종료** | — | [AWS Free Tier](https://aws.amazon.com/free/) |
+
+## 3. 준비
+
+[AWS 환경 준비](../environment.md)에서 AWS CLI v2 설치와 로그인(`aws configure sso` 또는 액세스 키)을 마칩니다.
+
+```bash
+cd ~/engineering-foundations-lab          # 저장소 루트
+source managed-cloud/aws/labs/env.sh
+```
+
+## 4. LAB
+
+### LAB 0-1. 나는 누구이고 어디에 있나
+
+```bash
+aws sts get-caller-identity               # Account, Arn(사용자/역할), UserId
+aws configure list                        # 자격 증명이 어디서 왔나(env, sso, 파일)
+aws ec2 describe-availability-zones --query 'AvailabilityZones[].ZoneName' --output text
+aws account get-region-opt-status --region-name ap-northeast-2 2>/dev/null || true
+```
+
+`Arn`이 `:root`로 끝나면 루트 사용자로 실습하는 중입니다. 루트는 MFA만 걸어 두고, IAM Identity Center 사용자나 관리자 역할로 바꿉니다.
+
+무료 플랜 계정이면 남은 크레딧과 플랜 상태를 확인합니다.
+
+```bash
+aws freetier get-account-plan-state 2>/dev/null || echo "(무료 플랜이 아니거나 CLI가 오래됨)"
+```
+
+### LAB 0-2. 월 $10 예산 알림 (실제 50%, 예측 100%)
+
+```bash
+EMAIL="you@example.com"                   # 본인 이메일로 바꿉니다
+
+aws budgets create-budget --account-id "$ACCOUNT_ID" \
+  --budget '{"BudgetName":"efl-monthly-10usd","BudgetLimit":{"Amount":"10","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' \
+  --notifications-with-subscribers "[
+    {\"Notification\":{\"NotificationType\":\"ACTUAL\",\"ComparisonOperator\":\"GREATER_THAN\",\"Threshold\":50,\"ThresholdType\":\"PERCENTAGE\"},
+     \"Subscribers\":[{\"SubscriptionType\":\"EMAIL\",\"Address\":\"$EMAIL\"}]},
+    {\"Notification\":{\"NotificationType\":\"FORECASTED\",\"ComparisonOperator\":\"GREATER_THAN\",\"Threshold\":100,\"ThresholdType\":\"PERCENTAGE\"},
+     \"Subscribers\":[{\"SubscriptionType\":\"EMAIL\",\"Address\":\"$EMAIL\"}]}
+  ]"
+
+aws budgets describe-budgets --account-id "$ACCOUNT_ID" \
+  --query 'Budgets[].{name:BudgetName,limit:BudgetLimit.Amount,actual:CalculatedSpend.ActualSpend.Amount}'
+```
+
+예산은 **알림만** 보냅니다. 리소스를 멈추지 않으므로 매 LAB 끝의 정리 명령이 진짜 안전장치입니다. 이 예산은 코스가 끝날 때까지 남겨 둡니다(2개까지 무료).
+
+### LAB 0-3. 태그 붙은 첫 리소스 만들고 찾고 지우기
+
+```bash
+BUCKET="$PREFIX-first-$ACCOUNT_ID"
+if [ "$AWS_REGION" = "us-east-1" ]; then
+  aws s3api create-bucket --bucket "$BUCKET"
+else
+  aws s3api create-bucket --bucket "$BUCKET" --create-bucket-configuration "LocationConstraint=$AWS_REGION"
+fi
+aws s3api put-bucket-tagging --bucket "$BUCKET" \
+  --tagging "TagSet=[{Key=$TAG_KEY,Value=$TAG_VALUE},{Key=LabId,Value=$LAB_ID}]"
+
+sleep 20; lab_resources                   # arn:aws:s3:::efl...-first-... 가 보이면 성공
+```
+
+태그 검색 결과에 반영되기까지 수십 초 걸릴 수 있습니다. 이후 모든 LAB은 `LabId` 태그를 붙이고, [정리 스크립트](../labs/cleanup.sh)는 이 태그로 남은 리소스를 찾습니다.
+
+## 5. 정리
+
+```bash
+aws s3 rb "s3://$BUCKET" --force
+sleep 20; lab_resources                   # 비어 있으면 끝
+# 예산은 코스 끝까지 유지. 지우려면:
+# aws budgets delete-budget --account-id "$ACCOUNT_ID" --budget-name efl-monthly-10usd
+```
+
+## 6. 제약·함정
+
+| 함정 | 설명 |
+| --- | --- |
+| 예산 이메일 지연 | 청구 데이터가 하루 몇 번 갱신되므로 알림은 몇 시간 늦음 |
+| S3 버킷 이름 | 전 세계에서 유일해야 함 → 계정 ID를 붙임 |
+| us-east-1 예외 | `create-bucket`은 us-east-1에서만 `LocationConstraint`를 빼야 함 |
+| 태그 검색 범위 | `get-resources`는 현재 리전만 봄. IAM 역할 같은 전역 리소스는 us-east-1에서 보임 |
+
+## 7. 문제 해결
+
+| 증상 | 조치 |
+| --- | --- |
+| `Unable to locate credentials` | `aws configure sso` 또는 `aws sso login --profile <p>` 후 `export AWS_PROFILE=<p>` |
+| `ExpiredToken` | SSO 세션 만료 → `aws sso login` |
+| 예산 생성 `AccessDeniedException` | 결제 정보 접근 권한(IAM 사용자의 결제 접근 활성화, `budgets:*`) |
+
+## 8. 확인 문제
+
+1. `aws sts get-caller-identity`의 `Arn`이 `assumed-role/...`이면 어떤 방식으로 로그인한 것인가요?
+2. 예산 알림 메일을 받은 뒤 가장 먼저 실행할 명령은 무엇인가요? (힌트: `lab_resources`)

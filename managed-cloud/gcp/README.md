@@ -1,0 +1,42 @@
+# GCP — 매니지드 서비스 운영 LAB
+
+[전체 지도](../../STUDY_GUIDE.md) › [매니지드 클라우드 운영](../README.md) › GCP
+
+> 개념은 [공통 강의](../shared/README.md)에서, 손은 여기서 움직입니다. 각 강의 위쪽의 "공통 강의" 링크로 개념 강의와 오갈 수 있습니다.
+
+`gcloud`와 `kubectl`만으로 **실습 프로젝트·예산 → IAM → VPC → GKE → Cloud SQL → Monitoring·Logging → 비용 → 장애 훈련**을 순서대로 실습합니다. 모든 리소스를 **실습 전용 프로젝트** 안에 만들고, 마지막에 프로젝트를 지워 한 번에 정리합니다.
+
+## 시작하기
+
+| 순서 | 문서 | 내용 |
+| --- | --- | --- |
+| ① | [환경 준비](environment.md) | gcloud·kubectl·인증 플러그인 설치, 로그인 |
+| ② | [00 프로젝트·결제·예산](lessons/00-project-guardrails.md) | 실습 프로젝트 생성, **예산 알림 먼저** |
+| 참고 | [labs/env.sh](labs/env.sh) | 모든 강의가 `source`하는 공통 변수·함수(`lab_save`, `lab_resources`, `token`) |
+
+## 강의
+
+| 강의 | 서비스 | 실습 내용 | 1시간 비용(us-central1) |
+| --- | --- | --- | --- |
+| [00](lessons/00-project-guardrails.md) | Projects·Billing·Budgets | 실습 프로젝트, 결제 연결, API 활성화, 월 $10 예산 | 0원 |
+| [01](lessons/01-iam.md) | IAM·Policy Troubleshooter | 읽기 전용 SA impersonation, 거부 원인·감사 로그 | 0원 |
+| [02](lessons/02-network.md) | VPC·방화벽·Cloud NAT | 커스텀 VPC, GKE용 보조 대역, IAP SSH, NAT 확인 | 0원 (VM 없으면 NAT 시간 요금 0) |
+| [03](lessons/03-gke.md) | GKE Standard | 사설 노드 존 클러스터, 크기 조정, Workload Identity, 업그레이드 | 약 $0.08 (관리 수수료는 크레딧) |
+| [04](lessons/04-cloud-sql.md) | Cloud SQL PostgreSQL | 생성, 테이블 DROP 후 PITR 클론, 백업·플래그·재시작 | 약 $0.013 (+클론) |
+| [05](lessons/05-observability.md) | Monitoring·Logging | CPU 알림 정책, 로그 기반 지표, 감사 로그 | 0원~수 센트 |
+| [06](lessons/06-cost.md) | Asset·Recommender·Catalog API | 고아 리소스, 유휴 추천, 단가 조회, BigQuery 내보내기 | 0원 |
+| [07](lessons/07-incident-drills.md) | 종합 | 노드 VM 삭제, DB 재시작, 권한 회수, 할당량, 범인 찾기, 프로젝트 삭제 | 03·04 유지 비용 |
+
+코스 전체를 하루에 하면 약 **$0.5~1**입니다(체험 $300 크레딧으로 충당). 강의별 상세 요금과 근거 링크는 [실습 비용 총정리](../shared/cost.md#gcp)에 있습니다.
+
+## 다른 코스와의 연결
+
+| 주제 | 이어지는 곳 |
+| --- | --- |
+| 같은 리소스를 코드로 | [Terraform](../../provisioning/terraform/README.md) (google provider) |
+| DB 내부 동작 | [PostgreSQL](../../databases/postgresql/README.md) |
+| 관리형 Kubeflow·GPU | [MLOps](../../ai-mlops/README.md), [AI 추론](../../ai-inference/README.md) |
+
+## 검증 범위
+
+강의 명령은 저장소에서 **실제 GCP 프로젝트로 실행하지 않았습니다.** `gcloud` 명령은 Google Cloud CLI 570.0.0으로 명령·옵션 이름을 오프라인 파싱 검사했습니다([검사 스크립트](../shared/labs/check_cli.py)). REST(`curl`) 호출과 `bq`는 검사 대상이 아닙니다. 요금은 2026-12-06 기준 Google Cloud 공식 요금 페이지에서 확인했습니다.

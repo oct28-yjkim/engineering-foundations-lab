@@ -1,0 +1,41 @@
+# 매니지드 클라우드 운영 — AWS · GCP · Azure
+
+[전체 지도](../STUDY_GUIDE.md) › 매니지드 클라우드 운영
+
+처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
+
+퍼블릭 클라우드의 **관리형 서비스를 운영하는 관점**으로 배웁니다. 리소스를 한 번 만들어 보는 데서 그치지 않고, 권한을 좁히고, 네트워크 출구를 설계하고, 관리형 Kubernetes를 업그레이드하고, 관리형 DB를 시점 복구하고, 경보를 받고, 비용 누수를 찾고, 장애를 일으켜 회복합니다. 세 클라우드를 **같은 8개 개념 축**으로 비교할 수 있게 공통 강의와 클라우드별 LAB을 나눴습니다.
+
+| 경로 | 학습 범위 |
+| --- | --- |
+| [공통 강의](shared/README.md) | 00 계정·가드레일 → 01 IAM → 02 네트워크 → 03 관리형 Kubernetes → 04 관리형 DB → 05 모니터링·로깅 → 06 비용 → 07 장애 대응, [3사 비교표](shared/comparison.md) |
+| [AWS](aws/README.md) | IAM·VPC·EKS·RDS·CloudWatch·Cost Explorer, `aws`·`eksctl` LAB 8개 |
+| [GCP](gcp/README.md) | IAM·VPC·GKE·Cloud SQL·Cloud Monitoring/Logging·Recommender, `gcloud` LAB 8개 |
+| [Azure](azure/README.md) | Entra ID/RBAC·VNet·AKS·PostgreSQL Flexible·Azure Monitor·Cost Management, `az` LAB 8개 |
+| [실습 비용 총정리](shared/cost.md) | 강의별 단가·무료 혜택·코스 전체 예상 비용·정리 체크리스트 |
+
+## 학습 순서
+
+1. [공통 강의 00](shared/lessons/00-overview.md)을 읽고 클라우드 하나를 고릅니다. 신규 계정 혜택으로 보면 **GCP(크레딧 $300, GKE 관리 수수료 크레딧)**가 가장 저렴하고, Azure는 PostgreSQL·AKS control plane이 무료이며, AWS는 EKS·NAT 시간 요금이 커서 03을 한 번에 끝내는 계획이 필요합니다.
+2. 고른 클라우드의 **환경 준비 → 00 LAB(예산 알림 먼저)**를 합니다.
+3. 공통 강의 01~07을 하나 읽고 → 그 클라우드 LAB을 실행하는 식으로 번갈아 진행합니다. 02의 네트워크를 03·04가 이어서 쓰고, 07에서 03·04 리소스로 장애 훈련을 한 뒤 전체를 정리합니다.
+4. 두 번째 클라우드는 같은 번호 LAB을 연달아 하며 [3사 비교표](shared/comparison.md)를 채워 봅니다.
+
+모든 LAB은 bash(Ubuntu·Amazon Linux 공용)와 각 클라우드의 공식 CLI로 작성했습니다. Windows에서는 WSL2 Ubuntu나 각 클라우드의 Cloud Shell을 씁니다.
+
+## 다른 카테고리와의 연결
+
+| 카테고리 | 연결되는 주제 |
+| --- | --- |
+| [프로비저닝](../provisioning/README.md) | 같은 리소스를 Terraform으로 선언하기, 사설 클라우드(OpenStack)와 책임 범위 비교 |
+| [AI 추론](../ai-inference/README.md) | 클라우드 GPU 노드·추론 서빙 ([클라우드 GPU 서빙](../ai-inference/cloud-gpu-serving/README.md)), 관리형 MLOps는 [MLOps](../ai-mlops/README.md) |
+| [비밀 관리](../secrets-management/README.md) | DB 비밀번호·워크로드 자격 증명을 Vault·OpenBao로 |
+| [관측](../observability/README.md) | 앱 오류(Sentry)·커널(eBPF) 관측과 클라우드 지표의 경계 |
+| [서비스 네트워킹](../service-network/README.md) | 클러스터 안의 Gateway API·서비스 메시 |
+| [데이터베이스](../databases/README.md) | PostgreSQL 내부 동작(WAL·복제·VACUUM)을 로컬에서 깊게 |
+
+## 검증 범위
+
+이 코스의 LAB은 **실제 클라우드 계정으로 실행하지 않았습니다.** 대신 [CLI 문법 검사 스크립트](shared/labs/check_cli.py)로 강의의 `aws`(CLI 1.46)·`gcloud`(570.0.0)·`az`(2.94.0) 호출 510개를 가짜 자격 증명으로 실행해 명령·옵션 이름을 확인했고, 이 과정에서 실제 오류 10건을 찾아 고쳤습니다. API 동작·응답 형식·권한·리전별 지원은 직접 실행해서 확인해야 합니다. 요금은 2026-12-06 기준이며 [비용 총정리](shared/cost.md)에 근거 링크가 있습니다.
+
+[전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)
