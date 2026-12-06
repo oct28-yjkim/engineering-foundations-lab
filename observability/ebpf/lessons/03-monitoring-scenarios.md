@@ -65,21 +65,20 @@ sequenceDiagram
 ## 5. LAB
 
 ```bash
-cd ~/engineering-foundations-lab
-source observability/ebpf/labs/env.sh
+source observability/ebpf/labs/env.sh   # 저장소 루트에서
 ```
 
-각 시나리오는 **터미널 B**에서 `bash observability/ebpf/labs/scenarios.sh <이름> [초]`로 문제 앱을 실행하고, **터미널 A**에서 원인을 찾습니다. 문제 앱은 bash 사본에 `health-check`, `myapp` 같은 이름을 붙여 실행하므로 eBPF 도구에 그 이름으로 보입니다. **답을 보기 전에 먼저 스스로 찾아보세요.** [scenarios.sh](../labs/scenarios.sh)를 열면 원인이 적혀 있으니 끝난 뒤에 확인합니다.
+각 시나리오는 `bash observability/ebpf/labs/scenarios.sh <이름> [초] &`로 문제 앱을 뒤에서 실행해 두고, 같은 터미널에서 원인을 찾습니다. 앱 출력은 `/tmp/ebpf-app.log`에 쌓입니다(다른 터미널에서 `&` 없이 실행해도 됩니다). 계속 도는 도구(`opensnoop`, `.bt` 스크립트)는 앞에 `EBPF_TIMEOUT=<초>`를 붙여 그 시간 뒤 Ctrl-C처럼 멈추게 했습니다. 문제 앱은 bash 사본에 `health-check`, `myapp` 같은 이름을 붙여 실행하므로 eBPF 도구에 그 이름으로 보입니다. **답을 보기 전에 먼저 스스로 찾아보세요.** [scenarios.sh](../labs/scenarios.sh)를 열면 원인이 적혀 있으니 끝난 뒤에 확인합니다.
 
 ### 시나리오 1. CPU는 높은데 `top`에 범인이 없다
 
-터미널 B:
+문제 앱 실행:
 
 ```bash
-bash observability/ebpf/labs/scenarios.sh shortlived 60
+bash observability/ebpf/labs/scenarios.sh shortlived 20 > /tmp/ebpf-app.log 2>&1 &
 ```
 
-**기존 도구로 먼저:** 터미널 A에서 `top -d 1`을 10초 봅니다. `%Cpu(s)`의 `us`·`sy`는 올랐는데 상위 프로세스 목록에는 뚜렷한 범인이 없습니다. (q로 종료)
+**기존 도구로 먼저:** `top -d 1`을 10초 봅니다. `%Cpu(s)`의 `us`·`sy`는 올랐는데 상위 프로세스 목록에는 뚜렷한 범인이 없습니다. (q로 종료)
 
 **eBPF로:**
 
@@ -93,7 +92,7 @@ bcc execsnoop -T | head -30
 bt -e 'tracepoint:sched:sched_process_exec { @[curtask->real_parent->comm] = count(); } interval:s:5 { exit(); }'
 ```
 
-예상:
+출력 예시:
 
 ```text
 @[bash]: 3
@@ -104,21 +103,30 @@ bt -e 'tracepoint:sched:sched_process_exec { @[curtask->real_parent->comm] = cou
 
 ### 시나리오 2. 설정 파일이 적용되지 않는다
 
-터미널 B:
+문제 앱 실행:
 
 ```bash
-bash observability/ebpf/labs/scenarios.sh missingconf 60
+bash observability/ebpf/labs/scenarios.sh missingconf 20 > /tmp/ebpf-app.log 2>&1 &
+sleep 1; tail -1 /tmp/ebpf-app.log; cat /etc/myapp/config.yaml
 ```
 
-앱은 `[myapp] 설정 없음, 기본값으로 실행합니다`만 출력합니다. `/etc/myapp/config.yaml`은 분명히 있습니다(`cat /etc/myapp/config.yaml`).
+예상 출력:
+
+<!-- lab: expect -->
+```text
+[myapp] 설정 없음, 기본값으로 실행합니다
+port: 8080
+```
+
+앱은 기본값으로 실행한다고만 말하는데, `/etc/myapp/config.yaml`은 분명히 있습니다.
 
 **eBPF로:**
 
 ```bash
-bcc opensnoop -x -n myapp
+EBPF_TIMEOUT=5 bcc opensnoop -x -n myapp
 ```
 
-예상:
+출력 예시:
 
 ```text
 PID    COMM              FD ERR PATH
@@ -128,24 +136,24 @@ PID    COMM              FD ERR PATH
 **결론:** 앱은 `config.yaml`이 아니라 `conf.yaml`을 찾고 있었습니다(`ERR 2` = ENOENT). 로그에 경로가 없어도 커널은 앱이 실제로 요청한 경로를 압니다. 권한 문제였다면 `ERR 13`(EACCES)이 찍힙니다. 같은 일을 bpftrace로 하면:
 
 ```bash
-bt observability/ebpf/labs/bt/opens.bt | grep -E "myapp|실패|@errors"
+EBPF_TIMEOUT=5 bt observability/ebpf/labs/bt/opens.bt | grep -E "myapp|실패|@errors"
 ```
 
 ### 시나리오 3. 응답이 느리고 가끔 "cache unavailable"
 
-터미널 B:
+문제 앱 실행:
 
 ```bash
-bash observability/ebpf/labs/scenarios.sh refused 60
+bash observability/ebpf/labs/scenarios.sh refused 20 > /tmp/ebpf-app.log 2>&1 &
 ```
 
 **eBPF로:**
 
 ```bash
-bt observability/ebpf/labs/bt/tcpconnect.bt
+EBPF_TIMEOUT=5 bt observability/ebpf/labs/bt/tcpconnect.bt
 ```
 
-예상:
+출력 예시:
 
 ```text
 PID     COMM             DEST                                    DPORT
@@ -169,10 +177,10 @@ ss -ltn | grep 6379 || echo "6379 포트에서 듣는 프로세스 없음"
 bcc biolatency -D 5 1
 ```
 
-터미널 B:
+문제 앱 실행:
 
 ```bash
-bash observability/ebpf/labs/scenarios.sh syncwrite 60
+bash observability/ebpf/labs/scenarios.sh syncwrite 25 > /tmp/ebpf-app.log 2>&1 &
 ```
 
 **eBPF로:** 같은 명령을 다시 실행해 기준선과 비교합니다.
@@ -187,7 +195,7 @@ I/O 건수가 크게 늘고 꼬리(`1024 -> 2047` µs 이상)가 생깁니다. �
 bt -e 'tracepoint:block:block_rq_issue { @[comm, args.rwbs] = count(); } interval:s:5 { exit(); }'
 ```
 
-예상:
+출력 예시:
 
 ```text
 @[dd, WSM]: 1322
@@ -198,8 +206,8 @@ bt -e 'tracepoint:block:block_rq_issue { @[comm, args.rwbs] = count(); } interva
 `rwbs`는 요청 종류입니다. `W` 쓰기, `S` 동기(sync), `F` 캐시 플러시(FF = 앞뒤 플러시), `M` 메타데이터. `dd`의 동기 쓰기 1건마다 커널 작업자(`kworker`)가 디스크 캐시 플러시를 여러 번 보내고 있습니다. `dd`를 누가 띄웠는지는:
 
 ```bash
-bcc execsnoop -n dd | head -3      # PPID를 확인한 뒤
-ps -o pid,comm -p <PPID>           # → log-writer
+EBPF_TIMEOUT=10 bcc execsnoop -n dd | head -3   # PPID 열 확인
+ps -o pid,comm -p "$(ps -o ppid= -C dd | head -1)"   # 그 PPID의 이름 → log-writer
 ```
 
 **결론:** `log-writer`가 4KB마다 `O_SYNC`로 써서 매번 디스크 캐시 플러시를 강제합니다. 처리량(MB/s)은 작아서 `iostat`의 `%util`·평균으로는 잘 안 드러나지만, 같은 디스크를 쓰는 다른 앱의 지연이 늘어납니다. 조치는 버퍼링 후 주기적 `fsync`로 바꾸는 것입니다.
@@ -208,10 +216,11 @@ ps -o pid,comm -p <PPID>           # → log-writer
 
 **기준선:** `bcc runqlat 5 1` (부하 없음)
 
-터미널 B:
+문제 앱 실행:
 
 ```bash
-bash observability/ebpf/labs/scenarios.sh noisy 60
+bash observability/ebpf/labs/scenarios.sh noisy 25 > /tmp/ebpf-app.log 2>&1 &
+sleep 3; grep -m1 '지연' /tmp/ebpf-app.log
 ```
 
 `[web-app] tick 지연 22ms`처럼 10ms 주기 작업이 두세 배 늦어집니다.
@@ -228,7 +237,7 @@ bcc runqlat 5 1
 bt -e 'profile:hz:99 { @[comm] = count(); } interval:s:5 { exit(); }'
 ```
 
-예상(4 vCPU):
+출력 예시(4 vCPU):
 
 ```text
 @[web-app]: 18

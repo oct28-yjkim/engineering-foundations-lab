@@ -110,7 +110,7 @@ spec:
     spec:
       containers:
       - name: echo
-        image: hashicorp/http-echo:1.0
+        image: hashicorp/http-echo:1.0.0
         args: ["-listen=:8080", "-text=echo-v2"]
 ---
 apiVersion: v1
@@ -194,8 +194,7 @@ echo "--- header 추가"; curl -s localhost:8080/headers | jq -r '.headers["X-Ga
 echo "--- rewrite";    curl -s localhost:8080/api/users | jq -r '.url'
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 --- /v2
 echo-v2
@@ -244,8 +243,7 @@ curl -sS -o /dev/null --cacert ca.crt --resolve other.netlab.local:9443:127.0.0.
 kill %1
 ```
 
-실측 출력(이 리포 작성 환경, OpenSSL 3 + curl 8):
-
+출력 예시 (OpenSSL 3 + curl 8):
 ```text
 subject=CN = web.netlab.local
 issuer=CN = netlab-ca
@@ -301,8 +299,7 @@ curl -sS -o /dev/null --resolve web.netlab.local:8443:127.0.0.1 https://web.netl
 curl -sS -o /dev/null --cacert ca.crt --resolve other.netlab.local:8443:127.0.0.1 https://other.netlab.local:8443/ 2>&1 | head -1
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 {"name":"http","attachedRoutes":1,"ok":["Accepted","Programmed","ResolvedRefs"]}
 {"name":"https","attachedRoutes":1,"ok":["Accepted","Programmed","ResolvedRefs"]}
@@ -336,8 +333,7 @@ curl -sI -H 'Host: web.netlab.local' localhost:8080/v2 | grep -iE '^HTTP|^locati
 curl -s localhost:8080/v2
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 HTTP/1.1 301 Moved Permanently
 location: https://web.netlab.local:8443/v2
@@ -350,7 +346,7 @@ echo-v2
 
 ```bash
 kubectl create ns shared
-kubectl -n shared create deployment shared-echo --image=hashicorp/http-echo:1.0 -- /http-echo -listen=:8080 -text=shared
+kubectl -n shared create deployment shared-echo --image=hashicorp/http-echo:1.0.0 -- /http-echo -listen=:8080 -text=shared
 kubectl -n shared expose deployment shared-echo --port=8080
 kubectl -n shared rollout status deploy/shared-echo
 
@@ -362,8 +358,7 @@ kubectl -n netlab get httproute web -o json | jq -c '.status.parents[0].conditio
 curl -s -w ' %{http_code}\n' localhost:8080/shared
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 {"status":"False","reason":"RefNotPermitted"}
  500

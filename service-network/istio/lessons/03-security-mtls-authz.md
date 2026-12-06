@@ -116,8 +116,7 @@ istioctl proxy-config secret "$CURL.netlab" -o json \
   | base64 -d | openssl x509 -noout -subject -issuer -ext subjectAltName -dates
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 subject=
 issuer=O=cluster.local
@@ -163,8 +162,7 @@ kubectl -n netlab exec nomesh -- curl -s -o /dev/null -w 'nomesh %{http_code}\n'
 k curl -s -o /dev/null -w 'curl(mesh) %{http_code}\n' httpbin:8000/get
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 nomesh 200
 nomesh 000
@@ -214,8 +212,7 @@ row "other GET /headers"  "$(kubectl -n netlab exec other -- curl -s -o /dev/nul
 k curl -s httpbin:8000/get; echo
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 curl GET /headers            200
 curl GET /status/200         200
@@ -254,8 +251,7 @@ k curl -s -o /dev/null -w '/status/200 %{http_code}\n' httpbin:8000/status/200
 k curl -s -o /dev/null -w '/status/418 %{http_code}\n' httpbin:8000/status/418
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 /status/200 200
 /status/418 403
@@ -280,8 +276,7 @@ HB=$(kubectl -n netlab get pod -l app=httpbin -o jsonpath='{.items[0].metadata.n
 istioctl x authz check "$HB.netlab" | head -8
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 curl GET /headers 403
 ACTION   AuthorizationPolicy                RULES

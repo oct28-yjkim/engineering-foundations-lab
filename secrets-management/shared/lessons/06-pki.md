@@ -121,13 +121,14 @@ openssl x509 -in root.pem -noout -subject -issuer -dates
 api POST pki/config/urls "{\"issuing_certificates\":\"http://$LAB_NAME:8200/v1/pki/ca\",\"crl_distribution_points\":\"http://$LAB_NAME:8200/v1/pki/crl\"}" | jq -c '.data.crl_distribution_points'
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 subject=CN = Lab Root CA
 issuer=CN = Lab Root CA
-notBefore=Dec  6 02:50:42 2026 GMT
-notAfter=Dec  3 02:51:11 2036 GMT
+notBefore=Dec  6 08:32:16 2026 GMT
+notAfter=Dec  3 08:32:46 2036 GMT
 ["http://seclab-openbao:8200/v1/pki/crl"]
 ```
 
@@ -145,8 +146,9 @@ openssl x509 -in int.pem -noout -subject -issuer
 api POST pki_int/intermediate/set-signed "$(jq -n --rawfile c int.pem '{certificate:$c}')" | jq -c '.data.imported_issuers|length'
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 -----BEGIN CERTIFICATE REQUEST-----
 subject=CN = Lab Intermediate CA
@@ -167,15 +169,16 @@ jq -r .data.certificate leaf.json > leaf.pem
 openssl x509 -in leaf.pem -noout -subject -issuer -dates -ext subjectAltName
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"allowed_domains":["lab.internal"],"allow_subdomains":true,"max_ttl":259200,"ttl":86400,"key_type":"rsa"}
-{"serial_number":"34:49:3b:56:...:dc:ae","expiration":1796529072,"private_key_type":"rsa","ca_chain_len":1}
+{"serial_number":"18:5b:47:9a:0a:c2:f1:c8:e4:4f:0b:82:63:b1:7f:db:27:c4:26:6c","expiration":1796549566,"private_key_type":"rsa","ca_chain_len":1}
 subject=CN = api.lab.internal
 issuer=CN = Lab Intermediate CA
-notBefore=Dec  6 02:50:42 2026 GMT
-notAfter=Dec  6 03:51:12 2026 GMT
+notBefore=Dec  6 08:32:17 2026 GMT
+notAfter=Dec  6 09:32:46 2026 GMT
 X509v3 Subject Alternative Name:
     DNS:api.lab.internal
 ```
@@ -184,13 +187,15 @@ X509v3 Subject Alternative Name:
 
 ### LAB 6-4. 신뢰 사슬 검증
 
+<!-- lab: expect-fail -->
 ```bash
 openssl verify -CAfile root.pem -untrusted int.pem leaf.pem
 openssl verify -CAfile root.pem leaf.pem
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 leaf.pem: OK
 CN = api.lab.internal
@@ -207,8 +212,9 @@ api POST pki_int/issue/web '{"common_name":"evil.example.com"}' | jq -c .
 api POST pki_int/issue/web '{"common_name":"api.lab.internal","ttl":"100h"}' | jq -c '.warnings'
 ```
 
-예상 (OpenBao):
+예상 출력 (OpenBao):
 
+<!-- lab: expect -->
 ```text
 {"errors":["common name evil.example.com not allowed by this role"]}
 ["TTL \"100h0m0s\" is longer than permitted maxTTL \"72h0m0s\", so maxTTL is being used"]
@@ -227,18 +233,19 @@ openssl verify -crl_check -CRLfile crl.pem -CAfile root.pem -untrusted int.pem l
 api LIST pki_int/certs/revoked | jq -c .data.keys
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-34:49:3b:56:9d:db:71:52:23:4a:d2:59:e4:3b:04:41:2b:1d:dc:ae
-{"state":"revoked","revocation_time_rfc3339":"2026-12-06T02:51:12.495925081Z"}
+18:5b:47:9a:0a:c2:f1:c8:e4:4f:0b:82:63:b1:7f:db:27:c4:26:6c
+{"state":"revoked","revocation_time_rfc3339":"2026-12-06T08:32:47.189326976Z"}
         Issuer: CN = Lab Intermediate CA
-    Serial Number: 34493B569DDB7152234AD259E43B04412B1DDCAE
-        Revocation Date: Dec  6 02:51:12 2026 GMT
+    Serial Number: 185B479A0AC2F1C8E44F0B8263B17FDB27C4266C
+        Revocation Date: Dec  6 08:32:47 2026 GMT
 CN = api.lab.internal
 error 23 at 0 depth lookup: certificate revoked
 error leaf.pem: verification failed
-["34:49:3b:56:9d:db:71:52:23:4a:d2:59:e4:3b:04:41:2b:1d:dc:ae"]
+["18:5b:47:9a:0a:c2:f1:c8:e4:4f:0b:82:63:b1:7f:db:27:c4:26:6c"]
 ```
 
 같은 인증서인데 CRL을 확인하는 클라이언트는 이제 거절합니다. CRL을 **확인하지 않는** 클라이언트는 만료 때까지 계속 받아들입니다. 그래서 짧은 TTL이 중요합니다.
@@ -255,10 +262,11 @@ api GET pki_int/tidy-status | jq -c '.data|{state,cert_store_deleted_count,revok
 api LIST pki_int/certs | jq '.data.keys|length'
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-28:32:ce:ca:...:d2:5d
+2c:c9:c7:37:98:3f:b5:fe:5b:cf:5d:82:f8:91:ae:3e:58:79:86:cb
 3
 ["Tidy operation successfully started. Any information from the operation will be printed to OpenBao's server logs."]
 {"state":"Finished","cert_store_deleted_count":1,"revoked_cert_deleted_count":0}
@@ -276,8 +284,9 @@ api POST pki_int/config/acme '{"enabled":true}' | jq -c '.data|{enabled}'
 curl -s --noproxy '*' "$ADDR/v1/pki_int/acme/directory" | jq -c keys
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"enabled":true}
 ["keyChange","meta","newAccount","newNonce","newOrder","revokeCert"]

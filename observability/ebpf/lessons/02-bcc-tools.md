@@ -92,27 +92,20 @@ sequenceDiagram
 ## 5. LAB
 
 ```bash
-cd ~/engineering-foundations-lab
-source observability/ebpf/labs/env.sh
+source observability/ebpf/labs/env.sh   # 저장소 루트에서
 ```
 
 `bcc <도구>`는 Ubuntu에서 `<도구>-bpfcc`, Amazon Linux에서 `/usr/share/bcc/tools/<도구>`를 실행합니다. 커널 헤더가 없으면 libbpf-tools 버전으로 넘어가며 안내 줄을 출력합니다.
 
 ### LAB 2-1. 프로세스: 무엇이 실행되고 끝나나
 
-**터미널 A**
-
 ```bash
-bcc execsnoop -T
+with_load exec 5 bcc execsnoop -T
 ```
 
-**터미널 B**
+[01 강의](01-bpftrace-basics.md#5-lab)처럼 `with_load`가 [load.sh](../labs/load.sh) 부하를 함께 돌리고 끝나면 도구를 멈춥니다. 두 터미널로 하려면 `with_load exec 5`를 빼고 실행한 뒤 다른 터미널에서 `bash observability/ebpf/labs/load.sh exec 5`를 돌립니다.
 
-```bash
-bash observability/ebpf/labs/load.sh exec 5
-```
-
-예상:
+출력 예시:
 
 ```text
 TIME     PCOMM            PID    PPID   RET ARGS
@@ -123,17 +116,15 @@ TIME     PCOMM            PID    PPID   RET ARGS
 
 `top`은 1~3초마다 화면을 찍기 때문에 0.01초 만에 끝나는 `date`·`true`는 보이지 않습니다. `execsnoop`은 exec 이벤트를 하나도 빠짐없이 받습니다.
 
-같은 방식으로 `bcc exitsnoop`을 켜고 `load.sh files 5`를 실행하면 `cat /etc/does-not-exist`가 `EXIT_CODE`에 `code 1`로 찍힙니다.
+같은 방식으로 `with_load files 5 bcc exitsnoop`을 실행하면 `cat /etc/does-not-exist`가 `EXIT_CODE`에 `code 1`로 찍힙니다.
 
 ### LAB 2-2. 파일: 실패한 열기만 보기
 
 ```bash
-bcc opensnoop -x
+with_load files 5 bcc opensnoop -x
 ```
 
-터미널 B: `bash observability/ebpf/labs/load.sh files 5`
-
-예상:
+출력 예시:
 
 ```text
 PID    COMM              FD ERR PATH
@@ -146,29 +137,25 @@ PID    COMM              FD ERR PATH
 ### LAB 2-3. 시스템 호출 집계
 
 ```bash
-bcc syscount -P -d 5        # 5초 동안 프로세스별 시스템 호출 상위
-bcc syscount -d 5           # 5초 동안 시스템 호출 종류별 상위
+with_load all 5 bcc syscount -P -d 5        # 5초 동안 프로세스별 시스템 호출 상위
+with_load all 5 bcc syscount -d 5           # 5초 동안 시스템 호출 종류별 상위
 ```
-
-터미널 B: `bash observability/ebpf/labs/load.sh all 5`
 
 예상: 프로세스별로는 `dd`, 종류별로는 `read`·`write`가 최상위.
 
 ### LAB 2-4. 네트워크: 연결 시도와 세션 수명
 
 ```bash
-bcc tcpconnect -t
+with_load net 5 bcc tcpconnect -t
 ```
-
-터미널 B: `bash observability/ebpf/labs/load.sh net 5`
 
 예상: `curl`이 `ebpf.io`(외부)와 `127.0.0.1:9`(열려 있지 않은 포트)로 연결을 시도한 줄. `tcpconnect`는 **시도**를 보여 주므로 연결 거부도 찍힙니다.
 
 ```bash
-bcc tcplife
+with_load net 5 bcc tcplife
 ```
 
-같은 부하에서의 예상(주소는 환경마다 다름):
+출력 예시(주소는 환경마다 다름):
 
 ```text
 PID     COMM             LADDR           LPORT RADDR           RPORT TX_KB  RX_KB  MS
@@ -181,12 +168,10 @@ PID     COMM             LADDR           LPORT RADDR           RPORT TX_KB  RX_K
 ### LAB 2-5. 디스크: I/O 지연 분포
 
 ```bash
-bcc biolatency -D 5 2       # 장치별, 5초 간격으로 2번 출력
+with_load disk 11 bcc biolatency -D 5 2       # 장치별, 5초 간격으로 2번 출력
 ```
 
-터미널 B: `bash observability/ebpf/labs/load.sh disk 12`
-
-예상(0인 구간은 생략):
+출력 예시(0인 구간은 생략):
 
 ```text
 disk = vda
@@ -200,16 +185,15 @@ disk = vda
 `iostat`의 `await`는 **평균**이라 대부분 20µs인데 가끔 2ms인 상황을 구분하지 못합니다. 히스토그램은 꼬리(느린 요청)를 그대로 보여 줍니다. 01 강의의 [biolat.bt](../labs/bt/biolat.bt)로도 같은 분포를 만들 수 있습니다.
 
 ```bash
-bt observability/ebpf/labs/bt/biolat.bt
+with_load disk 5 bt observability/ebpf/labs/bt/biolat.bt
 ```
 
 ### LAB 2-6. CPU: 실행 대기 시간과 프로파일
 
 ```bash
-bcc runqlat 5 1
+bcc runqlat 5 1                     # 부하 없이
+with_load cpu 6 bcc runqlat 5 1     # CPU 부하와 함께
 ```
-
-터미널 B: 먼저 부하 없이 한 번, 그다음 `bash observability/ebpf/labs/load.sh cpu 10`을 실행하며 한 번 더.
 
 | 상태 | 예상 분포 |
 | --- | --- |

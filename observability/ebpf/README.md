@@ -32,12 +32,14 @@ eBPF는 **리눅스 커널을 고치거나 재부팅하지 않고, 커널 안에
 | --- | --- |
 | [labs/setup.sh](labs/setup.sh) | 배포판을 감지해 bpftrace·BCC·bpftool·커널 헤더·부하 도구 설치 |
 | [labs/check.sh](labs/check.sh) | 커널 버전·BTF·CONFIG_BPF·헤더·권한·tracefs 점검 후 실제 로드 시험 |
-| [labs/env.sh](labs/env.sh) | `bt`(bpftrace 버전 차이 흡수), `bcc`(도구 이름·경로 차이 흡수) 함수 |
+| [labs/env.sh](labs/env.sh) | `bt`(bpftrace 버전 차이 흡수), `bcc`(도구 이름·경로 차이 흡수), `with_load`(부하와 함께 N초 관측), `with_scenario`, `lab_up`·`lab_check`·`lab_down` |
 | [labs/load.sh](labs/load.sh) | 관측 대상 부하: `exec` · `files` · `net` · `disk` · `cpu` · `all` |
 | [labs/scenarios.sh](labs/scenarios.sh) | 03 강의용 원인을 숨긴 문제 앱 5종: `shortlived` · `missingconf` · `refused` · `syncwrite` · `noisy` |
 | [labs/bt/](labs/bt/opens.bt) | bpftrace 스크립트: [opens](labs/bt/opens.bt) · [execs](labs/bt/execs.bt) · [syscount](labs/bt/syscount.bt) · [tcpconnect](labs/bt/tcpconnect.bt) · [biolat](labs/bt/biolat.bt) · [readlat](labs/bt/readlat.bt) |
 | [labs/prometheus/](labs/prometheus/compose.yaml) | ebpf_exporter + Prometheus Compose와 scrape 설정 |
 | [labs/validation.md](labs/validation.md) | 실제로 실행해 본 범위와 직접 확인할 항목 |
+
+강의 LAB을 처음부터 끝까지 한 번에 실행해 예상 출력과 비교하려면 저장소 루트에서 `python3 scripts/lab_run.py observability/ebpf`를 실행합니다. 환경만 확인하려면 `--mode smoke`(`lab_up` → `lab_check` → `lab_down`)를 붙입니다. 형식은 [LAB 표준](../../foundations/lab-standard.md)을 따릅니다.
 
 ## 버전과 범위
 

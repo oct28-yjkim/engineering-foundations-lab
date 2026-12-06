@@ -10,6 +10,7 @@
 export PRODUCT=openbao     # 또는 vault
 source secrets-management/shared/labs/env.sh
 lab_up                      # dev 서버 시작 (127.0.0.1:8200, root 토큰 lab-root)
+lab_check                   # health·KV 쓰기·읽기 확인
 api GET sys/health | jq .   # HTTP API 호출
 cli kv get secret/hello     # 컨테이너 안 CLI (bao 또는 vault)
 lab_down                    # 컨테이너 삭제
@@ -19,7 +20,7 @@ lab_down                    # 컨테이너 삭제
 | --- | --- |
 | `PRODUCT` | `openbao`(기본) 또는 `vault`. 이미지·CLI 이름·환경 변수 접두사가 정해짐 |
 | `LAB_PORT`, `LAB_NAME`, `LAB_NET` | 호스트 포트(8200), 컨테이너 이름, docker 네트워크(seclab). 두 제품을 같이 띄울 때 바꿈 |
-| `lab_up` / `lab_down` | dev 서버 시작(준비될 때까지 대기) / 삭제 |
+| `lab_up` / `lab_check` / `lab_down` | dev 서버 시작(준비될 때까지 대기) / health·KV 쓰기·읽기 확인 / 강의에서 만든 컨테이너·볼륨·네트워크까지 삭제 |
 | `api METHOD path [json]` | `curl`로 `/v1/<path>` 호출. 토큰은 `API_TOKEN`이 있으면 그 값 |
 | `code METHOD path [json]` | 위와 같지만 HTTP 상태 코드만 출력 |
 | `cli 명령...` | 컨테이너 안에서 `bao`/`vault` 실행. 토큰은 `CLI_TOKEN`이 있으면 그 값 |
@@ -30,6 +31,8 @@ lab_down                    # 컨테이너 삭제
 | Vault | `hashicorp/vault:2.2.2` | `vault` |
 
 dev 서버는 메모리 저장·자동 unseal·TLS 없음입니다. 실제 비밀이나 운영 토큰을 넣지 않습니다. 01강(seal)과 08강(Raft)은 강의 안에서 설정 파일로 실제 서버를 띄웁니다.
+
+강의 00~08의 LAB을 한 번에 실행해 예상 출력과 비교하려면 저장소 루트에서 `python3 scripts/lab_run.py secrets-management/shared`를 실행합니다(기본 `PRODUCT=openbao`, 약 6분). 토큰·암호문·일련번호처럼 실행마다 바뀌는 값은 [lab.yaml](lab.yaml)의 `runner.masks`가 가리고 비교합니다. 형식은 [LAB 표준](../../../foundations/lab-standard.md)을 따릅니다.
 
 ## 2. compare.sh
 

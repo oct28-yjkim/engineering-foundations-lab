@@ -110,11 +110,11 @@ envoy_check 02-routing.yaml && envoy_up 02-routing.yaml
 for i in $(seq 1000); do curl -s -H 'Host: shop.local' localhost:10000/version | jq -r .version; done | sort | uniq -c
 ```
 
-실측 출력(약 30초):
+출력 예시(약 30초, 실행마다 숫자가 바뀜):
 
 ```text
-    891 v1
-    109 v2
+    892 v1
+    108 v2
 ```
 
 다시 돌리면 숫자가 조금씩 바뀝니다. 1,000번 동전 던지기와 같아서 v2가 80~120건 사이면 정상 범위입니다. 20건만 보내면 v2가 0건일 수도 있으니 카나리 판단에 너무 적은 표본을 쓰지 않습니다.
@@ -127,8 +127,9 @@ curl -si -H 'Host: shop.local' -H 'x-canary: true' localhost:10000/version | gre
 curl -si -H 'Host: shop.local' localhost:10000/version | grep -i '^x-route'
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
       5 v2
 x-backend: v2
@@ -145,11 +146,12 @@ curl -s -H 'Host: shop.local' localhost:10000/api/headers | jq -c '.headers'
 tail -1 v1.log
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-{"host":"shop.local","user-agent":"curl/8.5.0","accept":"*/*","x-forwarded-proto":"http","x-request-id":"d40d63c2-...","x-envoy-expected-rq-timeout-ms":"15000","x-from-envoy":"yes","x-envoy-original-path":"/api/headers"}
-03:26:40 v1 /headers rid=d40d63c2-...
+{"host":"shop.local","user-agent":"curl/8.5.0","accept":"*/*","x-forwarded-proto":"http","x-request-id":"fc5bf700-b353-405b-a1b7-5098b66e2030","x-envoy-expected-rq-timeout-ms":"15000","x-from-envoy":"yes","x-envoy-original-path":"/api/headers"}
+08:25:50 v1 /headers rid=fc5bf700-b353-405b-a1b7-5098b66e2030
 ```
 
 - backend 로그의 경로는 `/headers`입니다. client가 보낸 `/api/headers`는 `x-envoy-original-path`에만 남았습니다.
@@ -163,12 +165,13 @@ curl -si -H 'Host: shop.local' localhost:10000/maintenance | sed -n '1p;$p'
 access_log 1
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 HTTP/1.1 503 Service Unavailable
 점검 중입니다
-shop.local /maintenance code=503 flags=- details=direct_response upstream=- rid=... ms=0
+shop.local /maintenance code=503 flags=- details=direct_response upstream=- rid=6b198705-2328-4e94-a90f-3e09e9871dba ms=0
 ```
 
 `details=direct_response`, `upstream=-`: backend에 가지 않았습니다.

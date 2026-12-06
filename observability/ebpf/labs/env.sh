@@ -12,6 +12,17 @@
 EBPF_LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export EBPF_LAB_DIR
 
+# sudo로 실행. EBPF_TIMEOUT(초)이 있으면 그 시간 뒤 Ctrl-C(SIGINT)를 보낸 것처럼 멈춥니다.
+_run() {
+  local rc
+  if [ -n "${EBPF_TIMEOUT:-}" ]; then
+    sudo timeout --preserve-status -s INT "$EBPF_TIMEOUT" "$@"; rc=$?
+    [ "$rc" -eq 130 ] && rc=0   # SIGINT로 끝난 것은 정상 종료로 봄
+    return "$rc"
+  fi
+  sudo "$@"
+}
+
 _bt_version() {
   bpftrace --version 2>/dev/null | sed -E 's/^bpftrace v?([0-9]+\.[0-9]+).*/\1/'
 }
@@ -24,7 +35,7 @@ _bt_old_args() {
 
 bt() {
   if ! _bt_old_args; then
-    sudo bpftrace "$@"
+    _run bpftrace "$@"
     return
   fi
   local out=() a tmp
@@ -37,7 +48,7 @@ bt() {
       out+=("${a//args./args->}")
     fi
   done
-  sudo bpftrace "${out[@]}"
+  _run bpftrace "${out[@]}"
 }
 
 _has_kheaders() {
@@ -59,18 +70,62 @@ bcc() {
   if [ "${EBPF_TOOLS:-}" = "core" ] || { ! _has_kheaders && [ -n "$core" ]; }; then
     if [ -n "$core" ]; then
       [ "${EBPF_TOOLS:-}" = "core" ] || echo "(커널 헤더가 없어 libbpf-tools 버전으로 실행: ${core})" >&2
-      sudo "$core" "$@"
+      _run "$core" "$@"
       return
     fi
   fi
   if command -v "${name}-bpfcc" >/dev/null 2>&1; then
-    sudo "${name}-bpfcc" "$@"           # Ubuntu bpfcc-tools
+    _run "${name}-bpfcc" "$@"           # Ubuntu bpfcc-tools
   elif [ -x "/usr/share/bcc/tools/${name}" ]; then
-    sudo "/usr/share/bcc/tools/${name}" "$@"   # Amazon Linux bcc-tools
+    _run "/usr/share/bcc/tools/${name}" "$@"   # Amazon Linux bcc-tools
   else
     echo "BCC 도구를 찾지 못했습니다: ${name}. setup.sh를 먼저 실행하세요." >&2
     return 127
   fi
+}
+
+# 부하와 함께 N초 관측: with_load <load.sh 종류> <초> <명령...>
+#   부하(load.sh)를 1초 뒤 같은 터미널에서 돌리고, 끝나면 도구를 Ctrl-C처럼 멈춥니다.
+#   예: with_load files 5 bcc opensnoop -x
+with_load() {
+  local kind=$1 secs=$2 rc; shift 2
+  ( sleep 1; bash "$EBPF_LAB_DIR/load.sh" "$kind" "$secs" >/dev/null 2>&1 ) &
+  EBPF_TIMEOUT=$((secs + 3)) "$@"; rc=$?
+  wait
+  return "$rc"
+}
+
+# 문제 앱과 함께 N초 관측: with_scenario <scenarios.sh 이름> <초> <명령...>
+with_scenario() {
+  local name=$1 secs=$2 rc; shift 2
+  bash "$EBPF_LAB_DIR/scenarios.sh" "$name" "$((secs + 3))" >/dev/null 2>&1 &
+  sleep 1
+  EBPF_TIMEOUT=$secs "$@"; rc=$?
+  wait
+  return "$rc"
+}
+
+lab_up() {        # 도구 설치 확인 + BPF 프로그램 로드 시험(설치는 sudo bash labs/setup.sh)
+  command -v bpftrace >/dev/null || { echo "bpftrace 없음: sudo bash $EBPF_LAB_DIR/setup.sh" >&2; return 1; }
+  [ -r /sys/kernel/btf/vmlinux ] || echo "주의: BTF 없음(/sys/kernel/btf/vmlinux)" >&2
+  [ -d /sys/kernel/tracing/events/syscalls ] || [ -d /sys/kernel/debug/tracing/events/syscalls ] \
+    || sudo mount -t tracefs tracefs /sys/kernel/tracing 2>/dev/null   # tracepoint 목록이 안 보이면 tracefs 마운트
+  sudo timeout 20 bpftrace -e 'BEGIN { printf("ebpf-ok\n"); exit(); }' 2>&1 | grep -q ebpf-ok \
+    || { echo "bpftrace 로드 실패: bash $EBPF_LAB_DIR/check.sh" >&2; return 1; }
+  echo "bpftrace $(_bt_version) · 커널 $(uname -r) · BPF 로드 OK"
+}
+lab_check() {     # 부하를 주며 tracepoint 집계가 실제로 잡히는지. 통과 exit 0, 실패면 FAIL: 이유
+  local out
+  out=$(with_load files 3 bt -e 'tracepoint:syscalls:sys_enter_openat /comm == "cat"/ { @opens = count(); }' 2>&1)
+  grep -Eq '^@opens: [1-9]' <<<"$out" || { echo "FAIL: cat의 openat을 세지 못함"; return 1; }
+  echo "OK: $(grep -E '^@opens' <<<"$out")"
+}
+lab_down() {      # 남은 bpftrace·부하·문제 앱·Prometheus 스택 정리
+  sudo pkill -INT -x bpftrace 2>/dev/null
+  pkill -f "$EBPF_LAB_DIR/(load|scenarios).sh" 2>/dev/null
+  docker compose -f "$EBPF_LAB_DIR/prometheus/compose.yaml" down -v >/dev/null 2>&1
+  sleep 1
+  echo "남은 bpftrace 프로세스: $(pgrep -xc bpftrace || true) · 부하 스크립트: $(pgrep -fc "$EBPF_LAB_DIR/(load|scenarios).sh" || true)"
 }
 
 echo "eBPF LAB 환경: bpftrace $(_bt_version || echo '미설치'), 도구 디렉터리 ${EBPF_LAB_DIR}"

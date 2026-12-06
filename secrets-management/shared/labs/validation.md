@@ -23,7 +23,7 @@
 | ML-DSA 인증서 서명 검증 | OpenSSL 3.5 이상 필요 (환경은 3.0.13) |
 | Control group (OpenBao), identity template glob 거부·SPIFFE auto-auth (Vault) | 릴리스 노트 기준으로 표에만 기재 |
 
-이미지 받기: Docker Hub의 `postgres:17-alpine`은 이 환경에서 **429 Too Many Requests**가 났습니다. `mirror.gcr.io/library/postgres:17-alpine`을 받아 `postgres:17-alpine`으로 태그해 실행했습니다([04강](../lessons/04-leases-dynamic-db.md)). Vault·OpenBao 이미지는 Docker Hub에서 정상으로 받았습니다.
+이미지 받기: Docker Hub의 `postgres:17.12-alpine`은 이 환경에서 **429 Too Many Requests**가 났습니다. `mirror.gcr.io/library/postgres:17.12-alpine`을 받아 `postgres:17.12-alpine`으로 태그해 실행했습니다([04강](../lessons/04-leases-dynamic-db.md)). Vault·OpenBao 이미지는 Docker Hub에서 정상으로 받았습니다.
 
 ## 이전 기록 (2026-10-04)
 

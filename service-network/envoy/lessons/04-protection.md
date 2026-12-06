@@ -113,20 +113,21 @@ stat 'cluster.app_limited.(upstream_rq_pending_overflow|upstream_cx_overflow|ups
 access_log 20 | grep -m1 'flags=UO'
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
       2 200
       8 503
-cluster.app_limited.upstream_cx_overflow: 3
-cluster.app_limited.upstream_rq_pending_overflow: 5   # 다시 돌렸을 때는 3. 동시 도착 타이밍에 따라 바뀜
+cluster.app_limited.upstream_cx_overflow:
+cluster.app_limited.upstream_rq_pending_overflow:
 cluster.app_limited.upstream_rq_total: 2
-shop.local /delay/1000 code=503 flags=UO details=upstream_reset_before_response_started{overflow} upstream=127.0.0.1:18081 rid=... ms=0
+shop.local /delay/1000 code=503 flags=UO details=upstream_reset_before_response_started{overflow} upstream=127.0.0.1:18081 rid=2f7afd5d-2873-46e6-941d-7e517229e116 ms=0
 ```
 
 - 1개는 연결을 차지하고, 1개는 대기 줄에서 기다렸다 처리(합계 200 두 개). 나머지 8개는 `ms=0`, 즉 **기다리지 않고 바로** 거절됐습니다.
 - `upstream_rq_total: 2`: backend는 2건만 받았습니다. 넘친 요청은 backend를 괴롭히지 않습니다.
-- 숫자는 동시 도착 타이밍에 따라 조금 달라집니다. 200이 2개 근처, 나머지는 503이면 정상입니다.
+- 넘친 8개가 `upstream_cx_overflow`(연결 한도)와 `upstream_rq_pending_overflow`(대기 줄 한도) 중 어디에 세지는지는 동시 도착 타이밍에 따라 달라집니다. 실측에서는 3:0과 3:5가 모두 나왔습니다. 200이 2개, 나머지는 503이면 정상입니다.
 
 ### LAB 4-2. outlier detection — 아픈 서버 빼기
 
@@ -139,8 +140,9 @@ stat 'cluster.app_pool.outlier_detection.(ejections_active|ejections_enforced_to
 for i in $(seq 10); do curl -s -H 'Host: shop.local' localhost:10000/version | jq -r .version; done | sort | uniq -c
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
       5 v1
       5 v2
@@ -167,8 +169,9 @@ for i in $(seq 10); do curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: shop.l
 curl -s localhost:9901/clusters | grep -E 'app_pool::.*health_flags'
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"version": "v1", "sick": true}
      10 503

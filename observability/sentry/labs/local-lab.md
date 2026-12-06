@@ -15,7 +15,7 @@
 | SELF-HOST-DESIGN | 고정 upstream manifest, 격리 자원·운영 환경 | 내부 처리 경로·backlog·복구·업그레이드 | SaaS와 모든 기능/운영 보장의 동일성 |
 | OFFLINE 선택 부록 | Node.js, 제공 `.mjs` | 원본 분모·표본 편향·추가 유실의 계산 | SDK·네트워크·Sentry 저장/조회·운영 gate |
 
-마지막 두 수준은 계정·자원·보존·비용·전송 범위를 먼저 결정합니다. 기존 업무 프로젝트, 고객 데이터, 실제 장애 알림 수신자는 실습 대상이 아닙니다. 이 커리큘럼을 추가하면서 클라우드 프로젝트나 외부 송신을 수행하지 않았습니다.
+마지막 두 수준은 계정·자원·보존·비용·전송 범위를 먼저 결정합니다. 기존 업무 프로젝트, 고객 데이터, 실제 장애 알림 수신자는 실습 대상이 아닙니다.
 
 ## 1. 버전과 배포 지문
 
@@ -55,14 +55,45 @@ self-hosted는 [공식 배포 저장소](https://github.com/getsentry/self-hoste
 
 제출물은 입력 원장, 비밀 제거한 설정, SDK/transport 증거, 실제 프로젝트 처리 이력, privacy 음성 테스트, 미검증 범위를 분리합니다. self-hosted를 구성한 경우에만 내부 장애·restore 결과를 제출합니다. 개인정보 표식 검사는 synthetic 데이터를 대상으로 하며 실사용자 데이터를 가져오지 않습니다.
 
-2026-10-04 작성 환경에서 제공 오프라인 oracle를 실행하여 assertions PASS를 확인했습니다. **Sentry SDK 앱·서버·외부 프로젝트·실제 수집은 실행하지 않았습니다.** 해당 환경에서 Docker Linux 엔진도 실행되지 않았습니다. 다음은 [28주 과정](../curriculum.md)의 SDK/서버별 과제로 이어집니다.
+다음은 [28주 과정](../curriculum.md)의 SDK/서버별 과제로 이어집니다.
 
 ## 선택 원리 부록: 오프라인 샘플링 계산
 
-저장소 루트에서 실행합니다. 외부 패키지 설치가 필요 없고 네트워크 요청·파일 쓰기를 하지 않습니다. Node.js가 필요하며 작성 환경에서는 Node `v24.19.0`으로 실행했습니다.
+저장소 루트에서 실행합니다. 외부 패키지 설치가 필요 없고 네트워크 요청·파일 쓰기를 하지 않습니다. Node.js 20.19 이상이 필요합니다.
 
-```text
+```bash
 node observability/sentry/labs/sampling-oracle.mjs
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+{
+  "scope": "OFFLINE MODEL ONLY: not Sentry ingestion, SDK sampling, billing, or UI validation",
+  "population": {
+    "requests": 11000,
+    "errors": 300,
+    "errorRate": 0.02727272727272727
+  },
+  "retainedNaive": {
+    "requests": 1500,
+    "errors": 110,
+    "errorRate": 0.07333333333333333
+  },
+  "idealStratifiedWeighting": {
+    "requests": 11000,
+    "errors": 300,
+    "errorRate": 0.02727272727272727
+  },
+  "weightingIgnoringAdditionalLoss": {
+    "requests": 10900,
+    "errors": 200,
+    "errorRate": 0.01834862385321101
+  },
+  "distinctSyntheticCauses": 2,
+  "assertions": "PASS"
+}
 ```
 
 합성 모집단은 일반 요청 10,000개 중 실패 100개, 중요 요청 1,000개 중 실패 200개입니다. 각 층에서 1/10, 1/2을 남기는 결정적 fixture를 만듭니다. 각 층의 성공·실패에도 같은 유지 비율이 되도록 **교육용으로 균형을 맞췄습니다**. 실제 SDK의 난수·결정적 trace sampling 알고리즘이나 수집 보장을 구현한 것이 아닙니다.

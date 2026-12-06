@@ -41,6 +41,8 @@ Kafka나 ClickHouse 전체 과정을 먼저 끝낼 필요는 없습니다. S09�
 | `PROJECT-LAB` | 사용 권한이 있는 별도 시험 프로젝트의 그룹화·조회·알림 검증 | 계정·DSN·토큰·외부 송신·업로드 자동 설정 없음 |
 | `SELF-HOST-DESIGN` | 격리 self-hosted의 파이프라인·장애·백업·업그레이드 | 설계와 검증 기준 제공; 전체 스택 Compose 및 HA 환경 미제공 |
 
+SDK-LAB과 오프라인 계산은 저장소 루트에서 `python3 scripts/lab_run.py observability/sentry`로 한 번에 실행해 예상 출력과 비교합니다([LAB 표준](../../foundations/lab-standard.md)). Sentry 서버·DSN·계정은 쓰지 않습니다.
+
 처음에는 제공 SDK 예제로 이벤트 처리 경계를 익히고, 실제 프로젝트의 읽기 전용 baseline으로 이어갑니다. 프로젝트가 없으면 SDK 관문까지만 완료로 기록하며 서버 수집·운영 관문은 미완료로 남깁니다. 실제 전송·실패 주입은 합성 데이터와 격리 대상·보존·비용·권한을 확인한 뒤 수동 수행합니다.
 
 ## 반드시 구별할 경계

@@ -75,9 +75,11 @@ LIVE
 | [`labs/`](labs/backend.py) 파일 | 용도 |
 | --- | --- |
 | `backend.py` | v1(18081)·v2(18082) 응답 서버. `/version`, `/headers`, `/delay/<ms>`, `/fail`, `/admin/sick` |
-| `env.sh` | `backends_up`, `envoy_check`, `envoy_up`, `envoy_down`, `access_log`, `stat` |
+| `env.sh` | `lab_up`(파일 복사·이미지·backend), `lab_check`, `lab_down`, `backends_up`, `tls_up`, `envoy_check`, `envoy_up`, `envoy_down`, `access_log`, `stat` |
 | `01-static.yaml` ~ `05-tls.yaml` | 강의별 Envoy 설정 |
 | `05-xds-bootstrap.yaml`, `xds/` | 파일 기반 동적 설정과 `make-lds.sh` |
+
+강의 LAB을 처음부터 끝까지 한 번에 실행해 예상 출력과 비교하려면 저장소 루트에서 `python3 scripts/lab_run.py service-network/envoy`를 실행합니다. 환경만 확인하려면 `--mode smoke`(`lab_up` → `lab_check` → `lab_down`)를 붙입니다. 형식은 [LAB 표준](../../foundations/lab-standard.md)을 따릅니다.
 
 ## 5. 6주 진행
 

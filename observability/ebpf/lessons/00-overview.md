@@ -117,8 +117,7 @@ sequenceDiagram
 [환경 준비](../environment.md)를 마친 리눅스 머신에서 저장소 루트로 이동해 진행합니다.
 
 ```bash
-cd ~/engineering-foundations-lab
-source observability/ebpf/labs/env.sh
+source observability/ebpf/labs/env.sh   # 저장소 루트에서
 ```
 
 ### LAB 0-1. 실행 조건 확인
@@ -129,7 +128,13 @@ ls -l /sys/kernel/btf/vmlinux         # BTF: 있으면 헤더 없이도 구조�
 bash observability/ebpf/labs/check.sh # 전체 점검
 ```
 
-예상: `check.sh` 마지막 줄 `[OK] bpftrace로 BPF 프로그램 로드 성공`.
+예상 출력(`check.sh` 마지막 줄):
+
+<!-- lab: expect -->
+```text
+...
+[OK]   bpftrace로 BPF 프로그램 로드 성공
+```
 
 ### LAB 0-2. 첫 프로그램
 
@@ -137,8 +142,9 @@ bash observability/ebpf/labs/check.sh # 전체 점검
 bt -e 'BEGIN { printf("hello eBPF\n"); exit(); }'
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 Attaching 1 probe...
 hello eBPF
@@ -150,7 +156,7 @@ hello eBPF
 bt -e 'tracepoint:syscalls:sys_enter_openat { @opens[comm] = count(); } interval:s:10 { exit(); }'
 ```
 
-예상(내용은 환경마다 다름):
+출력 예시(내용은 환경마다 다름):
 
 ```text
 Attaching 2 probes...
@@ -165,6 +171,7 @@ Attaching 2 probes...
 
 **터미널 A**에서 프로그램을 켜 둡니다.
 
+<!-- lab: skip reason="다른 터미널" -->
 ```bash
 source observability/ebpf/labs/env.sh
 bt -e 'tracepoint:syscalls:sys_enter_openat { @opens[comm] = count(); }'
@@ -172,6 +179,7 @@ bt -e 'tracepoint:syscalls:sys_enter_openat { @opens[comm] = count(); }'
 
 **터미널 B**에서 확인합니다.
 
+<!-- lab: skip reason="다른 터미널" -->
 ```bash
 sudo bpftool prog show | grep -A3 tracepoint      # 로드된 프로그램: type tracepoint, 이름, xlated/jited 크기
 sudo bpftool map show                              # map: type hash 등, key/value 크기, max_entries
@@ -180,6 +188,7 @@ sudo bpftool perf show                             # 어떤 프로세스(bpftrac
 
 `prog show`에 나온 `id`로 verifier를 통과한 바이트코드와 JIT 결과를 볼 수 있습니다.
 
+<!-- lab: skip reason="다른 터미널" -->
 ```bash
 ID=$(sudo bpftool prog show | awk -F: '/tracepoint/ {print $1; exit}')
 sudo bpftool prog dump xlated id "$ID" | head -20  # verifier가 받아들인 바이트코드
@@ -215,8 +224,9 @@ bt -l 'kprobe:vfs_read*'
 bt -v -e 'BEGIN { printf("ok\n"); exit(); }' 2>&1 | grep -i -E "verifier|processed" | head
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 The verifier log:
 processed 59 insns (limit 1000000) max_states_per_insn 1 total_states 4 peak_states 4 mark_read 0

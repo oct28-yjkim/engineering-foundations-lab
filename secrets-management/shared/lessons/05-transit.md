@@ -125,8 +125,9 @@ api POST transit/keys/orders '{}' >/dev/null
 api GET transit/keys/orders | jq -c '.data|{type,latest_version,min_decryption_version,deletion_allowed,exportable,supports_encryption,supports_signing}'
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 200
 {"type":"aes256-gcm96","latest_version":1,"min_decryption_version":1,"deletion_allowed":false,"exportable":false,"supports_encryption":true,"supports_signing":false}
@@ -142,11 +143,12 @@ CT=$(api POST transit/encrypt/orders "{\"plaintext\":\"$PT\"}" | jq -r .data.cip
 api POST transit/decrypt/orders "{\"ciphertext\":\"$CT\"}" | jq -r .data.plaintext | base64 -d; echo
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 7Lm065Oc67KI7Zi4IDQxMTEtMTExMS0xMTExLTExMTE=
-vault:v1:U2myvZ64kiUGvBdLlHRSeejPu3UXOayAA+v+WsgHEOnENxM94+Vhx4JXy5VQpnNfIZqZ...
+vault:v1:Lk0tMq3rpTZWGjUJVf4577ZmitltxLJI/M4hX9LBlMS3U+1I93GAFAbLe7eNqM646SMd+cDet6G5ELrk
 카드번호 4111-1111-1111-1111
 ```
 
@@ -161,13 +163,14 @@ api POST transit/decrypt/orders "{\"ciphertext\":\"$CT\"}" | jq -r .data.plainte
 RW=$(api POST transit/rewrap/orders "{\"ciphertext\":\"$CT\"}" | jq -r .data.ciphertext); echo "${RW:0:12}..."
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 2
-vault:v2:iNk...
+vault:v2:AXs...
 카드번호 4111-1111-1111-1111
-vault:v2:HKh...
+vault:v2:4Iu...
 ```
 
 rotate 뒤 새 암호문은 `v2`, 옛 `v1` 암호문도 여전히 풀립니다. rewrap은 평문을 돌려주지 않고 `v1` 암호문을 `v2`로 바꿔 줍니다.
@@ -181,8 +184,9 @@ code POST transit/decrypt/orders "{\"ciphertext\":\"$CT\"}"
 api POST transit/decrypt/orders "{\"ciphertext\":\"$RW\"}" | jq -r .data.plaintext | base64 -d; echo
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 2
 {"errors":["ciphertext or signature version is disallowed by policy (too old)"]}
@@ -199,8 +203,9 @@ api DELETE transit/keys/orders | jq -c .
 api GET transit/export/encryption-key/orders | jq -c .
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"errors":["error deleting policy orders: deletion is not allowed for this key"]}
 {"errors":["private key material is not exportable"]}
@@ -222,15 +227,16 @@ for i in 1 2; do api POST transit/encrypt/conv  "{\"plaintext\":\"$PT\",\"contex
 for i in 1 2; do api POST transit/encrypt/orders "{\"plaintext\":\"$PT\"}" | jq -r '.data.ciphertext[0:24]'; done
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"errors":["cipher: message authentication failed"]}
 "missing 'context' for key derivation; the key was created us"
-vault:v1:IZ8gABj7I4WM5kE
-vault:v1:IZ8gABj7I4WM5kE
-vault:v2:b2NN+0nBsSzjFXe
-vault:v2:UoWy/SR1E0RDpvK
+vault:v1:2tWOA4Aak0IiQuJ
+vault:v1:2tWOA4Aak0IiQuJ
+vault:v2:maGRDfWSO3QO3Gg
+vault:v2:ZaNnSC/OdzMZOBm
 ```
 
 tenant-a용으로 암호화한 값은 tenant-b context로 풀리지 않습니다. convergent 키는 같은 입력에 같은 암호문을 내고(검색 가능), 일반 키는 매번 다른 암호문을 냅니다(패턴 노출 없음).
@@ -250,14 +256,15 @@ api POST transit/datakey/plaintext/orders '{}' | jq -c '.data|{plaintext_len:(.p
 api POST transit/datakey/wrapped/orders '{}' | jq -c '.data|keys'
 ```
 
-예상:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-vault:v1:cUOgMZzn1uO...
+vault:v1:lczw4R8JxVG...
 {"valid":true}
 {"valid":false}
-{"hmac":"vault:v2:4n0Y4ggyetI+pJ4hYJt5Hv0IvChZZY0pmHfRpjDjzXs="}
-{"plaintext_len":44,"ciphertext":"vault:v2:IrL","key_version":2}
+{"hmac":"vault:v2:guuAulVN/cy/SibYYj9Xm5exvRYgcv2yFZ6Cn48yVOQ="}
+{"plaintext_len":44,"ciphertext":"vault:v2:HHN","key_version":2}
 ["ciphertext","key_version"]
 ```
 
@@ -272,15 +279,16 @@ api POST transit/keys/pq-sign2 '{"type":"ml-dsa","parameter_set":"65"}' | jq -c 
 S=$(api POST transit/sign/pq-sign "{\"input\":\"$M\"}" | jq -r '.data.signature // empty'); echo "서명 길이: ${#S}"
 ```
 
-예상 (OpenBao 2.7.3):
+예상 출력 (OpenBao 2.7.3):
 
+<!-- lab: expect -->
 ```text
 "mldsa-65"
 ["unknown key type ml-dsa"]
 서명 길이: 4421
 ```
 
-예상 (Vault 2.2.2 Community):
+출력 예시 (Vault 2.2.2 Community):
 
 ```text
 ["unknown key type mldsa-65"]

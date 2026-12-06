@@ -62,9 +62,9 @@ sidecar 모드는 Pod마다 Envoy를 붙이고, ambient 모드는 노드의 ztun
 | OS | Ubuntu·Amazon Linux, Windows는 WSL2 Ubuntu + Docker |
 
 ```bash
-# 짧은 방법: 리포의 labs/ 파일로 한 번에
-#   mkdir -p ~/netlab && cp -r service-network/istio/labs/* ~/netlab/ && cd ~/netlab
-#   source env.sh && tools_install && sidecar_up
+# 짧은 방법(저장소 루트): 도구 설치 + 클러스터 + Istio default profile을 한 번에
+#   source service-network/istio/labs/env.sh && lab_up
+#   lab_check   # sidecar 주입 + mesh 안 호출 확인,  lab_down  # 클러스터 삭제
 # 아래는 같은 내용을 한 줄씩 실행하는 방법입니다.
 mkdir -p ~/netlab/bin && cd ~/netlab
 export PATH=$HOME/netlab/bin:$PATH
@@ -92,6 +92,8 @@ client version: 1.32.1
 | 설치 후 상태 | `istioctl proxy-status` | 모든 프록시 `SYNCED` |
 
 sidecar 실습(I-01~I-03)은 클러스터 `istio-lab`, ambient 실습(I-04)은 새 클러스터 `ambient-lab`에서 합니다. 같은 namespace에 sidecar 주입 label과 ambient label을 함께 붙이지 않습니다. 끝나면 `kind delete cluster --name istio-lab`.
+
+환경이 제대로 뜨는지는 저장소 루트에서 `python3 scripts/lab_run.py service-network/istio --mode smoke`로 확인합니다. `lab_up` → `lab_check`(I-01 sidecar 정상 경로) → `lab_down`을 차례로 실행하며, GitHub Actions도 같은 명령을 돌립니다. 형식은 [LAB 표준](../../foundations/lab-standard.md)을 따릅니다.
 
 ## 5. 심화 과제
 

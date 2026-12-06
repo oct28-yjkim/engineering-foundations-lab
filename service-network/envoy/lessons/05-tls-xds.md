@@ -107,10 +107,10 @@ sequenceDiagram
 
 ## 5. LAB
 
-[공통 기초 00](../../basics/00-request-path.md#lab-0-1-실습-ca와-서버-인증서-만들기)에서 만든 `~/netlab/tls/`를 씁니다. 없다면 그 LAB 0-1만 먼저 실행합니다.
+[공통 기초 00](../../basics/00-request-path.md#lab-0-1-실습-ca와-서버-인증서-만들기)에서 만든 `~/netlab/tls/`를 씁니다. 없으면 `tls_up`이 같은 명령으로 만들어 줍니다.
 
 ```bash
-cd ~/netlab && source env.sh && backends_up
+cd ~/netlab && source env.sh && backends_up && tls_up
 ls tls/ca.crt tls/server.crt tls/server.key tls/other-ca.crt
 ```
 
@@ -126,10 +126,14 @@ t --cacert tls/ca.crt https://127.0.0.1:10443/version 2>&1 | head -1
 t --cacert tls/ca.crt --resolve shop.local:10443:127.0.0.1 -H 'Host: wrong.local' -o /dev/null -w '%{http_code}' https://shop.local:10443/version
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-{"version": "v1", "request_id": "49f20988-...", "host": "shop.local:10443"} exit=0
+configuration '/lab/05-tls.yaml' OK
+LIVE
+{"version": "v1", "request_id": "11131e7f-c7fd-478e-bd0c-a12efa0c91bc", "host": "shop.local:10443"}
+ exit=0
 curl: (60) SSL certificate problem: unable to get local issuer certificate
 curl: (60) SSL certificate problem: unable to get local issuer certificate
 curl: (60) SSL: no alternative certificate subject name matches target host name '127.0.0.1'
@@ -157,8 +161,9 @@ curl -s localhost:10000/version | jq -r .version
 stat 'listener_manager.lds.(update_success|update_rejected|version_text)$'
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 lds.yaml version=l1 route={ cluster: app_v1 }
 LIVE
@@ -185,8 +190,9 @@ curl -s 'localhost:9901/config_dump?resource=dynamic_listeners' | jq '.configs[0
 docker logs envoy-lab 2>&1 | grep -m1 'config rejected' | cut -c1-170
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 lds.yaml version=l3 route={ cluster: app_v2, timeout: -5s }
 v2
@@ -195,9 +201,9 @@ listener_manager.lds.update_rejected: 1
 listener_manager.lds.update_success: 2
 {
   "name": "web",
-  "error": "Invalid duration: Expected positive duration: goo.gle/debugproto   \nseconds: -5\n"
+  "error": "Invalid duration: Expected positive duration: goo.gle/debugstr   \nseconds: -5\n"
 }
-[2026-12-06 03:36:35.218][1][warning][upstream] [source/common/listener_manager/lds_api.cc:89] lds: listener 'web' config rejected: Invalid duration: Expected
+[2026-12-06 08:26:47.464][1][warning][upstream] [source/common/listener_manager/lds_api.cc:89] lds: listener 'web' config rejected: Invalid duration: Expected positive du
 ```
 
 - 파일은 l3인데 `version_text`는 **l2 그대로**, `update_rejected`가 1 늘었습니다.
@@ -212,8 +218,9 @@ curl -s localhost:10000/version | jq -r .version
 stat 'listener_manager.lds.(update_success|update_rejected|version_text)$'
 ```
 
-실측 출력:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 lds.yaml version=l4 route={ cluster: app_v1 }
 v1
