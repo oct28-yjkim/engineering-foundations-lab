@@ -234,7 +234,7 @@ sudo docker compose -f observability/ebpf/labs/prometheus/compose.yaml down
 | [Grafana Beyla](https://grafana.com/docs/beyla/latest/) | eBPF로 HTTP/gRPC 요청 지표·trace를 코드 수정 없이 수집 |
 | [Parca](https://www.parca.dev/) · [Pyroscope](https://grafana.com/oss/pyroscope/) | eBPF 기반 상시 CPU 프로파일링 |
 | [Inspektor Gadget](https://www.inspektor-gadget.io/) | Kubernetes에서 BCC류 도구를 pod 단위로 실행 |
-| [Cilium Hubble](https://docs.cilium.io/en/stable/observability/hubble/) | Cilium 네트워크 흐름 관측 ([서비스 네트워킹](../../../networking/README.md)과 연결) |
+| [Cilium Hubble](https://docs.cilium.io/en/stable/observability/hubble/) | Cilium 네트워크 흐름 관측 ([서비스 네트워킹](../../../service-network/README.md)과 연결) |
 
 ## 확인 문제
 

@@ -49,9 +49,9 @@ kubectl --context "$NETLAB_CONTEXT" -n netlab exec "$CLIENT_POD" -- curl -sS -i 
 [예시 YAML](examples/lua-sidecar-envoyfilter.yaml)은 namespace·workload label·inbound context·8080 port를 제한하고 router 앞에 Lua filter를 삽입합니다. root namespace 전체에 적용하는 예시가 아닙니다.
 
 ```bash
-kubectl --context "$NETLAB_CONTEXT" apply --dry-run=server -f networking/extensions/examples/lua-sidecar-envoyfilter.yaml
-istioctl --context "$NETLAB_CONTEXT" analyze -n netlab -f networking/extensions/examples/lua-sidecar-envoyfilter.yaml
-kubectl --context "$NETLAB_CONTEXT" apply -f networking/extensions/examples/lua-sidecar-envoyfilter.yaml
+kubectl --context "$NETLAB_CONTEXT" apply --dry-run=server -f service-network/extensions/examples/lua-sidecar-envoyfilter.yaml
+istioctl --context "$NETLAB_CONTEXT" analyze -n netlab -f service-network/extensions/examples/lua-sidecar-envoyfilter.yaml
+kubectl --context "$NETLAB_CONTEXT" apply -f service-network/extensions/examples/lua-sidecar-envoyfilter.yaml
 istioctl --context "$NETLAB_CONTEXT" proxy-status
 istioctl --context "$NETLAB_CONTEXT" proxy-config listeners "$ECHO_POD" -n netlab -o json
 ```
@@ -82,7 +82,7 @@ Lua는 worker별 실행 환경이고 stream handle을 전역 상태로 저장하
 ## 5. 이 예시만 제거하고 원복을 확인한다
 
 ```bash
-kubectl --context "$NETLAB_CONTEXT" delete -f networking/extensions/examples/lua-sidecar-envoyfilter.yaml
+kubectl --context "$NETLAB_CONTEXT" delete -f service-network/extensions/examples/lua-sidecar-envoyfilter.yaml
 istioctl --context "$NETLAB_CONTEXT" proxy-config listeners "$ECHO_POD" -n netlab -o json
 kubectl --context "$NETLAB_CONTEXT" -n netlab exec "$CLIENT_POD" -- curl -sS -i http://echo:8080/inspect
 ```

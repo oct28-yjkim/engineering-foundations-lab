@@ -55,7 +55,7 @@ cgroup2fs
 ## 3. Envoy 트랙 (Docker)
 
 ```bash
-mkdir -p ~/netlab && cp -r networking/envoy/lab/* ~/netlab/ && cd ~/netlab
+mkdir -p ~/netlab && cp -r service-network/envoy/lab/* ~/netlab/ && cd ~/netlab
 source env.sh
 docker pull "$ENVOY_IMAGE"
 backends_up
@@ -84,7 +84,7 @@ LIVE
 ## 4. Cilium 트랙 (kind + Cilium)
 
 ```bash
-mkdir -p ~/netlab && cp -r networking/cilium-gateway/lab/* ~/netlab/ && cd ~/netlab
+mkdir -p ~/netlab && cp -r service-network/cilium-gateway/lab/* ~/netlab/ && cd ~/netlab
 source env.sh
 tools_install
 lab_up
@@ -113,7 +113,7 @@ cilium   io.cilium/gateway-controller   True       1m
 ## 5. Istio 트랙 (kind + Istio)
 
 ```bash
-mkdir -p ~/netlab && cp -r networking/istio/lab/* ~/netlab/ && cd ~/netlab
+mkdir -p ~/netlab && cp -r service-network/istio/lab/* ~/netlab/ && cd ~/netlab
 source env.sh
 tools_install
 sidecar_up            # I-01~I-03

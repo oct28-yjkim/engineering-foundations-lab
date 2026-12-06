@@ -58,7 +58,7 @@ sudo usermod -aG docker "$USER"   # 다시 로그인하면 sudo 없이 docker �
 docker pull envoyproxy/envoy:v1.40.2
 
 # 리포 루트에서: 실습 파일 복사
-mkdir -p ~/netlab && cp -r networking/envoy/lab/* ~/netlab/ && cd ~/netlab
+mkdir -p ~/netlab && cp -r service-network/envoy/lab/* ~/netlab/ && cd ~/netlab
 source env.sh && backends_up
 envoy_check 01-static.yaml && envoy_up 01-static.yaml
 curl -s -H 'Host: shop.local' localhost:10000/version

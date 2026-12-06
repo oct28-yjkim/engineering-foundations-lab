@@ -63,7 +63,7 @@ sidecar 모드는 Pod마다 Envoy를 붙이고, ambient 모드는 노드의 ztun
 
 ```bash
 # 짧은 방법: 리포의 lab/ 파일로 한 번에
-#   mkdir -p ~/netlab && cp -r networking/istio/lab/* ~/netlab/ && cd ~/netlab
+#   mkdir -p ~/netlab && cp -r service-network/istio/lab/* ~/netlab/ && cd ~/netlab
 #   source env.sh && tools_install && sidecar_up
 # 아래는 같은 내용을 한 줄씩 실행하는 방법입니다.
 mkdir -p ~/netlab/bin && cd ~/netlab

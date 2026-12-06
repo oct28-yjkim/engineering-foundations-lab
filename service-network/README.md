@@ -32,7 +32,7 @@
 ## 폴더 구조
 
 ```text
-networking/
+service-network/
 ├── README.md              코스 소개 (이 문서)
 ├── learning-path.md       읽는 순서
 ├── curriculum.md          28주 계획

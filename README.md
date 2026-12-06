@@ -25,7 +25,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [관측·제품 분석](observability/README.md) | 오류·trace·행동 이벤트 분석·리눅스 커널 관측 | Sentry · Amplitude · eBPF |
 | [비밀·신원 보안](security/README.md) | 비밀 수명·workload 인증·암호 서비스 | OpenBao · Vault |
 | [인프라](infrastructure/README.md) | IaC·state·사설 클라우드 | Terraform · Terragrunt · OpenStack |
-| [서비스 네트워킹](networking/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
+| [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
 | [AI](ai/README.md) | 선수 기초 · 모델 원리 · MLOps · 추론 서빙 · AI 애플리케이션 | 논문 실험 · ML 시스템 · Kubeflow · vLLM · llm-d · GPU 관측 · MCP |
 | [운영 지도](operations/README.md) | 제품별 관측·진단·복구 시작점 | 24개 제품·도구 |
 | [통합 연구](capstones/README.md) | 여러 코스를 묶는 선택 8주 연구 | 캡스톤 9개 |
@@ -93,7 +93,7 @@ docker compose -f streaming/kafka/compose.yaml config --services
 
 ## 시간 계획
 
-[서비스 네트워킹](networking/curriculum.md)은 **세 기술을 연결하는 총 28주·336시간**의 선택 과정입니다. [Envoy](networking/envoy/README.md) → [Cilium Gateway API](networking/cilium-gateway/README.md) → [Istio](networking/istio/README.md)를 배우고 《Istio in Action》의 주제와 ambient/waypoint 보완 학습을 연결합니다. 기존 기간에 자동 합산하지 않습니다. 제공물은 학습 문서와 수동/직접 구현 과제이며 완성된 설치 코드·manifest·dashboard와 실제 실행 검증은 포함하지 않습니다. [환경·버전](networking/environment.md), [검증 범위](networking/reference/validation.md)를 확인합니다.
+[서비스 네트워킹](service-network/curriculum.md)은 **세 기술을 연결하는 총 28주·336시간**의 선택 과정입니다. [Envoy](service-network/envoy/README.md) → [Cilium Gateway API](service-network/cilium-gateway/README.md) → [Istio](service-network/istio/README.md)를 배우고 《Istio in Action》의 주제와 ambient/waypoint 보완 학습을 연결합니다. 기존 기간에 자동 합산하지 않습니다. 제공물은 학습 문서와 수동/직접 구현 과제이며 완성된 설치 코드·manifest·dashboard와 실제 실행 검증은 포함하지 않습니다. [환경·버전](service-network/environment.md), [검증 범위](service-network/reference/validation.md)를 확인합니다.
 
 아래는 **심화 학습 계획**입니다. 기본 LAB을 시작하기 위해 28주 과정을 먼저 마칠 필요는 없습니다. 제품 하나를 골라 정상 기능·동작 설명·관측·제약과 대표 사건 두 개를 경험한 뒤, 필요한 모듈로 깊이를 확장합니다.
 
@@ -141,7 +141,7 @@ OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심�
 
 | 트랙 | 환경·실행 시작점 | 기본 운영 실습 |
 | --- | --- | --- |
-| Envoy / Cilium Gateway API / Istio | [딥다이브 강의 순서](networking/learning-path.md), Envoy는 [실행 파일](networking/envoy/lab/backend.py)·Docker LAB 제공 | [route·endpoint·TLS·권한·ambient 진단](networking/project/operations.md) |
+| Envoy / Cilium Gateway API / Istio | [딥다이브 강의 순서](service-network/learning-path.md), Envoy는 [실행 파일](service-network/envoy/lab/backend.py)·Docker LAB 제공 | [route·endpoint·TLS·권한·ambient 진단](service-network/project/operations.md) |
 | PostgreSQL / ClickHouse | [제품별 DB Compose와 SQL](databases/shared/environment.md) | [PG 세션·잠금·plan](databases/postgresql/operations.md), [CH query log·merge·복제](databases/clickhouse/operations.md) |
 | MySQL | [단일 엔진·SQL](databases/mysql/labs/README.md) | [Performance Schema·InnoDB·복제 진단](databases/mysql/operations.md) |
 | DuckDB | [CLI 설치·실습 데이터](databases/duckdb/labs/README.md) (서버·Compose 없음) | [잠금·CSV·OOM·버전·백업 사건 훈련](databases/duckdb/lessons/06-python-operations.md) |
