@@ -1,0 +1,57 @@
+# 효율적 AI LAB 안내
+
+[코스 개요](../README.md) · [학습 순서](../learning-path.md)
+
+모든 LAB은 [eff.py](eff.py) 한 파일로 돌아갑니다. 85만 파라미터 바이트 단위 GPT(4층·폭 128·4헤드·RoPE·문맥 256)를 이 저장소의 마크다운으로 CPU에서 학습한 뒤, 같은 모델에 프루닝·양자화·KV 캐시·StreamingLLM·증류·LoRA를 직접 걸어 품질(bpb)과 속도를 잽니다. GPU·API 키가 필요 없고 **비용은 0원**입니다.
+
+## 준비
+
+Ubuntu 22.04/24.04, Amazon Linux 2023 공용. 저장소 루트에서:
+
+```bash
+python3 -c "import torch" 2>/dev/null || python3 -m pip install torch
+source ai-inference/efficient-ai/labs/env.sh
+eff list
+```
+
+- python3가 없다면 Ubuntu `sudo apt-get install -y python3 python3-pip`, Amazon Linux `sudo dnf install -y python3 python3-pip`.
+- PyTorch 설치는 디스크 약 1~2GB. CPU 전용 휠을 원하면 `--index-url https://download.pytorch.org/whl/cpu`(망에서 막히면 기본 PyPI 휠도 CPU에서 동작).
+- 스레드 수는 `EFF_THREADS`(기본 4)로 바꿉니다. 속도 수치는 CPU마다 다르니 상대 비율을 보세요.
+
+## 명령 목록
+
+| 강의 | 명령 | 무엇을 보나 | 시간 |
+| --- | --- | --- | --- |
+| 00 | `eff train`, `eff profile` | 모델 학습, 파라미터·메모리·prefill/decode 속도 | 약 4분 / 수 초 |
+| 01 | `eff prune --global --two-four`, `eff prune --finetune 150`, `eff prune-speed` | 희소율별 bpb, 미세조정 회복, 희소 커널 속도 | 각 수십 초 |
+| 02 | `eff quant --method tensor channel group awq`, `eff int8-speed` | 비트·세분도별 bpb, CPU INT8 속도 | 각 수십 초 |
+| 03 | `eff nas`, `eff distill` | 지연 예산 안 구조 탐색, KD 유무 | 수 초 / 약 1분 |
+| 04 | `eff tinyml --res 160` | MobileNetV2 층별 활성 메모리, 패치 추론 피크 | 즉시 |
+| 05 | `eff kv-size`, `eff kv-decode` | 공개 모델 KV 캐시 크기, 캐시 유무 속도 | 즉시 / 수 초 |
+| 06 | `eff outlier`, `eff quant --method awq` | 이상치와 W8A8 오차(LLM.int8·SmoothQuant), AWQ | 즉시 / 수십 초 |
+| 07 | `eff lora --rank 2 8` | LoRA vs 전체 미세조정(새 도메인 = 저장소 *.py) | 약 2분 |
+| 08 | `eff stream --window 32 --sinks 1`, `eff sink` | 창·sink+창·재계산 비교, 층별 첫 토큰 어텐션 | 각 수 초 |
+| 09 | `eff vit --res 224 1024` | ViT 해상도별 어텐션 비중 | 즉시 |
+| 10 | `eff zero --params 70 --gpus 64`, `eff allreduce` | ZeRO 단계별 메모리, gloo all-reduce 실측 | 즉시 / 수 초 |
+
+각 명령은 `--help`로 인자를 봅니다. 예: `eff quant --help`.
+
+## 파일
+
+| 파일 | 역할 |
+| --- | --- |
+| [eff.py](eff.py) | 모델·학습·모든 실험 명령 |
+| [env.sh](env.sh) | `eff` 함수, 스레드 수, 의존성 안내 |
+| [check_lessons.py](check_lessons.py) | 강의 문서 bash 블록 일괄 실행 |
+
+작업 파일은 `lab-workspaces/efficient-ai/`(gitignore)에만 씁니다. 지우려면 `rm -rf lab-workspaces/efficient-ai`.
+
+## 검증
+
+```bash
+python3 ai-inference/efficient-ai/labs/check_lessons.py
+```
+
+## 실제 모델로 넘어가려면
+
+이 LAB은 현상의 방향을 작은 모델로 확인하는 용도입니다. 실제 7B급 모델의 AWQ·FP8·PagedAttention은 [vLLM 코스](../../vllm/README.md)에서 GPU로 확인합니다. 클라우드 GPU 비용은 [GPU 용량 계획](../../../ai-mlops/gpu-capacity-planning/README.md)의 요금표로 미리 계산하세요.

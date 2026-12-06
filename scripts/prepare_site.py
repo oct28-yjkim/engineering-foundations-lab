@@ -64,6 +64,7 @@ NAME_TITLES = {
     "distributed-training": "분산 학습 인프라", "cloud-gpu-serving": "클라우드 GPU 서빙",
     "aws": "AWS", "gcp": "GCP", "azure": "Azure",
     "litellm": "LiteLLM", "dl-systems": "DL 시스템(CMU 10-414)",
+    "efficient-ai": "효율적 AI (MIT 6.5940)",
     # 코스 안의 공통 폴더
     "lessons": "강의", "labs": "실습", "advanced": "심화", "shared": "공통",
     "common": "공통", "templates": "양식", "examples": "예제", "references": "참고 자료",
