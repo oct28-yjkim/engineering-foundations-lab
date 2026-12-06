@@ -8,7 +8,13 @@ if [ -f /sys/fs/cgroup/cgroup.controllers ]; then
   # IgnoreSystemd=yes일 때 slurmd는 system.slice/<노드>_slurmstepd.scope만 mkdir하므로 부모를 미리 만듭니다.
   mkdir -p /sys/fs/cgroup/init /sys/fs/cgroup/system.slice
   xargs -rn1 < /sys/fs/cgroup/cgroup.procs > /sys/fs/cgroup/init/cgroup.procs 2>/dev/null || :
-  sed -e 's/ / +/g' -e 's/^/+/' < /sys/fs/cgroup/cgroup.controllers > /sys/fs/cgroup/cgroup.subtree_control 2>/dev/null || :
+  # 루트와 system.slice 양쪽에서 컨트롤러를 아래로 내려 줍니다(systemd가 있는 실서버와 같은 모양).
+  # system.slice에서 막히면 slurmstepd가 잡 cgroup을 못 만들어 srun이 "Task launch failed"로 끝납니다.
+  for d in /sys/fs/cgroup /sys/fs/cgroup/system.slice; do
+    for c in $(cat /sys/fs/cgroup/cgroup.controllers); do
+      echo "+$c" > "$d/cgroup.subtree_control" 2>/dev/null || :
+    done
+  done
 fi
 KEY_DIR=/shared/munge
 if [ "$(hostname)" = node1 ] && [ ! -f "$KEY_DIR/munge.key" ]; then
