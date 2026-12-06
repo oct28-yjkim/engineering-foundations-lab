@@ -20,6 +20,8 @@
 
 ## 2. 구조
 
+**그림 19-1. 논리 구조: 이벤트가 큐와 DLQ로 흐르는 경로**
+
 ```mermaid
 flowchart LR
     C["curl"] --> API["HTTP API<br/>(API Gateway v2)"] --> IN["ingest Lambda"]
@@ -33,10 +35,42 @@ flowchart LR
     DLQ -- "start-message-move-task" --> Q
 ```
 
+**그림 19-2. 물리 구조: 리전 관리형 서비스 배치**
+
+```mermaid
+flowchart TB
+    CURL["작업 PC curl"]
+    subgraph REG["리전 us-east-1 (모두 AWS 관리, VPC 밖)"]
+        APIGW["API Gateway 리전 엔드포인트<br/>execute-api"]
+        LIN["ingest Lambda 실행 환경"]
+        SNS["SNS 토픽"]
+        SQS[("SQS 큐 · DLQ<br/>여러 AZ에 중복 저장")]
+        POLLER["이벤트 소스 매핑 폴러<br/>Lambda 서비스가 운영"]
+        LW["worker Lambda 실행 환경"]
+        EBUS["EventBridge 버스 · Scheduler"]
+    end
+    CURL -->|"HTTPS"| APIGW
+    APIGW -->|"동기 호출"| LIN
+    LIN -->|"Publish"| SNS
+    SNS -->|"구독 전달"| SQS
+    EBUS -->|"대상 전달"| SQS
+    POLLER -->|"long poll"| SQS
+    POLLER -->|"배치 5 호출"| LW
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class APIGW,LIN,SNS,POLLER,LW,EBUS proc
+    class SQS store
+    class CURL ext
+```
+
 ## 3. 동작 흐름
+
+**그림 19-3. 동작 흐름: 메시지 하나가 실패해 DLQ로 갔다 돌아오기**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant Q as SQS orders
     participant M as 이벤트 소스 매핑
     participant W as worker Lambda

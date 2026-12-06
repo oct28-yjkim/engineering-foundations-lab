@@ -18,6 +18,8 @@
 
 ## 2. 구조
 
+**그림 15-1. 논리 구조: 원본 → 카탈로그 → 변환 → 쿼리**
+
 ```mermaid
 flowchart LR
     RAW["S3 raw/access/dt=YYYY-MM-DD/*.json"] --> CR["크롤러"]
@@ -30,10 +32,43 @@ flowchart LR
     ATH --> OUT["S3 athena/ (결과)"]
 ```
 
+**그림 15-2. 물리 구조: 데이터와 실행 엔진의 위치**
+
+```mermaid
+flowchart TB
+    subgraph REG["리전 us-east-1"]
+        subgraph BKT["S3 버킷 (내 계정)"]
+            RAW[("raw/access/dt=…/*.json")]
+            CUR[("curated/access/dt=…/*.parquet")]
+            OUT[("athena/ 결과")]
+        end
+        subgraph MANAGED["AWS 관리 영역 (VPC 밖, 서버 안 보임)"]
+            CRAWL["크롤러 실행"]
+            SPARK["Glue Spark 작업자<br/>DPU 단위 과금"]
+            ENGINE["Athena 엔진<br/>스캔량 과금"]
+        end
+        CAT[("Glue Data Catalog<br/>계정·리전 단위")]
+    end
+    CRAWL -->|"샘플 읽기"| RAW
+    CRAWL -->|"테이블 등록"| CAT
+    SPARK -->|"읽기"| RAW
+    SPARK -->|"Parquet 쓰기"| CUR
+    ENGINE -->|"스키마 조회"| CAT
+    ENGINE -->|"스캔"| CUR
+    ENGINE -->|"결과 쓰기"| OUT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CRAWL,SPARK,ENGINE proc
+    class RAW,CUR,OUT,CAT store
+```
+
 ## 3. 동작 흐름
+
+**그림 15-3. 동작 흐름: Athena 쿼리 한 번과 파티션 가지치기**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 나
     participant A as Athena
     participant C as Glue Catalog

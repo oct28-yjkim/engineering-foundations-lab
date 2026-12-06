@@ -19,6 +19,8 @@
 
 ## 2. 구조
 
+**그림 8-1. 논리 구조: 조직·계정·역할의 신뢰 관계**
+
 ```mermaid
 flowchart TB
     subgraph Org["조직 (관리 계정)"]
@@ -38,10 +40,41 @@ flowchart TB
     R --> EKS
 ```
 
+**그림 8-2. 물리 구조: 자격 증명이 오가는 엔드포인트**
+
+```mermaid
+flowchart TB
+    subgraph RUNNER["CI 러너 또는 운영자 PC"]
+        JOB["aws CLI · kubectl"]
+        CRED[("임시 자격 증명<br/>환경 변수·캐시, 1시간")]
+    end
+    subgraph AWS["AWS (리전 us-east-1)"]
+        STS["STS 리전 엔드포인트<br/>sts.us-east-1.amazonaws.com"]
+        IAM["IAM (전역)<br/>역할·신뢰 정책 저장"]
+        subgraph WORKACC["워크로드 계정"]
+            EKSAPI["EKS API 서버 엔드포인트"]
+        end
+    end
+    JOB -->|"AssumeRole + ExternalId"| STS
+    STS -->|"신뢰 정책·SCP 확인"| IAM
+    STS -->|"자격 증명 반환"| CRED
+    JOB -->|"서명된 요청 (토큰)"| EKSAPI
+    EKSAPI -.->|"액세스 항목 확인"| IAM
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class JOB,EKSAPI proc
+    class CRED store
+    class STS,IAM ctrl
+```
+
 ## 3. 동작 흐름: 다른 계정의 역할을 맡을 때
+
+**그림 8-3. 동작 흐름: 다른 계정의 역할을 맡을 때**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 공유 계정 사용자
     participant STS as STS
     participant R as 워크로드 계정 역할

@@ -16,6 +16,8 @@
 | 감사 | **Activity log** (구독 수준 제어 평면 작업, 90일) |
 | K8s 관측 | Container insights, Azure Monitor managed Prometheus |
 
+**그림 5-1. 논리 구조: 지표·로그·경보·Activity log의 경로**
+
 ```mermaid
 flowchart LR
     PG[("PostgreSQL Flexible")] -- "cpu_percent (자동)" --> MET[("Metrics")]
@@ -23,6 +25,32 @@ flowchart LR
     MET --> AL["Metric alert cpu>70%"] --> AG["Action group → 이메일"]
     LAW --> KQL["KQL 쿼리"]
     ARM["Azure Resource Manager 작업"] --> ACT[("Activity log")]
+```
+
+**그림 5-2. 물리 구조: 리소스 그룹 안 관측 저장소**
+
+```mermaid
+flowchart TB
+    subgraph RG["리소스 그룹 efl...-rg (eastus)"]
+        PG["PostgreSQL Flexible (04)"]
+        DIAG["진단 설정"]
+        LAW[("Log Analytics 작업 영역<br/>efl...-law")]
+        AG["Action group"]
+    end
+    METRICS[("Azure Monitor 지표<br/>플랫폼 저장소")]
+    ACTLOG[("Activity log<br/>구독 단위 90일")]
+    MAIL["이메일"]
+    PG -->|"cpu_percent 자동"| METRICS
+    DIAG -->|"PostgreSQLLogs 전송"| LAW
+    PG -.->|"설정 대상"| DIAG
+    METRICS -->|"경보 규칙 일치"| AG
+    AG -->|"발송"| MAIL
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class PG,DIAG,AG proc
+    class LAW,METRICS,ACTLOG store
+    class MAIL ext
 ```
 
 ## 2. 실습 비용

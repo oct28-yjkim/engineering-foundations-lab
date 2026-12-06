@@ -19,6 +19,8 @@
 
 ## 2. 구조
 
+**그림 16-1. 물리 구조: VPC 3개에 놓인 리졸버 엔드포인트**
+
 ```mermaid
 flowchart LR
     subgraph A["spoke-a VPC 10.31/16"]
@@ -36,12 +38,31 @@ flowchart LR
     RULE["전달 규칙"] -. "RAM 공유" .-> OTHER["다른 계정 VPC"]
 ```
 
+**그림 16-2. 논리 구조: 리졸버 규칙·엔드포인트·방화벽 객체**
+
+```mermaid
+flowchart LR
+    RULE["전달 규칙<br/>도메인 corp.internal"] -->|"보낼 곳"| OUTEP["아웃바운드 엔드포인트"]
+    RULE -->|"대상 IP"| INEP["인바운드 엔드포인트 IP"]
+    RULE -->|"규칙 연결"| VPCA["spoke-a VPC"]
+    RULE -.->|"RAM 공유"| OTHER["다른 계정"]
+    FWG["DNS Firewall 규칙 그룹"] -->|"규칙"| DL["도메인 목록<br/>직접 · AWS 관리"]
+    DL -->|"동작"| ACT["BLOCK NXDOMAIN · ALERT"]
+    FWG -->|"연결"| VPCA
+    QLC["쿼리 로그 설정"] -->|"연결"| VPCA
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class QLC ctrl
+```
+
 실무에서 `IN` 자리는 Site-to-Site VPN·Direct Connect 너머의 사내 DNS 서버(AD DNS 등)입니다. 실습에서는 비용과 장비 없이 같은 흐름을 보려고 다른 VPC의 인바운드 엔드포인트를 씁니다.
 
 ## 3. 동작 흐름
 
+**그림 16-3. 동작 흐름: corp.internal 질의가 전달되는 순서**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant P as probe (spoke-a)
     participant R as Resolver (spoke-a)
     participant F as DNS Firewall

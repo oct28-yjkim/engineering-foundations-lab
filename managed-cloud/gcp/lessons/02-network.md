@@ -15,6 +15,8 @@
 | 구글 API 사설 접근 | Private Google Access (서브넷 옵션) | 외부 IP 없는 VM이 Google API 사용 |
 | 흐름 기록 | VPC Flow Logs (서브넷 옵션) | Cloud Logging으로 |
 
+**그림 2-1. 물리 구조: 전역 VPC와 us-central1 서브넷·NAT**
+
 ```mermaid
 flowchart TB
     subgraph VPC["VPC efl...-vpc (전역)"]
@@ -26,6 +28,20 @@ flowchart TB
         FW2["fw: allow-iap-ssh 35.235.240.0/20:22"]
     end
     SN -- "외부 IP 없는 노드" --> NAT --> INET(("인터넷"))
+```
+
+**그림 2-2. 논리 구조: 전역 VPC 객체 사이의 연결**
+
+```mermaid
+flowchart LR
+    VPC["VPC network (전역)<br/>custom 모드"] -->|"리전마다"| SN["서브넷 us-central1<br/>주 대역"]
+    SN -->|"보조 대역 이름"| SEC["pods · services<br/>GKE가 사용"]
+    VPC -->|"네트워크 전체 적용"| FW["방화벽 규칙<br/>대상: 태그 · SA"]
+    VPC -->|"리전에 둠"| CR["Cloud Router"]
+    CR -->|"설정 묶음"| NAT["Cloud NAT<br/>게이트웨이 VM 없음"]
+    SN -.->|"옵션"| PGA["Private Google Access · Flow Logs"]
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class PGA ctrl
 ```
 
 ## 2. 실습 비용

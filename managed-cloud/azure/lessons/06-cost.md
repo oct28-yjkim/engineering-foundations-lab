@@ -15,6 +15,44 @@
 | 요금표 | **Retail Prices API** (`prices.azure.com`, 인증 불필요) |
 | 상세 내보내기 | Exports → Storage account |
 
+**그림 6-1. 논리 구조: 비용 확인 도구**
+
+```mermaid
+flowchart LR
+    RES["리소스<br/>labid 태그"] -->|"사용량"| CM["Cost Management query<br/>서비스 · 태그 · RG별"]
+    CM -->|"임계값"| BUD["예산 (00) · 이상 경보"]
+    RES -->|"분석"| ADV["Advisor 비용 권장"]
+    ORPH["붙지 않은 디스크 · 연결 안 된 공인 IP"] -->|"계속 과금"| CM
+    CM -.->|"옵션"| EXP["Exports → 스토리지 계정"]
+    RP["Retail Prices API"] -->|"단가"| EST["예상 비용"]
+```
+
+**그림 6-2. 물리 구조: 비용 API와 요금 API의 위치**
+
+```mermaid
+flowchart TB
+    PC["작업 PC az · curl"]
+    subgraph AZURE["Azure"]
+        ARM["management.azure.com<br/>Microsoft.CostManagement/query"]
+        BILL[("청구 데이터<br/>구독 범위")]
+        subgraph RG["리소스 그룹 · MC_ 리소스 그룹"]
+            ORPH["남은 디스크 · IP · VM"]
+        end
+    end
+    PRICES["prices.azure.com<br/>인증 불필요"]
+    PC -->|"POST query"| ARM
+    ARM -->|"조회"| BILL
+    PC -->|"az disk · network list"| ORPH
+    ORPH -.->|"계량"| BILL
+    PC -->|"GET"| PRICES
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class PC,ARM,ORPH proc
+    class BILL store
+    class PRICES ctrl
+```
+
 ## 2. 실습 비용
 
 | 항목 | 요금 | 공식 |

@@ -17,6 +17,8 @@
 
 ## 2. 구조
 
+**그림 11-1. 논리 구조: 사설 영역의 가중치 레코드**
+
 ```mermaid
 flowchart LR
     P["probe Lambda (spoke-a)"] --> R["VPC 리졸버"]
@@ -25,10 +27,38 @@ flowchart LR
     Z -- "app → new (가중치 W2)" --> G["ALB green"]
 ```
 
+**그림 11-2. 물리 구조: 질의가 오가는 위치**
+
+```mermaid
+flowchart TB
+    subgraph REGION["리전 us-east-1"]
+        subgraph SPA["spoke-a VPC 10.31/16"]
+            PROBE["probe Lambda ENI"]
+            RES["VPC 리졸버<br/>10.31.0.2 (VPC+2)"]
+        end
+        subgraph SHV["shared VPC 10.30/16"]
+            NLB["NLB → ALB blue<br/>AZ별 IP"]
+            ALBG["ALB green"]
+        end
+    end
+    R53["Route 53 사설 호스팅 영역<br/>lab.internal (전역 서비스)"]
+    PROBE -->|"DNS 질의 UDP 53"| RES
+    RES -->|"연결된 영역 조회"| R53
+    PROBE -->|"TGW로 HTTP (W1)"| NLB
+    PROBE -->|"TGW로 HTTP (W2)"| ALBG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class PROBE,RES,NLB,ALBG proc
+    class R53 ctrl
+```
+
 ## 3. 동작 흐름
+
+**그림 11-3. 동작 흐름: 가중치를 옮기며 전환하기**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant P as probe Lambda
     participant R as VPC 리졸버(캐시)
     participant Z as Route 53 사설 영역

@@ -18,12 +18,26 @@
 | 설정 | DB parameter group |
 | 운영 기록 | RDS events, pending maintenance actions |
 
+**그림 4-1. 물리 구조: RDS 인스턴스와 보이지 않는 백업 저장소**
+
 ```mermaid
 flowchart LR
     ME["내 PC psql"] -- "5432 (SG: 내 IP만)" --> EP["efl...-pg.xxxx.rds.amazonaws.com"]
     EP --> P[("efl...-pg<br/>db.t4g.micro, AZ a")]
     P -- "매일 스냅샷 + 5분마다 WAL 업로드" --> S3[("RDS 백업 (S3, 보이지 않음)")]
     S3 -- "restore to point in time" --> R[("efl...-pg-restored<br/>새 엔드포인트")]
+```
+
+**그림 4-2. 논리 구조: RDS 인스턴스와 딸린 객체**
+
+```mermaid
+flowchart LR
+    DB["DB 인스턴스 efl...-pg<br/>postgres · db.t4g.micro"] -->|"서브넷"| SNG["DB 서브넷 그룹<br/>AZ 2개 이상"]
+    DB -->|"설정"| PG["파라미터 그룹"]
+    DB -->|"방화벽"| SG["보안 그룹<br/>5432 내 IP만"]
+    DB -->|"자동 백업 보존"| BK["자동 백업<br/>스냅샷 + WAL"]
+    BK -->|"restore-db-instance-to-point-in-time"| NEW["새 인스턴스 efl...-pg-restored"]
+    DB -->|"직접"| SNAP["수동 스냅샷"]
 ```
 
 ## 2. 실습 비용

@@ -17,11 +17,25 @@
 | 설정 | Server parameters |
 | 멈추기 | `stop` (최대 7일, 이후 자동 시작) |
 
+**그림 4-1. 물리 구조: Flexible Server와 백업 저장소**
+
 ```mermaid
 flowchart LR
     ME["psql (방화벽: 내 IP)"] -- "efl...-pg.postgres.database.azure.com:5432" --> P[("efl...-pg<br/>B1ms, 32GB")]
     P -- "스냅샷 + WAL" --> BK[("백업 (보존 7일)")]
     BK -- "restore --restore-time" --> R[("efl...-pg-restored<br/>새 FQDN")]
+```
+
+**그림 4-2. 논리 구조: Flexible Server와 딸린 객체**
+
+```mermaid
+flowchart LR
+    SRV["Flexible Server efl...-pg<br/>B1ms · 32GB"] -->|"규칙"| FW["방화벽 규칙<br/>내 IP"]
+    SRV -->|"설정"| PARAM["서버 매개변수"]
+    SRV -->|"가짐"| DBS["데이터베이스 · 관리자"]
+    SRV -->|"자동"| BK["백업 보존 7일"]
+    BK -->|"restore --restore-time"| NEW["새 서버 efl...-pg-restored"]
+    SRV -->|"옵션"| HA["영역 중복 HA"]
 ```
 
 ## 2. 실습 비용

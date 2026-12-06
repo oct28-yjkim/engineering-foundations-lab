@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 6-1. 논리 구조: 사용량이 청구 데이터와 알림이 되는 경로**
+
 ```mermaid
 flowchart LR
     R["리소스 (태그·라벨 포함)"] -- "사용량 계량" --> METER["과금 엔진"]
@@ -40,6 +42,37 @@ flowchart LR
     REC["권장 사항 엔진<br/>Compute Optimizer · Recommender · Advisor"] --> R
 ```
 
+**그림 6-2. 물리 구조: 청구 데이터가 모이고 내보내지는 곳**
+
+```mermaid
+flowchart TB
+    subgraph PAYER["결제 경계: AWS 관리 계정 · GCP 결제 계정 · Azure 청구 계정"]
+        METER["과금 엔진<br/>클라우드 내부"]
+        BILL[("청구 데이터<br/>몇 시간 지연")]
+    end
+    subgraph WORK["작업 계정·프로젝트·구독"]
+        RES["리소스<br/>태그·라벨"]
+    end
+    subgraph EXPORT["내보내기 위치 (고객 소유)"]
+        S3[("S3 버킷 (CUR)")]
+        BQ[("BigQuery 데이터 세트")]
+        BLOB[("Storage 컨테이너")]
+    end
+    MAIL["예산·이상 알림<br/>이메일"]
+    RES -->|"사용량 계량"| METER
+    METER -->|"집계"| BILL
+    BILL -.->|"주기적 내보내기"| S3
+    BILL -.->|"주기적 내보내기"| BQ
+    BILL -.->|"주기적 내보내기"| BLOB
+    BILL -->|"임계값 초과"| MAIL
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class METER,RES proc
+    class BILL,S3,BQ,BLOB store
+    class MAIL ext
+```
+
 | 기능 | AWS | GCP | Azure |
 | --- | --- | --- | --- |
 | 비용 조회 | Cost Explorer (`aws ce get-cost-and-usage`, **요청당 $0.01**) | Billing reports (콘솔), BigQuery export(SQL) | Cost Management (`Microsoft.CostManagement/query` API) |
@@ -51,8 +84,11 @@ flowchart LR
 
 ## 3. 동작 흐름 — "이번 달 왜 $30이 나왔지?"
 
+**그림 6-3. 동작 흐름: "이번 달 왜 $30이 나왔지?" 추적**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant O as 운영자
     participant CE as 비용 조회
     participant INV as 리소스 목록 (태그 검색)

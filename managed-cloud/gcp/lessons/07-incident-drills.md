@@ -14,6 +14,49 @@
 | 노드 교체가 되나 | MIG 작업, GKE 노드 자동 복구 | `gcloud compute operations list` |
 | DB에 무슨 일이 | Cloud SQL operations | `gcloud sql operations list` |
 
+**그림 7-1. 물리 구조: 장애 훈련 D1~D5가 건드리는 곳**
+
+```mermaid
+flowchart TB
+    subgraph PROJ["프로젝트"]
+        subgraph REG["리전 us-central1"]
+            subgraph ZA["존 us-central1-a"]
+                N1["GKE 노드 1<br/>D1 직접 삭제"]
+                N2["GKE 노드 2"]
+            end
+            SQL["Cloud SQL<br/>D2 재시작"]
+            MIG["MIG<br/>노드 재생성"]
+        end
+        AUD[("Admin Activity 감사 로그<br/>D3 · D5")]
+        QUOTA["Cloud Quotas<br/>D4"]
+    end
+    PSH["Personalized Service Health<br/>D0"]
+    MIG -.->|"재생성"| N1
+    N1 -->|"5432"| SQL
+    N2 -->|"5432"| SQL
+    PSH -.->|"영향 알림"| REG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class N1,N2,SQL,MIG proc
+    class AUD store
+    class QUOTA,PSH ctrl
+```
+
+**그림 7-2. 논리 구조: 질문 → 도구 → 증거**
+
+```mermaid
+flowchart LR
+    Q1["Google 쪽 장애인가"] -->|"확인"| PSH["Personalized Service Health"]
+    Q2["누가 바꿨나"] -->|"확인"| AUD["gcloud logging read"]
+    Q3["한도 문제인가"] -->|"확인"| QU["regions describe"]
+    Q4["노드 교체 중인가"] -->|"확인"| OPS["compute operations list"]
+    Q5["DB에 무슨 일이"] -->|"확인"| SQLOPS["sql operations list"]
+    AUD -->|"결과"| REC["훈련 기록표"]
+    OPS -->|"결과"| REC
+    SQLOPS -->|"결과"| REC
+```
+
 ## 2. 실습 비용
 
 03(약 $0.08/시간)과 04(약 $0.013/시간)를 켜 둔 시간만큼입니다. 훈련 40분이면 약 **$0.07**입니다.

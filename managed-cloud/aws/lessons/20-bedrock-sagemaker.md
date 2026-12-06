@@ -19,6 +19,8 @@
 
 ## 2. 구조
 
+**그림 20-1. 논리 구조: Bedrock 호출 경로와 SageMaker 학습·배포 경로**
+
 ```mermaid
 flowchart LR
     subgraph BR["Bedrock (관리형 LLM)"]
@@ -35,10 +37,47 @@ flowchart LR
     end
 ```
 
+**그림 20-2. 물리 구조: 요청이 처리되는 리전과 계정**
+
+```mermaid
+flowchart TB
+    PC["작업 PC 또는 EKS 파드<br/>aws CLI · LiteLLM"]
+    subgraph HOME["리전 us-east-1 (내 계정)"]
+        BRT["bedrock-runtime 엔드포인트"]
+        LOGS[("CloudWatch Logs<br/>호출 로깅")]
+        S3B[("S3 학습 데이터·모델")]
+        SMAPI["SageMaker API"]
+    end
+    subgraph USREG["미국 리전들 (us. 프로필이 나눔)"]
+        MODEL["Claude 모델 용량<br/>us-east-1 · us-east-2 · us-west-2"]
+    end
+    subgraph SMACC["SageMaker 서비스 계정 (보이지 않음)"]
+        TRAIN["학습 인스턴스<br/>ml.m5.large, 잡 동안만"]
+        SLESS["서버리스 엔드포인트<br/>메모리 2GB"]
+    end
+    PC -->|"converse"| BRT
+    BRT -->|"교차 리전 추론"| MODEL
+    BRT -.->|"기록"| LOGS
+    PC -->|"create-training-job"| SMAPI
+    SMAPI -->|"인스턴스 띄움"| TRAIN
+    TRAIN -->|"model.tar.gz 쓰기"| S3B
+    SLESS -->|"모델 읽기"| S3B
+    PC -->|"invoke-endpoint"| SLESS
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class BRT,MODEL,SMAPI,TRAIN,SLESS proc
+    class LOGS,S3B store
+    class PC ext
+```
+
 ## 3. 동작 흐름
+
+**그림 20-3. 동작 흐름: 학습 잡에서 엔드포인트 호출까지**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 나
     participant T as 학습 잡
     participant S as S3

@@ -14,6 +14,46 @@
 | 권장 사항 | Compute Optimizer, Trusted Advisor, Cost Optimization Hub |
 | 요금표 | Price List (공개 오퍼 파일 / `aws pricing` API) |
 
+**그림 6-1. 논리 구조: 비용 데이터를 보는 도구**
+
+```mermaid
+flowchart LR
+    USE["사용량<br/>LabId 태그"] -->|"집계"| CE["Cost Explorer<br/>서비스 · 사용 유형 · 태그별"]
+    TAGACT["비용 할당 태그 활성화"] -.->|"켠 뒤부터 반영"| CE
+    USE -->|"평소와 비교"| ANOM["Cost Anomaly Detection"]
+    USE -->|"분석"| REC["Compute Optimizer · Cost Optimization Hub"]
+    ORPH["고아 리소스<br/>NAT · EIP · 디스크 · 스냅샷"] -->|"계속 과금"| USE
+    PRICE["Price List 오퍼 파일"] -->|"시간당 단가"| EST["예상 비용 계산"]
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class TAGACT ctrl
+```
+
+**그림 6-2. 물리 구조: 비용 API와 요금 파일의 위치**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        CLI["aws CLI · curl · jq"]
+    end
+    subgraph AWS["AWS"]
+        CEAPI["Cost Explorer API<br/>us-east-1 엔드포인트, 요청당 $0.01"]
+        BILL[("청구 데이터<br/>몇 시간 지연")]
+        subgraph REG["리전 us-east-1"]
+            ORPH["남은 NAT · EIP · EBS · 스냅샷"]
+        end
+        PRICEF[("pricing.us-east-1.amazonaws.com<br/>공개 오퍼 CSV")]
+    end
+    CLI -->|"get-cost-and-usage"| CEAPI
+    CEAPI -->|"조회"| BILL
+    CLI -->|"describe-*"| ORPH
+    CLI -->|"인증 없이 내려받기"| PRICEF
+    ORPH -.->|"계량"| BILL
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CLI,CEAPI,ORPH proc
+    class BILL,PRICEF store
+```
+
 ## 2. 실습 비용
 
 | 항목 | 요금 | 공식 |

@@ -19,6 +19,8 @@
 
 ## 2. 구조
 
+**그림 14-1. 물리 구조: VPC 서브넷의 ALB와 Fargate 태스크**
+
 ```mermaid
 flowchart LR
     U["내 PC (myip)"] --> ALB["ALB :80<br/>SG: myip만"]
@@ -33,10 +35,29 @@ flowchart LR
     AAS["Application Auto Scaling<br/>CPU 50% 목표"] -. desiredCount .-> T2
 ```
 
+**그림 14-2. 논리 구조: 클러스터·서비스·태스크 정의**
+
+```mermaid
+flowchart LR
+    CL["클러스터"] -->|"가짐"| SVC["서비스 web<br/>desiredCount"]
+    SVC -->|"리비전 지정"| TD["태스크 정의 web:N<br/>CPU · 메모리 · awsvpc"]
+    TD -->|"가짐"| CD["컨테이너 정의<br/>이미지 · 포트 · 로그"]
+    CD -->|"secrets 참조"| SEC["Secrets Manager · SSM 파라미터"]
+    TD -->|"실행 역할 · 태스크 역할"| ROLE["IAM 역할 2개"]
+    SVC -->|"등록"| TG["ALB 대상 그룹"]
+    SVC -->|"실행"| TASK["태스크 (실행 중 사본)"]
+    AS["Auto Scaling 대상 + 정책"] -.->|"desiredCount 조정"| SVC
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class AS ctrl
+```
+
 ## 3. 동작 흐름
+
+**그림 14-3. 동작 흐름: 태스크 시작부터 헬스 체크까지**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant S as ECS 서비스
     participant A as ECS 에이전트(실행 역할)
     participant E as ECR

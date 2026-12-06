@@ -20,6 +20,8 @@
 
 ## 2. 구조
 
+**그림 12-1. 물리 구조: 패킷 경로와 흐름 로그가 기록되는 곳**
+
 ```mermaid
 flowchart LR
     P["probe Lambda<br/>spoke-a 10.31.x"] -- TGW --> NLB["NLB ENI<br/>SG: PL internal"]
@@ -34,10 +36,26 @@ flowchart LR
     P -.기록.-> F2
 ```
 
+**그림 12-2. 논리 구조: 흐름 로그와 Reachability Analyzer 객체**
+
+```mermaid
+flowchart LR
+    FLOW["흐름 로그 설정<br/>대상: VPC · 서브넷 · ENI · TGW"] -->|"전송"| LG[("로그 그룹")]
+    LG -->|"ENI마다"| LS[("로그 스트림")]
+    LS -->|"한 줄"| REC["레코드<br/>srcaddr · dstaddr · dstport · action ACCEPT/REJECT"]
+    PATH["네트워크 경로<br/>출발 ENI → 목적 ENI · 포트"] -->|"실행"| ANA["분석 (analysis)"]
+    ANA -->|"막힌 곳"| EXP["설명<br/>보안 그룹 · NACL · 라우팅"]
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class LG,LS store
+```
+
 ## 3. 장애 처리 흐름
+
+**그림 12-3. 동작 흐름: 연결이 안 될 때 원인 찾기**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant Op as 운영자
     participant FL as Flow Logs(Insights)
     participant RA as Reachability Analyzer

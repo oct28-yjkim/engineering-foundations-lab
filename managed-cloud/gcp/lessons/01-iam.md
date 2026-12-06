@@ -16,12 +16,40 @@
 | 거부 진단 | Policy Troubleshooter, Cloud Audit Logs |
 | 과한 권한 찾기 | IAM Recommender (90일 사용 기록 기반) |
 
+**그림 1-1. 논리 구조: 가장(impersonation)과 프로젝트 바인딩**
+
 ```mermaid
 flowchart LR
     ME["user:나"] -- "serviceAccountTokenCreator<br/>(SA에 대한 바인딩)" --> SA["efl...-viewer SA"]
     SA -- "roles/viewer<br/>(프로젝트 바인딩)" --> P["Project"]
     P --> OK["compute.networks.list 허용"]
     P --> NO["compute.networks.create 거부"]
+```
+
+**그림 1-2. 물리 구조: 토큰을 받는 곳과 권한을 평가하는 곳**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        GC["gcloud<br/>--impersonate-service-account"]
+        UCRED[("사용자 자격 증명<br/>~/.config/gcloud")]
+    end
+    subgraph GOOGLE["Google Cloud"]
+        IAMCRED["IAM Credentials API<br/>generateAccessToken"]
+        IAMPOL[("IAM 정책<br/>프로젝트 · SA에 붙음")]
+        COMPUTE["Compute Engine API<br/>권한 평가"]
+        AUDIT[("Cloud Audit Logs")]
+    end
+    GC -->|"읽기"| UCRED
+    GC -->|"SA 토큰 요청"| IAMCRED
+    IAMCRED -->|"tokenCreator 확인"| IAMPOL
+    GC -->|"SA 토큰으로 호출"| COMPUTE
+    COMPUTE -->|"roles/viewer 확인"| IAMPOL
+    COMPUTE -.->|"기록"| AUDIT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class GC,IAMCRED,COMPUTE proc
+    class UCRED,IAMPOL,AUDIT store
 ```
 
 **바인딩은 두 군데**에 있습니다. 프로젝트 IAM policy(SA가 프로젝트에서 무엇을 하나)와 SA 자신의 IAM policy(누가 이 SA가 될 수 있나).

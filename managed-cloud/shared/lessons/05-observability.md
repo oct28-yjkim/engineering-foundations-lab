@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 5-1. 논리 구조: 신호의 출처와 저장·경보 경로**
+
 ```mermaid
 flowchart LR
     subgraph SRC["관리형 리소스"]
@@ -51,6 +53,34 @@ flowchart LR
     LOG -- "로그 기반 지표" --> MET
 ```
 
+**그림 5-2. 물리 구조: 신호가 만들어지고 저장되는 위치**
+
+```mermaid
+flowchart TB
+    subgraph REGION["리전"]
+        subgraph VPC["고객 VPC"]
+            NODE["노드·VM<br/>+ 에이전트 (CloudWatch·Ops·Azure Monitor)"]
+        end
+        MDB["관리형 DB<br/>(클라우드가 지표 수집)"]
+        MCP["K8s control plane<br/>(클라우드 계정 안)"]
+        MSTORE[("지표 저장소<br/>리전 단위")]
+        LSTORE[("로그 저장소<br/>로그 그룹 · 버킷 · 작업 영역")]
+    end
+    AUDIT[("감사 로그<br/>전역·계정 단위, 버킷으로 내보내기")]
+    PAGER["알림 대상<br/>이메일 · Slack · PagerDuty"]
+    NODE -->|"HTTPS 전송"| LSTORE
+    NODE -->|"HTTPS 전송"| MSTORE
+    MDB -->|"기본 지표"| MSTORE
+    MCP -.->|"켜면 전송 (과금)"| LSTORE
+    MSTORE -->|"경보 규칙 평가 후"| PAGER
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class NODE,MDB,MCP proc
+    class MSTORE,LSTORE,AUDIT store
+    class PAGER ext
+```
+
 | 역할 | AWS | GCP | Azure |
 | --- | --- | --- | --- |
 | 지표 | CloudWatch Metrics | Cloud Monitoring | Azure Monitor Metrics |
@@ -63,8 +93,11 @@ flowchart LR
 
 ## 3. 동작 흐름 — DB CPU 경보가 울리기까지
 
+**그림 5-3. 동작 흐름: DB CPU 경보가 울리기까지**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant DB as 관리형 DB
     participant M as 지표 저장소
     participant A as 경보 규칙 (CPU > 80%, 5분 중 3번)

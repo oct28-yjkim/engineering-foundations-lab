@@ -15,6 +15,8 @@
 | 워크로드 신원 | Workload Identity Federation for GKE (`PROJECT.svc.id.goog` 풀) |
 | 노드 자동 복구·업그레이드 | 노드 풀 옵션 (기본 켜짐) |
 
+**그림 3-1. 물리 구조: Google 관리 control plane과 내 프로젝트의 노드**
+
 ```mermaid
 flowchart LR
     subgraph G["Google 관리"]
@@ -30,6 +32,19 @@ flowchart LR
     N1 & N2 --> CP
     N1 --> NAT
     ME["kubectl (gke-gcloud-auth-plugin)"] --> CP
+```
+
+**그림 3-2. 논리 구조: GKE 클러스터를 이루는 객체**
+
+```mermaid
+flowchart LR
+    CL["GKE 클러스터 (zonal)<br/>릴리스 채널"] -->|"가짐"| NP["노드 풀 default-pool<br/>e2-medium × 2"]
+    NP -->|"구현"| MIG["관리형 인스턴스 그룹 (MIG)"]
+    CL -->|"VPC-native"| SN["서브넷 + 보조 대역<br/>pods · services"]
+    CL -->|"워크로드 아이덴티티 풀"| WI["PROJECT.svc.id.goog"]
+    WI -->|"주체 principal://…/ns/default/sa/net-reader"| KSA["K8s 서비스 계정"]
+    KSA -->|"IAM 역할 직접 부여"| ROLE["roles/compute.viewer"]
+    NP -->|"노드 SA"| NSA["노드 서비스 계정"]
 ```
 
 ## 2. 실습 비용

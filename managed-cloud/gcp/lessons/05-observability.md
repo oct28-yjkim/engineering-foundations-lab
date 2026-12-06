@@ -16,6 +16,8 @@
 | 감사 | Cloud Audit Logs: Admin Activity(항상, 무료) / Data Access(기본 꺼짐) / System Event / Policy Denied |
 | 로그 내보내기 | Log sink → BigQuery·Storage·Pub/Sub |
 
+**그림 5-1. 논리 구조: 지표·로그·경보·감사 로그의 경로**
+
 ```mermaid
 flowchart LR
     SQL[("Cloud SQL")] -- "cpu/utilization" --> MON[("Cloud Monitoring")]
@@ -23,6 +25,32 @@ flowchart LR
     LOG -- "ERROR 세기" --> LBM["log-based metric"] --> MON
     MON --> POL["Alerting policy"] --> CH["Email channel"]
     API["모든 관리 API"] --> AUD[("_Required: Admin Activity 감사 로그")]
+```
+
+**그림 5-2. 물리 구조: 프로젝트 안 관측 저장소**
+
+```mermaid
+flowchart TB
+    subgraph PROJ["프로젝트"]
+        SQL["Cloud SQL 인스턴스 (04)"]
+        MON[("Cloud Monitoring<br/>지표 시계열")]
+        subgraph LOGB["Cloud Logging 로그 버킷"]
+            DEF[("_Default<br/>보존 30일")]
+            REQ[("_Required<br/>감사 로그 400일")]
+        end
+        POLICY["알림 정책 평가"]
+    end
+    MAIL["이메일 채널"]
+    SQL -->|"cpu/utilization"| MON
+    SQL -->|"postgres.log"| DEF
+    POLICY -->|"읽기"| MON
+    POLICY -->|"발송"| MAIL
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class SQL,POLICY proc
+    class MON,DEF,REQ store
+    class MAIL ext
 ```
 
 ## 2. 실습 비용

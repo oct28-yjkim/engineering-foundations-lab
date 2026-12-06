@@ -15,6 +15,8 @@
 | 애드온 | `vpc-cni`, `coredns`, `kube-proxy`, `eks-pod-identity-agent`, `aws-ebs-csi-driver` |
 | 업그레이드 점검 | Cluster insights |
 
+**그림 3-1. 물리 구조: AWS 소유 control plane과 내 VPC의 노드**
+
 ```mermaid
 flowchart LR
     subgraph AWSOWN["AWS 소유 계정"]
@@ -32,6 +34,19 @@ flowchart LR
     ASG --> N1 & N2
     N1 --> NAT
     ME["kubectl"] -- "공인 엔드포인트 + IAM 토큰" --> CP
+```
+
+**그림 3-2. 논리 구조: EKS 클러스터를 이루는 객체**
+
+```mermaid
+flowchart LR
+    CL["EKS 클러스터<br/>버전 · 엔드포인트"] -->|"가짐"| NG["관리형 노드 그룹<br/>t3.medium × 2"]
+    NG -->|"구현"| ASG["Auto Scaling Group + 시작 템플릿"]
+    NG -->|"노드 역할"| NROLE["IAM 역할<br/>Worker · CNI · ECR 읽기"]
+    CL -->|"클러스터 역할"| CROLE["IAM 역할"]
+    CL -->|"액세스 항목"| ACCESS["IAM 주체 → K8s 권한"]
+    CL -->|"애드온"| ADD["vpc-cni · coredns · kube-proxy"]
+    CL -->|"서브넷"| SUBS["private-a · private-b"]
 ```
 
 ## 2. 실습 비용

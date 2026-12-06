@@ -19,6 +19,8 @@
 
 ## 2. 구조
 
+**그림 17-1. 물리 구조: 관리 계정과 대상 계정·리전 배치**
+
 ```mermaid
 flowchart TB
     subgraph ADM["관리 계정 (이 실습에서는 내 계정)"]
@@ -38,10 +40,27 @@ flowchart TB
     ER --> S2
 ```
 
+**그림 17-2. 논리 구조: StackSet·스택 인스턴스·스택**
+
+```mermaid
+flowchart LR
+    SS["StackSet<br/>템플릿 + 기본 파라미터"] -->|"계정 × 리전마다"| SI["스택 인스턴스"]
+    SI -->|"실제로 만듦"| STK["스택"]
+    STK -->|"가짐"| RES["리소스<br/>SNS · SSM · 로그 그룹"]
+    OVR["파라미터 덮어쓰기"] -->|"특정 인스턴스에"| SI
+    OP["작업 설정<br/>동시 실행 수 · 실패 허용 수"] -.->|"배포 속도 제어"| SS
+    DRIFT["드리프트 감지"] -.->|"템플릿과 비교"| STK
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class OP,DRIFT ctrl
+```
+
 ## 3. 동작 흐름
+
+**그림 17-3. 동작 흐름: StackSet 배포 한 번**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 나
     participant CF as CloudFormation (관리 리전)
     participant AR as 관리 역할

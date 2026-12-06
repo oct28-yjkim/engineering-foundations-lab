@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 1-1. 논리 구조: 신원 → 토큰 교환 → 권한 평가**
+
 ```mermaid
 flowchart LR
     subgraph WHO["누가"]
@@ -50,12 +52,45 @@ flowchart LR
     ORG --> POL --> DENY
 ```
 
+**그림 1-2. 물리 구조: 자격 증명이 놓이는 곳과 토큰을 받는 곳**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        CLI["클라우드 CLI"]
+        CACHE[("SSO 토큰 캐시<br/>~/.aws/sso · gcloud · az 폴더")]
+    end
+    subgraph CLUSTER["K8s 노드 (VM)"]
+        POD["Pod 컨테이너"]
+        SAT[("투영된 SA 토큰 파일<br/>/var/run/secrets/...")]
+        MDS["메타데이터 서버<br/>169.254.169.254"]
+    end
+    STS["토큰 서비스 엔드포인트<br/>STS · IAM Credentials · Entra ID"]
+    RAPI["리소스 API 엔드포인트<br/>권한 평가는 여기서"]
+    CLI -->|"읽기"| CACHE
+    CLI -->|"임시 자격 증명 교환"| STS
+    POD -->|"읽기"| SAT
+    POD -->|"OIDC 토큰 교환"| STS
+    POD -->|"노드 신원 토큰 요청"| MDS
+    CLI -->|"서명된 API 호출"| RAPI
+    POD -->|"서명된 API 호출"| RAPI
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class CLI,POD,MDS proc
+    class CACHE,SAT store
+    class STS,RAPI ctrl
+```
+
 평가 순서는 클라우드마다 표현이 다르지만 원리는 같습니다. **명시적 거부 → 조직 가드레일 → 허용 기록이 있나 → 없으면 기본 거부.**
 
 ## 3. 동작 흐름 — Pod가 스토리지를 읽을 때
 
+**그림 1-3. 동작 흐름: Pod가 스토리지를 읽을 때**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant P as Pod (Kubernetes SA)
     participant K as 클러스터 OIDC 발급자
     participant S as 클라우드 토큰 서비스

@@ -19,6 +19,8 @@
 
 ## 2. 구조
 
+**그림 18-1. 논리 구조: 파이프라인 단계와 산출물**
+
 ```mermaid
 flowchart LR
     DEV["나: source.zip 업로드"] --> S3["S3 (버전 관리)<br/>source/source.zip"]
@@ -32,10 +34,45 @@ flowchart LR
     ECR -. pull .-> SVC
 ```
 
+**그림 18-2. 물리 구조: 각 단계가 실행되는 곳**
+
+```mermaid
+flowchart TB
+    DEV["작업 PC<br/>aws s3 cp"]
+    subgraph REG["리전 us-east-1"]
+        SRCB[("S3 소스 버킷<br/>버전 관리")]
+        ARTB[("S3 아티팩트 버킷<br/>단계 사이 전달")]
+        PIPE["CodePipeline<br/>오케스트레이션만"]
+        BUILD["CodeBuild 빌드 컨테이너<br/>AWS 관리, 작업마다 새로"]
+        ECR[("ECR 리포지토리")]
+        subgraph VPC["AWS 02의 VPC"]
+            TASKS["ECS Fargate 태스크<br/>public 서브넷 2개"]
+        end
+    end
+    DEV -->|"업로드"| SRCB
+    PIPE -.->|"변경 감지 (EventBridge)"| SRCB
+    PIPE -->|"단계 실행"| BUILD
+    BUILD -->|"소스 받기 · 결과 올리기"| ARTB
+    BUILD -->|"docker push"| ECR
+    PIPE -->|"새 리비전 배포"| TASKS
+    TASKS -->|"이미지 pull"| ECR
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class PIPE ctrl
+    class BUILD,TASKS proc
+    class SRCB,ARTB,ECR store
+    class DEV ext
+```
+
 ## 3. 동작 흐름
+
+**그림 18-3. 동작 흐름: 소스 업로드에서 롤링 배포까지**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant P as CodePipeline
     participant B as CodeBuild
     participant E as ECR

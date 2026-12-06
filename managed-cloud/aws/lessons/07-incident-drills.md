@@ -14,6 +14,51 @@
 | 노드 교체가 되고 있나 | Auto Scaling 활동 | `aws autoscaling describe-scaling-activities` |
 | DB에 무슨 일이 | RDS events | `aws rds describe-events` |
 
+**그림 7-1. 물리 구조: 장애 훈련 D1~D5가 건드리는 곳**
+
+```mermaid
+flowchart TB
+    subgraph REG["리전 us-east-1"]
+        subgraph VPC["VPC (02)"]
+            subgraph AZA["AZ a"]
+                N1["EKS 노드 1<br/>D1 강제 종료"]
+                DB["RDS 인스턴스<br/>D2 재시작"]
+            end
+            subgraph AZB["AZ b"]
+                N2["EKS 노드 2"]
+            end
+        end
+        ASG["Auto Scaling Group<br/>노드 교체"]
+        CT[("CloudTrail<br/>D3 · D5 원인 조사")]
+        QUOTA["Service Quotas<br/>D4 한도"]
+    end
+    IAMR["IAM 역할<br/>D3 권한 회수"]
+    ASG -.->|"새 노드 생성"| N1
+    N1 -->|"5432"| DB
+    N2 -->|"5432"| DB
+    IAMR -.->|"거부 기록"| CT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class N1,N2,DB,ASG proc
+    class CT store
+    class QUOTA,IAMR ctrl
+```
+
+**그림 7-2. 논리 구조: 질문 → 도구 → 증거**
+
+```mermaid
+flowchart LR
+    Q1["AWS 쪽 장애인가"] -->|"확인"| HEALTH["Health Dashboard"]
+    Q2["누가 바꿨나"] -->|"확인"| TRAIL["CloudTrail lookup-events"]
+    Q3["한도 문제인가"] -->|"확인"| SQ["Service Quotas"]
+    Q4["노드 교체 중인가"] -->|"확인"| ACT["Auto Scaling 활동"]
+    Q5["DB에 무슨 일이"] -->|"확인"| EV["RDS events"]
+    TRAIL -->|"결과"| REC["훈련 기록표<br/>관찰 · 원인 · 회복"]
+    ACT -->|"결과"| REC
+    EV -->|"결과"| REC
+```
+
 ## 2. 실습 비용
 
 03(EKS 약 $0.24/시간)과 04(RDS 약 $0.02/시간)를 켜 둔 시간만큼입니다. 훈련 전체 40분이면 약 **$0.20**입니다. 추가 리소스는 만들지 않습니다.

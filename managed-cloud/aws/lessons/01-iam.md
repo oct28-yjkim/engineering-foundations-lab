@@ -14,6 +14,8 @@
 | 조직 상한선 | SCP (Organizations) |
 | 감사 | CloudTrail 이벤트 기록 (관리 이벤트 90일 무료) |
 
+**그림 1-1. 논리 구조: 역할을 맡고 권한이 평가되는 순서**
+
 ```mermaid
 flowchart LR
     ME["나 (SSO 사용자/역할)"] -- "sts:AssumeRole" --> TR{"trust policy:<br/>이 계정의 principal 허용?"}
@@ -21,6 +23,34 @@ flowchart LR
     TOK --> RO["efl-readonly 역할<br/>+ ReadOnlyAccess 정책"]
     RO -- "ec2:Describe*" --> OK["허용"]
     RO -- "ec2:CreateVpc" --> NO["AccessDenied → CloudTrail에 errorCode 기록"]
+```
+
+**그림 1-2. 물리 구조: 자격 증명과 기록이 놓이는 곳**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        CLI["aws CLI"]
+        PROF[("~/.aws/config<br/>profile efl-readonly (role_arn)")]
+        CACHE[("~/.aws/cli/cache<br/>임시 자격 증명 1시간")]
+    end
+    subgraph AWS["AWS"]
+        STS["STS us-east-1"]
+        IAM[("IAM (전역)<br/>역할 · 신뢰 정책 · 권한 정책")]
+        EC2["EC2 API us-east-1<br/>권한 평가"]
+        CT[("CloudTrail 이벤트 기록<br/>errorCode AccessDenied")]
+    end
+    CLI -->|"읽기"| PROF
+    CLI -->|"AssumeRole"| STS
+    STS -->|"신뢰 정책 확인"| IAM
+    CLI -->|"저장"| CACHE
+    CLI -->|"Describe · Create 호출"| EC2
+    EC2 -->|"정책 조회"| IAM
+    EC2 -.->|"호출 기록"| CT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CLI,STS,EC2 proc
+    class PROF,CACHE,IAM,CT store
 ```
 
 ## 2. 실습 비용
