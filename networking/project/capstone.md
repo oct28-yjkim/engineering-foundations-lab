@@ -1,6 +1,6 @@
 # 27–28주 비교 프로젝트
 
-[전체 과정](curriculum.md) · [평가](assessment.md)
+[전체 과정](../curriculum.md) · [평가](assessment.md)
 
 ## 질문
 
@@ -34,4 +34,4 @@ Cilium Gateway→Istio workload 경로에서는 ingress caller identity와 workl
 
 ---
 
-[이전: 평가](assessment.md) · [전체 읽기 순서](learning-path.md) · [다음: 전체 과정](README.md)
+[이전: 평가](assessment.md) · [전체 읽기 순서](../learning-path.md) · [다음: 전체 과정](../README.md)

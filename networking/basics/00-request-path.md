@@ -1,6 +1,6 @@
 # 00. 요청 한 번의 여행 — DNS · TCP · TLS · HTTP
 
-[학습 순서](../learning-path.md) · [다음: Kubernetes·Gateway API 기초 →](foundations.md)
+[학습 순서](../learning-path.md) · [다음: Kubernetes·Gateway API 기초 →](01-kubernetes-gateway-api.md)
 
 [curl 종료 코드](https://curl.se/libcurl/c/libcurl-errors.html) · [curl -w 변수](https://everything.curl.dev/usingcurl/verbose/writeout.html) · [RFC 9110 HTTP](https://www.rfc-editor.org/rfc/rfc9110)
 
@@ -237,4 +237,4 @@ pkill -f tls_server.py; pkill -f 'backend.py --name v1'
 
 ---
 
-[학습 순서](../learning-path.md) · [다음: Kubernetes·Gateway API 기초 →](foundations.md)
+[학습 순서](../learning-path.md) · [다음: Kubernetes·Gateway API 기초 →](01-kubernetes-gateway-api.md)

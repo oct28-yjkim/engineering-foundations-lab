@@ -1,10 +1,46 @@
-# Istio — 책·Sidecar·Ambient를 잇는 10주
+# Istio — 서비스 사이 통신에 신원·정책·관측을 붙이는 10주
 
 [전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Istio
 
-[통합 과정](../README.md) · [계획](curriculum.md) · [Istio in Action 연결](istio-in-action.md) · [LAB](labs.md)
+[통합 과정](../README.md) · [주차 계획](curriculum.md) · [심화 과제](labs.md) · [Istio in Action 연결](istio-in-action.md) · [운영 진단](../project/operations.md)
 
-## 딥다이브 강의 (먼저 읽기)
+**한 줄 요약:** Istio는 **앱 코드를 고치지 않고, 서비스와 서비스 사이에 프록시를 끼워 넣어 "누가 부르는지(신원)·어떻게 보낼지(트래픽 정책)·허락할지(인가)"를 한곳(istiod)에서 정하는 서비스 메시**입니다.
+
+## 1. 이 제품이 하는 일
+
+| 하는 일 | 쉬운 말 | 실제로 쓰는 것 |
+| --- | --- | --- |
+| 프록시 끼워 넣기 | Pod 옆에 경비원 배치 | sidecar(`istio-proxy`) 또는 ambient의 노드 `ztunnel` |
+| 설정 배포 | 본부가 경비원들에게 지침 전달 | istiod → 각 프록시로 xDS |
+| 트래픽 정책 | 몇 %를 새 버전으로, 몇 초 기다리고 몇 번 재시도 | `VirtualService`, `DestinationRule`, `HTTPRoute` |
+| 신원 | 서비스마다 신분증 발급 | ServiceAccount 기반 SPIFFE ID 인증서 |
+| 통신 암호화 | 서비스 사이 대화를 자동으로 잠금 | mTLS, `PeerAuthentication` |
+| 허락 | 신분증 보고 출입 허가 | `AuthorizationPolicy` (ALLOW·DENY·CUSTOM) |
+| 관측 | 누가 누구를 얼마나 불렀는지 | access log, 메트릭, trace |
+
+## 2. 구조
+
+```mermaid
+flowchart LR
+    subgraph CP[control plane]
+      I[istiod<br/>설정 번역 · 인증서 발급]
+    end
+    subgraph SC[sidecar 모드]
+      A1[앱 curl] --> P1[istio-proxy<br/>Envoy]
+      P1 -- mTLS --> P2[istio-proxy<br/>Envoy] --> A2[앱 helloworld]
+    end
+    subgraph AM[ambient 모드]
+      A3[앱] --> Z1[ztunnel<br/>노드 L4]
+      Z1 -- HBONE mTLS --> W[waypoint<br/>Envoy L7, 필요할 때만]
+      W --> Z2[ztunnel] --> A4[앱]
+    end
+    I -. xDS · 인증서 .-> P1 & P2 & Z1 & Z2 & W
+    K[(Kubernetes API<br/>VirtualService · AuthorizationPolicy · Gateway)] --> I
+```
+
+sidecar 모드는 Pod마다 Envoy를 붙이고, ambient 모드는 노드의 ztunnel이 L4(mTLS·L4 정책)를, 필요한 곳의 waypoint가 L7(HTTP 정책)을 맡습니다. 어느 쪽이든 istiod가 설정과 인증서를 내려 줍니다.
+
+## 3. 딥다이브 강의
 
 | 강의 | 배우는 것 | LAB 핵심 |
 | --- | --- | --- |
@@ -13,12 +49,69 @@
 | [I-03 mTLS·인가](lessons/03-security-mtls-authz.md) | SPIFFE 신원, PeerAuthentication, AuthorizationPolicy | STRICT 전후, 허용/거부 행렬, principal 오타 사건 |
 | [I-04 Ambient](lessons/04-ambient-ztunnel-waypoint.md) | ztunnel(L4)·waypoint(L7)·HBONE | 재시작 없는 편입, L4 reset vs L7 403 |
 
-강의 형식: 쉬운 말 표 → 구조 → 동작 흐름 → 기능 → 복사해 실행하는 LAB(예상 출력) → 제약사항 → 문제 해결 → 확인 문제. 기준 버전 Istio 1.32.1, Gateway API v1.6.1, kind v0.31.0(Kubernetes 1.35).
+강의마다 쉬운 말 → 구조 → 동작 흐름 → 기능 → 복사해 실행하는 LAB → 제약사항 → 문제 해결 → 확인 문제 순서입니다. 강의 YAML은 `istioctl analyze`(1.32.1)로 검사했습니다. 강의를 끝낸 뒤 [심화 과제](labs.md)에서 설정을 직접 바꿔 봅니다.
 
-서비스 간 요청에 신원·트래픽 정책·관측을 부여하고, 어떤 프록시에서 집행되는지 설명합니다. **10주·120시간**이며 Kubernetes Service/ServiceAccount, Envoy 요청 처리, TLS 신뢰가 선수 조건입니다. Cilium 과정 수료나 Cilium 설치는 필수가 아닙니다.
+## 4. 실습 환경 준비
 
-I01–I07은 책의 개념과 sidecar 경로를 연결하고, I08–I09는 현재 ambient·ztunnel·waypoint를 별도로 학습합니다. I10은 업그레이드·복구·인계입니다. 각 모듈에서 책이나 공식 문서를 읽고 작은 LAB을 수행한 뒤 결과를 설명합니다.
+| 항목 | 고정 버전 |
+| --- | --- |
+| kind / node 이미지 | v0.31.0 / `kindest/node:v1.35.0` |
+| Istio (istioctl·samples) | 1.32.1 |
+| Gateway API CRD | v1.6.1 standard (Istio 1.32 문서 기준) |
+| 자원 | 4 CPU · 8GiB · 디스크 30GiB 여유 |
+| OS | Ubuntu·Amazon Linux, Windows는 WSL2 Ubuntu + Docker |
 
-기본 수료물은 sidecar 정상 호출, 라우팅/권한의 두 사건 복구, mTLS와 authorization의 별도 검증입니다. 10주 전체 수료에는 ambient L4와 waypoint L7 비교도 포함합니다. 전체 설치 스크립트·완성 환경 manifest·모니터링 스택은 제공하지 않습니다. [HCM·Lua·xDS 확장 과정](../extensions/README.md)은 설명 7편과 작은 코드·설정 예시를 별도로 제공합니다.
+```bash
+# 짧은 방법: 리포의 lab/ 파일로 한 번에
+#   mkdir -p ~/netlab && cp -r networking/istio/lab/* ~/netlab/ && cd ~/netlab
+#   source env.sh && tools_install && sidecar_up
+# 아래는 같은 내용을 한 줄씩 실행하는 방법입니다.
+mkdir -p ~/netlab/bin && cd ~/netlab
+export PATH=$HOME/netlab/bin:$PATH
+curl -sLo bin/kubectl https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl
+curl -sLo bin/kind https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-amd64
+chmod +x bin/kubectl bin/kind
+curl -sL https://istio.io/downloadIstio | ISTIO_VERSION=1.32.1 sh -
+export PATH=$HOME/netlab/istio-1.32.1/bin:$PATH
+kubectl version --client; kind version; istioctl version --remote=false
+```
 
-확장은 **HCM 구조 → xDS의 역할 → Lua request/response hook과 EnvoyFilter → Wasm·waypoint → ext_authz/ext_proc → 직접 xDS callback → 검증·원복** 순서입니다. 직접 구현 과제의 추가 12–24시간은 선택 예산입니다.
+예상 출력:
+
+```text
+Client Version: v1.35.0
+kind v0.31.0 go1.25.x linux/amd64
+client version: 1.32.1
+```
+
+| 준비 확인 | 명령 | 정상 |
+| --- | --- | --- |
+| Docker 동작 | `docker info --format '{{.ServerVersion}}'` | 버전 번호 |
+| cgroup v2 | `stat -fc %T /sys/fs/cgroup` | `cgroup2fs` (아니면 I-01 문제 해결 표 참고) |
+| 설치 전 점검 | `istioctl x precheck` | `No issues found when checking the cluster.` |
+| 설치 후 상태 | `istioctl proxy-status` | 모든 프록시 `SYNCED` |
+
+sidecar 실습(I-01~I-03)은 클러스터 `istio-lab`, ambient 실습(I-04)은 새 클러스터 `ambient-lab`에서 합니다. 같은 namespace에 sidecar 주입 label과 ambient label을 함께 붙이지 않습니다. 끝나면 `kind delete cluster --name istio-lab`.
+
+## 5. 심화 과제
+
+| 과제 | 내용 |
+| --- | --- |
+| [I-L1 mesh 전후와 진입](labs.md#i-l1--mesh-전후와-진입) | mesh 밖 vs 안 응답 비교, 진입 route 오타 사건 |
+| [I-L2 분배와 실패 처리](labs.md#i-l2--분배와-실패-처리) | header 분기 + 가중치 조합, retry 예산 계산 후 실측 |
+| [I-L3 보안](labs.md#i-l3--보안) | namespace 단위 기본 거부, 허용/거부 행렬 5칸 채우기 |
+| [I-L4 ambient](labs.md#i-l4--ambient) | sidecar 앱과 ambient 앱 비교, waypoint 미경유 사건 |
+
+[Istio in Action 연결](istio-in-action.md)에서 책의 장을 이 강의·과제에 맞춰 읽을 수 있습니다. 확장(Lua·Wasm·외부 인가)은 [프록시 확장 X02~X04](../extensions/README.md)로 이어집니다.
+
+## 6. 다른 제품과의 관계
+
+| 비교 | Istio | 관계 |
+| --- | --- | --- |
+| [Envoy](../envoy/README.md) | sidecar·waypoint가 Envoy | `istioctl proxy-config`는 Envoy의 `/config_dump`를 보기 좋게 보여 주는 것. E-01~E-05 지식이 그대로 쓰임 |
+| [Cilium Gateway API](../cilium-gateway/README.md) | 서비스 사이(east-west)가 중심 | Cilium은 진입과 노드 네트워크가 중심. 둘 다 Gateway API를 구현 |
+| [Kubeflow](../../ai/mlops/kubeflow/README.md) | Kubeflow의 인증 경로가 Istio | 그 코스의 403 문제는 I-03 인가 정책으로 읽음 |
+
+---
+
+[← Cilium 심화 과제](../cilium-gateway/labs.md) · [학습 순서](../learning-path.md) · [다음: I-01 Sidecar →](lessons/01-sidecar-traffic.md)

@@ -114,7 +114,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | [사건 기록 양식](foundations/templates/incident-report.md) | 운영 LAB마다 | 증상/환경 → 가설 → 증거 → 조치/원복 → 회복/한계 |
 | [ML→DL→LLM 로드맵](ai/models/roadmap.md) | 논문 과정의 단계 전환 시 | 이전 관문 평가 → 다음 선수 확인 → 새 과정 |
 
-Envoy·Cilium Gateway API·Istio는 공통 2주와 비교 프로젝트 2주를 포함해 총 28주·336시간입니다. [제공 수준과 실제 검증 범위](networking/validation.md)를 확인합니다.
+Envoy·Cilium Gateway API·Istio는 공통 2주와 비교 프로젝트 2주를 포함해 총 28주·336시간입니다. [제공 수준과 실제 검증 범위](networking/reference/validation.md)를 확인합니다.
 
 ## 통합 연구로 넘어가기
 
@@ -122,7 +122,7 @@ Envoy·Cilium Gateway API·Istio는 공통 2주와 비교 프로젝트 2주를 �
 
 | 연구 | 선수 코스 → 연구 문서 | 최종 확인 |
 | --- | --- | --- |
-| 서비스 네트워킹 | Envoy·Cilium Gateway API·Istio → [비교 프로젝트](networking/capstone.md) | 전체 28주 안의 마지막 2주; 동일 요청·정책 경계·복구·설계 선택 |
+| 서비스 네트워킹 | Envoy·Cilium Gateway API·Istio → [비교 프로젝트](networking/project/capstone.md) | 전체 28주 안의 마지막 2주; 동일 요청·정책 경계·복구·설계 선택 |
 | 데이터 흐름 | PostgreSQL·Kafka·ClickHouse → [통합 연구](capstones/data-pipeline-pg-kafka-ch.md) | 원본/sink ID·재처리·복구 |
 | 보안·관측 앱 | Supabase·Sentry → [앱 연구](capstones/secure-observable-app.md) | tenant 격리·privacy·전체 상태 복원 |
 | Lakehouse | Spark·Databricks → [Lakehouse 연구](capstones/governed-lakehouse.md) | version·권한·재처리·비용 |

@@ -1,6 +1,6 @@
-# 공통 기초 — F01·F02
+# 01. Kubernetes와 Gateway API — 누가 무엇을 관리하나
 
-[학습 순서](../learning-path.md) · [실습 계약](../lab-contract.md)
+[학습 순서](../learning-path.md) · [실습 계약](../reference/lab-contract.md)
 
 ## F01 — 요청 실패를 층별로 읽기
 
@@ -32,4 +32,4 @@ Gateway 리소스를 저장했다는 것은 외부에서 요청이 성공한다�
 
 ---
 
-[이전: 00 요청 한 번의 여행](00-request-path.md) · [전체 읽기 순서](../learning-path.md) · [다음: 신원·mTLS·인가](01-identity-mtls.md)
+[이전: 00 요청 한 번의 여행](00-request-path.md) · [전체 읽기 순서](../learning-path.md) · [다음: 신원·mTLS·인가](02-identity-mtls.md)

@@ -16,6 +16,6 @@
 | [MCP 도구 경계·장애](mcp-tool-boundary-recovery.md) | [MCP](../ai/applications/mcp/README.md) | principal 격리·취소·멱등성 |
 | [NATS 전달·업무 복구](nats-delivery-recovery.md) | [NATS](../streaming/nats/README.md) | 업무 원장·ACK·quorum |
 
-서비스 네트워킹의 [비교 프로젝트](../networking/capstone.md)는 Envoy·Cilium Gateway API·Istio 28주 과정 안의 마지막 2주라 해당 과정 폴더에 둡니다.
+서비스 네트워킹의 [비교 프로젝트](../networking/project/capstone.md)는 Envoy·Cilium Gateway API·Istio 28주 과정 안의 마지막 2주라 해당 과정 폴더에 둡니다.
 
 공통 [실험 방법](../foundations/experiment-method.md)과 [보고서 양식](../foundations/README.md#양식)을 사용합니다.

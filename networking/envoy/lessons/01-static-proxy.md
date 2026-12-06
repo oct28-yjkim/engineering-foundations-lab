@@ -1,6 +1,6 @@
 # E-01. Envoy 딥다이브 — listener · route · cluster로 요청 한 번 보내기
 
-[← 공통 기초 03 Response](../../basics/03-response-control.md) · [학습 순서](../../learning-path.md) · [다음: E-02 라우팅 →](02-routing.md)
+[← 공통 기초 03 Response](../../basics/04-response-control.md) · [학습 순서](../../learning-path.md) · [다음: E-02 라우팅 →](02-routing.md)
 
 [Envoy 1.40 구조 개요](https://www.envoyproxy.io/docs/envoy/v1.40.2/intro/life_of_a_request) · [route 매칭](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/http/http_conn_man/route_matching) · [admin API](https://www.envoyproxy.io/docs/envoy/v1.40.2/operations/admin) · [access log 형식](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/observability/access_log/usage)
 
@@ -296,4 +296,4 @@ envoy_down     # backend는 다음 강의에서 계속 씁니다. 끝낼 때는 
 
 ---
 
-[← 공통 기초 03 Response](../../basics/03-response-control.md) · [학습 순서](../../learning-path.md) · [다음: E-02 라우팅 →](02-routing.md)
+[← 공통 기초 03 Response](../../basics/04-response-control.md) · [학습 순서](../../learning-path.md) · [다음: E-02 라우팅 →](02-routing.md)

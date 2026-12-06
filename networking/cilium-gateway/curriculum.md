@@ -1,36 +1,47 @@
-# Cilium Gateway API 8주 커리큘럼
+# Cilium Gateway API 8주 계획
 
-[시작](README.md) · [실습](labs.md) · [공식 자료](../references.md)
+[시작](README.md) · [심화 과제](labs.md) · [운영 진단](../project/operations.md)
 
-> 딥다이브 강의: [C-01 첫 Gateway](lessons/01-gateway-api-first-route.md) · [C-02 라우팅·TLS](lessons/02-routing-tls.md) · [C-03 정책·Hubble](lessons/03-policy-hubble-troubleshooting.md) — 개념과 복사해 실행하는 LAB은 여기서 먼저 익힙니다.
+주당 12시간(강의 읽기 3h + LAB 6h + 기록 3h) 기준입니다. 각 주는 **강의 하나의 LAB을 끝까지 실행 → 같은 주의 과제로 설정을 직접 바꿈 → 증거를 남김** 순서로 진행합니다. 끝났다는 증거가 나오면 다음 주로 넘어가도 됩니다.
 
-## 먼저 이해할 구조
+## 주차별 계획
 
-GatewayClass는 구현 컨트롤러를 선택하고 Gateway는 listener와 진입 구성을, HTTPRoute는 요청과 backend의 연결을 표현합니다. Cilium에서는 Kubernetes 선언, 제어 주체, 노드의 트래픽 전달, Envoy의 L7 처리, Service backend를 이어서 봅니다. Cilium이 사용하는 Envoy의 배치 형태와 리소스 소유권은 실제 Helm values와 Pod를 확인합니다.
-
-| 모듈·주차 | 목표·개념 | 실습·장애 과제 | 완료 증거 |
+| 주차 | 읽을 강의 | 실행할 LAB / 과제 | 끝났다는 증거 |
 | --- | --- | --- | --- |
-| C01 / 1 | CNI·eBPF 개념, Service, kube-proxy replacement, Hubble | C-L1 준비: 버전·kernel·agent·기본 통신 관문 | 환경 지문, backend/Service 요청, 패킷 경로 |
-| C02 / 2 | GatewayClass·Gateway·HTTPRoute·condition | C-L1: 첫 HTTP 경로, 잘못된 parent/listener | 상태와 실제 요청, 원복 후 정상 20건 |
-| C03 / 3 | hostname·path/header match·weight·redirect/rewrite | C-L2: v1/v2 분기·가중치, 경로/헤더 표 | 입력별 독립 기대값, 표본과 실패 포함 분배 |
-| C04 / 4 | HTTPS termination·SNI·Secret·TLS passthrough 구별 | C-L2: 실습 CA와 HTTPS, 잘못된 인증서 이름 | TLS 종료 지점, 인증서 검증·정상 복구 |
-| C05 / 5 | namespace 경계·allowedRoutes·ReferenceGrant | C-L3: cross-namespace route/backend를 각각 허용·거부 | 허용 행렬과 부모별 condition, 최소 권한 원복 |
-| C06 / 6 | 네트워크 정책·identity·Hubble 관측 한계 | C-L3: backend 경로에 제한 정책, 허용/거부 비교 | flow·proxy·앱 로그, 어느 지점의 신원인지 설명 |
-| C07 / 7 | IP 할당·광고·도달성, endpoint 변화·controller 재조정 | 외부 주소 경로 조사, backend endpoint 하나 제거·복원 | 외부/내부 접근 분리, 갱신 시간과 사용자 영향 |
-| C08 / 8 | 지원표·업그레이드 계획·운영 인계 | 대표 사건 두 개를 설정부터 재현하고 원복 | runbook, 버전별 기능표, 같은 workload 회복 |
+| C01 | [C-01](lessons/01-gateway-api-first-route.md) 1~4절 | C-01 LAB 1-1~1-3: kind 클러스터, CRD, `cilium install`, backend 직접 요청 | `cilium status` 모두 OK, `gatewayclass cilium` ACCEPTED True |
+| C02 | [C-01](lessons/01-gateway-api-first-route.md) 5~7절 | C-01 LAB 1-4~1-7: 첫 Gateway·HTTPRoute, 사건 A·B | 밖에서 20건 `echo-v1`, route 미연결 404와 backend 없음 503의 status 차이 |
+| C03 | [C-02](lessons/02-routing-tls.md) 1~4절 | C-02 LAB 2-1~2-2: 경로·header·가중치 | 100건 중 v2 건수, header 분기 결과 |
+| C04 | [C-02](lessons/02-routing-tls.md) 5~7절 | C-02 LAB 2-3~2-6: HTTPS, 리다이렉트, ReferenceGrant | curl exit 0/60 비교, `ResolvedRefs` False → True |
+| C05 | [C-01·C-02 복습](lessons/01-gateway-api-first-route.md#5-lab) | [C-L1](labs.md#c-l1--설치와-정상-경로) + [C-L2](labs.md#c-l2--라우팅과-tls) | 두 번째 listener 20건, 카나리 비율 변경 표, 인증서 교체 후 만료일 |
+| C06 | [C-03](lessons/03-policy-hubble-troubleshooting.md) 1~4절 | C-03 LAB 3-1~3-4: Hubble, L3/L4·L7 정책 | `hubble observe`의 FORWARDED·DROPPED, L7 403 |
+| C07 | [C-03](lessons/03-policy-hubble-troubleshooting.md) 5~7절 | C-03 LAB 3-5 + [C-L3](labs.md#c-l3--경계와-진단) | 사건 두 개의 4단계 추적 기록(선언 → Envoy 설정 → 노드 LB → 흐름) |
+| C08 | [운영 진단](../project/operations.md) Cilium 행 | 클러스터를 지우고 기록만 보고 다시 만들기 | 새 클러스터에서 C-01~C-03 정상 요청이 같은 결과 |
 
-각 행은 12시간입니다. C03의 필터, C04의 TLSRoute, C05의 참조, retry/timeout·GRPCRoute 등은 **선택 릴리스의 구현 지원과 CRD 채널**을 먼저 확인합니다. 지원되지 않는 기능을 YAML의 필드가 존재한다는 이유로 실행 완료 처리하지 않습니다.
+## 주차마다 남길 기록
 
-## 입문 실습의 핵심 경계
+| 항목 | 예 |
+| --- | --- |
+| 버전 | `cilium version`, `kubectl version`, Gateway API CRD 버전 |
+| 선언 | 적용한 YAML 파일 |
+| status | `kubectl get gateway,httproute -o yaml`의 conditions |
+| 요청 결과 | 20건 또는 100건의 응답 집계, curl 종료 코드 |
+| 흐름 | `hubble observe` 출력 중 해당 요청 줄 |
+| 원복 | 되돌린 명령과 원복 후 같은 요청 결과 |
 
-Gateway 외부 주소를 배정받는 것과 그 주소로 라우팅되는 것은 다릅니다. LoadBalancer 방식이라면 IP 할당 담당과 클라이언트까지의 도달 경로를 함께 적습니다. kind/WSL의 내부 노드 주소가 Windows에서 바로 접근된다고 가정하지 않습니다.
+## 반드시 구분할 것
 
-allowedRoutes는 Gateway에 어떤 Route가 붙을지 정하는 경계입니다. cross-namespace backend 참조는 대상 namespace의 ReferenceGrant와 별도로 검토합니다. 하나를 허용했다고 다른 하나도 자동 허용되는 것으로 설명하지 않습니다.
+| 헷갈리는 둘 | 차이 |
+| --- | --- |
+| Gateway `Programmed` vs 요청 성공 | Programmed는 설정이 만들어졌다는 뜻. 실제 요청 20건으로 따로 확인 |
+| Route `Accepted` vs `ResolvedRefs` | Accepted는 부모 Gateway가 받아 줌, ResolvedRefs는 backend 참조가 풀림 |
+| 404 vs 503 | 404는 맞는 route 없음, 503은 route는 있는데 갈 Pod가 없음 |
+| L7 정책 403 vs L4 정책 DROPPED | 403은 Envoy가 HTTP로 거절, DROPPED는 eBPF가 패킷을 버림(curl timeout) |
+| Gateway API Gateway vs Egress Gateway | 이 과정은 들어오는 문. 나가는 고정 IP용 Egress Gateway는 선택 확장 |
 
-Hubble의 flow 판정, Envoy의 HTTP 처리, 앱 로그는 관측 범위가 다릅니다. 암호화한 트래픽에서 HTTP path가 보인다고 가정하지 말고, 어느 구간에서 TLS를 종료했는지 먼저 확인합니다.
+## 선택 확장 (8주 밖)
 
-Cilium의 설치·경로는 [Gateway API 지원](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/), 노출 변경은 [GatewayClass 파라미터](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/parameterized-gatewayclass/)에서 확인합니다.
+BGP로 주소 광고, Cluster Mesh, Egress Gateway, GAMMA(서비스 사이 HTTPRoute), Istio와 같은 클러스터에 올리기는 기본 8주를 끝낸 뒤 각각 별도 주제로 진행합니다.
 
 ---
 
-[이전: Envoy LAB](../envoy/labs.md) · [전체 읽기 순서](../learning-path.md) · [다음: Cilium LAB](labs.md)
+[← C-03 정책·Hubble](lessons/03-policy-hubble-troubleshooting.md) · [학습 순서](../learning-path.md) · [다음: 심화 과제 →](labs.md)

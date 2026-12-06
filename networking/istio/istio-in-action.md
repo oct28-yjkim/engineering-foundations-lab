@@ -1,32 +1,49 @@
 # 《Istio in Action》 읽기와 현재 실습 연결
 
-[Istio 시작](README.md) · [10주 계획](curriculum.md) · [LAB](labs.md)
+[Istio 시작](README.md) · [10주 계획](curriculum.md) · [심화 과제](labs.md)
 
-Christian E. Posta·Rinor Maloku의 《Istio in Action》은 2022년 출간된 책입니다. [출판사 소개](https://www.manning.com/books/istio-in-action)와 [저자 예제 저장소](https://github.com/istioinaction/book-source-code)를 기준으로 주제를 연결했습니다. 아래 표는 책의 목차를 복제한 것이 아니라 **이 과정에서 사용할 주제별 독서 안내**입니다. 번역판의 장 번호나 페이지를 추정하지 않습니다.
+Christian E. Posta·Rinor Maloku, 《Istio in Action》(Manning, 2022). [출판사 소개](https://www.manning.com/books/istio-in-action) · [저자 예제 저장소](https://github.com/istioinaction/book-source-code). 책은 Istio 1.13 무렵 sidecar 모드를 기준으로 쓰였고, 이 과정은 Istio 1.32.1에서 실행합니다. 아래 장 번호와 제목은 영문판 기준입니다.
 
-| 책에서 찾아 읽을 주제 | 연결 모듈 | 읽은 뒤 할 일 | 현재 문서로 보완할 항목 |
+## 1. 책의 장 → 이 과정의 강의·과제
+
+| 장 | 주제 | 같이 볼 강의·과제 | 주차 |
 | --- | --- | --- | --- |
-| 서비스 메시의 필요와 데이터 플레인 | I01, E01 | proxy가 맡을 일과 앱이 맡을 일 정리 | 현재 설치 profile·지원 Kubernetes |
-| Envoy와 제어 플레인 | E01–E06, I01 | 선언과 active proxy config 대조 | 현재 xDS/Envoy 버전 |
-| 외부 진입과 세밀한 라우팅 | I02–I03 | v1/v2 요청 표·canary·원복 | Kubernetes Gateway API와 Istio API 구분 |
-| 장애에 견디는 통신 | I04 | timeout 예산·retry 시도 수 검산 | 해당 릴리스의 정책 상호작용 |
-| 관측과 서비스 간 보안 | I05–I07 | 신원·허용 행렬·로그 증거 | 현재 보안·Telemetry API |
-| VM·다중 클러스터·확장 | 선택 심화 | topology·실패 도메인·운영 책임 설계 | 최신 지원표와 별도 실행 환경 |
+| 1 Introducing Istio service mesh | 서비스 메시가 푸는 문제 | [I-01](lessons/01-sidecar-traffic.md) 1~2절 | I01 |
+| 2 First steps with Istio | 설치, sidecar 주입, 첫 라우팅 | [I-01 LAB 1-0~1-3](lessons/01-sidecar-traffic.md#5-lab) | I01 |
+| 3 Istio's data plane: Envoy proxy | listener·route·cluster, admin | [Envoy E-01](../envoy/lessons/01-static-proxy.md), [I-01 LAB 1-4](lessons/01-sidecar-traffic.md#5-lab) | I02 |
+| 4 Istio gateways | 클러스터 밖에서 들어오기 | [I-01 LAB 1-5](lessons/01-sidecar-traffic.md#5-lab)(Gateway API), [I-L1](labs.md#i-l1--mesh-전후와-진입) | I02 |
+| 5 Traffic control | 가중치·header 라우팅, 미러링 | [I-02 LAB 2-1·2-6](lessons/02-traffic-policy.md#5-lab), [I-L2 2-A](labs.md#i-l2--분배와-실패-처리) | I03 |
+| 6 Resilience | timeout·retry·circuit breaking·outlier | [I-02 LAB 2-3~2-5](lessons/02-traffic-policy.md#5-lab), [Envoy E-03·E-04](../envoy/lessons/03-timeout-retry.md) | I04 |
+| 7 Observability: metrics | 표준 메트릭, Telemetry | [I-02](lessons/02-traffic-policy.md) access log 설정 | I04 |
+| 8 Observability: Grafana·Jaeger·Kiali | 시각화 도구 | 선택(이 과정은 access log와 `istioctl` 중심) | — |
+| 9 Securing microservice communication | mTLS, 인증, 인가 | [I-03](lessons/03-security-mtls-authz.md), [I-L3](labs.md#i-l3--보안) | I06~I07 |
+| 10 Troubleshooting the data plane | proxy-status, proxy-config, 로그 | [운영 진단](../project/operations.md) Istio 행, 각 강의 7절 | I10 |
+| 11 Performance-tuning the control plane | Sidecar 리소스, discovery 범위 | 선택 | — |
+| 12 Scaling Istio in your organization | 다중 클러스터 | 선택 확장 | — |
+| 13 Virtual machine workloads | VM 편입 | 선택 확장 | — |
+| 14 Extending Istio on the request path | EnvoyFilter·Lua·Wasm | [프록시 확장 X02~X04](../extensions/README.md) | 선택 |
 
-## 매회 독서 방법
+## 2. 책 이후 바뀐 점
 
-1. 해당 주제를 읽고 풀려는 문제를 한 문장으로 적습니다.
-2. 예제 저장소의 관련 디렉터리와 commit SHA, 책이 가정한 버전을 기록합니다.
-3. 예제 manifest의 API version, image, 필드, 설치 방식이 현재 실습 환경에 맞는지 대조합니다.
-4. 필요한 변경을 diff로 남기고 작은 정상 입력부터 실행합니다.
-5. 책의 기대 설명·공식 문서의 현재 보장·자신의 관측을 별도 칸에 적습니다.
+| 책의 내용 | 지금(1.32) | 실습에서 할 일 |
+| --- | --- | --- |
+| sidecar 모드만 있음 | **ambient 모드**(ztunnel L4 + waypoint L7)가 정식 기능 | [I-04](lessons/04-ambient-ztunnel-waypoint.md)에서 따로 실습 |
+| 진입은 Istio `Gateway` + `VirtualService` | Kubernetes **Gateway API**(`Gateway`·`HTTPRoute`)가 권장 경로 | I-01 LAB 1-5, I-02 LAB 2-6에서 Gateway API로 작성 |
+| `networking.istio.io/v1beta1`, `security.istio.io/v1beta1` | `v1` API | 책 YAML의 apiVersion을 `v1`로 바꿔서 적용 |
+| `istio-ingressgateway` 설치가 기본 | Gateway API를 쓰면 Gateway마다 배포가 자동 생성 | `kubectl get deploy -n netlab`으로 `hello-gw-istio` 확인 |
+| sidecar는 일반 컨테이너 | Kubernetes native sidecar(initContainer)로 들어갈 수 있음 | I-01 LAB 1-2에서 컨테이너 목록 확인 |
+| Lua·Wasm은 EnvoyFilter·WasmPlugin | `TrafficExtension`(Alpha)도 추가 | [X02·X03](../extensions/README.md) |
+| Kiali·Jaeger 함께 설치 예제 | addon은 samples에 남아 있음 | 필요하면 `istio-1.32.1/samples/addons/`에서 설치 |
 
-책의 옛 명령을 현재 클러스터에 일괄 적용하지 않습니다. 예제 코드를 이 저장소에 복제하지 않았으며 원문 설명·그림을 대체하는 자료도 아닙니다. 책 없이 시작한다면 [공식 자료](../references.md)의 Istio 문서와 동일 LAB을 사용합니다.
+## 3. 읽는 방법
 
-## 책 다음에 추가할 현재 주제
-
-I08–I09는 [ambient](https://istio.io/latest/docs/ambient/overview/)와 [waypoint](https://istio.io/latest/docs/ambient/usage/waypoint/)를 공식 문서로 학습하는 별도 보완 구간입니다. ztunnel의 L4와 waypoint의 L7을 구분하고 같은 앱·허용 행렬을 다른 배치에서 다시 검산합니다. 책의 sidecar 실험 완료만으로 ambient 운영을 완료했다고 하지 않습니다.
+| 순서 | 할 일 |
+| --- | --- |
+| 1 | 장을 읽고 "이 장이 푸는 문제"를 한 문장으로 적기 |
+| 2 | 같은 주차의 강의 LAB을 1.32.1에서 실행 |
+| 3 | 책 예제를 쓰고 싶으면 위 2절 표대로 apiVersion·진입 방식을 바꿔 적용하고 `istioctl analyze -A`로 검사 |
+| 4 | 책의 설명, 지금 결과, 차이를 표 세 칸으로 기록 |
 
 ---
 
-[이전: Cilium LAB](../cilium-gateway/labs.md) · [전체 읽기 순서](../learning-path.md) · [다음: Istio 계획](curriculum.md)
+[← Cilium 심화 과제](../cilium-gateway/labs.md) · [학습 순서](../learning-path.md) · [다음: I-01 Sidecar →](lessons/01-sidecar-traffic.md)

@@ -1,4 +1,4 @@
-# 01 — 신원·인증·mTLS·인가
+# 02 — 신원·인증·mTLS·인가
 
 [읽는 순서](../learning-path.md)
 
@@ -117,4 +117,4 @@ orders 앱은 허용된 요청에 200을 반환한다고 가정합니다. 다른
 
 ---
 
-[이전: 기초](foundations.md) · [전체 읽기 순서](../learning-path.md) · [다음: Request 제어](02-request-control.md)
+[이전: 기초](01-kubernetes-gateway-api.md) · [전체 읽기 순서](../learning-path.md) · [다음: Request 제어](03-request-control.md)

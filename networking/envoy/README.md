@@ -1,25 +1,106 @@
-# Envoy — 요청 처리와 프록시 운영 6주
+# Envoy — 요청을 받아 규칙대로 넘겨 주는 프록시
 
 [전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Envoy
 
-[통합 과정](../README.md) · [세부 계획](curriculum.md) · [LAB](labs.md) · [진단](../operations.md)
+[강의 E-01](lessons/01-static-proxy.md) · [주차 계획](curriculum.md) · [심화 과제](labs.md) · [운영 진단](../project/operations.md)
 
-## 딥다이브 강의 (먼저 읽기)
+**한 줄 요약:** Envoy는 **요청을 받아(listener) 규칙표를 보고(route) 서버 묶음(cluster) 중 한 대로 넘기는 중계소**입니다. Cilium Gateway와 Istio도 내부에서 Envoy를 쓰기 때문에, 여기서 배운 읽는 법이 뒤의 두 제품에서 그대로 쓰입니다. **6주·72시간**.
 
-| 강의 | 배우는 것 | LAB 핵심 (Envoy 1.40.2 실측) |
+## 1. Envoy가 하는 일
+
+| 하는 일 | 쉬운 말 | 배우는 강의 |
+| --- | --- | --- |
+| 라우팅 | Host·경로·header를 보고 목적지 고르기 | [E-01](lessons/01-static-proxy.md), [E-02](lessons/02-routing.md) |
+| 트래픽 나누기 | v1 90%, v2 10% 같은 카나리 | [E-02](lessons/02-routing.md) |
+| 시간·재시도 관리 | 얼마나 기다리고 몇 번 다시 해 볼지 | [E-03](lessons/03-timeout-retry.md) |
+| 과부하 보호 | 동시 요청 수 제한, 고장 난 서버 잠시 빼기 | [E-04](lessons/04-protection.md) |
+| 암호화 | 인증서로 TLS 종료 | [E-05](lessons/05-tls-xds.md) |
+| 실행 중 설정 교체 | 재시작 없이 규칙표 바꾸기(xDS) | [E-05](lessons/05-tls-xds.md) |
+| 관측 | 요청마다 로그, 통계, 실제 설정 조회 | 모든 강의의 admin(:9901) |
+
+## 2. 구조
+
+```mermaid
+flowchart LR
+    C[client] --> L[Listener :10000]
+    subgraph Envoy
+      L --> H[HTTP connection manager]
+      H --> R{route 표<br/>Host · path · header}
+      R --> CL1[cluster app_v1]
+      R --> CL2[cluster app_v2]
+      A[admin :9901<br/>config_dump · clusters · stats]
+    end
+    CL1 --> B1[v1 :18081]
+    CL2 --> B2[v2 :18082]
+    X[xDS 공급자<br/>파일 · istiod · Cilium] -.설정.-> Envoy
+```
+
+## 3. 딥다이브 강의
+
+| 강의 | 배우는 것 | LAB에서 직접 보는 것 (Envoy 1.40.2 실측) |
 | --- | --- | --- |
 | [E-01 정적 프록시](lessons/01-static-proxy.md) | listener·HCM·route·cluster·endpoint, admin, access log | Envoy 404 `NR`과 앱 404 구분, backend 중지 시 503 `UF` |
-| [E-02 라우팅](lessons/02-routing.md) | 가중치, header 분기, rewrite, header 추가, 직접 응답 | 1,000건 중 v2 109건, route 순서 바꾸기 사건 |
-| [E-03 timeout·retry](lessons/03-timeout-retry.md) | 전체·시도별 예산, retry 조건 | 1초에 504 `UT`, 요청 20건 → backend 60건 |
-| [E-04 과부하 보호](lessons/04-protection.md) | circuit breaker, outlier detection | 동시 10개 중 8개 `UO`, v2 `failed_outlier_check` |
-| [E-05 TLS·동적 설정](lessons/05-tls-xds.md) | downstream TLS, 파일 xDS, ACK/NACK | curl exit 60 구분, `update_rejected` 후 이전 설정 유지 |
+| [E-02 라우팅](lessons/02-routing.md) | 가중치, header 분기, rewrite, header 추가, 직접 응답 | 1,000건 중 v2 약 100건, route 순서를 바꾸면 규칙이 사라짐 |
+| [E-03 timeout·retry](lessons/03-timeout-retry.md) | 전체·시도별 예산, retry 조건 | 1초에 504 `UT`, 요청 20건이 backend에선 60건 |
+| [E-04 과부하 보호](lessons/04-protection.md) | circuit breaker, outlier detection | 동시 10개 중 8개 즉시 503 `UO`, 아픈 서버 `failed_outlier_check` |
+| [E-05 TLS·동적 설정](lessons/05-tls-xds.md) | downstream TLS, 파일 xDS, ACK/NACK | curl exit 60 원인 구분, 잘못된 설정은 거절되고 이전 설정 유지 |
 
-실행 파일은 [`lab/`](lab/backend.py)에 있습니다: `backend.py`(v1/v2 응답 서버), `env.sh`(공용 함수), 강의별 YAML, `xds/`. 리포 루트에서 `mkdir -p ~/netlab && cp -r networking/envoy/lab/* ~/netlab/`로 시작합니다.
+이어서 볼 것: [프록시 확장 X00 HCM·Lua](../extensions/00-http-connection-manager.md), [X01 xDS](../extensions/01-xds.md), [X05 직접 xDS 서버](../extensions/05-custom-xds-server.md).
 
-Envoy를 독립 프록시로 설정하고 요청 처리·장애·구성 변경을 설명합니다. **6주·72시간**이며 공통 기초 2주는 별도입니다. Docker·HTTP·TLS 기초가 필요하고, xDS 실습은 마지막에 관리 서버 예제를 별도로 준비합니다.
+## 4. 실습 환경 준비
 
-처음에는 E01의 listener/route/cluster 관계를 읽고 E-L1에서 v1/v2 정상 요청을 만듭니다. E02–E04에서 분배와 실패 처리를 배우고 E-L2에서 지연·오류를 관찰합니다. E05–E06과 E-L3에서 TLS·구성 변경을 마칩니다.
+필요한 것: Docker, curl, jq, python3, openssl. Ubuntu·Amazon Linux는 그대로, Windows는 WSL2 Ubuntu 안에서 실행합니다.
 
-기본 수료물은 정상 라우팅, route 불일치·upstream 불능 두 사건의 복구, timeout/retry의 시도 수 기록입니다. xDS ACK/NACK 실습은 6주 전체 과정의 추가 수료 항목입니다. 전체 환경 설치 파일은 제공하지 않으며 [공식 자료](../references.md)의 예제를 고정해 직접 수정합니다. HCM 구조를 익힐 작은 예외로 [독립 Envoy·Lua·echo 실습](../extensions/00-http-connection-manager.md)의 설정·소스를 제공합니다.
+```bash
+# Ubuntu (Amazon Linux 2023은 sudo dnf install -y docker jq python3 openssl)
+sudo apt-get update && sudo apt-get install -y docker.io curl jq python3 openssl
+sudo usermod -aG docker "$USER"   # 다시 로그인하면 sudo 없이 docker 사용
+docker pull envoyproxy/envoy:v1.40.2
 
-Envoy Gateway는 Kubernetes Gateway API를 구현하는 별도 프로젝트입니다. 이 트랙의 독립 Envoy, Cilium 관리 Envoy, Istio 관리 Envoy와 이름을 구분합니다.
+# 리포 루트에서: 실습 파일 복사
+mkdir -p ~/netlab && cp -r networking/envoy/lab/* ~/netlab/ && cd ~/netlab
+source env.sh && backends_up
+envoy_check 01-static.yaml && envoy_up 01-static.yaml
+curl -s -H 'Host: shop.local' localhost:10000/version
+```
+
+예상 출력:
+
+```text
+configuration '/lab/01-static.yaml' OK
+LIVE
+{"version": "v1", "request_id": "...", "host": "shop.local"}
+```
+
+| [`lab/`](lab/backend.py) 파일 | 용도 |
+| --- | --- |
+| `backend.py` | v1(18081)·v2(18082) 응답 서버. `/version`, `/headers`, `/delay/<ms>`, `/fail`, `/admin/sick` |
+| `env.sh` | `backends_up`, `envoy_check`, `envoy_up`, `envoy_down`, `access_log`, `stat` |
+| `01-static.yaml` ~ `05-tls.yaml` | 강의별 Envoy 설정 |
+| `05-xds-bootstrap.yaml`, `xds/` | 파일 기반 동적 설정과 `make-lds.sh` |
+
+## 5. 6주 진행
+
+| 주 | 강의 | 과제 |
+| --- | --- | --- |
+| 1 | E-01 | [E-L1](labs.md#e-l1--내-설정으로-정상-경로와-사건-두-개) |
+| 2 | E-02 | E-L1 이어서 카나리 |
+| 3 | E-03 | [E-L2](labs.md#e-l2--시간-예산재시도보호) 1~3 |
+| 4 | E-04 | E-L2 4~5 |
+| 5 | E-05 TLS | [E-L3](labs.md#e-l3--tls와-xds) TLS |
+| 6 | E-05 xDS | E-L3 xDS |
+
+자세한 주차별 증거는 [주차 계획](curriculum.md)에 있습니다.
+
+## 6. 다른 제품과의 관계
+
+| 제품 | Envoy를 어떻게 쓰나 | 이 코스에서 이어 볼 곳 |
+| --- | --- | --- |
+| Cilium Gateway API | 노드마다 Envoy를 두고 Gateway·HTTPRoute를 Envoy 설정으로 바꿔 넣음 | [C-01](../cilium-gateway/lessons/01-gateway-api-first-route.md) |
+| Istio sidecar | Pod마다 Envoy를 붙이고 istiod가 xDS로 설정 | [I-01](../istio/lessons/01-sidecar-traffic.md) |
+| Istio ambient | waypoint만 Envoy, ztunnel은 별도 L4 프록시 | [I-04](../istio/lessons/04-ambient-ztunnel-waypoint.md) |
+| Envoy Gateway | Gateway API를 독립 Envoy로 구현하는 별도 프로젝트 | 이 코스 범위 밖 |
+
+---
+
+[← 공통 기초 03 Response](../basics/04-response-control.md) · [학습 순서](../learning-path.md) · [다음: E-01 정적 프록시 →](lessons/01-static-proxy.md)

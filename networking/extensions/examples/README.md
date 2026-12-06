@@ -16,4 +16,4 @@
 
 독립 Envoy용 loopback echo.py는 Kubernetes에서 바로 사용할 완성 Deployment가 아닙니다. sidecar 실습 앱은 Pod에서 Service를 통해 접근할 주소/포트로 listen하도록 따로 준비합니다. 전체 mesh·인증 서버·Wasm artifact·processor·xDS 서버 설치 패키지는 포함하지 않습니다.
 
-각 문서에 **예상값과 원복 절차**가 있습니다. [검증 기록](../../validation.md)에서 실제 수행 범위를 확인합니다.
+각 문서에 **예상값과 원복 절차**가 있습니다. [검증 기록](../../reference/validation.md)에서 실제 수행 범위를 확인합니다.

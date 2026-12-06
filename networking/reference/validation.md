@@ -16,9 +16,9 @@
 
 ### 분류 정리
 
-- `lessons/` → [`basics/`](basics/00-request-path.md), `foundations.md` → [`basics/foundations.md`](basics/foundations.md): 제품과 상관없는 공통 개념.
-- `istio/extensions/` → [`extensions/`](extensions/README.md): X00·X01·X05는 Envoy만으로 실행하고 X02~X04는 Istio에 적용하는, 두 제품에 걸친 과정이라 한 제품 아래 두지 않음.
-- 리포 전체에서 Istio·Envoy·Gateway API·CNI가 나오는 문서를 검색했고, Kubeflow·llm-d·Supabase·OpenStack Neutron·eBPF는 그 코스 주제의 부품으로만 쓰므로 제자리에 두고 [코스 README의 경계 표](README.md#다른-코스와의-경계)로 연결.
+- `lessons/`·`foundations.md` → [`basics/`](../basics/README.md) (00~04로 재정렬), 루트의 운영·평가·프로젝트 문서 → [`project/`](../project/README.md), 규약·출처·검증 → [`reference/`](README.md). Istio·Cilium에 `lab/`(env.sh·kind 설정) 추가.
+- `istio/extensions/` → [`extensions/`](../extensions/README.md): X00·X01·X05는 Envoy만으로 실행하고 X02~X04는 Istio에 적용하는, 두 제품에 걸친 과정이라 한 제품 아래 두지 않음.
+- 리포 전체에서 Istio·Envoy·Gateway API·CNI가 나오는 문서를 검색했고, Kubeflow·llm-d·Supabase·OpenStack Neutron·eBPF는 그 코스 주제의 부품으로만 쓰므로 제자리에 두고 [코스 README의 경계 표](../README.md#다른-코스와의-경계)로 연결.
 - 이동 후 저장소 전체 상대 링크 검사에서 깨진 링크 0개.
 
 ## 제공 상태
