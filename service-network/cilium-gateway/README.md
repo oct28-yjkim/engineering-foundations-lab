@@ -22,17 +22,17 @@
 
 ```mermaid
 flowchart LR
-    U[밖의 curl<br/>localhost:8080] --> N[노드 포트<br/>hostNetwork listener]
-    subgraph Node[각 노드]
-      N --> E[cilium-envoy<br/>L7 처리]
-      E --> B[eBPF 데이터 경로<br/>Service 부하분산·정책]
-      A[cilium agent] -. 설정 .-> B
+    U["밖의 curl<br/>localhost:8080"] --> N["노드 포트<br/>hostNetwork listener"]
+    subgraph Node["각 노드"]
+      N --> E["cilium-envoy<br/>L7 처리"]
+      E --> B["eBPF 데이터 경로<br/>Service 부하분산·정책"]
+      A["cilium agent"] -. 설정 .-> B
     end
-    O[cilium-operator] -->|Gateway·HTTPRoute 읽고<br/>CiliumEnvoyConfig 생성| E
-    K[(Kubernetes API<br/>Gateway · HTTPRoute)] --> O
-    B --> P1[Pod echo-v1]
-    B --> P2[Pod echo-v2]
-    H[Hubble] -. 흐름 수집 .-> B
+    O["cilium-operator"] -->|Gateway·HTTPRoute 읽고<br/>CiliumEnvoyConfig 생성| E
+    K[("Kubernetes API<br/>Gateway · HTTPRoute")] --> O
+    B --> P1["Pod echo-v1"]
+    B --> P2["Pod echo-v2"]
+    H["Hubble"] -. 흐름 수집 .-> B
 ```
 
 선언(Gateway·HTTPRoute) → operator가 Envoy 설정(`CiliumEnvoyConfig`)으로 번역 → 노드의 Envoy와 eBPF가 실제 요청을 처리합니다. 문제가 생기면 이 세 칸 중 어디서 끊겼는지를 찾습니다.

@@ -44,15 +44,15 @@ flowchart LR
         OSB["OpenSearch Benchmark"]
         OMB["OpenMessaging<br/>Benchmark"]
     end
-    PGB --> PG[(PostgreSQL)]
-    SB --> MY[(MySQL)]
-    SSB --> CH[(ClickHouse)]
-    SSB --> DK[(DuckDB)]
+    PGB --> PG[("PostgreSQL")]
+    SB --> MY[("MySQL")]
+    SSB --> CH[("ClickHouse")]
+    SSB --> DK[("DuckDB")]
     DBB --> DK
-    LDBC --> NJ[(Neo4j)]
-    ANN --> QD[(Qdrant)]
-    OSB --> OS[(OpenSearch)]
-    OMB --> KF[(Kafka)]
+    LDBC --> NJ[("Neo4j")]
+    ANN --> QD[("Qdrant")]
+    OSB --> OS[("OpenSearch")]
+    OMB --> KF[("Kafka")]
 ```
 
 ## 3. DB별로 무엇을 돌리나: 재현 LAB

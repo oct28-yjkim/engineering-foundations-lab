@@ -90,11 +90,11 @@ Cilium Gateway 경로에서도 Envoy가 L7 처리를 담당합니다. Istio side
 
 ```mermaid
 flowchart LR
-    B[basics 2주] --> E[Envoy 6주]
-    E --> C[Cilium Gateway API 8주]
-    C --> I[Istio 10주]
-    I --> P[비교 프로젝트 2주]
-    E -.-> X[extensions 선택]
+    B["basics 2주"] --> E["Envoy 6주"]
+    E --> C["Cilium Gateway API 8주"]
+    C --> I["Istio 10주"]
+    I --> P["비교 프로젝트 2주"]
+    E -.-> X["extensions 선택"]
     I -.-> X
 ```
 

@@ -22,17 +22,17 @@
 
 ```mermaid
 flowchart LR
-    C[client] --> L[Listener :10000]
+    C["client"] --> L["Listener :10000"]
     subgraph Envoy
-      L --> H[HTTP connection manager]
-      H --> R{route 표<br/>Host · path · header}
-      R --> CL1[cluster app_v1]
-      R --> CL2[cluster app_v2]
-      A[admin :9901<br/>config_dump · clusters · stats]
+      L --> H["HTTP connection manager"]
+      H --> R{"route 표<br/>Host · path · header"}
+      R --> CL1["cluster app_v1"]
+      R --> CL2["cluster app_v2"]
+      A["admin :9901<br/>config_dump · clusters · stats"]
     end
-    CL1 --> B1[v1 :18081]
-    CL2 --> B2[v2 :18082]
-    X[xDS 공급자<br/>파일 · istiod · Cilium] -.설정.-> Envoy
+    CL1 --> B1["v1 :18081"]
+    CL2 --> B2["v2 :18082"]
+    X["xDS 공급자<br/>파일 · istiod · Cilium"] -.설정.-> Envoy
 ```
 
 ## 3. 딥다이브 강의

@@ -30,19 +30,19 @@
 
 ```mermaid
 flowchart LR
-    U[curl] -->|HTTP :8080| L1[listener http]
-    U -->|HTTPS :8443<br/>SNI web.netlab.local| L2[listener https<br/>Secret web-tls]
-    subgraph GW[Gateway web-gw · netlab]
+    U["curl"] -->|HTTP :8080| L1["listener http"]
+    U -->|HTTPS :8443<br/>SNI web.netlab.local| L2["listener https<br/>Secret web-tls"]
+    subgraph GW["Gateway web-gw · netlab"]
         L1
         L2
     end
-    L1 --> R[HTTPRoute web]
+    L1 --> R["HTTPRoute web"]
     L2 --> R
-    R -->|"/v2 또는 x-version: v2"| V2[Service echo-v2]
-    R -->|"/ 90%"| V1[Service echo-v1]
+    R -->|"/v2 또는 x-version: v2"| V2["Service echo-v2"]
+    R -->|"/ 90%"| V1["Service echo-v1"]
     R -->|"/ 10%"| V2
-    R -->|"/shared"| S[Service shared-echo<br/>namespace shared]
-    RG[ReferenceGrant<br/>namespace shared] -. 허락 .-> R
+    R -->|"/shared"| S["Service shared-echo<br/>namespace shared"]
+    RG["ReferenceGrant<br/>namespace shared"] -. 허락 .-> R
 ```
 
 | 리소스 | 이 강의에서 하는 일 |

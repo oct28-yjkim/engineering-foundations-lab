@@ -30,13 +30,13 @@
 
 ```mermaid
 flowchart TB
-    T[(테이블 visits<br/>PARTITION BY toYYYYMM day<br/>ORDER BY user_id, day)]
-    T --> PA[파티션 202601]
-    T --> PB[파티션 202602]
+    T[("테이블 visits<br/>PARTITION BY toYYYYMM day<br/>ORDER BY user_id, day")]
+    T --> PA["파티션 202601"]
+    T --> PB["파티션 202602"]
     PA --> P1["part 202601_1_4_1<br/>(블록 1~4를 merge, level 1)"]
     PB --> P2["part 202602_2_2_0"]
-    P1 --> G1[granule 0<br/>행 0~8191]
-    P1 --> G2[granule 1<br/>행 8192~16383]
+    P1 --> G1["granule 0<br/>행 0~8191"]
+    P1 --> G2["granule 1<br/>행 8192~16383"]
     P1 --> IDX["primary.cidx<br/>granule마다 첫 행의 키 값"]
     P1 --> MM["minmax_day.idx / partition.dat<br/>part의 파티션 값·최솟값·최댓값"]
     P1 --> SK["skp_idx_*.idx<br/>skip index (선택)"]

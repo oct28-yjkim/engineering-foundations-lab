@@ -59,8 +59,8 @@ flowchart LR
         U --- F
     end
     subgraph G["그래프: 점과 화살표"]
-        A((user1)) -- FOLLOWS --> B((user2))
-        B -- FOLLOWS --> D((user3))
+        A(("user1")) -- FOLLOWS --> B(("user2"))
+        B -- FOLLOWS --> D(("user3"))
         A -- FOLLOWS --> D
     end
 ```

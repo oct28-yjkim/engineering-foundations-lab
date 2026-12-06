@@ -32,16 +32,16 @@
 
 ```mermaid
 flowchart LR
-    subgraph Build[1단계: 오른쪽 읽기]
-        R[(오른쪽 테이블)] --> HT[메모리 해시 테이블<br/>max_bytes_in_join 한도]
+    subgraph Build["1단계: 오른쪽 읽기"]
+        R[("오른쪽 테이블")] --> HT["메모리 해시 테이블<br/>max_bytes_in_join 한도"]
     end
-    subgraph Probe[2단계: 왼쪽 흘려보내기]
-        L[(왼쪽 테이블)] -->|블록 단위| P[키로 해시 테이블 조회]
+    subgraph Probe["2단계: 왼쪽 흘려보내기"]
+        L[("왼쪽 테이블")] -->|블록 단위| P["키로 해시 테이블 조회"]
         HT --> P
-        P --> O[결과 블록]
+        P --> O["결과 블록"]
     end
-    D[(Dictionary<br/>메모리 상주)] -. dictGet: JOIN 없이 조회 .-> O
-    O --> A[집계<br/>uniq, quantile, -If]
+    D[("Dictionary<br/>메모리 상주")] -. dictGet: JOIN 없이 조회 .-> O
+    O --> A["집계<br/>uniq, quantile, -If"]
 ```
 
 | join_algorithm | 방식 | 메모리 | 언제 |

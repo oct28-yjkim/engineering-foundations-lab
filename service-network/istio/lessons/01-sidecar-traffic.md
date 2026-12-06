@@ -30,19 +30,19 @@
 
 ```mermaid
 flowchart LR
-    U[클러스터 밖 curl] --> GW[Gateway Pod<br/>Envoy]
-    subgraph CP[control plane: istio-system]
-        ISTIOD[istiod<br/>xDS + CA]
+    U["클러스터 밖 curl"] --> GW["Gateway Pod<br/>Envoy"]
+    subgraph CP["control plane: istio-system"]
+        ISTIOD["istiod<br/>xDS + CA"]
     end
-    subgraph NS[namespace netlab · istio-injection=enabled]
-        subgraph P1[curl Pod]
-            C[curl 컨테이너] --> S1[istio-proxy]
+    subgraph NS["namespace netlab · istio-injection=enabled"]
+        subgraph P1["curl Pod"]
+            C["curl 컨테이너"] --> S1["istio-proxy"]
         end
-        subgraph P2[helloworld-v1 Pod]
-            S2[istio-proxy] --> A2[앱 :5000]
+        subgraph P2["helloworld-v1 Pod"]
+            S2["istio-proxy"] --> A2["앱 :5000"]
         end
-        subgraph P3[helloworld-v2 Pod]
-            S3[istio-proxy] --> A3[앱 :5000]
+        subgraph P3["helloworld-v2 Pod"]
+            S3["istio-proxy"] --> A3["앱 :5000"]
         end
     end
     GW -->|mTLS| S2

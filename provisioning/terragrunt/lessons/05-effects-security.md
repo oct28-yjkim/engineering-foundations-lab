@@ -32,20 +32,20 @@
 ```mermaid
 flowchart LR
     subgraph Parse["① 설정 읽기 (모든 명령)"]
-        H[terragrunt.hcl] --> L[locals 평가]
-        L --> RC[run_cmd 실행]
-        L --> D[dependency output 읽기]
+        H["terragrunt.hcl"] --> L["locals 평가"]
+        L --> RC["run_cmd 실행"]
+        L --> D["dependency output 읽기"]
     end
     subgraph Run["② 실행 (run 명령만)"]
-        BH[before_hook] --> TF[terraform plan/apply]
-        TF --> AH[after_hook]
-        TF -->|실패| EB{errors 블록}
+        BH["before_hook"] --> TF["terraform plan/apply"]
+        TF --> AH["after_hook"]
+        TF -->|실패| EB{"errors 블록"}
         EB -->|retry 정규식 일치| TF
-        EB -->|ignore 정규식 일치| OK[exit 0 + error-signals.json]
-        AH --> EH[error_hook<br/>실패했을 때만]
+        EB -->|ignore 정규식 일치| OK["exit 0 + error-signals.json"]
+        AH --> EH["error_hook<br/>실패했을 때만"]
     end
     Parse --> Run
-    Run --> ENV[inputs → TF_VAR_* 환경 변수]
+    Run --> ENV["inputs → TF_VAR_* 환경 변수"]
 ```
 
 | 기능 | 언제 실행되나 | 작업 폴더 | 실행을 막는 방법 |

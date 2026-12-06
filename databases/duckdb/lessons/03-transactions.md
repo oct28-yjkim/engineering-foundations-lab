@@ -85,9 +85,9 @@ sequenceDiagram
     participant A as 연결 A
     participant B as 연결 B
     participant T as acct 테이블 (id=1, bal 100)
-    A->>T: BEGIN; UPDATE bal-10 WHERE id=1
+    A->>T: BEGIN#59; UPDATE bal-10 WHERE id=1
     Note over T: id=1에 A의 미커밋 변경 표시
-    B->>T: BEGIN; UPDATE bal-20 WHERE id=1
+    B->>T: BEGIN#59; UPDATE bal-20 WHERE id=1
     T-->>B: TransactionContext Error: Conflict on update!
     B->>B: ROLLBACK (재시도는 애플리케이션 몫)
     A->>T: COMMIT → bal 90

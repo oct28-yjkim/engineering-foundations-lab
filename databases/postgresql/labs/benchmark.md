@@ -31,11 +31,11 @@ sequenceDiagram
     participant P as backend 프로세스
     participant W as WAL buffer
     participant D as WAL 파일(디스크)
-    B->>P: BEGIN; UPDATE accounts ...
+    B->>P: BEGIN#59; UPDATE accounts ...
     P->>P: 계좌 행 잠금, 새 버전 작성
     B->>P: UPDATE tellers / UPDATE branches
     Note over P: branches는 스케일당 1행 → 여기서 줄 섬
-    B->>P: INSERT history; COMMIT
+    B->>P: INSERT history#59; COMMIT
     P->>W: 커밋 레코드
     W->>D: flush (synchronous_commit=on이면 기다림)
     D-->>P: 완료

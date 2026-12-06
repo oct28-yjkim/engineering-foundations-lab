@@ -28,13 +28,13 @@
 
 ```mermaid
 flowchart TB
-    R[요청 Host: shop.local] --> M1{x-canary: true?}
-    M1 -->|예| V2[app_v2<br/>+ 응답 x-route: canary-header]
-    M1 -->|아니오| M2{prefix /api/?}
-    M2 -->|예| V1R[app_v1, 경로 /api/ → /<br/>+ 요청 x-from-envoy: yes]
-    M2 -->|아니오| M3{path /maintenance?}
-    M3 -->|예| D[Envoy가 503 '점검 중입니다']
-    M3 -->|아니오| W[weighted: app_v1 90 / app_v2 10<br/>+ 응답 x-route: weighted]
+    R["요청 Host: shop.local"] --> M1{"x-canary: true?"}
+    M1 -->|예| V2["app_v2<br/>+ 응답 x-route: canary-header"]
+    M1 -->|아니오| M2{"prefix /api/?"}
+    M2 -->|예| V1R["app_v1, 경로 /api/ → /<br/>+ 요청 x-from-envoy: yes"]
+    M2 -->|아니오| M3{"path /maintenance?"}
+    M3 -->|예| D["Envoy가 503 '점검 중입니다'"]
+    M3 -->|아니오| W["weighted: app_v1 90 / app_v2 10<br/>+ 응답 x-route: weighted"]
 ```
 
 `02-routing.yaml`의 route 순서가 위 그림 순서와 같습니다.

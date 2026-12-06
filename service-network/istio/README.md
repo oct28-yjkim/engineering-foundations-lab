@@ -22,20 +22,20 @@
 
 ```mermaid
 flowchart LR
-    subgraph CP[control plane]
-      I[istiod<br/>설정 번역 · 인증서 발급]
+    subgraph CP["control plane"]
+      I["istiod<br/>설정 번역 · 인증서 발급"]
     end
-    subgraph SC[sidecar 모드]
-      A1[앱 curl] --> P1[istio-proxy<br/>Envoy]
-      P1 -- mTLS --> P2[istio-proxy<br/>Envoy] --> A2[앱 helloworld]
+    subgraph SC["sidecar 모드"]
+      A1["앱 curl"] --> P1["istio-proxy<br/>Envoy"]
+      P1 -- mTLS --> P2["istio-proxy<br/>Envoy"] --> A2["앱 helloworld"]
     end
-    subgraph AM[ambient 모드]
-      A3[앱] --> Z1[ztunnel<br/>노드 L4]
-      Z1 -- HBONE mTLS --> W[waypoint<br/>Envoy L7, 필요할 때만]
-      W --> Z2[ztunnel] --> A4[앱]
+    subgraph AM["ambient 모드"]
+      A3["앱"] --> Z1["ztunnel<br/>노드 L4"]
+      Z1 -- HBONE mTLS --> W["waypoint<br/>Envoy L7, 필요할 때만"]
+      W --> Z2["ztunnel"] --> A4["앱"]
     end
     I -. xDS · 인증서 .-> P1 & P2 & Z1 & Z2 & W
-    K[(Kubernetes API<br/>VirtualService · AuthorizationPolicy · Gateway)] --> I
+    K[("Kubernetes API<br/>VirtualService · AuthorizationPolicy · Gateway")] --> I
 ```
 
 sidecar 모드는 Pod마다 Envoy를 붙이고, ambient 모드는 노드의 ztunnel이 L4(mTLS·L4 정책)를, 필요한 곳의 waypoint가 L7(HTTP 정책)을 맡습니다. 어느 쪽이든 istiod가 설정과 인증서를 내려 줍니다.

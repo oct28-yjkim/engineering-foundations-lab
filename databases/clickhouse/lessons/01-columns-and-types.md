@@ -30,14 +30,14 @@
 
 ```mermaid
 flowchart LR
-    T[(표 lab.events)] --> P1[part 202601_4_4_0<br/>Wide]
-    T --> P2[part 202602_6_6_0<br/>Compact]
-    P1 --> C1[event_time.bin + .cmrk2]
-    P1 --> C2[user_id.bin + .cmrk2]
-    P1 --> C3[country.bin + country.dict.bin]
+    T[("표 lab.events")] --> P1["part 202601_4_4_0<br/>Wide"]
+    T --> P2["part 202602_6_6_0<br/>Compact"]
+    P1 --> C1["event_time.bin + .cmrk2"]
+    P1 --> C2["user_id.bin + .cmrk2"]
+    P1 --> C3["country.bin + country.dict.bin"]
     P1 --> C4["properties.keys.bin / properties.values.bin"]
-    P2 --> D1[data.bin 하나에 모든 열<br/>열별로 구역이 나뉨]
-    Q[SELECT sum duration_ms] -. 이 열만 읽음 .-> C5[duration_ms.bin]
+    P2 --> D1["data.bin 하나에 모든 열<br/>열별로 구역이 나뉨"]
+    Q["SELECT sum duration_ms"] -. 이 열만 읽음 .-> C5["duration_ms.bin"]
     P1 --> C5
 ```
 

@@ -32,15 +32,15 @@
 
 ```mermaid
 flowchart LR
-    base[base<br/>state: base/terraform.tfstate] --> app[app<br/>dependency base]
-    app --> web[web<br/>dependency app]
-    side[side<br/>독립]
+    base["base<br/>state: base/terraform.tfstate"] --> app["app<br/>dependency base"]
+    app --> web["web<br/>dependency app"]
+    side["side<br/>독립"]
     subgraph 실행 결과 예시: app 실패
         direction LR
-        s1[base ✓ Succeeded]
-        s2[side ✓ Succeeded]
-        s3[app ✗ Failed]
-        s4[web ⏭ Early Exit]
+        s1["base ✓ Succeeded"]
+        s2["side ✓ Succeeded"]
+        s3["app ✗ Failed"]
+        s4["web ⏭ Early Exit"]
     end
 ```
 

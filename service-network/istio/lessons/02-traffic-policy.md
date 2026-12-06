@@ -29,15 +29,15 @@
 
 ```mermaid
 flowchart LR
-    C[curl 앱] --> CP[curl Pod의 istio-proxy]
-    subgraph RULES[istiod가 읽는 설정]
-        VS[VirtualService<br/>match · weight · timeout · retry · fault]
-        DR[DestinationRule<br/>subset · LB · outlier · TLS]
+    C["curl 앱"] --> CP["curl Pod의 istio-proxy"]
+    subgraph RULES["istiod가 읽는 설정"]
+        VS["VirtualService<br/>match · weight · timeout · retry · fault"]
+        DR["DestinationRule<br/>subset · LB · outlier · TLS"]
     end
     VS -. RDS(route) .-> CP
     DR -. CDS(cluster) .-> CP
-    CP -->|90%| V1[helloworld v1 Pod]
-    CP -->|10%| V2[helloworld v2 Pod]
+    CP -->|90%| V1["helloworld v1 Pod"]
+    CP -->|10%| V2["helloworld v2 Pod"]
 ```
 
 | 설정 | Envoy에서 바뀌는 곳 | 확인 명령 |

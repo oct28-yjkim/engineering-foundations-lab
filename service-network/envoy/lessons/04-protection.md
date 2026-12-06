@@ -30,13 +30,13 @@
 
 ```mermaid
 flowchart LR
-    C[client] --> E[Envoy]
-    E -->|/limited/*| CB{app_limited<br/>circuit breaker<br/>conn 1 · pending 1 · rq 1}
-    CB -->|자리 있음| V1a[v1 :18081]
-    CB -->|가득 참| UO[즉시 503 UO]
-    E -->|그 외| OD[app_pool<br/>outlier detection<br/>연속 5xx 3번 → 30초 제외<br/>최대 50%]
-    OD --> V1b[v1 :18081]
-    OD --> V2[v2 :18082]
+    C["client"] --> E["Envoy"]
+    E -->|/limited/*| CB{"app_limited<br/>circuit breaker<br/>conn 1 · pending 1 · rq 1"}
+    CB -->|자리 있음| V1a["v1 :18081"]
+    CB -->|가득 참| UO["즉시 503 UO"]
+    E -->|그 외| OD["app_pool<br/>outlier detection<br/>연속 5xx 3번 → 30초 제외<br/>최대 50%"]
+    OD --> V1b["v1 :18081"]
+    OD --> V2["v2 :18082"]
 ```
 
 | 구분 | Circuit breaker | Outlier detection |

@@ -30,16 +30,16 @@
 
 ```mermaid
 flowchart LR
-    C[curl<br/>Host: shop.local] --> L[Listener :10000]
+    C["curl<br/>Host: shop.local"] --> L["Listener :10000"]
     subgraph Envoy
-      L --> H[HCM<br/>stat_prefix web]
-      H --> V{virtual host<br/>domains: shop.local}
-      V -->|prefix /| R[route → app_v1]
-      H --> F[router filter]
-      R --> CL[cluster app_v1]
-      A[admin :9901]
+      L --> H["HCM<br/>stat_prefix web"]
+      H --> V{"virtual host<br/>domains: shop.local"}
+      V -->|prefix /| R["route → app_v1"]
+      H --> F["router filter"]
+      R --> CL["cluster app_v1"]
+      A["admin :9901"]
     end
-    CL --> E[endpoint 127.0.0.1:18081<br/>backend.py v1]
+    CL --> E["endpoint 127.0.0.1:18081<br/>backend.py v1"]
 ```
 
 | 설정 위치 (`01-static.yaml`) | 하는 일 |

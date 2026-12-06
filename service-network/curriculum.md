@@ -10,10 +10,10 @@
 
 ```mermaid
 flowchart LR
-    B[basics 1~2주] --> E[Envoy 3~8주]
-    E --> C[Cilium 9~16주]
-    C --> I[Istio 17~26주]
-    I --> P[프로젝트 27~28주]
+    B["basics 1~2주"] --> E["Envoy 3~8주"]
+    E --> C["Cilium 9~16주"]
+    C --> I["Istio 17~26주"]
+    I --> P["프로젝트 27~28주"]
 ```
 
 ## 2. 주차 표

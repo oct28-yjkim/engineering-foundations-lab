@@ -38,7 +38,7 @@ ODCR과 Savings Plans는 함께 쓸 수 있습니다. ODCR로 자리를 잡고, 
 ## 3. 동작 흐름 — 옵션 고르기
 
 ```mermaid
-flowchart TD
+flowchart TB
     Q1{"작업이 중간에 끊겨도 되나?<br/>(체크포인트 재시작 가능)"} -- 예 --> SPOT["Spot<br/>+ 여러 타입·AZ 분산"]
     Q1 -- 아니오 --> Q2{"기간이 정해져 있나?<br/>(며칠~몇 주 학습)"}
     Q2 -- 예 --> CB["Capacity Blocks<br/>(04 강의에서 수량 확인)"]
