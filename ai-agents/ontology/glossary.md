@@ -44,7 +44,7 @@
 
 | 용어 | 쉬운 뜻 | 처음 나오는 강의 |
 | --- | --- | --- |
-| SPARQL | 트리플 패턴에 변수를 넣어 그래프를 질의하는 W3C 언어 | [00](lessons/00-overview-first-graph.md) |
+| SPARQL | 트리플 패턴에 변수를 넣어 그래프를 쿼리하는 W3C 언어 | [00](lessons/00-overview-first-graph.md) |
 | OPTIONAL / FILTER NOT EXISTS | 있으면 붙이기(LEFT JOIN) / ~가 없는 것만 | [03](lessons/03-sparql-fuseki.md) |
 | 경로식 | `p+`(1번 이상), `^p`(역방향), `p/q`(이어서) | [03](lessons/03-sparql-fuseki.md) |
 | CONSTRUCT / ASK | 결과를 트리플로 / 예·아니오 | [03](lessons/03-sparql-fuseki.md) |
@@ -71,7 +71,7 @@
 | Object / Link type | 객체 유형 / 링크 유형(Palantir 용어). 클래스 / 객체 관계에 해당 | [05](lessons/05-business-ontology.md) |
 | Action type (행동 유형) | 정해진 입력·조건으로 객체·링크를 함께 바꾸는 변경 묶음 | [05](lessons/05-business-ontology.md) |
 | 실행 조건 | 행동을 지금 해도 되는지 묻는 SPARQL ASK | [05](lessons/05-business-ontology.md) |
-| Function | 객체로 계산하는 로직. 이 코스에서는 SPARQL 질의 | [05](lessons/05-business-ontology.md) |
+| Function | 객체로 계산하는 로직. 이 코스에서는 SPARQL 쿼리 | [05](lessons/05-business-ontology.md) |
 | 매핑 계층 | 표의 열 → 온톨로지 속성 대응. 표준은 R2RML·RML | [05](lessons/05-business-ontology.md) |
 | PROV-O | 누가·언제·무엇을 했는지 적는 W3C 어휘. 감사 기록에 사용 | [05](lessons/05-business-ontology.md) |
 
@@ -93,5 +93,5 @@
 | --- | --- | --- |
 | TDB2 | Jena의 디스크 저장소(트랜잭션 지원) | [07](lessons/07-operations.md) |
 | N-Quads | 트리플 + 그래프 이름. 데이터셋 백업 형식 | [07](lessons/07-operations.md) |
-| 영향 분석 | 바꿀 단어를 쓰는 행동·셰이프·질의를 찾기 | [07](lessons/07-operations.md) |
+| 영향 분석 | 바꿀 단어를 쓰는 행동·셰이프·쿼리를 찾기 | [07](lessons/07-operations.md) |
 | sameAs 폭증 | 같다고 추론된 개체끼리 속성이 복제되어 트리플이 n²로 증가 | [07](lessons/07-operations.md) |

@@ -116,7 +116,7 @@ kubectl get nodes -o wide                                # 사설 IP 10.20.x.x, 
 kubectl get pods -A
 ```
 
-노드의 `INTERNAL-IP`가 02에서 만든 사설 서브넷 대역인지 확인합니다. Pod IP도 같은 대역에서 나옵니다(VPC CNI).
+노드의 `INTERNAL-IP`가 02에서 만든 사설 서브넷 대역인지 확인합니다. 파드 IP도 같은 대역에서 나옵니다(VPC CNI).
 
 <!-- lab: paid tier=cloud -->
 ```bash
@@ -141,7 +141,7 @@ aws eks update-nodegroup-config --cluster-name "$CLUSTER" --nodegroup-name ng1 \
   --scaling-config minSize=1,maxSize=3,desiredSize=2
 ```
 
-줄일 때는 ASG가 노드를 골라 종료하고 그 위 Pod는 다른 노드로 재생성됩니다. 관리형 노드 그룹은 종료 전에 노드를 drain합니다.
+줄일 때는 ASG가 노드를 골라 종료하고 그 위 파드는 다른 노드로 재생성됩니다. 관리형 노드 그룹은 종료 전에 노드를 drain합니다.
 
 ### LAB 3-4. Pod Identity로 S3 읽기 권한 주기
 
@@ -170,7 +170,7 @@ kubectl run awscli --rm -i --restart=Never --image=amazon/aws-cli:2.43.3 \
 kubectl run awscli2 --rm -i --restart=Never --image=amazon/aws-cli:2.43.3 -- sts get-caller-identity || true
 ```
 
-첫 번째는 `assumed-role/<pod 역할>/eks-...`가 나오고, 서비스 계정이 없는 두 번째는 **노드 역할**로 나옵니다. 노드 역할 권한을 Pod가 같이 쓰게 되는 것이 Pod Identity가 필요한 이유입니다. 운영에서는 노드의 IMDS 홉 제한(`HttpPutResponseHopLimit=1`)으로 Pod가 노드 역할을 못 쓰게 막습니다.
+첫 번째는 `assumed-role/<pod 역할>/eks-...`가 나오고, 서비스 계정이 없는 두 번째는 **노드 역할**로 나옵니다. 노드 역할 권한을 파드가 같이 쓰게 되는 것이 Pod Identity가 필요한 이유입니다. 운영에서는 노드의 IMDS 홉 제한(`HttpPutResponseHopLimit=1`)으로 파드가 노드 역할을 못 쓰게 막습니다.
 
 ### LAB 3-5. 업그레이드 점검과 control plane 업그레이드
 
@@ -221,7 +221,7 @@ aws eks list-clusters                                    # 비어 있으면 끝
 | LoadBalancer Service를 남긴 채 삭제 | ELB와 ENI가 남아 VPC 삭제 실패 → 클러스터 삭제 전에 `kubectl delete svc` |
 | 연장 지원 자동 진입 | 표준 지원이 끝나면 요금 6배. `upgradePolicy.supportType=STANDARD`로 바꾸면 대신 자동 업그레이드 |
 | control plane 다운그레이드 | 불가 |
-| t3 계열 Pod 수 한도 | ENI·IP 수로 노드당 Pod 최대치가 정해짐 (t3.medium 17개) |
+| t3 계열 파드 수 한도 | ENI·IP 수로 노드당 파드 최대치가 정해짐 (t3.medium 17개) |
 
 ## 7. 문제 해결
 
@@ -229,10 +229,10 @@ aws eks list-clusters                                    # 비어 있으면 끝
 | --- | --- |
 | 노드 그룹 `CREATE_FAILED`, 노드 NotReady | 사설 서브넷 NAT 경로(02 LAB 2-3), 노드 역할 정책 |
 | `kubectl` `You must be logged in to the server (Unauthorized)` | `aws eks update-kubeconfig --name $CLUSTER`, access entry에 현재 principal이 있나 |
-| Pod `Pending`, 이벤트 `Too many pods` | 노드당 Pod 한도 → 노드 추가 또는 prefix delegation |
+| 파드 `Pending`, 이벤트 `Too many pods` | 노드당 파드 한도 → 노드 추가 또는 prefix delegation |
 | `eksctl delete` 실패 | CloudFormation 이벤트(`describe-stack-events`)에서 삭제 실패 리소스 확인 |
 
 ## 8. 확인 문제
 
-1. 노드의 사설 IP와 Pod IP가 같은 서브넷 대역에서 나오는 것은 무엇 때문이며, 어떤 운영 문제를 일으킬 수 있나요?
-2. Pod Identity 없이 Pod가 S3를 읽을 수 있었다면 어떤 권한 경로를 탄 것인가요?
+1. 노드의 사설 IP와 파드 IP가 같은 서브넷 대역에서 나오는 것은 무엇 때문이며, 어떤 운영 문제를 일으킬 수 있나요?
+2. Pod Identity 없이 파드가 S3를 읽을 수 있었다면 어떤 권한 경로를 탄 것인가요?

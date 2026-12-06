@@ -157,7 +157,7 @@ ont query "$ONT_STATE/first.ttl" -q 'SELECT ?l WHERE { ex:p-lamp rdfs:label ?l F
 ont query "$ONT_STATE/first.ttl" -q 'ASK { ex:p-lamp shop:name "LED 스탠드"@ko }'
 ```
 
-첫 질의는 `LED desk lamp` 1행. 두 번째는 `False`입니다. `shop:name`에는 태그 없는 `"LED 스탠드"`가 들어 있고, `"LED 스탠드"@ko`와는 **다른 값**입니다. 레이블은 언어 태그를 쓰고, 이름·코드는 태그 없이 쓰는 식으로 규칙을 정해 둡니다.
+첫 쿼리는 `LED desk lamp` 1행. 두 번째는 `False`입니다. `shop:name`에는 태그 없는 `"LED 스탠드"`가 들어 있고, `"LED 스탠드"@ko`와는 **다른 값**입니다. 레이블은 언어 태그를 쓰고, 이름·코드는 태그 없이 쓰는 식으로 규칙을 정해 둡니다.
 
 ### LAB 1-5. 사고 재현: 같은 파일을 두 번 읽으면 빈 노드가 늘어난다
 
@@ -194,7 +194,7 @@ JSON-LD는 웹 API에서 그대로 쓸 수 있는 RDF 형식입니다. 두 번�
 | --- | --- | --- |
 | `Prefix "ex:" not bound` | `@prefix` 선언 누락 | 파일 맨 위에 선언 추가 |
 | `newline found in string literal` | 따옴표가 닫히지 않음 | 여러 줄 문자열은 `"""..."""` |
-| 질의에서 값이 안 맞음 | 타입·언어 태그 차이 | `DATATYPE(?v)`, `LANG(?v)`로 확인. 문자열만 비교하려면 `STR(?v)` |
+| 쿼리에서 값이 안 맞음 | 타입·언어 태그 차이 | `DATATYPE(?v)`, `LANG(?v)`로 확인. 문자열만 비교하려면 `STR(?v)` |
 | 결과 순서가 매번 다름 | 그래프는 순서 없음 | `ORDER BY` 사용, 비교할 때는 `sort` |
 
 ## 8. 확인 문제

@@ -44,7 +44,7 @@ Control Tower 랜딩 존·Account Factory·RCP·로그/감사 계정·위임 관
 | --- | --- | --- | --- |
 | 기반 | 정책(JSON: Effect·Action·Resource·Condition)을 사용자·그룹·역할에 연결. **역할 신뢰 정책**이 누가 `AssumeRole` 할 수 있는지 정함 → 다른 계정 역할 위임. 평가: 명시적 거부 > SCP·권한 경계·세션 정책 > 허용 | 리소스(조직·폴더·프로젝트·리소스)에 **역할 바인딩**. 서비스 계정 가장(impersonation)으로 위임, 워크로드 아이덴티티 | 범위(관리 그룹·구독·RG·리소스)에 역할 할당. 관리 ID로 앱 자격 증명 없이 접근 |
 | 제약 | IAM 사용자 장기 키는 유출 위험 → SSO·역할 권장. 역할 체이닝 세션 최대 1시간. 관리형 정책 6,144자 | 기본 역할(Owner·Editor)은 너무 넓음. 서비스 계정 키 파일 유출 위험 | 역할 할당 구독당 4,000개 |
-| 사용 사례 | 공유 계정의 배포 역할을 각 계정이 AssumeRole, CI는 OIDC로 역할 위임, Pod는 Pod Identity | 동일 | 동일 |
+| 사용 사례 | 공유 계정의 배포 역할을 각 계정이 AssumeRole, CI는 OIDC로 역할 위임, 파드는 Pod Identity | 동일 | 동일 |
 | 요금 | 무료 | 무료 | 무료(Entra 일부 기능 유료) |
 | 공식 문서 | [교차 계정 역할](https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html) · [정책 평가](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html) | [IAM 개요](https://cloud.google.com/iam/docs/overview) | [Azure RBAC](https://learn.microsoft.com/azure/role-based-access-control/overview) |
 
@@ -106,8 +106,8 @@ LAB: [AWS 08 멀티 계정 IAM](../../aws/lessons/08-multi-account-iam.md)
 
 | | AWS CloudTrail | GCP Cloud Audit Logs | Azure 활동 로그 |
 | --- | --- | --- | --- |
-| 기반 | API 호출을 이벤트로 기록(누가·언제·어디서·무엇을·결과). **이벤트 기록**(관리 이벤트 90일, 무료 조회), **추적(trail)** 으로 S3·CloudWatch Logs에 장기 보관, 조직 추적으로 모든 계정 수집. 데이터 이벤트(S3 객체·Lambda 호출)는 별도 선택. CloudTrail Lake는 SQL 조회 | 관리 활동 로그(항상 켜짐, 무료, 400일), 데이터 액세스 로그(대부분 선택, 유료), 시스템 이벤트. 로그 라우터로 버킷·BigQuery에 장기 보관 | 구독 단위 제어 평면 기록(90일), 진단 설정으로 Log Analytics·스토리지 보관. Entra 로그인·감사 로그는 별도 |
-| 제약 | 전달 지연 평균 5분 안팎. 이벤트 기록은 리전별·관리 이벤트만. 첫 번째 관리 이벤트 사본만 무료(같은 이벤트를 두 번째 추적에 남기면 유료) | 데이터 액세스 로그는 양이 많아 비용 주의 | 데이터 평면(Blob 읽기 등)은 리소스 진단 로그로 |
+| 기반 | API 호출을 이벤트로 기록(누가·언제·어디서·무엇을·결과). **이벤트 기록**(관리 이벤트 90일, 무료 조회), **추적(trail)** 으로 S3·CloudWatch Logs에 장기 보관, 조직 추적으로 모든 계정 수집. 데이터 이벤트(S3 객체·Lambda 호출)는 별도 선택. CloudTrail Lake는 SQL 조회 | 관리 활동 로그(항상 켜짐, 무료, 400일), 데이터 액세스 로그(대부분 선택, 유료), 시스템 이벤트. 로그 라우터로 버킷·BigQuery에 장기 보관 | 구독 단위 컨트롤 플레인 기록(90일), 진단 설정으로 Log Analytics·스토리지 보관. Entra 로그인·감사 로그는 별도 |
+| 제약 | 전달 지연 평균 5분 안팎. 이벤트 기록은 리전별·관리 이벤트만. 첫 번째 관리 이벤트 사본만 무료(같은 이벤트를 두 번째 추적에 남기면 유료) | 데이터 액세스 로그는 양이 많아 비용 주의 | 데이터 플레인(Blob 읽기 등)은 리소스 진단 로그로 |
 | 사용 사례 | "누가 이 SG 규칙을 지웠나", AccessDenied 원인, 루트 로그인 탐지, 보안 사고 조사(S3 + Athena) | 동일 | 동일 |
 | 요금 | 관리 이벤트 첫 사본 무료, 추가 사본 10만 건당 $2.00, 데이터 이벤트 10만 건당 $0.10, S3 저장 + Athena 스캔 **TB당 $5** | 관리 활동 무료, 데이터 액세스는 Logging 수집 요금 | 활동 로그 무료, 내보내기 대상 요금 |
 | 공식 문서 | [CloudTrail](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html) · [Athena로 조회](https://docs.aws.amazon.com/athena/latest/ug/cloudtrail-logs.html) | [Cloud Audit Logs](https://cloud.google.com/logging/docs/audit) | [활동 로그](https://learn.microsoft.com/azure/azure-monitor/essentials/activity-log) |

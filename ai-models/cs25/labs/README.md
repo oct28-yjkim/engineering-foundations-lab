@@ -27,7 +27,7 @@ python3가 없다면 Ubuntu `sudo apt-get install -y python3`, Amazon Linux `sud
 | 06 | `cs25 reversal [--facts 2000]` | 파라미터·문맥·보강·검색의 역방향·삼단논법 정답률과 비용 |
 | 07 | `cs25 tournament [--evolve 5]` | 노이즈 있는 토론으로 Elo 순위, 생성·순위·진화 루프 |
 | 08 | `cs25 patchify`, `cs25 vq` | 이미지·비디오 토큰 수, 코드북 크기별 복원 오차 |
-| 09 | `cs25 bench`, `cs25 spec`, `cs25 replicas` | 하나씩 vs 한꺼번에, 추측 디코딩 기대 토큰, 레플리카 수·이용률 |
+| 09 | `cs25 bench`, `cs25 spec`, `cs25 replicas` | 하나씩 vs 한꺼번에, 추측 디코딩 기대 토큰, 복제본 수·이용률 |
 
 각 명령은 `--help`로 인자를 봅니다. 예: `cs25 zero --help`. `cs25 vq`만 약 2초, 나머지는 0.1초 안에 끝납니다.
 

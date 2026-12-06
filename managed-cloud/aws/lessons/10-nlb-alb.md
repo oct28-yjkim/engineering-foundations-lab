@@ -8,12 +8,12 @@
 
 | 용어 | 쉬운 말 |
 | --- | --- |
-| ALB | HTTP를 이해하는 부하 분산기. 경로·호스트로 나눠 보냄. **IP가 바뀜** |
-| NLB | TCP 단위 부하 분산기. AZ마다 **고정 IP** |
-| 대상 그룹 | 부하 분산기가 보낼 곳 목록 + 헬스 체크 |
+| ALB | HTTP를 이해하는 로드 밸런서. 경로·호스트로 나눠 보냄. **IP가 바뀜** |
+| NLB | TCP 단위 로드 밸런서. AZ마다 **고정 IP** |
+| 대상 그룹 | 로드 밸런서가 보낼 곳 목록 + 헬스 체크 |
 | 대상 유형 | `instance`(노드 포트로), `ip`(IP로), `lambda`, `alb`(NLB 전용) |
 | NodePort | K8s가 모든 노드에 여는 30000~32767 포트. instance 대상이 여기로 보냄 |
-| internal | 사설 IP만 가진 부하 분산기(VPC·TGW·VPN에서만 접근) |
+| internal | 사설 IP만 가진 로드 밸런서(VPC·TGW·VPN에서만 접근) |
 
 ## 2. 구조
 
@@ -250,15 +250,15 @@ aws elbv2 delete-target-group --target-group-arn "$TG_NODE"      # 확인 후 �
 
 | 비교 | instance + NodePort | ip 대상 | alb 대상(이 LAB) |
 | --- | --- | --- | --- |
-| 등록 단위 | 노드 | Pod IP | ALB 1개 |
+| 등록 단위 | 노드 | 파드 IP | ALB 1개 |
 | 노드 그룹 교체 | 새 노드 등록·옛 노드 해제 필요(컨트롤러가 자동) | 영향 적음 | 영향 없음 |
-| 홉 | NLB → 노드 → kube-proxy → Pod | NLB → Pod | NLB → ALB → 대상 |
+| 홉 | NLB → 노드 → kube-proxy → 파드 | NLB → 파드 | NLB → ALB → 대상 |
 | 클라이언트 IP | 보존(기본) | 보존 설정 | ALB 접근 로그·`X-Forwarded-For`로 확인 |
 | L7 라우팅 | 없음 | 없음 | ALB 규칙 |
 
 ## 6. GCP·Azure에서 같은 일
 
-GCP 내부 ALB와 Azure Application Gateway는 **사설 IP를 고정으로 받으므로 NLB를 앞에 둘 필요가 없습니다.** 고정 IP를 예약해 부하 분산기에 붙이는 부분만 보면 이렇습니다.
+GCP 내부 ALB와 Azure Application Gateway는 **사설 IP를 고정으로 받으므로 NLB를 앞에 둘 필요가 없습니다.** 고정 IP를 예약해 로드 밸런서에 붙이는 부분만 보면 이렇습니다.
 
 <!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash

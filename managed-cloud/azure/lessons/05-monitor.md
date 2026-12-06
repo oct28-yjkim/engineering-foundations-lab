@@ -13,7 +13,7 @@
 | 로그 보내기 | **Diagnostic settings** (리소스별, 카테고리 선택) |
 | 로그 쿼리 | **KQL** (Kusto Query Language) |
 | 경보 → 알림 | Metric alert / Log search alert → **Action group** |
-| 감사 | **Activity log** (구독 수준 제어 평면 작업, 90일) |
+| 감사 | **Activity log** (구독 수준 컨트롤 플레인 작업, 90일) |
 | K8s 관측 | Container insights, Azure Monitor managed Prometheus |
 
 **그림 5-1. 논리 구조: 지표·로그·경보·Activity log의 경로**
@@ -182,7 +182,7 @@ az monitor log-analytics workspace delete -g "$RG" -n "$LAW" --force --yes
 | 진단 설정 없음 = 로그 없음 | 리소스 로그는 기본으로 아무 데도 저장되지 않음 |
 | 첫 수집 지연 | 워크스페이스로 첫 로그가 오기까지 5~15분 |
 | 워크스페이스 삭제 | 기본은 14일 일시 삭제(같은 이름 재생성 불가) → `--force`로 즉시 삭제 |
-| Activity log 범위 | 제어 평면(생성·변경·삭제)만. 데이터 접근은 리소스 로그 |
+| Activity log 범위 | 컨트롤 플레인(생성·변경·삭제)만. 데이터 접근은 리소스 로그 |
 
 ## 6. 문제 해결
 

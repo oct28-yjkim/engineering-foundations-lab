@@ -228,7 +228,7 @@ ont validate "$DATA" "$ONT_STATE/big.ttl" --ontology "$SCHEMA" --shapes "$ONT_ST
 | --- | --- | --- |
 | 추론 모드 의존 | 같은 데이터라도 `--inference`에 따라 위반이 달라짐(LAB 4-4) | 관문 검증은 `none`, 점검은 `rdfs`로 역할을 나눔 |
 | 기본 메시지 | `sh:message`가 없으면 영어 기계 메시지 | 업무 규칙마다 한국어 `sh:message` |
-| SPARQL 제약 비용 | `sh:sparql`은 focus node마다 질의 실행 | 대량 데이터에서는 변경된 개체만 검증하거나 배치로 |
+| SPARQL 제약 비용 | `sh:sparql`은 focus node마다 쿼리 실행 | 대량 데이터에서는 변경된 개체만 검증하거나 배치로 |
 | 변경 차단 아님 | SHACL은 검사만 함. 저장소가 위반 데이터를 막아 주지 않음 | 05강처럼 변경 경로(행동)에서 검증 후 저장 |
 | 버전 | SHACL 1.0(2017 권고안). W3C Data Shapes WG가 SHACL 1.2를 작업 중 | 이 코스는 1.0 Core + SPARQL 제약만 사용 |
 

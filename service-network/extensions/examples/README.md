@@ -14,6 +14,6 @@
 | [ext-authz-provider-values.yaml](ext-authz-provider-values.yaml) | 기존 istiod 설치 values에 병합할 조각; kubectl 리소스 아님 | [X04](../04-external-handlers.md) |
 | [ext-authz-custom-policy.yaml](ext-authz-custom-policy.yaml) | sidecar, 등록한 provider와 실제 gRPC Check 서버 필요 | [X04](../04-external-handlers.md) |
 
-독립 Envoy용 loopback echo.py는 Kubernetes에서 바로 사용할 완성 Deployment가 아닙니다. sidecar 실습 앱은 Pod에서 Service를 통해 접근할 주소/포트로 listen하도록 따로 준비합니다. 전체 mesh·인증 서버·Wasm artifact·processor·xDS 서버 설치 패키지는 포함하지 않습니다.
+독립 Envoy용 loopback echo.py는 Kubernetes에서 바로 사용할 완성 Deployment가 아닙니다. sidecar 실습 앱은 파드에서 Service를 통해 접근할 주소/포트로 listen하도록 따로 준비합니다. 전체 mesh·인증 서버·Wasm artifact·processor·xDS 서버 설치 패키지는 포함하지 않습니다.
 
 각 문서에 **예상값과 원복 절차**가 있습니다. [검증 기록](../../reference/validation.md)에서 실제 수행 범위를 확인합니다.

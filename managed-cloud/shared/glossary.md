@@ -41,7 +41,7 @@
 | 인터넷 게이트웨이 | 공인 IP 리소스의 정문 | [02](lessons/02-network.md) |
 | NAT 게이트웨이 | 사설 IP 리소스가 밖으로만 나가게 주소를 바꿔 주는 곳 | [02](lessons/02-network.md) |
 | 보안 그룹 / 방화벽 규칙 / NSG | 포트·출발지 기준 출입 허용 규칙 | [02](lessons/02-network.md) |
-| 보조 대역 | GKE Pod·Service용으로 서브넷에 덧붙인 대역 | [GCP 02](../gcp/lessons/02-network.md) |
+| 보조 대역 | GKE 파드·Service용으로 서브넷에 덧붙인 대역 | [GCP 02](../gcp/lessons/02-network.md) |
 | Private endpoint | 관리형 서비스를 사설 IP로 부르는 직통선 | [02](lessons/02-network.md) |
 | Flow log | 허용·거부된 연결 기록 | [02](lessons/02-network.md) |
 
@@ -55,7 +55,7 @@
 | 릴리스 채널 / 자동 업그레이드 채널 | 새 버전을 얼마나 빨리 받을지 | [03](lessons/03-kubernetes.md) |
 | 유지보수 창 | 자동 작업이 일어나도 되는 시간대 | [03](lessons/03-kubernetes.md) |
 | Surge 업그레이드 | 새 노드를 먼저 띄우고 옛 노드를 비우는 방식 | [03](lessons/03-kubernetes.md) |
-| PDB | 동시에 몇 개까지 Pod를 내려도 되는지 규칙 | [03](lessons/03-kubernetes.md) |
+| PDB | 동시에 몇 개까지 파드를 내려도 되는지 규칙 | [03](lessons/03-kubernetes.md) |
 | 버전 차이 정책 | kubelet은 API 서버보다 최대 3 minor 뒤처질 수 있음 | [03](lessons/03-kubernetes.md) |
 | 연장 지원 | 표준 지원이 끝난 버전을 비싸게 더 쓰는 기간 | [03](lessons/03-kubernetes.md) |
 | 노드 리소스 그룹 (`MC_*`) | AKS 노드 VM·디스크가 사는 별도 RG | [Azure 03](../azure/lessons/03-aks.md) |

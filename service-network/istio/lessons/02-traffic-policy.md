@@ -18,7 +18,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | VirtualService | 교통 안내판 | host로 들어온 요청을 match 조건(경로·header)에 따라 어느 destination으로 보낼지, timeout·retry·fault를 정함 |
-| DestinationRule | 도착지 건물 안내도 | `host`의 Pod를 label로 subset(v1, v2)으로 나누고 LB 방식·연결 제한·이상 감지·TLS를 정함 |
+| DestinationRule | 도착지 건물 안내도 | `host`의 파드를 label로 subset(v1, v2)으로 나누고 LB 방식·연결 제한·이상 감지·TLS를 정함 |
 | subset | 같은 건물의 동(棟) | `version: v1` 같은 label로 묶은 endpoint 그룹 |
 | weight | 차선 비율 | destination마다 받을 요청 비율 |
 | timeout | 기다릴 최대 시간 | 클라이언트 쪽 sidecar가 응답을 기다리는 총 시간. 넘으면 504 |
@@ -31,15 +31,15 @@
 
 ```mermaid
 flowchart LR
-    C["curl 앱"] --> CP["curl Pod의 istio-proxy"]
+    C["curl 앱"] --> CP["curl 파드의 istio-proxy"]
     subgraph RULES["istiod가 읽는 설정"]
         VS["VirtualService<br/>match · weight · timeout · retry · fault"]
         DR["DestinationRule<br/>subset · LB · outlier · TLS"]
     end
     VS -. RDS(route) .-> CP
     DR -. CDS(cluster) .-> CP
-    CP -->|90%| V1["helloworld v1 Pod"]
-    CP -->|10%| V2["helloworld v2 Pod"]
+    CP -->|90%| V1["helloworld v1 파드"]
+    CP -->|10%| V2["helloworld v2 파드"]
 ```
 
 **그림 2-2. 물리 구조: 설정이 밀려가는 곳과 트래픽이 흐르는 곳**
@@ -50,12 +50,12 @@ flowchart TB
     subgraph KIND["kind 클러스터 istio-lab (노드 1대)"]
         API["kube-apiserver"]
         subgraph ISYS["istio-system"]
-            ISTIOD["istiod Pod"]
+            ISTIOD["istiod 파드"]
         end
         subgraph NS["netlab"]
-            CP["curl Pod<br/>istio-proxy가 정책 실행"]
-            V1["helloworld-v1 Pod"]
-            V2["helloworld-v2 Pod"]
+            CP["curl 파드<br/>istio-proxy가 정책 실행"]
+            V1["helloworld-v1 파드"]
+            V2["helloworld-v2 파드"]
         end
     end
     KCTL -->|"VirtualService · DestinationRule"| API
@@ -79,7 +79,7 @@ flowchart TB
 | DestinationRule `subsets` | cluster `outbound|5000|v1|helloworld...` 생성 | `istioctl pc clusters <pod> --fqdn helloworld...` |
 | DestinationRule `trafficPolicy` | cluster의 LB·circuit breaker·outlier | `istioctl pc clusters ... -o json` |
 
-**규칙이 적용되는 곳은 "부르는 쪽" sidecar**입니다. helloworld Pod에 sidecar가 없어도 curl Pod에 sidecar가 있으면 분배·timeout·retry는 동작합니다. 반대로 부르는 쪽에 sidecar가 없으면 아무것도 적용되지 않습니다.
+**규칙이 적용되는 곳은 "부르는 쪽" sidecar**입니다. helloworld 파드에 sidecar가 없어도 curl 파드에 sidecar가 있으면 분배·timeout·retry는 동작합니다. 반대로 부르는 쪽에 sidecar가 없으면 아무것도 적용되지 않습니다.
 
 ## 3. 동작 흐름: timeout 1초 + retry 2회가 걸린 요청
 
@@ -455,7 +455,7 @@ kubectl -n netlab delete virtualservice httpbin
 
 ## 확인 문제
 
-1. httpbin Pod에만 sidecar가 있고 curl Pod에는 없습니다. VirtualService timeout 1s가 적용될까요?
+1. httpbin 파드에만 sidecar가 있고 curl 파드에는 없습니다. VirtualService timeout 1s가 적용될까요?
 2. `timeout: 1s`, `attempts: 2`, `perTryTimeout: 400ms`일 때 `/delay/3`에서 httpbin이 받는 요청은 최대 몇 건일까요?
 3. 장애 주입 실험에서 왜 header match를 썼나요?
 4. 100건 중 v2가 11건이 나왔습니다. 설정이 틀린 걸까요?

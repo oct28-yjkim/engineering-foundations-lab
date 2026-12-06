@@ -19,7 +19,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | `terraform.source` | 설계도 원본 위치 | 모듈을 가져올 곳. 로컬 경로, Git URL(`git::https://...//modules/vpc?ref=v1.2.0`), 레지스트리 등 |
-| `.terragrunt-cache` | 작업대 | unit 폴더 아래 생기는 임시 작업 폴더. 모듈 복사본 + 생성 파일 + `.terraform` |
+| `.terragrunt-cache` | 작업대 | unit 폴더 아래 생기는 임시 작업 폴더. 모듈 사본 + 생성 파일 + `.terraform` |
 | 작업 폴더 (working dir) | 실제로 공사하는 자리 | `.terragrunt-cache/<해시1>/<해시2>/`. Terraform이 여기서 실행됨 |
 | `generate` 블록 | 현장에서 쪽지 써 붙이기 | 작업 폴더에 임의의 `.tf` 파일을 만들어 넣음 (provider·버전 설정 등) |
 | `remote_state` 블록 | 장부 보관소 지정 | backend 설정. `generate`를 쓰면 `backend.tf`를 만들어 넣음 |
@@ -37,7 +37,7 @@ flowchart LR
         H["terragrunt.hcl"]
         ST[("terraform.tfstate<br/>진짜 state")]
         subgraph cache[".terragrunt-cache/해시1/해시2/ (작업 폴더)"]
-            MT["main.tf<br/>(모듈 복사본)"]
+            MT["main.tf<br/>(모듈 사본)"]
             BT["backend.tf<br/>(remote_state가 생성)"]
             VT["versions_override.tf<br/>(generate가 생성)"]
             HC["terragrunt.hcl 등<br/>(unit 폴더 파일도 복사)"]
@@ -71,7 +71,7 @@ flowchart LR
 | 위치 | 들어 있는 것 | 지워도 되나 |
 | --- | --- | --- |
 | unit 폴더 | `terragrunt.hcl`, (설정했다면) `terraform.tfstate` | 아니요. 설정의 원본 |
-| `.terragrunt-cache/해시1/해시2/` | 모듈 복사본, 생성 파일, unit 폴더 파일 복사본, `.terraform` | **state가 여기 없다면** 예. 다음 실행 때 다시 만들어짐 |
+| `.terragrunt-cache/해시1/해시2/` | 모듈 사본, 생성 파일, unit 폴더 파일 사본, `.terraform` | **state가 여기 없다면** 예. 다음 실행 때 다시 만들어짐 |
 | `.terragrunt-source-version` 등 manifest | 어떤 소스를 복사했는지 기록 | cache와 함께 지워짐 |
 | backend 위치 (local 경로, S3 버킷 등) | 진짜 state | 아니요 |
 
@@ -145,7 +145,7 @@ remote_state {
 
 ## 5. LAB
 
-[환경 준비](../../shared/environment.md)의 새 실습 사본 터미널에서 진행합니다. 모듈 원본을 건드리지 않도록 `tg-lab/cache/modules`에 복사본을 만들어 씁니다.
+[환경 준비](../../shared/environment.md)의 새 실습 사본 터미널에서 진행합니다. 모듈 원본을 건드리지 않도록 `tg-lab/cache/modules`에 사본을 만들어 씁니다.
 
 ### LAB 3-1. state 위치만 다른 unit 두 개
 

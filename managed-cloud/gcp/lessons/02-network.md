@@ -2,14 +2,14 @@
 
 [← GCP 01](01-iam.md) · [GCP 코스](../README.md) · [공통 강의 02](../../shared/lessons/02-network.md) · [다음: GCP 03 GKE →](03-gke.md)
 
-**한 줄 요약:** **전역 VPC**를 커스텀 모드로 만들고, GKE용 **보조 대역(Pod·Service)**을 가진 리전 서브넷을 하나 두고, 방화벽 규칙과 Cloud NAT를 붙입니다. 이 네트워크를 03 GKE가 그대로 씁니다.
+**한 줄 요약:** **전역 VPC**를 커스텀 모드로 만들고, GKE용 **보조 대역(파드·Service)**을 가진 리전 서브넷을 하나 두고, 방화벽 규칙과 Cloud NAT를 붙입니다. 이 네트워크를 03 GKE가 그대로 씁니다.
 
 ## 1. GCP에서의 이름
 
 | 공통 개념 | GCP | 특징 |
 | --- | --- | --- |
 | 가상 네트워크 | VPC network | **전역**. auto 모드(리전마다 자동 서브넷) / custom 모드 |
-| 서브넷 | Subnet | 리전 단위, 주 대역 + **보조 대역**(GKE Pod·Service용) |
+| 서브넷 | Subnet | 리전 단위, 주 대역 + **보조 대역**(GKE 파드·Service용) |
 | 방화벽 | VPC firewall rule / 네트워크 방화벽 정책 | 네트워크 전체에 적용, 대상은 네트워크 태그·SA로 지정. 기본: 들어오는 것 거부, 나가는 것 허용 |
 | 사설 출구 | Cloud Router + **Cloud NAT** | 소프트웨어 정의(게이트웨이 VM 없음), VM 수 기준 과금 |
 | 구글 API 사설 접근 | Private Google Access (서브넷 옵션) | 외부 IP 없는 VM이 Google API 사용 |
@@ -108,7 +108,7 @@ gcloud compute routers nats describe "$PREFIX-nat" --router="$PREFIX-router" --r
   --format='yaml(natIpAllocateOption, sourceSubnetworkIpRangesToNat, minPortsPerVm, logConfig)'
 ```
 
-`minPortsPerVm`(기본 64)은 VM 하나가 같은 목적지로 동시에 열 수 있는 연결 수와 관련됩니다. 많은 Pod가 외부 API를 부르면 포트 고갈(`OUT_OF_RESOURCES` 로그)이 납니다.
+`minPortsPerVm`(기본 64)은 VM 하나가 같은 목적지로 동시에 열 수 있는 연결 수와 관련됩니다. 많은 파드가 외부 API를 부르면 포트 고갈(`OUT_OF_RESOURCES` 로그)이 납니다.
 
 ### LAB 2-4. 연결 확인: 외부 IP 없는 VM이 NAT로 나가는지 (선택, e2-micro)
 
@@ -156,7 +156,7 @@ gcloud compute networks delete "$VPC" --quiet
 | --- | --- |
 | default 네트워크 | 새 프로젝트에 auto 모드 `default` VPC와 넓은 방화벽 규칙이 있음. 운영은 지우고 커스텀 |
 | 서브넷 대역 | 확장(`expand-ip-range`)만 가능, 축소 불가 |
-| 보조 대역 크기 | GKE는 노드당 Pod /24를 예약 → /14면 노드 최대 1,024대 |
+| 보조 대역 크기 | GKE는 노드당 파드 /24를 예약 → /14면 노드 최대 1,024대 |
 | 방화벽 우선순위 | 숫자가 작을수록 먼저. 기본 1000 |
 
 ## 6. 문제 해결

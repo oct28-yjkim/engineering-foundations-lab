@@ -31,7 +31,7 @@
 1. [acl_test.go](https://github.com/openbao/openbao/blob/a5db72cef75c24b920ade02065b18dd8eb666bac/internal/vault/policy/acl_test.go): 겹치는 selector의 우선순위와 literal 기대값을 손으로 계산합니다. CPU `exact-acl`은 전체 selector 의미를 구현하지 않습니다.
 2. [path_data_test.go](https://github.com/openbao/openbao/blob/a5db72cef75c24b920ade02065b18dd8eb666bac/internal/builtin/logical/kv/path_data_test.go), [path_destroy_test.go](https://github.com/openbao/openbao/blob/a5db72cef75c24b920ade02065b18dd8eb666bac/internal/builtin/logical/kv/path_destroy_test.go): CAS conflict와 tombstone/destroyed metadata의 차이를 추적합니다.
 3. [aes_gcm_test.go](https://github.com/openbao/openbao/blob/a5db72cef75c24b920ade02065b18dd8eb666bac/internal/vault/barrier/aes_gcm_test.go): tamper·key lifecycle·sealed 검사와 테스트 밖 공격자 가정을 적습니다.
-4. [template_test.go](https://github.com/openbao/openbao/blob/a5db72cef75c24b920ade02065b18dd8eb666bac/internal/command/agent/template/template_test.go): 파일 렌더링과 소비자 사용 완료가 같은 사건인지 반증합니다.
+4. [template_test.go](https://github.com/openbao/openbao/blob/a5db72cef75c24b920ade02065b18dd8eb666bac/internal/command/agent/template/template_test.go): 파일 렌더링과 앱의 사용 완료가 같은 사건인지 반증합니다.
 
 별도 고정 checkout에서 Go 버전·module/workspace·빌드 안내를 확인하고 한 package의 좁은 test부터 실행합니다. `go test ./...`는 dependency 다운로드·외부 서비스가 필요한 통합 테스트를 포함할 수 있어 검토 없이 실행하지 않습니다. Python PASS는 upstream Go test PASS가 아닙니다.
 

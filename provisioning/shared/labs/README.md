@@ -186,7 +186,7 @@ python3 -B provisioning/shared/labs/offline_lab.py --lab blast-radius
 {"affected": ["api", "database", "worker"], "external_decision": "include", "external_dependencies": ["identity", "network"], "lab": "blast-radius", "naive_changed_only": ["database"], "scope": "declared edges only; directories are not state identity or security boundaries", "selected_for_execution": ["api", "database", "identity", "network", "worker"], "status": "PASS"}
 ```
 
-이 모델은 이미 파악된 `changed` unit 집합을 입력받는다. Git diff를 module 소비자에게 연결하는 기능은 없다.
+이 모델은 이미 파악된 `changed` unit 집합을 입력받는다. Git diff를 module을 쓰는 쪽에 연결하는 기능은 없다.
 
 ```text
 changed:                  database

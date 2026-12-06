@@ -6,10 +6,10 @@
 
 | AWS | GCP | Azure | 한 줄 선택 기준 |
 | --- | --- | --- | --- |
-| ●● SQS | Pub/Sub(풀 구독)·Cloud Tasks | Service Bus 큐·Storage 큐 | 작업 하나를 소비자 하나가 처리 |
+| ●● SQS | Pub/Sub(풀 구독)·Cloud Tasks | Service Bus 큐·Storage 큐 | 작업 하나를 컨슈머 하나가 처리 |
 | ●● SNS | Pub/Sub(푸시 구독) | Service Bus 토픽·Event Grid | 한 메시지를 여러 구독자에게 |
 | ●● EventBridge | Eventarc·Cloud Scheduler | Event Grid·Logic Apps 스케줄 | AWS 서비스 이벤트·SaaS 이벤트 라우팅, 스케줄 |
-| ● Kinesis Data Streams | Pub/Sub(순서 키)·Managed Kafka | Event Hubs | 순서 있는 대량 스트림, 여러 소비자가 다시 읽기 |
+| ● Kinesis Data Streams | Pub/Sub(순서 키)·Managed Kafka | Event Hubs | 순서 있는 대량 스트림, 여러 컨슈머가 다시 읽기 |
 | ● MSK | Managed Service for Apache Kafka | Event Hubs(Kafka 프로토콜 호환) | Kafka 클라이언트·생태계 유지 |
 | ● Data Firehose | Pub/Sub → BigQuery·Cloud Storage 구독 / Dataflow | Event Hubs Capture·Stream Analytics | 스트림을 S3·검색 엔진에 버퍼링 적재 |
 
@@ -19,7 +19,7 @@ flowchart LR
     SNS --> Q1["SQS 큐 A"] --> W1["워커 A"]
     SNS --> Q2["SQS 큐 B"] --> W2["워커 B"]
     App["앱 로그·이벤트"] --> KDS["Kinesis Data Streams<br/>샤드, 24시간~365일 보존"]
-    KDS --> C1["실시간 소비자(Lambda)"]
+    KDS --> C1["실시간 컨슈머(Lambda)"]
     KDS --> FH["Data Firehose<br/>버퍼링·변환"] --> S3["S3"]
     CW["CloudWatch Logs"] -- "구독 필터" --> FH
     AWSsvc["AWS 서비스 이벤트"] --> EB["EventBridge 규칙"] --> Q1
@@ -32,7 +32,7 @@ flowchart LR
 | | AWS SQS | GCP Pub/Sub · Cloud Tasks | Azure Service Bus 큐 |
 | --- | --- | --- | --- |
 | 기반 | 표준 큐(최소 한 번 전달, 순서 보장 없음, 처리량 사실상 무제한) / FIFO 큐(순서·중복 제거, 메시지 그룹). 받은 메시지는 **가시성 타임아웃** 동안 숨겨지고, 삭제하지 않으면 다시 나타남. 재시도 초과 시 DLQ | Pub/Sub 구독(확인 기한, DLQ, 순서 키), Cloud Tasks(속도 제어하는 HTTP 작업) | 큐(세션으로 순서, 중복 감지, DLQ, 예약 메시지) |
-| 제약 | 메시지 256KB(큰 건 S3 포인터), 보존 최대 14일. FIFO는 API당 초당 300건(일괄·고처리량 모드로 증가). 표준 큐는 **중복 가능** → 소비자는 멱등하게 | Pub/Sub 메시지 10MB, 보존 최대 31일 | Standard 티어 메시지 256KB(Premium 100MB) |
+| 제약 | 메시지 256KB(큰 건 S3 포인터), 보존 최대 14일. FIFO는 API당 초당 300건(일괄·고처리량 모드로 증가). 표준 큐는 **중복 가능** → 컨슈머는 멱등하게 | Pub/Sub 메시지 10MB, 보존 최대 31일 | Standard 티어 메시지 256KB(Premium 100MB) |
 | 사용 사례 | 비동기 작업 큐, 서비스 사이 완충, 람다·ECS 워커 | 동일 | 업무 메시징(트랜잭션·세션) |
 | 요금 | 표준 요청 백만 건당 $0.40(월 100만 건 무료) | 처리량 TiB 기준 | 티어별 |
 | 공식 문서 | [SQS](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html) · [요금](https://aws.amazon.com/sqs/pricing/) | [Pub/Sub](https://cloud.google.com/pubsub/docs/overview) | [Service Bus](https://learn.microsoft.com/azure/service-bus-messaging/service-bus-messaging-overview) |
@@ -67,8 +67,8 @@ flowchart LR
 
 | | AWS Kinesis Data Streams | GCP Pub/Sub(순서 키) · Managed Kafka | Azure Event Hubs |
 | --- | --- | --- | --- |
-| 기반 | 스트림 = **샤드** 묶음. 파티션 키 해시로 샤드가 정해지고 샤드 안에서 순서 보장. 소비자는 각자 위치(체크포인트)로 다시 읽기 가능. 용량 모드: 온디맨드 / 프로비저닝 | Pub/Sub는 순서 키별 순서, 재생은 스냅샷·seek. 파티션 기반이 필요하면 Managed Kafka | 파티션 기반 스트림, 소비자 그룹, Capture로 저장소 적재 |
-| 제약 | 샤드당 쓰기 초당 1MB·1,000건, 읽기 초당 2MB(소비자 공유, 향상된 팬아웃은 소비자별 2MB). 보존 기본 24시간, 최대 365일(추가 요금). 레코드 1MB(최근 10MB로 상향) | — | 티어별 처리량 단위·파티션 수 |
+| 기반 | 스트림 = **샤드** 묶음. 파티션 키 해시로 샤드가 정해지고 샤드 안에서 순서 보장. 컨슈머는 각자 위치(체크포인트)로 다시 읽기 가능. 용량 모드: 온디맨드 / 프로비저닝 | Pub/Sub는 순서 키별 순서, 재생은 스냅샷·seek. 파티션 기반이 필요하면 Managed Kafka | 파티션 기반 스트림, 컨슈머 그룹, Capture로 저장소 적재 |
+| 제약 | 샤드당 쓰기 초당 1MB·1,000건, 읽기 초당 2MB(컨슈머 공유, 향상된 팬아웃은 컨슈머별 2MB). 보존 기본 24시간, 최대 365일(추가 요금). 레코드 1MB(최근 10MB로 상향) | — | 티어별 처리량 단위·파티션 수 |
 | 사용 사례 | 클릭·로그·IoT 수집, Lambda 실시간 처리, Firehose로 S3 적재 | 동일 | 동일 |
 | 요금 | 온디맨드 **스트림 $0.04/시간** + GB당, 프로비저닝 **샤드 $0.015/시간** | 처리량 기준 | 처리량 단위 시간 |
 | 공식 문서 | [Kinesis Data Streams](https://docs.aws.amazon.com/streams/latest/dev/introduction.html) · [요금](https://aws.amazon.com/kinesis/data-streams/pricing/) | [Pub/Sub 순서 지정](https://cloud.google.com/pubsub/docs/ordering) | [Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) |
@@ -103,7 +103,7 @@ Kafka 내부 동작(복제·ISR·KRaft·트랜잭션)은 리포의 [Kafka 코스
 
 ## 확인 문제
 
-1. SQS 표준 큐 소비자가 같은 주문을 두 번 처리했습니다. 원인과 설계 대책은?
+1. SQS 표준 큐 컨슈머가 같은 주문을 두 번 처리했습니다. 원인과 설계 대책은?
 2. Kinesis 샤드 4개 스트림에 파티션 키를 모두 같은 값으로 쓰면 어떤 일이 생기나요?
 3. MSK를 Azure로 옮길 때 Event Hubs로 충분한지 판단하려면 무엇을 확인해야 하나요?
 4. CloudWatch Logs를 S3로 장기 보관할 때 Firehose 대신 `create-export-task`를 쓰면 무엇이 다른가요?

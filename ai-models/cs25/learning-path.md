@@ -40,7 +40,7 @@ cs25 list
 | 2 | [06 파라미터와 문맥의 일반화](lessons/06-generalization-parameters-context.md) | 약 2시간 | 역전의 저주와 세 가지 다리의 비용 비교 |
 | 3 | [07 과학·의학 AI 에이전트](lessons/07-collaborative-ai-agents.md) | 약 2시간 | Co-Scientist 루프와 토론 토너먼트 |
 | 3 | [08 네이티브 멀티모달](lessons/08-native-multimodal.md) | 약 2시간 | Chameleon·Transfusion·MoT 비교 |
-| 3 | [09 트랜스포머 서빙](lessons/09-serving-transformers.md) | 약 3시간 | 워크로드 정의, 레플리카 벤치마크, 최적화 순서 |
+| 3 | [09 트랜스포머 서빙](lessons/09-serving-transformers.md) | 약 3시간 | 워크로드 정의, 복제본 벤치마크, 최적화 순서 |
 
 빠르게 실무와 연결하고 싶다면 04 → 09 → 03(학습·서빙 인프라) 또는 06 → 07(에이전트) 순서도 좋습니다.
 

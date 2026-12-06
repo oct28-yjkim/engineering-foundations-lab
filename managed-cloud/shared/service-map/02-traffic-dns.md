@@ -11,7 +11,7 @@ flowchart LR
     C["클라이언트(다른 VPC·사내망)"]
     DNS["Route 53 사설 영역<br/>app.internal 가중치 90/10"]
     subgraph Old["옛 경로"]
-        NLB["internal NLB<br/>고정 IP, TCP"] --> ALB1["internal ALB<br/>HTTP 라우팅"] --> T1["대상(Pod·인스턴스)"]
+        NLB["internal NLB<br/>고정 IP, TCP"] --> ALB1["internal ALB<br/>HTTP 라우팅"] --> T1["대상(파드·인스턴스)"]
     end
     subgraph New["새 경로"]
         ALB2["internal ALB"] --> T2["대상"]
@@ -25,7 +25,7 @@ flowchart LR
 
 ## ●● internal ALB (L7)
 
-| | AWS ALB | GCP 내부 애플리케이션 부하 분산기 | Azure Application Gateway(사설) |
+| | AWS ALB | GCP 내부 애플리케이션 로드 밸런서 | Azure Application Gateway(사설) |
 | --- | --- | --- | --- |
 | 기반 | L7 프록시. 리스너 → 규칙(호스트·경로·헤더) → 대상 그룹(인스턴스·IP·Lambda). AZ마다 노드가 생기고 **IP가 바뀜**(DNS 이름으로 접근) | Envoy 기반 관리형 프록시. **프록시 전용 서브넷**이 필요. 전달 규칙에 **고정 내부 IP** | 리전 L7 게이트웨이. 전용 서브넷, 사설 프런트엔드 IP 고정. WAF 통합 |
 | 제약 | 고정 IP 없음, TCP/UDP 불가. 규칙 100개(기본), 대상 그룹당 대상 1,000개 | 프록시 전용 서브넷 크기가 확장 한도를 정함(/23 권장). 리전 단위(교차 리전은 별도 유형) | v2는 전용 서브넷(/24 권장), 생성·변경이 느림(수 분). 2026년 기준 사설 전용 배포 지원 |
@@ -39,7 +39,7 @@ flowchart LR
 
 | | AWS NLB | GCP 내부 패스스루 NLB | Azure Load Balancer(내부) |
 | --- | --- | --- | --- |
-| 기반 | L4. AZ마다 **고정 사설 IP**. 대상 유형: `instance`(노드 포트로 전달), `ip`(Pod IP 직접), `alb`. 클라이언트 IP 보존(instance 대상 기본) | 프록시 없이 패킷을 백엔드 VM에 그대로 전달(Andromeda). 고정 내부 IP, 클라이언트 IP 그대로 | 해시 기반 L4 분산, 프런트엔드 사설 IP 고정. HA 포트 규칙으로 NVA 앞단 |
+| 기반 | L4. AZ마다 **고정 사설 IP**. 대상 유형: `instance`(노드 포트로 전달), `ip`(파드 IP 직접), `alb`. 클라이언트 IP 보존(instance 대상 기본) | 프록시 없이 패킷을 백엔드 VM에 그대로 전달(Andromeda). 고정 내부 IP, 클라이언트 IP 그대로 | 해시 기반 L4 분산, 프런트엔드 사설 IP 고정. HA 포트 규칙으로 NVA 앞단 |
 | 제약 | 생성할 때 SG를 안 붙이면 나중에 붙일 수 없음. 같은 서브넷 내 클라이언트가 자기 자신으로 돌아오는 헤어핀 문제(IP 보존 시) | 백엔드는 같은 리전의 VM·인스턴스 그룹·NEG | Standard SKU는 기본 차단(NSG로 허용 필요). Basic SKU는 2025-09 폐기 |
 | 사용 사례 | NodePort 앞 TCP 진입점, 사내망에 **고정 IP를 방화벽에 등록**해야 할 때, PrivateLink 서비스 앞단 | GKE 내부 LoadBalancer Service | AKS 내부 LoadBalancer Service |
 | 요금 | **$0.0225/시간 + NLCU $0.006/시간** | 전달 규칙 시간 요금 + 처리 GB | Standard: 규칙 수·처리 GB 기준 |
@@ -49,8 +49,8 @@ flowchart LR
 
 | 방식 | 경로 | 장점 | 단점 |
 | --- | --- | --- | --- |
-| instance 대상 + NodePort | NLB → 노드:30000번대 포트 → kube-proxy → Pod | 노드 수만큼만 등록, 단순 | 한 번 더 홉, 다른 노드로 튈 수 있음(`externalTrafficPolicy: Local`로 줄임), 노드 그룹 교체 때 대상 갱신 필요 |
-| ip 대상 | NLB → Pod IP | 홉 감소, Pod 단위 헬스 체크 | AWS Load Balancer Controller 필요, Pod 수만큼 대상 |
+| instance 대상 + NodePort | NLB → 노드:30000번대 포트 → kube-proxy → 파드 | 노드 수만큼만 등록, 단순 | 한 번 더 홉, 다른 노드로 튈 수 있음(`externalTrafficPolicy: Local`로 줄임), 노드 그룹 교체 때 대상 갱신 필요 |
+| ip 대상 | NLB → 파드 IP | 홉 감소, 파드 단위 헬스 체크 | AWS Load Balancer Controller 필요, 파드 수만큼 대상 |
 
 <a id="nlb-alb"></a>
 

@@ -46,7 +46,7 @@ ont stats "$SCHEMA" "$DATA"
 | `$SCHEMA` `$DATA` `$SHAPES` `$D` | 온톨로지·데이터·셰이프 파일, 데이터 폴더 |
 | `$ONT_STATE` | 작업 파일 위치 (기본 `/tmp/ont-lab`) |
 | `$ONT_TODAY` | 기준일 (기본 `2026-12-05`). 지연 판정 결과가 언제 실행해도 같게 고정 |
-| `fz_up` `fz_down` `fz_reset` `fz_load` `fzq` `fzu` | Fuseki 시작·중지·초기화·업로드·질의·변경 |
+| `fz_up` `fz_down` `fz_reset` `fz_load` `fzq` `fzu` | Fuseki 시작·중지·초기화·업로드·쿼리·변경 |
 
 ## 2. 실습 파일
 

@@ -176,4 +176,4 @@ unset CREDS
 ## 7. 확인 문제
 
 1. `UnauthorizedOperation`과 `AccessDenied ... explicit deny in a service control policy`는 누가 고쳐야 하나요?
-2. 액세스 키를 Pod에 넣는 대신 무엇을 쓰나요? (03 강의의 Pod Identity)
+2. 액세스 키를 파드에 넣는 대신 무엇을 쓰나요? (03 강의의 Pod Identity)

@@ -10,7 +10,7 @@
 
 - 세 클라우드의 VPC 범위 차이(AWS·Azure는 리전, **GCP는 전역**)를 설명합니다.
 - 공인 서브넷과 사설 서브넷, NAT의 역할과 비용을 구분합니다.
-- Kubernetes Pod IP가 VPC 대역을 얼마나 먹는지 미리 계산합니다.
+- Kubernetes 파드 IP가 VPC 대역을 얼마나 먹는지 미리 계산합니다.
 
 ## 1. 쉬운 말로 먼저
 
@@ -102,14 +102,14 @@ sequenceDiagram
     NAT-->>N: 연결 상태표 보고 원래 주소로 되돌림
 ```
 
-NAT가 없거나 라우팅이 빠지면 노드가 **부팅은 되는데 이미지를 못 받아서** Pod가 `ImagePullBackOff`가 됩니다. 03 강의 문제 해결 표와 이어집니다.
+NAT가 없거나 라우팅이 빠지면 노드가 **부팅은 되는데 이미지를 못 받아서** 파드가 `ImagePullBackOff`가 됩니다. 03 강의 문제 해결 표와 이어집니다.
 
 ## 4. IP 대역 계산 — Kubernetes가 IP를 얼마나 먹나
 
-| 방식 | Pod IP 출처 | /20 서브넷(4,096개)에 들어가는 노드 수(노드당 최대 Pod 기준) |
+| 방식 | 파드 IP 출처 | /20 서브넷(4,096개)에 들어가는 노드 수(노드당 최대 파드 기준) |
 | --- | --- | --- |
-| AWS VPC CNI (기본) | **VPC 서브넷 IP를 Pod가 직접 사용** | 노드·Pod가 같은 대역 → 약 4,000 Pod. prefix delegation으로 노드당 /28 단위 할당 |
-| GKE VPC-native (기본) | 서브넷의 **보조 대역**(Pod용) | 노드당 /24(기본 110 Pod) → Pod용 /14면 노드 1,024대 |
+| AWS VPC CNI (기본) | **VPC 서브넷 IP를 파드가 직접 사용** | 노드·파드가 같은 대역 → 약 4,000 파드. prefix delegation으로 노드당 /28 단위 할당 |
+| GKE VPC-native (기본) | 서브넷의 **보조 대역**(파드용) | 노드당 /24(기본 110 파드) → 파드용 /14면 노드 1,024대 |
 | AKS Azure CNI Overlay (권장) | VNet 밖의 **오버레이 대역** | 노드 IP만 VNet에서 사용 → 대역 걱정 적음 |
 
 ## 5. LAB
@@ -138,7 +138,7 @@ NAT가 없거나 라우팅이 빠지면 노드가 **부팅은 되는데 이미�
 | 외부로 못 나감 | 라우팅 표의 0.0.0.0/0 → NAT 있나 → NAT 상태 → egress 규칙 |
 | 같은 VPC 안에서 연결 거부 | 대상의 보안 규칙 ingress → NACL(AWS) → OS 방화벽 |
 | 타임아웃(거부 아님) | 보안 규칙이 조용히 버림. Flow log에서 REJECT 찾기 |
-| Pod IP 할당 실패 | 서브넷 남은 IP (`AvailableIpAddressCount`, GKE 보조 대역) |
+| 파드 IP 할당 실패 | 서브넷 남은 IP (`AvailableIpAddressCount`, GKE 보조 대역) |
 
 ## 8. 확인 문제
 

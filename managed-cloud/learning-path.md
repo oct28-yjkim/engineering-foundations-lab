@@ -54,7 +54,7 @@ flowchart LR
 | 1 | ECS 서비스를 ALB 뒤에 띄우고 비밀값을 주입하고, 회로 차단기·오토스케일을 설정한다. 실행 역할과 태스크 역할을 구분한다 |
 | 2 | VPC 여러 개를 TGW로 묶고, NLB→ALB로 고정 IP를 주고, DNS Firewall로 도메인을 막고, 사내 DNS 전달 규칙을 RAM으로 공유한다. 비공개 S3를 CloudFront OAC로만 공개한다 |
 | 3 | RDS를 시점 복구하고, S3 수명 주기를 정하고, DynamoDB·OpenSearch·DocumentDB의 제약을 설계 단계에서 따진다 |
-| 4 | S3 날짜 폴더 로그를 카탈로그에 등록하고, Athena로 질의하고, Parquet로 바꿔 스캔 비용을 줄인다 |
+| 4 | S3 날짜 폴더 로그를 카탈로그에 등록하고, Athena로 쿼리하고, Parquet로 바꿔 스캔 비용을 줄인다 |
 | 5 | SNS 필터·SQS DLQ·redrive·EventBridge 규칙·Scheduler로 비동기 흐름을 만들고 실패 메시지를 재처리한다 |
 | 6 | KMS 키로 비밀을 암호화하고, WAF 관리 규칙·속도 제한을 걸고, 조직 단위로 GuardDuty·Security Hub·Config 집계를 위임 관리자 계정에 모은다 |
 | 7 | 소스 → 이미지 → ECS 배포 파이프라인을 만들고, StackSet으로 여러 리전에 기본 구성을 깔고 드리프트를 찾는다 |

@@ -10,7 +10,7 @@
 
 | 하는 일 | 쉬운 말 | 실제로 쓰는 것 |
 | --- | --- | --- |
-| 프록시 끼워 넣기 | Pod 옆에 경비원 배치 | sidecar(`istio-proxy`) 또는 ambient의 노드 `ztunnel` |
+| 프록시 끼워 넣기 | 파드 옆에 경비원 배치 | sidecar(`istio-proxy`) 또는 ambient의 노드 `ztunnel` |
 | 설정 배포 | 본부가 경비원들에게 지침 전달 | istiod → 각 프록시로 xDS |
 | 트래픽 정책 | 몇 %를 새 버전으로, 몇 초 기다리고 몇 번 재시도 | `VirtualService`, `DestinationRule`, `HTTPRoute` |
 | 신원 | 서비스마다 신분증 발급 | ServiceAccount 기반 SPIFFE ID 인증서 |
@@ -40,7 +40,7 @@ flowchart LR
     K[("Kubernetes API<br/>VirtualService · AuthorizationPolicy · Gateway")] --> I
 ```
 
-sidecar 모드는 Pod마다 Envoy를 붙이고, ambient 모드는 노드의 ztunnel이 L4(mTLS·L4 정책)를, 필요한 곳의 waypoint가 L7(HTTP 정책)을 맡습니다. 어느 쪽이든 istiod가 설정과 인증서를 내려 줍니다.
+sidecar 모드는 파드마다 Envoy를 붙이고, ambient 모드는 노드의 ztunnel이 L4(mTLS·L4 정책)를, 필요한 곳의 waypoint가 L7(HTTP 정책)을 맡습니다. 어느 쪽이든 istiod가 설정과 인증서를 내려 줍니다.
 
 ## 3. 딥다이브 강의
 

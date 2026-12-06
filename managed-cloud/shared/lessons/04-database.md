@@ -32,7 +32,7 @@
 
 ```mermaid
 flowchart LR
-    APP["앱 (K8s Pod)"] -- "DNS 엔드포인트<br/>5432" --> EP["DB 엔드포인트 이름"]
+    APP["앱 (K8s 파드)"] -- "DNS 엔드포인트<br/>5432" --> EP["DB 엔드포인트 이름"]
     subgraph AZ1["존 A"]
         P[("기본 노드")]
     end

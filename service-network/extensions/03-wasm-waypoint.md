@@ -19,7 +19,7 @@ on_response_headers:
     Continue를 반환한다
 ~~~
 
-먼저 Lua와 같은 결과를 만들고, 그 뒤 body 처리나 외부 호출을 추가합니다. 전역 카운터를 모든 worker·Pod가 공유한다고 가정하지 않습니다.
+먼저 Lua와 같은 결과를 만들고, 그 뒤 body 처리나 외부 호출을 추가합니다. 전역 카운터를 모든 worker·파드가 공유한다고 가정하지 않습니다.
 
 ## 배포할 artifact와 적용 설정
 
@@ -56,7 +56,7 @@ spec:
 
 ## waypoint에서는 경로 확인이 먼저다
 
-ztunnel은 HCM/Lua가 실행되는 HTTP 프록시가 아닙니다. 이 실습의 L7 handler는 실제로 경유하는 waypoint Envoy에 구성합니다. waypoint Pod가 있다는 사실과 요청이 waypoint를 통과했다는 사실을 구별합니다.
+ztunnel은 HCM/Lua가 실행되는 HTTP 프록시가 아닙니다. 이 실습의 L7 handler는 실제로 경유하는 waypoint Envoy에 구성합니다. waypoint 파드가 있다는 사실과 요청이 waypoint를 통과했다는 사실을 구별합니다.
 
 2026-12-06에 열람한 latest 문서는 1.32 계열의 TrafficExtension Lua/Wasm waypoint 예제를 안내하며 **Alpha**로 표시합니다. 운영 환경의 설치 버전과 동일하다고 가정하지 않습니다. [waypoint Lua](https://istio.io/latest/docs/ambient/usage/extend-waypoint-lua/), [waypoint Wasm](https://istio.io/latest/docs/ambient/usage/extend-waypoint-wasm/).
 

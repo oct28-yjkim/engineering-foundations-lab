@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#iam) · [3사 비교표](../comparison.md#iam)
 
-**한 줄 요약:** 클라우드 IAM은 **"누가(신원) + 무엇을(작업) + 어디에(범위)"를 허용하는 기록**입니다. 운영의 핵심은 사람에게 장기 키를 주지 않고, 프로그램(Pod·VM)에는 **클라우드가 자동으로 돌려 주는 짧은 토큰**을 쓰게 하는 것입니다.
+**한 줄 요약:** 클라우드 IAM은 **"누가(신원) + 무엇을(작업) + 어디에(범위)"를 허용하는 기록**입니다. 운영의 핵심은 사람에게 장기 키를 주지 않고, 프로그램(파드·VM)에는 **클라우드가 자동으로 돌려 주는 짧은 토큰**을 쓰게 하는 것입니다.
 
 이 강의를 마치면:
 
@@ -34,7 +34,7 @@
 flowchart LR
     subgraph WHO["누가"]
         H["사람<br/>(SSO 로그인)"]
-        W["프로그램<br/>(Pod·VM·CI)"]
+        W["프로그램<br/>(파드·VM·CI)"]
     end
     subgraph EXCH["토큰 교환"]
         T["STS / IAM Credentials /<br/>Entra ID 토큰"]
@@ -61,7 +61,7 @@ flowchart TB
         CACHE[("SSO 토큰 캐시<br/>~/.aws/sso · gcloud · az 폴더")]
     end
     subgraph CLUSTER["K8s 노드 (VM)"]
-        POD["Pod 컨테이너"]
+        POD["파드 컨테이너"]
         SAT[("투영된 SA 토큰 파일<br/>/var/run/secrets/...")]
         MDS["메타데이터 서버<br/>169.254.169.254"]
     end
@@ -84,9 +84,9 @@ flowchart TB
 
 평가 순서는 클라우드마다 표현이 다르지만 원리는 같습니다. **명시적 거부 → 조직 가드레일 → 허용 기록이 있나 → 없으면 기본 거부.**
 
-## 3. 동작 흐름 — Pod가 스토리지를 읽을 때
+## 3. 동작 흐름 — 파드가 스토리지를 읽을 때
 
-**그림 1-3. 동작 흐름: Pod가 스토리지를 읽을 때**
+**그림 1-3. 동작 흐름: 파드가 스토리지를 읽을 때**
 
 ```mermaid
 sequenceDiagram
@@ -164,7 +164,7 @@ sequenceDiagram
 
 1. GCP 프로젝트에 `roles/viewer`를 준 사용자가 같은 Folder의 다른 프로젝트도 볼 수 있나요? Folder에 줬다면?
 2. Azure에서 "전역 관리자(Global Administrator)"는 구독의 VM을 지울 수 있나요? (힌트: 두 권한 체계)
-3. Pod에 액세스 키를 Secret으로 넣는 방식과 workload identity 방식의 차이를 "키 수명"과 "유출 시 범위"로 설명하세요.
+3. 파드에 액세스 키를 Secret으로 넣는 방식과 workload identity 방식의 차이를 "키 수명"과 "유출 시 범위"로 설명하세요.
 4. `AccessDenied`와 `RequestDisallowedByPolicy`를 받았을 때 각각 누구에게 요청해야 하나요?
 
 ## 참고 자료

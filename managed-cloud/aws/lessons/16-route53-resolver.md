@@ -58,7 +58,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 16-3. 동작 흐름: corp.internal 질의가 전달되는 순서**
+**그림 16-3. 동작 흐름: corp.internal 쿼리가 전달되는 순서**
 
 ```mermaid
 sequenceDiagram

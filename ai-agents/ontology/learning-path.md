@@ -31,10 +31,10 @@
 
 | 강의 | 계층 | 핵심 질문 | 대표 LAB | 예상 시간 |
 | --- | --- | --- | --- | --- |
-| [00](lessons/00-overview-first-graph.md) | 전체 구조 | 온톨로지·지식 그래프·에이전트는 어떻게 쌓이나? | 첫 질의, 추론 맛보기 | 1.5시간 |
+| [00](lessons/00-overview-first-graph.md) | 전체 구조 | 온톨로지·지식 그래프·에이전트는 어떻게 쌓이나? | 첫 쿼리, 추론 맛보기 | 1.5시간 |
 | [01](lessons/01-rdf-turtle.md) | 데이터 모델 | 사실을 어떤 값 종류로 적어야 사고가 없나? | 문자열 숫자, 빈 노드 중복 | 2시간 |
 | [02](lessons/02-rdfs-owl-reasoning.md) | 추론 | 규칙이 무엇을 채우고, 무엇을 잘못 채우나? | domain 오용, sameAs | 3시간 |
-| [03](lessons/03-sparql-fuseki.md) | 질의·서버 | 업무 질문을 어떻게 질의로 바꾸고 서버로 제공하나? | 지연 배송, Fuseki HTTP | 3시간 |
+| [03](lessons/03-sparql-fuseki.md) | 쿼리·서버 | 업무 질문을 어떻게 쿼리로 바꾸고 서버로 제공하나? | 지연 배송, Fuseki HTTP | 3시간 |
 | [04](lessons/04-shacl-validation.md) | 검증 | 데이터가 규칙을 지키는지 어떻게 검사하나? | 추론 모드 비교 | 2시간 |
 | [05](lessons/05-business-ontology.md) | 업무 모델 | 객체·링크·행동으로 업무를 어떻게 옮기나? | CSV 관문, 행동 거절 4종 | 3시간 |
 | [06](lessons/06-ontology-agent.md) | 에이전트 | 온톨로지에서 도구를 만들어 LLM을 어떻게 안전하게 쓰나? | 승인 흐름, Claude 실행 | 3시간 |

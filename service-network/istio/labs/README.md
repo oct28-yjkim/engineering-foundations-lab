@@ -193,7 +193,7 @@ istioctl ztunnel-config workloads | grep -E 'NAMESPACE|ambient-lab'
 ka curl -s -D- -o /dev/null httpbin:8000/get | grep -i -E '^HTTP|x-envoy|server'
 ```
 
-**통과 기준:** Pod마다 컨테이너가 앱 하나뿐(`istio-proxy` 없음), RESTARTS 0, PROTOCOL `HBONE`, WAYPOINT `waypoint`. 응답 header의 `server`가 `istio-envoy`이면 waypoint(Envoy)를 거친 것입니다. I-L1의 sidecar 결과와 표로 비교합니다.
+**통과 기준:** 파드마다 컨테이너가 앱 하나뿐(`istio-proxy` 없음), RESTARTS 0, PROTOCOL `HBONE`, WAYPOINT `waypoint`. 응답 header의 `server`가 `istio-envoy`이면 waypoint(Envoy)를 거친 것입니다. I-L1의 sidecar 결과와 표로 비교합니다.
 
 ### 과제 4-B. 사건 — waypoint를 거치지 않는 L7 정책
 

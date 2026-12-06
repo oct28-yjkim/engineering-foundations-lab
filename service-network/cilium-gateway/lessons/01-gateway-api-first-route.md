@@ -8,7 +8,7 @@
 
 이 강의를 마치면:
 
-- GatewayClass → Gateway → HTTPRoute → Service → Pod 연결을 그리고 각 리소스의 담당자를 말합니다.
+- GatewayClass → Gateway → HTTPRoute → Service → 파드 연결을 그리고 각 리소스의 담당자를 말합니다.
 - kind에 Cilium(kube-proxy 대체 + Gateway API)을 설치하고 `cilium status`로 확인합니다.
 - 첫 HTTPRoute를 만들고 status condition(Accepted, ResolvedRefs, Programmed)을 읽습니다.
 - "API는 성공인데 요청은 실패"하는 사건을 route 연결·backend 쪽으로 나눠 찾습니다.
@@ -41,7 +41,7 @@ flowchart LR
     subgraph NODE["노드 데이터 경로"]
         N --> BPF["Cilium eBPF<br/>TPROXY로 Envoy에 넘김"]
         BPF --> E["cilium-envoy<br/>L7 route"]
-        E --> P["echo-v1 Pod"]
+        E --> P["echo-v1 파드"]
     end
     OP["cilium-operator"] -. Gateway/HTTPRoute 읽기 .-> K8S
     OP -. CiliumEnvoyConfig 생성 .-> AG["cilium-agent"]
@@ -55,7 +55,7 @@ flowchart LR
     GC["GatewayClass cilium<br/>controllerName"] -->|"구현 지정"| GW["Gateway web-gw<br/>listener http :8080"]
     HR["HTTPRoute web"] -->|"parentRefs"| GW
     HR -->|"backendRefs"| SVC["Service echo-v1"]
-    SVC -->|"selector"| POD["echo-v1 Pod"]
+    SVC -->|"selector"| POD["echo-v1 파드"]
     GW -.->|"status: Accepted · Programmed"| ST1["Gateway 상태"]
     HR -.->|"status: Accepted · ResolvedRefs"| ST2["HTTPRoute 상태"]
     classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
@@ -399,7 +399,7 @@ kind delete cluster --name cilium-lab
 | Route ResolvedRefs False `BackendNotFound` | Service 이름·포트 |
 | Route ResolvedRefs False `RefNotPermitted` | 다른 namespace backend인데 ReferenceGrant 없음 (C-02) |
 | 404 + `server: envoy` | route 매칭 실패(경로·hostname) |
-| 503 `no healthy upstream` | EndpointSlice가 비었는지, Pod Ready |
+| 503 `no healthy upstream` | EndpointSlice가 비었는지, 파드 Ready |
 | curl이 연결 자체 실패 | kind extraPortMappings, host network 모드, 노드에서 `ss -ltnp | grep 8080` |
 | kind에서 kubelet unhealthy, `cgroup v1 ... unsupported` | kind 설정에 `kubeadmConfigPatches`로 `KubeletConfiguration` `failCgroupV1: false` (Istio I-01 7절) |
 
@@ -412,7 +412,7 @@ kind delete cluster --name cilium-lab
 
 <details><summary>답 보기</summary>
 
-1. backend Service의 EndpointSlice(Ready endpoint 수)와 Pod 상태를 확인합니다. status는 참조만 검사하고 Pod가 살아 있는지는 보지 않습니다.
+1. backend Service의 EndpointSlice(Ready endpoint 수)와 파드 상태를 확인합니다. status는 참조만 검사하고 파드가 살아 있는지는 보지 않습니다.
 2. 404입니다. Gateway는 요청을 받았지만 맞는 route가 없습니다. 503은 route는 찾았는데 보낼 endpoint가 없거나 연결에 실패한 경우입니다.
 3. `kubectl -n kube-system rollout restart deploy/cilium-operator`와 `ds/cilium`으로 다시 시작해 CRD를 인식하게 합니다.
 4. 정문(포트·TLS·주소)은 인프라 팀이, 경로 규칙은 앱 팀이 따로 관리하도록 권한과 책임을 나누기 위해서입니다.

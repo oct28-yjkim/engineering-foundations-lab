@@ -47,7 +47,7 @@ flowchart LR
     RG["ReferenceGrant<br/>namespace shared"] -. 허락 .-> R
 ```
 
-**그림 2-2. 물리 구조: TLS가 끝나는 곳과 namespace별 Pod**
+**그림 2-2. 물리 구조: TLS가 끝나는 곳과 namespace별 파드**
 
 ```mermaid
 flowchart TB
@@ -58,8 +58,8 @@ flowchart TB
             SEC[("Secret web-tls<br/>netlab namespace")]
         end
         subgraph WK["worker 노드"]
-            P1["echo-v1 · echo-v2 Pod<br/>netlab"]
-            P2["shared-echo Pod<br/>shared"]
+            P1["echo-v1 · echo-v2 파드<br/>netlab"]
+            P2["shared-echo 파드<br/>shared"]
         end
     end
     CURL -->|"HTTP · HTTPS"| CE
@@ -438,7 +438,7 @@ kubectl -n netlab delete httproute http-redirect
 | 인증서 Secret은 같은 namespace 기본 | 다른 namespace Secret은 ReferenceGrant 필요 | 인증서 전용 namespace + ReferenceGrant |
 | listener hostname과 SNI | 다른 이름은 handshake 단계에서 끊김(exit 35) | 필요한 이름마다 listener 또는 와일드카드 인증서 |
 | 인증서 갱신 | Secret을 바꾸면 반영되지만 만료 감시는 직접 | cert-manager로 자동 발급·갱신 |
-| backend까지 TLS | 기본은 Gateway→Pod 평문 | BackendTLSPolicy(지원 범위 확인) 또는 mesh mTLS |
+| backend까지 TLS | 기본은 Gateway→파드 평문 | BackendTLSPolicy(지원 범위 확인) 또는 mesh mTLS |
 | RegularExpression 경로 | 구현체마다 문법·지원 차이 | 가능하면 Exact/PathPrefix |
 | 필터 지원 범위 | Extended 기능은 구현체별 지원 다름 | Cilium 문서의 conformance·지원 기능 표 |
 

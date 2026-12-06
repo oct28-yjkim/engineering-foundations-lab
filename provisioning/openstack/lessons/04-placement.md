@@ -224,7 +224,7 @@ iniset /etc/nova/nova-cpu.conf DEFAULT reserved_host_memory_mb 512 && sudo syste
 | 재고 보고는 주기적 | 설정을 바꿔도 최대 수십 초~수 분 뒤 반영 | 변경 후 `inventory list`로 반영 확인 |
 | 주인 없는 할당이 남을 수 있음 | 실패·장애 뒤 장부만 남아 자원이 묶임 | `nova-manage placement audit`로 정기 점검 |
 | `trait set`은 목록 전체 교체 | 기존 trait를 빼먹으면 지워짐 (CPU 기능 trait 등) | 항상 `trait list` 결과에 더해서 설정 |
-| Placement가 멈추면 새 배치 불가 | 새 VM 생성·resize·이동이 실패. 실행 중인 VM은 영향 없음 | 운영에서는 여러 대 + 로드밸런서 |
+| Placement가 멈추면 새 배치 불가 | 새 VM 생성·resize·이동이 실패. 실행 중인 VM은 영향 없음 | 운영에서는 여러 대 + 로드 밸런서 |
 | 숫자로 표현 못 하는 조건은 Nova 필터 몫 | 서버 그룹·일부 이미지 조건은 Placement 후보에 반영 안 됨 | `No valid host`면 Placement 후보와 scheduler 로그를 함께 확인 |
 | 직접 재고 수정은 덮어쓰여짐 | `inventory set`으로 고쳐도 nova-compute가 다음 보고 때 되돌림 | 배율·예약은 nova 설정으로 변경 |
 
