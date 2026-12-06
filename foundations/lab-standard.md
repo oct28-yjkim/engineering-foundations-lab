@@ -124,6 +124,8 @@ chq "SELECT count() FROM orders"
 - **contains(기본):** 예상 출력의 줄마다, 실제 출력에서 그 문자열을 포함한 줄이 같은 순서로 나와야 합니다. 공백 개수 차이는 무시합니다. 줄 하나를 `...`로 쓰면 "여러 줄 생략"입니다.
 - **exact:** 전체가 같아야 합니다. **regex:** 줄마다 정규식. **lines:** 순서 무시, 줄 집합이 같아야 합니다.
 - 비교 전에 시각(`<TIME>`), 날짜(`<DATE>`), UUID(`<UUID>`), 16자 이상 16진수(`<HEX>`), `12ms` 같은 시간 값(`<DUR>`)을 가립니다. 예상 출력에도 이 표식을 그대로 쓸 수 있습니다. 코스 고유 값은 `runner.masks`로 추가합니다.
+- 실행 환경마다 다른 값도 자동으로 가립니다: 리포 경로(`<REPO>`), 임시 작업 폴더(`<TMP>`), 홈 폴더(`<HOME>`), `사용자@호스트`(`<USER>@<HOST>`). `--fill`도 이 표식으로 써 넣으므로 강의에 로컬 절대경로가 남지 않습니다. 코스 `masks`가 먼저 적용되고 남은 경로에 이 표식이 붙습니다.
+- 병렬 작업처럼 줄 순서가 실행마다 바뀌는 출력은 `<!-- lab: expect match=lines -->`로 순서를 무시합니다.
 - 화면 라벨은 둘만 씁니다. 러너가 비교하는 블록 위에는 **예상 출력**, 비교하지 않는 설명용 출력 위에는 **출력 예시**입니다.
 - 손으로 쓰지 않습니다. 마커만 달고 `--fill`로 실측값을 채운 뒤, 매번 바뀌는 부분만 `...`이나 표식으로 고칩니다.
 
@@ -137,7 +139,7 @@ chq "SELECT count() FROM orders"
 | `python3 scripts/lab_run.py databases/duckdb 03 05` | 해당 번호 강의만 |
 | `python3 scripts/lab_run.py databases/duckdb --list` | 실행하지 않고 블록별 계획만 |
 | `python3 scripts/lab_run.py databases/duckdb --fill 03` | 03 강의의 예상 출력 블록을 실측 출력으로 갱신 |
-| `python3 scripts/lab_run.py databases/postgresql --mode smoke` | `lab_up` → `lab_check` → `lab_down` |
+| `python3 scripts/lab_run.py databases/postgresql --mode smoke` | `lab_up` → `lab_check` → `lab_down` (up이 실패하면 check는 건너뛰고 down만 실행) |
 | `python3 scripts/lab_run.py --all --mode unit` | 모든 코스의 `checks.unit` |
 
 - 강의 하나를 bash 하나로 실행합니다. 앞 블록에서 만든 변수와 `cd`가 뒤 블록에 이어집니다. 학습자가 터미널 하나에서 차례로 붙여 넣는 것과 같습니다.

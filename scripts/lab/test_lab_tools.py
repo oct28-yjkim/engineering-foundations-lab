@@ -94,6 +94,16 @@ class CompareTest(unittest.TestCase):
         self.assertTrue(lab_run.compare(r"^rows: \d+$", "rows: 12", "regex", [])[0])
         self.assertTrue(lab_run.compare("b\na", "a\nb", "lines", [])[0])
 
+    def test_env_masks(self):
+        tmp = pathlib.Path("/tmp/lab-xyz")
+        text = f"{lab_run.ROOT}/a {tmp}/b {pathlib.Path.home()}/c"
+        out = lab_run.apply_env_masks(text, tmp)
+        self.assertEqual(out, "<REPO>/a <TMP>/b <HOME>/c")
+        import getpass
+        import socket
+        who = f"{getpass.getuser()}@{socket.gethostname()}"
+        self.assertEqual(lab_run.apply_env_masks(f"lock by {who}"), "lock by <USER>@<HOST>")
+
     def test_split_marker_mid_line(self):
         out = "@@LAB:BEGIN:1@@\nhello\x1b[0m@@LAB:END:1:3@@\n@@LAB:BEGIN:2@@\npartial"
         parts = lab_run.split_output(out)
@@ -148,6 +158,20 @@ class EndToEndTest(unittest.TestCase):
 
     def test_smoke(self):
         self.assertEqual(self.run_cli("--mode", "smoke"), 0)
+
+    def test_up_failure_skips_rest(self):
+        lab = self.root / "cat/course/labs/lab.yaml"
+        lab.write_text(lab.read_text(encoding="utf-8").replace('up: "echo up"', 'up: "false"'), encoding="utf-8")
+        import json
+        self.assertEqual(self.run_cli("--mode", "smoke"), 1)
+        rep = json.loads((self.root / "r.json").read_text(encoding="utf-8"))
+        self.assertEqual(rep["entry"]["up"]["status"], "fail")
+        self.assertEqual(rep["entry"]["check"]["status"], "skip")
+        self.assertEqual(rep["entry"]["down"]["status"], "ok")
+        self.assertEqual(self.run_cli(), 1)
+        rep = json.loads((self.root / "r.json").read_text(encoding="utf-8"))
+        self.assertEqual(rep["lessons"], [])
+        self.assertNotIn("check", rep["entry"])
 
 
 if __name__ == "__main__":

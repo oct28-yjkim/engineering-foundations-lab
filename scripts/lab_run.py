@@ -27,6 +27,8 @@ import re
 import shutil
 import subprocess
 import sys
+import getpass
+import socket
 import tempfile
 import time
 
@@ -47,6 +49,28 @@ MASKS = [
 
 
 # ------------------------------------------------------------------ 비교
+
+def env_masks(tmp=None):
+    """실행 환경마다 다른 값(경로·사용자@호스트)을 표식으로. --fill과 비교에 함께 씁니다.
+    긴 경로부터 바꿔야 HOME이 REPO 일부를 먼저 먹지 않습니다."""
+    paths = [(str(tmp), "<TMP>")] if tmp else []
+    paths += [(str(ROOT), "<REPO>"), (os.path.expanduser("~"), "<HOME>")]
+    out = [(re.escape(v), r) for v, r in
+           sorted(paths, key=lambda x: -len(x[0])) if v not in ("", "/")]
+    try:
+        user, host = getpass.getuser(), socket.gethostname()
+        if user and host:
+            out.append((re.escape(f"{user}@{host}") + r"\b", "<USER>@<HOST>"))
+    except Exception:  # noqa: BLE001 - 사용자명을 못 읽는 환경이면 건너뜀
+        pass
+    return out
+
+
+def apply_env_masks(text, tmp=None):
+    for pat, rep in env_masks(tmp):
+        text = re.sub(pat, lambda _m, r=rep: r, text)
+    return text
+
 
 def normalize(text, extra_masks):
     text = ANSI.sub("", text).replace("\r", "")
@@ -211,10 +235,12 @@ def run_lesson(course_dir, lab, md, include_paid, logdir):
     out, timed_out = run_script(lines, runner.get("timeout", 900), logdir / f"{md.stem}.log")
     parts = split_output(out)
     patterns = runner.get("fail_patterns", []) + DEFAULT_FAIL
-    masks = [(m["pattern"], m["replace"]) for m in runner.get("masks", [])]
+    # 순서: 기본 MASKS → 코스 masks(원래 경로를 보고 판단) → 환경 표식(남은 경로·사용자@호스트)
+    masks = [(m["pattern"], m["replace"]) for m in runner.get("masks", [])] + env_masks(tmp)
     for s in todo:
         o, rc = parts.get(str(s.idx), ("", None))
         judge(s, o, rc, patterns, masks)
+        s.output = apply_env_masks(s.output, tmp)   # 보고서와 --fill에는 절대경로를 남기지 않음
     shutil.rmtree(tmp, ignore_errors=True)
     if timed_out:
         print(f"   ! 시간 초과({runner.get('timeout', 900)}초)")
@@ -240,18 +266,24 @@ def fill_lesson(md, steps):
 
 
 def run_entry(course_dir, lab, names, logdir, label):
-    """entry의 up/check/down을 한 셸에서 실행. 결과: {이름: (상태, rc)}"""
+    """entry의 up/check/down을 한 셸에서 실행. 결과: {이름: (상태, rc, 출력)}
+    앞 명령이 실패하면 뒤 명령은 실행하지 않고 skip으로 남깁니다(up 실패 뒤 check 무의미)."""
     entry = lab.get("entry", {})
     cmds = [(n, entry[n]) for n in names if entry.get(n)]
     if not cmds:
         return {}
     lines = shell_prelude(course_dir, lab, ROOT)
     for n, c in cmds:
-        lines += [f"echo '{BEGIN}{n}@@'", c, f"echo \"{END}{n}:$?@@\""]
+        lines += [f"echo '{BEGIN}{n}@@'", c, "__lab_rc=$?", f"echo \"{END}{n}:$__lab_rc@@\"",
+                  '[ "$__lab_rc" -eq 0 ] || exit "$__lab_rc"']
     out, _ = run_script(lines, lab.get("runner", {}).get("timeout", 900), logdir / f"_{label}.log")
     parts = split_output(out)
     res = {}
     for n, _ in cmds:
+        if n not in parts and res and any(v[0] == "fail" for v in res.values()):
+            res[n] = ("skip", None, "")
+            print(f"  SKIP entry.{n} (앞 단계 실패)")
+            continue
         o, rc = parts.get(n, ("", None))
         res[n] = ("ok" if rc == 0 else "fail", rc, o[-2000:])
         print(f"  {'OK  ' if rc == 0 else 'FAIL'} entry.{n} (rc={rc})")
@@ -340,6 +372,10 @@ def run_course(course, args):
         try:
             if not args.no_up:
                 report["entry"].update(run_entry(course_dir, lab, ["up"], logdir, "up"))
+            up_failed = report["entry"].get("up", ("ok",))[0] == "fail"
+            if up_failed:
+                print("  entry.up 실패로 강의·check 실행을 건너뜁니다")
+                files = []
             for md in files:
                 steps = run_lesson(course_dir, lab, md, args.include_paid, logdir)
                 counts = {k: sum(1 for s in steps if s.status == k) for k in ("ok", "fail", "mismatch", "skip")}
@@ -355,11 +391,12 @@ def run_course(course, args):
                         print(f"     → 예상 출력 {n}곳 갱신")
                 report["lessons"].append({"file": str(md.relative_to(ROOT)), **counts,
                                           "blocks": [s.to_json() for s in steps]})
-            report["entry"].update(run_entry(course_dir, lab, ["check"], logdir, "check"))
+            if not up_failed:
+                report["entry"].update(run_entry(course_dir, lab, ["check"], logdir, "check"))
         finally:
             if not args.no_down:
                 report["entry"].update(run_entry(course_dir, lab, ["down"], logdir, "down"))
-    bad = any(v[0] != "ok" for v in report["entry"].values()) \
+    bad = any(v[0] == "fail" for v in report["entry"].values()) \
         or any(l["fail"] or l["mismatch"] for l in report["lessons"]) \
         or any(u["status"] != "ok" for u in report["unit"])
     report["result"] = "fail" if bad else "pass"
