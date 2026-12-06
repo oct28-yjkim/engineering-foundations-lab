@@ -39,7 +39,10 @@ BAD = {
 }
 # 검사에서 제외할 명령 (앞부분 일치): 대화형 명령, 확장 설치가 필요한 명령
 SKIP = ["aws configure sso", "aws sso login", "gcloud auth login", "gcloud init", "az login",
-        "az monitor log-analytics query", "az extension add"]
+        "az monitor log-analytics query", "az extension add",
+        "az network vwan", "az network vhub",   # virtual-wan 확장 필요
+        "az dns-resolver", "az ml ", "az afd",  # dns-resolver·ml·cdn 확장 필요
+        "aws cloudfront update-distribution"]  # 앞 단계의 가짜 응답으로는 설정 JSON을 만들 수 없음
 
 WRAPPER = r'''#!/usr/bin/env bash
 # check_cli 래퍼: $1=cli 이름, 나머지=인자
@@ -54,7 +57,9 @@ case "$cli" in
 esac
 printf '%s' "$out" | head -c 1500 >> "$CHECK_LOG"; printf '\x1d\n' >> "$CHECK_LOG"
 # $(...) 자리에 들어갈 가짜 값. az는 --resource 등이 리소스 ID 형식을 요구하므로 ID 모양으로 출력
+# --query가 버전 번호(정수)를 고르면 정수를 출력 (Prefix List --current-version 등)
 if [ "$cli" = az ]; then echo "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Fake/items/dummy"
+elif printf '%s\n' "$@" | grep -q 'Version$'; then echo 1
 else echo dummy; fi
 '''
 STUB = "#!/usr/bin/env bash\necho dummy\n"
@@ -99,7 +104,8 @@ def main(argv):
         script = "set +e\ncd " + ROOT + "\n" + "\n".join(
             "{\n" + b + "\n} </dev/null >/dev/null 2>&1" for b in bash_blocks(f))
         env = dict(os.environ, PATH=bindir + ":" + os.environ["PATH"], HOME=home, CHECK_LOG=log,
-                   REAL_AWS=real["aws"] or "", REAL_GCLOUD=real["gcloud"] or "", REAL_AZ=real["az"] or "",
+                   REAL_AWS=real["aws"] or "", LAB_CONFIRM="yes",  # 되돌리기 어려운 블록도 문법 검사
+                   REAL_GCLOUD=real["gcloud"] or "", REAL_AZ=real["az"] or "",
                    CLOUDSDK_CONFIG=os.path.join(home, "gcloud"), AZURE_CONFIG_DIR=os.path.join(home, "azure"),
                    AWS_CONFIG_FILE=os.path.join(home, "aws-config"),
                    AWS_SHARED_CREDENTIALS_FILE=os.path.join(home, "aws-cred"))

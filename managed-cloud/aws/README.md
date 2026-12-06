@@ -4,7 +4,7 @@
 
 > 개념은 [공통 강의](../shared/README.md)에서, 손은 여기서 움직입니다. 각 강의 위쪽의 "공통 강의" 링크로 개념 강의와 오갈 수 있습니다.
 
-AWS CLI(`aws`)와 `eksctl`, `kubectl`만으로 **계정 가드레일 → IAM → VPC → EKS → RDS → CloudWatch → 비용 → 장애 훈련**을 순서대로 실습합니다. 02에서 만든 VPC를 03(EKS)·04(RDS)가 이어서 쓰고, 07에서 03·04 리소스로 장애를 일으킨 뒤 정리 스크립트로 전부 지웁니다.
+AWS CLI(`aws`)와 `eksctl`, `kubectl`만으로 **계정 가드레일 → IAM → VPC → EKS → RDS → CloudWatch → 비용 → 장애 훈련**을 순서대로 실습하고, 이어서 업무 시나리오(08~13)와 많이 쓰는 서비스(14~22) LAB을 합니다. 02에서 만든 VPC를 03(EKS)·04(RDS)가 이어서 쓰고, 07에서 03·04 리소스로 장애를 일으킨 뒤 정리 스크립트로 전부 지웁니다.
 
 ## 시작하기
 
@@ -13,7 +13,10 @@ AWS CLI(`aws`)와 `eksctl`, `kubectl`만으로 **계정 가드레일 → IAM →
 | ① | [환경 준비](environment.md) | CLI·eksctl·kubectl 설치, SSO 로그인 |
 | ② | [00 계정·예산·태그](lessons/00-account-guardrails.md) | **예산 알림을 먼저** 만듦 |
 | 참고 | [labs/env.sh](labs/env.sh) | 모든 강의가 `source`하는 공통 변수·함수(`tagspec`, `lab_save`, `lab_resources`) |
-| 참고 | [labs/cleanup.sh](labs/cleanup.sh) | 코스 전체 리소스 정리 |
+| 참고 | [labs/cleanup.sh](labs/cleanup.sh) | 00~07 리소스 정리 |
+| 참고 | [labs/net.sh](labs/net.sh) | 08~22가 추가로 `source`하는 함수(`wait_for`, `reach`, `probe`, `mk_alb`, `athena`, `logtail`, `lambda_role`) |
+| 참고 | [labs/cleanup-scenarios.sh](labs/cleanup-scenarios.sh) | 08~13 리소스 정리(TGW·LB·Lambda·Route 53·추적) |
+| 참고 | [labs/cleanup-services.sh](labs/cleanup-services.sh) | 14~21 리소스 정리. 16·14가 09·02의 VPC를 쓰므로 **가장 먼저** 실행 |
 
 ## 강의
 
@@ -28,7 +31,36 @@ AWS CLI(`aws`)와 `eksctl`, `kubectl`만으로 **계정 가드레일 → IAM →
 | [06](lessons/06-cost.md) | Cost Explorer·요금 파일 | 서비스·사용 유형별 비용, 태그 활성화, 고아 리소스 | 약 $0.05 (API) |
 | [07](lessons/07-incident-drills.md) | 종합 | 노드 강제 종료, DB 재시작, 권한 회수, 할당량, 범인 찾기 | 03·04 유지 비용 |
 
-코스 전체를 하루에 몰아서 하면 약 **$2~3**입니다. 무료 플랜 신규 계정은 크레딧($100~200)으로 충당됩니다. 강의별 상세 요금과 근거 링크는 [실습 비용 총정리](../shared/cost.md#aws)에 있습니다.
+### 업무 시나리오 LAB (운영에서 쓰는 리소스 기준)
+
+09에서 만든 VPC 3개·TGW를 10~12가 이어서 쓰고, 13에서 12의 변경을 추적합니다. 순서와 이유는 [업무 기반 학습 경로](../learning-path.md)에 있습니다.
+
+| 강의 | 서비스 | 실습 내용 | 1시간 비용(us-east-1) |
+| --- | --- | --- | --- |
+| [08](lessons/08-multi-account-iam.md) | Organizations·SCP·IAM·EKS 액세스 항목 | OU·SCP, 외부 ID 교차 계정 역할, 권한 경계, 정책 검사, 네임스페이스 권한 | 0원 |
+| [09](lessons/09-transit-gateway.md) | Transit Gateway·Prefix List·Reachability | VPC 3개 허브 연결, TGW 라우팅 표로 구역 분리, 경로 분석 | 약 $0.35 |
+| [10](lessons/10-nlb-alb.md) | internal ALB·NLB·Lambda | NLB가 ALB를 대상으로, 고정 IP 확인, NodePort 대상 비교 | 약 $0.20 |
+| [11](lessons/11-weighted-dns-cutover.md) | Route 53 사설 영역 | 가중치 100/0 → 90/10 → 50/50 → 0/100, 롤백 | 약 $0.22 |
+| [12](lessons/12-flowlogs-reachability.md) | VPC·TGW Flow Logs·Reachability | 대역 목록 삭제 장애 → REJECT 위치 → 막은 설정 → 버전 복구 | 약 $0.60 |
+| [13](lessons/13-cloudtrail-investigation.md) | CloudTrail·S3·Athena·GuardDuty | 이벤트 기록 조사, 추적 → S3 수명 주기, SQL 조사, 샘플 탐지 | 1센트 미만 |
+
+### 많이 쓰는 서비스 LAB (14~22)
+
+실제 운영에서 "많이 씀"으로 분류된 서비스부터 채웠습니다. 14의 ECS 서비스를 18이 배포 대상으로, 09의 VPC를 16이 이어서 씁니다. 22는 실습 전용 계정에서만 합니다.
+
+| 강의 | 서비스 | 실습 내용 | 1시간 비용(us-east-1) |
+| --- | --- | --- | --- |
+| [14](lessons/14-ecs-fargate.md) | ECS Fargate·ECR 풀스루 캐시·Secrets Manager·SSM·KMS·ALB·App Auto Scaling | 비밀값 주입·교체 재배포, 회로 차단기 롤백, CPU 목표 추적 | 약 $0.07 |
+| [15](lessons/15-glue-athena.md) | Glue 카탈로그·크롤러·ETL, Athena, S3 | dt= 파티션 로그 → 표, JSON→Parquet 스캔 비교, MSCK | 약 $0.15~0.30(실행당) |
+| [16](lessons/16-route53-resolver.md) | Route 53 Resolver·DNS Firewall·쿼리 로그·RAM | 도메인 차단, 아웃바운드·인바운드 엔드포인트로 사내 DNS 전달, 규칙 공유 | 약 $0.50(엔드포인트 4개) |
+| [17](lessons/17-cloudformation-stacksets.md) | CloudFormation StackSet·변경 세트 | 2개 리전 배포, 리전별 덮어쓰기, 드리프트, service-managed | 0원 |
+| [18](lessons/18-codepipeline.md) | CodeBuild·CodePipeline V2·ECR·ECS 배포 | 소스 zip → 이미지 → 롤링 배포, 빌드 실패 격리, 블루/그린 비교 | 약 $0.05 미만 |
+| [19](lessons/19-events-messaging.md) | API Gateway HTTP·Lambda·SNS·SQS·EventBridge·Scheduler | 필터 구독, DLQ·redrive, 이벤트 규칙, 일정 | 0원(무료 한도) |
+| [20](lessons/20-bedrock-sagemaker.md) | Bedrock(Converse·호출 로깅)·SageMaker(학습 잡·서버리스 추론) | 추론 프로필 선택, LiteLLM 연결, scikit-learn 학습·배포 | $0.05 미만 |
+| [21](lessons/21-cloudfront-waf.md) | CloudFront OAC·S3·WAF | 비공개 버킷 CDN 공개, 캐시·무효화, 관리 규칙·속도 제한 | 약 $0.02 |
+| [22](lessons/22-control-tower-landing-zone.md) | Control Tower·Organizations·RCP·Identity Center·GuardDuty 위임 | API로 랜딩 존, OU 등록, Account Factory, 컨트롤, 권한 세트 | 무료 + Config 등 월 몇 달러, **계정은 폐쇄만 가능** |
+
+00~07을 하루에 몰아서 하면 약 **$2~3**, 08~13은 약 **$1.5~2**, 14~21은 약 **$1.5**(16 엔드포인트를 30분 안에 지울 때)입니다. 무료 플랜 신규 계정은 크레딧($100~200)으로 충당됩니다. 강의별 상세 요금과 근거 링크는 [실습 비용 총정리](../shared/cost.md#aws)에 있습니다.
 
 ## 다른 코스와의 연결
 

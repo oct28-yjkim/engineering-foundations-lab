@@ -40,6 +40,9 @@ lab_save() {  # lab_save NAME VALUE
   echo "export $1='$2'" >> "$LAB_VARS.tmp" && mv "$LAB_VARS.tmp" "$LAB_VARS"
 }
 
+# 코드·JSON 같은 임시 파일을 두는 곳 (저장소 밖)
+export LAB_DIR="${TMPDIR:-/tmp}/$LAB_ID"; mkdir -p "$LAB_DIR"
+
 myip() { curl -s --max-time 5 https://checkip.amazonaws.com | tr -d '\n'; }
 
 # 이 LAB 태그가 붙은 리소스 목록 (비용 확인·정리 전 점검)

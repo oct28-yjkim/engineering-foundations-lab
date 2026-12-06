@@ -8,13 +8,17 @@
 
 | 경로 | 학습 범위 |
 | --- | --- |
+| [업무 기반 학습 경로](learning-path.md) | 운영에서 쓰는 AWS 서비스 9개 분류(컴퓨트·네트워크·데이터·분석·메시징·보안·거버넌스·CI/CD·관측·AI) + 다계정 구성, "많이 씀" 우선 LAB 순서 |
+| [리소스 대응표](shared/service-map/README.md) | 실제 사용 AWS 서비스(●● 많이 씀·● 씀)와 GCP·Azure 대응, 기반·제약·사용 사례·요금, 다계정 구성(Control Tower·Organizations·Identity Center) |
 | [공통 강의](shared/README.md) | 00 계정·가드레일 → 01 IAM → 02 네트워크 → 03 관리형 Kubernetes → 04 관리형 DB → 05 모니터링·로깅 → 06 비용 → 07 장애 대응, [3사 비교표](shared/comparison.md) |
-| [AWS](aws/README.md) | IAM·VPC·EKS·RDS·CloudWatch·Cost Explorer, `aws`·`eksctl` LAB 8개 |
+| [AWS](aws/README.md) | IAM·VPC·EKS·RDS·CloudWatch·Cost Explorer LAB 00~07 + 업무 시나리오 LAB 08~13(멀티 계정 IAM·Transit Gateway·NLB→ALB·가중치 DNS·Flow Logs·CloudTrail) + 많이 쓰는 서비스 LAB 14~22(ECS·Glue·Athena·Resolver·StackSet·CodePipeline·이벤트·Bedrock·SageMaker·CloudFront·WAF·Control Tower) |
 | [GCP](gcp/README.md) | IAM·VPC·GKE·Cloud SQL·Cloud Monitoring/Logging·Recommender, `gcloud` LAB 8개 |
 | [Azure](azure/README.md) | Entra ID/RBAC·VNet·AKS·PostgreSQL Flexible·Azure Monitor·Cost Management, `az` LAB 8개 |
 | [실습 비용 총정리](shared/cost.md) | 강의별 단가·무료 혜택·코스 전체 예상 비용·정리 체크리스트 |
 
 ## 학습 순서
+
+운영 업무에 바로 쓰려면 [업무 기반 학습 경로](learning-path.md)를 따릅니다. 세 클라우드를 개념 축으로 고르게 배우려면 아래 순서입니다.
 
 1. [공통 강의 00](shared/lessons/00-overview.md)을 읽고 클라우드 하나를 고릅니다. 신규 계정 혜택으로 보면 **GCP(크레딧 $300, GKE 관리 수수료 크레딧)**가 가장 저렴하고, Azure는 PostgreSQL·AKS control plane이 무료이며, AWS는 EKS·NAT 시간 요금이 커서 03을 한 번에 끝내는 계획이 필요합니다.
 2. 고른 클라우드의 **환경 준비 → 00 LAB(예산 알림 먼저)**를 합니다.
@@ -36,6 +40,6 @@
 
 ## 검증 범위
 
-이 코스의 LAB은 **실제 클라우드 계정으로 실행하지 않았습니다.** 대신 [CLI 문법 검사 스크립트](shared/labs/check_cli.py)로 강의의 `aws`(CLI 1.46)·`gcloud`(570.0.0)·`az`(2.94.0) 호출 510개를 가짜 자격 증명으로 실행해 명령·옵션 이름을 확인했고, 이 과정에서 실제 오류 10건을 찾아 고쳤습니다. API 동작·응답 형식·권한·리전별 지원은 직접 실행해서 확인해야 합니다. 요금은 2026-12-06 기준이며 [비용 총정리](shared/cost.md)에 근거 링크가 있습니다.
+이 코스의 LAB은 **실제 클라우드 계정으로 실행하지 않았습니다.** 대신 [CLI 문법 검사 스크립트](shared/labs/check_cli.py)로 강의의 `aws`(CLI 1.46)·`gcloud`(570.0.0)·`az`(2.94.0) 호출을 가짜 자격 증명으로 실행해 명령·옵션 이름을 확인했고, 이 과정에서 실제 오류 10건을 찾아 고쳤습니다. API 동작·응답 형식·권한·리전별 지원은 직접 실행해서 확인해야 합니다. 요금은 2026-12-06 기준이며 [비용 총정리](shared/cost.md)에 근거 링크가 있습니다.
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

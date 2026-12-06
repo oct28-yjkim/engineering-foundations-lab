@@ -38,6 +38,7 @@ DIR_TITLES = {
     "databases/shared": "공통 환경",
     "provisioning/shared": "공통 환경·모듈",
     "managed-cloud/shared": "공통 강의",
+    "managed-cloud/shared/service-map": "리소스 대응표",
     "service-network/basics": "공통 기초",
     "service-network/envoy/lessons": "딥다이브 강의",
     "service-network/cilium-gateway/lessons": "딥다이브 강의",
