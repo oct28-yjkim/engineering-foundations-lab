@@ -31,14 +31,14 @@
 ```mermaid
 flowchart LR
     subgraph Core["terraform (본체)"]
-        C[구성 읽기] --> G[그래프 만들기]
-        G --> W[그래프 순회<br/>병렬 작업자]
+        C["구성 읽기"] --> G["그래프 만들기"]
+        G --> W["그래프 순회<br/>병렬 작업자"]
     end
-    W <-->|gRPC| P1[provider 프로세스<br/>terraform-provider-aws 등]
-    W <-->|프로세스 안 호출| B[built-in provider<br/>terraform.io/builtin/terraform]
-    P1 --> API[(클라우드 API)]
-    I[terraform init] --> D[.terraform/providers/]
-    I --> LK[.terraform.lock.hcl]
+    W <-->|gRPC| P1["provider 프로세스<br/>terraform-provider-aws 등"]
+    W <-->|프로세스 안 호출| B["built-in provider<br/>terraform.io/builtin/terraform"]
+    P1 --> API[("클라우드 API")]
+    I["terraform init"] --> D[".terraform/providers/"]
+    I --> LK[".terraform.lock.hcl"]
     D -.실행.-> P1
 ```
 

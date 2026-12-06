@@ -50,8 +50,8 @@ sequenceDiagram
     participant P as Turtle 파서
     participant G as 그래프(메모리)
     F->>P: @prefix 줄 읽기 → 접두사 표 생성
-    F->>P: ex:c-kim a shop:VipCustomer ; shop:name "김하늘" .
-    P->>P: 줄임 풀기: ; = 같은 주어, a = rdf:type, 접두사 → 전체 IRI
+    F->>P: ex:c-kim a shop:VipCustomer #59; shop:name "김하늘" .
+    P->>P: 줄임 풀기: #59; = 같은 주어, a = rdf:type, 접두사 → 전체 IRI
     P->>G: (c-kim, rdf:type, VipCustomer) 추가
     P->>G: (c-kim, shop:name, "김하늘") 추가
     Note over G: 집합이라 같은 트리플은 한 번만 저장

@@ -32,15 +32,15 @@
 ```mermaid
 flowchart LR
     subgraph 입력
-        V[variable<br/>-var · tfvars · TF_VAR_]
+        V["variable<br/>-var · tfvars · TF_VAR_"]
     end
     subgraph 코드["주문서 (.tf)"]
-        L[locals<br/>중간 계산]
-        R[resource<br/>관리 대상]
-        O[output<br/>영수증]
+        L["locals<br/>중간 계산"]
+        R["resource<br/>관리 대상"]
+        O["output<br/>영수증"]
     end
-    S[(state<br/>장부)]
-    P[provider<br/>실제 API 담당]
+    S[("state<br/>장부")]
+    P["provider<br/>실제 API 담당"]
     V --> L --> R --> O
     R <-->|읽기·쓰기| S
     R -->|생성·수정 요청| P

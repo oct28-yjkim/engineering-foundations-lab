@@ -32,17 +32,17 @@
 
 ```mermaid
 flowchart LR
-    DEV[코드 변경] --> FMT[fmt -check]
-    FMT --> VAL[validate]
-    VAL --> PLAN[plan -detailed-exitcode -out]
-    PLAN -- 0 --> DONE[배포 없음]
-    PLAN -- 1 --> STOP[중단]
-    PLAN -- 2 --> GATE{show -json 정책 검사}
-    GATE -- 삭제/교체 있음 --> HUMAN[사람 승인]
+    DEV["코드 변경"] --> FMT["fmt -check"]
+    FMT --> VAL["validate"]
+    VAL --> PLAN["plan -detailed-exitcode -out"]
+    PLAN -- 0 --> DONE["배포 없음"]
+    PLAN -- 1 --> STOP["중단"]
+    PLAN -- 2 --> GATE{"show -json 정책 검사"}
+    GATE -- 삭제/교체 있음 --> HUMAN["사람 승인"]
     GATE -- 생성/수정만 --> APPLY
-    HUMAN --> APPLY[apply 저장된 plan]
-    APPLY -- 성공 --> VERIFY[재계획 exit 0 확인]
-    APPLY -- 실패 --> RECOVER[state list/show로 현황 파악 후 재계획]
+    HUMAN --> APPLY["apply 저장된 plan"]
+    APPLY -- 성공 --> VERIFY["재계획 exit 0 확인"]
+    APPLY -- 실패 --> RECOVER["state list/show로 현황 파악 후 재계획"]
 ```
 
 | 단계 | 사용하는 것 | 막는 실수 |

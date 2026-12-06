@@ -36,16 +36,16 @@
 flowchart TB
     subgraph SF["terraform.tfstate (JSON)"]
         M["version: 4<br/>terraform_version<br/>serial · lineage"]
-        O[outputs]
+        O["outputs"]
         RS["resources[]<br/>module · mode · type · name"]
         IN["instances[]<br/>index_key · attributes · sensitive_attributes"]
         RS --> IN
     end
-    T[terraform plan/apply] -->|1. 잠금| LK[.terraform.tfstate.lock.info]
+    T["terraform plan/apply"] -->|1. 잠금| LK[".terraform.tfstate.lock.info"]
     T -->|2. 읽기| SF
-    T -->|3. 쓰기 전 백업| BK[terraform.tfstate.backup]
+    T -->|3. 쓰기 전 백업| BK["terraform.tfstate.backup"]
     T -->|4. 새 serial로 쓰기| SF
-    T -->|-out| PL[saved plan 파일<br/>변경 목록 + 당시 state + 설정]
+    T -->|-out| PL["saved plan 파일<br/>변경 목록 + 당시 state + 설정"]
 ```
 
 | 필드 | 뜻 | 예 |

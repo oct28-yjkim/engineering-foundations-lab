@@ -8,12 +8,12 @@
 
 ```mermaid
 flowchart LR
-    K[Istio API와 서비스 정보] --> I[istiod]
-    I -->|xDS 설정| E[Envoy]
+    K["Istio API와 서비스 정보"] --> I["istiod"]
+    I -->|xDS 설정| E["Envoy"]
     E -->|구독 및 ACK/NACK| I
-    C[Client] -->|HTTP Request| E
-    E --> H[Lua/Wasm 또는 외부 handler]
-    H --> A[Application]
+    C["Client"] -->|HTTP Request| E
+    E --> H["Lua/Wasm 또는 외부 handler"]
+    H --> A["Application"]
     A -->|HTTP Response| E
     E --> C
 ```

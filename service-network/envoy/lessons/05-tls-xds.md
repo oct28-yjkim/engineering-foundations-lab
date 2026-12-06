@@ -30,13 +30,13 @@
 ```mermaid
 flowchart LR
     subgraph TLS 구간
-      C[curl<br/>--cacert ca.crt] -->|TLS, SNI shop.local| L[Listener :10443<br/>server.crt + server.key]
+      C["curl<br/>--cacert ca.crt"] -->|TLS, SNI shop.local| L["Listener :10443<br/>server.crt + server.key"]
     end
-    L --> H[HCM] --> B[backend v1<br/>평문 HTTP]
+    L --> H["HCM"] --> B["backend v1<br/>평문 HTTP"]
     subgraph 동적 설정
-      F1[xds/lds.yaml] -.파일 감시.-> E2[Envoy :10000]
-      F2[xds/cds.yaml] -.파일 감시.-> E2
-      CP[Istio istiod / Cilium operator<br/>= gRPC 관리 서버] -.같은 xDS 형식.-> E2
+      F1["xds/lds.yaml"] -.파일 감시.-> E2["Envoy :10000"]
+      F2["xds/cds.yaml"] -.파일 감시.-> E2
+      CP["Istio istiod / Cilium operator<br/>= gRPC 관리 서버"] -.같은 xDS 형식.-> E2
     end
 ```
 

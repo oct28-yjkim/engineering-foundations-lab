@@ -32,18 +32,18 @@
 
 ```mermaid
 flowchart TB
-    CLI[internal/command<br>plan.go, apply.go] --> CFG[internal/configs<br>HCL 파일 읽기, 모듈 트리]
-    CLI --> BE[internal/backend/local<br>opPlan, opApply]
-    BE --> SM[internal/states/statemgr<br>잠금, 읽기, 쓰기]
-    BE --> CTX[internal/terraform<br>Context.Plan / Apply]
-    CTX --> GB[graph_builder_plan.go<br>transform_*.go]
-    GB --> WALK[internal/dag<br>병렬 walk]
-    WALK --> NODE[node_resource_plan_instance.go<br>node_resource_apply_instance.go]
-    NODE --> PI[internal/providers<br>provider Interface]
-    PI --> G6[internal/plugin6<br>GRPCProvider]
-    G6 -- gRPC --> EXT[외부 provider 프로세스<br>예: AWS]
-    PI --> BUILTIN[internal/builtin/providers/terraform<br>terraform_data - 같은 프로세스 안]
-    CTX --> PLAN[internal/plans + plans/planfile<br>변경 목록, plan 파일]
+    CLI["internal/command<br>plan.go, apply.go"] --> CFG["internal/configs<br>HCL 파일 읽기, 모듈 트리"]
+    CLI --> BE["internal/backend/local<br>opPlan, opApply"]
+    BE --> SM["internal/states/statemgr<br>잠금, 읽기, 쓰기"]
+    BE --> CTX["internal/terraform<br>Context.Plan / Apply"]
+    CTX --> GB["graph_builder_plan.go<br>transform_*.go"]
+    GB --> WALK["internal/dag<br>병렬 walk"]
+    WALK --> NODE["node_resource_plan_instance.go<br>node_resource_apply_instance.go"]
+    NODE --> PI["internal/providers<br>provider Interface"]
+    PI --> G6["internal/plugin6<br>GRPCProvider"]
+    G6 -- gRPC --> EXT["외부 provider 프로세스<br>예: AWS"]
+    PI --> BUILTIN["internal/builtin/providers/terraform<br>terraform_data - 같은 프로세스 안"]
+    CTX --> PLAN["internal/plans + plans/planfile<br>변경 목록, plan 파일"]
 ```
 
 | 폴더(v1.16.5) | 하는 일 | 먼저 읽을 곳 |

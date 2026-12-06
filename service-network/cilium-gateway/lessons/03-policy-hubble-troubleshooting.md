@@ -29,15 +29,15 @@
 
 ```mermaid
 flowchart LR
-    U[밖 curl] --> GW[cilium-envoy<br/>Gateway<br/>identity: ingress]
-    T[tmp Pod<br/>identity: 12345] -. 직접 호출 .-> EP
-    GW --> EP[echo-v1 Pod<br/>identity: 23456]
-    subgraph NODE[각 노드]
-        BPF[eBPF datapath<br/>정책 판정] --> HB[Hubble 서버<br/>flow 기록]
+    U["밖 curl"] --> GW["cilium-envoy<br/>Gateway<br/>identity: ingress"]
+    T["tmp Pod<br/>identity: 12345"] -. 직접 호출 .-> EP
+    GW --> EP["echo-v1 Pod<br/>identity: 23456"]
+    subgraph NODE["각 노드"]
+        BPF["eBPF datapath<br/>정책 판정"] --> HB["Hubble 서버<br/>flow 기록"]
     end
     EP --- BPF
-    HB --> RELAY[hubble-relay] --> CLI[hubble observe]
-    CNP[CiliumNetworkPolicy<br/>fromEntities: ingress] -. agent가 eBPF map에 반영 .-> BPF
+    HB --> RELAY["hubble-relay"] --> CLI["hubble observe"]
+    CNP["CiliumNetworkPolicy<br/>fromEntities: ingress"] -. agent가 eBPF map에 반영 .-> BPF
 ```
 
 | 구성 | 하는 일 | 확인 명령 |

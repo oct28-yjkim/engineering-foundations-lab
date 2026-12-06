@@ -4,12 +4,12 @@
 
 ```mermaid
 flowchart LR
-  A[HTTP·validation·tokenizer] --> B[engine request queue]
-  B --> C[scheduler: token budget·KV block]
-  C --> D[worker·model runner·attention kernel]
-  D --> E[sampling·detokenization·SSE]
+  A["HTTP·validation·tokenizer"] --> B["engine request queue"]
+  B --> C["scheduler: token budget·KV block"]
+  C --> D["worker·model runner·attention kernel"]
+  D --> E["sampling·detokenization·SSE"]
   E --> A
-  C <--> K[KV cache manager]
+  C <--> K["KV cache manager"]
 ```
 
 **Prefill**은 입력 token의 K/V와 다음 token 분포를 계산합니다. **Decode**는 이전 KV를 이용해 다음 token을 추가합니다. 이 구분은 요청 단위의 두 거대한 고정 batch를 뜻하지 않습니다. scheduler는 진행 중 sequence와 신규 작업을 token·KV 예산 안에서 배치하고, 완료/취소된 요청의 자원을 반환합니다.

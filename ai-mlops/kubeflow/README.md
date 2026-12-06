@@ -28,15 +28,15 @@ Kubeflow는 **Kubernetes 위에서 모델 개발 → 학습 실행 → 실험 �
 
 ```mermaid
 flowchart LR
-    H[Windows 브라우저] -->|localhost 8080| WSL[WSL2 Ubuntu / Docker 권장]
-    H -->|SSH tunnel 선택| V[Ubuntu Vagrant VM]
-    WSL --> K[kind: control-plane 1 + worker 2]
+    H["Windows 브라우저"] -->|localhost 8080| WSL["WSL2 Ubuntu / Docker 권장"]
+    H -->|SSH tunnel 선택| V["Ubuntu Vagrant VM"]
+    WSL --> K["kind: control-plane 1 + worker 2"]
     V --> K
-    K --> D[Istio / Dex / Dashboard]
-    D --> W[Workspaces / PVC]
-    D --> P[Pipelines / artifact storage]
-    D --> T[Katib / Trainer]
-    D --> S[KServe]
+    K --> D["Istio / Dex / Dashboard"]
+    D --> W["Workspaces / PVC"]
+    D --> P["Pipelines / artifact storage"]
+    D --> T["Katib / Trainer"]
+    D --> S["KServe"]
 ```
 
 kind의 세 노드는 **같은 로컬 Docker engine의 컨테이너**입니다. 서로 다른 물리 장애 도메인이나 HA 검증 환경이 아닙니다. Vagrant 경로도 VirtualBox 안에서 컨테이너를 실행하므로 VM 안에 또 다른 하이퍼바이저를 켤 필요는 없습니다.

@@ -30,18 +30,18 @@
 
 ```mermaid
 flowchart TB
-    M[main.go] --> CLI[internal/cli<br/>명령·플래그 해석]
-    CLI --> RUN[internal/cli/commands/run<br/>run 명령]
-    RUN -->|--all| RA[internal/runner/runall<br/>여러 unit]
-    RUN -->|단일 unit| R1[internal/runner/run<br/>Run → runTerragruntWithConfig]
-    RA --> DISC[internal/discovery<br/>unit 찾기 + DAG]
-    DISC --> CFG[pkg/config<br/>ParseConfigFile · dependency · run_cmd]
-    RA --> Q[internal/queue<br/>상태·실패 전파]
+    M["main.go"] --> CLI["internal/cli<br/>명령·플래그 해석"]
+    CLI --> RUN["internal/cli/commands/run<br/>run 명령"]
+    RUN -->|--all| RA["internal/runner/runall<br/>여러 unit"]
+    RUN -->|단일 unit| R1["internal/runner/run<br/>Run → runTerragruntWithConfig"]
+    RA --> DISC["internal/discovery<br/>unit 찾기 + DAG"]
+    DISC --> CFG["pkg/config<br/>ParseConfigFile · dependency · run_cmd"]
+    RA --> Q["internal/queue<br/>상태·실패 전파"]
     Q --> R1
-    R1 --> SRC[download_source.go<br/>cache 폴더 준비]
-    R1 --> HOOK[RunActionWithHooks<br/>before → 명령 → after → error]
-    HOOK --> TF[internal/tf<br/>RunCommandWithOutput → terraform]
-    TF --> EXIT[detailed_exitcode.go<br/>합계 exit code]
+    R1 --> SRC["download_source.go<br/>cache 폴더 준비"]
+    R1 --> HOOK["RunActionWithHooks<br/>before → 명령 → after → error"]
+    HOOK --> TF["internal/tf<br/>RunCommandWithOutput → terraform"]
+    TF --> EXIT["detailed_exitcode.go<br/>합계 exit code"]
 ```
 
 | 위치 (v1.1.6) | 하는 일 | 이 코스에서 본 현상 |

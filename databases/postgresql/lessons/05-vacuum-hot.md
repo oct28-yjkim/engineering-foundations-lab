@@ -56,7 +56,7 @@ sequenceDiagram
     participant L as 세션 L (긴 트랜잭션)
     participant U as 세션 U
     participant V as VACUUM
-    L->>L: BEGIN REPEATABLE READ; SELECT 1 (스냅샷, xmin=934)
+    L->>L: BEGIN REPEATABLE READ#59; SELECT 1 (스냅샷, xmin=934)
     U->>U: UPDATE 1만 행 (옛 버전 1만 개 생김, XID 934 이후)
     V->>V: horizon 계산 → 934 (L의 스냅샷)
     V-->>V: 그 뒤에 지워진 버전은 L이 볼 수도 있음 → 못 치움

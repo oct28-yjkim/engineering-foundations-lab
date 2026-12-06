@@ -38,7 +38,7 @@ flowchart LR
         MB["module.billing"]
     end
     subgraph Child["modules/service (자식 모듈)"]
-        V[variable name, replicas] --> R[terraform_data.this] --> O[output id]
+        V["variable name, replicas"] --> R["terraform_data.this"] --> O["output id"]
     end
     MB -.source.-> Child
     MB --> A["주소: module.billing.terraform_data.this"]

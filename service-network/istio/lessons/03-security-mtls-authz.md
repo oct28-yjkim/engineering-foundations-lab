@@ -31,20 +31,20 @@
 
 ```mermaid
 flowchart LR
-    subgraph CP[istio-system]
-        CA[istiod CA<br/>루트 인증서]
+    subgraph CP["istio-system"]
+        CA["istiod CA<br/>루트 인증서"]
     end
-    subgraph NS[netlab]
-        C[curl Pod<br/>SA: curl] -->|mTLS<br/>SAN=sa/curl| HP
-        O[other Pod<br/>SA: other] -->|mTLS<br/>SAN=sa/other| HP
-        N[nomesh Pod<br/>sidecar 없음] -->|평문| HP
-        subgraph HB[httpbin Pod]
-            HP[istio-proxy<br/>① PeerAuthentication<br/>② AuthorizationPolicy] --> APP[httpbin 앱]
+    subgraph NS["netlab"]
+        C["curl Pod<br/>SA: curl"] -->|mTLS<br/>SAN=sa/curl| HP
+        O["other Pod<br/>SA: other"] -->|mTLS<br/>SAN=sa/other| HP
+        N["nomesh Pod<br/>sidecar 없음"] -->|평문| HP
+        subgraph HB["httpbin Pod"]
+            HP["istio-proxy<br/>① PeerAuthentication<br/>② AuthorizationPolicy"] --> APP["httpbin 앱"]
         end
     end
     CA -. 인증서 발급·갱신 .-> C
-    CA -. .-> O
-    CA -. .-> HP
+    CA -. 인증서 발급·갱신 .-> O
+    CA -. 인증서 발급·갱신 .-> HP
 ```
 
 | 검사 | 어디서 | 실패하면 |

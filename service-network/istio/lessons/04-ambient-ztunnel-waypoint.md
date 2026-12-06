@@ -29,18 +29,18 @@
 
 ```mermaid
 flowchart LR
-    subgraph N1[노드 A]
-        C[curl Pod<br/>1/1, sidecar 없음] --> Z1[ztunnel<br/>L4 · mTLS]
+    subgraph N1["노드 A"]
+        C["curl Pod<br/>1/1, sidecar 없음"] --> Z1["ztunnel<br/>L4 · mTLS"]
     end
-    subgraph N2[노드 B]
-        Z2[ztunnel] --> H[httpbin Pod<br/>1/1]
-        W[waypoint Pod<br/>Envoy · L7]
+    subgraph N2["노드 B"]
+        Z2["ztunnel"] --> H["httpbin Pod<br/>1/1"]
+        W["waypoint Pod<br/>Envoy · L7"]
     end
     Z1 -->|HBONE :15008<br/>waypoint 없음| Z2
     Z1 -->|HBONE| W
     W -->|HBONE| Z2
-    ISTIOD[istiod] -. 워크로드 정보·인증서 .-> Z1
-    ISTIOD -. .-> Z2
+    ISTIOD["istiod"] -. 워크로드 정보·인증서 .-> Z1
+    ISTIOD -. 워크로드 정보·인증서 .-> Z2
     ISTIOD -. xDS .-> W
 ```
 

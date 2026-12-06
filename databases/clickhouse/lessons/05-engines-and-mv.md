@@ -32,14 +32,14 @@
 
 ```mermaid
 flowchart LR
-    I[INSERT 블록] --> S[(원본 테이블<br/>MergeTree)]
-    I -->|같은 블록을 SELECT| MV{{Materialized View<br/>트리거}}
-    MV --> T[(대상 테이블<br/>AggregatingMergeTree)]
+    I["INSERT 블록"] --> S[("원본 테이블<br/>MergeTree")]
+    I -->|같은 블록을 SELECT| MV{{"Materialized View<br/>트리거"}}
+    MV --> T[("대상 테이블<br/>AggregatingMergeTree")]
     S -. 백그라운드 merge .-> S
     T -. merge 때 상태 합치기 .-> T
-    Q[조회 쿼리<br/>countMerge, uniqMerge] --> T
-    R[Refreshable MV<br/>REFRESH EVERY] -->|주기마다 전체 SELECT| S
-    R --> RT[(스냅샷 테이블)]
+    Q["조회 쿼리<br/>countMerge, uniqMerge"] --> T
+    R["Refreshable MV<br/>REFRESH EVERY"] -->|주기마다 전체 SELECT| S
+    R --> RT[("스냅샷 테이블")]
 ```
 
 | 엔진 | merge할 때 정렬 키가 같은 행을 | 주 용도 |

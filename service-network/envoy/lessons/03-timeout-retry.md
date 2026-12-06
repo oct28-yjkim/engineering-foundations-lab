@@ -29,17 +29,17 @@
 
 ```mermaid
 flowchart LR
-    C[client 요청 1번] --> R[router filter]
+    C["client 요청 1번"] --> R["router filter"]
     subgraph 전체 예산 route timeout
-      R --> T1[시도 1<br/>per_try_timeout]
-      T1 -->|5xx 또는 per-try 초과| BO1[backoff 25ms~]
-      BO1 --> T2[시도 2]
-      T2 -->|실패| BO2[backoff]
-      BO2 --> T3[시도 3]
+      R --> T1["시도 1<br/>per_try_timeout"]
+      T1 -->|5xx 또는 per-try 초과| BO1["backoff 25ms~"]
+      BO1 --> T2["시도 2"]
+      T2 -->|실패| BO2["backoff"]
+      BO2 --> T3["시도 3"]
     end
-    T1 & T2 & T3 --> B[(backend)]
-    R -->|예산 소진| X[504 UT]
-    R -->|횟수 소진| Y[마지막 응답 + URX]
+    T1 & T2 & T3 --> B[("backend")]
+    R -->|예산 소진| X["504 UT"]
+    R -->|횟수 소진| Y["마지막 응답 + URX"]
 ```
 
 `03-timeout-retry.yaml`의 route 4개:

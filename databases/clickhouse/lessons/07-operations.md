@@ -32,17 +32,17 @@
 ```mermaid
 flowchart LR
     subgraph 증상
-        S1[쿼리가 느림]
-        S2[INSERT 거부·지연]
-        S3[UPDATE가 반영 안 됨]
-        S4[디스크가 안 줄어듦]
+        S1["쿼리가 느림"]
+        S2["INSERT 거부·지연"]
+        S3["UPDATE가 반영 안 됨"]
+        S4["디스크가 안 줄어듦"]
     end
     subgraph system 테이블
-        QL[(query_log<br/>processes)]
-        PA[(parts<br/>part_log)]
-        ME[(merges)]
-        MU[(mutations)]
-        DK[(disks<br/>asynchronous_metrics)]
+        QL[("query_log<br/>processes")]
+        PA[("parts<br/>part_log")]
+        ME[("merges")]
+        MU[("mutations")]
+        DK[("disks<br/>asynchronous_metrics")]
     end
     S1 --> QL
     S2 --> PA --> ME

@@ -32,15 +32,15 @@
 
 ```mermaid
 flowchart LR
-    V[variable validation] --> PRE[precondition]
-    PRE --> PLAN[리소스 계획]
-    PLAN --> POST[postcondition]
-    POST --> CHK[check 블록 - 경고만]
-    subgraph TEST[terraform test]
-      R1[run 1: plan] --> R2[run 2: apply] --> R3[run 3: expect_failures]
+    V["variable validation"] --> PRE["precondition"]
+    PRE --> PLAN["리소스 계획"]
+    PLAN --> POST["postcondition"]
+    POST --> CHK["check 블록 - 경고만"]
+    subgraph TEST["terraform test"]
+      R1["run 1: plan"] --> R2["run 2: apply"] --> R3["run 3: expect_failures"]
     end
     TEST -. 같은 검사를 시나리오로 반복 .-> V
-    EXT[(외부 시스템 / 다른 state)] -- refresh로 다시 읽기 --> PLAN
+    EXT[("외부 시스템 / 다른 state")] -- refresh로 다시 읽기 --> PLAN
 ```
 
 | 검사 장치 | 어디에 쓰나 | 실행 시점 | 실패하면 |

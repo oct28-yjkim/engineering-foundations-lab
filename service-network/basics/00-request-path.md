@@ -28,8 +28,8 @@
 
 ```mermaid
 flowchart LR
-    C[curl] -->|1 이름 조회| D[(DNS / hosts / --resolve)]
-    C -->|2 TCP SYN| S[서버 IP:포트]
+    C["curl"] -->|1 이름 조회| D[("DNS / hosts / --resolve")]
+    C -->|2 TCP SYN| S["서버 IP:포트"]
     C -->|3 TLS ClientHello + SNI| S
     S -->|인증서| C
     C -->|4 HTTP 요청 + Host| S

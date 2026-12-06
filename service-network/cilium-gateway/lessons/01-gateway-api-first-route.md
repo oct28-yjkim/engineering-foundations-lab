@@ -30,19 +30,19 @@
 
 ```mermaid
 flowchart LR
-    U[curl<br/>localhost:8080] --> N[kind 노드 :8080]
-    subgraph K8S[Kubernetes 선언]
-        GC[GatewayClass cilium] --> GW[Gateway web-gw<br/>listener http :8080]
-        HR[HTTPRoute web] -->|parentRefs| GW
-        HR -->|backendRefs| SVC[Service echo-v1]
+    U["curl<br/>localhost:8080"] --> N["kind 노드 :8080"]
+    subgraph K8S["Kubernetes 선언"]
+        GC["GatewayClass cilium"] --> GW["Gateway web-gw<br/>listener http :8080"]
+        HR["HTTPRoute web"] -->|parentRefs| GW
+        HR -->|backendRefs| SVC["Service echo-v1"]
     end
-    subgraph NODE[노드 데이터 경로]
-        N --> BPF[Cilium eBPF<br/>TPROXY로 Envoy에 넘김]
-        BPF --> E[cilium-envoy<br/>L7 route]
-        E --> P[echo-v1 Pod]
+    subgraph NODE["노드 데이터 경로"]
+        N --> BPF["Cilium eBPF<br/>TPROXY로 Envoy에 넘김"]
+        BPF --> E["cilium-envoy<br/>L7 route"]
+        E --> P["echo-v1 Pod"]
     end
-    OP[cilium-operator] -. Gateway/HTTPRoute 읽기 .-> K8S
-    OP -. CiliumEnvoyConfig 생성 .-> AG[cilium-agent]
+    OP["cilium-operator"] -. Gateway/HTTPRoute 읽기 .-> K8S
+    OP -. CiliumEnvoyConfig 생성 .-> AG["cilium-agent"]
     AG -. 설정 전달 .-> E
 ```
 
