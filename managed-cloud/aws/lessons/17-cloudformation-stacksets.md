@@ -72,6 +72,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -80,6 +81,7 @@ export SS_NAME="$PREFIX-baseline" SS_REGIONS="us-east-1 ap-northeast-2"
 
 ### LAB 17-1. 관리 역할·실행 역할 (self-managed)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/ss-admin-trust.json" <<'EOF'
 { "Version": "2012-10-17",
@@ -118,6 +120,7 @@ sleep 10
 
 ### LAB 17-2. 템플릿과 StackSet 만들기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/baseline.yaml" <<'EOF'
 AWSTemplateFormatVersion: "2010-09-09"
@@ -156,6 +159,7 @@ aws cloudformation create-stack-set --stack-set-name "$SS_NAME" --template-body 
 
 ### LAB 17-3. 두 리전에 스택 인스턴스 배포
 
+<!-- lab: paid tier=cloud -->
 ```bash
 ss_op_state() { aws cloudformation describe-stack-set-operation --stack-set-name "$SS_NAME" --operation-id "$1" \
   --query StackSetOperation.Status --output text; }
@@ -170,6 +174,7 @@ for r in $SS_REGIONS; do aws ssm get-parameter --region "$r" --name "/$PREFIX/ba
 
 ### LAB 17-4. 템플릿 수정 반영과 리전별 덮어쓰기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 1) 모든 인스턴스: 보존 기간 1 → 3일. 한 리전씩 순차(SEQUENTIAL)로
 OP=$(aws cloudformation update-stack-set --stack-set-name "$SS_NAME" --use-previous-template \
@@ -192,6 +197,7 @@ done
 
 ### LAB 17-5. 드리프트 찾기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 누군가 서울 리전 파라미터를 콘솔에서 직접 고쳤다고 가정
 aws ssm put-parameter --region ap-northeast-2 --name "/$PREFIX/baseline/env" --type String --value "hand-edited" --overwrite
@@ -217,6 +223,7 @@ CloudFormation이 "업데이트할 것이 없다"고 판단하면 드리프트�
 
 StackSet에는 변경 세트가 없어서, 같은 템플릿을 한 리전에 일반 스택으로 만들어 미리 보기를 연습합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudformation deploy --stack-name "$PREFIX-preview" --template-file "$LAB_DIR/baseline.yaml" \
   --parameter-overrides "Prefix=$PREFIX-pv" Env=dev --tags "LabId=$LAB_ID"
@@ -235,6 +242,7 @@ sed -i 's/-alerts-v2"/-alerts"/' "$LAB_DIR/baseline.yaml"
 
 ### LAB 17-7. service-managed 방식 (선택, 조직 관리 계정에서)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # OU_ID(ou-xxxx-xxxxxxxx)를 넣고 실행. 조직 관리 계정 또는 위임된 관리자 계정에서만 동작
 if [ -n "${OU_ID:-}" ]; then
@@ -260,6 +268,7 @@ service-managed에서는 역할을 만들 필요가 없고(Organizations가 서�
 | 드리프트 | `terraform plan` 차이 | `what-if`, Deployment Stack의 관리 리소스 비교 |
 | 미리 보기 | Infra Manager **preview** | `az deployment ... what-if` |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: Infrastructure Manager (로컬 Terraform 폴더를 배포)
 gcloud infra-manager deployments apply projects/PROJECT_ID/locations/asia-northeast3/deployments/baseline \
@@ -270,6 +279,7 @@ gcloud infra-manager previews create baseline-preview --location asia-northeast3
   --local-source ./baseline-tf
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: 구독 범위 Deployment Stack (스택에서 빠진 리소스는 삭제, 수동 변경 차단 옵션)
 az stack sub create --name baseline --location koreacentral --template-file baseline.bicep \
@@ -281,6 +291,7 @@ Azure Deployment Stack의 `--deny-settings-mode`는 스택이 만든 리소스�
 
 ## 7. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 OP=$(aws cloudformation delete-stack-instances --stack-set-name "$SS_NAME" --accounts "$ACCOUNT_ID" --regions $SS_REGIONS \
   --no-retain-stacks --query OperationId --output text)

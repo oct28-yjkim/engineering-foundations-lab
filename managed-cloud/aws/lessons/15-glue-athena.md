@@ -61,6 +61,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -71,6 +72,7 @@ export ATHENA_OUT="s3://$LAKE_BUCKET/athena/"
 
 ### LAB 15-1. 샘플 접근 로그를 날짜 폴더로 올리기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws s3 mb "s3://$LAKE_BUCKET"
 aws s3api put-bucket-tagging --bucket "$LAKE_BUCKET" --tagging "TagSet=[{Key=LabId,Value=$LAB_ID}]"
@@ -103,6 +105,7 @@ aws s3 ls "s3://$LAKE_BUCKET/raw/access/" --recursive --human-readable --summari
 
 ### LAB 15-2. Glue 역할 · 데이터베이스 · 크롤러
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/glue-trust.json" <<'EOF'
 { "Version": "2012-10-17",
@@ -138,6 +141,7 @@ aws glue get-partitions --database-name "$GLUE_DB" --table-name access --query '
 
 ### LAB 15-3. Athena로 JSON 표 쿼리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 athena "SELECT dt, status, count(*) AS n FROM $GLUE_DB.access WHERE dt = '2026-12-03' GROUP BY dt, status ORDER BY n DESC"
 athena "SELECT path, approx_percentile(latency_ms, 0.95) AS p95 FROM $GLUE_DB.access GROUP BY path ORDER BY p95 DESC"
@@ -147,6 +151,7 @@ athena "SELECT path, approx_percentile(latency_ms, 0.95) AS p95 FROM $GLUE_DB.ac
 
 ### LAB 15-4. Glue ETL 잡: JSON → Parquet (카탈로그 자동 갱신)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/to_parquet.py" <<'EOF'
 import sys
@@ -189,6 +194,7 @@ aws s3 ls "s3://$LAKE_BUCKET/curated/access/" --recursive --human-readable --sum
 
 ### LAB 15-5. 스캔 바이트 비교와 새 파티션
 
+<!-- lab: paid tier=cloud -->
 ```bash
 athena "SELECT status, count(*) FROM $GLUE_DB.access         WHERE dt = '2026-12-03' GROUP BY status"
 athena "SELECT status, count(*) FROM $GLUE_DB.access_parquet WHERE dt = '2026-12-03' GROUP BY status"
@@ -212,6 +218,7 @@ Parquet 쪽 스캔 바이트가 몇 분의 1 이하로 나오면 성공입니다
 | 서버리스 Spark ETL | Dataproc Serverless, Dataflow | Synapse Spark, Fabric 데이터 엔지니어링 |
 | 파티션 | Hive 파티션 `--hive_partitioning_mode=AUTO` | `filepath()` 함수, Delta 파티션 |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: GCS의 dt= 폴더를 BigQuery 외부 테이블로 (Hive 파티션 자동 인식)
 bq mk --dataset --location=asia-northeast3 lake
@@ -222,6 +229,7 @@ bq mk --external_table_definition=/tmp/access_def.json lake.access
 bq query --use_legacy_sql=false --dry_run 'SELECT status, COUNT(*) FROM lake.access WHERE dt = "2026-12-03" GROUP BY status'
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: Synapse 작업 영역(서버리스 SQL 풀 기본 포함)
 az synapse workspace create -g efl-lab -n efl-syn --storage-account efllake --file-system lake \
@@ -233,6 +241,7 @@ BigQuery는 `--dry_run`으로 **실행 전에** 스캔 바이트를 알려 줍�
 
 ## 7. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 bash managed-cloud/aws/labs/cleanup-services.sh   # 14~21 전체. 이 강의만: 아래
 ```

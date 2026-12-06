@@ -40,6 +40,7 @@ flowchart LR
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/azure/labs/env.sh
 RG_ID=$(az group show -n "$RG" --query id -o tsv)
@@ -47,6 +48,7 @@ RG_ID=$(az group show -n "$RG" --query id -o tsv)
 
 ### LAB 1-1. 역할 정의와 내 할당 보기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az role definition list --name Reader --query '[0].permissions[0].{actions:actions, notActions:notActions}'
 az role definition list --name Contributor --query '[0].permissions[0].notActions'   # 권한 관리·할당은 제외
@@ -58,6 +60,7 @@ az role assignment list --assignee "$ME_ID" --all --query '[].{role:roleDefiniti
 
 ### LAB 1-2. RG 범위 Reader 서비스 주체로 로그인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 SP_JSON=$(az ad sp create-for-rbac --name "$PREFIX-reader" --role Reader --scopes "$RG_ID" -o json)
 SP_APPID=$(echo "$SP_JSON" | jq -r .appId); lab_save SP_APPID "$SP_APPID"
@@ -80,6 +83,7 @@ as_sp network vnet create -g "$RG" -n denied-vnet --address-prefixes 10.99.0.0/1
 
 ### LAB 1-3. 관리 ID 만들고 범위 지정해 권한 주기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az identity create --name "$PREFIX-mi" --resource-group "$RG" --location "$LOCATION" --tags $TAGS
 MI_PRINCIPAL=$(az identity show -n "$PREFIX-mi" -g "$RG" --query principalId -o tsv)
@@ -95,6 +99,7 @@ az role assignment list --scope "$RG_ID" --query '[].{who:principalName, type:pr
 
 ### LAB 1-4. Activity log에서 권한 변경 찾기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 120
 az monitor activity-log list --resource-group "$RG" --offset 1h \
@@ -107,6 +112,7 @@ az monitor activity-log list --resource-group "$RG" --offset 1h --status Failed 
 
 ## 4. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az ad sp delete --id "$SP_APPID"                      # 앱 등록·서비스 주체·역할 할당 함께 정리
 az ad app delete --id "$SP_APPID" 2>/dev/null || true

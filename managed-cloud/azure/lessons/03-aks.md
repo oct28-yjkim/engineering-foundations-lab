@@ -47,6 +47,7 @@ flowchart LR
 
 ## 3. 준비
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/azure/labs/env.sh
 echo "$VNET $MI_CLIENT"                                     # 02·01에서 만든 값
@@ -62,6 +63,7 @@ az vm list-usage --location "$LOCATION" --query "[?contains(name.value,'standard
 
 ### LAB 3-1. 버전 보고, 한 단계 낮은 버전으로 만들기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az aks get-versions --location "$LOCATION" -o table
 K_OLD=$(az aks get-versions --location "$LOCATION" --query "values[?isPreview!=\`true\`].version" -o tsv | sort -V | tail -2 | head -1)
@@ -81,6 +83,7 @@ az aks create -g "$RG" -n "$CLUSTER" --location "$LOCATION" --tier free \
 
 ### LAB 3-2. 무엇이 만들어졌나
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az aks show -g "$RG" -n "$CLUSTER" \
   --query '{ver:kubernetesVersion, tier:sku.tier, nodeRg:nodeResourceGroup, outbound:networkProfile.outboundType, plugin:networkProfile.networkPluginMode, oidc:oidcIssuerProfile.issuerUrl, power:powerState.code}' -o json
@@ -95,8 +98,9 @@ kubectl get pods -A -o wide | head                         # Pod IP 192.168.x (�
 
 ### LAB 3-3. 워크로드와 노드 풀 조정·오토스케일러
 
+<!-- lab: paid tier=cloud -->
 ```bash
-kubectl create deployment web --image=nginx:1.29 --replicas=4
+kubectl create deployment web --image=nginx:1.29.8 --replicas=4
 kubectl wait --for=condition=available deploy/web --timeout=180s
 kubectl get pods -o wide
 
@@ -112,6 +116,7 @@ kubectl scale deploy/web --replicas=4
 
 ### LAB 3-4. Workload ID — K8s SA를 01의 관리 ID에 연결
 
+<!-- lab: paid tier=cloud -->
 ```bash
 OIDC=$(az aks show -g "$RG" -n "$CLUSTER" --query oidcIssuerProfile.issuerUrl -o tsv)
 az identity federated-credential create --name "$PREFIX-fic" --identity-name "$PREFIX-mi" -g "$RG" \
@@ -132,7 +137,7 @@ spec:
   restartPolicy: Never
   containers:
   - name: az
-    image: mcr.microsoft.com/azure-cli:latest
+    image: mcr.microsoft.com/azure-cli:2.94.0
     command: ["bash","-c"]
     args:
     - az login --service-principal -u "\$AZURE_CLIENT_ID" -t "\$AZURE_TENANT_ID"
@@ -149,6 +154,7 @@ kubectl get pod wi-test -o jsonpath='{.spec.containers[0].env[*].name}'; echo   
 
 ### LAB 3-5. 유지보수 구성과 업그레이드
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az aks maintenanceconfiguration add -g "$RG" --cluster-name "$CLUSTER" -n aksManagedAutoUpgradeSchedule \
   --schedule-type Weekly --day-of-week Saturday --interval-weeks 1 --start-time 18:00 --duration 4 --utc-offset +00:00
@@ -165,6 +171,7 @@ az aks update -g "$RG" -n "$CLUSTER" --auto-upgrade-channel patch    # 이후 �
 
 ### LAB 3-6. 클러스터 멈추고 다시 켜기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az aks stop -g "$RG" -n "$CLUSTER"                         # 수 분
 az aks show -g "$RG" -n "$CLUSTER" --query powerState.code -o tsv   # Stopped
@@ -178,6 +185,7 @@ kubectl get deploy web
 
 07 장애 훈련을 이어서 하면 남겨 두거나 `az aks stop`만 합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 kubectl delete pod wi-test --ignore-not-found; kubectl delete deployment web --ignore-not-found
 az identity federated-credential delete --name "$PREFIX-fic" --identity-name "$PREFIX-mi" -g "$RG" --yes

@@ -29,6 +29,8 @@ OpenStack을 **서비스(컴포넌트) 하나씩** 열어 봅니다. 각 강의�
 | [06](lessons/06-cinder.md) | Cinder | VM에 꽂았다 뺐다 하는 외장 디스크 |
 | [07](lessons/07-operations.md) | 운영·장애 대응 | 서비스를 하나씩 멈춰 보며 원인 구분하기 |
 
+**한 번에 실행:** DevStack 호스트에 저장소를 받아 `python3 scripts/lab_run.py provisioning/openstack`을 실행하면 `lab_up`(관리자 openrc·토큰 확인) → 00~07 LAB 블록 → `lab_check`(Nova·Neutron·Cinder 서비스 up) → `lab_down`(강의가 만든 이름의 VM·볼륨·네트워크만 삭제)까지 차례로 돕니다. 강의 하나만 돌리려면 `python3 scripts/lab_run.py provisioning/openstack 03`처럼 번호를 붙입니다. 직접 따라 할 때는 `source provisioning/openstack/labs/env.sh && lab_up`으로 시작하고, 끝나면 `lab_down`으로 정리합니다. 규격은 [LAB 표준](../../foundations/lab-standard.md)입니다.
+
 ## 심화 트랙
 
 | 강의 | 주제 |

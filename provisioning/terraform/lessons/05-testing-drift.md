@@ -106,6 +106,7 @@ cd "$IAC_RUN/provisioning/terraform/labs/local"
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 tests/contract.tftest.hcl... in progress
   run "initial_contract"... pass
@@ -178,6 +179,7 @@ grep -E 'Plan:|Warning' p9.txt
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 Error: Invalid value for variable
 
@@ -231,6 +233,7 @@ EOF
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 tests/guard.tftest.hcl... in progress
   run "dev_default"... pass
@@ -270,6 +273,7 @@ EOF
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
   run "apply_with_fake_id"... fail
 
@@ -344,6 +348,7 @@ cd ../app
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 db_port = 6432
 data.terraform_remote_state.upstream: Reading...

@@ -22,6 +22,8 @@ Terraform은 구성·관측 상태·provider를 연결하는 엔진입니다. [T
 | [06 배포 흐름과 복구](lessons/06-delivery-recovery.md) | exit code로 분기하는 배포 스크립트, 중간 실패, state 수술, `-replace`, lock |
 | [07 내부 구조와 캡스톤](lessons/07-research-capstone.md) | TRACE 로그와 v1.16.5 소스로 plan 한 번의 경로 추적 |
 
+**한 번에 실행·검증:** 저장소 루트에서 `python3 scripts/lab_run.py provisioning/terraform`를 실행하면 CLI 설치(`lab_up`) → 강의마다 새 실습 사본에서 모든 LAB 블록 실행과 예상 출력 비교 → `lab_check` → 사본 삭제(`lab_down`)까지 한 번에 돕니다. 강의 하나만 돌리려면 `python3 scripts/lab_run.py provisioning/terraform 03`처럼 번호를 붙입니다. 직접 따라 할 때는 `source provisioning/terraform/labs/env.sh && lab_up && iac_workspace`를 실행한 터미널에서 강의 블록을 차례로 붙여 넣습니다. 규격은 [LAB 표준](../../foundations/lab-standard.md)입니다.
+
 ## 기본 LAB 입구
 
 **정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 실제 로컬 fixture의 plan→검토→apply→no-op를 먼저 익히고 입력·주소·state·오류를 연결합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.

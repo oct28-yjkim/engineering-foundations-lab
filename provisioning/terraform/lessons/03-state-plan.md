@@ -119,19 +119,26 @@ jq '.resources[] | select(.name=="unit") | .instances[0].attributes | {id, input
 
 예상 출력(ID·lineage는 실행마다 다름):
 
+<!-- lab: expect -->
 ```text
-main.tf  terraform.tfstate  tests
+main.tf
+terraform.tfstate
+tests
 {
   "version": 4,
   "terraform_version": "1.16.5",
   "serial": 4,
-  "lineage": "19576ca5-80cd-7932-a3c2-8fb22e2d243b"
+  "lineage": "53a6818b-63b1-4e1e-43d8-82842d920ef5"
 }
 module.contract.terraform_data.component  instances=["ingest","serve"]
 module.contract.terraform_data.unit  instances=[null]
 {
-  "id": "c0b5ed54-55cf-a378-a3ec-b145d55315e6",
-  "input": { "revision": 1, "unit_name": "terraform-lab", "upstream_unit": "none" }
+  "id": "3bc3d073-8de3-e91e-fe8d-36f61cd745bd",
+  "input": {
+    "revision": 1,
+    "unit_name": "terraform-lab",
+    "upstream_unit": "none"
+  }
 }
 ```
 
@@ -152,13 +159,17 @@ jq .serial terraform.tfstate
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
   # module.contract.terraform_data.component["ingest"] will be updated in-place
   # module.contract.terraform_data.component["serve"] will be updated in-place
   # module.contract.terraform_data.unit must be replaced
 Plan: 1 to add, 2 to change, 1 to destroy.
 Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
-{ "serial": 7, "lineage": "19576ca5-80cd-7932-a3c2-8fb22e2d243b" }
+{
+  "serial": 7,
+  "lineage": "53a6818b-63b1-4e1e-43d8-82842d920ef5"
+}
 4
 lineage 같음
 exit=0
@@ -180,19 +191,24 @@ exit=0
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 module.contract.terraform_data.component["ingest"]
 module.contract.terraform_data.component["serve"]
 module.contract.terraform_data.unit
 # module.contract.terraform_data.component["serve"]:
 resource "terraform_data" "component" {
-    id     = "04e1425a-8adb-07d9-a191-35926c393b6e"
+    id     = "d87233bc-10ad-df95-a1cc-ff4443fd1dcb"
     input  = {
         capacity  = 2
         key       = "serve"
         unit_name = "terraform-lab"
     }
-    ...
+    output = {
+        capacity  = 2
+        key       = "serve"
+        unit_name = "terraform-lab"
+    }
 }
 ```
 
@@ -213,27 +229,28 @@ sleep 9; tail -1 /tmp/holder.txt
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 .terraform.tfstate.lock.info
 {
-  "ID": "f174d9d4-847e-3f28-8ef8-fb4104f06936",
+  "ID": "fd70a12c-738a-326f-e368-c1119150a7c4",
   "Operation": "OperationTypeApply",
   "Info": "",
   "Who": "root@vm",
   "Version": "1.16.5",
-  "Created": "2026-12-06T02:54:53.715834277Z",
+  "Created": "2026-12-06T08:16:21.462881466Z",
   "Path": "terraform.tfstate"
 }
 Error: Error acquiring the state lock
 
 Error message: resource temporarily unavailable
 Lock Info:
-  ID:        f174d9d4-847e-3f28-8ef8-fb4104f06936
+  ID:        fd70a12c-738a-326f-e368-c1119150a7c4
   Path:      terraform.tfstate
   Operation: OperationTypeApply
   Who:       root@vm
   Version:   1.16.5
-  Created:   2026-12-06 02:54:53.715834277 +0000 UTC
+  Created:   2026-12-06 08:16:21.462881466 +0000 UTC
 Apply cancelled.
 ```
 
@@ -258,12 +275,23 @@ sleep 2; SECONDS=0
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 module.contract.terraform_data.component["ingest"]  update
 module.contract.terraform_data.component["serve"]  update
 module.contract.terraform_data.unit  delete,create
-{ "input": { "unit_name": true }, "output": true }
-{ "format_version": "1.2", "terraform_version": "1.16.5", "applyable": true, "errored": false }
+{
+  "input": {
+    "unit_name": true
+  },
+  "output": true
+}
+{
+  "format_version": "1.2",
+  "terraform_version": "1.16.5",
+  "applyable": true,
+  "errored": false
+}
 ```
 
 교체는 `delete,create` 두 동작의 배열입니다. 정책 스크립트에서 `actions == ["update"]` 같은 문자열 비교만 하면 교체를 놓칩니다. 이제 다른 사람이 먼저 apply한 상황을 만듭니다.
@@ -275,6 +303,7 @@ module.contract.terraform_data.unit  delete,create
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Error: Saved plan is stale
 
@@ -317,6 +346,7 @@ jq -c '.resources[0].instances[0].sensitive_attributes' terraform.tfstate
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
           + password = (sensitive value)
   + db_password = (sensitive value)
@@ -348,9 +378,14 @@ EOF
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Error: Invalid use of ephemeral value
-  ...
+
+  with terraform_data.t,
+  on main.tf line 8, in resource "terraform_data" "t":
+   8:   input = var.token
+
 Ephemeral values are not valid for "input", because it is not a write-only
 attribute and must be persisted to state.
 ```

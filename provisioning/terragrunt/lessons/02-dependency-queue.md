@@ -174,6 +174,7 @@ inputs = {
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 .
 ╰── network
@@ -213,6 +214,7 @@ sed -n '/Run Summary/,/Succeeded/p' plan-all.log
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 exit=2
 [network] terraform:           + upstream_unit = "none"
@@ -223,7 +225,7 @@ exit=2
 [database] terraform: Plan: 3 to add, 0 to change, 0 to destroy.
 [app] terraform:           + upstream_unit = "mock-database"
 [app] terraform: Plan: 3 to add, 0 to change, 0 to destroy.
-❯❯ Run Summary  4 units  438ms
+❯❯ Run Summary  4 units  332ms
    ────────────────────────────
    Succeeded    4
 ```
@@ -239,11 +241,14 @@ cd "$Q/app"
 "$TERRAGRUNT" --log-format bare run $TG_RUN -- apply -input=false -no-color -auto-approve 2>&1 | grep -m1 'detected no outputs'
 ```
 
-예상 출력(경로는 줄임):
+예상 출력(cache와 database 중 먼저 검사한 dependency 이름이 앞에 나오므로 뒷부분만 비교):
 
+<!-- lab: expect -->
 ```text
-ERRO[0000] resolving dependency "database" outputs: .../queue/database/terragrunt.hcl is a dependency of .../queue/app/terragrunt.hcl but detected no outputs. Either the target module has not been applied yet, or the module has no outputs.
+is a dependency of $IAC_RUN/tg-lab/queue/app/terragrunt.hcl but detected no outputs.
 ```
+
+전체 줄은 `ERRO[0000] resolving dependency "database" outputs: $IAC_RUN/tg-lab/queue/database/terragrunt.hcl is a dependency of ... but detected no outputs. Either the target module has not been applied yet, or the module has no outputs.`입니다.
 
 `mock_outputs_allowed_terraform_commands`에 apply가 없으므로 가짜 값으로 적용하지 않고 멈춥니다. 이제 network만 적용하고 다시 봅니다.
 
@@ -259,12 +264,13 @@ grep -E 'upstream_unit +=|No changes' plan-all.log | cut -d' ' -f3-
 
 예상 출력:
 
+<!-- lab: expect match=lines -->
 ```text
 Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
 network
 [network] terraform: No changes. Your infrastructure matches the configuration.
-[database] terraform:           + upstream_unit = "network"
 [cache] terraform:           + upstream_unit = "network"
+[database] terraform:           + upstream_unit = "network"
 [app] terraform:           + upstream_unit = "mock-database"
 ```
 
@@ -284,6 +290,7 @@ jq -r '.[] | [.Name, .Result, (.Reason // "-"), (.Cause // "-" | .[0:20])] | @ts
 
 예상 출력:
 
+<!-- lab: expect match=lines -->
 ```text
 exit=1
 network	succeeded	-	-
@@ -306,11 +313,12 @@ jq -r '.[] | [.Name, .Result, (.Reason // "-")] | @tsv' report.json
 
 예상 출력:
 
+<!-- lab: expect match=lines -->
 ```text
 exit=1
 network	succeeded	-
-database	failed	run error
 cache	succeeded	-
+database	failed	run error
 app	succeeded	-
 ```
 

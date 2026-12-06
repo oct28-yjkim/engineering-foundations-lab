@@ -50,6 +50,7 @@ flowchart TB
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 AZ_A=$(aws ec2 describe-availability-zones --query 'AvailabilityZones[0].ZoneName' --output text)
@@ -58,6 +59,7 @@ AZ_B=$(aws ec2 describe-availability-zones --query 'AvailabilityZones[1].ZoneNam
 
 ### LAB 2-1. VPC와 서브넷 4개
 
+<!-- lab: paid tier=cloud -->
 ```bash
 VPC_ID=$(aws ec2 create-vpc --cidr-block 10.20.0.0/16 \
   --tag-specifications "$(tagspec vpc)" --query Vpc.VpcId --output text)
@@ -85,6 +87,7 @@ aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC_ID" \
 
 ### LAB 2-2. 공인 라우팅: IGW
 
+<!-- lab: paid tier=cloud -->
 ```bash
 IGW_ID=$(aws ec2 create-internet-gateway --tag-specifications "$(tagspec internet-gateway)" \
   --query InternetGateway.InternetGatewayId --output text)
@@ -103,6 +106,7 @@ lab_save RT_PUB "$RT_PUB"
 
 ### LAB 2-3. 사설 라우팅: NAT Gateway (여기서부터 과금)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 EIP_ALLOC=$(aws ec2 allocate-address --domain vpc --tag-specifications "$(tagspec elastic-ip)" \
   --query AllocationId --output text)
@@ -124,6 +128,7 @@ aws ec2 describe-route-tables --filters "Name=vpc-id,Values=$VPC_ID" \
 
 ### LAB 2-4. 보안 그룹: DB용 (04에서 사용)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 SG_DB=$(aws ec2 create-security-group --group-name "$PREFIX-db" --description "efl lab db" \
   --vpc-id "$VPC_ID" --tag-specifications "$(tagspec security-group "$PREFIX-db")" --query GroupId --output text)
@@ -137,6 +142,7 @@ aws ec2 describe-security-groups --group-ids "$SG_DB" --query 'SecurityGroups[0]
 
 ### LAB 2-5. Flow Logs: 거부된 트래픽만 S3로
 
+<!-- lab: paid tier=cloud -->
 ```bash
 FLOW_BUCKET="$PREFIX-flowlogs-$ACCOUNT_ID"
 if [ "$AWS_REGION" = "us-east-1" ]; then aws s3api create-bucket --bucket "$FLOW_BUCKET"
@@ -151,6 +157,7 @@ aws ec2 create-flow-logs --resource-type VPC --resource-ids "$VPC_ID" --traffic-
 
 인터넷에서는 공인 IP를 가진 모든 주소로 스캔이 들어오므로, 03에서 노드가 생기고 10분쯤 뒤 버킷에 REJECT 기록이 쌓입니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws s3 ls "s3://$FLOW_BUCKET/" --recursive | tail -3
 # 한 파일 열어 보기: version account-id interface-id srcaddr dstaddr srcport dstport protocol packets bytes start end action log-status
@@ -161,6 +168,7 @@ aws s3 cp "s3://$FLOW_BUCKET/$(aws s3 ls "s3://$FLOW_BUCKET/" --recursive | tail
 
 03·04를 **바로 이어서 하면 지우지 않습니다.** 오늘 그만한다면 NAT만 지워 과금을 멈춥니다(VPC·서브넷·SG는 무료).
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # NAT만 정리 (다음에 LAB 2-3만 다시 실행)
 aws ec2 delete-nat-gateway --nat-gateway-id "$NAT_ID"

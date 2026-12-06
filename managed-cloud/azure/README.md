@@ -37,6 +37,14 @@
 | DB 내부 동작 | [PostgreSQL](../../databases/postgresql/README.md) |
 | 비밀 관리 | [Vault·OpenBao](../../secrets-management/README.md) (Key Vault와 비교) |
 
-## 검증 범위
+## LAB 실행과 정리
 
-강의 명령은 저장소에서 **실제 Azure 구독으로 실행하지 않았습니다.** `az` 명령은 Azure CLI 2.94.0으로 명령·옵션 이름을 오프라인 파싱 검사했습니다([검사 스크립트](../shared/labs/check_cli.py)). `az rest`의 REST 본문, `curl` 호출은 검사 대상이 아닙니다. Azure 요금 페이지는 지역별 가격을 스크립트로 불러와 이 환경에서 숫자를 읽지 못했으므로, 강의의 Azure 단가는 "약"으로 표기하고 [Retail Prices API 조회 명령](lessons/06-cost.md)으로 확인하도록 했습니다.
+강의의 명령 블록에는 모두 비용 표시(`<!-- lab: paid tier=cloud -->`)가 붙어 있어, 공통 러너는 `--include-paid`를 줄 때만 실제 계정에서 실행합니다. 강의끼리 리소스를 이어 쓰므로(예: 02의 네트워크를 03~07이 사용) 강의 단위로 돌릴 때는 `--no-down`으로 정리를 미루고, 코스를 마칠 때 `lab_down`을 한 번 실행합니다.
+
+```bash
+python3 scripts/lab_run.py managed-cloud/azure --list                     # 블록별 실행 계획만(요금 없음)
+python3 scripts/lab_run.py managed-cloud/azure 00 --include-paid --no-down # 00강을 실제 계정에서 실행(요금 발생)
+source managed-cloud/azure/labs/env.sh && lab_down                        # 코스 끝: NSG 흐름 로그와 실습 리소스 그룹 삭제
+```
+
+`lab_up`은 `az` 로그인과 리전을 확인하고, `lab_check`는 계정 호출 한 묶음이 되는지 봅니다. 계정 없이 명령 문법만 보려면 `python3 managed-cloud/shared/labs/check_cli.py managed-cloud/azure/lessons`를 실행합니다(가짜 자격 증명으로 CLI가 인자를 해석하는지만 검사). 검증 상태는 페이지 위 배지와 [lab.yaml](labs/lab.yaml)에 있습니다. `az rest`의 REST 본문과 `curl` 호출은 문법 검사 대상이 아닙니다. 강의의 Azure 단가는 "약"으로 표기했으니 [Retail Prices API 조회 명령](lessons/06-cost.md)으로 지역별 값을 확인합니다.

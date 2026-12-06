@@ -71,6 +71,7 @@ sequenceDiagram
 
 AWS 02(VPC)를 먼저 해서 `VPC_ID`·`PUB_A`·`PUB_B`가 저장돼 있어야 합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -82,10 +83,11 @@ aws iam create-service-linked-role --aws-service-name ecs.amazonaws.com 2>/dev/n
 
 public.ecr.aws 이미지는 인증 없이 캐시할 수 있습니다. Docker Hub를 캐시하려면 Secrets Manager에 Docker Hub 자격 증명(`ecr-pullthroughcache/` 접두사)이 필요합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ecr create-pull-through-cache-rule --ecr-repository-prefix "$PREFIX-pub" \
   --upstream-registry-url public.ecr.aws
-lab_save IMAGE "$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$PREFIX-pub/nginx/nginx:stable"
+lab_save IMAGE "$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$PREFIX-pub/nginx/nginx:1.29.8"
 aws ecr describe-pull-through-cache-rules --query 'pullThroughCacheRules[].[ecrRepositoryPrefix,upstreamRegistryUrl]' --output table
 ```
 
@@ -95,6 +97,7 @@ aws ecr describe-pull-through-cache-rules --query 'pullThroughCacheRules[].[ecrR
 
 ### LAB 14-2. KMS 키 · Secrets Manager · SSM Parameter
 
+<!-- lab: paid tier=cloud -->
 ```bash
 KMS_KEY=$(aws kms create-key --description "$PREFIX ecs secrets" \
   --tags "TagKey=LabId,TagValue=$LAB_ID" --query KeyMetadata.KeyId --output text)
@@ -115,6 +118,7 @@ SSM `String`은 무료·평문, `SecureString`은 KMS로 암호화됩니다. Sec
 
 ### LAB 14-3. 실행 역할 (이미지·비밀값·로그)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/ecs-trust.json" <<'EOF'
 { "Version": "2012-10-17",
@@ -142,6 +146,7 @@ aws iam put-role-policy --role-name "$PREFIX-ecs-exec" --policy-name secrets-and
 
 ### LAB 14-4. 클러스터 · 로그 그룹 · 태스크 정의
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ecs create-cluster --cluster-name "$PREFIX" --settings name=containerInsights,value=disabled \
   --tags "key=LabId,value=$LAB_ID" >/dev/null
@@ -178,6 +183,7 @@ echo "$TASKDEF_ARN"
 
 ### LAB 14-5. ALB와 서비스
 
+<!-- lab: paid tier=cloud -->
 ```bash
 SG_WEB_ALB=$(aws ec2 create-security-group --group-name "$PREFIX-web-alb" --description "web alb" --vpc-id "$VPC_ID" \
   --tag-specifications "$(tagspec security-group "$PREFIX-web-alb")" --query GroupId --output text)
@@ -217,6 +223,7 @@ aws ecr describe-repositories --query "repositories[?starts_with(repositoryName,
 
 ### LAB 14-6. 비밀값 교체와 재배포
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ssm put-parameter --name "/$PREFIX/greeting" --type SecureString --key-id "$KMS_KEY" --value "hello-v2" --overwrite
 aws secretsmanager put-secret-value --secret-id "$SECRET_ARN" --secret-string "second-$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
@@ -234,6 +241,7 @@ aws ecs describe-services --cluster "$PREFIX" --services web \
 
 ### LAB 14-7. 회로 차단기 (일부러 실패하는 리비전)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sed 's#"image": "[^"]*"#"image": "'"$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$PREFIX-pub/nginx/nginx:no-such-tag"'"#' \
   "$LAB_DIR/taskdef.json" > "$LAB_DIR/taskdef-bad.json"
@@ -253,6 +261,7 @@ curl -s -o /dev/null -w "롤백 중에도 HTTP %{http_code}\n" "http://$WEB_DNS/
 
 ### LAB 14-8. CPU 목표 추적 오토스케일
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws application-autoscaling register-scalable-target --service-namespace ecs \
   --resource-id "service/$PREFIX/web" --scalable-dimension ecs:service:DesiredCount \
@@ -286,19 +295,21 @@ aws application-autoscaling describe-scaling-activities --service-namespace ecs 
 | 오토스케일 | 동시 요청 수 기준, 0까지 축소 | KEDA 규칙(HTTP·큐 등), 0까지 축소 |
 | 실패 배포 되돌림 | 리비전별 트래픽 비율로 이전 리비전 100% | 리비전 모드 multiple + 트래픽 가중치 |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 원격 저장소 + Secret Manager + Cloud Run
 gcloud artifacts repositories create dockerhub-cache --repository-format docker --mode remote-repository \
   --remote-docker-repo DOCKER-HUB --location asia-northeast3
 printf 'first-pass' | gcloud secrets create db-password --data-file=-
-gcloud run deploy web --image asia-northeast3-docker.pkg.dev/PROJECT_ID/dockerhub-cache/library/nginx:stable \
+gcloud run deploy web --image asia-northeast3-docker.pkg.dev/PROJECT_ID/dockerhub-cache/library/nginx:1.29.8 \
   --region asia-northeast3 --port 80 --cpu 1 --memory 512Mi --min-instances 0 --max-instances 4 \
   --set-secrets DB_PASSWORD=db-password:latest --set-env-vars GREETING=hello-v1 --allow-unauthenticated
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: Key Vault 비밀을 Container Apps 비밀로 참조 (관리 ID에 Key Vault Secrets User 역할 필요)
-az containerapp create -g efl-lab -n web --environment efl-env --image mcr.microsoft.com/azuredocs/containerapps-helloworld:latest \
+az containerapp create -g efl-lab -n web --environment efl-env --image mcr.microsoft.com/azuredocs/containerapps-helloworld@sha256:e9b3e7c34664c7cffd7144864b0e4eec369bfde80068f9095dc63b37058bec48 \
   --target-port 80 --ingress external --cpu 0.25 --memory 0.5Gi --min-replicas 0 --max-replicas 4 \
   --system-assigned \
   --secrets "db-password=keyvaultref:https://efl-kv.vault.azure.net/secrets/db-password,identityref:system" \

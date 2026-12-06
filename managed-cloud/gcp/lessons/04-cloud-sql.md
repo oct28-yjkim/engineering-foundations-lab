@@ -37,6 +37,7 @@ flowchart LR
 
 ## 3. 준비
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/gcp/labs/env.sh
 command -v psql || sudo apt-get install -y postgresql-client
@@ -50,6 +51,7 @@ gcloud sql tiers list --filter="tier~micro|small" --format='table(tier, RAM, Dis
 
 ### LAB 4-1. 인스턴스 만들기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud sql instances create "$SQL" --region="$REGION" \
   --database-version=POSTGRES_17 --edition=ENTERPRISE --tier=db-f1-micro \
@@ -74,6 +76,7 @@ gcloud sql instances describe "$SQL" \
 
 ### LAB 4-2. 접속하고 데이터 넣기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 export PGPASSWORD="$PGPASS_LAB" PGUSER=postgres PGDATABASE=postgres PGSSLMODE=require
 psql -h "$PGHOST" -c "select version();"
@@ -86,6 +89,7 @@ SQL
 
 ### LAB 4-3. 사고 재현
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 60
 T_GOOD=$(date -u +%Y-%m-%dT%H:%M:%SZ); lab_save T_GOOD "$T_GOOD"; echo "복원 목표: $T_GOOD"
@@ -95,6 +99,7 @@ psql -h "$PGHOST" -c "drop table orders;"
 
 ### LAB 4-4. 시점 클론
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud sql instances clone "$SQL" "$SQL-clone" --point-in-time="$T_GOOD"    # 10분 안팎
 CHOST=$(gcloud sql instances describe "$SQL-clone" --format='value(ipAddresses[0].ipAddress)')
@@ -107,6 +112,7 @@ psql -h "$PGHOST" -c "select count(*) from orders;"
 
 ### LAB 4-5. 백업·운영 기록·플래그
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud sql backups create --instance="$SQL" --description="efl manual"
 gcloud sql backups list --instance="$SQL" --format='table(id, type, status, windowStartTime)'
@@ -119,6 +125,7 @@ gcloud sql instances describe "$SQL" --format='value(settings.databaseFlags)'
 
 ### LAB 4-6. 재시작과 멈추기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud sql instances restart "$SQL" --async
 for i in $(seq 1 30); do psql -h "$PGHOST" -tAc "select now()" 2>/dev/null && break || { echo "끊김 $i"; sleep 5; }; done
@@ -134,6 +141,7 @@ HA(`REGIONAL`) 인스턴스는 `gcloud sql instances failover "$SQL"`로 대기�
 
 05 관측에서 이 DB 로그를 보므로 05를 이어서 하면 **클론만** 지웁니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud sql instances delete "$SQL-clone" --quiet
 # 05·07까지 끝난 뒤:

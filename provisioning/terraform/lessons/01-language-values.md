@@ -174,11 +174,27 @@ ls -a
 
 예상 출력(요약):
 
+<!-- lab: expect -->
 ```text
+Initializing the backend...
+
+Initializing provider plugins...
 - terraform.io/builtin/terraform is built in to Terraform
+
 Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
 Success! The configuration is valid.
-.  ..  main.tf
+
+.
+..
+main.tf
 ```
 
 built-in provider만 쓰므로 `.terraform.lock.hcl`도, 다운로드도 없습니다. 외부 provider를 쓰면 여기서 설치와 잠금 파일이 생깁니다(02강).
@@ -198,6 +214,7 @@ echo 'tonumber("abc")'     | "$TERRAFORM" console -no-color 2>&1 | grep -E 'Erro
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 tomap({
   "team" = "platform"
@@ -225,7 +242,15 @@ Invalid value for "v" parameter: cannot convert "abc" to number; given string
 
 예상 출력(요약):
 
+<!-- lab: expect -->
 ```text
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.app will be created
   + resource "terraform_data" "app" {
       + id     = (known after apply)
       + input  = {
@@ -235,15 +260,38 @@ Invalid value for "v" parameter: cannot convert "abc" to number; given string
         }
       + output = (known after apply)
     }
-Plan: 1 to add, 0 to change, 0 to destroy.
-```
 
-```json
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + app_id  = (known after apply)
+  + summary = "demo-default x2 (owner=nobody)"
+
+─────────────────────────────────────────────────────────────────────────────
+
+Saved the plan to: v1.tfplan
+
+To perform exactly these actions, run the following command to apply:
+    terraform apply "v1.tfplan"
 {
   "address": "terraform_data.app",
-  "actions": ["create"],
-  "after": { "input": { "name": "demo-default", "owner": "nobody", "replicas": 2 }, "store": null, "triggers_replace": null },
-  "after_unknown": { "id": true, "input": {}, "output": true }
+  "actions": [
+    "create"
+  ],
+  "after": {
+    "input": {
+      "name": "demo-default",
+      "owner": "nobody",
+      "replicas": 2
+    },
+    "store": null,
+    "triggers_replace": null
+  },
+  "after_unknown": {
+    "id": true,
+    "input": {},
+    "output": true
+  }
 }
 ```
 
@@ -259,12 +307,29 @@ Plan: 1 to add, 0 to change, 0 to destroy.
 
 예상 출력(ID는 실행마다 다름):
 
+<!-- lab: expect -->
 ```text
+terraform_data.app: Creating...
+terraform_data.app: Creation complete after 0s [id=4d41ad3e-11d4-3b8f-d002-bb970a1b1926]
+
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
 Outputs:
-app_id = "4b020096-39b4-8570-dbb7-61b5bb8291fa"
+
+app_id = "4d41ad3e-11d4-3b8f-d002-bb970a1b1926"
 summary = "demo-default x2 (owner=nobody)"
-...
+{
+  "app_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "4d41ad3e-11d4-3b8f-d002-bb970a1b1926"
+  },
+  "summary": {
+    "sensitive": false,
+    "type": "string",
+    "value": "demo-default x2 (owner=nobody)"
+  }
+}
 exit=0
 ```
 
@@ -284,6 +349,7 @@ rm terraform.tfvars
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 exit=2
           ~ replicas = 2 -> 5
@@ -315,8 +381,10 @@ EOF
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Error: Invalid for_each argument
+
   on main.tf line 6, in resource "terraform_data" "per_key":
    6:   for_each = toset([terraform_data.seed.id])
     ├────────────────
@@ -341,6 +409,7 @@ EOF
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
   # terraform_data.per_key["primary"] will be created
   # terraform_data.seed will be created

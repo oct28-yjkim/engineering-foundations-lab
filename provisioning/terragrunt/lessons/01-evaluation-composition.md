@@ -148,6 +148,7 @@ cd dev/app
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"components":{"serve":3},"owner_note":"platform-team","revision":1,"unit_name":"app-dev"}
 ```
@@ -163,6 +164,7 @@ sed -i 's/^  expose = true$/  expose         = true\n  merge_strategy = "deep"/'
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 {"components":{"ingest":1,"serve":3},"owner_note":"platform-team","revision":1,"unit_name":"app-dev"}
 ```
@@ -177,7 +179,9 @@ sed -i 's/^  expose = true$/  expose         = true\n  merge_strategy = "deep"/'
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
+INFO[0000] Downloading Terraform configurations from ../../../../provisioning/shared/modules/contract into ./.terragrunt-cache/hhAy90MJN-WPkWWW0DxB_EoPt1g/0jwQJY2ItViGrInKzANNKmqBrUQ
 TF_VAR_components={"ingest":1,"serve":3}
 TF_VAR_owner_note=platform-team
 TF_VAR_revision=1
@@ -196,7 +200,9 @@ jq -c . terragrunt-debug.tfvars.json
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
+INFO[0000] Debug mode requested: generating debug file terragrunt-debug.tfvars.json in working dir $IAC_RUN/tg-lab/compose/dev/app/.terragrunt-cache/hhAy90MJN-WPkWWW0DxB_EoPt1g/0jwQJY2ItViGrInKzANNKmqBrUQ
 Plan: 3 to add, 0 to change, 0 to destroy.
 {"components":{"ingest":1,"serve":3},"revision":1,"unit_name":"app-dev"}
 ```
@@ -212,6 +218,7 @@ Plan: 3 to add, 0 to change, 0 to destroy.
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
           + unit_name     = "cli-wins"
 ```
@@ -238,7 +245,9 @@ cd a && "$TERRAGRUNT" --log-format bare render --tf-path "$TERRAFORM" 2>&1 | tai
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
+ERRO[0000] Could not evaluate all locals in block.
 Could not evaluate all locals in block.
 ```
 

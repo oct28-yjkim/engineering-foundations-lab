@@ -24,12 +24,14 @@
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/azure/labs/env.sh
 ```
 
 ### LAB 6-1. 이번 달 서비스별 비용
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > /tmp/q-service.json <<'EOF'
 {"type":"ActualCost","timeframe":"MonthToDate",
@@ -46,6 +48,7 @@ az rest --method post \
 
 ### LAB 6-2. 태그별·리소스 그룹별 비용
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sed 's/"name":"ServiceName"/"name":"ResourceGroupName"/' /tmp/q-service.json > /tmp/q-rg.json
 az rest --method post \
@@ -67,6 +70,7 @@ AKS 노드는 `MC_...` 리소스 그룹에 있어 RG별 비용에서 따로 보�
 
 ### LAB 6-3. 고아 리소스 찾기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 echo "== 붙지 않은 관리 디스크 (구독 전체)"
 az rest --method get --url "https://management.azure.com/subscriptions/$SUB_ID/providers/Microsoft.Compute/disks?api-version=2024-03-02" \
@@ -88,6 +92,7 @@ Azure VM의 **"중지됨(VM stopped)"은 컴퓨트 요금이 계속 나갑니다
 
 ### LAB 6-4. Advisor 비용 권장
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az advisor recommendation list --category Cost \
   --query '[].{impact:impact, problem:shortDescription.problem, resource:impactedValue}' -o table
@@ -97,6 +102,7 @@ az advisor recommendation list --category Cost \
 
 ### LAB 6-5. Retail Prices API로 단가 조회 (인증 불필요)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az_price() {   # az_price "<OData 필터>"
   curl -s -G "https://prices.azure.com/api/retail/prices" --data-urlencode "\$filter=$1" \

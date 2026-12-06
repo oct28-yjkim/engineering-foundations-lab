@@ -62,6 +62,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -70,6 +71,7 @@ echo "TGW=$TGW_ID shared=$VPC_SHARED a=$VPC_A"     # 09에서 저장한 값
 
 ### LAB 10-1. Lambda 실행 역할과 함수 코드
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/lambda-trust.json" <<'EOF'
 { "Version": "2012-10-17",
@@ -117,6 +119,7 @@ ls -l "$LAB_DIR"/*.zip
 
 ### LAB 10-2. blue 백엔드와 VPC 안 테스트 클라이언트
 
+<!-- lab: paid tier=cloud -->
 ```bash
 mk_backend() {  # mk_backend 색 → FN_<색>_ARN
   local arn
@@ -135,6 +138,7 @@ aws lambda wait function-active-v2 --function-name "$PREFIX-probe"     # VPC 함
 
 ### LAB 10-3. internal ALB (대상 = Lambda)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 SG_ALB=$(aws ec2 create-security-group --group-name "$PREFIX-alb" --description "efl internal alb" --vpc-id "$VPC_SHARED" \
   --tag-specifications "$(tagspec security-group "$PREFIX-alb")" --query GroupId --output text)
@@ -168,6 +172,7 @@ spoke-a의 Lambda가 TGW를 지나 shared VPC의 ALB까지 왔습니다. `resolv
 
 ### LAB 10-4. NLB → ALB (`alb` 타입 대상 그룹)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 SG_NLB=$(aws ec2 create-security-group --group-name "$PREFIX-nlb" --description "efl internal nlb" --vpc-id "$VPC_SHARED" \
   --tag-specifications "$(tagspec security-group "$PREFIX-nlb")" --query GroupId --output text)
@@ -198,6 +203,7 @@ probe "http://$NLB_DNS/" 10        # blue 10, resolved는 NLB 고정 IP 2개
 
 NLB의 IP가 고정인지 확인합니다. 이 IP를 사내 방화벽·파트너 허용 목록에 등록하는 것이 이 구성을 쓰는 이유입니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ec2 describe-network-interfaces --filters "Name=description,Values=ELB net/$PREFIX-nlb/*" \
   --query 'NetworkInterfaces[].[AvailabilityZone,PrivateIpAddress]' --output text
@@ -209,6 +215,7 @@ aws elbv2 describe-target-health --target-group-arn "$TG_NLB" \
 
 EKS의 `type: NodePort` Service(포트 30080)를 NLB의 **instance 대상**으로 붙이는 방식입니다. 운영에서는 AWS Load Balancer Controller의 `TargetGroupBinding`이 노드 교체 때 대상을 자동으로 갱신합니다. 손으로 하면 이렇게 됩니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 TG_NODE=$(aws elbv2 create-target-group --name "$PREFIX-tg-node" --target-type instance --protocol TCP --port 30080 \
   --vpc-id "$VPC_ID" --health-check-protocol TCP --tags "Key=LabId,Value=$LAB_ID" \
@@ -232,6 +239,7 @@ aws elbv2 delete-target-group --target-group-arn "$TG_NODE"      # 확인 후 �
 
 GCP 내부 ALB와 Azure Application Gateway는 **사설 IP를 고정으로 받으므로 NLB를 앞에 둘 필요가 없습니다.** 고정 IP를 예약해 부하 분산기에 붙이는 부분만 보면 이렇습니다.
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 내부 ALB용 프록시 전용 서브넷 + 고정 내부 IP 예약 → 전달 규칙에 지정
 gcloud compute networks subnets create proxy-only --purpose REGIONAL_MANAGED_PROXY --role ACTIVE \
@@ -242,6 +250,7 @@ gcloud compute forwarding-rules create ilb-fr --load-balancing-scheme INTERNAL_M
   --target-http-proxy ilb-proxy --target-http-proxy-region asia-northeast3
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: 내부 Load Balancer(L4)는 프런트엔드 사설 IP를 직접 지정
 az network lb create -g efl-lab -n efl-ilb --sku Standard --vnet-name hub --subnet shared-a \

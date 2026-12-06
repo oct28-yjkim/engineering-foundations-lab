@@ -35,3 +35,30 @@ lab_resources() {
 }
 
 echo "Azure LAB: subscription=$SUB_ID location=$LOCATION rg=$RG LAB_ID=$LAB_ID"
+
+# ---- LAB 표준 함수 (foundations/lab-standard.md) -----------------------------
+#   lab_up     로그인·구독 확인(리소스 그룹은 00강이 만듦)
+#   lab_check  구독에서 리소스 그룹 목록 호출이 되는지 확인
+#   lab_down   NSG 흐름 로그(RG 밖) → 리소스 그룹 삭제, 남은 그룹 목록
+lab_up() {
+  command -v az > /dev/null || { echo "FAIL: az CLI 없음"; return 1; }
+  az account show > /dev/null 2>&1 || { echo "FAIL: az 로그인 안 됨 — az login"; return 1; }
+  SUB_ID=$(az account show --query id -o tsv)
+  echo "Azure LAB: subscription=$SUB_ID location=$LOCATION rg=$RG LAB_ID=$LAB_ID"
+}
+
+lab_check() {
+  az group list --query 'length(@)' -o tsv > /dev/null 2>&1 || { echo "FAIL: 리소스 그룹 목록 호출 실패(권한·로그인 확인)"; return 1; }
+  az provider show -n Microsoft.Compute --query registrationState -o tsv 2>/dev/null | grep -q Registered \
+    || { echo "FAIL: Microsoft.Compute 공급자 미등록(00강의 provider register)"; return 1; }
+  echo "OK: 구독 $SUB_ID 호출 가능, Compute 공급자 등록됨"
+}
+
+lab_down() {
+  az network watcher flow-log delete --location "$LOCATION" -n "$PREFIX-vnet-flow" 2>/dev/null || true
+  if [ "$(az group exists --name "$RG" 2>/dev/null)" = "true" ]; then
+    az group delete --name "$RG" --yes
+  fi
+  echo "남은 LAB 리소스 그룹: $(az group list --query "[?starts_with(name,'$PREFIX') || starts_with(name,'MC_$PREFIX')].name" -o tsv 2>/dev/null | grep -c .)개"
+  echo "예산은 구독 소속이라 남습니다(az consumption budget list)."
+}

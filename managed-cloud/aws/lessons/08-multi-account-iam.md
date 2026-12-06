@@ -63,6 +63,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 ME_ARN=$(aws sts get-caller-identity --query Arn --output text); echo "$ME_ARN"
@@ -70,6 +71,7 @@ ME_ARN=$(aws sts get-caller-identity --query Arn --output text); echo "$ME_ARN"
 
 ### LAB 8-1. 조직 안에서 내 위치 확인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 조직에 속해 있으면 관리 계정 번호와 기능 세트가 보임. 아니면 AWSOrganizationsNotInUseException
 aws organizations describe-organization --query 'Organization.[Id,MasterAccountId,FeatureSet]' --output text
@@ -87,6 +89,7 @@ aws organizations list-accounts --query 'Accounts[].[Id,Name,Status]' --output t
 
 SCP는 **비어 있는 OU**에 붙여 연습합니다. 계정이 들어 있는 OU에 붙이면 그 계정에 바로 적용됩니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 ROOT_ID=$(aws organizations list-roots --query 'Roots[0].Id' --output text)
 aws organizations enable-policy-type --root-id "$ROOT_ID" --policy-type SERVICE_CONTROL_POLICY  # 이미 켜져 있으면 오류, 무시
@@ -122,6 +125,7 @@ aws organizations list-policies-for-target --target-id "$OU_ID" --filter SERVICE
 
 신뢰 정책의 `Principal`에 **다른 계정 번호**를 쓰면 교차 계정 위임이고, 여기서는 내 계정 번호를 써서 같은 흐름을 봅니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 EXT_ID="efl-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"; lab_save EXT_ID "$EXT_ID"
 
@@ -156,6 +160,7 @@ sleep 10   # IAM 전파
 
 역할을 맡아 봅니다. 외부 ID 없이 맡으면 거부됩니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws sts assume-role --role-arn "$DEPLOYER_ARN" --role-session-name no-extid 2>&1 | tail -1    # AccessDenied
 
@@ -174,6 +179,7 @@ as_deployer aws s3 ls 2>&1 | tail -1                                       # Rea
 
 ### LAB 8-4. 바꾸기 전에 정책 검사하기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 1) 정책 문법·보안 경고 (Access Analyzer, 무료)
 aws accessanalyzer validate-policy --policy-type IDENTITY_POLICY --policy-document "file://$LAB_DIR/boundary.json" \
@@ -193,6 +199,7 @@ aws iam simulate-principal-policy --policy-source-arn "$DEPLOYER_ARN" \
 
 [AWS 03](03-eks.md)의 클러스터가 켜져 있을 때만 합니다. deployer 역할에 `default` 네임스페이스 읽기만 줍니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws eks describe-cluster --name "$CLUSTER" --query 'cluster.accessConfig.authenticationMode' --output text  # API_AND_CONFIG_MAP 또는 API
 aws eks create-access-entry --cluster-name "$CLUSTER" --principal-arn "$DEPLOYER_ARN" --type STANDARD
@@ -219,6 +226,7 @@ KUBECONFIG="$LAB_DIR/kube-deployer" kubectl auth can-i list pods -n kube-system 
 | 위임 | 서비스 계정 가장(impersonation) | 관리 ID·역할 할당 범위 |
 | 클러스터 권한 | IAM + RBAC | Azure RBAC for Kubernetes |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 서비스 계정을 만들고 내가 그 계정으로 가장할 수 있게 허용 → 키 파일 없이 위임
 GCP_PROJECT=$(gcloud config get-value project)
@@ -239,6 +247,7 @@ EOF
 gcloud org-policies set-policy "$LAB_DIR/gcp-location.yaml"
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: 관리 그룹 + "허용 위치" 기본 제공 정책 + 범위가 좁은 역할 할당
 az account management-group create --name efl-sandbox
@@ -252,6 +261,7 @@ az role assignment create --assignee "$(az ad signed-in-user show --query id -o 
 
 ## 7. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws eks delete-access-entry --cluster-name "$CLUSTER" --principal-arn "$DEPLOYER_ARN" 2>/dev/null
 aws iam detach-role-policy --role-name "$PREFIX-deployer" --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess

@@ -67,6 +67,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -77,6 +78,7 @@ lab_save ML_BUCKET "$PREFIX-ml-$ACCOUNT_ID"
 
 모델 ID를 강의에 박아 두면 모델이 바뀔 때마다 깨지므로, 계정에서 보이는 프로필 중 가장 최신 Haiku를 고릅니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws bedrock list-foundation-models --by-provider anthropic \
   --query 'modelSummaries[].[modelId,modelLifecycle.status,join(`,`,inferenceTypesSupported)]' --output table
@@ -91,6 +93,7 @@ aws bedrock get-inference-profile --inference-profile-identifier "$BR_PROFILE" -
 
 ### LAB 20-2. Converse API 호출과 토큰 사용량
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/br-msg.json" <<'EOF'
 [{ "role": "user", "content": [{ "text": "SQS 표준 큐와 FIFO 큐의 차이를 한국어 세 줄로 설명해 줘." }] }]
@@ -105,6 +108,7 @@ aws bedrock-runtime converse --model-id "$BR_PROFILE" --messages "file://$LAB_DI
 
 ### LAB 20-3. 모델 호출 로깅 (계정·리전 단위 설정)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 EXISTING=$(aws bedrock get-model-invocation-logging-configuration --query 'loggingConfig.cloudWatchConfig.logGroupName' --output text 2>/dev/null)
 if [ -n "$EXISTING" ] && [ "$EXISTING" != "None" ] && [ "$EXISTING" != "dummy" ]; then
@@ -137,6 +141,7 @@ logtail "/efl/bedrock/$PREFIX" 5 | cut -c1-300 | head -5
 
 로그에는 프롬프트·응답 **원문**이 남습니다. 개인정보가 들어가는 서비스라면 로그 그룹 KMS 암호화·보존 기간·접근 권한을 함께 설계하세요. 토큰 수·지연만 필요하면 CloudWatch 지표(`AWS/Bedrock`의 `InputTokenCount`·`Invocations`·`InvocationLatency`)로 충분합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudwatch get-metric-statistics --namespace AWS/Bedrock --metric-name Invocations \
   --dimensions "Name=ModelId,Value=$BR_PROFILE" --start-time "$(date -u -d '-30 min' +%Y-%m-%dT%H:%M:%SZ)" \
@@ -147,6 +152,7 @@ aws cloudwatch get-metric-statistics --namespace AWS/Bedrock --metric-name Invoc
 
 여러 팀이 같은 Bedrock 계정을 쓸 때는 앞에 LiteLLM 프록시를 두고 가상 키·예산·폴백을 겁니다. [LiteLLM 코스](../../../ai-inference/litellm/README.md)의 [프록시 설정](../../../ai-inference/litellm/lessons/02-proxy-config.md)에 아래 항목을 추가하면 됩니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/litellm-bedrock.yaml" <<EOF
 model_list:
@@ -162,6 +168,7 @@ EKS 위 LiteLLM 파드는 IRSA·EKS Pod Identity로 `bedrock:InvokeModel`·`bedr
 
 ### LAB 20-5. SageMaker: 데이터·학습 코드 준비
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws s3 mb "s3://$ML_BUCKET"
 aws s3api put-bucket-tagging --bucket "$ML_BUCKET" --tagging "TagSet=[{Key=LabId,Value=$LAB_ID}]"
@@ -206,6 +213,7 @@ lab_save SK_IMAGE "683313688378.dkr.ecr.us-east-1.amazonaws.com/sagemaker-scikit
 
 ### LAB 20-6. SageMaker 실행 역할과 학습 잡
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/sm-trust.json" <<'EOF'
 { "Version": "2012-10-17",
@@ -244,6 +252,7 @@ lab_save SM_MODEL_DATA "$(aws sagemaker describe-training-job --training-job-nam
 
 ### LAB 20-7. 서버리스 추론 엔드포인트 배포·호출
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/sm-model.json" <<EOF
 { "Image": "$SK_IMAGE", "ModelDataUrl": "$SM_MODEL_DATA",
@@ -271,6 +280,7 @@ time aws sagemaker-runtime invoke-endpoint --endpoint-name "$PREFIX-sk" --conten
 
 ### LAB 20-8. 엔드포인트부터 지우기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws sagemaker delete-endpoint --endpoint-name "$PREFIX-sk"
 aws sagemaker delete-endpoint-config --endpoint-config-name "$PREFIX-sk-serverless"
@@ -297,6 +307,7 @@ aws sagemaker delete-model --model-name "$PREFIX-sk"
 | 커스텀 학습 | Vertex AI Custom Training (사전 빌드 컨테이너 + 스크립트) | Azure ML 명령 작업(command job) |
 | 서버리스에 가까운 추론 | Vertex AI 엔드포인트(최소 1노드), Cloud Run GPU | Azure ML 관리형 온라인 엔드포인트, 서버리스 API(MaaS) |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: Vertex AI에서 Claude 호출 (REST, 사용 가능한 리전·모델 ID는 Model Garden에서 확인)
 gcloud services enable aiplatform.googleapis.com
@@ -308,6 +319,7 @@ gcloud ai custom-jobs create --region asia-northeast3 --display-name sk-train \
   --worker-pool-spec=machine-type=n2-standard-4,replica-count=1,executor-image-uri=us-docker.pkg.dev/vertex-ai/training/sklearn-cpu.1-3:latest,local-package-path=./code,script=train.py
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: AI Foundry(AI Services) 리소스와 모델 배포, Azure ML 학습 작업
 az cognitiveservices account create -g efl-lab -n efl-ai --kind AIServices --sku S0 -l eastus2 --custom-domain efl-ai
@@ -319,6 +331,7 @@ az ml job create -g efl-lab -w efl-ml --file job.yml     # ml 확장 필요, com
 
 ## 8. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 bash managed-cloud/aws/labs/cleanup-services.sh    # 호출 로깅 설정(이 실습이 만든 경우만)·역할·버킷까지
 ```

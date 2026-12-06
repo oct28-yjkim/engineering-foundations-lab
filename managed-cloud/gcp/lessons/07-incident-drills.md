@@ -20,11 +20,12 @@
 
 ## 3. 준비
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/gcp/labs/env.sh
 gcloud container clusters get-credentials "$CLUSTER" --zone="$ZONE"
 kubectl get nodes; gcloud sql instances describe "$SQL" --format='value(state)'
-kubectl create deployment web --image=nginx:1.29 --replicas=4 2>/dev/null || kubectl scale deploy/web --replicas=4
+kubectl create deployment web --image=nginx:1.29.8 --replicas=4 2>/dev/null || kubectl scale deploy/web --replicas=4
 kubectl wait --for=condition=available deploy/web --timeout=180s
 gcloud services enable servicehealth.googleapis.com
 ```
@@ -35,6 +36,7 @@ gcloud services enable servicehealth.googleapis.com
 
 ### D0. Personalized Service Health 확인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 curl -s -H "Authorization: Bearer $(token)" \
   "https://servicehealth.googleapis.com/v1/projects/$PROJECT/locations/global/events?filter=state%3DACTIVE" \
@@ -45,6 +47,7 @@ curl -s -H "Authorization: Bearer $(token)" \
 
 ### D1. 노드 VM 직접 삭제
 
+<!-- lab: paid tier=cloud -->
 ```bash
 NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}'); T0=$(date -u +%FT%TZ)
 gcloud compute instances delete "$NODE" --zone="$ZONE" --quiet &
@@ -58,6 +61,7 @@ MIG가 같은 이름의 VM을 다시 만듭니다(`operationType: insert`, `user
 
 ### D2. Cloud SQL 재시작과 연결 끊김 시간
 
+<!-- lab: paid tier=cloud -->
 ```bash
 export PGPASSWORD="$PGPASS_LAB" PGUSER=postgres PGDATABASE=postgres PGSSLMODE=require
 ( for i in $(seq 1 90); do printf '%s ' "$(date +%T)"; psql -h "$PGHOST" -tAc "select 'ok'" 2>&1 | head -1; sleep 2; done ) > /tmp/d2.log &
@@ -70,12 +74,13 @@ gcloud sql operations list --instance="$SQL" --limit=3 --format='table(operation
 
 03 LAB 3-4의 Workload Identity 바인딩을 지웁니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 WI_MEMBER="principal://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$PROJECT.svc.id.goog/subject/ns/default/sa/net-reader"
 kubectl get sa net-reader >/dev/null 2>&1 || kubectl create serviceaccount net-reader
 gcloud projects remove-iam-policy-binding "$PROJECT" --role=roles/compute.viewer --member="$WI_MEMBER" --condition=None
 sleep 60
-kubectl run wi-d3 --rm -i --restart=Never --image=google/cloud-sdk:slim \
+kubectl run wi-d3 --rm -i --restart=Never --image=google/cloud-sdk:594.0.1-slim \
   --overrides='{"spec":{"serviceAccountName":"net-reader"}}' -- gcloud compute networks list --project="$PROJECT" 2>&1 | tail -2
 gcloud logging read "logName=\"projects/$PROJECT/logs/cloudaudit.googleapis.com%2Factivity\" AND protoPayload.methodName=\"SetIamPolicy\"" \
   --freshness=15m --limit=3 --format='table(timestamp, protoPayload.authenticationInfo.principalEmail)'
@@ -86,6 +91,7 @@ gcloud projects add-iam-policy-binding "$PROJECT" --role=roles/compute.viewer --
 
 `describe` 명령은 `--filter`를 받지 않으므로 표로 펼친 뒤 `grep`으로 고릅니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud compute regions describe "$REGION" --flatten=quotas \
   --format='table(quotas.metric, quotas.limit, quotas.usage)' | grep -E '^(METRIC|CPUS|E2_CPUS|IN_USE_ADDRESSES|SSD_TOTAL_GB) '
@@ -105,6 +111,7 @@ gcloud container clusters resize "$CLUSTER" --node-pool=default-pool --num-nodes
 
 ### D5. "누가 내 노드를 지웠나"
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud logging read "logName=\"projects/$PROJECT/logs/cloudaudit.googleapis.com%2Factivity\" AND protoPayload.methodName=\"v1.compute.instances.delete\"" \
   --freshness=2h --limit=5 \
@@ -124,6 +131,7 @@ D1에서 내가 지운 기록(내 계정)과, D4 축소 때 GKE가 지운 기록
 
 ## 6. 코스 전체 정리 — 프로젝트 삭제
 
+<!-- lab: paid tier=cloud -->
 ```bash
 lab_resources                                    # 무엇이 지워질지 마지막 확인
 gcloud projects delete "$PROJECT" --quiet        # 과금 즉시 중단, 30일 후 완전 삭제

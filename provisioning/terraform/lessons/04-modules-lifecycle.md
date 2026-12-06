@@ -147,6 +147,7 @@ EOF
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Initializing modules...
 - billing in modules/service
@@ -166,6 +167,7 @@ module.billing.terraform_data.this
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
   # terraform_data.server[0] will be updated in-place
       ~ input  = "web" -> "api"
@@ -202,6 +204,7 @@ EOF
 
 예상 출력(moved 없이):
 
+<!-- lab: expect -->
 ```text
   # terraform_data.server[0] will be destroyed
   # (because resource does not use count)
@@ -234,6 +237,7 @@ EOF
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
   # terraform_data.server[1] has moved to terraform_data.server["api"]
   # terraform_data.server[0] has moved to terraform_data.server["web"]
@@ -267,6 +271,7 @@ EOF
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
   # module.billing.terraform_data.this has moved to module.payments.terraform_data.this
 Plan: 0 to add, 0 to change, 0 to destroy.
@@ -341,6 +346,7 @@ EOF
 
 예상 출력(ID는 다름):
 
+<!-- lab: expect -->
 ```text
 +/- create replacement and then destroy
   # terraform_data.release must be replaced
@@ -353,12 +359,12 @@ Plan: 2 to add, 0 to change, 2 to destroy.
 ["terraform_data.release",["create","delete"]]
 ["terraform_data.web",["create","delete"]]
 terraform_data.release: Creating...
-terraform_data.release: Creation complete after 0s [id=fe47418a-...]
+terraform_data.release: Creation complete after 0s [id=1f5b85e4-aa01-ebc4-e9c6-5a258111c000]
 terraform_data.web: Creating...
-terraform_data.web: Creation complete after 0s [id=02d01365-...]
-terraform_data.web (deposed object d29a7b3a): Destroying... [id=445d73ee-...]
+terraform_data.web: Creation complete after 0s [id=8c34973f-5134-d32f-ec5b-3f53a7d4ee1b]
+terraform_data.web (deposed object 83f332fb): Destroying... [id=0d219171-4743-9e69-2e3e-c049b6241995]
 terraform_data.web: Destruction complete after 0s
-terraform_data.release (deposed object 83cdd819): Destroying... [id=5a0928fa-...]
+terraform_data.release (deposed object b4ca049c): Destroying... [id=bbc76f87-52bc-9345-6100-91a4c74545d0]
 terraform_data.release: Destruction complete after 0s
 Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
 ```
@@ -374,6 +380,7 @@ Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Error: Instance cannot be destroyed
 
@@ -407,6 +414,7 @@ cat generated.tf
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
   # (config will be generated)
 Plan: 1 to import, 0 to add, 0 to change, 0 to destroy.
@@ -444,6 +452,7 @@ EOF
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
  # terraform_data.legacy will no longer be managed by Terraform, but will not be destroyed
  # (destroy = false is set in the configuration)

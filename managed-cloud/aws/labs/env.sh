@@ -53,3 +53,34 @@ lab_resources() {
 }
 
 echo "AWS LAB: region=$AWS_REGION account=$ACCOUNT_ID LAB_ID=$LAB_ID"
+
+# ---- LAB 표준 함수 (foundations/lab-standard.md) -----------------------------
+#   lab_up     자격 증명·리전 확인(리소스는 각 강의가 만듦)
+#   lab_check  계정 호출 한 묶음(STS·EC2·태그 API)이 되는지 확인
+#   lab_down   cleanup-services.sh → cleanup-scenarios.sh → cleanup.sh 순서로 정리 후 남은 태그 리소스 수
+_AWS_LABS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+lab_up() {
+  command -v aws > /dev/null || { echo "FAIL: aws CLI 없음"; return 1; }
+  local arn
+  arn=$(aws sts get-caller-identity --query Arn --output text 2>/dev/null) \
+    || { echo "FAIL: AWS 자격 증명 없음 — aws configure sso 후 aws sso login"; return 1; }
+  ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+  echo "AWS LAB: $arn region=$AWS_REGION LAB_ID=$LAB_ID"
+}
+
+lab_check() {
+  aws sts get-caller-identity > /dev/null 2>&1 || { echo "FAIL: STS 호출 실패(자격 증명 만료?)"; return 1; }
+  aws ec2 describe-availability-zones --query 'AvailabilityZones[0].ZoneName' --output text > /dev/null 2>&1 \
+    || { echo "FAIL: $AWS_REGION EC2 API 호출 실패"; return 1; }
+  aws resourcegroupstaggingapi get-resources --max-items 1 > /dev/null 2>&1 \
+    || { echo "FAIL: 태그 API 호출 실패(lab_resources·정리에 필요)"; return 1; }
+  echo "OK: 계정 $ACCOUNT_ID, $AWS_REGION EC2·태그 API 호출 가능"
+}
+
+lab_down() {
+  bash "$_AWS_LABS/cleanup-services.sh" --yes
+  bash "$_AWS_LABS/cleanup-scenarios.sh" --yes
+  bash "$_AWS_LABS/cleanup.sh" --yes
+  echo "남은 LabId=$LAB_ID 태그 리소스: $(lab_resources 2>/dev/null | grep -c .)개 (태그 API 반영에 몇 분 걸릴 수 있음)"
+}

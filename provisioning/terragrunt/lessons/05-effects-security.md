@@ -149,9 +149,10 @@ cat hook.log
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Plan: 3 to add, 0 to change, 0 to destroy.
-before cwd=kPy0DdW518IHpBzTOWtGQjM3BRc
+before cwd=pspwyY4Ewy2y6qDEGOUVBZAP05A
 after
 ```
 
@@ -165,10 +166,11 @@ cat hook.log
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Error: Invalid value for variable
 exit=1
-before cwd=kPy0DdW518IHpBzTOWtGQjM3BRc
+before cwd=pspwyY4Ewy2y6qDEGOUVBZAP05A
 after
 error-hook
 ```
@@ -201,6 +203,7 @@ tgrun -- plan -input=false -no-color | grep 'unit_name     ='
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 render 후: 1
 hcl validate 후: 2
@@ -237,6 +240,7 @@ LAB_UNIT_NAME="BAD NAME" "$TERRAGRUNT" --no-color --no-tips run --tf-path "$TERR
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 WARN   Encountered retryable error: invalid_name
 Attempt 1 of 3. Waiting 1 second(s) before retrying...
@@ -270,9 +274,10 @@ cat error-signals.json
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 WARN   Ignoring error, reason: lab: invalid name ignored
-WARN   Writing error signals to .../tg-lab/errors/error-signals.json
+WARN   Writing error signals to $IAC_RUN/tg-lab/errors/error-signals.json
 exit=0
 {
   "lab_ignored": true
@@ -321,12 +326,13 @@ jq -c '.resources[0].instances[0].attributes.input' "$STATE"
 
 예상 출력(토큰 값은 매번 다름):
 
+<!-- lab: expect -->
 ```text
   + token_length = (sensitive value)
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 token_length = <sensitive>
 state 안 토큰 등장 횟수: 2
-{"value":"fake-1672aac8","type":"string"}
+{"value":"fake-3ea968ae","type":"string"}
 ```
 
 화면에는 `<sensitive>`로 가려졌지만 **state 파일에는 평문**으로 들어 있습니다. 그리고 이 unit은 `remote_state`가 없어서 state가 `.terragrunt-cache` 안에 생겼습니다. cache를 지우면 state도 사라집니다. 이번에는 inputs 확인용 debug 파일을 만듭니다.
@@ -341,10 +347,11 @@ tgrun -- plan -input=false -no-color 2>&1 | grep -m1 -o 'Required environment va
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
--rw------- 1 user user 31 ... terragrunt-debug.tfvars.json
+-rw------- 1 root root 31 Dec  6 08:17 terragrunt-debug.tfvars.json
 {
-  "token": "fake-1672aac8"
+  "token": "fake-3ea968ae"
 }
 Required environment variable LAB_TOKEN - not found
 ```
@@ -364,6 +371,7 @@ sed -i '/iam_role/d' terragrunt.hcl
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 arn:aws:iam::111122223333:role/lab-readonly
 ```

@@ -32,6 +32,7 @@ flowchart LR
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 ROLE="$PREFIX-readonly"
@@ -42,6 +43,7 @@ ME_ARN=$(aws sts get-caller-identity --query Arn --output text)
 
 trust policy는 "이 계정 안에서 `sts:AssumeRole` 권한이 있는 principal은 빌릴 수 있다"는 뜻입니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > /tmp/trust.json <<EOF
 {"Version":"2012-10-17","Statement":[{"Effect":"Allow",
@@ -59,6 +61,7 @@ aws iam list-attached-role-policies --role-name "$ROLE"
 
 ### LAB 1-2. 역할 빌리기 — 조회는 성공, 생성은 거부
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 10                                   # IAM 전역 복제 대기
 CREDS=$(aws sts assume-role --role-arn "arn:aws:iam::$ACCOUNT_ID:role/$ROLE" \
@@ -79,6 +82,7 @@ as_ro ec2 create-vpc --cidr-block 10.99.0.0/16 2>&1 | tail -1  # UnauthorizedOpe
 
 ### LAB 1-3. 정책 시뮬레이터로 미리 확인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws iam simulate-principal-policy \
   --policy-source-arn "arn:aws:iam::$ACCOUNT_ID:role/$ROLE" \
@@ -90,6 +94,7 @@ aws iam simulate-principal-policy \
 
 ### LAB 1-4. CloudTrail에서 거부 기록 찾기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 120                                  # CloudTrail 반영 지연 (최대 15분)
 aws cloudtrail lookup-events \
@@ -103,6 +108,7 @@ aws cloudtrail lookup-events \
 
 ### LAB 1-5. 장기 키 점검
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws iam generate-credential-report >/dev/null; sleep 5
 aws iam get-credential-report --query Content --output text | base64 -d \
@@ -113,6 +119,7 @@ aws iam get-credential-report --query Content --output text | base64 -d \
 
 ## 4. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws iam detach-role-policy --role-name "$ROLE" --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess
 aws iam delete-role --role-name "$ROLE"

@@ -37,6 +37,7 @@ flowchart TB
 
 [Azure 환경 준비](../environment.md)에서 `az` 설치와 `az login`을 마칩니다.
 
+<!-- lab: skip reason="러너는 저장소 루트에서 env.sh를 미리 불러옴" -->
 ```bash
 cd ~/engineering-foundations-lab
 source managed-cloud/azure/labs/env.sh
@@ -46,6 +47,7 @@ source managed-cloud/azure/labs/env.sh
 
 ### LAB 0-1. 나는 누구이고 어느 구독인가
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az account show --query '{tenant:tenantId, subscription:name, id:id, user:user.name}' -o table
 az account list --query '[].{name:name, id:id, default:isDefault, state:state}' -o table
@@ -57,6 +59,7 @@ az account management-group list -o table 2>/dev/null || echo "(관리 그룹 �
 
 ### LAB 0-2. 리소스 공급자 등록
 
+<!-- lab: paid tier=cloud -->
 ```bash
 for p in Microsoft.Network Microsoft.Compute Microsoft.ContainerService Microsoft.DBforPostgreSQL \
          Microsoft.OperationalInsights Microsoft.Insights Microsoft.ManagedIdentity \
@@ -70,6 +73,7 @@ az provider list --query "[?starts_with(namespace,'Microsoft.')&&registrationSta
 
 ### LAB 0-3. 실습 리소스 그룹
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az group create --name "$RG" --location "$LOCATION" --tags $TAGS
 az group show --name "$RG" --query '{name:name, location:location, tags:tags}'
@@ -79,8 +83,9 @@ az group show --name "$RG" --query '{name:name, location:location, tags:tags}'
 
 `az consumption budget create`는 알림 설정을 지원하지 않아 Cost Management REST API를 `az rest`로 호출합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
-EMAIL="you@example.com"
+EMAIL="${LAB_EMAIL:-you@example.com}"   # 본인 이메일: export LAB_EMAIL=... 또는 직접 바꿈
 START=$(date -u +%Y-%m-01)
 cat > /tmp/budget.json <<EOF
 {"properties":{
@@ -101,6 +106,7 @@ az consumption budget list --query '[].{name:name, amount:amount, current:curren
 
 ### LAB 0-5. 태그 붙은 첫 리소스
 
+<!-- lab: paid tier=cloud -->
 ```bash
 SA_NAME="${PREFIX}first"                                  # 스토리지 계정: 소문자·숫자 3~24자, 전 세계 유일
 az storage account create --name "$SA_NAME" --resource-group "$RG" --location "$LOCATION" \
@@ -110,6 +116,7 @@ lab_resources
 
 ## 5. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 az storage account delete --name "$SA_NAME" --resource-group "$RG" --yes
 # RG와 예산은 코스 끝까지 유지. 코스 끝(07)에서:

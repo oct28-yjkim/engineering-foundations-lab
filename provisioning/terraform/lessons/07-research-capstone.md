@@ -138,6 +138,7 @@ grep -oE 'backend/local: (starting Plan operation|requesting state lock.*)|state
 
 예상 출력(실측, 줄 수는 조금씩 다름):
 
+<!-- lab: expect -->
 ```text
 497
 backend/local: starting Plan operation
@@ -160,6 +161,7 @@ grep -oE 'vertex "[^"]+": starting visit \(\*?terraform\.[A-Za-z]+\)' trace.log 
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 vertex "terraform_data.network (expand)": starting visit (*terraform.nodeExpandPlannableResource)
 vertex "terraform_data.network": starting visit (*terraform.NodePlannableResourceInstance)
@@ -180,6 +182,7 @@ grep -oE 'Executing graph transform \*terraform\.[A-Za-z]+' trace.log | awk '{pr
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 95
 *terraform.RootVariableTransformer
@@ -207,6 +210,7 @@ grep -oE 'Executing graph transform \*terraform\.[A-Za-z]+' trace.log | awk '{pr
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 digraph G {
   rankdir = "RL";
@@ -234,6 +238,7 @@ EOF
 
 예상 출력(실측, 크기는 다름):
 
+<!-- lab: expect -->
 ```text
    717  tfplan
   2483  tfstate
@@ -256,8 +261,8 @@ ls -1
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
-
 Providers required by configuration:
 .
 └── provider[terraform.io/builtin/terraform]
@@ -292,6 +297,7 @@ grep -n 'NewFilesystem("errored.tfstate")' internal/backend/local/backend_apply.
 
 예상 출력(실측):
 
+<!-- lab: expect -->
 ```text
 ef47237fd0e03d6e93bdc510b526287f06e94c03
 149:func (b *PlanGraphBuilder) Steps() []GraphTransformer {

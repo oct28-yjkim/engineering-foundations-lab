@@ -177,6 +177,7 @@ for f in 'app...' '...app'; do echo "$f → $("$TERRAGRUNT" --no-color list --fi
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 .
 ├── side
@@ -199,12 +200,15 @@ grep -E 'upstream_unit = ' plan-all.log | sed 's/^[0-9:. ]*//'
 
 예상 출력:
 
+<!-- lab: expect match=lines -->
 ```text
 exit=2
-❯❯ Run Summary  4 units  360ms
+❯❯ Run Summary  4 units  309ms
    ────────────────────────────
    Succeeded    4
 
+STDOUT [base] terraform:           + upstream_unit = "none"
+STDOUT [side] terraform:           + upstream_unit = "none"
 STDOUT [app] terraform:           + upstream_unit = "mock-base"
 STDOUT [web] terraform:           + upstream_unit = "mock-app"
 ```
@@ -224,16 +228,18 @@ jq -r '.[] | "\(.Name)\t\(.Result)\t\(.Reason // "-")\t\(.Cause // "-" | split("
 
 예상 출력:
 
+<!-- lab: expect match=lines -->
 ```text
 exit=1
-❯❯ Run Summary  4 units  205ms
+❯❯ Run Summary  4 units  187ms
    ────────────────────────────
    Succeeded    2
    Failed       1
    Early Exits  1
 
-base	succeeded	-	-
+08:17:43.627 ERROR  2 errors occurred:
 side	succeeded	-	-
+base	succeeded	-	-
 app	failed	run error	error occurred:
 web	early exit	ancestor error	app
 ```
@@ -248,12 +254,14 @@ grep -E '\[web\].*upstream_unit' plan-ign.log | sed 's/^[0-9:. ]*//'
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 exit=1
-❯❯ Run Summary  4 units  418ms
+❯❯ Run Summary  4 units  277ms
    ────────────────────────────
    Succeeded    3
    Failed       1
+
 STDOUT [web] terraform:           + upstream_unit = "mock-app"
 ```
 
@@ -276,16 +284,18 @@ done
 
 예상 출력:
 
+<!-- lab: expect match=lines -->
 ```text
 exit=1
-❯❯ Run Summary  4 units  265ms
+❯❯ Run Summary  4 units  162ms
    ────────────────────────────
    Succeeded    2
    Failed       1
    Early Exits  1
 
-STDOUT [base] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+08:17:44.270 ERROR  2 errors occurred:
 STDOUT [side] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+STDOUT [base] terraform: Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
 base: 객체 3개, serial 4
 app: state 없음
 web: state 없음
@@ -307,10 +317,11 @@ find plans -type f | sort
 
 예상 출력:
 
+<!-- lab: expect match=lines -->
 ```text
 exit=2
-STDOUT [base] terraform: No changes. Your infrastructure matches the configuration.
 STDOUT [side] terraform: No changes. Your infrastructure matches the configuration.
+STDOUT [base] terraform: No changes. Your infrastructure matches the configuration.
 STDOUT [app] terraform:           + upstream_unit = "base"
 STDOUT [app] terraform: Plan: 3 to add, 0 to change, 0 to destroy.
 STDOUT [web] terraform:           + upstream_unit = "mock-app"
@@ -331,6 +342,7 @@ jq -c '.resources[] | select(.name=="unit") | .instances[0].attributes.input.val
 
 예상 출력:
 
+<!-- lab: expect match=lines -->
 ```text
 exit=0
 STDOUT [side] terraform: Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
@@ -349,6 +361,7 @@ grep -E '\[web\].*(~ upstream_unit|Plan:)' plan-after.log | sed 's/^[0-9:. ]*//'
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 exit=2
 STDOUT [web] terraform:           ~ upstream_unit = "mock-app" -> "app"
@@ -368,17 +381,18 @@ cd "$D"
 for u in base app web side; do echo "$u lineage=$(jq -r .lineage $u/terraform.tfstate | cut -c1-8) serial=$(jq .serial $u/terraform.tfstate)"; done
 ```
 
-예상 출력(lineage·serial 값과 unit 순서는 실행마다 조금씩 다를 수 있음):
+예상 출력(lineage 값은 실행마다 다르고, serial은 병렬 실행 순서에 따라 1씩 달라질 수 있어 비교하지 않음):
 
+<!-- lab: expect -->
 ```text
           ~ upstream_unit = "mock-app" -> "app"
 Plan: 0 to add, 3 to change, 0 to destroy.
 Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
 최종 exit=0
-base lineage=676b0294 serial=4
-app lineage=80c47319 serial=4
-web lineage=fc0e4929 serial=6
-side lineage=7f319c10 serial=4
+base lineage=71661948
+app lineage=75c2deb4
+web lineage=4926dd5e
+side lineage=98a4c0bd
 ```
 
 plan은 "3 to change"였는데 실제 변경은 1개입니다. 두 component는 unit의 output을 참조해 "바뀔 수도 있음"으로 표시됐지만, apply 후 실제 값이 같아 변경되지 않았습니다. 최종 exit 0이면 네 unit 모두 코드와 state가 일치합니다. lineage가 모두 다른 것은 state가 unit마다 독립이라는 뜻입니다.

@@ -67,6 +67,7 @@ sequenceDiagram
 
 AWS 14를 먼저 해서 `web` 서비스가 떠 있어야 합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -76,6 +77,7 @@ lab_save CICD_BUCKET "$PREFIX-cicd-$ACCOUNT_ID"
 
 ### LAB 18-1. ECR 리포지토리 · 아티팩트 버킷 · 소스
 
+<!-- lab: paid tier=cloud -->
 ```bash
 lab_save REPO_URI "$(aws ecr create-repository --repository-name "$PREFIX-web" \
   --image-scanning-configuration scanOnPush=true --image-tag-mutability IMMUTABLE \
@@ -126,6 +128,7 @@ S3 소스의 `CODEBUILD_RESOLVED_SOURCE_VERSION`은 객체 버전 ID입니다. C
 
 ### LAB 18-2. CodeBuild 역할과 프로젝트
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/cb-trust.json" <<'EOF'
 { "Version": "2012-10-17",
@@ -157,6 +160,7 @@ aws codebuild create-project --name "$PREFIX-web" --service-role "$CB_ROLE_ARN" 
 
 ### LAB 18-3. 파이프라인 역할과 V2 파이프라인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > "$LAB_DIR/cp-trust.json" <<'EOF'
 { "Version": "2012-10-17",
@@ -207,6 +211,7 @@ aws codepipeline create-pipeline --cli-input-json "file://$LAB_DIR/pipeline.json
 
 ### LAB 18-4. 실행하고 확인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 pipe_status() { aws codepipeline list-pipeline-executions --pipeline-name "$PREFIX-web" --max-items 1 \
   --query 'pipelineExecutionSummaries[0].status' --output text; }
@@ -222,6 +227,7 @@ aws ecs describe-services --cluster "$PREFIX" --services web --query 'services[0
 
 ### LAB 18-5. 소스 수정 → 재배포, 빌드 실패는 운영에 닿지 않음
 
+<!-- lab: paid tier=cloud -->
 ```bash
 echo "<h1>v2 from pipeline</h1>" > "$LAB_DIR/src/index.html"
 upload_src
@@ -252,6 +258,7 @@ sed -i '/no-such-file/d' "$LAB_DIR/src/Dockerfile"
 | CodeDeploy 블루/그린 | 서비스 `deploymentController=CODE_DEPLOY`, AppSpec + 배포 그룹, 카나리·선형 비율 | 10%→100% 같은 단계 전환, 알람 기반 자동 롤백 | 서비스 생성 때만 컨트롤러 지정, 설정 많음 |
 | 가중치 DNS(AWS 11) | 레코드 가중치 이동 | 클러스터·리전 단위 교체 | TTL·클라이언트 캐시만큼 느림 |
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # CodeDeploy 블루/그린 서비스는 처음부터 컨트롤러를 지정해야 합니다 (참고용, 실행하지 않아도 됨)
 aws ecs create-service --cluster "$PREFIX" --service-name web-bg --task-definition "$TASKDEF_ARN" --desired-count 1 \
@@ -269,6 +276,7 @@ aws ecs create-service --cluster "$PREFIX" --service-name web-bg --task-definiti
 | 배포 파이프라인 | **Cloud Deploy**(대상·승격·승인·카나리), Cloud Build 트리거 | Azure Pipelines 다단계·환경 승인 |
 | 블루/그린·카나리 | Cloud Run 트래픽 분할, Cloud Deploy 카나리 | Container Apps 리비전 트래픽 가중치, App Service 슬롯 교체 |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 빌드·push 후 Cloud Run 새 리비전에 트래픽 10%
 gcloud builds submit ./src --tag asia-northeast3-docker.pkg.dev/PROJECT_ID/app/web:v2
@@ -276,6 +284,7 @@ gcloud run deploy web --image asia-northeast3-docker.pkg.dev/PROJECT_ID/app/web:
 gcloud run services update-traffic web --region asia-northeast3 --to-tags v2=10
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: ACR이 클라우드에서 빌드(로컬 Docker 불필요) → Container Apps 이미지 교체
 az acr build -r eflacr -t web:v2 ./src

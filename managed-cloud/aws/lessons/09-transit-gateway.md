@@ -74,6 +74,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -83,6 +84,7 @@ AZ_B=$(aws ec2 describe-availability-zones --query 'AvailabilityZones[1].ZoneNam
 
 ### LAB 9-1. VPC 3개 (각 2 AZ 서브넷)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 mk_vpc() {  # mk_vpc 이름 두번째옥텟 → VPC_<이름>, SUB_<이름>_A/B, RT_<이름>(기본 라우팅 표) 저장
   local n="$1" o="$2" v
@@ -105,6 +107,7 @@ echo "shared=$VPC_SHARED a=$VPC_A b=$VPC_B"
 
 ### LAB 9-2. 사설 대역 목록 두 개
 
+<!-- lab: paid tier=cloud -->
 ```bash
 PL_INTERNAL=$(aws ec2 create-managed-prefix-list --prefix-list-name "$PREFIX-internal" --address-family IPv4 --max-entries 10 \
   --entries Cidr=10.30.0.0/16,Description=shared Cidr=10.31.0.0/16,Description=spoke-a Cidr=10.32.0.0/16,Description=spoke-b \
@@ -120,6 +123,7 @@ aws ec2 get-managed-prefix-list-entries --prefix-list-id "$PL_INTERNAL" --output
 
 ### LAB 9-3. Transit Gateway와 attachment
 
+<!-- lab: paid tier=cloud -->
 ```bash
 TGW_ID=$(aws ec2 create-transit-gateway --description "efl lab hub" \
   --options DefaultRouteTableAssociation=disable,DefaultRouteTablePropagation=disable,AutoAcceptSharedAttachments=disable,DnsSupport=enable \
@@ -143,6 +147,7 @@ for a in "$ATT_SHARED" "$ATT_A" "$ATT_B"; do wait_for "$a" available tgw_att_sta
 
 ### LAB 9-4. TGW 라우팅 표 두 개로 구역 나누기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 RT_SPOKES=$(aws ec2 create-transit-gateway-route-table --transit-gateway-id "$TGW_ID" \
   --tag-specifications "$(tagspec transit-gateway-route-table "$PREFIX-rt-spokes")" \
@@ -176,6 +181,7 @@ rt-spokes에는 `10.30.0.0/16 propagated active` 하나만, rt-shared에는 10.3
 
 ### LAB 9-5. VPC 라우팅 표
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 스포크: 공유 VPC와 다른 스포크 대역 모두 TGW로 (다른 스포크는 TGW에서 버려짐)
 aws ec2 create-route --route-table-id "$RT_A" --destination-cidr-block 10.30.0.0/16 --transit-gateway-id "$TGW_ID"
@@ -193,6 +199,7 @@ aws ec2 describe-route-tables --route-table-ids "$RT_SHARED" \
 
 Reachability Analyzer는 ENI만 있으면 분석할 수 있으므로 EC2를 띄우지 않습니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 mk_probe_sg() {  # mk_probe_sg 이름 → SG_<이름>: 사설 대역 목록에서 오는 TCP 80 허용
   local n="${1^^}" vpc sg
@@ -216,6 +223,7 @@ mk_eni shared; mk_eni a; mk_eni b
 
 ### LAB 9-7. Reachability Analyzer로 구역 확인 (분석 2회, $0.20)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 reach a-to-shared "$ENI_A" "$ENI_SHARED" 80     # 경로 있음=True, 구성 요소에 tgw-attach·tgw-rtb가 보임
 reach a-to-b      "$ENI_A" "$ENI_B" 80          # 경로 있음=False, 막힌 이유에 rt-spokes 라우팅 표
@@ -225,6 +233,7 @@ reach a-to-b      "$ENI_A" "$ENI_B" 80          # 경로 있음=False, 막힌 �
 
 스포크끼리 열어야 한다면(예: 공통 모니터링 스포크) 전파 하나만 추가합니다. 확인 후 다시 끕니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ec2 enable-transit-gateway-route-table-propagation --transit-gateway-route-table-id "$RT_SPOKES" --transit-gateway-attachment-id "$ATT_B"
 sleep 20
@@ -250,6 +259,7 @@ aws ec2 disable-transit-gateway-route-table-propagation --transit-gateway-route-
 | 구역 분리 | spoke 그룹·내보내기 범위 | 허브 경로 테이블 / 피어링은 비전이라 기본 분리 |
 | 경로 확인 | Connectivity Tests(월 20회 무료) | Network Watcher 다음 홉·연결 문제 해결 |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: VPC 3개를 NCC 허브에 spoke로 연결 (VPC·서브넷은 GCP 02처럼 미리 생성)
 GCP_PROJECT=$(gcloud config get-value project)
@@ -265,6 +275,7 @@ gcloud network-management connectivity-tests create a-to-shared \
   --protocol TCP --destination-port 80
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: 허브-스포크 피어링 (스포크끼리는 피어링이 비전이라 기본으로 통신 불가)
 az network vnet peering create -g efl-lab -n a-to-hub --vnet-name spoke-a --remote-vnet hub --allow-vnet-access
@@ -280,6 +291,7 @@ az network vhub connection create -g efl-lab --vhub-name efl-vhub -n spoke-a --r
 
 10~12를 이어서 하면 지우지 않습니다. 그만한다면 **attachment가 시간 요금의 전부**이므로 전체 정리 스크립트를 실행합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 bash managed-cloud/aws/labs/cleanup-scenarios.sh      # 08~13 리소스를 의존 순서대로 삭제
 ```

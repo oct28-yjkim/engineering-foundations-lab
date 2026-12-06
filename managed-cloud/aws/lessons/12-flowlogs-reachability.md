@@ -63,6 +63,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -71,6 +72,7 @@ echo "NLB=$NLB_DNS PL=$PL_INTERNAL TGW=$TGW_ID"
 
 ### LAB 12-1. Flow Logs 켜기 (VPC 2개 + TGW)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 FLOW_LG="/efl/$LAB_ID/flowlogs"; lab_save FLOW_LG "$FLOW_LG"
 aws logs create-log-group --log-group-name "$FLOW_LG" --tags "LabId=$LAB_ID"
@@ -106,6 +108,7 @@ aws ec2 describe-flow-logs --filter "Name=log-group-name,Values=$FLOW_LG" \
 
 ### LAB 12-2. 정상 상태 기록
 
+<!-- lab: paid tier=cloud -->
 ```bash
 probe "http://$NLB_DNS/" 20 1        # blue 20
 NLB_IPS=$(aws ec2 describe-network-interfaces --filters "Name=description,Values=ELB net/$PREFIX-nlb/*" \
@@ -117,6 +120,7 @@ PL_GOOD=$(pl_version "$PL_INTERNAL"); lab_save PL_GOOD "$PL_GOOD"; echo "정상 
 
 "안 쓰는 대역 정리" 같은 작업 중 실수로 한 줄이 지워졌다고 가정합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ec2 modify-managed-prefix-list --prefix-list-id "$PL_INTERNAL" --current-version "$PL_GOOD" \
   --remove-entries Cidr=10.31.0.0/16
@@ -129,6 +133,7 @@ probe "http://$ALB_GREEN_DNS/" 5     # ALB도 같은 목록을 참조 → 함께
 
 Flow Logs는 집계 간격(60초) + 전달 지연으로 **2~5분 뒤**에 보입니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 180
 insights() {  # insights "쿼리" [분] : 최근 N분(기본 15) Logs Insights 결과
@@ -147,6 +152,7 @@ insights 'filter @logStream like /^eni-/
 
 결과에 `src`가 10.31.x(probe Lambda), `dst`가 NLB IP, `dir`가 ingress인 REJECT가 보입니다. 그 ENI가 누구인지 확인합니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 BAD_ENI=eni-여기에결과값
 aws ec2 describe-network-interfaces --network-interface-ids "$BAD_ENI" \
@@ -155,12 +161,14 @@ aws ec2 describe-network-interfaces --network-interface-ids "$BAD_ENI" \
 
 TGW 흐름에는 패킷이 TGW를 **통과했다는** 기록이 남습니다. 즉 경로(09)는 살아 있고 목적지 SG에서 막혔다는 뜻입니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 insights 'filter @logStream like /tgw/ | filter @message like /10\.31\./ | limit 5'
 ```
 
 ### LAB 12-5. Reachability Analyzer로 막은 설정 찾기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 reach broken-a-to-shared "$ENI_A" "$ENI_SHARED" 80
 # 경로 있음=False, 막힌 이유: 목적지 SG(SG_SHARED)가 출발지 10.31.x를 허용하지 않음
@@ -171,6 +179,7 @@ reach broken-a-to-nlb "$ENI_A" "$(echo "$NLB_IPS" | cut -f1)" 80
 
 SG 규칙 자체는 바뀌지 않았는데(여전히 "PL internal에서 TCP 80 허용") 막혔다면, **참조하는 목록의 내용**이 바뀐 것입니다. 목록 버전 기록을 봅니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ec2 describe-managed-prefix-lists --prefix-list-ids "$PL_INTERNAL" --query 'PrefixLists[0].[Version,StateMessage]' --output text
 aws ec2 get-managed-prefix-list-entries --prefix-list-id "$PL_INTERNAL" --query 'Entries[].Cidr' --output text
@@ -181,6 +190,7 @@ aws ec2 get-managed-prefix-list-associations --prefix-list-id "$PL_INTERNAL" --q
 
 ### LAB 12-6. 복구와 재확인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws ec2 restore-managed-prefix-list-version --prefix-list-id "$PL_INTERNAL" \
   --previous-version "$PL_GOOD" --current-version "$(pl_version "$PL_INTERNAL")"
@@ -211,6 +221,7 @@ reach fixed-a-to-shared "$ENI_A" "$ENI_SHARED" 80     # 경로 있음=True
 | 설정 분석 | Connectivity Tests(재실행 가능) | IP 흐름 확인·다음 홉·연결 문제 해결 |
 | 목록 롤백 | 주소 그룹은 버전 없음 → IaC로 | IP 그룹 버전 없음 → IaC로 |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 서브넷 흐름 로그 켜기, 거부 흐름 검색, 연결 테스트 재실행
 gcloud compute networks subnets update shared-a --region asia-northeast3 --enable-flow-logs \
@@ -221,6 +232,7 @@ gcloud network-management connectivity-tests rerun a-to-shared
 gcloud network-management connectivity-tests describe a-to-shared --format 'value(reachabilityDetails.result)'
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: VNet 흐름 로그, NSG가 허용하는지(IP 흐름 확인), 다음 홉
 az network watcher flow-log create -g efl-lab -n hub-flow --location koreacentral --vnet hub \
@@ -236,6 +248,7 @@ Azure의 IP 흐름 확인·다음 홉은 **VM이 있어야** 분석할 수 있�
 
 13을 이어서 하면 남겨 둡니다. 그만하면 `bash managed-cloud/aws/labs/cleanup-scenarios.sh`. Flow Logs만 끄려면:
 
+<!-- lab: paid tier=cloud -->
 ```bash
 for f in $(aws ec2 describe-flow-logs --filter "Name=log-group-name,Values=$FLOW_LG" --query 'FlowLogs[].FlowLogId' --output text); do
   aws ec2 delete-flow-logs --flow-log-ids "$f"; done

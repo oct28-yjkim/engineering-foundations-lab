@@ -40,14 +40,16 @@ flowchart LR
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 echo "$DB $PGHOST"                         # 04에서 만든 DB
-EMAIL="you@example.com"
+EMAIL="${LAB_EMAIL:-you@example.com}"   # 본인 이메일: export LAB_EMAIL=... 또는 직접 바꿈
 ```
 
 ### LAB 5-1. 지표 보기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudwatch list-metrics --namespace AWS/RDS --dimensions "Name=DBInstanceIdentifier,Value=$DB" \
   --query 'Metrics[].MetricName' --output text | tr '\t' '\n' | sort | head -30
@@ -63,6 +65,7 @@ aws cloudwatch get-metric-statistics --namespace AWS/RDS --metric-name CPUUtiliz
 
 ### LAB 5-2. SNS 토픽과 경보
 
+<!-- lab: paid tier=cloud -->
 ```bash
 TOPIC_ARN=$(aws sns create-topic --name "$PREFIX-alerts" --tags "Key=LabId,Value=$LAB_ID" --query TopicArn --output text)
 lab_save TOPIC_ARN "$TOPIC_ARN"
@@ -80,6 +83,7 @@ aws cloudwatch put-metric-alarm --alarm-name "$PREFIX-rds-cpu-high" \
 
 ### LAB 5-3. 경보 울리기 — 가짜로, 그리고 진짜로
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 1) 알림 경로만 시험: 상태를 강제로 ALARM
 aws cloudwatch set-alarm-state --alarm-name "$PREFIX-rds-cpu-high" \
@@ -101,6 +105,7 @@ aws cloudwatch describe-alarm-history --alarm-name "$PREFIX-rds-cpu-high" \
 
 ### LAB 5-4. RDS 로그를 Logs Insights로 검색
 
+<!-- lab: paid tier=cloud -->
 ```bash
 LG="/aws/rds/instance/$DB/postgresql"
 aws logs put-retention-policy --log-group-name "$LG" --retention-in-days 3   # 기본은 무기한!
@@ -119,6 +124,7 @@ sleep 5; aws logs get-query-results --query-id "$QID" --query 'results[][?field=
 
 ### LAB 5-5. CloudTrail — 누가 RDS를 바꿨나
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudtrail lookup-events \
   --lookup-attributes AttributeKey=EventSource,AttributeValue=rds.amazonaws.com \
@@ -130,6 +136,7 @@ aws cloudtrail lookup-events \
 
 ### LAB 5-6. (선택, 03 클러스터가 있을 때) EKS control plane 감사 로그
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws eks update-cluster-config --name "$CLUSTER" \
   --logging '{"clusterLogging":[{"types":["audit","authenticator"],"enabled":true}]}'
@@ -146,6 +153,7 @@ aws eks update-cluster-config --name "$CLUSTER" \
 
 ## 4. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudwatch delete-alarms --alarm-names "$PREFIX-rds-cpu-high"
 aws sns delete-topic --topic-arn "$TOPIC_ARN"

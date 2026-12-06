@@ -39,14 +39,16 @@ flowchart LR
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/gcp/labs/env.sh
 echo "$SQL $PGHOST"
-EMAIL="you@example.com"
+EMAIL="${LAB_EMAIL:-you@example.com}"   # 본인 이메일: export LAB_EMAIL=... 또는 직접 바꿈
 ```
 
 ### LAB 5-1. 지표 보기 (Monitoring API)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 NOW=$(date -u +%FT%TZ); AGO=$(date -u -d '-30 min' +%FT%TZ)
 curl -s -H "Authorization: Bearer $(token)" -G \
@@ -60,6 +62,7 @@ curl -s -H "Authorization: Bearer $(token)" -G \
 
 ### LAB 5-2. 이메일 알림 채널
 
+<!-- lab: paid tier=cloud -->
 ```bash
 CHANNEL=$(curl -s -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" \
   "https://monitoring.googleapis.com/v3/projects/$PROJECT/notificationChannels" \
@@ -71,6 +74,7 @@ lab_save CHANNEL "$CHANNEL"; echo "$CHANNEL"
 
 ### LAB 5-3. CPU 알림 정책
 
+<!-- lab: paid tier=cloud -->
 ```bash
 cat > /tmp/policy.json <<EOF
 {
@@ -94,6 +98,7 @@ gcloud monitoring policies list --format='table(name.basename(), displayName, en
 
 부하를 걸어 알림을 받아 봅니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 export PGPASSWORD="$PGPASS_LAB" PGUSER=postgres PGDATABASE=postgres PGSSLMODE=require
 psql -h "$PGHOST" -c "select count(*) from generate_series(1,800000000);" >/dev/null &
@@ -104,6 +109,7 @@ db-f1-micro는 공유 코어라 쿼리 하나로도 CPU 지표가 1.0 가까이 
 
 ### LAB 5-4. 로그 쿼리와 로그 기반 지표
 
+<!-- lab: paid tier=cloud -->
 ```bash
 psql -h "$PGHOST" -c "select * from no_such_table;" 2>/dev/null
 sleep 60
@@ -120,6 +126,7 @@ gcloud logging metrics list --format='table(name, filter)'
 
 ### LAB 5-5. 감사 로그 — 누가 DB를 바꿨나
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud logging read \
   "logName=\"projects/$PROJECT/logs/cloudaudit.googleapis.com%2Factivity\" AND protoPayload.serviceName=\"cloudsql.googleapis.com\"" \
@@ -131,6 +138,7 @@ gcloud logging read \
 
 ### LAB 5-6. 로그 보존 기간 확인
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud logging buckets list --location=global --format='table(name.basename(), retentionDays, locked)'
 ```
@@ -139,6 +147,7 @@ gcloud logging buckets list --location=global --format='table(name.basename(), r
 
 ## 4. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 for p in $(gcloud monitoring policies list --filter='displayName~"^efl"' --format='value(name)'); do
   gcloud monitoring policies delete "$p" --quiet; done

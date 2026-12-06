@@ -57,6 +57,7 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh
 source managed-cloud/aws/labs/net.sh
@@ -67,6 +68,7 @@ echo "NLB=$NLB_DNS"         # 10에서 저장
 
 `mk_backend`·`mk_alb`는 10에서 본 함수로, `net.sh`에 들어 있습니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 mk_backend green
 mk_alb green
@@ -75,6 +77,7 @@ probe "http://$ALB_GREEN_DNS/" 5      # {"counts": {"green": 5}}
 
 ### LAB 11-2. 사설 호스팅 영역
 
+<!-- lab: paid tier=cloud -->
 ```bash
 ZONE_ID=$(aws route53 create-hosted-zone --name lab.internal --caller-reference "$PREFIX-$(date +%s)" \
   --vpc "VPCRegion=$AWS_REGION,VPCId=$VPC_A" --hosted-zone-config "Comment=efl lab,PrivateZone=true" \
@@ -87,6 +90,7 @@ aws route53 get-hosted-zone --id "$ZONE_ID" --query 'VPCs[].VPCId' --output text
 
 ### LAB 11-3. 가중치 레코드와 전환 함수
 
+<!-- lab: paid tier=cloud -->
 ```bash
 set_weights() {  # set_weights 옛경로가중치 새경로가중치
   cat > "$LAB_DIR/weights.json" <<EOF
@@ -111,6 +115,7 @@ show_records() {
 
 ### LAB 11-4. 단계별 전환
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 0단계: 새 경로를 가중치 0으로 미리 만들어 둠 → 아무 변화 없음
 set_weights 100 0; show_records
@@ -131,6 +136,7 @@ probe "http://app.lab.internal/" 20 1        # green 20
 
 단계 사이에 운영에서 보는 지표: 새 ALB의 `HTTPCode_Target_5XX_Count`·`TargetResponseTime`, 옛 NLB의 `ActiveFlowCount`가 줄어드는지.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 aws cloudwatch get-metric-statistics --namespace AWS/ApplicationELB --metric-name RequestCount \
   --dimensions "Name=LoadBalancer,Value=$(echo "$ALB_GREEN_ARN" | cut -d/ -f2-4)" \
@@ -142,6 +148,7 @@ aws cloudwatch get-metric-statistics --namespace AWS/ApplicationELB --metric-nam
 
 새 경로에서 오류가 났다고 가정하고 되돌립니다. 롤백도 **TTL만큼** 걸린다는 점이 중요합니다. 운영에서 TTL이 300초였다면 롤백에 최대 5분이 걸립니다.
 
+<!-- lab: paid tier=cloud -->
 ```bash
 set_weights 100 0
 probe "http://app.lab.internal/" 20 1        # blue 20
@@ -164,6 +171,7 @@ CNAME 대신 **별칭(alias) A 레코드**를 쓰면 쿼리 요금이 없고, `E
 | 헬스 연동 | 사설 영역에서 내부 LB 헬스 체크 | — |
 | 대안 | — | 공개 엔드포인트는 Traffic Manager 가중치, 내부는 Application Gateway·서비스 메시 가중치 |
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # GCP: 사설 영역 + WRR 레코드 (A 레코드에 내부 LB IP)
 gcloud dns managed-zones create lab-internal --dns-name lab.internal. --visibility private \
@@ -175,6 +183,7 @@ gcloud dns record-sets update app.lab.internal. --zone lab-internal --type A --t
 gcloud dns record-sets describe app.lab.internal. --zone lab-internal --type A
 ```
 
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
 ```bash
 # Azure: 공개 서비스의 가중치 전환은 Traffic Manager (사설 IP 대상 불가)
 az network traffic-manager profile create -g efl-lab -n efl-tm --routing-method Weighted \
@@ -188,6 +197,7 @@ az network traffic-manager endpoint update -g efl-lab --profile-name efl-tm -n n
 
 ## 7. 정리
 
+<!-- lab: paid tier=cloud -->
 ```bash
 # 레코드를 지워야 영역을 지울 수 있음 (DELETE는 현재 값과 정확히 같아야 함)
 sed 's/"UPSERT"/"DELETE"/g' "$LAB_DIR/weights.json" > "$LAB_DIR/weights-del.json"

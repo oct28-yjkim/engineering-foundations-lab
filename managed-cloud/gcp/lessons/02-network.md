@@ -40,6 +40,7 @@ flowchart TB
 
 ## 3. LAB
 
+<!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/gcp/labs/env.sh
 VPC="$PREFIX-vpc"; SUBNET="$PREFIX-sn"
@@ -48,6 +49,7 @@ lab_save VPC "$VPC"; lab_save SUBNET "$SUBNET"
 
 ### LAB 2-1. 커스텀 VPC와 보조 대역이 있는 서브넷
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud compute networks create "$VPC" --subnet-mode=custom --bgp-routing-mode=regional
 gcloud compute networks subnets create "$SUBNET" --network="$VPC" --region="$REGION" \
@@ -65,6 +67,7 @@ gcloud compute routes list --filter="network~$VPC" --format='table(name, destRan
 
 ### LAB 2-2. 방화벽 규칙
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud compute firewall-rules create "$PREFIX-allow-internal" --network="$VPC" \
   --direction=INGRESS --action=ALLOW --rules=tcp,udp,icmp --source-ranges=10.0.0.0/8
@@ -79,6 +82,7 @@ gcloud compute firewall-rules list --filter="network~$VPC" \
 
 ### LAB 2-3. Cloud Router와 Cloud NAT
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud compute routers create "$PREFIX-router" --network="$VPC" --region="$REGION"
 gcloud compute routers nats create "$PREFIX-nat" --router="$PREFIX-router" --region="$REGION" \
@@ -92,6 +96,7 @@ gcloud compute routers nats describe "$PREFIX-nat" --router="$PREFIX-router" --r
 
 ### LAB 2-4. 연결 확인: 외부 IP 없는 VM이 NAT로 나가는지 (선택, e2-micro)
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud compute instances create "$PREFIX-probe" --zone="$ZONE" --machine-type=e2-micro \
   --subnet="$SUBNET" --no-address --labels="$LABELS" \
@@ -108,6 +113,7 @@ e2-micro는 us-central1·us-west1·us-east1에서 월 1대분 무료(Free Tier)�
 
 ### LAB 2-5. Flow Logs 보기
 
+<!-- lab: paid tier=cloud -->
 ```bash
 sleep 120
 gcloud logging read "resource.type=gce_subnetwork AND logName:\"compute.googleapis.com%2Fvpc_flows\"" \
@@ -119,6 +125,7 @@ gcloud logging read "resource.type=gce_subnetwork AND logName:\"compute.googleap
 
 03 GKE를 이어서 하면 지우지 않습니다. VM이 없으면 NAT·VPC 모두 시간 요금이 0원이라 남겨 둬도 됩니다. 지울 때는:
 
+<!-- lab: paid tier=cloud -->
 ```bash
 gcloud compute routers nats delete "$PREFIX-nat" --router="$PREFIX-router" --region="$REGION" --quiet
 gcloud compute routers delete "$PREFIX-router" --region="$REGION" --quiet
