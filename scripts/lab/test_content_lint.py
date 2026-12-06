@@ -79,9 +79,9 @@ class ContentLintTest(unittest.TestCase):
         self.assertEqual(run(cl.check_diagrams, GOOD), [])
 
     def test_terms_skip_code(self):
-        text = "스냅샷을 찍습니다. `레플리카`\n```bash\necho 스냅샷\n```\n레플리카셋은 괜찮음\n"
+        text = "스냅숏을 찍습니다. `레플리카`\n```bash\necho 스냅숏\n```\n레플리카셋은 괜찮음\n"
         msgs = [m for _, m in run(cl.check_terms, text)]
-        self.assertEqual(msgs, ["'스냅샷' → '스냅숏'"])
+        self.assertEqual(msgs, ["'스냅숏' → '스냅샷'"])
 
     def test_ascii_output_is_not_diagram(self):
         out = "실행 결과:\n\n```text\na -> b\nc -> d\n```\n"
