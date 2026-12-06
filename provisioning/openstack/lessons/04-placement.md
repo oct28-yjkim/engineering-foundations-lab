@@ -33,6 +33,30 @@
 | DB | 재고표·장부 저장 | MySQL `placement` DB |
 | 재고 보고자 | nova-compute가 주기적으로(기본 60초) 자기 노드 재고를 보고 | `devstack@n-cpu` |
 
+**그림 4-1. 물리 구조: 재고를 보고하는 쪽과 묻는 쪽**
+
+```mermaid
+flowchart TB
+    subgraph CTRL["Controller (DevStack에선 같은 VM)"]
+        PAPI["devstack@placement-api"]
+        PDB[("MySQL placement DB<br/>inventory · allocation · trait")]
+        SCH["nova-scheduler"]
+    end
+    subgraph CMP["Compute 노드"]
+        NCPU["nova-compute<br/>60초마다 재고 보고"]
+        HW["물리 CPU · RAM · 디스크"]
+    end
+    NCPU -->|"읽기"| HW
+    NCPU -->|"PUT inventories"| PAPI
+    SCH -->|"GET allocation_candidates"| PAPI
+    SCH -->|"PUT allocations (claim)"| PAPI
+    PAPI -->|"SQL"| PDB
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PAPI,NCPU,SCH proc
+    class PDB,HW store
+```
+
 노드 하나가 받을 수 있는 양은 다음 식으로 정해집니다.
 
 ```text
@@ -42,9 +66,22 @@
 
 예: 물리 코어 8개, 예약 0, CPU 배율 4.0 → vCPU 32개까지 판매. RAM 16384MB, 예약 512MB, 배율 1.0 → 15872MB까지 판매. vCPU 1·RAM 512MB짜리 VM은 RAM 기준으로 31대가 한계입니다. **가장 먼저 바닥나는 자원이 한계를 정합니다.**
 
+**그림 4-2. 논리 구조: 재고표와 장부**
+
+```mermaid
+flowchart LR
+    RP["Resource provider<br/>compute 노드 1개"] -->|"가짐"| INV["Inventory<br/>VCPU · MEMORY_MB · DISK_GB<br/>total · reserved · allocation_ratio"]
+    RP -->|"붙음"| TRAIT["Trait<br/>HW_CPU_X86_AVX2 · CUSTOM_*"]
+    RP -->|"묶임"| AGG["Aggregate"]
+    CONS["Consumer<br/>VM UUID"] -->|"기록"| ALLOC["Allocation<br/>자원별 사용량"]
+    ALLOC -->|"차감"| INV
+```
+
 기본 배율(Nova 설정의 초기값): CPU 4.0, RAM 1.0, 디스크 1.0. 운영자가 `/etc/nova/nova-cpu.conf`의 `cpu_allocation_ratio` 등으로 바꿀 수 있습니다.
 
 ## 3. 동작 흐름: scheduler가 노드를 고르는 법
+
+**그림 4-3. 동작 흐름: scheduler가 노드를 고르는 법**
 
 ```mermaid
 sequenceDiagram

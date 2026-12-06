@@ -14,6 +14,8 @@
 
 ## 1. 한 장의 지도
 
+**그림 7-1. 논리 구조: control plane과 data plane**
+
 ```mermaid
 flowchart TB
     subgraph CP["Control plane: 멈추면 '새 작업'이 안 됨"]
@@ -32,6 +34,40 @@ flowchart TB
     MQ --> NCPU
     NB --> OVS
     MQ --> CVOL
+```
+
+**그림 7-2. 물리 구조: 운영 환경의 노드 배치 (DevStack은 이 전부가 VM 한 대)**
+
+```mermaid
+flowchart TB
+    LB["로드 밸런서<br/>API VIP"]
+    subgraph CTRLS["Controller 노드 3대"]
+        API["API 서비스들<br/>keystone · nova-api · q-svc · c-api"]
+        MQC["RabbitMQ 클러스터"]
+        DBC[("MySQL Galera")]
+        OVNDB[("OVN NB/SB<br/>RAFT 3대")]
+    end
+    subgraph CMPS["Compute 노드 N대"]
+        NC["nova-compute + libvirt"]
+        OC["ovn-controller + OVS"]
+    end
+    subgraph STORS["스토리지 노드"]
+        CV["cinder-volume"]
+        DISKS[("LVM · Ceph 디스크")]
+    end
+    LB -->|"HTTPS"| API
+    API -->|"SQL"| DBC
+    API -.->|"RPC"| MQC
+    MQC -.->|"RPC"| NC
+    MQC -.->|"RPC"| CV
+    OC -.->|"구독"| OVNDB
+    CV -->|"볼륨 생성"| DISKS
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class API,MQC,NC,OC,CV proc
+    class DBC,OVNDB,DISKS store
+    class LB ext
 ```
 
 | 서비스 | DevStack unit | 로그 보기 |

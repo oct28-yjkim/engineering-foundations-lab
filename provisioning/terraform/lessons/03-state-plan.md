@@ -32,6 +32,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 논리 구조: state 파일 안의 구조와 plan·apply가 만지는 파일**
+
 ```mermaid
 flowchart TB
     subgraph SF["terraform.tfstate (JSON)"]
@@ -48,6 +50,33 @@ flowchart TB
     T -->|-out| PL["saved plan 파일<br/>변경 목록 + 당시 state + 설정"]
 ```
 
+**그림 3-2. 물리 구조: local backend와 원격 backend의 저장 위치**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC (local backend, 이 강의 LAB)"]
+        CLI["terraform 프로세스"]
+        ST[("terraform.tfstate")]
+        BK[("terraform.tfstate.backup")]
+        LK[(".terraform.tfstate.lock.info<br/>fcntl 파일 잠금")]
+        PL[("v1.tfplan<br/>저장된 plan")]
+    end
+    subgraph REMOTE["원격 backend (팀 운영 예: S3)"]
+        BUCKET[("버킷 객체<br/>env/terraform.tfstate<br/>버전 관리")]
+        RLOCK[("잠금 객체<br/>.tflock")]
+    end
+    CLI -->|"1 잠금"| LK
+    CLI -->|"2 읽기 · 4 쓰기"| ST
+    CLI -->|"3 쓰기 전 복사"| BK
+    CLI -->|"-out 저장"| PL
+    CLI -.->|"backend 설정 시 HTTPS"| BUCKET
+    CLI -.->|"조건부 쓰기로 잠금"| RLOCK
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CLI proc
+    class ST,BK,LK,PL,BUCKET,RLOCK store
+```
+
 | 필드 | 뜻 | 예 |
 | --- | --- | --- |
 | `version` | state 파일 형식 버전 | `4` |
@@ -60,6 +89,8 @@ flowchart TB
 | `sensitive_attributes` | 민감 표시된 경로(값은 attributes에 평문) | `input.password` |
 
 ## 3. 동작 흐름: 잠금 → 비교 → 저장된 plan 적용
+
+**그림 3-3. 동작 흐름: 잠금 → 비교 → 저장된 plan 적용**
 
 ```mermaid
 sequenceDiagram
