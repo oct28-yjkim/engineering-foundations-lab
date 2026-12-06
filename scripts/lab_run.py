@@ -20,6 +20,8 @@
                                             (contains|exact|regex|lines, 줄 하나가 ...이면 아무 줄)
 """
 import argparse
+import contextlib
+import fcntl
 import getpass
 import json
 import os
@@ -366,7 +368,28 @@ def lesson_files(course_dir, lab, picks):
     return files
 
 
+@contextlib.contextmanager
+def course_lock(course):
+    """같은 코스를 동시에 두 번 돌리면 컨테이너 이름·포트가 겹쳐 서로 깨집니다. 코스별 파일 잠금으로 줄 세웁니다."""
+    lock_dir = pathlib.Path(tempfile.gettempdir()) / "lab-locks"
+    lock_dir.mkdir(exist_ok=True)
+    with open(lock_dir / (course.replace("/", "__") + ".lock"), "w") as fh:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f"[{course}] 같은 코스가 다른 곳에서 실행 중입니다. 끝날 때까지 기다립니다.", flush=True)
+            fcntl.flock(fh, fcntl.LOCK_EX)
+        yield
+
+
 def run_course(course, args):
+    if args.list:
+        return _run_course(course, args)
+    with course_lock(course):
+        return _run_course(course, args)
+
+
+def _run_course(course, args):
     course_dir = ROOT / course
     lab = load_lab(course)
     if lab is None:

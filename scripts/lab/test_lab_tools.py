@@ -129,6 +129,25 @@ class CompareTest(unittest.TestCase):
         self.assertLess(time.time() - t, 10)
         self.assertIn("a", out)
 
+    def test_course_lock_serializes(self):
+        import threading
+        import time
+        order = []
+
+        def worker(tag):
+            with lab_run.course_lock("test/lock-course"):
+                order.append(tag + "-in")
+                time.sleep(0.3)
+                order.append(tag + "-out")
+        a = threading.Thread(target=worker, args=("a",))
+        a.start()
+        time.sleep(0.05)
+        b = threading.Thread(target=worker, args=("b",))
+        b.start()
+        a.join()
+        b.join()
+        self.assertEqual(order, ["a-in", "a-out", "b-in", "b-out"])
+
     def test_split_marker_mid_line(self):
         out = "@@LAB:BEGIN:1@@\nhello\x1b[0m@@LAB:END:1:3@@\n@@LAB:BEGIN:2@@\npartial"
         parts = lab_run.split_output(out)
