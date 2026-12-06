@@ -1,0 +1,162 @@
+# LAB 검사 — 규격: foundations/lab-standard.md#6-ci, 방침: foundations/lab-operations.md
+# - 모든 PR·main 푸시: 정적 검사(lab.yaml·마커·이미지 태그)와 단위 테스트
+# - 코스 폴더가 바뀐 PR: 그 코스 실행(ci: smoke/full)
+# - 매주 월 03:00 KST: ci가 smoke/full인 전 코스 실행 → 결과를 사이트 배지에 반영, 실패는 lab-broken 이슈
+# - 매달 1일 09:00 KST: 검토 기한(review_by)이 지난 코스 목록 이슈
+name: Labs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 18 * * 0"
+    - cron: "0 0 1 * *"
+  workflow_dispatch:
+    inputs:
+      courses:
+        description: "실행할 코스(공백 구분, 예: databases/duckdb). 비우면 ci가 smoke·full인 전 코스"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: labs-${{ github.ref }}-${{ github.event.schedule || github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    if: github.event.schedule != '0 0 1 * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lab.txt
+      - run: pip install -r requirements-lab.txt
+      - name: lab.yaml·마커·이미지 태그 검사
+        run: python3 scripts/lab_lint.py
+      - name: LAB 도구 단위 테스트
+        run: python3 -B -m unittest discover -s scripts/lab -p 'test_*.py'
+      - name: 코스 단위 테스트(checks.unit)
+        run: python3 scripts/lab_run.py --all --mode unit
+
+  plan:
+    if: github.event.schedule != '0 0 1 * *' && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      any: ${{ steps.plan.outputs.any }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-lab.txt
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PICK: ${{ github.event.inputs.courses }}
+        run: |
+          : > changed.txt
+          if [ "$EVENT" = pull_request ]; then git diff --name-only "$BASE"...HEAD > changed.txt; fi
+          m=$(python3 scripts/lab_ci.py plan --event "$EVENT" --changed changed.txt --courses "$PICK")
+          echo "matrix=$m" >> "$GITHUB_OUTPUT"
+          echo "any=$(echo "$m" | python3 -c 'import json,sys; print(str(bool(json.load(sys.stdin)["include"])).lower())')" >> "$GITHUB_OUTPUT"
+          echo "$m"
+
+  run:
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-lab.txt
+      - name: ${{ matrix.course }} (${{ matrix.mode }})
+        run: python3 scripts/lab_run.py "${{ matrix.course }}" --mode "${{ matrix.mode }}" --setup --json result.json --logdir lab-logs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lab-result-${{ matrix.slug }}
+          path: |
+            result.json
+            lab-logs/
+          retention-days: 30
+
+  report:
+    needs: run
+    if: always() && needs.run.result != 'skipped' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: lab-result-*
+          path: results
+      - name: 결과 합치기
+        run: python3 scripts/lab_ci.py merge results lab-status.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lab-status
+          path: lab-status.json
+          retention-days: 90
+      - name: 깨진 LAB 이슈 열기·닫기
+        if: github.event_name == 'schedule' && github.event.inputs.courses == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create lab-broken --color c62828 --description "주간 LAB 실행 실패" --force
+          while read -r c; do
+            [ -n "$c" ] || continue
+            n=$(gh issue list --label lab-broken --state open --search "in:title \"[LAB 깨짐] $c\"" --json number -q '.[0].number')
+            if [ -n "$n" ]; then
+              gh issue comment "$n" --body "이번 주 실행도 실패했습니다: $RUN_URL"
+            else
+              gh issue create --label lab-broken --title "[LAB 깨짐] $c" \
+                --body "주간 LAB 실행이 실패했습니다: $RUN_URL. 처리 기준: foundations/lab-operations.md#4-미검증깨진-lab"
+            fi
+          done < lab-status.failed
+          while read -r c; do
+            [ -n "$c" ] || continue
+            n=$(gh issue list --label lab-broken --state open --search "in:title \"[LAB 깨짐] $c\"" --json number -q '.[0].number')
+            if [ -n "$n" ]; then gh issue close "$n" --comment "다시 통과했습니다: $RUN_URL"; fi
+          done < lab-status.passed
+
+  overdue:
+    if: github.event.schedule == '0 0 1 * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-lab.txt
+      - name: 검토 기한 지난 코스 이슈
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body=$(python3 scripts/lab_lint.py --overdue)
+          [ -n "$body" ] || { echo "기한 지난 코스 없음"; exit 0; }
+          gh label create lab-review --color b26a00 --description "LAB 검토 기한 지남" --force
+          gh issue create --label lab-review --title "[LAB 검토] $(date +%Y-%m) 검토 기한이 지난 코스" \
+            --body "$(printf '%s\n\n처리 기준: foundations/lab-operations.md#2-검증-주기\n' "$body")"

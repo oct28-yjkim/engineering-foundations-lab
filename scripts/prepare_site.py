@@ -12,11 +12,13 @@ import re
 import shutil
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, ".site-src")
 
 # 사이트 원본에서 제외할 경로(저장소 루트 기준 첫 구성 요소)와 이름
-SKIP_TOP = {".git", ".github", ".site-src", "site", ".venv", "venv", "lab-workspaces"}
+SKIP_TOP = {".git", ".github", ".site-src", "site", ".venv", "venv", "lab-workspaces", ".lab-status"}
 SKIP_NAMES = {"__pycache__", ".terraform", ".terragrunt-cache", ".DS_Store", "mkdocs.yml"}
 
 # 코스 디렉터리 안에서 앞쪽에 둘 항목. 나머지는 이름순.
@@ -118,7 +120,7 @@ def has_markdown(directory):
 
 def write_order_files(cats):
     # 루트: 홈 → 전체 학습 지도 → README 표의 카테고리 순서
-    root_nav = ["nav:", "  - 홈: README.md", "  - 전체 학습 지도: STUDY_GUIDE.md"]
+    root_nav = ["nav:", "  - 홈: README.md", "  - 전체 학습 지도: STUDY_GUIDE.md", "  - LAB 목록: labs.md"]
     root_nav += [f"  - {d}" for _, d in cats]
     root_nav.append("  - ...")
     write_pages(OUT, root_nav)
@@ -149,7 +151,11 @@ def main():
     if not cats:
         sys.exit("README.md에서 카테고리 표를 찾지 못했습니다.")
     write_order_files(cats)
-    print(f"{OUT} 준비 완료: 카테고리 {len(cats)}개")
+    from lab.site import write_labs_page  # PyYAML 필요(mkdocs와 함께 설치됨)
+    totals = write_labs_page(__import__("pathlib").Path(OUT), cats)
+    os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
+    shutil.copy2(os.path.join(ROOT, "scripts", "site", "labs.css"), os.path.join(OUT, "assets", "labs.css"))
+    print(f"{OUT} 준비 완료: 카테고리 {len(cats)}개, LAB {totals['courses']}개")
 
 
 if __name__ == "__main__":

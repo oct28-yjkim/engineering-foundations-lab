@@ -7,9 +7,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # 주간 LAB 실행(Labs 워크플로)이 끝나면 배지를 새 결과로 다시 배포
+  workflow_run:
+    workflows: [Labs]
+    types: [completed]
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -17,6 +22,10 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.event == 'schedule' ||
+      github.event.workflow_run.event == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -28,6 +37,13 @@ jobs:
       - run: pip install -r requirements-docs.txt
       - name: 문서 링크 검사
         run: python3 scripts/check_links.py
+      - name: 최근 주간 LAB 결과 받기(배지용)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list --workflow labs.yml --branch main -L 30 --json databaseId,event,status \
+            -q '[.[] | select((.event == "schedule" or .event == "workflow_dispatch") and .status == "completed")][0].databaseId' || true)
+          if [ -n "$id" ]; then gh run download "$id" -n lab-status -D .lab-status || echo "lab-status 아티팩트 없음"; fi
       - name: 사이트 빌드
         env:
           NO_MKDOCS_2_WARNING: "1"

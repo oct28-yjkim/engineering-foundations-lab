@@ -1,6 +1,6 @@
 # 기본 LAB 규격 — 정상 동작부터 진단·복구까지
 
-[시작 안내](../operations/README.md) · [기록 양식](templates/incident-report.md) · [실행형 예시: OpenSearch](../search/opensearch/labs/README.md)
+[시작 안내](../operations/README.md) · [기록 양식](templates/incident-report.md) · [실행형 예시: OpenSearch](../search/opensearch/labs/README.md) · [LAB 표준(형식)](lab-standard.md) · [LAB 운영 방침](lab-operations.md)
 
 기본 LAB은 “장애를 많이 만드는 과정”도 “코드가 PASS를 출력하는 과정”도 아닙니다. **무엇을 하는 도구인지 직접 확인하고, 어떻게 동작하며 어디를 관측해야 하는지 익힌 뒤, 한계를 이해하고 흔한 문제를 진단·복구하는 과정**입니다. DB·검색·메시징·데이터 처리·관측·제품 분석·플랫폼·IaC·OpenStack·보안·MCP·Kubeflow·vLLM·llm-d·Envoy·Cilium Gateway API·Istio 24개 도구 트랙에 적용합니다. LLM 논문 실험의 CPU 기본 + GPU/API 선택 경로는 별도로 유지합니다.
 
