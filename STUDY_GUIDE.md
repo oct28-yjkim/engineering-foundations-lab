@@ -117,6 +117,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | LLM 논문 실험 | [순서·기능·실습·지원 범위](ai-models/llm-paper-lab/learning-path.md) | Transformer·scaling: causal 계산과 학습 예산을 구별한다 → 운영/평가 또는 다음 학습 |
 | CME295 트랜스포머·LLM | [학습 순서](ai-models/cme295/learning-path.md) | 트랜스포머 → LLM 구조 → 학습·RL → 서빙 시스템 → 에이전트 → 평가 → 디퓨전 LLM (Stanford 강의 8개, 무료 LAB) |
 | CS25 트랜스포머 연구 강연 | [학습 순서](ai-models/cs25/learning-path.md) | 트랜스포머 현황 → JEPA 월드 모델 → SSM → 초대규모 학습 → 사전학습의 미래 → 일반화 → 협업 에이전트 → 네이티브 멀티모달 → 서빙 (Stanford 연구 강연 9개, 무료 LAB) |
+| CS336 LLM 밑바닥부터 | [학습 순서](ai-models/cs336/learning-path.md) | 토큰화 → 자원 계산 → 구조 → GPU·커널 → 병렬화 → 스케일링 법칙 → 추론 → 평가 → 데이터 → SFT·RLHF → GRPO → 멀티모달 (Stanford 강의 14개, 과제 A1~A5 CPU LAB) |
 | ML 시스템 설계 | [순서·기능·실습·지원 범위](ai-mlops/ml-systems/learning-path.md) | 문제·데이터: 예측 시점에 사용 가능한 정보만 쓴다 → 운영/평가 또는 다음 학습 |
 | GPU 관측 | [순서·기능·실습·지원 범위](ai-inference/gpu-observability/learning-path.md) | 측정 계약: 값의 단위·분모·수집 주기를 정한다 → 운영/평가 또는 다음 학습 |
 | GPT-2 × Kubeflow | [순서·기능·실습·지원 범위](ai-mlops/kubeflow/llm/learning-path.md) | L00 실행 경로: 같은 코드/config를 Job으로 실행한다 → 운영/평가 또는 다음 학습 |

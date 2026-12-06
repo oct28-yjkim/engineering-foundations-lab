@@ -58,7 +58,7 @@ NAME_TITLES = {
     "ebpf": "eBPF", "sentry": "Sentry", "amplitude": "Amplitude", "openbao": "OpenBao",
     "vault": "Vault", "openstack": "OpenStack", "terraform": "Terraform",
     "terragrunt": "Terragrunt", "envoy": "Envoy", "cilium-gateway": "Cilium Gateway API",
-    "istio": "Istio", "mcp": "MCP", "ontology": "온톨로지", "cme295": "CME295 트랜스포머·LLM", "cs25": "CS25 트랜스포머 연구 강연", "db-internals": "DB 내부 구조(CMU 15-445)", "olap-internals": "OLAP 내부 구조(CMU 15-721)", "gpu-observability": "GPU 관측", "llm-d": "llm-d",
+    "istio": "Istio", "mcp": "MCP", "ontology": "온톨로지", "cme295": "CME295 트랜스포머·LLM", "cs336": "CS336 LLM 밑바닥부터", "cs25": "CS25 트랜스포머 연구 강연", "db-internals": "DB 내부 구조(CMU 15-445)", "olap-internals": "OLAP 내부 구조(CMU 15-721)", "gpu-observability": "GPU 관측", "llm-d": "llm-d",
     "vllm": "vLLM", "kubeflow": "Kubeflow", "ml-systems": "ML 시스템",
     "dl-paper-lab": "DL 논문 실험", "llm-paper-lab": "LLM 논문 실험",
     "ml-paper-lab": "ML 논문 실험", "gpu-capacity-planning": "GPU 용량 계획",
