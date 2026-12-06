@@ -14,7 +14,7 @@
 | 4 (선택) | [확장·복제 LAB](scaling-incidents.md) | 별도 3→4노드에서 replica 배치·red·노드 이탈·routing 편중 |
 | 이후 | [심화 커리큘럼](../curriculum.md) | PIT·보안·ANN·복원·소스 연구 등 확인하지 못한 영역 |
 
-단일 노드(1~3단계)는 2026-12-06 공통 러너로 실제 실행해 통과했고, 3→4노드(4단계)는 GitHub Actions 러너에서 실행합니다. 실행 결과와 고친 문제는 [검증 기록](validation.md)에 있습니다. 전체를 한 번에 돌리려면 저장소 루트에서 `python3 scripts/lab_run.py search/opensearch`를 실행합니다(끝나면 `lab_down`까지 자동).
+단일 노드(1~3단계)와 3→4노드(4단계) 모두 2026-12-06 공통 러너로 실제 실행해 통과했습니다(3→4노드는 GitHub Actions 러너). 실행 결과와 고친 문제는 [검증 기록](validation.md)에 있습니다. 전체를 한 번에 돌리려면 저장소 루트에서 `python3 scripts/lab_run.py search/opensearch`를 실행합니다(끝나면 `lab_down`까지 자동).
 
 ## 1. 실제 로컬 OpenSearch 3.9.0 준비
 

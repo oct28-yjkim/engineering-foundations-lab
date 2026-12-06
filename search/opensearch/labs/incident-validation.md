@@ -37,7 +37,7 @@ docker compose -f search/opensearch/compose.cluster.yaml --profile expansion con
 
 ## 2026-12-06 실제 엔진 실행
 
-공통 러너로 OpenSearch 3.9.0 단일 노드에서 5개 사건을 모두 실행해 `PREPARED → OBSERVED → RECOVERED → VERIFIED`를 확인했고, 관측 runner는 `MEASURED`(일치 문서 200·오류 0)로 끝났습니다. 3→4노드 확장 LAB은 GitHub Actions 러너에서 실행합니다. 자세한 내용은 [검증 기록](validation.md)에 있습니다. 아래는 2026-10-04 당시 기록입니다.
+공통 러너로 OpenSearch 3.9.0 단일 노드에서 5개 사건을 모두 실행해 `PREPARED → OBSERVED → RECOVERED → VERIFIED`를 확인했고, 관측 runner는 `MEASURED`(일치 문서 200·오류 0)로 끝났습니다. 3→4노드 확장 LAB도 GitHub Actions 러너에서 10블록 모두 통과했습니다. 자세한 내용은 [검증 기록](validation.md)에 있습니다. 아래는 2026-10-04 당시 기록입니다.
 
 ## 2026-10-04 당시 실제 엔진 상태와 미수행 범위
 

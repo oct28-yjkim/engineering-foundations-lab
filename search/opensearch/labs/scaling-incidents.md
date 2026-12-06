@@ -6,7 +6,7 @@
 
 목표는 “노드를 늘리면 해결된다”를 외우는 것이 아니라 **복제본 자리 부족, allocation 설정 오류, 한 노드 이탈, routing 편중을 구분하고 복구하는 것**입니다. 단일 노드 정확성 실습을 마친 뒤 순서대로 수행합니다. 각 카드에서 예상 → 관측 → 경쟁 가설 → 조치 → 정확한 문서 검산을 기록합니다.
 
-이 페이지의 명령은 GitHub Actions `ubuntu-latest` 러너(4코어·16GB)에서 공통 러너(`python3 scripts/lab_run.py search/opensearch scaling`)로 실행해 검증합니다. 결과는 [검증 기록](validation.md)에 남깁니다. 각 블록의 `fail`(STOP) 검사가 기대와 다른 상태를 만나면 종료 코드 1로 멈춥니다.
+이 페이지의 명령은 2026-12-06 GitHub Actions `ubuntu-latest` 러너(4코어·16GB)에서 공통 러너(`python3 scripts/lab_run.py search/opensearch scaling`)로 실행해 모두 통과했습니다(약 4분). 결과는 [검증 기록](validation.md)에 남깁니다. 각 블록의 `fail`(STOP) 검사가 기대와 다른 상태를 만나면 종료 코드 1로 멈춥니다.
 
 ## 0. 범위와 비용
 

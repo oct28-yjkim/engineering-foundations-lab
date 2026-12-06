@@ -277,13 +277,26 @@ kraft-demo
 ```bash
 $KC start kafka-$S2
 sleep 15
-kx $S1 kafka-metadata-quorum.sh --bootstrap-server kafka-$S1:19092 describe --replication
+kx $S1 kafka-metadata-quorum.sh --bootstrap-server kafka-$S1:19092 describe --replication > /tmp/kq.txt
+cat /tmp/kq.txt
+# 행 순서는 실행마다 다르므로 "로그 끝(LogEndOffset)이 -1이면 멈춤"으로 요약해 정렬
+awk 'NR>1 {print "node", ($3 == -1 ? "멈춤" : "따라잡음"), $NF}' /tmp/kq.txt | LC_ALL=C sort
 kx $S1 kafka-topics.sh --bootstrap-server kafka-$S1:19092 --list | grep -E 'kraft-demo|after-failover|no-quorum'
 ```
 
-예상 출력:
+예상 출력(요약 3줄과 토픽 목록):
 
 <!-- lab: expect -->
+```text
+node 따라잡음 Follower
+node 따라잡음 Leader
+node 멈춤 Follower
+after-failover
+kraft-demo
+```
+
+출력 예시(`describe --replication` 원문, 노드 번호와 행 순서는 실행마다 다름):
+
 ```text
 NodeId	DirectoryId           	LogEndOffset	Lag 	LastFetchTimestamp	LastCaughtUpTimestamp	Status
 2     	AAAAAAAAAAAAAAAAAAAAAA	2113        	0   	1796545743178     	1796545743178        	Leader
@@ -293,6 +306,8 @@ after-failover
 kraft-demo
 no-quorum
 ```
+
+다시 켠 노드는 로그 끝이 리더와 같아져(따라잡음) Follower가 되고, 아직 꺼진 노드는 로그 끝을 모르므로 `-1`입니다.
 
 **`no-quorum` 토픽이 생겨 있습니다.** 클라이언트는 시간 초과로 포기했지만 요청은 controller에 남아 있다가 과반수가 돌아오자 확정됐습니다. 운영에서 관리 명령이 시간 초과로 끝나면 "실패했다"고 단정하지 말고 상태를 다시 조회한 뒤 재시도합니다. (요청이 언제 버려지는지는 타이밍에 따라 달라서, 실행에 따라 `no-quorum`이 없을 수도 있습니다.)
 

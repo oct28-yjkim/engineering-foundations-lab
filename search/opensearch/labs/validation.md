@@ -10,7 +10,7 @@
 | incidents(5개 사건 prepare → observe → recover → verify) | 같은 환경 | 5개 모두 `VERIFIED` |
 | observation(script vs indexed 직렬 비교) | 같은 환경 | `MEASURED`, 일치 문서 200, 오류 0. 2,000문서에서는 p50 차이 1ms 미만(`unconfirmed`) |
 | offline(원리 모형·단위 테스트) | 같은 환경 | 통과 |
-| scaling-incidents(3→4노드) | GitHub Actions `ubuntu-latest` | 이 컨테이너는 파일 디스크립터 한도(20000)를 올릴 수 없어 3노드 bootstrap check를 통과하지 못함 → Labs CI에서 실행 |
+| scaling-incidents(3→4노드) | GitHub Actions `ubuntu-latest`(PR #48 Labs CI) | 10블록 통과(약 4분): 사건 A replica 3 → yellow·os-d 확장 후 16 copy green·원복, B 없는 노드 filter → red·해제 후 green, C os-c 정지 중 조회·복귀, D 단일 routing 편중 vs ID routing 분산. 작성 컨테이너는 파일 디스크립터 한도(20000) 때문에 3노드 bootstrap check를 통과하지 못해 CI에서만 실행 |
 
 이번 실행에서 고친 문제:
 
