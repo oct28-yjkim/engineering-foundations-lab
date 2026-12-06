@@ -1,6 +1,6 @@
 # M01–02. 관계 모델에서 backend까지
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-storage-buffer-wal.md)
+[학습 순서·지원 범위](README.md) · [다음 강의 →](02-storage-buffer-wal.md)
 
 ## M01. SQL의 의미를 먼저 고정하기
 
@@ -114,4 +114,4 @@ DEALLOCATE m02_orders;
 
 ---
 
-[학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-storage-buffer-wal.md)
+[학습 순서·지원 범위](README.md) · [다음 강의 →](02-storage-buffer-wal.md)

@@ -1,6 +1,6 @@
 # M13–14. 운영 판단, 소스 추적, 캡스톤
 
-[← 이전 강의](06-recovery-and-replication.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 이전 강의](06-recovery-and-replication.md) · [학습 순서·지원 범위](README.md) · [평가·완료 확인 →](../assessment.md)
 
 ## M13. 증상을 원인과 연결하고 변경 비용을 계산하기
 
@@ -104,4 +104,4 @@ ROLLBACK;
 
 ---
 
-[← 이전 강의](06-recovery-and-replication.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 이전 강의](06-recovery-and-replication.md) · [학습 순서·지원 범위](README.md) · [평가·완료 확인 →](../assessment.md)

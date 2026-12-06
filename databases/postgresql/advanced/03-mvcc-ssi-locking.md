@@ -1,6 +1,6 @@
 # M05–06. MVCC, 격리 이상 현상, SSI와 잠금
 
-[← 이전 강의](02-storage-buffer-wal.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-planner-and-indexes.md)
+[← 이전 강의](02-storage-buffer-wal.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](04-planner-and-indexes.md)
 
 ## M05. 현재 값 대신 보이는 버전을 판단하기
 
@@ -120,4 +120,4 @@ B: `UPDATE deep_lab.m06_locks SET n=n+1 WHERE id=1;` — 순환 대기가 생깁
 
 ---
 
-[← 이전 강의](02-storage-buffer-wal.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-planner-and-indexes.md)
+[← 이전 강의](02-storage-buffer-wal.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](04-planner-and-indexes.md)

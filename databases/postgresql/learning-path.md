@@ -2,41 +2,90 @@
 
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
-## 1. 무엇을 배우는가
+## 1. 이 코스의 구성
 
-PostgreSQL은 SQL 요청을 계획하고 실행하며, 여러 세션의 변경을 트랜잭션으로 관리하는 관계형 데이터베이스입니다. 행은 페이지에 저장되고 MVCC가 보이는 버전을 정하며 WAL이 복구의 근거를 남깁니다. 먼저 같은 SQL의 결과를 예측한 뒤 페이지·잠금·실행 계획으로 그 결과가 나온 이유를 확인합니다.
+PostgreSQL을 **내부 구성 요소 하나씩** 열어 보는 **기본 트랙(딥다이브 8강)** 과, 그 위에서 소스 코드·PITR·평가 과제를 다루는 **심화 트랙(14모듈)** 으로 나뉩니다.
 
-## 2. 첫 실행까지
+기본 트랙의 모든 강의는 같은 틀입니다.
 
-1. [환경과 선수 조건](../shared/environment.md)을 읽고 사용할 OS·도구·자원·버전을 확인합니다. 명령을 실행할 셸과 작업 디렉터리는 해당 문서를 따릅니다.
-2. 아래 표의 **첫 설명 문서**를 먼저 읽습니다. 입력이 어디로 들어가 어떤 결과로 나오는지 말로 설명한 뒤 실행합니다.
-3. [첫 실습](README.md)에서 정상 입력의 기대값을 적고 명령을 한 구역씩 수행합니다. SQL 결과의 행·합계, 세션 상태와 EXPLAIN 결과를 보존합니다. 단일 서버 접속 성공과 복구·복제 완료는 별도입니다.
-4. 아래 표를 위에서 아래로 진행합니다. 한 강의 안에 모듈이 둘 이상이면 모듈 번호 순서입니다. 이미 끝낸 기본 실습은 결과를 다시 읽고 연결하며 불필요하게 환경을 새로 만들지 않습니다.
+| 순서 | 섹션 | 무엇을 얻나 |
+| --- | --- | --- |
+| 1 | 쉬운 말로 먼저 | 용어를 비유와 함께 표로 정리 |
+| 2 | 구조 | 프로세스·메모리·파일이 어떻게 연결되는지 (다이어그램) |
+| 3 | 동작 흐름 | 명령 하나가 실제로 처리되는 순서 (시퀀스 다이어그램) |
+| 4 | 기능 한눈에 | 주요 기능과 대표 명령 |
+| 5 | LAB | 복사해서 실행하는 bash 명령, 실측 예상 출력, 정리 명령 |
+| 6 | 제약사항 | 무엇이 안 되고, 그때 무슨 일이 생기고, 어떻게 대비하나 |
+| 7 | 문제 해결 | 증상별로 먼저 볼 것 |
+| - | 확인 문제 | 접어 둔 답과 함께 |
 
-## 3. 기능 → 설명 → 실습 → 완료 기준
+막히는 용어는 [쉬운 용어 사전](glossary.md)에서 찾습니다.
 
-제공 코드는 저장소 파일을 실행하는 단계, 수동 절차는 문서의 명령/화면을 따라가는 단계입니다. 직접 구현은 강의 명세로 앱·실험을 작성하는 과제이고, 별도 환경은 장비·계정·추가 토폴로지가 필요합니다. 기능의 제품 지원 여부와 이 코스의 제공 수준은 다릅니다.
+## 2. 준비
 
-| 순서 | 기능과 동작 설명 | 읽을 문서 | 이어서 할 실습 | 완료 증거 | 제공 수준 |
-| --- | --- | --- | --- | --- | --- |
-| 01 | SQL·세션: 요청마다 결과의 의미와 실행 주체가 있다 | [설명 1](lessons/01-foundations-and-architecture.md) |5행 NULL·중복 반례를 계산하고 세 세션의 생명주기 실험을 수행 — [실습으로 이동](lessons/01-foundations-and-architecture.md) | 손계산 결과와 실제 행, pg_stat_activity의 세션 상태 | 수동 절차 |
-| 02 | 페이지·버퍼·WAL: 변경된 메모리와 내구성 기록의 역할이 다르다 | [설명 2](lessons/02-storage-buffer-wal.md) |강의의 페이지 크기와 ROLLBACK/WAL 비교 SQL을 순서대로 실행 — [실습으로 이동](lessons/02-storage-buffer-wal.md) | 논리 행/물리 크기, 트랜잭션 전후 WAL 위치 | 수동 절차 |
-| 03 | MVCC·SSI·잠금: 읽는 시점과 경쟁하는 쓰기를 분리한다 | [설명 3](lessons/03-mvcc-ssi-locking.md) |A/B/관측 세션을 나누어 snapshot·write skew·deadlock 시간표 실행 — [실습으로 이동](lessons/03-mvcc-ssi-locking.md) | 각 세션의 결과, 대기 관계, 실패 뒤 재시도 결과 | 수동 절차 |
-| 04 | planner·index: 추정한 행 수가 접근 경로 선택에 영향을 준다 | [설명 4](lessons/04-planner-and-indexes.md) |상관 데이터·통계·복합 인덱스를 바꾸고 EXPLAIN 비교 — [실습으로 이동](lessons/04-planner-and-indexes.md) | estimated/actual rows, buffer와 쓰기 비용 | 수동 절차 |
-| 05 | 실행·유지보수: sort·HOT·vacuum은 자원과 가시성의 영향을 받는다 | [설명 5](lessons/05-executor-and-maintenance.md) |sort spill과 긴 snapshot 실험을 하나씩 수행 — [실습으로 이동](lessons/05-executor-and-maintenance.md) | temp I/O, HOT 조건, 정리 전후 상태 | 수동 절차 |
-| 06 | 복원·복제: 백업 파일과 읽을 수 있는 복구본은 다르다 | [설명 6](lessons/06-recovery-and-replication.md) |먼저 별도 DB 논리 복원; 이후 별도 토폴로지의 PITR·복제 명세 수행 — [실습으로 이동](lessons/06-recovery-and-replication.md) | 원본/복구본 정답 일치, 복제 위치·손실 구간 | 수동 절차 + 별도 환경 |
-| 07 | 운영·소스 연구: 증상에서 원인 가설로 좁힌다 | [설명 7](lessons/07-production-and-capstone.md) |읽기 전용 조사 → 최소 권한 실험 → 한 현상의 소스 추적 — [실습으로 이동](lessons/07-production-and-capstone.md) | 관측·반례·변경 전후 결과와 미니 캡스톤 | 수동 절차 + 직접 구현 |
+| 항목 | 내용 |
+| --- | --- |
+| OS | Ubuntu 22.04/24.04, Amazon Linux 2023, Windows는 WSL2(Ubuntu) + Docker Desktop |
+| 도구 | Docker Engine과 Compose 플러그인, bash. psql은 컨테이너 안의 것을 쓰므로 설치하지 않아도 됨 |
+| 자원 | CPU 2코어, RAM 2GB, 디스크 2GB 정도 |
+| 버전 | `postgres:18` 이미지 (검증: PostgreSQL 18.7, Docker 29.9, Compose v5.7) |
 
-## 4. 어디까지 제공되는가
+```bash
+git clone https://github.com/oct28-yjkim/engineering-foundations-lab.git
+cd engineering-foundations-lab
+source databases/postgresql/labs/env.sh   # pg, pgsh, pgr, pg_up 함수
+pg_up                                      # 처음이면 초기 데이터 생성까지 약 10초
+pg -c "SELECT count(*) FROM commerce.orders"   # 100000
+```
 
-기본 Compose는 단일 서버입니다. PITR용 archive, standby·logical subscriber, failover/fencing과 운영 HA는 강의의 별도 구축 단계입니다.
+Amazon Linux 2023에서 Docker 설치: `sudo dnf install -y docker && sudo systemctl enable --now docker`, Compose 플러그인은 [Docker 문서](https://docs.docker.com/compose/install/linux/)를 따릅니다. 이전에 루트 Compose를 썼다면 [기존 환경 전환 안내](../shared/compose-migration.md)를 먼저 봅니다.
 
-직접 구현·별도 환경 행도 학습 순서에 포함됩니다. 준비하지 않았다면 해당 행을 **설명 학습/설계 완료·실행 미완료**로 기록하고, 기본 실습 완료와 전체 심화 이수를 구분합니다. 제품의 세부 지원 조건은 해당 강의의 고정 버전·공식 출처에서 확인합니다.
+[`labs/env.sh`](labs/env.sh)의 함수:
 
-## 5. 마치고 다음으로
+| 함수 | 하는 일 |
+| --- | --- |
+| `pg` | 컨테이너 안의 `psql -X -U lab -d lab` 실행. `-c`, `-At`, heredoc 모두 사용 가능 |
+| `pgsh` | 컨테이너 안에서 셸 명령 실행 (`ps`, `pg_dump` 등) |
+| `pgr` | 06강 복제본 컨테이너의 psql |
+| `pg_up` | Compose 기동 후 Healthy까지 대기 |
+| `pg_lab_schema` | 실험용 스키마 `dd` 생성 (원본 `commerce` 데이터는 건드리지 않음) |
 
-각 단계마다 `입력/설정 → 예상 → 실제 결과 → 이유 → 제약 → 다음 확인`을 짧게 남깁니다. 실행 성공 메시지만 붙이지 말고 표의 완료 증거를 직접 확인합니다. 제품 코스의 운영 단계에서는 정상 기준선을 확보한 다음 서로 다른 문제 두 개를 진단하고 같은 입력으로 회복을 검산합니다.
+## 3. 기본 트랙: 딥다이브 8강
 
-[전체 모듈·시간 계획](curriculum.md) · [운영·진단](operations.md) · [평가·완료 기준](assessment.md) · [기존 실행 검증 범위](../shared/compose-validation.md)
+| 강의 | 구성 요소 | 핵심 질문 | 대표 LAB | 예상 시간 |
+| --- | --- | --- | --- | --- |
+| [00](lessons/00-overview-first-query.md) | 전체 구조 + 첫 쿼리 | SQL 한 줄은 어떤 프로세스를 거쳐 결과가 되나? | 프로세스 보기, 접속마다 fork 확인, 첫 EXPLAIN | 3시간 |
+| [01](lessons/01-storage-wal.md) | 페이지·버퍼·WAL | 행은 어디에 저장되고, commit은 언제 안전해지나? | ctid·pageinspect, WAL 양 측정, SIGKILL 후 복구 | 5시간 |
+| [02](lessons/02-mvcc-isolation.md) | MVCC·격리 수준 | 각 세션은 어떤 버전을 보나? | RC vs RR, write skew와 SERIALIZABLE, 재시도 루프 | 5시간 |
+| [03](lessons/03-locks.md) | 잠금·교착 | 누가 누구를 기다리나? | 대기 원인 찾기, deadlock, ALTER 잠금 줄서기, SKIP LOCKED | 5시간 |
+| [04](lessons/04-planner-indexes.md) | 플래너·인덱스 | 왜 이 계획을 골랐나? | 인덱스 전후, 같은 인덱스 다른 선택, Index Only Scan, skip scan, 확장 통계 | 6시간 |
+| [05](lessons/05-vacuum-hot.md) | VACUUM·HOT | 옛 버전은 언제 치워지나? | 부풀기와 재사용, 긴 트랜잭션의 방해, fillfactor와 HOT | 5시간 |
+| [06](lessons/06-backup-replication.md) | 백업·복제 | 살릴 수 있는 사본은 어떻게 만드나? | pg_dump 복원 검증, 스트리밍 복제본, 슬롯 WAL 보관, promote | 6시간 |
+| [07](lessons/07-operations.md) | 운영·장애 대응 | 증상에서 원인 세션까지 어떻게 좁히나? | pg_stat_statements, 접속 한도, 타임아웃, 종합 장애 훈련 | 5시간 |
 
-이 안내의 문서 연결 점검은 제품/GPU/cloud를 새로 실행했다는 뜻이 아닙니다. 실제 수행한 단계와 결과만 자신의 학습 기록에 표시합니다.
+합계 약 40시간입니다. 강의 순서대로 진행하며, 02와 03은 짝(같은 `dd.acct` 테이블), 05는 01·02의 결과를 이어서 해석합니다.
+
+## 4. 심화 트랙
+
+기본 트랙을 마친 뒤, 같은 주제를 **소스 코드·별도 토폴로지·평가 과제**까지 확장하는 14모듈(28주) 과정입니다. 상세 순서와 완료 기준은 [심화 트랙 안내](advanced/README.md)에 있습니다.
+
+| 심화 강의 | 모듈 | 기본 트랙에서 이어지는 곳 |
+| --- | --- | --- |
+| [심화 01 관계 모델·SQL·프로세스](advanced/01-foundations-and-architecture.md) | M01–02 | 00 |
+| [심화 02 페이지·버퍼·WAL](advanced/02-storage-buffer-wal.md) | M03–04 | 01 |
+| [심화 03 MVCC·SSI·잠금](advanced/03-mvcc-ssi-locking.md) | M05–06 | 02, 03 |
+| [심화 04 플래너·통계·인덱스](advanced/04-planner-and-indexes.md) | M07–08 | 04 |
+| [심화 05 실행기·I/O·HOT·Vacuum](advanced/05-executor-and-maintenance.md) | M09–10 | 05 |
+| [심화 06 복구·복제·타임라인](advanced/06-recovery-and-replication.md) | M11–12 | 06 (PITR 포함) |
+| [심화 07 운영 판단·소스·캡스톤](advanced/07-production-and-capstone.md) | M13–14 | 07 |
+
+## 5. 자료 모음
+
+| 문서 | 역할 |
+| --- | --- |
+| [쉬운 용어 사전](glossary.md) | 강의 용어를 한곳에 |
+| [운영 실습](operations.md) | 기준선·잠금·느린 쿼리·vacuum 진단 표 |
+| [소스 읽기 지도](source-reading.md) | 동작별 PostgreSQL 소스 위치 |
+| [평가·캡스톤](assessment.md) | 심화 트랙 평가 기준 |
+| [SQL 자산](sql/00_setup.sql) | 초기 데이터, 연습 문제([01](sql/01_exercises.sql))·답([02](sql/02_solutions.sql)), 내부 진단([03](sql/03_internals.sql)) |
+| [공통 캡스톤](../../capstones/data-pipeline-pg-kafka-ch.md) | PostgreSQL·Kafka·ClickHouse 통합 과제 |

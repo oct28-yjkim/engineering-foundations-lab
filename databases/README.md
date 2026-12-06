@@ -10,13 +10,13 @@
 
 | 트랙 | 핵심 범위 | 실습 입구 |
 | --- | --- | --- |
-| [PostgreSQL](postgresql/README.md) | heap·MVCC·SSI·planner·WAL·vacuum·복구 | [공통 DB 환경](shared/environment.md) |
+| [PostgreSQL](postgresql/README.md) | 구성 요소별 딥다이브 8강(프로세스·WAL·MVCC·잠금·planner·vacuum·복제·운영) + 심화 14모듈 | [공통 DB 환경](shared/environment.md) |
 | [ClickHouse](clickhouse/README.md) | MergeTree·column/pipeline·집계·분산 | [공통 DB 환경](shared/environment.md) |
 | [MySQL](mysql/README.md) | InnoDB·read view·next-key lock·optimizer·redo/binlog·GTID·복구 | [실제 MySQL·SQL 진단 환경](mysql/labs/README.md) |
 | [DuckDB](duckdb/README.md) | 임베디드 열 지향 분석: row group·zonemap·vector 실행·MVCC/WAL·Parquet·spill | [CLI 설치와 실습 데이터](duckdb/labs/README.md) |
 | [Neo4j](neo4j/README.md) | 그래프 모델·Cypher·index-free adjacency·인덱스/실행 계획·경로·잠금/교착 | [Docker 컨테이너와 실습 그래프](neo4j/labs/README.md) |
 
-PostgreSQL·ClickHouse·MySQL은 각각 **28주·14모듈·336시간** 선택 과정입니다. DuckDB(7강, 약 26시간)와 Neo4j(6강, 약 24시간)는 컴포넌트 딥다이브 형식의 단기 트랙이며 아래 기간에 합산하지 않습니다. 아래 72주 표는 기존 PostgreSQL+ClickHouse 경로이며 MySQL을 자동 가산하지 않습니다. MySQL 중심이면 공통 8주 + MySQL 28주를 먼저 진행하고 [선택 연구 8주](../capstones/mysql-transaction-recovery.md)를 추가합니다. 세 DB를 모두 순차 이수할 때는 공통 8주 + 트랙 84주 + 선택 연구 8주 = **100주·약 1,200시간**입니다. 모든 DB 이수가 실무 적용의 전제는 아닙니다.
+PostgreSQL·ClickHouse·MySQL은 각각 **28주·14모듈·336시간** 선택 과정입니다. PostgreSQL은 그 앞에 딥다이브 기본 트랙(8강, 약 40시간)이 있습니다. DuckDB(7강, 약 26시간)와 Neo4j(6강, 약 24시간)는 컴포넌트 딥다이브 형식의 단기 트랙이며 아래 기간에 합산하지 않습니다. 아래 72주 표는 기존 PostgreSQL+ClickHouse 경로이며 MySQL을 자동 가산하지 않습니다. MySQL 중심이면 공통 8주 + MySQL 28주를 먼저 진행하고 [선택 연구 8주](../capstones/mysql-transaction-recovery.md)를 추가합니다. 세 DB를 모두 순차 이수할 때는 공통 8주 + 트랙 84주 + 선택 연구 8주 = **100주·약 1,200시간**입니다. 모든 DB 이수가 실무 적용의 전제는 아닙니다.
 
 ## 시작점 진단
 
