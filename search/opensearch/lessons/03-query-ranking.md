@@ -58,7 +58,7 @@ MRR은 첫 관련 문서의 위치, nDCG는 등급 relevance와 순위 할인, R
 
 상위 10개가 모두 같은 원문 chunk인 경우, 삭제된 최신성 위반 문서가 높은 relevance를 받는 경우, 다른 tenant 문서를 잘 찾는 경우를 각각 만듭니다. 단일 nDCG만으로 세 경우를 정상이라고 평가하는 시스템은 gate를 통과하지 못합니다.
 
-실험 보고서에는 judgment 원장·split fingerprint·metric 구현의 손계산 fixture·query별 변화·최악 slice·채택/보류 결론을 포함합니다. [LLM 논문 실험](../../../ai/models/llm-paper-lab/README.md)의 RAG 평가로 확장할 때도 retrieval 성공과 생성 답변의 근거 충실성을 별도로 평가합니다.
+실험 보고서에는 judgment 원장·split fingerprint·metric 구현의 손계산 fixture·query별 변화·최악 slice·채택/보류 결론을 포함합니다. [LLM 논문 실험](../../../ai-models/llm-paper-lab/README.md)의 RAG 평가로 확장할 때도 retrieval 성공과 생성 답변의 근거 충실성을 별도로 평가합니다.
 
 ---
 

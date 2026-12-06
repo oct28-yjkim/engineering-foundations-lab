@@ -63,7 +63,7 @@ build/sbt "spark/testOnly org.apache.spark.sql.delta.OptimisticTransactionSuite"
 | Lakehouse: A New Generation of Open Platforms that Unify Data Warehousing and Advanced Analytics | Armbrust et al., CIDR2021, [학회 원문](https://www.vldb.org/cidrdb/papers/2021/cidr2021_paper17.pdf) | 직접 접근 format과 관리 기능의 역할. 데이터 사본 축소 가설에 freshness·격리·다중 engine 운영비 반례를 제시 |
 | Photon: A Fast Query Engine for Lakehouse Systems | Behm et al., SIGMOD2022, [저자 공개 원문](https://people.eecs.berkeley.edu/~matei/papers/2022/sigmod_photon.pdf), DOI10.1145/3514221.3526054 | vectorized native execution과 Spark semantics 호환. D09 workload별 native/fallback과 cold/warm을 분리 |
 
-각 논문에 대해 문제1문장, 가정3개, 주장1개, independent oracle, 반례, 축소 재현과 원논문 재현의 차이, 현재 runtime에서 달라진 점을 제출합니다. [LLM 논문 실험실](../../ai/models/llm-paper-lab/README.md)의 원리 모델/실모델 분리 원칙과 같습니다. 이 세 편을 읽었다고 최신 managed 기능의 모든 동작이 확인되는 것은 아닙니다.
+각 논문에 대해 문제1문장, 가정3개, 주장1개, independent oracle, 반례, 축소 재현과 원논문 재현의 차이, 현재 runtime에서 달라진 점을 제출합니다. [LLM 논문 실험실](../../ai-models/llm-paper-lab/README.md)의 원리 모델/실모델 분리 원칙과 같습니다. 이 세 편을 읽었다고 최신 managed 기능의 모든 동작이 확인되는 것은 아닙니다.
 
 ## 5. 관리형 계약의 확인 지점
 

@@ -23,7 +23,7 @@ SKIP_NAMES = {"__pycache__", ".terraform", ".terragrunt-cache", ".DS_Store", "mk
 # 카테고리 안: README → shared(공통) → 코스(이름순)
 # 코스 안: README → 순서·계획·환경 → 강의 → 실습 → 평가·운영·소스 → 용어 → 심화
 PRIORITY = [
-    "README.md", "shared", "learning-path.md", "curriculum.md", "environment.md",
+    "README.md", "shared", "common", "math", "learning-path.md", "curriculum.md", "environment.md",
     # 서비스 네트워킹: 공통 기초 → 제품 순서 → 확장 → 마무리
     "basics", "envoy", "cilium-gateway", "istio", "extensions",
     "lessons", "labs", "assessment.md", "operations.md", "source-reading.md",
@@ -44,11 +44,9 @@ DIR_TITLES = {
     "service-network/extensions": "프록시 확장",
     "service-network/project": "운영·평가·프로젝트",
     "service-network/reference": "참고 자료",
-    "ai/agents": "에이전트",
-    "ai/inference": "추론",
-    "ai/math": "수학 기초",
-    "ai/mlops": "MLOps",
-    "ai/models": "모델 원리",
+    "ai-models/math": "수학 기초",
+    "ai-models/shared": "논문 실험 공통",
+    "ai-inference/common": "추론 공통",
 }
 NAME_TITLES = {
     # 코스

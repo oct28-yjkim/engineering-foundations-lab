@@ -71,8 +71,8 @@ service-network/
 
 | 코스 | 등장하는 것 | 이 코스에서 먼저 볼 강의 |
 | --- | --- | --- |
-| [Kubeflow](../ai/mlops/kubeflow/README.md) | Istio(인증 경로·AuthorizationPolicy), Dex | [I-03 mTLS·인가](istio/lessons/03-security-mtls-authz.md) |
-| [llm-d](../ai/inference/llm-d/README.md) | Envoy ext_proc, Gateway API Inference Extension(InferencePool) | [E-01](envoy/lessons/01-static-proxy.md), [X04 외부 handler](extensions/04-external-handlers.md) |
+| [Kubeflow](../ai-mlops/kubeflow/README.md) | Istio(인증 경로·AuthorizationPolicy), Dex | [I-03 mTLS·인가](istio/lessons/03-security-mtls-authz.md) |
+| [llm-d](../ai-inference/llm-d/README.md) | Envoy ext_proc, Gateway API Inference Extension(InferencePool) | [E-01](envoy/lessons/01-static-proxy.md), [X04 외부 handler](extensions/04-external-handlers.md) |
 | [Supabase 소스 읽기](../platforms/supabase/source-reading.md) | API gateway로 쓰는 Envoy 설정 | [E-02 라우팅](envoy/lessons/02-routing.md) |
 | [OpenStack Neutron](../provisioning/openstack/lessons/05-neutron.md) | VM 네트워크(OVN), 보안 그룹 | 다른 층(L2/L3 SDN). 이 코스는 L7 요청 처리 |
 | [eBPF](../observability/ebpf/README.md) | 커널 관측 도구 | Cilium 데이터 경로는 [C-03](cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) |

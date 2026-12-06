@@ -15,7 +15,7 @@
 4. test의 전제를 깨는 입력 하나를 추가하는 연구를 설계합니다. upstream의 통과를 운영 workload 전체의 보장으로 일반화하지 않습니다.
 5. 논문을 골랐다면 모델 가정/거리/tie/후보 budget/데이터 크기 중 실제 엔진과 다른 점 세 개를 적습니다.
 
-논문 선택: HNSW는 graph 탐색 가정, RRF는 후보 순위 결합, ColBERT는 late interaction 표현과 비용을 읽습니다. Qdrant MaxSim이 계산된다는 사실과 ColBERT 모델 학습/논문 성능 재현은 다릅니다. 모델 자체 실험은 [LLM 논문 LAB](../../../ai/models/llm-paper-lab/README.md)에 별도 범위를 잡습니다.
+논문 선택: HNSW는 graph 탐색 가정, RRF는 후보 순위 결합, ColBERT는 late interaction 표현과 비용을 읽습니다. Qdrant MaxSim이 계산된다는 사실과 ColBERT 모델 학습/논문 성능 재현은 다릅니다. 모델 자체 실험은 [LLM 논문 LAB](../../../ai-models/llm-paper-lab/README.md)에 별도 범위를 잡습니다.
 
 제출: 관측→가설→고정 symbol→반례→결과/미실행→한계. Rust unit/integration/OpenAPI 테스트가 어떤 server/process/디스크를 요구하는지 확인하며 저장소에 제공한 Python 단위 테스트와 혼동하지 않습니다.
 

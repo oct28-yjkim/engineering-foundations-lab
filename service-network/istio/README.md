@@ -110,7 +110,7 @@ sidecar 실습(I-01~I-03)은 클러스터 `istio-lab`, ambient 실습(I-04)은 �
 | --- | --- | --- |
 | [Envoy](../envoy/README.md) | sidecar·waypoint가 Envoy | `istioctl proxy-config`는 Envoy의 `/config_dump`를 보기 좋게 보여 주는 것. E-01~E-05 지식이 그대로 쓰임 |
 | [Cilium Gateway API](../cilium-gateway/README.md) | 서비스 사이(east-west)가 중심 | Cilium은 진입과 노드 네트워크가 중심. 둘 다 Gateway API를 구현 |
-| [Kubeflow](../../ai/mlops/kubeflow/README.md) | Kubeflow의 인증 경로가 Istio | 그 코스의 403 문제는 I-03 인가 정책으로 읽음 |
+| [Kubeflow](../../ai-mlops/kubeflow/README.md) | Kubeflow의 인증 경로가 Istio | 그 코스의 403 문제는 I-03 인가 정책으로 읽음 |
 
 ---
 

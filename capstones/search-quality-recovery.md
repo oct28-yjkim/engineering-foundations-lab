@@ -48,4 +48,4 @@ RTO는 HTTP 응답이 살아나는 순간이 아니라 역할별 접근·정답 
 
 제출물은 실행 fingerprint, corpus/qrels 계약, relevance 표와 실패 사례, 다섯 반례, 권한 음성 검증, 복원 보고서, 소스 trace, 미검증 범위입니다. [평가](../search/opensearch/assessment.md)의 정확성·원리/소스·실험/반증·운영/재현성 각 25점, 총 80 이상·각 15 이상과 선언한 범위의 필수 gate를 적용합니다. 단일 모형만 제출하면 연구 완료가 아닌 CPU 단계 완료입니다.
 
-선택 연계는 [PostgreSQL](../databases/postgresql/README.md) 원본 → [Kafka](../streaming/kafka/README.md) 변경 log → OpenSearch projection, [LLM](../ai/models/llm-paper-lab/README.md) retrieval 평가입니다. connector·CDC 삭제 처리·권한 전달·dead letter·replay 구현은 이 연구의 추가 과제이며 기본 Compose로 만들어지지 않습니다.
+선택 연계는 [PostgreSQL](../databases/postgresql/README.md) 원본 → [Kafka](../streaming/kafka/README.md) 변경 log → OpenSearch projection, [LLM](../ai-models/llm-paper-lab/README.md) retrieval 평가입니다. connector·CDC 삭제 처리·권한 전달·dead letter·replay 구현은 이 연구의 추가 과제이며 기본 Compose로 만들어지지 않습니다.

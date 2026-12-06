@@ -48,6 +48,6 @@ python3 data-processing/spark/labs/offline_lab.py --lab all
 - PostgreSQL의 SQL·통계·실행 계획 지식을 분산 최적화·shuffle 비용으로 확장합니다.
 - Kafka의 offset·업무 ID를 Spark checkpoint·sink commit과 대조합니다. Kafka source 연결 자체는 기본 실습에 포함되지 않습니다.
 - ClickHouse의 정렬·컬럼 저장과 Parquet의 파일·row group·pruning을 비교하되 같은 인덱스라고 부르지 않습니다.
-- [LLM 논문 실험](../../ai/models/llm-paper-lab/README.md)의 학습·평가 데이터 전처리에 적용합니다. 중복 문서·split leakage·재처리로 바뀐 corpus fingerprint를 검사하고, Spark 자체가 모델 품질을 보장한다고 가정하지 않습니다.
+- [LLM 논문 실험](../../ai-models/llm-paper-lab/README.md)의 학습·평가 데이터 전처리에 적용합니다. 중복 문서·split leakage·재처리로 바뀐 corpus fingerprint를 검사하고, Spark 자체가 모델 품질을 보장한다고 가정하지 않습니다.
 
 SP14는 2주 안에 끝낼 **작은 batch/streaming 연구 한 건**입니다. 기존 DB·Kafka·ClickHouse 통합이나 실제 Databricks 이관은 별도 후속 프로젝트이며 28주에 숨겨 넣지 않습니다.

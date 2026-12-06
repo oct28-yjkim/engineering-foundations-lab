@@ -13,7 +13,7 @@
 | [검색 품질·복구](search-quality-recovery.md) | [OpenSearch](../search/opensearch/README.md) | relevance·freshness·복원 |
 | [MySQL 트랜잭션·복구](mysql-transaction-recovery.md) | [MySQL](../databases/mysql/README.md) | 업무 불변식·복제 지연·복구 |
 | [비밀·신원·복구](secrets-identity-recovery.md) | [OpenBao](../secrets-management/openbao/README.md) 또는 [Vault](../secrets-management/vault/README.md) | 회수·키 수명·audit·복원 |
-| [MCP 도구 경계·장애](mcp-tool-boundary-recovery.md) | [MCP](../ai/agents/mcp/README.md) | principal 격리·취소·멱등성 |
+| [MCP 도구 경계·장애](mcp-tool-boundary-recovery.md) | [MCP](../ai-agents/mcp/README.md) | principal 격리·취소·멱등성 |
 | [NATS 전달·업무 복구](nats-delivery-recovery.md) | [NATS](../streaming/nats/README.md) | 업무 원장·ACK·quorum |
 
 서비스 네트워킹의 [비교 프로젝트](../service-network/project/capstone.md)는 Envoy·Cilium Gateway API·Istio 28주 과정 안의 마지막 2주라 해당 과정 폴더에 둡니다.

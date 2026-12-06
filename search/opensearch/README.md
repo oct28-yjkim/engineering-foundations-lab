@@ -37,7 +37,7 @@ OpenSearch는 검색·분석 엔진이며 업무 원장의 트랜잭션이나 LL
 - [PostgreSQL](../../databases/postgresql/README.md): 업무 원장과 검색 projection을 분리하고 ID·업무 version·삭제·재색인 원장을 비교합니다. refresh나 replica가 DB transaction을 대신하지 않습니다.
 - [Kafka](../../streaming/kafka/README.md): offset 성공과 bulk 개별 항목 성공의 간격, 재전송·out-of-order·tombstone 보존을 연결합니다.
 - [ClickHouse](../../databases/clickhouse/README.md): 집계·컬럼 접근과 검색 postings/doc values를 비교합니다. 상위 `terms` bucket 결과를 완전한 SQL GROUP BY 결과라고 가정하지 않습니다.
-- [LLM 논문 실험](../../ai/models/llm-paper-lab/README.md): BM25, dense retrieval, hybrid, reranker를 RAG retrieval 단계와 연결합니다. 검색 품질·권한·최신성·생성 답변 품질은 별도 gate입니다.
+- [LLM 논문 실험](../../ai-models/llm-paper-lab/README.md): BM25, dense retrieval, hybrid, reranker를 RAG retrieval 단계와 연결합니다. 검색 품질·권한·최신성·생성 답변 품질은 별도 gate입니다.
 - [Spark](../../data-processing/spark/README.md): corpus 정제·분할·중복 제거의 fingerprint를 검색 index와 평가 judgment에 연결합니다.
 
 OS14는 **2주 안에 끝낼 한 가지 작은 연구**입니다. DB·Kafka·검색·RAG·DR 전체를 새로 구축하는 과정이 아니며, 큰 통합은 선택 [8주 검색 품질·복구 캡스톤](../../capstones/search-quality-recovery.md)으로 분리합니다.

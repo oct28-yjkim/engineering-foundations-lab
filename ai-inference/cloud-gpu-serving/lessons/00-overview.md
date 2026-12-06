@@ -1,0 +1,136 @@
+# 00. 개요 — 내 PC의 vLLM을 클라우드 GPU로 옮기면 생기는 일
+
+[코스 홈](../README.md) · [환경 준비](../environment.md) · [다음: 01 EKS GPU 노드 →](01-eks-gpu-nodes.md)
+
+[용어 사전](../glossary.md) · [튜토리얼: AI 인프라 의사결정 가이드](https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/infra-decision-guide/)
+
+**한 줄 요약:** 클라우드에서 LLM을 서빙하면 세 가지 질문이 새로 생깁니다. **GPU 노드를 어떻게 붙이나(01), 요청이 몰리면 무엇을 기준으로 늘리나(02), GPU가 여러 대면 요청을 어디로 보내나(03).** 이 코스는 세 질문을 각각 하나의 강의로 다룹니다.
+
+이 강의를 마치면:
+
+- 클라우드 GPU 서빙의 층(용량 → 노드 → 서빙 엔진 → 스케일러 → 라우터)을 그립니다.
+- "Pod를 늘리는 스케일러"와 "노드를 늘리는 스케일러"가 왜 따로 있고 어떻게 맞물리는지 설명합니다.
+- 튜토리얼이 Self-managed 추론에 EKS를 권하는 이유를 압니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| GPU 노드 | GPU가 달린 서버 한 대 | g6.xlarge(L4 1장), g6e.xlarge(L40S 1장) 같은 EC2 인스턴스 |
+| replica | 같은 가게의 지점 | 같은 모델을 띄운 vLLM Pod 하나 |
+| Pod 오토스케일러 | 직원 수 조정 | KEDA·HPA가 지표를 보고 replica 수를 바꿈 |
+| 노드 오토스케일러 | 매장 임대 | Karpenter(Auto Mode)가 자리 없는 Pod를 보고 노드를 띄움 |
+| 라우터 | 안내 데스크 | 요청을 어느 replica로 보낼지 정함 (round-robin, prefix/KV-aware) |
+
+## 2. 구조
+
+```mermaid
+flowchart TB
+    C["클라이언트 (OpenAI API)"] --> RT
+    subgraph EKS["EKS Auto Mode 클러스터"]
+        RT["라우터<br/>round-robin · KV-aware (03)"]
+        subgraph GPU1["GPU 노드 A (g6/g6e)"]
+            W1["vLLM replica 1"]
+        end
+        subgraph GPU2["GPU 노드 B (필요할 때만)"]
+            W2["vLLM replica 2"]
+        end
+        PROM["Prometheus<br/>vllm:* 지표 수집"]
+        KEDA["KEDA (02)<br/>대기열 깊이 → replica 수"]
+        KP["Karpenter / Auto Mode (01)<br/>Pending Pod → GPU 노드"]
+    end
+    RT --> W1
+    RT --> W2
+    W1 -. 지표 .-> PROM
+    W2 -. 지표 .-> PROM
+    PROM --> KEDA
+    KEDA -- "replica 1→2" --> W2
+    KP -- "노드 기동" --> GPU2
+```
+
+## 3. 동작 흐름 — 부하가 몰렸을 때 (2단 스케일)
+
+```mermaid
+sequenceDiagram
+    participant U as 사용자 트래픽
+    participant V as vLLM replica 1
+    participant P as Prometheus
+    participant K as KEDA/HPA
+    participant A as Auto Mode (Karpenter)
+    participant N as 새 GPU 노드
+    U->>V: RPS 증가
+    V->>V: 배치 자리가 차서 대기열(num_requests_waiting) 증가
+    P->>V: 5~15초마다 /metrics 수집
+    K->>P: 쿼리: sum(vllm:num_requests_waiting)
+    K->>K: 임계값 초과 → replica 1 → 2
+    Note over K,A: 새 Pod는 GPU 자리가 없어 Pending
+    A->>N: NodePool 규칙대로 GPU 인스턴스 기동 (1~3분)
+    N->>N: 이미지 pull + 모델 로딩 + CUDA graph (2~10분)
+    N-->>U: Ready 후 트래픽 분산
+```
+
+이 그림에서 중요한 숫자는 **새 replica가 실제로 일을 받기까지 걸리는 시간(수 분)**입니다. 그래서 GPU 서빙의 스케일 다운은 보수적으로(300초 이상 안정화), 스케일 업 기준은 포화 직전 값으로 잡습니다(02 강의).
+
+## 4. 기능 — 어떤 운영 방식을 고르나
+
+튜토리얼 [의사결정 가이드](https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/infra-decision-guide/)의 요약입니다.
+
+| 방식 | 언제 | 이 저장소에서 |
+| --- | --- | --- |
+| Amazon Bedrock (관리형) | 지원 모델로 충분, 운영 인력 없음 | 다루지 않음 |
+| SageMaker 엔드포인트 | 관리형 + 내 모델 | 다루지 않음 |
+| EKS Self-managed 추론 | 내 모델·엔진·라우팅을 직접 제어, 여러 모델 통합 | **이 코스** |
+| EC2 단독 | 한두 대 고정 | [vLLM](../../vllm/README.md) 경로를 EC2에서 |
+
+EKS를 쓰는 이유는 두 스케일러(KEDA, Karpenter)와 라우터를 표준 리소스로 조합할 수 있기 때문입니다.
+
+## 5. LAB — 비용 감각 잡기 ($0)
+
+AWS 계정 없이 이 코스의 요금 계산만 해 봅니다. 시간당 요금은 AWS Price List(us-east-2, 2026-12-01 적용) 값입니다.
+
+```bash
+python3 - <<'PY'
+labs = {
+    "01 GPU 노드 확인 (g6.xlarge 1대, 1시간)":       (0.805 + 0.10, 1.0),
+    "02 EKS 오토스케일 (g6.xlarge 최대 2대, 1.5시간)": (0.805 * 2 + 0.10, 1.5),
+    "03 Dynamo KV 라우팅 (g6e.xlarge 2대, 3시간)":     ((1.861 + 0.145) * 2 + 0.10, 3.0),
+}
+total = 0
+for name, (rate, hours) in labs.items():
+    cost = rate * hours
+    total += cost
+    print(f"{name:45s} ${rate:5.2f}/h × {hours}h = ${cost:5.2f}")
+print(f"{'합계':45s} ${total:5.2f}  (Auto Mode 관리비 일부·EBS·EFS·NAT 제외)")
+PY
+```
+
+예상 결과:
+
+```text
+01 GPU 노드 확인 (g6.xlarge 1대, 1시간)          $ 0.91/h × 1.0h = $ 0.91
+02 EKS 오토스케일 (g6.xlarge 최대 2대, 1.5시간)    $ 1.71/h × 1.5h = $ 2.57
+03 Dynamo KV 라우팅 (g6e.xlarge 2대, 3시간)        $ 4.11/h × 3.0h = $12.34
+합계                                          $15.81  (Auto Mode 관리비 일부·EBS·EFS·NAT 제외)
+```
+
+## 6. 제약사항
+
+| 제약 | 영향 | 대응 |
+| --- | --- | --- |
+| GPU Pod 기동이 수 분 | 스파이크에 늦게 반응 | 최소 replica 유지, 포화 직전 임계값 |
+| GPU 노드는 비싸고 쿼터가 있음 | 신규 계정은 G·VT 한도 0일 수 있음 | `quota_check`, 미리 증설 요청 |
+| 리전마다 GPU 종류·가격이 다름 | 서울은 us-east-2보다 23~38% 비쌈 | [GPU 용량 계획](../../../ai-mlops/gpu-capacity-planning/README.md) |
+
+## 7. 문제 해결
+
+| 증상 | 먼저 볼 것 |
+| --- | --- |
+| replica는 늘었는데 계속 Pending | NodePool limits, 쿼터, AZ 용량 (01) |
+| 스케일이 너무 늦음 | 쿼리 창 크기, pollingInterval, stabilizationWindow (02) |
+| GPU를 늘려도 TTFT가 안 줄어듦 | 라우팅이 캐시를 깨뜨리는지 (03) |
+
+## 8. 확인 문제
+
+1. KEDA만 있고 노드 오토스케일러가 없으면 replica를 늘릴 때 무슨 일이 생기나요?
+2. GPU 서빙에서 scale down 안정화 시간을 CPU 웹 서비스보다 길게 잡는 이유는?
+3. round-robin 라우팅이 GPU를 늘릴수록 prefix cache 효율을 떨어뜨리는 이유를 설명하세요.

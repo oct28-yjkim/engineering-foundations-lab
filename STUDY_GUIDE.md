@@ -19,7 +19,10 @@
 | [비밀 관리](secrets-management/README.md) | 비밀 수명·workload 인증·암호 서비스(CNCF Key Management) | OpenBao · Vault |
 | [프로비저닝](provisioning/README.md) | IaC·state·사설 클라우드(CNCF Provisioning) | Terraform · Terragrunt · OpenStack |
 | [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
-| [AI](ai/README.md) | 수학 기초(math) · 모델 원리(models) · MLOps · 추론(inference) · 에이전트(agents) | 논문 실험 · ML 시스템 · Kubeflow · GPU 용량 계획 · 분산 학습 · vLLM · llm-d · 클라우드 GPU 서빙 · GPU 관측 · MCP · 온톨로지 |
+| [AI 모델 원리](ai-models/README.md) | 수학 기초·ML→DL→LLM 논문 실험 ([AI 전체 지도](ai-models/ai-overview.md)) | 수학 기초 · ML·DL·LLM 논문 실험 |
+| [MLOps](ai-mlops/README.md) | ML 시스템 설계·학습 파이프라인·GPU 용량·분산 학습 | ML 시스템 · Kubeflow · GPU 용량 계획 · 분산 학습 |
+| [AI 추론](ai-inference/README.md) | 모델 서빙·GPU 관측 (CNCF Inference) | vLLM · llm-d · 클라우드 GPU 서빙 · GPU 관측 |
+| [AI 에이전트](ai-agents/README.md) | 앱·도구 연동 프로토콜과 권한 경계 | MCP · 온톨로지 |
 | [운영 지도](operations/README.md) | 제품별 관측·진단·복구 시작점 | 24개 제품·도구 |
 | [통합 연구](capstones/README.md) | 여러 코스를 묶는 선택 8주 연구 | 캡스톤 9개 |
 
@@ -91,33 +94,33 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | OpenSearch | [순서·기능·실습·지원 범위](search/opensearch/learning-path.md) | schema·분석기: text와 keyword는 검색 계약이 다르다 → 운영/평가 또는 다음 학습 |
 | Qdrant | [순서·기능·실습·지원 범위](search/qdrant/learning-path.md) | 벡터·filter: 표현 계약과 검색 자격 조건을 고정한다 → 운영/평가 또는 다음 학습 |
 | OpenBao · Vault | [통합 딥다이브 순서·실습](secrets-management/README.md) | 00 구조·첫 비밀 → Seal·인증·KV·동적 DB·Transit·PKI·감사·Raft 딥다이브(두 제품 공통 LAB) → 제품 비교·전환 |
-| MCP | [순서·기능·실습·지원 범위](ai/agents/mcp/learning-path.md) | 구조·revision: 명세 세대와 SDK 동작을 고정한다 → 운영/평가 또는 다음 학습 |
-| 온톨로지 | [순서·기능·실습](ai/agents/ontology/learning-path.md) | 00 구조·첫 그래프 → RDF·추론·SPARQL·SHACL 딥다이브 → 05 업무 행동 → 06 온톨로지 기반 에이전트 → 07 운영·장애 훈련 |
-| Kubeflow | [순서·기능·실습·지원 범위](ai/mlops/kubeflow/learning-path.md) | 환경·Profile: 사용자 작업 공간과 cluster 자원을 구분한다 → 운영/평가 또는 다음 학습 |
-| GPU 용량 계획 | [00 개요·결정표](ai/mlops/gpu-capacity-planning/lessons/00-overview.md) | 가속기 선택 → 메모리 계산(sizing.py) → 구매 옵션·요금표 → Capacity Block 가용량 확인 |
-| 분산 학습 인프라 | [00 개요·통신량 계산](ai/mlops/distributed-training/lessons/00-overview.md) | Docker Slurm 3노드 → ring all-reduce·straggler → KubeRay LoRA(AWS) → 대규모 스택 읽기 |
-| 클라우드 GPU 서빙 | [00 개요·비용 계산](ai/inference/cloud-gpu-serving/lessons/00-overview.md) | EKS GPU 노드 → vLLM 포화점·KEDA 오토스케일 → Dynamo KV-aware 라우팅 |
-| vLLM | [순서·기능·실습·지원 범위](ai/inference/vllm/learning-path.md) | 설치·artifact: driver/runtime/model/tokenizer를 맞춘다 → 운영/평가 또는 다음 학습 |
-| llm-d | [순서·기능·실습·지원 범위](ai/inference/llm-d/learning-path.md) | 설치: CRD·chart·context의 역할을 구분한다 → 운영/평가 또는 다음 학습 |
-| 수학 기초 | [순서·기능·실습·지원 범위](ai/math/learning-path.md) | 벡터·행렬: 내적과 행렬 곱의 크기를 먼저 정한다 → 운영/평가 또는 다음 학습 |
-| ML 논문 실험 | [순서·기능·실습·지원 범위](ai/models/ml-paper-lab/learning-path.md) | 일반화: 학습과 평가가 본 정보를 분리한다 → 운영/평가 또는 다음 학습 |
-| DL 논문 실험 | [순서·기능·실습·지원 범위](ai/models/dl-paper-lab/learning-path.md) | 역전파·최적화: graph의 gradient와 optimizer 상태가 다르다 → 운영/평가 또는 다음 학습 |
-| LLM 논문 실험 | [순서·기능·실습·지원 범위](ai/models/llm-paper-lab/learning-path.md) | Transformer·scaling: causal 계산과 학습 예산을 구별한다 → 운영/평가 또는 다음 학습 |
-| ML 시스템 설계 | [순서·기능·실습·지원 범위](ai/mlops/ml-systems/learning-path.md) | 문제·데이터: 예측 시점에 사용 가능한 정보만 쓴다 → 운영/평가 또는 다음 학습 |
-| GPU 관측 | [순서·기능·실습·지원 범위](ai/inference/gpu-observability/learning-path.md) | 측정 계약: 값의 단위·분모·수집 주기를 정한다 → 운영/평가 또는 다음 학습 |
-| GPT-2 × Kubeflow | [순서·기능·실습·지원 범위](ai/mlops/kubeflow/llm/learning-path.md) | L00 실행 경로: 같은 코드/config를 Job으로 실행한다 → 운영/평가 또는 다음 학습 |
-| GPT-2 구현 → 추론 → 배포 | [순서·기능·실습·지원 범위](ai/inference/vllm/gpt2/learning-path.md) | G01 공개 GPT-2: 서빙 경로의 기준선을 먼저 만든다 → 운영/평가 또는 다음 학습 |
+| MCP | [순서·기능·실습·지원 범위](ai-agents/mcp/learning-path.md) | 구조·revision: 명세 세대와 SDK 동작을 고정한다 → 운영/평가 또는 다음 학습 |
+| 온톨로지 | [순서·기능·실습](ai-agents/ontology/learning-path.md) | 00 구조·첫 그래프 → RDF·추론·SPARQL·SHACL 딥다이브 → 05 업무 행동 → 06 온톨로지 기반 에이전트 → 07 운영·장애 훈련 |
+| Kubeflow | [순서·기능·실습·지원 범위](ai-mlops/kubeflow/learning-path.md) | 환경·Profile: 사용자 작업 공간과 cluster 자원을 구분한다 → 운영/평가 또는 다음 학습 |
+| GPU 용량 계획 | [00 개요·결정표](ai-mlops/gpu-capacity-planning/lessons/00-overview.md) | 가속기 선택 → 메모리 계산(sizing.py) → 구매 옵션·요금표 → Capacity Block 가용량 확인 |
+| 분산 학습 인프라 | [00 개요·통신량 계산](ai-mlops/distributed-training/lessons/00-overview.md) | Docker Slurm 3노드 → ring all-reduce·straggler → KubeRay LoRA(AWS) → 대규모 스택 읽기 |
+| 클라우드 GPU 서빙 | [00 개요·비용 계산](ai-inference/cloud-gpu-serving/lessons/00-overview.md) | EKS GPU 노드 → vLLM 포화점·KEDA 오토스케일 → Dynamo KV-aware 라우팅 |
+| vLLM | [순서·기능·실습·지원 범위](ai-inference/vllm/learning-path.md) | 설치·artifact: driver/runtime/model/tokenizer를 맞춘다 → 운영/평가 또는 다음 학습 |
+| llm-d | [순서·기능·실습·지원 범위](ai-inference/llm-d/learning-path.md) | 설치: CRD·chart·context의 역할을 구분한다 → 운영/평가 또는 다음 학습 |
+| 수학 기초 | [순서·기능·실습·지원 범위](ai-models/math/learning-path.md) | 벡터·행렬: 내적과 행렬 곱의 크기를 먼저 정한다 → 운영/평가 또는 다음 학습 |
+| ML 논문 실험 | [순서·기능·실습·지원 범위](ai-models/ml-paper-lab/learning-path.md) | 일반화: 학습과 평가가 본 정보를 분리한다 → 운영/평가 또는 다음 학습 |
+| DL 논문 실험 | [순서·기능·실습·지원 범위](ai-models/dl-paper-lab/learning-path.md) | 역전파·최적화: graph의 gradient와 optimizer 상태가 다르다 → 운영/평가 또는 다음 학습 |
+| LLM 논문 실험 | [순서·기능·실습·지원 범위](ai-models/llm-paper-lab/learning-path.md) | Transformer·scaling: causal 계산과 학습 예산을 구별한다 → 운영/평가 또는 다음 학습 |
+| ML 시스템 설계 | [순서·기능·실습·지원 범위](ai-mlops/ml-systems/learning-path.md) | 문제·데이터: 예측 시점에 사용 가능한 정보만 쓴다 → 운영/평가 또는 다음 학습 |
+| GPU 관측 | [순서·기능·실습·지원 범위](ai-inference/gpu-observability/learning-path.md) | 측정 계약: 값의 단위·분모·수집 주기를 정한다 → 운영/평가 또는 다음 학습 |
+| GPT-2 × Kubeflow | [순서·기능·실습·지원 범위](ai-mlops/kubeflow/llm/learning-path.md) | L00 실행 경로: 같은 코드/config를 Job으로 실행한다 → 운영/평가 또는 다음 학습 |
+| GPT-2 구현 → 추론 → 배포 | [순서·기능·실습·지원 범위](ai-inference/vllm/gpt2/learning-path.md) | G01 공개 GPT-2: 서빙 경로의 기준선을 먼저 만든다 → 운영/평가 또는 다음 학습 |
 
 ## 공통 기초·연구 문서는 언제 읽는가
 
 | 문서 | 읽는 시점 | 따라갈 순서 |
 | --- | --- | --- |
 | [데이터/시스템 기초](foundations/systems-foundations.md) | DB·스트리밍·검색·인프라의 선수 지식이 부족할 때 | SQL/자료구조 → OS/I/O → 확률/측정 → 분산 기초, 필요한 모듈부터 보충 |
-| [AI 선수 기초](ai/math/four-week-plan.md) | ML 진입 전 | Python·행렬·미분·확률 진단 → 수학 강의/LAB → ML 진입 |
+| [AI 선수 기초](ai-models/math/four-week-plan.md) | ML 진입 전 | Python·행렬·미분·확률 진단 → 수학 강의/LAB → ML 진입 |
 | [실험 방법](foundations/experiment-method.md) | 첫 실험 전, 성능 주장 전 재확인 | 가설 → 독립 정답 → 한 변인 → 반복/오차 → 반증 |
 | [운영 지도](operations/README.md) | 정상 기능과 관측 기준선 확보 후 | 선택 제품 runbook → 사건 재현 → 진단 → 조치 → 동일 정답 회복 |
 | [사건 기록 양식](foundations/templates/incident-report.md) | 운영 LAB마다 | 증상/환경 → 가설 → 증거 → 조치/원복 → 회복/한계 |
-| [ML→DL→LLM 로드맵](ai/models/roadmap.md) | 논문 과정의 단계 전환 시 | 이전 관문 평가 → 다음 선수 확인 → 새 과정 |
+| [ML→DL→LLM 로드맵](ai-models/roadmap.md) | 논문 과정의 단계 전환 시 | 이전 관문 평가 → 다음 선수 확인 → 새 과정 |
 
 Envoy·Cilium Gateway API·Istio는 공통 2주와 비교 프로젝트 2주를 포함해 총 28주·336시간입니다. [제공 수준과 실제 검증 범위](service-network/reference/validation.md)를 확인합니다.
 

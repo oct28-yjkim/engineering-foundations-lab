@@ -21,7 +21,7 @@ python -B data-processing/spark/labs/offline_lab.py --lab all
 python -B -O data-processing/spark/labs/offline_lab.py --lab all
 python -B -m unittest discover -s data-processing/spark/labs -p "test_*.py" -v
 python -B data-processing/spark/labs/spark_runner.py --help
-python -B -m unittest discover -s ai/models/llm-paper-lab/labs -p "test_*.py" -v
+python -B -m unittest discover -s ai-models/llm-paper-lab/labs -p "test_*.py" -v
 ```
 
 일부 Windows 제한 sandbox에서 Python 임시 폴더의 전용 ACL 때문에 파일쓰기 테스트가 접근 거부되었다. 이를 테스트 통과로 처리하지 않고, 승인된 일반 사용자 실행 범위에서 최종 전체 70개 테스트를 실행해 통과했다. 파일쓰기 테스트는 전용 `lab-workspaces/spark-contract-tests` 아래 자신이 만든 대상만 사용한다. 시스템 권한이나 ACL을 완화하지 않았다. Python 3.10/3.11의 junction 감지와 접근 거부 경계는 mock 계약으로도 확인했다.

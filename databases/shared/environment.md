@@ -118,8 +118,8 @@ seed는 작은 합성 실험의 출발점입니다. 운영의 skew·late event·
 | Sentry / Supabase | [Sentry 준비](../../observability/sentry/labs/local-lab.md), [Supabase 준비](../../platforms/supabase/labs/local-lab.md); 전체 스택·SDK 앱·실제 Auth/RLS는 별도 준비 |
 | Spark / Databricks | [Spark 로컬 실행](../../data-processing/spark/labs/README.md), [허가된 Databricks 대상](../../data-processing/databricks/labs/README.md); 이 Compose가 cluster·Unity Catalog를 제공하지 않음 |
 | OpenBao / Vault | [제품별 dev 환경](../../secrets-management/shared/labs/README.md); DB와 연결되지 않으며 dev 인메모리 상태는 영속 DB volume과 다름 |
-| MCP / IaC | [MCP SDK 환경](../../ai/agents/mcp/labs/README.md), [Terraform·Terragrunt CLI 환경](../../provisioning/shared/environment.md); DB·cloud 연결은 자동 구성하지 않음 |
-| LLM 논문 | [CPU 기본 환경](../../ai/models/llm-paper-lab/environment.md); GPU·모델 다운로드·외부 API는 선택 확장 |
+| MCP / IaC | [MCP SDK 환경](../../ai-agents/mcp/labs/README.md), [Terraform·Terragrunt CLI 환경](../../provisioning/shared/environment.md); DB·cloud 연결은 자동 구성하지 않음 |
+| LLM 논문 | [CPU 기본 환경](../../ai-models/llm-paper-lab/environment.md); GPU·모델 다운로드·외부 API는 선택 확장 |
 
 PostgreSQL → Kafka → ClickHouse 파이프라인도 자동 생성되지 않습니다. connector·권한·네트워크·복구 설계는 [통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)의 별도 구현 과제입니다.
 
