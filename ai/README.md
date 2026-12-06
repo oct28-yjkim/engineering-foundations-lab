@@ -14,8 +14,8 @@ AI 시스템의 품질·비용·지연·안전성을 논문의 주장과 실제 
 | --- | --- | --- |
 | [AI 선수 기초](math/four-week-plan.md) | 선수 기초 | 4주 기초 순환, [수학 진단·보충](math/README.md) |
 | [모델 원리](models/README.md) | 모델 개발 | [로드맵](models/roadmap.md), [ML](models/ml-paper-lab/README.md)·[DL](models/dl-paper-lab/README.md)·[LLM](models/llm-paper-lab/README.md) 논문 실험 |
-| [MLOps](mlops/README.md) | 인프라: 데이터·학습 | [ML 시스템 설계](mlops/ml-systems/README.md), [Kubeflow](mlops/kubeflow/README.md), [GPT-2 × Kubeflow](mlops/kubeflow/llm/README.md) |
-| [추론 서빙](inference/README.md) | 인프라: 서빙·관측 | [vLLM](inference/vllm/README.md), [llm-d](inference/llm-d/README.md), [GPT-2 구현→배포](inference/vllm/gpt2/README.md), [GPU 관측](inference/gpu-observability/README.md) |
+| [MLOps](mlops/README.md) | 인프라: 데이터·학습 | [ML 시스템 설계](mlops/ml-systems/README.md), [Kubeflow](mlops/kubeflow/README.md), [GPT-2 × Kubeflow](mlops/kubeflow/llm/README.md), [GPU 용량 계획](mlops/gpu-capacity-planning/README.md), [분산 학습 인프라](mlops/distributed-training/README.md) |
+| [추론 서빙](inference/README.md) | 인프라: 서빙·관측 | [vLLM](inference/vllm/README.md), [llm-d](inference/llm-d/README.md), [GPT-2 구현→배포](inference/vllm/gpt2/README.md), [GPU 관측](inference/gpu-observability/README.md), [클라우드 GPU 서빙](inference/cloud-gpu-serving/README.md) |
 | [AI 애플리케이션](agents/README.md) | 애플리케이션 개발 | [MCP](agents/mcp/README.md), [온톨로지](agents/ontology/README.md) |
 
 ## 처음 시작하는 경로
