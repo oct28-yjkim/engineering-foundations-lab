@@ -12,6 +12,7 @@
 - 슬로 쿼리 로그를 켜고 한 줄을 읽습니다.
 - 잠금을 쥔 원인 세션을 찾아 `KILL`하고, `KILL QUERY`와 `KILL`의 차이를 봅니다.
 - 역할로 뷰만 읽는 분석 계정을 만들고 허용·거부를 모두 시험합니다.
+- 관측·보안 부품(performance_schema·sys·슬로 쿼리 로그·에러 로그·권한 시스템)이 각각 메모리에 있는지 파일로 남는지 구분합니다.
 
 ## 1. 쉬운 말로 먼저
 
@@ -87,6 +88,65 @@ flowchart LR
 | 누가 누구를 막나 | `sys.innodb_lock_waits`(행), `sys.schema_table_lock_waits`(MDL) |
 | 쿼리가 어느 단계에 머무나 | `events_stages_history_long`([00강 LAB 0-5](00-overview-first-query.md)) |
 | 안 쓰는 인덱스 | `sys.schema_unused_indexes` |
+
+### 2-1. 컴포넌트별 상세
+
+관측과 보안에 쓰는 부품을 나눕니다. 무엇이 메모리에만 있고(재시작하면 사라짐) 무엇이 파일로 남는지가 운영에서 가장 먼저 알아야 할 차이입니다.
+
+#### performance_schema
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 문장·스테이지·대기·잠금·메모리·접속을 서버 안에서 계측합니다 |
+| 구조 | 계측기(`setup_instruments`, 무엇을 잴지) → 컨슈머(`setup_consumers`, 어느 표에 쌓을지) → 표(현재·최근 이력·요약). 문장은 리터럴을 `?`로 바꾼 **다이제스트**로 묶어 요약 |
+| 동작 | 서버 시작 때 크기를 정한 메모리에 씁니다. 요약 표가 가득 차면 새 다이제스트는 "기타" 한 줄로 몰립니다 |
+| 저장 형식 | 메모리 전용. 재시작하면 비워집니다. 데이터 디렉터리의 `performance_schema/*.sdi`는 표 정의일 뿐 데이터가 아닙니다 |
+| 기본값과 제약 | 다이제스트 요약 최대 10,000줄(`performance_schema_digests_size`), 다이제스트 문장 1,024바이트까지 |
+| 관측 | `events_statements_summary_by_digest`(LAB 7-1), `data_locks`([03](03-locking-transactions.md)), `metadata_locks`([05](05-maintenance-recovery.md)) |
+
+#### sys 스키마
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | performance_schema와 `information_schema`를 사람이 읽기 쉬운 뷰·프로시저로 묶습니다 |
+| 구조 | 뷰(`statement_analysis`, `innodb_lock_waits`, `schema_unused_indexes` …) + 같은 이름에 `x$`가 붙은 원값 뷰 + 설정 프로시저 |
+| 동작 | 조회할 때마다 아래 표를 읽어 계산합니다. 시간·바이트를 `1.2 s`, `3.4 MiB`처럼 바꿔 보여 줍니다 |
+| 저장 형식 | 정의만 데이터 사전에 있음. 자기 데이터는 없습니다 |
+| 기본값과 제약 | 다른 도구에 넘길 때는 숫자가 그대로인 `x$` 뷰를 씁니다 |
+| 관측 | LAB 7-1·7-3 |
+
+#### 슬로 쿼리 로그
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | `long_query_time`보다 오래 걸린 문장을 파일에 남깁니다. 재시작 뒤에도 남는 유일한 문장 기록입니다 |
+| 구조 | 서버 계층 로거. 출력 대상 `log_output`(FILE·TABLE) |
+| 동작 | 문장이 끝난 뒤 조건(시간, 선택적으로 인덱스 미사용)을 보고 한 항목을 씁니다 |
+| 저장 형식 | 텍스트. 항목 하나 = `# Time:` → `# User@Host:` → `# Query_time: … Lock_time: … Rows_sent: … Rows_examined: …` → `SET timestamp=…;` → 문장. `log_slow_extra=ON`이면 읽은 바이트·정렬·임시 표 같은 항목이 한 줄 더 붙습니다. `log_output=TABLE`이면 `mysql.slow_log`(CSV 엔진, `mysql/slow_log.CSV`) |
+| 기본값과 제약 | 기본 꺼짐, `long_query_time=10`초. 문장 리터럴(개인정보 가능)이 그대로 남습니다 |
+| 관측 | LAB 7-2 |
+
+#### 에러 로그
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 시작·종료, 장애 복구, 경고, 교착(설정 시)을 남깁니다 |
+| 구조 | 로그 구성 요소(`log_error_services`) → 출력. 최근 항목은 메모리 표에도 |
+| 동작 | 장애 뒤 `Starting crash recovery`부터 `Apply batch completed`까지가 redo 재적용 과정입니다([02](02-buffer-redo-mvcc.md)) |
+| 저장 형식 | 이 실습은 `log_error=stderr` → `docker logs`로 봅니다. 파일로 두면 텍스트 한 줄에 시각·스레드·`[Warning]`·`[MY-코드]`·`[하위 시스템]`·내용 |
+| 기본값과 제약 | `log_error_verbosity=2`(오류·경고) |
+| 관측 | `docker compose logs mysql`, `performance_schema.error_log` |
+
+#### 권한 시스템
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 접속(인증)과 문장마다의 권한 검사(인가)를 합니다 |
+| 구조 | 권한 표(`mysql.user`·`db`·`tables_priv`·`columns_priv`, 역할은 `role_edges`·`default_roles`) + 메모리 ACL 캐시 |
+| 동작 | `GRANT`·`CREATE ROLE`이 표와 캐시를 함께 고칩니다(표를 직접 고쳤을 때만 `FLUSH PRIVILEGES`). 역할은 `SET ROLE`이나 기본 역할로 켜야 적용됩니다 |
+| 저장 형식 | 데이터 사전 `mysql.ibd` 안의 InnoDB 표. 비밀번호는 인증 플러그인 해시로 저장 |
+| 기본값과 제약 | 인증 기본 `caching_sha2_password`. 뷰는 기본으로 정의자(`DEFINER`) 권한으로 실행됩니다(LAB 7-4) |
+| 관측 | `SHOW GRANTS FOR 'ana'@'%' USING analyst`, `information_schema.USER_PRIVILEGES` |
 
 ## 3. 동작 흐름
 

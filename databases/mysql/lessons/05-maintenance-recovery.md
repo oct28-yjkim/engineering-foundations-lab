@@ -12,6 +12,7 @@
 - 같은 `ALTER`라도 `INSTANT`·`INPLACE`·`COPY` 중 무엇이 가능한지 미리 확인합니다.
 - DDL이 열린 트랜잭션을 몰래 커밋하는 암묵적 커밋을 봅니다.
 - 논리 백업 + binlog로 "잘못된 DELETE 직전" 시점을 두 번째 서버에 복원하고 잔액·원장을 검산합니다.
+- INSTANT·INPLACE·COPY·논리 백업·복제 기반 재적용을 부품별로 구분하고, INSTANT로 추가한 열이 레코드 머리의 버전 표시로 남는 것을 파일에서 봅니다.
 
 ## 1. 쉬운 말로 먼저
 
@@ -87,6 +88,65 @@ flowchart LR
 | 열 타입 변경(INT→BIGINT) | 불가 | 불가 | 차단 | COPY만. 테이블 크기만큼 시간·공간 |
 | 기본값 변경 | 가능 | 가능 | 허용 | |
 | `OPTIMIZE TABLE` | 불가 | 가능(재구성) | 허용 | InnoDB는 `ALTER TABLE ... FORCE`로 재작성 |
+
+### 2-1. 컴포넌트별 상세
+
+이 강의의 부품은 "테이블 정의를 바꾸는 쪽"(MDL·온라인 DDL 세 방식)과 "데이터를 되살리는 쪽"(논리 백업·복제 기반 재적용)으로 나뉩니다. MDL 자체의 구조는 [03 2-1절 카드](03-locking-transactions.md#2-1-컴포넌트별-상세)에 있으니 여기서는 DDL과의 관계만 봅니다.
+
+#### INSTANT DDL
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 데이터를 건드리지 않고 데이터 사전만 고쳐 열을 추가·삭제합니다. 표 크기와 상관없이 순간에 끝납니다 |
+| 구조 | 데이터 사전의 열 정보에 `version_added`·`version_dropped`와 옛 행에 쓸 기본값 바이트를 적고, 표의 행 버전 번호(`TOTAL_ROW_VERSIONS`)를 하나 올립니다 |
+| 동작 | 옛 행은 그대로 둡니다. 읽을 때 "이 행은 버전 0이니 `b`는 기본값"으로 채웁니다. 이후 새로 넣는 행은 레코드 머리에 **버전 표시(info 0x40)** 와 버전 번호 1바이트를 달고 새 형식으로 저장합니다(LAB 5-9) |
+| 저장 형식 | 기본값은 저장 형식 그대로의 바이트로 SDI JSON에 들어 있습니다. `INT` 기본값 7 → `80000007`(01강의 부호 비트 뒤집기) |
+| 기본값과 제약 | 행 버전은 테이블당 64까지. 넘으면 INSTANT가 거부되고, `ALTER TABLE ... FORCE`(재작성)로 0이 됩니다. MDL `EXCLUSIVE`를 잠깐은 잡습니다 |
+| 관측 | `INNODB_TABLES.TOTAL_ROW_VERSIONS`, `INNODB_COLUMNS`의 `HAS_DEFAULT`·`DEFAULT_VALUE`, LAB 5-3·5-9 |
+
+#### INPLACE DDL (온라인 재구성)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 인덱스 추가·표 재구성을 InnoDB 안에서 하면서 동시 DML을 허용합니다 |
+| 구조 | 정렬 버퍼(`innodb_ddl_buffer_size` 1MiB, 스레드 `innodb_ddl_threads` 4개) + **온라인 변경 로그**(작업 중 들어온 DML을 모아 두는 임시 로그, 최대 `innodb_online_alter_log_max_size` 128MiB) |
+| 동작 | 시작에 MDL `EXCLUSIVE`를 잠깐 → `SHARED_UPGRADABLE`로 낮춰 행을 읽어 정렬·새 인덱스 작성(이 동안 DML 허용, 변경 로그에 기록) → 끝에 다시 `EXCLUSIVE`를 잠깐 잡고 변경 로그를 적용 |
+| 저장 형식 | 정렬 중간 파일과 변경 로그는 임시 파일(`tmpdir`). 재구성이면 새 `.ibd`를 만들어 바꿔 끼움 |
+| 기본값과 제약 | 변경 로그가 한도를 넘으면 DDL이 실패하고 되돌아갑니다(`ERROR 1799`). 시작·끝의 `EXCLUSIVE` 때문에 긴 트랜잭션이 있으면 MDL 줄서기가 생깁니다(LAB 5-1) |
+| 관측 | `performance_schema.events_stages_current`의 `stage/innodb/alter table (...)`, `metadata_locks` |
+
+#### COPY DDL
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | INSTANT·INPLACE가 안 되는 변경(열 타입 바꾸기 등)을 새 표에 행을 하나씩 옮겨서 합니다 |
+| 구조 | 서버 계층이 임시 표 `#sql-...`을 만들고, 행을 읽어 바꾼 모양으로 써 넣은 뒤 이름을 바꿉니다 |
+| 동작 | 복사하는 동안 쓰기를 막습니다(읽기는 허용). 표 크기만큼 시간·디스크(원본 + 사본)가 듭니다 |
+| 저장 형식 | 새 `.ibd`를 처음부터 씀. 행 버전이 0으로 돌아갑니다(LAB 5-3) |
+| 기본값과 제약 | `ALGORITHM=COPY`를 적지 않아도 다른 방식이 불가능하면 COPY로 갑니다. 그래서 `ALGORITHM=INSTANT`·`INPLACE`를 명시해 실패로 미리 아는 편이 안전합니다 |
+| 관측 | `SHOW PROCESSLIST`의 `copy to tmp table` |
+
+#### 논리 백업 (mysqldump)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 표 정의와 행을 SQL 문으로 적어 둡니다. 다른 버전·서버로 옮기기 쉽습니다 |
+| 구조 | 클라이언트 도구. 서버에 일반 SELECT로 읽고 결과를 텍스트로 씁니다 |
+| 동작 | `--single-transaction`은 RR 읽기 뷰 하나([02](02-buffer-redo-mvcc.md))로 모든 InnoDB 표를 같은 시점에 읽습니다. 잠금 없이 일관된 백업이 됩니다 |
+| 저장 형식 | 텍스트 SQL. 머리 주석 → `SET` 문(문자셋·`GTID_PURGED`) → 표마다 `CREATE TABLE` → 여러 행을 묶은 `INSERT INTO ... VALUES (...),(...)`(LAB 5-5) |
+| 기본값과 제약 | 복원은 SQL을 다시 실행하는 것이라 큰 DB는 느립니다(인덱스를 다시 만듦). 물리 백업(MySQL Enterprise Backup, Percona XtraBackup, `CLONE` 플러그인)은 페이지를 그대로 복사해 빠릅니다 |
+| 관측 | 백업 파일의 `GTID_PURGED` 줄 |
+
+#### 복제 기반 재적용 (시점 복구)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 백업 시점 뒤의 binlog를 "실수 직전"까지만 다시 적용합니다 |
+| 구조 | 복원 대상 서버의 복제 스레드([06](06-binlog-replication.md) 2-1절의 receiver·applier)를 그대로 씁니다 |
+| 동작 | 백업의 `GTID_PURGED`로 "이미 가진 것"을 알리고 원본에 연결 → `START REPLICA UNTIL SQL_BEFORE_GTIDS='나쁜 GTID'` → applier가 그 앞에서 멈춤 |
+| 저장 형식 | 받은 binlog는 relay log(binlog와 같은 이벤트 형식)로 저장 |
+| 기본값과 제약 | 원본의 binlog가 백업 시점부터 남아 있어야 합니다(`binlog_expire_logs_seconds` 기본 30일) |
+| 관측 | `SHOW REPLICA STATUS`의 `Until_Condition`, LAB 5-7 |
 
 ## 3. 동작 흐름
 
@@ -211,8 +271,8 @@ wait
 +-------------------+-------------+------------------------------------+
 A 읽음	10
 A 커밋
-B ALTER 완료
 C 읽음	10
+B ALTER 완료
 ```
 
 B와 C가 모두 `Waiting for table metadata lock` 상태입니다. MDL 표에서 A의 `SHARED_READ`는 `GRANTED`, B의 `EXCLUSIVE`는 `PENDING`, C의 `SHARED_READ`도 `PENDING`입니다. C는 A와 충돌하지 않는데도 B 뒤에 줄 서 있습니다. A가 커밋한 뒤에야 B와 C가 끝납니다.
@@ -313,7 +373,7 @@ mysh 'grep -E "^SET @@GLOBAL.GTID_PURGED|^CREATE TABLE|^INSERT INTO" /tmp/backup
 <!-- lab: expect -->
 ```text
 Warning: A partial dump from a server that has GTIDs will by default include the GTIDs of all transactions, even those that changed suppressed parts of the database. If you don't want to restore GTIDs, pass --set-gtid-purged=OFF. To make a complete dump, pass --all-databases --triggers --routines --events.
-SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ 'f2a40563-f15b-11f1-a9ba-aeb168bfab65:1-626';
+SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ 'aa1ef847-f167-11f1-957c-faca9e18d7ac:1-680';
 CREATE TABLE `account` (
 INSERT INTO `account` VALUES ('A',100),('B',100);
 CREATE TABLE `ledger` (
@@ -369,7 +429,7 @@ echo "실수한 트랜잭션: $BAD"
 <!-- lab: expect -->
 ```text
 Gtid Update_rows Update_rows Write_rows Xid Gtid Update_rows Write_rows Xid Gtid Delete_rows Xid
-실수한 트랜잭션: f2a40563-f15b-11f1-a9ba-aeb168bfab65:629
+실수한 트랜잭션: aa1ef847-f167-11f1-957c-faca9e18d7ac:683
 ```
 
 이벤트 순서가 트랜잭션 세 개를 보여 줍니다. r1(`Update_rows` 2개 + `Write_rows`), r2(`Update_rows` + `Write_rows`), 실수(`Delete_rows`)이고 각각 `Gtid`로 시작해 `Xid`(커밋)로 끝납니다. 실무에서는 시각만 보고 자르지 않고 이렇게 **트랜잭션 경계(GTID)** 로 정확히 자릅니다.
@@ -442,10 +502,63 @@ SQL
 
 복원 서버는 실수 직전 상태(95/110, 원장 2건)이고 실수 GTID는 실행 집합에 없습니다. 실제 장애라면 여기서 앱 접속을 복원 서버로 바꾸고, 실수 이후 원본에 들어온 정상 트랜잭션이 있었다면 그것만 골라 재적용(`START REPLICA` 시 `SQL_AFTER_GTIDS`, 또는 원본에서 해당 GTID를 건너뛰고 이어 적용)합니다. **RTO는 실수 발견부터 이 검산이 끝나고 접속을 바꿀 때까지의 실제 시간**, **RPO는 잃은 정상 트랜잭션(여기서는 0건)** 으로 기록합니다.
 
+### LAB 5-9. INSTANT로 추가한 열은 레코드 머리에 버전을 남긴다
+
+2-1절 INSTANT 카드의 "옛 행은 그대로, 새 행만 새 형식"을 파일에서 확인합니다.
+
+```bash
+myl <<'SQL'
+CREATE TABLE iv (id INT PRIMARY KEY, a INT NOT NULL);
+INSERT INTO iv VALUES (1, 10), (2, 20);
+ALTER TABLE iv ADD COLUMN b INT NOT NULL DEFAULT 7, ALGORITHM=INSTANT;
+INSERT INTO iv VALUES (3, 30, 33);
+UPDATE iv SET a = 21 WHERE id = 2;
+SELECT * FROM iv;
+SELECT TOTAL_ROW_VERSIONS FROM information_schema.INNODB_TABLES WHERE NAME = 'efl_lab/iv';
+FLUSH TABLES iv FOR EXPORT;
+UNLOCK TABLES;
+SQL
+mycp /var/lib/mysql/efl_lab/iv.ibd "${LAB_TMP:-/tmp}/iv.ibd"
+ibf page "${LAB_TMP:-/tmp}/iv.ibd" 4 | sed -n '/레코드 사슬/,/supremum/p'
+ibf sdi "${LAB_TMP:-/tmp}/iv.ibd" | grep -E "^  (테이블|열)"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
++----+----+----+
+| id | a  | b  |
++----+----+----+
+|  1 | 10 |  7 |
+|  2 | 21 |  7 |
+|  3 | 30 | 33 |
++----+----+----+
++--------------------+
+| TOTAL_ROW_VERSIONS |
++--------------------+
+|                  1 |
++--------------------+
+[레코드 사슬] offset  heap_no  상태        info      n_owned  next(상대)
+                 99        0  infimum     -               1     +26
+                125        2  일반          -               0     +26
+                151        3  일반          -               0     +27
+                178        4  일반          버전              0     -66
+                112        1  supremum    -               4      +0
+  테이블 iv 엔진 InnoDB row_format=2(2=DYNAMIC) mysqld_version_id=80411
+  열 1: id           int            보임
+  열 2: a            int            보임
+  열 3: b            int            보임  [INSTANT 추가: version_added=1, 옛 행에 쓸 기본값 바이트=80000007]
+  열 4: DB_TRX_ID                   숨김(SE)
+  열 5: DB_ROLL_PTR                 숨김(SE)
+```
+
+SQL로 보면 세 행 모두 `b`가 있지만, 파일에서는 다릅니다. ALTER 전에 넣은 id=1·2 레코드는 머리에 버전 표시가 없고(`-`), 읽을 때 SDI에 적힌 기본값 바이트 `80000007`(= 7)로 `b`를 채웁니다. ALTER 뒤에 넣은 id=3만 `버전` 표시(info 0x40)를 달고 `b` 값을 직접 담습니다. id=2는 `a`만 제자리에서 고쳐 옛 형식을 유지했습니다. 레코드 간격도 id=1→2는 26바이트, id=3은 27바이트로, 머리에 붙은 버전 번호 1바이트만큼 깁니다. INSTANT가 순간에 끝나는 이유가 "기존 행을 하나도 다시 쓰지 않아서"라는 것이 바이트로 보입니다.
+
 ### 정리
 
 ```bash
-myl <<< "DROP TABLE account, ledger;"
+myl <<< "DROP TABLE account, ledger, iv;"
 docker compose -f "$MY_COMPOSE_FILE" --profile replica rm -sfv replica > /dev/null 2>&1; echo "replica 정리"
 ```
 

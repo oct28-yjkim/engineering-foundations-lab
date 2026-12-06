@@ -12,6 +12,7 @@
 - 편중된 값의 추정이 테이블 절반으로 잘리는 것(9,000행 → 약 4,900행)을 직접 봅니다.
 - 인덱스 없는 열의 추정이 히스토그램 하나로 10%에서 1%로 바로잡히는 것을 봅니다.
 - 복합 인덱스로 정렬을 없애고, OFFSET과 키셋 페이지네이션이 읽는 행 수를 `Handler_read_*`로 비교합니다.
+- 계획에 영향을 주는 부품(쿼리 변환기·범위 최적화기·영구 통계·히스토그램·비용 모델·실행기)을 나누고, 통계와 비용 상수가 저장된 테이블을 직접 읽습니다.
 
 ## 1. 쉬운 말로 먼저
 
@@ -61,6 +62,76 @@ flowchart LR
 | 영구 통계 `n_diff` | 조인 키 등 값을 미리 모를 때(키 값당 평균 행 수) | 편중 분포에서 평균이 대표성이 없음, 표본 20페이지라 실행마다 조금씩 다름 | `ANALYZE TABLE`, 표본 페이지 수 조정 |
 | 히스토그램 | 인덱스 없는 열 조건 | 데이터가 바뀌어도 자동 갱신 안 됨 | 주기적으로 `UPDATE HISTOGRAM` |
 | 기본 가정 | 근거가 없을 때 | 등호 10%, 범위 33% 같은 고정 비율 | 히스토그램 또는 인덱스 |
+
+### 2-1. 컴포넌트별 상세
+
+옵티마이저를 "알아서 계획을 짜는 것" 하나로 보면 계획이 틀렸을 때 어디를 고칠지 모릅니다. 계획에 영향을 주는 부품을 여섯으로 나눕니다. 기본값은 이 실습 서버에서 확인한 값입니다.
+
+#### 쿼리 변환기
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 같은 결과를 내는 더 싼 모양으로 쿼리를 바꿉니다 |
+| 구조 | 리졸버 단계의 변환 규칙들. 서브쿼리 → 세미조인·안티조인, 파생 테이블 합치기, 상수 전파, 항상 참·거짓인 조건 지우기 |
+| 동작 | `IN (SELECT ...)`를 조인으로 바꾸면 조인 순서 탐색의 후보가 늘어납니다. 바뀐 결과는 `EXPLAIN` 뒤 `SHOW WARNINGS`의 다시 쓴 SQL로 봅니다 |
+| 저장 형식 | 메모리 전용 |
+| 기본값과 제약 | `optimizer_switch`의 `semijoin=on`, `derived_merge=on` 등. 변환이 오히려 느리면 힌트(`NO_SEMIJOIN`)로 끕니다 |
+| 관측 | `EXPLAIN ...; SHOW WARNINGS;`, 옵티마이저 트레이스의 `transformations` |
+
+#### 범위 최적화기 (index dive)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 인덱스 열 조건의 범위마다 "행이 몇 개쯤인가"를 InnoDB에 물어 추정합니다 |
+| 구조 | 범위 목록 → InnoDB `records_in_range`(B-트리를 범위 양 끝까지 실제로 내려가 그 사이 페이지 수로 계산) |
+| 동작 | 등호·범위 조건은 index dive, `IN` 값이 200개(`eq_range_index_dive_limit`) 이상이면 dive 대신 통계 평균을 씁니다 |
+| 저장 형식 | 매번 계산, 저장하지 않음 |
+| 기본값과 제약 | 큰 범위는 표 추정 행 수의 **절반**에서 멈춥니다(LAB 4-2, InnoDB `btr0cur.cc`의 상한) |
+| 관측 | `EXPLAIN`의 `rows`, 트레이스의 `range_analysis` |
+
+#### 영구 통계
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 표 행 수, 인덱스 키 값의 종류 수(`n_diff`), 리프 페이지 수를 보관해 조인 비용 계산에 줍니다 |
+| 구조 | `mysql.innodb_table_stats`(행 수·PK 크기) + `mysql.innodb_index_stats`(인덱스·접두 열마다 `n_diff_pfxNN`, `n_leaf_pages`, `size`) |
+| 동작 | `ANALYZE TABLE` 또는 표의 10% 넘게 바뀌면 백그라운드 `dict_stats_thread`가 리프 20페이지를 표본으로 다시 셉니다 |
+| 저장 형식 | 평범한 InnoDB 테이블이라 `SELECT`로 바로 읽힙니다(LAB 4-7). 재시작해도 유지됩니다 |
+| 기본값과 제약 | `innodb_stats_persistent_sample_pages=20`, `innodb_stats_auto_recalc=ON`. 표본이라 실행마다 조금씩 달라집니다 |
+| 관측 | LAB 4-7, `information_schema.STATISTICS.CARDINALITY` |
+
+#### 히스토그램
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 인덱스가 없는 열의 값 분포를 저장해 조건 통과 비율을 추정합니다 |
+| 구조 | 값 종류가 버킷 수 이하면 싱글톤(값마다 비율), 넘으면 등높이(구간마다 비율) |
+| 동작 | `ANALYZE TABLE ... UPDATE HISTOGRAM`이 표를 읽어 만듭니다. 자동으로 다시 만들지 않습니다 |
+| 저장 형식 | 데이터 사전에 JSON으로 저장, `information_schema.COLUMN_STATISTICS`로 읽습니다 |
+| 기본값과 제약 | 버킷 최대 1,024, 표본용 메모리 `histogram_generation_max_mem_size` 20MB(넘으면 표본 추출). 인덱스가 있는 열에는 index dive가 우선이라 거의 안 쓰입니다 |
+| 관측 | LAB 4-3 |
+
+#### 비용 모델과 조인 순서 탐색
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 후보 계획마다 비용을 더해 가장 싼 것을 고릅니다 |
+| 구조 | 비용 상수 표 두 개 + 조인 순서 탐색기(탐욕 탐색, 깊이 `optimizer_search_depth=62`, 가지치기 `optimizer_prune_level=1`) |
+| 동작 | 비용 ≈ 읽을 페이지 × 페이지 비용 + 평가할 행 × 행 비용 + 정렬·임시 테이블 비용. 표 N개의 순서 N!을 다 보지 않고 싼 쪽부터 넓혀 갑니다 |
+| 저장 형식 | `mysql.server_cost`(행 평가 0.1, 키 비교 0.05, 메모리 임시 테이블 생성 1 등) · `mysql.engine_cost`(디스크 블록 1.0, 메모리 블록 0.25). `cost_value`가 NULL이면 `default_value`를 씁니다(LAB 4-7) |
+| 기본값과 제약 | 상수를 바꾸면 모든 쿼리 계획이 바뀝니다. 바꾼 뒤 `FLUSH OPTIMIZER_COSTS`, 새 접속부터 적용 |
+| 관측 | `EXPLAIN FORMAT=JSON`의 `cost_info`, `Last_query_cost` |
+
+#### 실행기와 작업 메모리
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 계획을 이터레이터 나무로 실행합니다. 정렬·해시 조인·집계에 쓸 메모리를 접속마다 따로 잡습니다 |
+| 구조 | 이터레이터(스캔·인덱스 조회·필터·정렬·해시 조인·집계·Limit). 정렬 버퍼, 조인 버퍼, 내부 임시 테이블(TempTable 엔진) |
+| 동작 | 위 이터레이터가 아래에 "다음 행"을 요청하는 끌어오기 방식입니다. 메모리가 모자라면 정렬은 파일 병합, 해시 조인은 조각 파일, 임시 테이블은 디스크로 넘깁니다 |
+| 저장 형식 | 넘친 정렬·해시 조인 조각은 임시 파일, 넘친 임시 테이블은 `#innodb_temp/`의 세션 임시 테이블스페이스 |
+| 기본값과 제약 | `sort_buffer_size`·`join_buffer_size` 256KiB(접속마다), `tmp_table_size` 16MiB, `temptable_max_ram` 1GiB(서버 전체) |
+| 관측 | `EXPLAIN ANALYZE`, `Sort_merge_passes`, `Created_tmp_disk_tables` |
 
 ## 3. 동작 흐름
 
@@ -175,11 +246,11 @@ myr -e "EXPLAIN ANALYZE SELECT SUM(total) FROM orders WHERE tenant_id = 1"
 
 <!-- lab: expect -->
 ```text
--> Aggregate: sum(orders.total)  (cost=43.2 rows=1) (actual time=0.188..0.188 rows=1 loops=1)
-    -> Index lookup on orders using ix_tenant (tenant_id=5)  (cost=33.2 rows=100) (actual time=0.134..0.175 rows=100 loops=1)
+-> Aggregate: sum(orders.total)  (cost=43.2 rows=1) (actual time=0.18..0.18 rows=1 loops=1)
+    -> Index lookup on orders using ix_tenant (tenant_id=5)  (cost=33.2 rows=100) (actual time=0.13..0.167 rows=100 loops=1)
 
--> Aggregate: sum(orders.total)  (cost=1007 rows=1) (actual time=11.8..11.8 rows=1 loops=1)
-    -> Index lookup on orders using ix_tenant (tenant_id=1)  (cost=515 rows=4920) (actual time=0.653..11 rows=9000 loops=1)
+-> Aggregate: sum(orders.total)  (cost=1007 rows=1) (actual time=6.82..6.82 rows=1 loops=1)
+    -> Index lookup on orders using ix_tenant (tenant_id=1)  (cost=515 rows=4920) (actual time=0.354..6.3 rows=9000 loops=1)
 ```
 
 `tenant_id = 5`는 추정 100행, 실측 100행으로 정확합니다. index dive가 범위 양 끝을 실제로 찾아 셌기 때문입니다. `tenant_id = 1`은 실측 9,000행인데 추정은 4,920행으로, 통계상 전체 행 수(9,840행, LAB 4-6의 `Covering index scan` 줄에 보임)의 **정확히 절반**입니다. InnoDB는 정확히 세지 못한 큰 범위의 추정을 테이블의 절반으로 자릅니다([소스: `btr0cur.cc`의 `table_n_rows / 2`](https://github.com/mysql/mysql-server/blob/mysql-8.4.11/storage/innobase/btr/btr0cur.cc#L5257)). 여기서는 계획이 같아 문제가 없지만, 조인에서 이 행이 바깥쪽이 되면 안쪽 반복 횟수 추정이 절반으로 틀립니다. 추정 행 수는 `ANALYZE`의 표본에 따라 실행마다 조금씩 다릅니다.
@@ -319,6 +390,69 @@ myl <<< "SELECT t.name, COUNT(*) FROM orders o JOIN tenants t ON o.tenant_id + 0
 ```
 
 조인 열이 그대로면 `tenants` 2행을 바깥에 두고 `orders.ix_tenant`를 안쪽에서 찾는 **중첩 루프 조인**입니다. `o.tenant_id + 0`처럼 열을 식으로 감싸면 인덱스를 쓸 수 없어, 작은 `tenants`로 해시 테이블을 만들고 `orders`를 한 번 훑는 **해시 조인**이 됩니다. 결과는 같지만(9,000 / 100) 읽는 양이 다릅니다. 열에 함수·연산을 씌우면 인덱스를 못 쓰는 것은 WHERE에서도 같습니다.
+
+### LAB 4-7. 통계와 비용 상수는 어디에 저장되나
+
+2-1절 카드의 "저장 형식" 칸을 확인합니다. 통계와 비용 상수는 평범한 테이블이라 SELECT로 읽힙니다.
+
+```sql
+SELECT n_rows > 9000 AS n_rows_near_10000, clustered_index_size AS pk_pages
+FROM mysql.innodb_table_stats WHERE database_name = 'efl_lab' AND table_name = 'orders';
+SELECT index_name, stat_name, sample_size, stat_description
+FROM mysql.innodb_index_stats WHERE database_name = 'efl_lab' AND table_name = 'orders'
+ORDER BY index_name, stat_name;
+SELECT cost_name, cost_value, default_value FROM mysql.server_cost ORDER BY cost_name;
+SELECT engine_name, cost_name, cost_value, default_value FROM mysql.engine_cost ORDER BY cost_name;
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
++-------------------+----------+
+| n_rows_near_10000 | pk_pages |
++-------------------+----------+
+|                 1 |       31 |
++-------------------+----------+
++-------------------+--------------+-------------+-----------------------------------+
+| index_name        | stat_name    | sample_size | stat_description                  |
++-------------------+--------------+-------------+-----------------------------------+
+| PRIMARY           | n_diff_pfx01 |          20 | id                                |
+| PRIMARY           | n_leaf_pages |        NULL | Number of leaf pages in the index |
+| PRIMARY           | size         |        NULL | Number of pages in the index      |
+| ix_created        | n_diff_pfx01 |          12 | created_at                        |
+| ix_created        | n_diff_pfx02 |          12 | created_at,id                     |
+| ix_created        | n_leaf_pages |        NULL | Number of leaf pages in the index |
+| ix_created        | size         |        NULL | Number of pages in the index      |
+| ix_tenant         | n_diff_pfx01 |          12 | tenant_id                         |
+| ix_tenant         | n_diff_pfx02 |          12 | tenant_id,id                      |
+| ix_tenant         | n_leaf_pages |        NULL | Number of leaf pages in the index |
+| ix_tenant         | size         |        NULL | Number of pages in the index      |
+| ix_tenant_created | n_diff_pfx01 |          14 | tenant_id                         |
+| ix_tenant_created | n_diff_pfx02 |          14 | tenant_id,created_at              |
+| ix_tenant_created | n_diff_pfx03 |          14 | tenant_id,created_at,id           |
+| ix_tenant_created | n_leaf_pages |        NULL | Number of leaf pages in the index |
+| ix_tenant_created | size         |        NULL | Number of pages in the index      |
++-------------------+--------------+-------------+-----------------------------------+
++------------------------------+------------+---------------+
+| cost_name                    | cost_value | default_value |
++------------------------------+------------+---------------+
+| disk_temptable_create_cost   |       NULL |            20 |
+| disk_temptable_row_cost      |       NULL |           0.5 |
+| key_compare_cost             |       NULL |          0.05 |
+| memory_temptable_create_cost |       NULL |             1 |
+| memory_temptable_row_cost    |       NULL |           0.1 |
+| row_evaluate_cost            |       NULL |           0.1 |
++------------------------------+------------+---------------+
++-------------+------------------------+------------+---------------+
+| engine_name | cost_name              | cost_value | default_value |
++-------------+------------------------+------------+---------------+
+| default     | io_block_read_cost     |       NULL |             1 |
+| default     | memory_block_read_cost |       NULL |          0.25 |
++-------------+------------------------+------------+---------------+
+```
+
+`innodb_index_stats`에는 인덱스마다 접두 열 수만큼 `n_diff_pfxNN`이 있습니다. 보조 인덱스 `ix_tenant`가 `n_diff_pfx02`(`tenant_id,id`)까지 가진 것은 01강에서 본 대로 보조 인덱스 항목 끝에 PK가 붙어 있기 때문입니다. `sample_size`는 표본으로 읽은 리프 페이지 수입니다. 최대 20(`innodb_stats_persistent_sample_pages`)이고, 리프가 그보다 적은 보조 인덱스는 리프 전부(12·14장)를 읽었습니다. LAB 4-4에서 만든 `ix_tenant_created`도 같은 방식으로 PK 열 `id`를 끝에 달고 있습니다. 비용 상수는 전부 `cost_value`가 NULL이라 `default_value`가 쓰입니다. 메모리 블록 읽기(0.25)를 디스크 블록 읽기(1.0)의 1/4로 보는 것이 기본 가정입니다.
 
 ### 정리
 
