@@ -56,13 +56,13 @@ http_filters:
 
 ~~~bash
 # 터미널 A: fixture. 인증 토큰이나 전체 header를 반사하지 않는다.
-cd networking/extensions/examples/standalone
+cd service-network/extensions/examples/standalone
 python3 echo.py
 ~~~
 
 ~~~bash
 # 터미널 B: 작업 디렉터리가 handler.lua 경로의 기준이다.
-cd networking/extensions/examples/standalone
+cd service-network/extensions/examples/standalone
 envoy --version
 envoy --mode validate -c envoy.yaml
 # validation이 성공한 경우에만 다음 명령 실행

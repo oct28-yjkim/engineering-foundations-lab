@@ -53,7 +53,7 @@ flowchart LR
 | `clusters[].load_assignment` | cluster에 속한 endpoint 목록 |
 
 ```yaml
-# networking/envoy/lab/01-static.yaml 핵심 부분
+# service-network/envoy/lab/01-static.yaml 핵심 부분
 route_config:
   virtual_hosts:
   - name: shop
@@ -118,7 +118,7 @@ sequenceDiagram
 준비물: Docker, curl, jq, python3. Docker가 `sudo` 없이 되도록 `sudo usermod -aG docker $USER` 후 다시 로그인합니다. Windows는 WSL2 Ubuntu 안에서 실행합니다. 리포 루트에서 시작합니다.
 
 ```bash
-mkdir -p ~/netlab && cp -r networking/envoy/lab/* ~/netlab/ && cd ~/netlab
+mkdir -p ~/netlab && cp -r service-network/envoy/lab/* ~/netlab/ && cd ~/netlab
 source env.sh
 docker pull "$ENVOY_IMAGE"
 backends_up

@@ -9,7 +9,7 @@
 | 영역 | 최소 수준 | 부족하면 |
 | --- | --- | --- |
 | Linux | `systemctl`, `journalctl`, `ip addr`, `sudo`, 파일 권한 | [시스템 기초](../../foundations/systems-foundations.md) |
-| 네트워크 | IP·CIDR·게이트웨이·NAT·DNS 개념 | [네트워킹](../../networking/README.md) |
+| 네트워크 | IP·CIDR·게이트웨이·NAT·DNS 개념 | [네트워킹](../../service-network/README.md) |
 | 가상화 | VM과 hypervisor의 관계, 디스크 이미지 | 00 강의의 1부 |
 | HTTP | 요청·응답·상태 코드·헤더 | 01 강의 LAB 1-1에서 함께 익힘 |
 

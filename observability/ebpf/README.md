@@ -43,7 +43,7 @@ eBPF는 **리눅스 커널을 고치거나 재부팅하지 않고, 커널 안에
 
 - 기준: 커널 **5.15 이상**, BTF(`/sys/kernel/btf/vmlinux`) 있음. Ubuntu 22.04(5.15)·24.04(6.8)와 Amazon Linux 2023(6.1/6.12) 기본 커널이 해당합니다.
 - 다루는 것: 트레이싱·관측(tracepoint, kprobe, uprobe, perf 이벤트), bpftrace, BCC/libbpf-tools, bpftool, ebpf_exporter.
-- 다루지 않는 것: XDP·tc 패킷 처리, 직접 C로 libbpf 프로그램 작성, Cilium·Falco·Tetragon 같은 eBPF 기반 제품. 네트워크 데이터 경로의 eBPF는 [서비스 네트워킹](../../networking/README.md)의 Cilium 경로와 연결됩니다.
+- 다루지 않는 것: XDP·tc 패킷 처리, 직접 C로 libbpf 프로그램 작성, Cilium·Falco·Tetragon 같은 eBPF 기반 제품. 네트워크 데이터 경로의 eBPF는 [서비스 네트워킹](../../service-network/README.md)의 Cilium 경로와 연결됩니다.
 - Windows에서는 eBPF LAB을 직접 실행할 수 없습니다. [환경 준비](environment.md)에서 Linux VM 또는 EC2를 준비합니다.
 
 ## 근거 자료

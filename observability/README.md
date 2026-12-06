@@ -67,7 +67,7 @@ Kafka/ClickHouse 전 과정을 먼저 끝내야 Sentry를 시작할 수 있는 �
 | [추론 서빙](../ai/serving/README.md) | GPU 관측·모델 서버 지표 |
 | [앱 백엔드 플랫폼](../platforms/README.md) | Supabase 앱의 오류·권한 관측 |
 | [운영 지도](../operations/README.md) | 제품별 관측·진단 시작점 |
-| [서비스 네트워킹](../networking/README.md) | eBPF 기반 데이터 경로(Cilium)·Hubble 흐름 관측 |
+| [서비스 네트워킹](../service-network/README.md) | eBPF 기반 데이터 경로(Cilium)·Hubble 흐름 관측 |
 | [통합 연구](../capstones/README.md) | 보안·관측 앱 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

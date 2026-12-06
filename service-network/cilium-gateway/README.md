@@ -59,7 +59,7 @@ flowchart LR
 
 ```bash
 # 짧은 방법: 리포의 lab/ 파일로 한 번에
-#   mkdir -p ~/netlab && cp -r networking/cilium-gateway/lab/* ~/netlab/ && cd ~/netlab
+#   mkdir -p ~/netlab && cp -r service-network/cilium-gateway/lab/* ~/netlab/ && cd ~/netlab
 #   source env.sh && tools_install && lab_up
 # 아래는 같은 내용을 한 줄씩 실행하는 방법입니다.
 mkdir -p ~/netlab/bin && cd ~/netlab

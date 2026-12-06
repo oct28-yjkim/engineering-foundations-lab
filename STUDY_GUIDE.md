@@ -17,7 +17,7 @@
 | [관측·제품 분석](observability/README.md) | 오류·trace·행동 이벤트 분석·리눅스 커널 관측 | Sentry · Amplitude · eBPF |
 | [비밀·신원 보안](security/README.md) | 비밀 수명·workload 인증·암호 서비스 | OpenBao · Vault |
 | [인프라](infrastructure/README.md) | IaC·state·사설 클라우드 | Terraform · Terragrunt · OpenStack |
-| [서비스 네트워킹](networking/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
+| [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
 | [AI](ai/README.md) | 선수 기초 · 모델 원리 · MLOps · 추론 서빙 · AI 애플리케이션 | 논문 실험 · ML 시스템 · Kubeflow · vLLM · llm-d · GPU 관측 · MCP |
 | [운영 지도](operations/README.md) | 제품별 관측·진단·복구 시작점 | 24개 제품·도구 |
 | [통합 연구](capstones/README.md) | 여러 코스를 묶는 선택 8주 연구 | 캡스톤 9개 |
@@ -49,7 +49,7 @@
 
 | 목표 | 순서 | 이유 |
 | --- | --- | --- |
-| 서비스 네트워킹 | [공통 기초 → Envoy → Cilium Gateway API → Istio → 비교](networking/learning-path.md) | 요청 처리부터 Kubernetes 진입·서비스 신원·mesh 정책으로 확장 |
+| 서비스 네트워킹 | [공통 기초 → Envoy → Cilium Gateway API → Istio → 비교](service-network/learning-path.md) | 요청 처리부터 Kubernetes 진입·서비스 신원·mesh 정책으로 확장 |
 | DB와 데이터 흐름 | 공통 기초 → PostgreSQL 또는 MySQL → Kafka 또는 NATS → ClickHouse → 통합 연구 | 저장·트랜잭션 다음 전달·재처리와 분석을 연결 |
 | 검색 | SQL/데이터 모델 기초 → OpenSearch 또는 Qdrant → 품질/복구 연구 | 정확한 결과 집합을 정한 뒤 ranking·ANN·운영 확장 |
 | 인프라 | Terraform → Terragrunt, 가상화 플랫폼은 OpenStack 별도 경로 | 한 state의 변경부터 여러 unit·서비스 운영으로 확장 |
@@ -68,9 +68,9 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 
 | 코스 | 처음 읽을 문서 | 이어지는 내용 |
 | --- | --- | --- |
-| Envoy | [딥다이브 강의 E-01~E-05](networking/envoy/README.md) | 6주: listener/route/cluster → 라우팅 → timeout·retry → 과부하 보호 → TLS·xDS; Docker LAB 실측 |
-| Cilium Gateway API | [딥다이브 강의 C-01~C-03](networking/cilium-gateway/README.md) | 8주: Gateway API 첫 route → 라우팅·TLS → 정책·Hubble; kind + Cilium |
-| Istio | [딥다이브 강의 I-01~I-04](networking/istio/README.md) | 10주: sidecar → 트래픽 정책 → mTLS·인가 → ambient; YAML은 istioctl analyze 통과 |
+| Envoy | [딥다이브 강의 E-01~E-05](service-network/envoy/README.md) | 6주: listener/route/cluster → 라우팅 → timeout·retry → 과부하 보호 → TLS·xDS; Docker LAB 실측 |
+| Cilium Gateway API | [딥다이브 강의 C-01~C-03](service-network/cilium-gateway/README.md) | 8주: Gateway API 첫 route → 라우팅·TLS → 정책·Hubble; kind + Cilium |
+| Istio | [딥다이브 강의 I-01~I-04](service-network/istio/README.md) | 10주: sidecar → 트래픽 정책 → mTLS·인가 → ambient; YAML은 istioctl analyze 통과 |
 | PostgreSQL | [순서·기능·실습](databases/postgresql/learning-path.md) | 00 구조·첫 쿼리 → 저장·WAL·MVCC·잠금·플래너·VACUUM·복제 딥다이브 → 07 운영·장애 훈련 → 심화 14모듈 |
 | ClickHouse | [순서·기능·실습](databases/clickhouse/learning-path.md) | 00 구조·첫 쿼리 → 열 저장·MergeTree·쿼리 실행·쓰기 경로·엔진/MV·JOIN 딥다이브 → 07 운영·장애 훈련 |
 | MySQL | [순서·기능·실습·지원 범위](databases/mysql/learning-path.md) | SQL·clustered index: PK와 secondary index의 접근 비용이 다르다 → 운영/평가 또는 다음 학습 |
@@ -114,7 +114,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | [사건 기록 양식](foundations/templates/incident-report.md) | 운영 LAB마다 | 증상/환경 → 가설 → 증거 → 조치/원복 → 회복/한계 |
 | [ML→DL→LLM 로드맵](ai/models/roadmap.md) | 논문 과정의 단계 전환 시 | 이전 관문 평가 → 다음 선수 확인 → 새 과정 |
 
-Envoy·Cilium Gateway API·Istio는 공통 2주와 비교 프로젝트 2주를 포함해 총 28주·336시간입니다. [제공 수준과 실제 검증 범위](networking/reference/validation.md)를 확인합니다.
+Envoy·Cilium Gateway API·Istio는 공통 2주와 비교 프로젝트 2주를 포함해 총 28주·336시간입니다. [제공 수준과 실제 검증 범위](service-network/reference/validation.md)를 확인합니다.
 
 ## 통합 연구로 넘어가기
 
@@ -122,7 +122,7 @@ Envoy·Cilium Gateway API·Istio는 공통 2주와 비교 프로젝트 2주를 �
 
 | 연구 | 선수 코스 → 연구 문서 | 최종 확인 |
 | --- | --- | --- |
-| 서비스 네트워킹 | Envoy·Cilium Gateway API·Istio → [비교 프로젝트](networking/project/capstone.md) | 전체 28주 안의 마지막 2주; 동일 요청·정책 경계·복구·설계 선택 |
+| 서비스 네트워킹 | Envoy·Cilium Gateway API·Istio → [비교 프로젝트](service-network/project/capstone.md) | 전체 28주 안의 마지막 2주; 동일 요청·정책 경계·복구·설계 선택 |
 | 데이터 흐름 | PostgreSQL·Kafka·ClickHouse → [통합 연구](capstones/data-pipeline-pg-kafka-ch.md) | 원본/sink ID·재처리·복구 |
 | 보안·관측 앱 | Supabase·Sentry → [앱 연구](capstones/secure-observable-app.md) | tenant 격리·privacy·전체 상태 복원 |
 | Lakehouse | Spark·Databricks → [Lakehouse 연구](capstones/governed-lakehouse.md) | version·권한·재처리·비용 |

@@ -30,16 +30,16 @@ PRIORITY = [
 
 # 폴더 이름 대신 사이드바에 보일 제목 (해당 경로에만 적용)
 DIR_TITLES = {
-    "networking/basics": "공통 기초",
-    "networking/envoy": "Envoy",
-    "networking/envoy/lessons": "딥다이브 강의",
-    "networking/cilium-gateway": "Cilium Gateway API",
-    "networking/cilium-gateway/lessons": "딥다이브 강의",
-    "networking/istio": "Istio",
-    "networking/istio/lessons": "딥다이브 강의",
-    "networking/extensions": "프록시 확장",
-    "networking/project": "운영·평가·프로젝트",
-    "networking/reference": "참고 자료",
+    "service-network/basics": "공통 기초",
+    "service-network/envoy": "Envoy",
+    "service-network/envoy/lessons": "딥다이브 강의",
+    "service-network/cilium-gateway": "Cilium Gateway API",
+    "service-network/cilium-gateway/lessons": "딥다이브 강의",
+    "service-network/istio": "Istio",
+    "service-network/istio/lessons": "딥다이브 강의",
+    "service-network/extensions": "프록시 확장",
+    "service-network/project": "운영·평가·프로젝트",
+    "service-network/reference": "참고 자료",
 }
 
 # README.md의 '시작할 곳' 표에서 [이름](dir/README.md) 형식의 카테고리를 읽습니다.

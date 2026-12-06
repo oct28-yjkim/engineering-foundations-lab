@@ -80,13 +80,13 @@ TrafficExtension이 없거나 설치한 control plane/proxy가 지원하지 않�
 5. 적용한 파일 하나만 삭제하고 표식 소멸과 기존 정상 요청을 확인합니다.
 
 ~~~bash
-kubectl --context "$NETLAB_CONTEXT" apply --dry-run=server -f networking/extensions/examples/lua-waypoint-trafficextension.yaml
-istioctl --context "$NETLAB_CONTEXT" analyze -n netlab -f networking/extensions/examples/lua-waypoint-trafficextension.yaml
-kubectl --context "$NETLAB_CONTEXT" apply -f networking/extensions/examples/lua-waypoint-trafficextension.yaml
+kubectl --context "$NETLAB_CONTEXT" apply --dry-run=server -f service-network/extensions/examples/lua-waypoint-trafficextension.yaml
+istioctl --context "$NETLAB_CONTEXT" analyze -n netlab -f service-network/extensions/examples/lua-waypoint-trafficextension.yaml
+kubectl --context "$NETLAB_CONTEXT" apply -f service-network/extensions/examples/lua-waypoint-trafficextension.yaml
 ~~~
 
 중간 검증에서 예상 표식은 waypoint-lua-v1입니다. 지원 여부, 경유 여부, handler 실행 여부를 각각 기록한 뒤 원복합니다.
 
 ~~~bash
-kubectl --context "$NETLAB_CONTEXT" delete -f networking/extensions/examples/lua-waypoint-trafficextension.yaml
+kubectl --context "$NETLAB_CONTEXT" delete -f service-network/extensions/examples/lua-waypoint-trafficextension.yaml
 ~~~
