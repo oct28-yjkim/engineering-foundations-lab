@@ -42,6 +42,10 @@
 
 자신의 환경에서는 [설치 지침](../environment.md)과 함께 `python -m pip freeze`로 전체 전이 의존성을 기록합니다. `mcp`와 `mcp-types` 중 하나라도 지정 버전과 다르면 runner/server guard가 거부합니다.
 
+## 2026-12-06 공통 러너 실측(Linux)
+
+Ubuntu 24.04 클라우드 컨테이너, CPython 3.13.18, PyPI wheel `mcp==2.3.0`(별도 venv `lab-workspaces/mcp-sdk-2.3.0`)에서 `python3 scripts/lab_run.py ai-agents/mcp`를 실행해 `lab_up`(설치·`--check` ready) → [README](README.md)·[offline.md](offline.md) 블록과 예상 출력 비교 → `lab_check`(`--run-local` 10개 검사) → `lab_down`(남은 서버 프로세스 0개)이 모두 통과했습니다. `--run-local`은 약 3초입니다.
+
 ## 검증하지 않은 것
 
 실제 Streamable HTTP/SSE·TLS·proxy·Origin/Host·OAuth login/token/audience·SSRF 방어·MRTR 승인·Tasks/Apps·cross-SDK/host·classic 실제 wire·실제 모델 tool 선택·운영 부하/성능·crash durability·모든 OS cleanup·upstream 전체 tests·공식 conformance harness는 실행하지 않았습니다.
