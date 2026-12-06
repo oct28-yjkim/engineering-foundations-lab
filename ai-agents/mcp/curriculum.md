@@ -6,7 +6,7 @@
 
 ## 모듈 지도
 
-기본 실험은 [실제 SDK 실행·운영 진단](operations.md)입니다. 실험 10시간은 요청 기준선·오류 층·지연/종료·회복 관측에 우선 사용하고 원리 모형은 선택 보충으로 둡니다. MC01–02 process/revision, 03–04 schema/cache, 05–06 transport, 07–08 auth, 09–10 timeout/retry, 11–12 계측/운영, 13–14 호환성/source 결과를 실제 증거와 연결합니다. 학습자가 추가할 계측·HTTP 환경은 제공 SDK smoke와 구분합니다.
+시작 전에 [00 한눈에 보기](lessons/00-overview-first-call.md)로 SDK venv와 첫 호출을 준비합니다. 기본 실험은 각 강의의 `## 5. LAB`(합성 서버 `labs/course_server.py`를 stdio·HTTP로 직접 호출, 예상 출력 실측)이고, 아래 제출물은 그 LAB 결과를 출발점으로 확장하는 과제입니다. [운영·진단](operations.md)과 원리 모형([offline.md](labs/offline.md))은 보충 자료입니다.
 
 | 모듈 / 주 | 선수 조건 | 핵심 질문 | 최소 제출물 |
 | --- | --- | --- | --- |

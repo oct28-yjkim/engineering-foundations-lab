@@ -17,9 +17,8 @@ python3 -B -m unittest discover -s ai-agents/mcp/labs -p test_offline_lab.py -v
 python3 -B -O -m unittest discover -s ai-agents/mcp/labs -p test_offline_lab.py
 ```
 
-예상 출력:
+출력 예시:
 
-<!-- lab: expect -->
 ```text
 revision-gate
 tool-contract

@@ -4,45 +4,52 @@
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
-Model Context Protocol을 함수 연결법에서 출발하여 **프로토콜 계약·권한 경계·장애 후 실행 결과·구현 검증**까지 연구하는 28주·14모듈·7강 과정입니다. “연결 성공”을 “안전한 agent”와 같은 뜻으로 쓰지 않습니다. 기본은 실제 client/server 실행·요청 관측·오류 진단이며 GPU·모델 API·외부 계정은 필수가 아닙니다.
+Model Context Protocol을 함수 연결법에서 출발하여 **프로토콜 계약·권한 경계·장애 후 실행 결과·구현 검증**까지 연구하는 개요 1강 + 기본 7강(14모듈) 과정입니다. “연결 성공”을 “안전한 agent”와 같은 뜻으로 쓰지 않습니다. 기본은 실제 client/server 실행·요청 관측·오류 진단이며 GPU·모델 API·외부 계정은 필수가 아닙니다.
 
-기준일은 **2026-10-04**, 프로토콜은 **2026-07-28**, 선택 Python SDK는 **2.3.0**입니다. SDK 버전과 프로토콜 revision은 서로 다른 축입니다. 이 revision의 core는 요청별 metadata를 사용하는 stateless 방식이며, 2025-11-25 및 그 이전의 `initialize` 중심 흐름은 별도 비교 대상으로 다룹니다. [공식 버전 규칙](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning), [SDK 릴리스](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)를 함께 확인합니다.
+## 강의 (기본 트랙)
 
-## 기본 LAB 입구
+모든 강의는 [강의 표준](../../foundations/lesson-standard.md)의 여덟 칸(쉬운 말 → 구조(물리·논리 그림) → 동작 흐름 → 기능 → LAB → 제약 → 문제 해결 → 확인 문제)을 따릅니다. LAB은 합성 재고 서버 [`course_server.py`](labs/course_server.py) 하나를 stdio와 HTTP로 직접 불러 보며, 모든 예상 출력은 `scripts/lab_run.py`로 실측한 값입니다. 용어는 [용어 사전](glossary.md)에 모았습니다.
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 실제 SDK의 목록·tool·resource 정상 요청부터 익히고 schema·오류 층·timeout·프로세스 수명을 관측합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
+| 강의 | 모듈 | 핵심 질문 | 대표 LAB |
+| --- | --- | --- | --- |
+| [00 한눈에 보기](lessons/00-overview-first-call.md) | — | 호스트·클라이언트·서버는 각각 무엇을 맡는가? | SDK venv, 첫 호출, 바이트로 보기 |
+| [01 아키텍처·JSON-RPC·규격 버전](lessons/01-architecture-revisions.md) | MC01–02 | 요청 `id`·`clientInfo`·`_meta`가 보장하는 것과 못 하는 것은? | 봉투 누락·버전 불일치 오류 코드 |
+| [02 도구·리소스·프롬프트 계약과 캐시](lessons/02-contracts-context-cache.md) | MC03–04 | 스키마 통과가 실행 가능·안전을 뜻하는가? | SDK의 느슨한 인자 변환, `cacheScope` 오설정 |
+| [03 전송: stdio와 Streamable HTTP](lessons/03-transports-routing.md) | MC05–06 | 메시지 도착과 올바른 처리는 같은가? | 프레이밍·stdout 오염, HTTP 헤더·Origin·SSE 취소 |
+| [04 인가·신뢰 경계](lessons/04-authorization-trust.md) | MC07–08 | 인증된 호출에서도 무엇을 거부해야 하는가? | 401·403·테넌트 격리·`requestState` 주체 묶기 |
+| [05 추가 입력·취소·재시도](lessons/05-mrtr-recovery-extensions.md) | MC09–10 | 응답이 끊겨도 한 번만 실행되게 하려면? | MRTR 왕복·봉인의 한계·멱등 키 재시도 |
+| [06 SDK 내부·관측·운영](lessons/06-sdk-observability-operations.md) | MC11–12 | SDK 편의 기능 뒤의 실제 경로와 실패 층은? | 소스 위치 찾기·오류 층·왕복 시간·남은 프로세스 |
+| [07 상호 운용·이전·미니 연구](lessons/07-interop-migration-research.md) | MC13–14 | 한 구현의 성공을 다른 세대·구현에 일반화할 수 있는가? | 두 세대 stdio·HTTP 비교, 호환성 기록표 |
 
-[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+빠른 시작(저장소 루트, bash·Python 3.10+·curl·jq):
 
-## 시작 순서
+```bash
+source ai-agents/mcp/labs/env.sh
+mcp_setup          # 별도 venv에 mcp==2.3.0
+sdkdemo discover   # SDK 클라이언트로 첫 호출
+```
 
-1. [환경·안전 범위](environment.md)와 [커리큘럼](curriculum.md)을 읽습니다. Python async·프로세스·JSON Schema·HTTP/TLS·OAuth·분산 시스템 기초가 부족하면 별도 보충합니다.
-2. [실제 SDK 실습](labs/README.md)으로 정상/거부 기준선을 확인하고 [운영·트러블슈팅](operations.md)에서 지연·오류 층·timeout·종료를 진단합니다. 원리 모형 4개는 선택 보조자료입니다.
-3. 관측한 실패를 강의·[소스 지도](source-reading.md)의 규격·구현·시험에 연결합니다. [호환성 지도](compatibility.md)로 현대/이전 규격과 구현별 차이를 대조합니다.
-4. [평가표](assessment.md)에 실행한 범위, 설계만 한 범위, 미검증 환경을 구분하여 제출합니다.
+기준일은 **2026-12-06**, 규격은 **2026-07-28**, Python SDK는 **2.3.0**입니다. SDK 버전과 규격 버전은 서로 다른 축입니다. [공식 버전 규칙](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning), [변경 사항](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [SDK 릴리스](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)를 함께 확인합니다.
 
-| 모듈 | 강의 | 핵심 질문 |
-| --- | --- | --- |
-| MC01–02 | [아키텍처·신뢰·revision·JSON-RPC](lessons/01-architecture-revisions.md) | 모델의 요청과 실행 권한, 현대/이전 규격을 어떻게 분리하는가? |
-| MC03–04 | [tool 계약·resource·prompt·캐시](lessons/02-contracts-context-cache.md) | 잘 정의된 schema가 실제 업무 결과와 사용자 격리를 보장하는가? |
-| MC05–06 | [stdio·Streamable HTTP·프레이밍·라우팅](lessons/03-transports-routing.md) | 메시지가 도착했다는 것과 올바른 주체에게 처리됐다는 것은 같은가? |
-| MC07–08 | [OAuth·동의·tenant·prompt injection](lessons/04-authorization-trust.md) | 인증된 호출에서도 어떤 데이터와 작업을 거부해야 하는가? |
-| MC09–10 | [MRTR·elicitation·취소·재시도·extensions](lessons/05-mrtr-recovery-extensions.md) | 추가 입력과 응답 유실 이후 중복 실행을 어떻게 통제하는가? |
-| MC11–12 | [SDK 내부·conformance·관측·배포](lessons/06-sdk-observability-operations.md) | SDK의 편의 기능 뒤에 있는 실제 요청·상태·실패 경로는 무엇인가? |
-| MC13–14 | [상호 운용·이전·2주 미니 연구](lessons/07-interop-migration-research.md) | 한 구현의 성공을 다른 host·revision까지 일반화할 수 있는가? |
+## 더 깊이
+
+1. [환경·안전 범위](environment.md)와 [28주 심화 커리큘럼](curriculum.md): 강의별 제출물과 평가 기준.
+2. [운영·트러블슈팅](operations.md)과 [소스 지도](source-reading.md): 강의 LAB에서 본 실패를 규격·구현·시험에 연결.
+3. [호환성 지도](compatibility.md): 현대·이전 규격과 구현별 차이.
+4. [평가표](assessment.md): 실행한 범위, 설계만 한 범위, 미검증 환경을 구분해 제출.
 
 권장 시간은 **28주 × 주 12시간 = 336시간**입니다. MC14는 기존 자산을 사용하는 2주 연구이며, [8주 MCP 경계·복구 캡스톤](../../capstones/mcp-tool-boundary-recovery.md)은 별도 확장 과정입니다. 기간이나 테스트 수 자체를 숙련도의 보장으로 사용하지 않습니다.
 
 ## 제공물과 증거 경계
 
-| 범위 | 제공 또는 추가 과제 | 증명하지 않는 것 |
+| 범위 | 이 코스가 제공하고 실측한 것 | 증명하지 않는 것 |
 | --- | --- | --- |
-| OFFLINE | `revision-gate`, `tool-contract`, `request-ledger`, `principal-cache` CPU 모형 | MCP 전체 conformance, OAuth 보안, JSON Schema 전체, 실제 네트워크 장애 |
-| LOCAL-SDK | 고정 SDK 기반 선택 stdio client/server fixture | HTTP·TLS·OAuth·다중 tenant·특정 LLM host와의 호환성 |
-| HTTP-LAB | 합성 자산으로 별도 HTTP/SSE·proxy·Origin·metadata 실험 | 배포 환경 전체의 공격 방어·확장성 |
-| AUTH-LAB | 전용 issuer·resource·scope·동의·tenant 음성 대조군 | 모델의 자연어 판단만으로 권한 보장 |
-| RECOVERY-LAB | 업무 원장·deadline·재시도·MRTR·선택 tasks 확장 | JSON-RPC ID만으로 exactly-once 실행 |
-| BUILD/INTEROP | 고정 소스 시험·다른 구현과 feature matrix | 미실행 SDK·host·확장 지원 |
+| 와이어(stdio) | `mcpwire.py`로 JSON-RPC 줄을 직접 보내고 받음: 봉투·오류 코드·프레이밍·취소·세대 결정(00·01·03·05·07강) | 다른 SDK·호스트의 파서 동작 |
+| SDK 클라이언트 | `sdk_demo.py`: 탐색·legacy·캐시·MRTR 루프·타임아웃·오류 층·stdout 오염(00·02·03·05·06·07강) | 다른 언어 SDK, 실제 AI 앱의 승인 화면 |
+| HTTP | 127.0.0.1 Streamable HTTP: MCP 헤더·Accept·Origin·SSE 진행 알림·스트림 끊기 취소·옛 세션 방식(03·07강) | TLS·프록시·다중 인스턴스 배포 |
+| 인가 | 합성 토큰 표로 401·403·대상·범위·테넌트 격리·`requestState` 주체 묶기(04강) | 실제 인가 서버·JWT 서명 검증·동의 화면 |
+| 복구 | 메모리 원장으로 멱등 키 재시도·거절·위조 상태·재사용(05강) | 동시 재시도의 원자성, 영구 저장소 |
+| 회귀 검사 | `sdk_lab.py --run-local` 10개, 원리 모형 단위 테스트 151개(06강) | 공식 규격 준수 검사(conformance) 전체 |
 
 실행 상태와 테스트 수는 [검증 기록](labs/validation.md)에 적습니다. 가벼운 모형이 다루지 않는 부분을 강의의 수동 실험과 구술 질문으로 명확히 남깁니다.
 
