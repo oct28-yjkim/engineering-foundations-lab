@@ -1,0 +1,30 @@
+# 02 강의 EKS 경로: 실제 vLLM용 ScaledObject. threshold는 k6로 찾은 포화점에 맞춰 바꿉니다.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: vllm
+  namespace: serving
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vllm
+  minReplicaCount: 1
+  maxReplicaCount: 2                    # NodePool limits(GPU 2장)와 맞춤
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 30
+          policies: [{ type: Pods, value: 1, periodSeconds: 60 }]
+        scaleDown:
+          stabilizationWindowSeconds: 300   # GPU Pod 기동이 느려서 보수적으로
+          policies: [{ type: Pods, value: 1, periodSeconds: 120 }]
+  triggers:
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: http://prometheus-server.monitoring.svc:80
+        query: sum(vllm:num_requests_waiting{model_name="lab-model"}) or vector(0)
+        threshold: "10"
+        activationThreshold: "1"

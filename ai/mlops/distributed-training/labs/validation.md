@@ -1,0 +1,19 @@
+# 실행 검증 범위
+
+[코스 홈](../README.md)
+
+2026-12-06에 클라우드 컨테이너(Ubuntu 24.04, Docker 29.9, cgroup v1, 4 CPU)에서 확인한 범위입니다.
+
+| LAB | 상태 | 확인한 내용 |
+| --- | --- | --- |
+| 00 통신 시간 계산 | 실행함 | 출력 수치가 강의 본문과 같음 |
+| 01 Slurm 3노드 | 실행함 | Slurm 23.11.4, `sinfo` idle 3노드, munge `Success (0)`, `srun --mpi=list`에 pmix, rank·local 번호, `sbatch` 결과 파일 |
+| 01 함정 재현 | 실행함 | `--export=FOO=1`에서 `execve(): bash: No such file or directory`, `-c2`로 CPU 2개 배정, `--immediate` 실패 메시지, node3 정지 시 `idle*` → `down*` → 재시작 후 `idle` |
+| 02 ring all-reduce | 실행함 | rank 2·3·6개에서 결과 검사 OK, 큰 메시지 교착을 송수신 동시 처리로 수정 후 16 MiB까지 통과 |
+| 02 straggler | 실행함 | node3에 `tc tbf 50mbit` → 전체 busbw 약 6 MB/s로 하락. `netem`은 이 커널에 모듈이 없어 `tbf`로 대체 |
+| 02 GPU nccl-tests (선택) | 실행 못 함 | GPU 인스턴스 없음. 명령은 튜토리얼 원본 기준이며 nccl-tests 경로는 AMI마다 달라 `ls`로 찾게 함 |
+| 03 KubeRay LoRA | 실행 못 함 | AWS 계정 없음. `run.sh`는 `bash -n` 문법 검사만 통과. 각 단계 명령은 튜토리얼 원본(커밋 f7ac3b2)과 같음 |
+| 04 EP 배치 계산 | 실행함 | 출력이 강의 본문과 같음 |
+| aws-lab.sh | 일부 실행 | `tut_get`(고정 커밋 받기), `lab_start`·`lab_cost` 동작 확인. AWS 호출 함수(`quota_check`·`gpu_left` 등)는 계정이 없어 미실행 |
+
+직접 실행할 때 기록해 둘 것: Slurm 버전, Docker·커널 버전, `ring_allreduce.py` 출력 표, (AWS) 실제 걸린 시간과 `lab_cost` 값.

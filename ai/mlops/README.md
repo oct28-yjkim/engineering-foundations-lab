@@ -9,10 +9,12 @@
 | [ML 시스템 설계](ml-systems/README.md) | 16주·8모듈·192시간 | [학습 순서](ml-systems/learning-path.md) | [ML 논문 실험](../models/ml-paper-lab/README.md) 기본 |
 | [Kubeflow 로컬 랩](kubeflow/README.md) | 8회·약 20시간 | [학습 순서](kubeflow/learning-path.md) | [환경과 선수 조건](kubeflow/environment-choice.md) |
 | [GPT-2 from scratch × Kubeflow](kubeflow/llm/README.md) | Kubeflow 기본 이후 확장 | [학습 순서](kubeflow/llm/learning-path.md) | Kubeflow 로컬 랩, DL 기초 |
+| [GPU 용량 계획](gpu-capacity-planning/README.md) | 강의 5개, 약 6시간 | [00 개요](gpu-capacity-planning/lessons/00-overview.md) | Python 3만, 비용 $0 |
+| [분산 학습 인프라 (AWS)](distributed-training/README.md) | 강의 5개 + LAB, 약 15시간 | [00 개요](distributed-training/lessons/00-overview.md) | [환경과 비용](distributed-training/environment.md), Docker(무료) · 선택 GPU LAB |
 
 ## 권장 순서
 
-ML 시스템 설계는 ML 기초 이후 병행합니다. Kubeflow는 환경 선택 → CPU 기본 8회 → GPT-2 × Kubeflow 순서입니다.
+ML 시스템 설계는 ML 기초 이후 병행합니다. Kubeflow는 환경 선택 → CPU 기본 8회 → GPT-2 × Kubeflow 순서입니다. AWS GPU 인프라는 [GPU 용량 계획](gpu-capacity-planning/README.md)(무엇을 몇 장, 어떻게 살지) → [분산 학습 인프라](distributed-training/README.md)(Slurm·집합 통신·KubeRay) 순서입니다.
 
 ## 다른 카테고리와의 연결
 

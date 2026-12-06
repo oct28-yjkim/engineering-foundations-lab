@@ -61,7 +61,8 @@ NAME_TITLES = {
     "istio": "Istio", "mcp": "MCP", "ontology": "온톨로지", "gpu-observability": "GPU 관측", "llm-d": "llm-d",
     "vllm": "vLLM", "kubeflow": "Kubeflow", "ml-systems": "ML 시스템",
     "dl-paper-lab": "DL 논문 실험", "llm-paper-lab": "LLM 논문 실험",
-    "ml-paper-lab": "ML 논문 실험",
+    "ml-paper-lab": "ML 논문 실험", "gpu-capacity-planning": "GPU 용량 계획",
+    "distributed-training": "분산 학습 인프라", "cloud-gpu-serving": "클라우드 GPU 서빙",
     # 코스 안의 공통 폴더
     "lessons": "강의", "labs": "실습", "advanced": "심화", "shared": "공통",
     "common": "공통", "templates": "양식", "examples": "예제", "references": "참고 자료",
