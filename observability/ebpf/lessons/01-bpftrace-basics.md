@@ -94,11 +94,10 @@ sequenceDiagram
 ## 5. LAB
 
 ```bash
-cd ~/engineering-foundations-lab
-source observability/ebpf/labs/env.sh
+source observability/ebpf/labs/env.sh   # 저장소 루트에서
 ```
 
-각 원라이너는 **터미널 A**에서 실행하고, 필요하면 **터미널 B**에서 `bash observability/ebpf/labs/load.sh <종류>`로 부하를 만든 뒤 터미널 A에서 Ctrl-C로 끕니다.
+부하가 필요한 원라이너는 앞에 `with_load <종류> <초>`를 붙였습니다. [load.sh](../labs/load.sh) 부하를 같은 터미널에서 함께 돌리고, 부하가 끝나면 도구를 Ctrl-C로 끈 것처럼 멈춰 결과를 출력합니다. 두 터미널로 직접 해 보려면 `with_load ...` 부분을 빼고 실행한 뒤 다른 터미널에서 `bash observability/ebpf/labs/load.sh <종류> <초>`를 돌리고 Ctrl-C로 끕니다.
 
 ### LAB 1-1. probe 찾기와 인자 확인
 
@@ -110,8 +109,9 @@ bt -l 'tracepoint:block:*' | head
 bt -l 'tracepoint:sock:*'
 ```
 
-예상(`-lv`):
+예상 출력(`-lv`):
 
+<!-- lab: expect -->
 ```text
 tracepoint:syscalls:sys_enter_openat
     int __syscall_nr
@@ -126,12 +126,12 @@ tracepoint:syscalls:sys_enter_openat
 ### LAB 1-2. 이벤트마다 출력: 누가 어떤 파일을 여나
 
 ```bash
-bt -e 'tracepoint:syscalls:sys_enter_openat { printf("%-6d %-16s %s\n", pid, comm, str(args.filename)); }'
+with_load files 5 bt -e 'tracepoint:syscalls:sys_enter_openat /comm == "cat"/ { printf("%-6d %-16s %s\n", pid, comm, str(args.filename)); }'
 ```
 
-터미널 B: `bash observability/ebpf/labs/load.sh files 5`
+`/comm == "cat"/` 필터로 부하의 `cat`만 남겼습니다. 필터를 빼면 시스템 전체의 파일 열기가 쏟아집니다.
 
-예상:
+출력 예시:
 
 ```text
 2710   cat              /etc/hostname
@@ -143,22 +143,20 @@ bt -e 'tracepoint:syscalls:sys_enter_openat { printf("%-6d %-16s %s\n", pid, com
 ### LAB 1-3. 실행되는 명령 전체 보기
 
 ```bash
-bt -e 'tracepoint:syscalls:sys_enter_execve { printf("%-6d %-10s ", pid, comm); join(args.argv); }'
+with_load exec 5 bt -e 'tracepoint:syscalls:sys_enter_execve { printf("%-6d %-10s ", pid, comm); join(args.argv); }'
 ```
 
-터미널 B: `bash observability/ebpf/labs/load.sh exec 5`
-
-예상: `4823   bash       /bin/date`, `4828   bash       /bin/true`처럼 부모 프로세스 이름(`comm`, exec 직전이라 아직 bash)과 실행 인자 전체.
+출력 예시: `4823   bash       /bin/date`, `4828   bash       /bin/true`처럼 부모 프로세스 이름(`comm`, exec 직전이라 아직 bash)과 실행 인자 전체.
 
 ### LAB 1-4. 집계: 프로세스별 시스템 호출 횟수
 
 ```bash
-bt -e 'tracepoint:raw_syscalls:sys_enter { @[comm] = count(); }'
+with_load all 5 bt -e 'tracepoint:raw_syscalls:sys_enter { @[comm] = count(); }'
 ```
 
-터미널 B: `bash observability/ebpf/labs/load.sh all 5` → 터미널 A에서 Ctrl-C.
+끝에 횟수 오름차순으로 출력되어 `dd`, `bash`, `curl`이 아래쪽(많은 쪽)에 옵니다.
 
-예상: 끝에 횟수 오름차순 출력. `dd`, `bash`, `curl`이 위쪽(많은 쪽)에 옵니다.
+출력 예시:
 
 ```text
 @[curl]: 3201
@@ -169,15 +167,13 @@ bt -e 'tracepoint:raw_syscalls:sys_enter { @[comm] = count(); }'
 ### LAB 1-5. 분포: 쓰기 크기와 평균
 
 ```bash
-bt -e 'tracepoint:syscalls:sys_exit_write /comm == "dd"/ { @avg = avg(args.ret); @max = max(args.ret); @n = count(); }'
+with_load disk 5 bt -e 'tracepoint:syscalls:sys_exit_write /comm == "dd"/ { @avg = avg(args.ret); @max = max(args.ret); @n = count(); }'
 ```
 
-터미널 B: `bash observability/ebpf/labs/load.sh disk 5`
-
-예상: `load.sh`의 `dd bs=4k`이므로 `@avg: 4096`, `@max: 4096`. 필터 `/comm == "dd"/`가 다른 프로세스의 쓰기를 걸러 냈습니다.
+`load.sh`의 `dd bs=4k`이므로 `@avg: 4096`, `@max: 4096`입니다(fio가 설치돼 있으면 fio가 디스크 부하를 내므로 `dd` 줄이 없을 수 있습니다). 필터 `/comm == "dd"/`가 다른 프로세스의 쓰기를 걸러 냈습니다.
 
 ```bash
-bt -e 'tracepoint:syscalls:sys_exit_read /comm == "dd"/ { @bytes = hist(args.ret); }'
+with_load disk 5 bt -e 'tracepoint:syscalls:sys_exit_read /comm == "dd"/ { @bytes = hist(args.ret); }'
 ```
 
 `hist()`는 `[2K, 4K)`, `[4K, 8K)`처럼 2의 거듭제곱 구간별 횟수를 막대로 그립니다. 읽기 끝(`0` 바이트, 파일 끝)도 `[0]` 구간에 보입니다.
@@ -187,15 +183,15 @@ bt -e 'tracepoint:syscalls:sys_exit_read /comm == "dd"/ { @bytes = hist(args.ret
 3절의 흐름을 그대로 씁니다.
 
 ```bash
-bt -e 'tracepoint:syscalls:sys_enter_clock_nanosleep { @start[tid] = nsecs; }
+with_load exec 5 bt -e 'tracepoint:syscalls:sys_enter_clock_nanosleep { @start[tid] = nsecs; }
        tracepoint:syscalls:sys_exit_clock_nanosleep /@start[tid]/ {
          @ms[comm] = hist((nsecs - @start[tid]) / 1000000); delete(@start[tid]); }
        END { clear(@start); }'
 ```
 
-터미널 B: `bash observability/ebpf/labs/load.sh exec 5` (안에서 `sleep 0.2` 반복)
+부하(`exec`) 안에서 `sleep 0.2`를 반복합니다.
 
-예상:
+출력 예시:
 
 ```text
 @ms[sleep]:
@@ -207,24 +203,25 @@ bt -e 'tracepoint:syscalls:sys_enter_clock_nanosleep { @start[tid] = nsecs; }
 ### LAB 1-7. 주기 출력: 초당 시스템 호출 수
 
 ```bash
-bt -e 'tracepoint:raw_syscalls:sys_enter { @ = count(); } interval:s:1 { print(@); clear(@); }'
+with_load all 5 bt -e 'tracepoint:raw_syscalls:sys_enter { @ = count(); } interval:s:1 { print(@); clear(@); }'
 ```
 
-터미널 B에서 `load.sh all 5`를 실행하는 동안 숫자가 수천 → 수만으로 뛰었다가 돌아오는 것을 확인합니다.
+부하가 도는 동안 숫자가 수천 → 수만으로 뛰었다가 돌아오는 것을 확인합니다.
 
 ### LAB 1-8. CPU 샘플링: 지금 CPU를 쓰는 것은 누구인가
 
 ```bash
-bt -e 'profile:hz:99 { @[comm] = count(); } interval:s:5 { exit(); }'
-bt -e 'profile:hz:99 /comm == "dd"/ { @[kstack(5)] = count(); } interval:s:5 { exit(); }'
+with_load cpu 5 bt -e 'profile:hz:99 { @[comm] = count(); }'
+with_load disk 5 bt -e 'profile:hz:99 /comm == "dd"/ { @[kstack(5)] = count(); }'
 ```
 
-터미널 B: `bash observability/ebpf/labs/load.sh cpu 10` (첫 줄), `load.sh disk 10` (둘째 줄)
+첫 줄은 CPU 부하(`cpu`), 둘째 줄은 디스크 부하(`disk`)와 함께 실행합니다.
 
 `profile:hz:99`는 CPU마다 1초에 99번 "지금 무엇을 실행 중인가"를 찍습니다. 찍힌 횟수가 CPU 사용 비율입니다. 둘째 줄은 `dd`가 CPU를 쓸 때 커널 스택 상위 5개 함수(`ext4_map_blocks`, `iomap_iter` 등)를 보여 줍니다. 99Hz처럼 100이 아닌 값을 쓰는 이유는 다른 주기 작업과 박자가 맞아 결과가 치우치는 것을 피하기 위해서입니다.
 
 ### LAB 1-9. 사용자 프로그램 관측(uprobe): bash에 입력된 명령
 
+<!-- lab: skip reason="다른 터미널" -->
 ```bash
 bt -e 'uretprobe:/bin/bash:readline { printf("%-6d %s\n", pid, str(retval)); }'
 ```
@@ -236,12 +233,12 @@ bt -e 'uretprobe:/bin/bash:readline { printf("%-6d %s\n", pid, str(retval)); }'
 긴 프로그램은 `.bt` 파일로 둡니다. 저장소에 준비된 스크립트를 실행해 봅니다.
 
 ```bash
-bt observability/ebpf/labs/bt/opens.bt      # 파일 열기 + 결과(fd/오류), 끝에 실패 요약
-bt observability/ebpf/labs/bt/execs.bt      # exec + 부모 프로세스
-bt observability/ebpf/labs/bt/syscount.bt   # 5초마다 시스템 호출 상위 10개
+with_load files 5 bt observability/ebpf/labs/bt/opens.bt      # 파일 열기 + 결과(fd/오류), 끝에 실패 요약
+with_load exec 5 bt observability/ebpf/labs/bt/execs.bt       # exec + 부모 프로세스
+with_load all 6 bt observability/ebpf/labs/bt/syscount.bt     # 5초마다 시스템 호출 상위 10개
 ```
 
-[opens.bt](../labs/bt/opens.bt)를 열어 보면 진입(`sys_enter_openat`)에서 경로를 저장하고 종료(`sys_exit_openat`)에서 결과와 함께 출력합니다. LAB 1-6과 같은 "시작 저장 → 끝에서 사용" 패턴입니다. 예상 출력의 끝부분:
+[opens.bt](../labs/bt/opens.bt)를 열어 보면 진입(`sys_enter_openat`)에서 경로를 저장하고 종료(`sys_exit_openat`)에서 결과와 함께 출력합니다. LAB 1-6과 같은 "시작 저장 → 끝에서 사용" 패턴입니다. 출력 예시(끝부분):
 
 ```text
 실패한 열기 (프로세스, 오류 번호):

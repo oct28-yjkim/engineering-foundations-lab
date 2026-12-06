@@ -142,6 +142,7 @@ lab_up_audit
 
 예상 출력 (Vault는 맨 위에 `Success! Enabled the file audit device at: file/`가 한 줄 더):
 
+<!-- lab: expect -->
 ```text
 Path     Type    Description    Replication    Options
 ----     ----    -----------    -----------    -------
@@ -159,15 +160,16 @@ docker exec $LAB_NAME tail -n 1 /tmp/audit.log | jq '{type, path: .request.path,
 
 예상 출력 (해시 값은 실행마다 다름):
 
+<!-- lab: expect -->
 ```text
 s3cr3t
 {
   "type": "response",
   "path": "secret/data/app/db",
   "op": "read",
-  "client_token": "hmac-sha256:7b3d9b7e3d23f6bd0f73600c7dec8c2b4409e1f406b25bbe224540b881ff4994",
-  "pass": "hmac-sha256:e12e28b4c16d6c4e734fbc21aa872a36fb703013488fc97456667b94ba262a35",
-  "user": "hmac-sha256:8469fcb0f910d326f563d0f4e3331a9bed27585f49f8af5bd13491363cd907e8"
+  "client_token": "hmac-sha256:3629fa5c522cd5b71d27226f6bf79f3776b7bbc0c8942099a547ec03ad3e9548",
+  "pass": "hmac-sha256:2e45f174d4e38df9e453f83d45d7f79494f981707f10a2c925bd793da68479b7",
+  "user": "hmac-sha256:e798497eeb78ce66d271bfb92d05fcb345b847eb8eba3fbe1a363b4af4e8f4fd"
 }
 ```
 
@@ -195,6 +197,7 @@ docker exec $LAB_NAME sh -c 'wc -l < /tmp/audit.log'
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 403
 {"type":"response","path":"secret/data/app/db","error":"1 error occurred:\n\t* permission denied\n\n"}
@@ -255,6 +258,7 @@ cat $W/out/app.env
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 DB_USER=app
 DB_PASS=s3cr3t
@@ -272,13 +276,14 @@ docker exec $LAB_NAME grep -c 'auth/approle/login' /tmp/audit.log
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 DB_USER=app
 DB_PASS=n3w-pass
-2026-12-06T02:52:15.915Z [INFO]  agent.auth.handler: authenticating
-2026-12-06T02:52:15.918Z [INFO]  agent.auth.handler: authentication successful, sending token to sinks
-2026-12-06T02:52:15.925Z [INFO]  agent: (runner) rendered "(dynamic)" => "/lab/out/app.env"
-2026-12-06T02:52:25.036Z [INFO]  agent: (runner) rendered "(dynamic)" => "/lab/out/app.env"
+2026-12-06T08:33:02.402Z [INFO]  agent.auth.handler: authenticating
+2026-12-06T08:33:02.405Z [INFO]  agent.auth.handler: authentication successful, sending token to sinks
+2026-12-06T08:33:02.411Z [INFO]  agent: (runner) rendered "(dynamic)" => "/lab/out/app.env"
+2026-12-06T08:33:11.592Z [INFO]  agent: (runner) rendered "(dynamic)" => "/lab/out/app.env"
 2
 ```
 
@@ -298,8 +303,18 @@ docker exec $LAB_NAME sh -c 'rmdir /tmp/audit.log && kill -HUP $(pidof bao)'; sl
 echo "복구 후: $(code GET secret/data/app/db)"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
+```text
+실패 중: 500 / health: 200
+{"errors":["internal error"]}
+복구 후: 200
+```
+
 Vault: dev 모드 서버에 `SIGHUP`을 보내면 2.2.2에서 프로세스가 종료되므로(실측), 파일 장치를 끄고 TCP socket 장치 하나만 남긴 뒤 수신 측을 멈춥니다.
 
+<!-- lab: skip reason="Vault 전용 절차(러너는 OpenBao로 실행)" -->
 ```bash
 docker exec -d $LAB_NAME sh -c 'nc -lk -p 9090 > /dev/null'; sleep 1
 cli audit enable socket address=127.0.0.1:9090 socket_type=tcp
@@ -311,13 +326,7 @@ docker exec -d $LAB_NAME sh -c 'nc -lk -p 9090 > /dev/null'; sleep 1
 echo "복구 후: $(code GET secret/data/app/db)"
 ```
 
-예상 출력 (두 제품 동일. Vault는 위에 `Success! Enabled the socket audit device at: socket/`, `Success! Disabled audit device (if it was enabled) at: file/` 두 줄이 먼저 나옴):
-
-```text
-실패 중: 500 / health: 200
-{"errors":["internal error"]}
-복구 후: 200
-```
+Vault에서도 결과는 같고, 위에 `Success! Enabled the socket audit device at: socket/`, `Success! Disabled audit device (if it was enabled) at: file/` 두 줄이 먼저 나옵니다.
 
 `sys/health`는 200이라서 헬스체크만 보는 모니터링은 이 장애를 놓칩니다. 운영에서는 audit device를 **두 개 이상**(예: 파일 + socket) 켜 두면 하나가 실패해도 다른 하나에 기록되므로 요청이 계속 처리됩니다.
 

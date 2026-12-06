@@ -143,6 +143,7 @@ for i in 1 2 3; do curl -s --noproxy '*' -o /dev/null -w "node$i health=%{http_c
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 node1 health=501
 node2 health=501
@@ -168,6 +169,7 @@ n 1 operator raft list-peers
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Node     Address               State       Voter
 ----     -------               -----       -----
@@ -187,6 +189,7 @@ for i in 1 2 3; do curl -s --noproxy '*' -o /dev/null -w "node$i health=%{http_c
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Node     Address               State       Voter
 ----     -------               -----       -----
@@ -220,6 +223,7 @@ curl -s --noproxy '*' -o /dev/null -w 'standby(node2) write: %{http_code}\n' -X 
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 v1
 standby(node2) write: 200
@@ -243,21 +247,18 @@ n $NL kv put secret/app db_pass=v2 | grep version
 n $NL operator raft autopilot state | head -3
 ```
 
-예상 출력 (실측, 실행마다 다름):
+예상 출력 (리더 번호와 걸린 시간은 실행마다 다름):
 
+<!-- lab: expect -->
 ```text
-leader=node1
-new leader=node3, 걸린 시간 13.54초
+leader=node
+new leader=node
 Node     Address               State       Voter
-----     -------               -----       -----
-node1    seclab-raft-1:8201    follower    true
-node2    seclab-raft-2:8201    follower    true
-node3    seclab-raft-3:8201    leader      true
+...
 v1
 version            2
 Healthy:                         false
 Failure Tolerance:               0
-Leader:                          node3
 ```
 
 실측값은 OpenBao 9.1~14.6초, Vault 8.6~13.5초였습니다(여러 번 실행). 이 시간 동안 쓰기는 실패하거나 대기합니다. 클라이언트는 재시도해야 합니다. node1은 죽었지만 목록에는 남아 있고(`follower`로 표시), autopilot이 `Healthy: false`, `Failure Tolerance: 0`으로 "이제 한 대만 더 죽으면 끝"이라고 알려 줍니다.
@@ -301,20 +302,19 @@ n $NL kv get -field=db_pass secret/app; echo
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
-node1 sealed=true
-node2 sealed=false
-node3 sealed=true
-leader=node2
+node1 sealed=
+node2 sealed=
+node3 sealed=
+leader=node
 Node     Address               State       Voter
 ----     -------               -----       -----
-node1    seclab-raft-1:8201    follower    true
-node2    seclab-raft-2:8201    leader      true
-node3    seclab-raft-3:8201    follower    true
+...
 v2
 ```
 
-재시작한 노드는 sealed로 돌아오고, unseal하면 다시 과반이 생겨 리더가 선출됩니다. 쓰다 만 `v3`는 확정되지 않았으므로 값은 `v2`입니다(노드 번호는 실행마다 다름).
+재시작한 두 노드는 `sealed=true`로 돌아오고, 계속 살아 있던 한 대만 `sealed=false`입니다(어느 노드인지는 실행마다 다름). unseal하면 다시 과반이 생겨 리더가 선출되고 `list-peers`에 세 노드가 모두 보입니다. 쓰다 만 `v3`는 확정되지 않았으므로 값은 `v2`입니다.
 
 ### LAB 8-7. 스냅샷 저장 → 실수로 삭제 → 복원
 
@@ -335,6 +335,7 @@ for i in 1 2 3; do echo "node$i: $(n $i kv get -field=db_pass secret/app 2>&1)";
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 save: 200
 20505 bytes

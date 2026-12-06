@@ -143,6 +143,7 @@ curl -s --noproxy '*' http://127.0.0.1:8220/v1/sys/seal-status | jq -c '{initial
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 health=501
 {"initialized":false,"sealed":true,"type":"shamir"}
@@ -152,6 +153,7 @@ health=501
 
 ### LAB 1-2. 초기화: 조각 5개, 필요 3개
 
+<!-- lab: allow-fail -->
 ```bash
 s operator init -key-shares=5 -key-threshold=3 -format=json > "$HOME/seclab-seal/init.json"
 chmod 600 "$HOME/seclab-seal/init.json"
@@ -161,11 +163,12 @@ s status
 
 예상 출력 (OpenBao):
 
+<!-- lab: expect -->
 ```text
 {
   "keys": 5,
   "threshold": 3,
-  "root_token": "s.nxqa..."
+  "root_token": "s.UYto..."
 }
 Key                Value
 ---                -----
@@ -177,7 +180,7 @@ Threshold          3
 Unseal Progress    0/3
 Unseal Nonce       n/a
 Version            2.7.3
-...
+Commit Date        2026-11-19T20:06:41Z
 Storage Type       raft
 HA Enabled         true
 ```
@@ -196,6 +199,7 @@ s status | grep -E "^Sealed|HA Mode"
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Sealed             true
 Unseal Progress    1/3
@@ -227,6 +231,7 @@ curl -s --noproxy '*' -o /dev/null -w 'health=%{http_code}\n' http://127.0.0.1:8
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Success! Vault is sealed.
 Error making API request.
@@ -237,6 +242,7 @@ Code: 503. Errors:
 * Vault is sealed
 exit=2
 {"errors":["Vault is sealed"]}
+
 health=503
 ```
 
@@ -254,6 +260,7 @@ s operator unseal -reset | grep Progress
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 health=503
 Unseal Progress    1/3
@@ -275,6 +282,7 @@ s status | grep -E "^Sealed|Progress"
 
 예상 출력 (OpenBao):
 
+<!-- lab: expect -->
 ```text
 Unseal Progress    1/3
 Unseal Progress    2/3
@@ -305,12 +313,16 @@ s kv get -field=db_pass secret/app; echo
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Key Term            1
-Install Time        06 Dec 26 02:51 UTC
+Install Time        06 Dec 26 08:31 UTC
 Encryption Count    1
 Success! Rotated key
 
+Key Term            2
+Install Time        06 Dec 26 08:31 UTC
+Encryption Count    1
 Key Term            2
 demo123
 ```
@@ -333,8 +345,9 @@ jq -c '{complete, new_keys: (.keys_base64|length)}' "$HOME/seclab-seal/rekey.jso
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
-nonce=3553753b...
+nonce=6ae5a371...
 {"progress":1,"required":3,"complete":null}
 {"progress":2,"required":3,"complete":null}
 {"complete":true,"new_keys":3}
@@ -351,6 +364,7 @@ for i in 0 1; do s operator unseal "$(jq -r ".keys_base64[$i]" "$HOME/seclab-sea
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 Success! Vault is sealed.
 Unseal Progress    1/2

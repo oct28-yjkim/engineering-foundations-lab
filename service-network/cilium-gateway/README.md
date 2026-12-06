@@ -52,22 +52,21 @@ flowchart LR
 | 항목 | 고정 버전 |
 | --- | --- |
 | kind / node 이미지 | v0.31.0 / `kindest/node:v1.35.0` |
-| Cilium | 1.20.5 (cilium CLI stable) |
+| Cilium | 1.20.5 (cilium CLI v0.20.3) |
 | Gateway API CRD | v1.6.3 standard |
 | 자원 | 4 CPU · 8GiB · 디스크 30GiB 여유 |
 | OS | Ubuntu·Amazon Linux, Windows는 WSL2 Ubuntu + Docker |
 
 ```bash
-# 짧은 방법: 리포의 labs/ 파일로 한 번에
-#   mkdir -p ~/netlab && cp -r service-network/cilium-gateway/labs/* ~/netlab/ && cd ~/netlab
-#   source env.sh && tools_install && lab_up
+# 짧은 방법(저장소 루트): 도구 설치 + 클러스터 + Cilium을 한 번에
+#   source service-network/cilium-gateway/labs/env.sh && lab_up
+#   lab_check   # Gateway → HTTPRoute → echo 앱 정상 경로 확인,  lab_down  # 클러스터 삭제
 # 아래는 같은 내용을 한 줄씩 실행하는 방법입니다.
 mkdir -p ~/netlab/bin && cd ~/netlab
 export PATH=$HOME/netlab/bin:$PATH
 curl -sLo bin/kubectl https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl
 curl -sLo bin/kind https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-amd64
-CILIUM_CLI_VERSION=$(curl -s https://raw.githubusercontent.com/cilium/cilium-cli/main/stable.txt)
-curl -sL https://github.com/cilium/cilium-cli/releases/download/${CILIUM_CLI_VERSION}/cilium-linux-amd64.tar.gz | tar xz -C bin
+curl -sL https://github.com/cilium/cilium-cli/releases/download/v0.20.3/cilium-linux-amd64.tar.gz | tar xz -C bin
 chmod +x bin/*
 kubectl version --client; kind version; cilium version --client
 ```
@@ -88,6 +87,8 @@ cilium-cli: v0.19.x compiled with go1.25.x on linux/amd64
 | cgroup v2 | `stat -fc %T /sys/fs/cgroup` | `cgroup2fs` |
 | 노드 Ready | `kubectl get nodes` | 모두 `Ready` (Cilium 설치 후) |
 | Gateway 기능 | `kubectl get gatewayclass cilium` | `ACCEPTED True` |
+
+환경이 제대로 뜨는지는 저장소 루트에서 `python3 scripts/lab_run.py service-network/cilium-gateway --mode smoke`로 확인합니다. `lab_up` → `lab_check`(C-01 정상 경로) → `lab_down`을 차례로 실행하며, GitHub Actions도 같은 명령을 돌립니다. 형식은 [LAB 표준](../../foundations/lab-standard.md)을 따릅니다.
 
 ## 5. 심화 과제
 

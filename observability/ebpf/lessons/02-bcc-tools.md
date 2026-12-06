@@ -47,7 +47,7 @@ flowchart TB
 | 시작 시간 | 수 초(컴파일) | 즉시 |
 | 메모리 | 수십~수백 MB(LLVM) | 수 MB |
 | 도구 수 | 가장 많음 | 주요 도구 대부분 |
-| 이 코스의 `bcc` 함수 | 헤더 있으면 이쪽 | 헤더 없고 설치돼 있으면 자동 선택, `EBPF_TOOLS=core`로 강제 |
+| 이 코스의 `bcc` 함수 | libbpf-tools에 없는 도구, 또는 `EBPF_TOOLS=bcc` | 설치돼 있으면 먼저 선택, `EBPF_TOOLS=core`로 강제 |
 
 ## 3. 동작 흐름: `opensnoop`이 한 줄을 출력하기까지
 
@@ -92,27 +92,20 @@ sequenceDiagram
 ## 5. LAB
 
 ```bash
-cd ~/engineering-foundations-lab
-source observability/ebpf/labs/env.sh
+source observability/ebpf/labs/env.sh   # 저장소 루트에서
 ```
 
-`bcc <도구>`는 Ubuntu에서 `<도구>-bpfcc`, Amazon Linux에서 `/usr/share/bcc/tools/<도구>`를 실행합니다. 커널 헤더가 없으면 libbpf-tools 버전으로 넘어가며 안내 줄을 출력합니다.
+`bcc <도구>`는 libbpf-tools 버전(Ubuntu 24.04는 `/usr/sbin/<도구>`, 26.04는 `<도구>-libbpf`)이 있으면 그것을, 없으면 Ubuntu에서 `<도구>-bpfcc`, Amazon Linux에서 `/usr/share/bcc/tools/<도구>`를 실행합니다. libbpf-tools를 먼저 쓰는 이유는 시작이 빠르고, 새 커널(예: Ubuntu 26.04)에서 BCC 파이썬 도구가 `Failed to compile BPF module`로 깨지는 경우를 피하기 때문입니다. BCC 파이썬 버전을 직접 보고 싶으면 `EBPF_TOOLS=bcc bcc execsnoop`처럼 실행합니다.
 
 ### LAB 2-1. 프로세스: 무엇이 실행되고 끝나나
 
-**터미널 A**
-
 ```bash
-bcc execsnoop -T
+with_load exec 5 bcc execsnoop -T
 ```
 
-**터미널 B**
+[01 강의](01-bpftrace-basics.md#5-lab)처럼 `with_load`가 [load.sh](../labs/load.sh) 부하를 함께 돌리고 끝나면 도구를 멈춥니다. 두 터미널로 하려면 `with_load exec 5`를 빼고 실행한 뒤 다른 터미널에서 `bash observability/ebpf/labs/load.sh exec 5`를 돌립니다.
 
-```bash
-bash observability/ebpf/labs/load.sh exec 5
-```
-
-예상:
+출력 예시:
 
 ```text
 TIME     PCOMM            PID    PPID   RET ARGS
@@ -123,17 +116,15 @@ TIME     PCOMM            PID    PPID   RET ARGS
 
 `top`은 1~3초마다 화면을 찍기 때문에 0.01초 만에 끝나는 `date`·`true`는 보이지 않습니다. `execsnoop`은 exec 이벤트를 하나도 빠짐없이 받습니다.
 
-같은 방식으로 `bcc exitsnoop`을 켜고 `load.sh files 5`를 실행하면 `cat /etc/does-not-exist`가 `EXIT_CODE`에 `code 1`로 찍힙니다.
+같은 방식으로 `with_load files 5 bcc exitsnoop`을 실행하면 `cat /etc/does-not-exist`가 `EXIT_CODE`에 `code 1`로 찍힙니다.
 
 ### LAB 2-2. 파일: 실패한 열기만 보기
 
 ```bash
-bcc opensnoop -x
+with_load files 5 bcc opensnoop -x
 ```
 
-터미널 B: `bash observability/ebpf/labs/load.sh files 5`
-
-예상:
+출력 예시:
 
 ```text
 PID    COMM              FD ERR PATH
@@ -146,29 +137,25 @@ PID    COMM              FD ERR PATH
 ### LAB 2-3. 시스템 호출 집계
 
 ```bash
-bcc syscount -P -d 5        # 5초 동안 프로세스별 시스템 호출 상위
-bcc syscount -d 5           # 5초 동안 시스템 호출 종류별 상위
+with_load all 5 bcc syscount -P -d 5        # 5초 동안 프로세스별 시스템 호출 상위
+with_load all 5 bcc syscount -d 5           # 5초 동안 시스템 호출 종류별 상위
 ```
-
-터미널 B: `bash observability/ebpf/labs/load.sh all 5`
 
 예상: 프로세스별로는 `dd`, 종류별로는 `read`·`write`가 최상위.
 
 ### LAB 2-4. 네트워크: 연결 시도와 세션 수명
 
 ```bash
-bcc tcpconnect -t
+with_load net 5 bcc tcpconnect -t
 ```
-
-터미널 B: `bash observability/ebpf/labs/load.sh net 5`
 
 예상: `curl`이 `ebpf.io`(외부)와 `127.0.0.1:9`(열려 있지 않은 포트)로 연결을 시도한 줄. `tcpconnect`는 **시도**를 보여 주므로 연결 거부도 찍힙니다.
 
 ```bash
-bcc tcplife
+with_load net 5 bcc tcplife
 ```
 
-같은 부하에서의 예상(주소는 환경마다 다름):
+출력 예시(주소는 환경마다 다름):
 
 ```text
 PID     COMM             LADDR           LPORT RADDR           RPORT TX_KB  RX_KB  MS
@@ -181,12 +168,10 @@ PID     COMM             LADDR           LPORT RADDR           RPORT TX_KB  RX_K
 ### LAB 2-5. 디스크: I/O 지연 분포
 
 ```bash
-bcc biolatency -D 5 2       # 장치별, 5초 간격으로 2번 출력
+with_load disk 11 bcc biolatency -D 5 2       # 장치별, 5초 간격으로 2번 출력
 ```
 
-터미널 B: `bash observability/ebpf/labs/load.sh disk 12`
-
-예상(0인 구간은 생략):
+출력 예시(0인 구간은 생략):
 
 ```text
 disk = vda
@@ -200,16 +185,15 @@ disk = vda
 `iostat`의 `await`는 **평균**이라 대부분 20µs인데 가끔 2ms인 상황을 구분하지 못합니다. 히스토그램은 꼬리(느린 요청)를 그대로 보여 줍니다. 01 강의의 [biolat.bt](../labs/bt/biolat.bt)로도 같은 분포를 만들 수 있습니다.
 
 ```bash
-bt observability/ebpf/labs/bt/biolat.bt
+with_load disk 5 bt observability/ebpf/labs/bt/biolat.bt
 ```
 
 ### LAB 2-6. CPU: 실행 대기 시간과 프로파일
 
 ```bash
-bcc runqlat 5 1
+bcc runqlat 5 1                     # 부하 없이
+with_load cpu 6 bcc runqlat 5 1     # CPU 부하와 함께
 ```
-
-터미널 B: 먼저 부하 없이 한 번, 그다음 `bash observability/ebpf/labs/load.sh cpu 10`을 실행하며 한 번 더.
 
 | 상태 | 예상 분포 |
 | --- | --- |
@@ -218,9 +202,20 @@ bcc runqlat 5 1
 
 `runqlat`은 "실행할 준비가 됐는데 CPU를 못 받아 기다린 시간"입니다. CPU 사용률 100%보다 **실제로 기다린 시간**이 응답 지연에 직접 연결됩니다.
 
+CPU를 누가 쓰는지는 샘플링으로 봅니다. Ubuntu 24.04의 libbpf-tools(0.29)에는 `profile`이 없으므로(26.04의 0.35에는 `profile-libbpf`가 있음), 어느 배포판에서나 도는 bpftrace의 `profile` probe로 합니다.
+
 ```bash
-bcc profile -F 99 5          # 5초 동안 99Hz 스택 샘플링 (libbpf-tools 미포함 배포판은 BCC 버전으로)
+with_load cpu 5 bt -e 'profile:hz:99 { @samples[comm] = count(); }'   # 5초 동안 99Hz로 "지금 CPU에서 도는 프로세스" 세기
 ```
+
+출력 예시:
+
+```text
+@samples[stress-ng-cpu]: 1180
+@samples[swapper/0]: 230
+```
+
+`stress-ng-cpu`가 표본 대부분을 차지하면 CPU를 쓰는 범인입니다. `swapper/N`은 CPU N이 쉬고 있던 표본입니다. 함수 단위까지 보려면 `@[kstack] = count()`(커널 스택)이나 `@[ustack] = count()`(사용자 스택)로 바꾸고, BCC가 정상인 환경에서는 `bcc profile -F 99 5`도 같은 정보를 줍니다.
 
 ## 6. 제약사항과 주의점
 
@@ -230,7 +225,8 @@ bcc profile -F 99 5          # 5초 동안 99Hz 스택 샘플링 (libbpf-tools �
 | BCC 시작 비용 | 실행마다 컴파일: CPU 수 초, 메모리 수백 MB | 작은 VM·운영 서버에서는 libbpf-tools |
 | 도구마다 hook이 다름 | `tcpconnect`(BCC·libbpf)는 kprobe 사용 → kprobe가 없는 커널에서 실패. `tcplife`는 tracepoint 사용 | 실패하면 tracepoint 기반 대안(`bt/tcpconnect.bt`, `tcplife`) |
 | 옵션 차이 | BCC와 libbpf-tools 버전의 옵션이 조금 다름 | `bcc <도구> -h`로 확인 |
-| 배포판 이름 차이 | Ubuntu `-bpfcc`, AL2023 `/usr/share/bcc/tools/`, libbpf-tools는 배포판마다 이름 규칙이 다를 수 있음 | `env.sh`의 `bcc` 함수 사용 |
+| 배포판 이름 차이 | Ubuntu `-bpfcc`, AL2023 `/usr/share/bcc/tools/`. libbpf-tools는 Ubuntu 24.04 `/usr/sbin/<도구>`, 26.04 `<도구>-libbpf`, Fedora 계열 `bpf-<도구>` | `env.sh`의 `bcc` 함수 사용 |
+| 새 커널과 BCC 파이썬 | Ubuntu 26.04 GitHub 러너에서 `execsnoop-bpfcc` 등 BCC 파이썬 도구가 헤더가 있어도 전부 `Failed to compile BPF module`(2026-12 실측) | libbpf-tools 버전 사용(`bcc` 함수 기본값) |
 | 오버헤드 | `biosnoop`, `opensnoop`처럼 이벤트마다 출력하는 도구는 I/O·파일 열기가 초당 수만 건이면 부담 | 먼저 `*lat`·`*top`·`syscount`로 요약을 보고, 필요한 범위만 snoop(`-p PID`) |
 | 컨테이너 안 프로세스 | PID가 호스트 기준으로 보임 | 컨테이너 PID는 `docker inspect -f '{{.State.Pid}}'`로 호스트 PID 확인 |
 

@@ -20,7 +20,8 @@ case "${ID}" in
     # 필수: bpftrace, BCC 도구(이름 끝에 -bpfcc가 붙음)
     DEBIAN_FRONTEND=noninteractive apt-get install -y bpftrace bpfcc-tools
     # 커널 헤더(BCC가 런타임에 C 코드를 컴파일할 때 사용)와 bpftool(linux-tools에 포함)
-    for p in "linux-headers-${KREL}" linux-tools-common "linux-tools-${KREL}"; do
+    # libbpf-tools: 컴파일 없이 BTF만으로 도는 CO-RE 버전(env.sh의 bcc 함수가 먼저 사용)
+    for p in libbpf-tools "linux-headers-${KREL}" linux-tools-common "linux-tools-${KREL}"; do
       DEBIAN_FRONTEND=noninteractive apt-get install -y "$p" || missing+=("$p")
     done
     ;;
@@ -31,7 +32,7 @@ case "${ID}" in
     fi
     # 필수: bpftrace, BCC 도구(/usr/share/bcc/tools/ 아래에 설치)
     dnf install -y bpftrace bcc-tools
-    for p in bpftool "kernel-devel-${KREL}"; do
+    for p in libbpf-tools bpftool "kernel-devel-${KREL}"; do
       dnf install -y "$p" || missing+=("$p")
     done
     ;;

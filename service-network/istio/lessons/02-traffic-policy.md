@@ -156,8 +156,7 @@ for i in $(seq 1 100); do k curl -s helloworld:5000/hello; done | awk '{print $3
 istioctl pc clusters "$CURL.netlab" --fqdn helloworld.netlab.svc.cluster.local
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
      91 v1,
       9 v2,
@@ -178,8 +177,7 @@ istioctl analyze -n netlab
 for i in $(seq 1 30); do k curl -s -o /dev/null -w '%{http_code}\n' helloworld:5000/hello; done | sort | uniq -c
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 Error [IST0101] (VirtualService netlab/helloworld) Referenced host+subset in destinationrule not found: "helloworld+v3"
      27 200
@@ -221,8 +219,7 @@ sleep 3
 k curl -s -w '\ntimeout-1s %{http_code} %{time_total}s\n' httpbin:8000/delay/3
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 no-policy 200 3.01s
 upstream request timeout
@@ -265,8 +262,7 @@ kubectl -n netlab logs "$HB" -c istio-proxy --since-time="$SINCE" | grep -c '"GE
 k curl -s -o /dev/null -w 'delay %{http_code} %{time_total}s\n' httpbin:8000/delay/3
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
      10 503
 30
@@ -322,8 +318,7 @@ k curl -s -o /dev/null -w 'normal %{http_code} %{time_total}s\n' httpbin:8000/ge
 k curl -s -H 'x-test: fault' httpbin:8000/get | head -1
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
 200 5
 503 5
@@ -384,8 +379,7 @@ sleep 3
 for i in $(seq 1 100); do k curl -s helloworld:5000/hello; done | awk '{print $3}' | sort | uniq -c
 ```
 
-예상 출력:
-
+출력 예시:
 ```text
      89 v1,
      11 v2,

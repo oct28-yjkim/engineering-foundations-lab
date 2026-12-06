@@ -10,29 +10,53 @@
 
 ## 2. 새 실행 폴더 준비
 
-저장소 루트의 bash(Ubuntu·Amazon Linux·WSL2)에서 수행합니다. Node.js 20.19 이상이 필요합니다(Ubuntu는 [NodeSource](https://github.com/nodesource/distributions) 또는 `nvm`, Amazon Linux 2023은 `sudo dnf install -y nodejs20`). `lab-workspaces/sentry-sdk`가 이미 있으면 새 이름을 쓰고 아래 경로도 함께 바꿉니다.
+저장소 루트의 bash(Ubuntu·Amazon Linux·WSL2)에서 수행합니다. Node.js 20.19 이상이 필요합니다(Ubuntu는 [NodeSource](https://github.com/nodesource/distributions) 또는 `nvm`, Amazon Linux 2023은 `sudo dnf install -y nodejs20`). [env.sh](env.sh)의 `lab_up`이 `lab-workspaces/sentry-sdk`에 SDK를 고정 버전으로 설치하고 예제를 복사합니다. 이미 설치돼 있으면 건너뜁니다.
 
 ```bash
-mkdir lab-workspaces/sentry-sdk
-cp observability/sentry/labs/sdk-memory.mjs lab-workspaces/sentry-sdk/
+source observability/sentry/labs/env.sh
+lab_up
 cd lab-workspaces/sentry-sdk
-npm init -y
-npm install --save-exact --ignore-scripts @sentry/node@11.23.0
-node --version
 npm ls @sentry/node
 ```
 
-`mkdir`가 이미 있다는 오류로 멈추면 새 이름을 씁니다. SDK는 복사한 script 옆의 node_modules에서 읽습니다. package-lock.json과 버전을 결과와 함께 보존합니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+...
+└── @sentry/node@11.23.0
+```
+
+SDK는 복사한 script 옆의 node_modules에서 읽습니다. package-lock.json과 버전을 결과와 함께 보존합니다. 끝나면 `lab_down`으로 작업 폴더를 지웁니다.
 
 ## 3. 정상 이벤트를 예측하고 실행
 
 먼저 [소스](sdk-memory.mjs)를 읽습니다. alpha/beta 두 scope는 같은 합성 비밀 표식을 넣지만 `beforeSend`가 제거합니다. scope 태그는 서로 섞이지 않아야 합니다.
 
-```text
+```bash
 node sdk-memory.mjs
 ```
 
-예상: `SDK_MEMORY_PASS`, events=2, `flushed/countOK/idsOK/scopesOK/scrubbed` 모두 true, exit 0입니다. 무작위 event ID 자체의 값은 고정하지 않고 capture 반환 ID와 envelope ID가 일치하는지 확인합니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+{
+  "status": "SDK_MEMORY_PASS",
+  "sdk": "11.23.0",
+  "events": 2,
+  "checks": {
+    "flushed": true,
+    "countOK": true,
+    "idsOK": true,
+    "scopesOK": true,
+    "scrubbed": true
+  },
+  "serverIngestionVerified": false
+}
+```
+
+`SDK_MEMORY_PASS`, events=2, `flushed/countOK/idsOK/scopesOK/scrubbed` 모두 true, exit 0입니다. 무작위 event ID 자체의 값은 고정하지 않고 capture 반환 ID와 envelope ID가 일치하는지 확인합니다.
 
 | 관측 | 의미 | 아직 확인하지 않은 것 |
 | --- | --- | --- |
@@ -43,13 +67,47 @@ node sdk-memory.mjs
 
 ## 4. hook 누락을 진단하고 회복
 
-```text
+<!-- lab: expect-fail -->
+```bash
 node sdk-memory.mjs --keep-marker
 ```
 
-예상: `SDK_MEMORY_FAIL`, events=2, scrubbed=false, exit 1입니다. 입력 생성과 전송은 됐지만 제거 hook가 표식을 남겼습니다. 서버 장애나 이벤트 누락으로 오진하지 않습니다. payload 자체는 stdout에 출력하지 않습니다.
+예상 출력:
 
-다시 인자 없이 실행하면 scrubbed=true와 exit 0으로 회복해야 합니다. 실패 출력만 얻는 것이 아니라 원인인 hook를 설명하고 정상 정답으로 돌아왔음을 확인합니다.
+<!-- lab: expect -->
+```text
+{
+  "status": "SDK_MEMORY_FAIL",
+  "sdk": "11.23.0",
+  "events": 2,
+  "checks": {
+    "flushed": true,
+    "countOK": true,
+    "idsOK": true,
+    "scopesOK": true,
+    "scrubbed": false
+  },
+  "serverIngestionVerified": false
+}
+```
+
+`SDK_MEMORY_FAIL`, events=2, scrubbed=false, exit 1입니다. 입력 생성과 전송은 됐지만 제거 hook가 표식을 남겼습니다. 서버 장애나 이벤트 누락으로 오진하지 않습니다. payload 자체는 stdout에 출력하지 않습니다.
+
+다시 인자 없이 실행하면 scrubbed=true와 exit 0으로 회복해야 합니다.
+
+```bash
+node sdk-memory.mjs | grep -E '"status"|"scrubbed"'
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+  "status": "SDK_MEMORY_PASS",
+    "scrubbed": true
+```
+
+실패 출력만 얻는 것이 아니라 원인인 hook를 설명하고 정상 정답으로 돌아왔음을 확인합니다.
 
 ## 5. 실제 프로젝트로 넘어가는 순서
 
