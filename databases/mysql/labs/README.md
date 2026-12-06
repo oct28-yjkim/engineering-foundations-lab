@@ -25,6 +25,10 @@ lab_down        # 컨테이너와 볼륨 삭제
 | `myl` | `my --table efl_lab`, 강의의 `sql` 블록을 이걸로 실행 |
 | `my_lab_schema` | `efl_lab` schema를 지우고 다시 만듦 |
 | `lab_up` / `lab_check` / `lab_down` | 준비 / 확인 / 정리 |
+| `myr` | `my -N -r --batch efl_lab`, 머리글 없이 값만 받아 셸 변수에 담을 때 |
+| `mysh` | 컨테이너 안에서 셸 명령 실행(데이터 디렉터리 확인·`mysqldump` 등) |
+| `my2_fresh` | 두 번째 서버(복제본) `replica`를 새로 만들고 접속 가능할 때까지 기다림. 강의 05·06에서 사용 |
+| `my2` / `my2l` | 복제본에 `mysql` 클라이언트 실행 / 표 형식 |
 
 강의 전체를 한 번에 검증하려면 공통 러너를 씁니다. 러너는 `lab_up`, 강의마다 `my_lab_schema`, `sql` 블록 실행과 예상 출력 비교, `lab_check`(아래 `engine_lab.py --run-local` 포함), `lab_down` 순서로 돕니다.
 
@@ -36,7 +40,7 @@ python3 scripts/lab_run.py databases/mysql
 
 [Compose](../compose.yaml)는 Docker Official Image `mysql:8.4.11`을 사용합니다. 별도 Docker 엔진·Compose v2·이미지 다운로드 네트워크와 디스크가 필요합니다. Python SQL connector나 호스트의 `mysql` client 설치는 필요하지 않고, Docker CLI가 PATH에서 실행 가능해야 합니다.
 
-이 구성은 `engineering-foundations-mysql-lab` project의 단일 service `mysql`, hostname `efl-mysql-lab`, server_id `8411`입니다. 기존 PostgreSQL/ClickHouse/Kafka/OpenSearch와 network·volume을 공유하지 않습니다. **호스트 포트를 전혀 열지 않으며**, 로컬 Docker exec로 컨테이너 안의 Unix socket에 연결합니다. Docker daemon 접근 권한 자체는 강력한 관리자 권한이므로 격리된 개인 개발 환경에서만 사용합니다.
+이 구성은 `engineering-foundations-mysql-lab` project의 기본 service `mysql`(hostname `efl-mysql-lab`, server_id `8411`)과, 강의 05·06에서만 `my2_fresh`로 켜는 profile `replica` service(hostname `efl-mysql-replica`, server_id `8412`, 메모리 1GB 추가)입니다. 기존 PostgreSQL/ClickHouse/Kafka/OpenSearch와 network·volume을 공유하지 않습니다. **호스트 포트를 전혀 열지 않으며**, 로컬 Docker exec로 컨테이너 안의 Unix socket에 연결합니다. Docker daemon 접근 권한 자체는 강력한 관리자 권한이므로 격리된 개인 개발 환경에서만 사용합니다.
 
 root 비밀번호 `local_mysql_root_not_for_production`은 공개된 학습용 dummy입니다. 실제 비밀이 아니며 운영·공유 호스트·개인정보에는 사용할 수 없습니다. root는 실습 편의를 위한 고권한 계정이고 앱 권한 설계가 아닙니다. 호스트 포트가 없다고 다른 컨테이너·Docker 관리자·로컬 사용자로부터 완전한 보안 격리가 생기지는 않습니다.
 
@@ -121,9 +125,9 @@ docker compose -f databases/mysql/compose.yaml start
 
 stop/start는 named volume을 보존합니다. 기존 volume에는 환경변수 변경이 초기 계정/데이터를 다시 적용하지 않습니다. 비밀번호가 안 맞는다고 volume을 지우지 말고 실제 대상·초기화 이력·보존 여부를 먼저 확인합니다. 삭제 명령은 자동 제공하지 않으며 필요한 결과를 별도 보존하고 정확한 대상의 소유권을 확인한 뒤 결정합니다.
 
-엄밀한 재현에는 git commit·image digest·서버/OS/아키텍처·SQL mode·charset/collation·isolation·durability/binlog·데이터 fingerprint를 기록합니다. `sync_binlog=1`과 `innodb_flush_log_at_trx_commit=1` 설정 확인은 장치의 실제 fsync 내구성이나 backup 존재를 증명하지 않습니다. GTID가 켜져 있어도 replica는 생성되지 않습니다.
+엄밀한 재현에는 git commit·image digest·서버/OS/아키텍처·SQL mode·charset/collation·isolation·durability/binlog·데이터 fingerprint를 기록합니다. `sync_binlog=1`과 `innodb_flush_log_at_trx_commit=1` 설정 확인은 장치의 실제 fsync 내구성이나 backup 존재를 증명하지 않습니다. GTID가 켜져 있어도 복제본은 `my2_fresh`를 실행해야 생깁니다.
 
-기본 환경에는 다중 노드, replication channel, Group Replication/Router, CDC, backup 보관소, 실제 PITR, TLS/역할 기반 앱이 없습니다. [8주 연구](../../../capstones/mysql-transaction-recovery.md)에서 별도 구성하고 미검증 경계를 줄입니다. MariaDB·Aurora·관리형 MySQL에 그대로 적용하지 않습니다.
+기본 환경의 두 번째 서버로 비동기·반동기 복제와 복제 기반 PITR(강의 05·06)까지는 실측합니다. Group Replication/Router, CDC, backup 보관소, TLS 앱은 없습니다. [8주 연구](../../../capstones/mysql-transaction-recovery.md)에서 별도 구성하고 미검증 경계를 줄입니다. MariaDB·Aurora·관리형 MySQL에 그대로 적용하지 않습니다.
 
 ## 부록: 선택 오프라인 원리 모형
 

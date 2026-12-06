@@ -38,7 +38,7 @@ python3 -B databases/mysql/labs/offline_lab.py --lab index-lookup
 - projection은 `pk`, `tenant`, `score`, `payload`의 중복 없는 목록이다.
 - `payload`를 요청하지 않으면 tuple에 있는 값만 반환한다. 요청하면 일치한 tuple마다 PK mapping을 1회 조회한다.
 - `secondary_entries`는 **조건을 만족하여 소비한 tuple 수**, `clustered_lookups`는 **반환 값을 얻기 위한 논리 record fetch 수**다. 입력 검증·정렬·인덱스 생성·범위 경계 탐색 비용은 집계하지 않는다.
-- 정수 범위 `[-(2^63-1), 2^63-1]`와 PK 양수 조건은 이 교육 코드의 계약이다. MySQL 컬럼 타입이나 내부 transaction ID 형식을 재현하는 값이 아니다.
+- 정수 범위 `[-(2^63-1), 2^63-1]`와 PK 양수 조건은 이 교육 코드의 계약이다. MySQL 열 타입이나 내부 transaction ID 형식을 재현하는 값이 아니다.
 
 실제 InnoDB secondary record에는 clustered record를 찾기 위한 primary key 값이 포함된다. 이것이 이 모델의 출발점이다. [Clustered and Secondary Indexes](https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html)
 

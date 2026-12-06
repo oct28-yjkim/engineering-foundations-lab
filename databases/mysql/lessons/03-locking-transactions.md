@@ -1,98 +1,464 @@
-# 03. 잠금·deadlock·트랜잭션 — 행의 안전성과 업무 규칙은 다르다
+# 03. 잠금과 트랜잭션 딥다이브 — 갭 잠금·교착·write skew
 
-[← 이전 강의](02-buffer-redo-mvcc.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-optimizer-execution.md)
+[← 02 버퍼 풀·redo·MVCC](02-buffer-redo-mvcc.md) · [학습 순서](../learning-path.md) · [다음: 04 옵티마이저와 실행 →](04-optimizer-execution.md)
 
-[커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
+[용어 사전](../glossary.md) · [공식 문서: InnoDB 잠금](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html) · [SQL 문별 잠금](https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html) · [교착 상태](https://dev.mysql.com/doc/refman/8.4/en/innodb-deadlocks.html) · [오류 처리](https://dev.mysql.com/doc/refman/8.4/en/innodb-error-handling.html) · [data_locks](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-data-locks-table.html)
 
-범위는 OFFLINE / LOCAL-SESSIONS입니다. CPU `deadlock`은 wait-for graph의 순환을 다루며 InnoDB lock manager의 희생자 정책·MDL·latch를 재현하지 않습니다. 실제 실습은 개인 schema의 A/B 및 관측 C 세션에서 수행하고, 기다리는 문장은 다른 세션으로 이동해 해제합니다. 종료 시 모든 transaction을 끝냅니다.
+**한 줄 요약:** InnoDB의 행 잠금은 "행"이 아니라 **인덱스 레코드와 그 사이 간격(갭)** 에 걸립니다. 그래서 잠금 범위는 WHERE 조건이 아니라 **실제로 훑은 인덱스 범위**가 정하고, 인덱스 없는 조건은 테이블 전체를 잠급니다. 서로의 잠금을 기다리는 순환이 생기면 InnoDB가 즉시 한쪽을 롤백(1213)하고, 잠금 대기 시간 초과(1205)는 기본으로 **문장 하나만** 되돌립니다.
+
+이 강의를 마치면:
+
+- 같은 테이블에서 조건 다섯 가지의 잠금을 `performance_schema.data_locks`로 비교합니다.
+- 갭 잠금 때문에 INSERT가 기다리다 1205로 실패하는 것과 READ COMMITTED에서 성공하는 것을 봅니다.
+- 1205 뒤에도 트랜잭션이 살아 있어 앞의 변경이 커밋될 수 있다는 함정을 재현합니다.
+- 교착(1213)을 만들고 `LATEST DETECTED DEADLOCK`을 읽습니다.
+- REPEATABLE READ에서 write skew를 만들고 `FOR UPDATE`로 고칩니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 공유 잠금(S)·배타 잠금(X) | 열람용·수정용 열쇠 | S끼리는 함께 잡을 수 있고, X는 혼자만 |
+| 의도 잠금(IS·IX) | 건물 입구의 "안에 작업 중" 표지 | 행을 잠그기 전에 테이블에 거는 표시. 테이블 잠금과의 충돌만 빠르게 판단 |
+| 레코드 잠금 | 서류 한 장에 붙인 메모 | 인덱스 레코드 하나. `data_locks`에 `X,REC_NOT_GAP` |
+| 갭 잠금 | 서류 사이 빈 칸 막기 | 두 레코드 사이 간격. 그 사이 INSERT를 막음. `X,GAP` |
+| 넥스트키 잠금 | 서류 + 그 앞 빈 칸 | 레코드와 바로 앞 갭을 함께. RR 범위 검색의 기본. `X` |
+| 삽입 의도 잠금 | "이 칸에 넣을게요" 줄서기 | INSERT가 갭에 거는 잠금. 서로 다른 위치 INSERT끼리는 충돌 안 함 |
+| supremum | 맨 끝 책갈피 | 페이지의 마지막 가상 레코드. 여기 잠금 = 마지막 값 뒤 전부 |
+| 잠금 대기 시간 초과 | 줄 서다 포기 | `innodb_lock_wait_timeout`(기본 50초) 넘으면 `ERROR 1205` |
+| 교착(deadlock) | 좁은 길에 마주 선 두 차 | 서로의 잠금을 기다리는 순환. 감지 즉시 한쪽 롤백 `ERROR 1213` |
+| write skew | 둘 다 "한 명은 남겠지" 하고 퇴근 | 각자 같은 사실을 읽고 서로 다른 행을 고쳐 규칙(불변식)이 깨지는 이상 |
+| `SKIP LOCKED` | 남이 잡은 일감은 건너뛰기 | 잠긴 행을 기다리지 않고 건너뜀. 작업 큐에 사용 |
+
+## 2. 구조
+
+**그림 3-1. 물리 구조: 잠금 정보가 사는 곳**
+
+```mermaid
+flowchart TB
+    subgraph MYSQLD["프로세스 mysqld"]
+        subgraph SRV["서버 계층"]
+            MDL["메타데이터 잠금(MDL)<br/>테이블 정의 보호"]
+        end
+        subgraph INNO["InnoDB"]
+            LSYS["잠금 시스템<br/>해시 테이블(페이지별 비트맵)"]
+            WFG["교착 감지기<br/>대기 그래프 탐색"]
+            TRX["트랜잭션 목록<br/>INNODB_TRX"]
+        end
+        PS["performance_schema<br/>data_locks · data_lock_waits · metadata_locks"]
+    end
+    REDO[("redo · undo")]
+    LSYS -->|"대기 발생 시"| WFG
+    WFG -.->|"희생자 롤백"| TRX
+    TRX -->|"롤백 시 undo 적용"| REDO
+    PS -.->|"조회"| LSYS
+    PS -.->|"조회"| MDL
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class MDL,LSYS,TRX proc
+    class WFG,PS ctrl
+    class REDO store
+```
+
+행 잠금은 디스크에 저장되지 않는 **메모리 구조**입니다. 페이지마다 레코드 수만큼의 비트맵으로 "이 트랜잭션이 이 페이지의 몇 번째 레코드를 잠갔다"를 표시하므로 많은 행을 잠가도 메모리가 크지 않습니다. 서버가 재시작하면 잠금은 모두 사라지고, 커밋되지 않은 트랜잭션은 undo로 롤백됩니다.
+
+**그림 3-2. 논리 구조: 인덱스 위의 레코드와 갭 (LAB 3-1 테이블)**
+
+```mermaid
+flowchart LR
+    INF["-∞"] -->|"갭 (-∞,10)"| R10["10"]
+    R10 -->|"갭 (10,20)"| R20["20"]
+    R20 -->|"갭 (20,30)"| R30["30"]
+    R30 -->|"갭 (30,40) …"| R80["80"]
+    R80 -->|"갭 (80,+∞)"| SUP["supremum"]
+    Q1["id > 10 AND id < 20<br/>X,GAP on 20"] -.->|"갭만"| R20
+    Q2["id = 20<br/>X,REC_NOT_GAP on 20"] -.->|"레코드만"| R20
+    Q3["id = 25 (없음)<br/>X,GAP on 30"] -.->|"갭만"| R30
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class INF,R10,R20,R30,R80,SUP store
+    class Q1,Q2,Q3 ctrl
+```
+
+`data_locks`의 `LOCK_DATA`가 20이고 `LOCK_MODE`가 `X,GAP`이면 "20 **앞의** 갭 (10,20)"입니다. 갭 잠금은 서로 충돌하지 않습니다(같은 갭을 여러 트랜잭션이 잡을 수 있음). 막는 대상은 그 갭에 들어가려는 INSERT의 삽입 의도 잠금뿐입니다.
+
+| 잠금 종류 | `LOCK_MODE` 표시 | 막는 것 |
+| --- | --- | --- |
+| 테이블 의도 | `IX`, `IS` | `LOCK TABLES ... WRITE` 같은 테이블 잠금 |
+| 레코드만 | `X,REC_NOT_GAP` | 그 레코드 수정·잠금 |
+| 갭만 | `X,GAP` | 그 갭으로의 INSERT |
+| 넥스트키 | `X` | 레코드 + 앞 갭 |
+| 삽입 의도 | `X,GAP,INSERT_INTENTION` | (기다리는 쪽에 보임) |
+
+## 3. 동작 흐름
 
 <a id="my05"></a>
-## MY05 · record·gap·next-key·insert intention·대기 그래프
 
-### 원리
+### 3-1. 대기와 교착 감지
 
-InnoDB의 row lock을 논리 행 하나에 붙은 자물쇠로만 이해하면 범위 쓰기를 설명할 수 없습니다. 실제 인덱스 record·gap과 접근 경로를 봅니다. next-key는 record와 앞 gap을 함께 다루고, gap lock은 삽입을 억제합니다. gap S/X 이름을 일반 record S/X 충돌표와 동일시하지 않습니다. insert intention도 “모든 INSERT끼리 배타적”이라는 뜻이 아닙니다. [InnoDB locking](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html).
+**그림 3-3. 동작 흐름: 반대 순서로 두 행을 고치는 교착 (LAB 3-4)**
 
-RR의 존재하는 고유 키에 대한 완전한 고유 검색과 범위/부분 키 검색은 같은 footprint가 아닙니다. RC가 일반 검색의 gap locking을 줄여도 FK·duplicate-key 검사의 예외가 있습니다. index를 추가하거나 query를 rewrite하면 latency뿐 아니라 잠금 대상도 바뀔 수 있습니다. [격리별 잠금](https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html).
-
-### 실험 1: 같은 WHERE가 아니라 실제 index range
-
-```sql
-CREATE TABLE my05_gap_run01 (id INT PRIMARY KEY, n INT NOT NULL) ENGINE=InnoDB;
-INSERT INTO my05_gap_run01 VALUES (10,1),(20,1),(30,1);
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 트랜잭션 A
+    participant L as 잠금 시스템
+    participant D as 교착 감지기
+    participant B as 트랜잭션 B
+    A->>L: UPDATE id=1 → X 잠금 획득
+    B->>L: UPDATE id=2 → X 잠금 획득
+    A->>L: UPDATE id=2 → B가 보유, 대기
+    B->>L: UPDATE id=1 → A가 보유, 대기 요청
+    L->>D: 대기 그래프 검사 (innodb_deadlock_detect=ON)
+    D-->>D: A→B→A 순환 발견
+    D->>A: 희생자 선택 (변경 행이 적은 쪽 등)
+    A-->>A: ERROR 1213, 트랜잭션 전체 롤백
+    L-->>B: id=1 잠금 획득 → 진행 → COMMIT
 ```
 
-1. A는 RR transaction을 시작하고 `SELECT * FROM my05_gap_run01 WHERE id>10 AND id<20 FOR UPDATE;`를 실행합니다. 결과가 0행이라는 사실만으로 잠금이 없다고 결론 내리지 않습니다.
-2. B는 열린 transaction 밖에서 `SET SESSION innodb_lock_wait_timeout=3;`을 설정하고 transaction을 시작한 뒤 ID 15를 INSERT합니다. A가 열린 동안의 대기/timeout과 오류를 기록하고 B를 명시적으로 ROLLBACK합니다.
-3. A도 ROLLBACK한 뒤 새로운 transaction의 B에서 같은 INSERT가 성공하는지 확인하고 ROLLBACK합니다. **오류 대조군과 성공 대조군**이 모두 있어야 합니다.
-4. 같은 데이터를 유지한 별도 실행에서 A를 RC로 바꿉니다. PK/FK/중복 키 검사가 섞이지 않은 이 삽입의 차이를 관측합니다. 이를 “RC에서는 gap lock이 절대 없다”로 일반화하지 않습니다.
-5. A의 조건을 존재하는 `id=20` 고유 검색으로 바꾸고 대조합니다. 정확한 lock mode·index·range는 관측으로 기록하며 query predicate 경계와 물리 lock 경계가 항상 같다고 가정하지 않습니다.
-
-권한 있는 관측 C에서 [Performance Schema lock tables](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-lock-tables.html)를 조회합니다. 다른 사용자의 SQL/값이 섞인 결과를 저장하지 않습니다.
-
-```sql
-SELECT ENGINE_TRANSACTION_ID, THREAD_ID, OBJECT_SCHEMA, OBJECT_NAME,
-       INDEX_NAME, LOCK_TYPE, LOCK_MODE, LOCK_STATUS, LOCK_DATA
-FROM performance_schema.data_locks
-WHERE OBJECT_SCHEMA=DATABASE() AND OBJECT_NAME LIKE 'my05_%';
-SELECT REQUESTING_ENGINE_TRANSACTION_ID, BLOCKING_ENGINE_TRANSACTION_ID,
-       REQUESTING_ENGINE_LOCK_ID, BLOCKING_ENGINE_LOCK_ID
-FROM performance_schema.data_lock_waits;
-```
-
-### 실험 2: 두 행의 반대 순서
-
-```sql
-CREATE TABLE my05_deadlock_run01 (id INT PRIMARY KEY, n INT NOT NULL) ENGINE=InnoDB;
-INSERT INTO my05_deadlock_run01 VALUES (1,0),(2,0);
-SELECT @@global.innodb_deadlock_detect, @@global.innodb_rollback_on_timeout;
-```
-
-A/B 모두 세션 `innodb_lock_wait_timeout=30`을 설정하고 transaction을 시작합니다. A는 ID 1, B는 ID 2를 `SET n=n+1`로 변경합니다. A가 ID 2를 UPDATE하여 대기하는 동안 C에서 A→B edge를 기록하고, 제한 시간 내 B가 ID 1을 UPDATE합니다. detector가 켜져 있으면 순환에 따른 1213을 관측할 수 있습니다. 어느 세션이 희생되는지는 고정하지 않습니다. detector가 꺼졌거나 1205가 먼저 발생하면 조건과 실패 순서를 기록하고 deadlock 검출 성공으로 세지 않습니다.
-
-모든 세션을 ROLLBACK한 뒤 0/0인 fixture를 검산합니다. 다음 실행은 두 transaction 모두 ID 오름차순으로 획득하여 대기·진행을 비교합니다. 이 두 행 사례의 순서 통일이 모든 쿼리·DDL·FK의 deadlock을 제거하는 증명은 아닙니다.
-
-**통과:** range/gap/고유 키 대조군, wait edge와 순환, 오류·희생자·최종 값을 제출합니다. MDL·row lock·latch를 같은 대기 원인으로 뭉뚱그리면 미통과입니다.
+교착 감지는 대기를 시작하는 순간 바로 돌기 때문에 기다리지 않고 즉시 끝납니다. 희생자는 고칠 행이 적은(롤백 비용이 작은) 트랜잭션을 고르지만 어느 쪽이 될지 앱이 정할 수는 없습니다.
 
 <a id="my06"></a>
-## MY06 · write skew·전체 transaction 재시도·미확정 commit
 
-### 반례: RR은 직렬성의 보장이 아니다
+### 3-2. 오류별로 되돌려지는 범위
 
-```sql
-CREATE TABLE my06_duty_run01 (
-  doctor_id INT PRIMARY KEY, on_call BOOLEAN NOT NULL
-) ENGINE=InnoDB;
-INSERT INTO my06_duty_run01 VALUES (1,TRUE),(2,TRUE);
+| 오류 | 되돌리는 범위 | 앱이 할 일 |
+| --- | --- | --- |
+| `1213 Deadlock found` | **트랜잭션 전체** 롤백 | 트랜잭션을 처음(읽기·판단 포함)부터 다시 |
+| `1205 Lock wait timeout` | 기본은 **실패한 문장만**(`innodb_rollback_on_timeout=OFF`) | 명시적으로 `ROLLBACK` 후 처음부터. 그냥 `COMMIT`하면 앞 문장 변경이 커밋됨 |
+| `1062 Duplicate entry` | 실패한 문장만 | 업무 의미에 따라 처리(이미 처리된 요청일 수 있음) |
+| 커밋 응답 유실(네트워크) | 알 수 없음 | 같은 요청 ID로 결과를 조회해 확인. 무조건 재시도하면 이중 처리 위험 |
+
+**그림 3-4. 상태 변화: 재시도 가능한 트랜잭션**
+
+```mermaid
+stateDiagram-v2
+    state "실행 중" as RUNNING
+    state "잠금 대기" as WAITING
+    state "커밋됨" as COMMITTED
+    state "전체 롤백됨" as ROLLED_BACK
+    state "문장만 실패" as STMT_FAILED
+    state "결과 불명" as UNKNOWN
+    [*] --> RUNNING: START TRANSACTION
+    RUNNING --> WAITING: 잠금 충돌
+    WAITING --> RUNNING: 잠금 획득
+    WAITING --> ROLLED_BACK: 1213 교착 희생
+    WAITING --> STMT_FAILED: 1205 시간 초과
+    STMT_FAILED --> ROLLED_BACK: 앱이 ROLLBACK
+    RUNNING --> COMMITTED: COMMIT 응답 받음
+    RUNNING --> UNKNOWN: COMMIT 응답 유실
+    UNKNOWN --> COMMITTED: 요청 ID로 조회해 확인
+    ROLLED_BACK --> RUNNING: 처음부터 재시도 (상한·지연)
+    COMMITTED --> [*]
 ```
 
-업무 불변식은 `SUM(on_call)>=1`입니다. A/B 모두 RR transaction에서 **일반 SELECT**로 합계 2를 먼저 읽습니다. A가 ID 1을 FALSE로 UPDATE하고 COMMIT한 뒤, B가 이미 읽은 판단에 따라 ID 2를 FALSE로 UPDATE하고 COMMIT합니다. 최종 합계 0이 반례입니다. 고유 PK별 서로 다른 행을 갱신하므로 이 fixture에서 같은 행 쓰기 충돌이 불변식을 대신 지키지 않습니다.
+## 4. 기능 한눈에
 
-별도 새 fixture의 개선안은 모든 해당 쓰기가 먼저 공통 guard row를 `FOR UPDATE`로 잠근 뒤 **잠금 이후의 유효한 읽기와 판단**을 수행하게 만드는 것입니다. 오래된 view에서 미리 읽은 COUNT를 재사용하지 않습니다. SERIALIZABLE을 택한 별도 실험은 단순히 RR 문자열만 바꾸고 성공이라고 쓰지 말고 잠금·대기·오류·retry의 전체 시간표를 기록합니다. 업무 규칙을 DB constraint로 표현 가능한지 먼저 검토하고 guard 병목 비용도 측정합니다.
+| 기능 | 대표 명령 |
+| --- | --- |
+| 지금 잡힌 잠금 | `SELECT * FROM performance_schema.data_locks;` |
+| 누가 누구를 기다리나 | `SELECT * FROM sys.innodb_lock_waits\G`(대기 쿼리·보유 쿼리·kill 문까지) |
+| 열린 트랜잭션 | `SELECT trx_id, trx_state, trx_started, trx_rows_locked FROM information_schema.INNODB_TRX;` |
+| 마지막 교착 | `SHOW ENGINE INNODB STATUS\G`의 `LATEST DETECTED DEADLOCK` |
+| 모든 교착을 에러 로그에 | `SET GLOBAL innodb_print_all_deadlocks = ON;` |
+| 행 잠금 읽기 | `SELECT ... FOR UPDATE`(X), `SELECT ... FOR SHARE`(S) |
+| 기다리지 않기 | `FOR UPDATE NOWAIT`(즉시 `ERROR 3572`), `FOR UPDATE SKIP LOCKED`(건너뜀) |
+| 대기 한도 | `SET SESSION innodb_lock_wait_timeout = 5;` |
 
-### 오류와 재시도 계약
+## 5. LAB
 
-deadlock 1213은 전체 transaction rollback과 연결됩니다. lock wait timeout 1205는 기본 설정에서 실패한 statement만 되돌릴 수 있으며 `innodb_rollback_on_timeout`에 따라 범위가 달라집니다. 본 실습의 애플리케이션 정책은 오류 후 명시적 ROLLBACK으로 상태를 정리하고 **읽기·판단을 포함한 새 transaction**을 시작하는 것입니다. 중복 키 오류도 무조건 전체 transaction이 사라졌다는 뜻이 아닙니다. [InnoDB error handling](https://dev.mysql.com/doc/refman/8.4/en/innodb-error-handling.html).
+```bash
+source databases/mysql/labs/env.sh
+lab_up
+```
 
+LAB은 세션 A를 백그라운드(`&`)로 띄워 잠금을 잡고 몇 초 기다리게 한 뒤, 그사이 다른 세션으로 관찰하거나 충돌을 일으킵니다.
+
+### LAB 3-1. 조건마다 다른 잠금 범위
+
+10, 20, …, 80 여덟 행을 넣고 조건 다섯 가지를 `FOR UPDATE`로 잠가 봅니다.
+
+```bash
+myl <<'SQL'
+CREATE TABLE gap_demo (id INT PRIMARY KEY, n INT NOT NULL) ENGINE=InnoDB;
+INSERT INTO gap_demo VALUES (10,1),(20,1),(30,1),(40,1),(50,1),(60,1),(70,1),(80,1);
+ANALYZE TABLE gap_demo;
+SQL
+for q in "id > 10 AND id < 20" "id BETWEEN 20 AND 30" "id = 20" "id = 25" "n = 1"; do
+  my -N efl_lab -e "START TRANSACTION; SELECT id FROM gap_demo WHERE $q FOR UPDATE; DO SLEEP(2); ROLLBACK;" > /dev/null &
+  sleep 1
+  echo "[$q] $(my -N efl_lab -e "SELECT CONCAT(LOCK_MODE, ' ', LOCK_DATA) FROM performance_schema.data_locks
+    WHERE OBJECT_NAME = 'gap_demo' AND LOCK_TYPE = 'RECORD' ORDER BY LOCK_DATA + 0" | paste -sd ';')"
+  wait
+done
+```
+
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-업무 idempotency key + 정규화한 요청 digest를 준비한다.
-deadline과 최대 attempt 안에서 transaction을 시작한다.
-잠금/현재 상태 읽기 → 업무 불변식 검사 → 변경+결과 원장 기록 → COMMIT한다.
-확정 deadlock/정책상 retry 오류면 ROLLBACK, bounded backoff+jitter 후 전체를 다시 판단한다.
-COMMIT 응답이 유실되면 성공/실패 미확정으로 분류한다.
-새 연결에서 같은 업무 key의 결과를 확인하고, 다른 digest의 key 재사용은 거절한다.
-결과 확인도 실패하면 미확정 상태를 유지하고 사용자/운영 계약에 따라 복구한다.
++------------------+---------+----------+----------+
+| Table            | Op      | Msg_type | Msg_text |
++------------------+---------+----------+----------+
+| efl_lab.gap_demo | analyze | status   | OK       |
++------------------+---------+----------+----------+
+[id > 10 AND id < 20] X,GAP 20
+[id BETWEEN 20 AND 30] X,REC_NOT_GAP 20;X 30
+[id = 20] X,REC_NOT_GAP 20
+[id = 25] X,GAP 30
+[n = 1] X supremum pseudo-record;X 10;X 20;X 30;X 40;X 50;X 60;X 70;X 80
 ```
 
-### 실험·제출
+| 조건 | 잡힌 잠금 | 뜻 |
+| --- | --- | --- |
+| `id > 10 AND id < 20` | `X,GAP 20` | 결과는 0행이지만 갭 (10,20)을 막음. 15는 못 넣음 |
+| `id BETWEEN 20 AND 30` | 20 레코드만 + 30 넥스트키 | 20은 시작점이라 레코드만, 30은 레코드와 갭 (20,30) |
+| `id = 20` | `X,REC_NOT_GAP 20` | 존재하는 값을 UNIQUE로 정확히 찾으면 레코드만 |
+| `id = 25` | `X,GAP 30` | 없는 값이면 그 자리 갭 (20,30)을 막음(나중에 25가 생기지 않게) |
+| `n = 1` | 모든 레코드 + supremum | 인덱스가 없어 전체를 훑었고, 훑은 것을 전부 잠금 = 사실상 테이블 잠금 |
 
-1. RR write skew 원본과 개선안의 정상·경합·거절 결과를 함께 냅니다. 실패를 잡는 테스트가 잘못된 원본 구현에서는 실제로 실패해야 합니다.
-2. 같은 요청의 동시 재전송, 같은 key·다른 payload, commit 응답만 유실된 조건을 설계합니다. DB row count뿐 아니라 요청별 결과·총 금액/수량을 검산합니다.
-3. 외부 메시지가 필요하면 같은 DB transaction의 outbox 기록과 외부 전달/소비자의 dedup 책임을 분리합니다. DB rollback은 이미 발송한 메시지를 되돌리지 못합니다.
-4. `SKIP LOCKED`는 queue 소비 같은 특정 계약의 선택지로 평가하며 전체 일관 조회나 모든 업무의 중복 방지 수단으로 사용하지 않습니다. skip된 작업의 재방문·starvation·lease/장애 복구를 별도로 설계합니다.
+마지막 줄이 이 강의의 핵심입니다. **WHERE에 인덱스가 없으면 UPDATE·DELETE·FOR UPDATE가 테이블 전체를 잠급니다.**
 
-**통과:** 불변식 반례, 수정 시간표, 오류별 rollback/retry 범위, 최대 시도·deadline·미확정 ledger가 필요합니다. 실패한 UPDATE 한 줄만 재실행하거나 “timeout이므로 미적용”이라고 단정하면 미통과입니다.
+### LAB 3-2. 갭 때문에 기다리는 INSERT와 대기 관찰
+
+A가 갭 (10,20)을 잡은 동안 B가 15를 넣으려 합니다. 기다리는 동안 C에서 `sys.innodb_lock_waits`로 원인을 봅니다.
+
+```bash
+my -N efl_lab -e "START TRANSACTION; SELECT id FROM gap_demo WHERE id > 10 AND id < 20 FOR UPDATE; DO SLEEP(4); ROLLBACK;" > /dev/null &
+sleep 0.5
+my efl_lab -e "SET SESSION innodb_lock_wait_timeout = 2; INSERT INTO gap_demo VALUES (15, 1);" 2> "${LAB_TMP:-/tmp}/b.err" &
+sleep 1
+myl <<< "SELECT locked_index, locked_type, waiting_lock_mode, blocking_lock_mode, waiting_query FROM sys.innodb_lock_waits;"
+wait
+cat "${LAB_TMP:-/tmp}/b.err"
+my efl_lab -e "INSERT INTO gap_demo VALUES (15, 1); DELETE FROM gap_demo WHERE id = 15;" && echo "A가 끝난 뒤 15 넣기: 성공"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
++--------------+-------------+------------------------+--------------------+-------------------------------------+
+| locked_index | locked_type | waiting_lock_mode      | blocking_lock_mode | waiting_query                       |
++--------------+-------------+------------------------+--------------------+-------------------------------------+
+| PRIMARY      | RECORD      | X,GAP,INSERT_INTENTION | X,GAP              | INSERT INTO gap_demo VALUES (15, 1) |
++--------------+-------------+------------------------+--------------------+-------------------------------------+
+ERROR 1205 (HY000) at line 1: Lock wait timeout exceeded; try restarting transaction
+A가 끝난 뒤 15 넣기: 성공
+```
+
+B의 요청은 `X,GAP,INSERT_INTENTION`, A가 쥔 것은 `X,GAP`입니다. 2초 뒤 `ERROR 1205`로 포기했고, A가 끝난 뒤에는 같은 INSERT가 성공했습니다.
+
+같은 실험을 READ COMMITTED로 바꿉니다. RC는 일반 검색·잠금 읽기에서 갭 잠금을 쓰지 않습니다(외래 키·중복 키 검사는 예외).
+
+```bash
+my -N efl_lab -e "SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED; START TRANSACTION;
+  SELECT id FROM gap_demo WHERE id > 10 AND id < 20 FOR UPDATE; DO SLEEP(3); ROLLBACK;" > /dev/null &
+sleep 0.5
+echo "RC 잠금: $(my -N efl_lab -e "SELECT COUNT(*) FROM performance_schema.data_locks WHERE OBJECT_NAME = 'gap_demo' AND LOCK_TYPE = 'RECORD'")개"
+my efl_lab -e "SET SESSION innodb_lock_wait_timeout = 2; INSERT INTO gap_demo VALUES (15, 1); DELETE FROM gap_demo WHERE id = 15;" && echo "RC에서 15 넣기: 바로 성공"
+wait
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+RC 잠금: 0개
+RC에서 15 넣기: 바로 성공
+```
+
+RC에서는 레코드 잠금이 0개이고 INSERT가 바로 성공합니다. 대신 같은 범위를 다시 읽으면 새 행(15)이 보일 수 있는 **팬텀 읽기**를 받아들이는 것입니다.
+
+### LAB 3-3. 1205 뒤에도 트랜잭션은 살아 있다
+
+B가 트랜잭션 안에서 5를 넣고(성공), 15를 넣다 1205로 실패한 뒤, 오류를 무시하고 `COMMIT`하면 어떻게 될까요? `--force`는 오류가 나도 다음 문장을 계속 실행하게 합니다(오류를 무시하는 앱 흉내). `-e`로 넘긴 문장에는 적용되지 않으므로 표준 입력으로 넘깁니다.
+
+```bash
+my -N efl_lab -e "START TRANSACTION; SELECT id FROM gap_demo WHERE id > 10 AND id < 20 FOR UPDATE; DO SLEEP(4); ROLLBACK;" > /dev/null &
+sleep 0.5
+my -N --force efl_lab 2>&1 <<'SQL'
+SET SESSION innodb_lock_wait_timeout = 2;
+START TRANSACTION;
+INSERT INTO gap_demo VALUES (5, 1);
+INSERT INTO gap_demo VALUES (15, 1);
+COMMIT;
+SQL
+wait
+myl <<< "SELECT GROUP_CONCAT(id ORDER BY id) AS ids FROM gap_demo WHERE id < 20; SELECT @@innodb_rollback_on_timeout;"
+myl <<< "DELETE FROM gap_demo WHERE id = 5;"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+ERROR 1205 (HY000) at line 4: Lock wait timeout exceeded; try restarting transaction
++------+
+| ids  |
++------+
+| 5,10 |
++------+
++------------------------------+
+| @@innodb_rollback_on_timeout |
++------------------------------+
+|                            0 |
++------------------------------+
+```
+
+15는 실패했지만 5는 커밋됐습니다. 1205는 기본 설정에서 **실패한 문장 하나만** 되돌리기 때문입니다. "송금 차감은 됐는데 입금은 실패한 채 커밋" 같은 반쪽 트랜잭션이 이렇게 생깁니다. 1205를 받으면 반드시 `ROLLBACK`하고 처음부터 다시 실행합니다(`innodb_rollback_on_timeout=ON`은 재시작이 필요한 설정입니다).
+
+### LAB 3-4. 교착 1213
+
+그림 3-3을 그대로 실행합니다. 어느 쪽이 희생될지는 매번 다를 수 있지만, 살아남은 쪽이 두 행을 모두 고치므로 최종 값은 항상 (1, 1)입니다.
+
+```bash
+myl <<< "CREATE TABLE dl (id INT PRIMARY KEY, n INT NOT NULL) ENGINE=InnoDB; INSERT INTO dl VALUES (1,0),(2,0);"
+my -N efl_lab -e "START TRANSACTION; UPDATE dl SET n = n + 1 WHERE id = 1; DO SLEEP(1);
+  UPDATE dl SET n = n + 1 WHERE id = 2; COMMIT; SELECT '커밋 성공';" 2>&1 &
+my -N efl_lab -e "START TRANSACTION; UPDATE dl SET n = n + 1 WHERE id = 2; DO SLEEP(1);
+  UPDATE dl SET n = n + 1 WHERE id = 1; COMMIT; SELECT '커밋 성공';" 2>&1 &
+wait
+myl <<< "SELECT * FROM dl ORDER BY id;"
+my -e "SHOW ENGINE INNODB STATUS\G" | sed -n '/LATEST DETECTED DEADLOCK/,/WE ROLL BACK/p' \
+  | grep -E "^\*\*\*|lock_mode" | sed -E 's/space id [0-9]+ page no [0-9]+ n bits [0-9]+ //; s/trx id [0-9]+ //'
+```
+
+예상 출력:
+
+<!-- lab: expect match=lines -->
+```text
+ERROR 1213 (40001) at line 2: Deadlock found when trying to get lock; try restarting transaction
+커밋 성공
++----+---+
+| id | n |
++----+---+
+|  1 | 1 |
+|  2 | 1 |
++----+---+
+*** (1) TRANSACTION:
+*** (1) HOLDS THE LOCK(S):
+RECORD LOCKS index PRIMARY of table `efl_lab`.`dl` lock_mode X locks rec but not gap
+*** (1) WAITING FOR THIS LOCK TO BE GRANTED:
+RECORD LOCKS index PRIMARY of table `efl_lab`.`dl` lock_mode X locks rec but not gap waiting
+*** (2) TRANSACTION:
+*** (2) HOLDS THE LOCK(S):
+RECORD LOCKS index PRIMARY of table `efl_lab`.`dl` lock_mode X locks rec but not gap
+*** (2) WAITING FOR THIS LOCK TO BE GRANTED:
+RECORD LOCKS index PRIMARY of table `efl_lab`.`dl` lock_mode X locks rec but not gap waiting
+*** WE ROLL BACK TRANSACTION (2)
+```
+
+`LATEST DETECTED DEADLOCK`은 두 트랜잭션이 각각 **쥔 잠금(HOLDS)** 과 **기다린 잠금(WAITING FOR)**, 그리고 롤백한 쪽(`WE ROLL BACK TRANSACTION`)을 보여 줍니다. 고치는 방법은 모든 코드 경로가 같은 순서(예: id 오름차순)로 행을 잠그는 것입니다. 그래도 교착은 완전히 없앨 수 없으므로 앱은 1213을 받으면 트랜잭션 전체를 다시 실행해야 합니다.
+
+### LAB 3-5. write skew와 고치기
+
+업무 규칙은 "당직 의사는 항상 1명 이상"입니다. 두 의사가 동시에 "지금 2명이니 나는 빠져도 된다"고 판단합니다. 판단에 쓰는 읽기를 일반 SELECT로 하면 둘 다 2를 보고 각자 다른 행을 고칩니다.
+
+```bash
+myl <<< "CREATE TABLE duty (doctor_id INT PRIMARY KEY, on_call BOOLEAN NOT NULL) ENGINE=InnoDB; INSERT INTO duty VALUES (1, TRUE), (2, TRUE);"
+for d in 1 2; do
+  my -N efl_lab -e "START TRANSACTION;
+    SELECT SUM(on_call) INTO @s FROM duty;
+    DO SLEEP(1);
+    UPDATE duty SET on_call = FALSE WHERE doctor_id = $d AND @s >= 2;
+    COMMIT;" &
+done
+wait
+myl <<< "SELECT SUM(on_call) AS on_call_now FROM duty;"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
++-------------+
+| on_call_now |
++-------------+
+|           0 |
++-------------+
+```
+
+규칙이 깨져 당직이 0명입니다. 두 트랜잭션이 서로 다른 행을 고쳤으므로 잠금 충돌도 없었고, RR의 일관된 읽기는 서로의 변경을 보지 못했습니다. **REPEATABLE READ는 직렬 실행을 보장하지 않습니다.**
+
+판단에 쓰는 읽기를 `FOR UPDATE`로 바꾸면 두 번째 트랜잭션은 첫 번째가 끝날 때까지 기다린 뒤 **최신 값(1명)** 을 읽고 빠지지 않습니다.
+
+```bash
+myl <<< "UPDATE duty SET on_call = TRUE;"
+for d in 1 2; do
+  my -N efl_lab -e "START TRANSACTION;
+    SELECT SUM(on_call) INTO @s FROM duty FOR UPDATE;
+    DO SLEEP(1);
+    UPDATE duty SET on_call = FALSE WHERE doctor_id = $d AND @s >= 2;
+    SELECT CONCAT('의사 $d: 읽은 당직 수 ', @s, ', 빠짐 ', ROW_COUNT());
+    COMMIT;" &
+  sleep 0.2
+done
+wait
+myl <<< "SELECT SUM(on_call) AS on_call_now FROM duty;"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+의사 1: 읽은 당직 수 2, 빠짐 1
+의사 2: 읽은 당직 수 1, 빠짐 0
++-------------+
+| on_call_now |
++-------------+
+|           1 |
++-------------+
+```
+
+먼저 잠근 의사 1은 2명을 읽고 빠졌고, 의사 2는 기다렸다가 1명을 읽고 빠지지 않았습니다. 규칙을 지키는 다른 방법은 모든 관련 쓰기가 같은 "가드 행"을 먼저 `FOR UPDATE`로 잠그는 것, 또는 SERIALIZABLE(일반 SELECT도 `FOR SHARE`로 바뀜, 대신 교착이 늘어남)입니다.
+
+### 정리
+
+```bash
+myl <<< "DROP TABLE gap_demo, dl, duty;"
+```
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 잠금 범위 = 훑은 인덱스 범위 | 엔진은 조건을 평가하기 전에 레코드를 잠금 | UPDATE·DELETE·`FOR UPDATE`의 WHERE에 인덱스, `EXPLAIN`으로 접근 경로 확인 |
+| RR 범위 검색은 갭까지 잠금 | 팬텀 방지 | INSERT 경합이 심하면 RC 검토(팬텀 허용 여부 판단 후) |
+| 1205는 기본으로 문장만 롤백 | `innodb_rollback_on_timeout=OFF`(재시작해야 바꿀 수 있음) | 1205 받으면 항상 `ROLLBACK` 후 재시도 |
+| `innodb_lock_wait_timeout` 기본 50초 | 사용자 요청이 50초간 멈출 수 있음 | 온라인 요청은 세션에서 짧게(예: 3~5초) |
+| 교착은 없앨 수 없음 | 동시성에서 순환은 언제든 가능 | 같은 잠금 순서 + 1213 재시도(횟수 상한, 지연에 무작위 값) |
+| RR도 write skew 가능 | 일관된 읽기는 잠그지 않음 | 판단에 쓰는 읽기는 `FOR UPDATE`, 또는 제약 조건(UNIQUE 등)으로 표현 |
+| 대량 동시 쓰기에서 교착 감지 비용 | 대기 그래프 탐색 | 극단적인 경우 `innodb_deadlock_detect=OFF` + 짧은 대기 한도(드문 선택) |
+| 트랜잭션 안의 외부 호출 | 잠금을 쥔 채 네트워크를 기다림 | 외부 API 호출은 트랜잭션 밖으로, 결과는 아웃박스 테이블로 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| 갑자기 쓰기가 줄줄이 멈춤 | 한 트랜잭션이 잠금을 쥔 채 방치(`BEGIN` 후 커밋 안 함) | `SELECT * FROM sys.innodb_lock_waits\G`의 `blocking_pid`, `sql_kill_blocking_connection` |
+| `ERROR 1205` 반복 | 긴 트랜잭션 또는 인덱스 없는 UPDATE의 전체 잠금 | `information_schema.INNODB_TRX`의 `trx_rows_locked`, 해당 쿼리 `EXPLAIN` |
+| `ERROR 1213` 증가 | 접근 순서 불일치, 인덱스·계획 변화로 잠금 범위 확대 | `SHOW ENGINE INNODB STATUS\G`, `innodb_print_all_deadlocks=ON` 후 에러 로그 |
+| 데이터가 반쪽만 반영됨 | 1205 뒤 롤백 없이 커밋 | 앱 오류 처리 코드, 같은 트랜잭션의 다른 변경 확인 |
+| 규칙(재고·잔액 등)이 가끔 깨짐 | write skew 또는 갱신 손실 | 판단 읽기가 `FOR UPDATE`인지, `UPDATE ... SET n = n - 1 WHERE n >= 1`처럼 조건부 갱신인지 |
+
+## 확인 문제
+
+1. 결과가 0행인 `SELECT ... WHERE id > 10 AND id < 20 FOR UPDATE`가 왜 다른 세션의 INSERT를 막나요?
+2. `UPDATE orders SET state = 'x' WHERE memo = 'y'`(memo에 인덱스 없음)는 무엇을 잠그나요?
+3. 1205를 받은 뒤 `COMMIT`하면 무슨 일이 생기나요?
+4. LAB 3-5의 원래 코드에 `SET SESSION TRANSACTION ISOLATION LEVEL SERIALIZABLE`만 추가하면 결과는?
+
+<details><summary>답 보기</summary>
+
+1. RR은 범위 검색에서 갭 (10,20)에 갭 잠금을 걸어, 그 사이에 새 행이 생기는 팬텀을 막습니다. INSERT는 그 갭에 삽입 의도 잠금을 요청하고 기다립니다.
+2. 인덱스가 없어 클러스터형 인덱스를 처음부터 끝까지 훑으므로 모든 레코드와 갭(supremum 포함)을 잠급니다. 사실상 테이블 전체 쓰기가 막힙니다.
+3. 실패한 문장만 되돌려졌고 트랜잭션은 열려 있으므로, 그 전에 성공한 문장의 변경이 커밋됩니다.
+4. SERIALIZABLE에서는 일반 SELECT가 `FOR SHARE`(S 잠금)가 되어 두 트랜잭션이 모두 S를 잡은 뒤 서로의 X 요청을 기다리므로 교착이 나고 한쪽이 1213으로 롤백됩니다. 규칙은 지켜지지만 앱이 재시도해야 합니다.
+
+</details>
 
 ---
 
-[← 이전 강의](02-buffer-redo-mvcc.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-optimizer-execution.md)
+[← 02 버퍼 풀·redo·MVCC](02-buffer-redo-mvcc.md) · [학습 순서](../learning-path.md) · [다음: 04 옵티마이저와 실행 →](04-optimizer-execution.md)
