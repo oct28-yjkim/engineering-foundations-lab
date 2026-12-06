@@ -146,9 +146,10 @@ bt -e 'BEGIN { printf("hello eBPF\n"); exit(); }'
 
 <!-- lab: expect -->
 ```text
-Attaching 1 probe...
 hello eBPF
 ```
+
+첫 줄로 bpftrace 0.20 이하는 `Attaching 1 probe...`, 그보다 새 버전(Ubuntu 26.04 등)은 `Attached 1 probe`를 먼저 출력합니다. 둘 다 "probe 1개를 커널에 붙였다"는 뜻입니다.
 
 이번에는 실제 커널 이벤트를 셉니다. 10초 동안 어떤 프로세스가 파일을 많이 여는지 봅니다.
 
@@ -224,15 +225,14 @@ bt -l 'kprobe:vfs_read*'
 bt -v -e 'BEGIN { printf("ok\n"); exit(); }' 2>&1 | grep -i -E "verifier|processed" | head
 ```
 
-예상 출력:
+출력 예시(bpftrace 0.20):
 
-<!-- lab: expect -->
 ```text
 The verifier log:
 processed 59 insns (limit 1000000) max_states_per_insn 1 total_states 4 peak_states 4 mark_read 0
 ```
 
-`-v`는 verifier 로그를 보여 줍니다. `processed 59 insns`는 verifier가 프로그램의 모든 실행 경로를 따라가며 검사한 명령 수이고, `limit 1000000`을 넘으면 로드가 거절됩니다. 로드가 실패할 때(`Error loading program`) 이 로그의 마지막 몇 줄이 거절 이유입니다. 예를 들어 이 저장소의 [tcpconnect.bt](../labs/bt/tcpconnect.bt)를 만들 때 bpftrace 0.20 + 커널 6.18 조합에서 `dereference of modified ctx ptr ... disallowed`로 거절되어, 필드를 지역 변수로 먼저 복사하는 방식으로 고쳤습니다.
+`-v`는 verifier 로그를 보여 줍니다(로그 형식은 bpftrace 버전마다 달라서, 새 버전에서는 이 grep에 아무것도 안 걸릴 수 있습니다. 그때는 `| head` 없이 전체를 보며 `processed`를 찾습니다). `processed 59 insns`는 verifier가 프로그램의 모든 실행 경로를 따라가며 검사한 명령 수이고, `limit 1000000`을 넘으면 로드가 거절됩니다. 로드가 실패할 때(`Error loading program`) 이 로그의 마지막 몇 줄이 거절 이유입니다. 예를 들어 이 저장소의 [tcpconnect.bt](../labs/bt/tcpconnect.bt)를 만들 때 bpftrace 0.20 + 커널 6.18 조합에서 `dereference of modified ctx ptr ... disallowed`로 거절되어, 필드를 지역 변수로 먼저 복사하는 방식으로 고쳤습니다.
 
 ## 6. 제약사항과 주의점
 

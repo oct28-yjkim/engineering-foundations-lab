@@ -117,17 +117,17 @@ access_log 20 | grep -m1 'flags=UO'
 
 <!-- lab: expect -->
 ```text
-      2 200
-      8 503
+200
+503
 cluster.app_limited.upstream_cx_overflow:
 cluster.app_limited.upstream_rq_pending_overflow:
-cluster.app_limited.upstream_rq_total: 2
-shop.local /delay/1000 code=503 flags=UO details=upstream_reset_before_response_started{overflow} upstream=127.0.0.1:18081 rid=2f7afd5d-2873-46e6-941d-7e517229e116 ms=0
+cluster.app_limited.upstream_rq_total:
+shop.local /delay/1000 code=503 flags=UO details=upstream_reset_before_response_started{overflow}
 ```
 
 - 1개는 연결을 차지하고, 1개는 대기 줄에서 기다렸다 처리(합계 200 두 개). 나머지 8개는 `ms=0`, 즉 **기다리지 않고 바로** 거절됐습니다.
 - `upstream_rq_total: 2`: backend는 2건만 받았습니다. 넘친 요청은 backend를 괴롭히지 않습니다.
-- 넘친 8개가 `upstream_cx_overflow`(연결 한도)와 `upstream_rq_pending_overflow`(대기 줄 한도) 중 어디에 세지는지는 동시 도착 타이밍에 따라 달라집니다. 실측에서는 3:0과 3:5가 모두 나왔습니다. 200이 2개, 나머지는 503이면 정상입니다.
+- 넘친 8개가 `upstream_cx_overflow`(연결 한도)와 `upstream_rq_pending_overflow`(대기 줄 한도) 중 어디에 세지는지는 동시 도착 타이밍에 따라 달라집니다. 실측에서는 3:0, 3:5, 1:8이 모두 나왔고, 대기 줄에서 넘친 요청은 access log의 `upstream=`이 `-`로 찍힙니다. 200이 2개(타이밍에 따라 1개), 나머지는 503이면 정상입니다. 실측에서 첫 요청이 연결을 잡기 전에 나머지가 도착해 `1 200 / 9 503`, `upstream_rq_total: 1`이 나온 적도 있습니다.
 
 ### LAB 4-2. outlier detection — 아픈 서버 빼기
 
@@ -144,8 +144,8 @@ for i in $(seq 10); do curl -s -H 'Host: shop.local' localhost:10000/version | j
 
 <!-- lab: expect -->
 ```text
-      5 v1
-      5 v2
+v1
+v2
 {"version": "v2", "sick": true}
      17 200
       3 503
@@ -157,7 +157,7 @@ cluster.app_pool.outlier_detection.ejections_enforced_total: 1
      10 v1
 ```
 
-- 처음엔 round robin으로 5:5.
+- 처음엔 round robin으로 v1·v2에 반씩(실측 5:5) 나뉩니다. Envoy worker 스레드마다 round robin 순서를 따로 가지므로 CPU가 많은 머신에서는 6:4처럼 조금 어긋날 수 있습니다.
 - v2가 아파진 뒤 **503 3번**(연속 5xx 3)이 client에게 보였고, 그다음부터 v2가 빠져 모두 v1.
 - `health_flags::/failed_outlier_check`가 "outlier로 제외됨" 표시입니다. health check를 따로 안 켜도 실제 응답만으로 판단했습니다.
 

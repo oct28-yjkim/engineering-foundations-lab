@@ -6,8 +6,9 @@
 #        강의의 args.필드 문법을 옛 문법 args->필드 로 자동 변환합니다.
 # bcc  : BCC 도구 실행. Ubuntu(execsnoop-bpfcc)와 Amazon Linux(/usr/share/bcc/tools/execsnoop)의
 #        이름 차이를 숨깁니다. 예: bcc execsnoop -T
-#        커널 헤더가 없고 libbpf-tools가 설치돼 있으면 CO-RE 버전으로 대신 실행합니다.
-#        EBPF_TOOLS=core 로 두면 항상 libbpf-tools 버전을 사용합니다.
+#        libbpf-tools(CO-RE 버전)가 설치돼 있으면 그쪽을 먼저 씁니다(컴파일 없이 바로 시작,
+#        새 커널에서 BCC 파이썬 컴파일이 깨지는 문제를 피함). 없으면 BCC 파이썬 버전으로 실행합니다.
+#        EBPF_TOOLS=bcc 로 두면 항상 BCC 파이썬 버전, EBPF_TOOLS=core 면 항상 libbpf-tools 버전.
 
 EBPF_LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export EBPF_LAB_DIR
@@ -67,12 +68,16 @@ _core_tool() {  # libbpf-tools(CO-RE 버전): 커널 헤더 없이 BTF만으로 
 bcc() {
   local name=$1 core; shift
   core=$(_core_tool "$name")
-  if [ "${EBPF_TOOLS:-}" = "core" ] || { ! _has_kheaders && [ -n "$core" ]; }; then
-    if [ -n "$core" ]; then
-      [ "${EBPF_TOOLS:-}" = "core" ] || echo "(커널 헤더가 없어 libbpf-tools 버전으로 실행: ${core})" >&2
-      _run "$core" "$@"
-      return
-    fi
+  if [ "${EBPF_TOOLS:-}" != "bcc" ] && [ -n "$core" ]; then
+    _run "$core" "$@"                    # libbpf-tools (CO-RE)
+    return
+  fi
+  if [ "${EBPF_TOOLS:-}" = "core" ]; then
+    echo "libbpf-tools에 ${name}이 없습니다. EBPF_TOOLS를 비우면 BCC 파이썬 버전으로 실행합니다." >&2
+    return 127
+  fi
+  if ! _has_kheaders; then
+    echo "(커널 헤더가 없어 BCC 파이썬 버전이 실패할 수 있습니다. libbpf-tools 설치를 권장합니다.)" >&2
   fi
   if command -v "${name}-bpfcc" >/dev/null 2>&1; then
     _run "${name}-bpfcc" "$@"           # Ubuntu bpfcc-tools

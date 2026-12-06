@@ -47,7 +47,7 @@ flowchart TB
 | 시작 시간 | 수 초(컴파일) | 즉시 |
 | 메모리 | 수십~수백 MB(LLVM) | 수 MB |
 | 도구 수 | 가장 많음 | 주요 도구 대부분 |
-| 이 코스의 `bcc` 함수 | 헤더 있으면 이쪽 | 헤더 없고 설치돼 있으면 자동 선택, `EBPF_TOOLS=core`로 강제 |
+| 이 코스의 `bcc` 함수 | libbpf-tools에 없는 도구, 또는 `EBPF_TOOLS=bcc` | 설치돼 있으면 먼저 선택, `EBPF_TOOLS=core`로 강제 |
 
 ## 3. 동작 흐름: `opensnoop`이 한 줄을 출력하기까지
 
@@ -95,7 +95,7 @@ sequenceDiagram
 source observability/ebpf/labs/env.sh   # 저장소 루트에서
 ```
 
-`bcc <도구>`는 Ubuntu에서 `<도구>-bpfcc`, Amazon Linux에서 `/usr/share/bcc/tools/<도구>`를 실행합니다. 커널 헤더가 없으면 libbpf-tools 버전으로 넘어가며 안내 줄을 출력합니다.
+`bcc <도구>`는 libbpf-tools 버전(`/usr/sbin/<도구>`)이 있으면 그것을, 없으면 Ubuntu에서 `<도구>-bpfcc`, Amazon Linux에서 `/usr/share/bcc/tools/<도구>`를 실행합니다. libbpf-tools를 먼저 쓰는 이유는 시작이 빠르고, 새 커널(예: Ubuntu 26.04)에서 BCC 파이썬 도구가 `Failed to compile BPF module`로 깨지는 경우를 피하기 때문입니다. BCC 파이썬 버전을 직접 보고 싶으면 `EBPF_TOOLS=bcc bcc execsnoop`처럼 실행합니다.
 
 ### LAB 2-1. 프로세스: 무엇이 실행되고 끝나나
 
@@ -202,9 +202,20 @@ with_load cpu 6 bcc runqlat 5 1     # CPU 부하와 함께
 
 `runqlat`은 "실행할 준비가 됐는데 CPU를 못 받아 기다린 시간"입니다. CPU 사용률 100%보다 **실제로 기다린 시간**이 응답 지연에 직접 연결됩니다.
 
+CPU를 누가 쓰는지는 샘플링으로 봅니다. Ubuntu의 libbpf-tools 패키지에는 `profile`이 없으므로, 같은 일을 bpftrace의 `profile` probe로 합니다.
+
 ```bash
-bcc profile -F 99 5          # 5초 동안 99Hz 스택 샘플링 (libbpf-tools 미포함 배포판은 BCC 버전으로)
+with_load cpu 5 bt -e 'profile:hz:99 { @samples[comm] = count(); }'   # 5초 동안 99Hz로 "지금 CPU에서 도는 프로세스" 세기
 ```
+
+출력 예시:
+
+```text
+@samples[stress-ng-cpu]: 1180
+@samples[swapper/0]: 230
+```
+
+`stress-ng-cpu`가 표본 대부분을 차지하면 CPU를 쓰는 범인입니다. `swapper/N`은 CPU N이 쉬고 있던 표본입니다. 함수 단위까지 보려면 `@[kstack] = count()`(커널 스택)이나 `@[ustack] = count()`(사용자 스택)로 바꾸고, BCC가 정상인 환경에서는 `bcc profile -F 99 5`도 같은 정보를 줍니다.
 
 ## 6. 제약사항과 주의점
 

@@ -134,12 +134,13 @@ configuration '/lab/05-tls.yaml' OK
 LIVE
 {"version": "v1", "request_id": "11131e7f-c7fd-478e-bd0c-a12efa0c91bc", "host": "shop.local:10443"}
  exit=0
-curl: (60) SSL certificate problem: unable to get local issuer certificate
-curl: (60) SSL certificate problem: unable to get local issuer certificate
-curl: (60) SSL: no alternative certificate subject name matches target host name '127.0.0.1'
+curl: (60) SSL certificate
+curl: (60) SSL certificate
+curl: (60) SSL: no alternative certificate subject name matches target
 404 exit=0
 ```
 
+- 2~4번째 줄 뒷부분 문구는 curl 버전에 따라 다릅니다. curl 8.5는 `SSL certificate problem: unable to get local issuer certificate`, curl 8.18은 `SSL certificate OpenSSL verify result: unable to get local issuer certificate (20)`이고, 셋째 줄은 `... matches target host name '127.0.0.1'`(8.5) 또는 `... target ipv4 address '127.0.0.1'`(8.18)입니다. 종료 코드 60(인증서 검증 실패)은 같습니다.
 - 정상 요청의 Host가 `shop.local:10443`입니다. 설정의 `domains`에 `shop.local:*`를 넣어 둔 이유입니다.
 - 마지막 줄: TLS는 성공(exit 0)했고 HTTP 단계에서 Envoy route 불일치 404. TLS 이름(SNI)과 HTTP 이름(Host)은 따로 검사됩니다.
 - Envoy → backend 구간은 여전히 평문입니다. 이 구간까지 암호화하는 것이 Istio mTLS가 자동으로 해 주는 일입니다([I-03](../../istio/lessons/03-security-mtls-authz.md)).

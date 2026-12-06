@@ -207,7 +207,7 @@ bt -e 'tracepoint:block:block_rq_issue { @[comm, args.rwbs] = count(); } interva
 
 ```bash
 EBPF_TIMEOUT=10 bcc execsnoop -n dd | head -3   # PPID 열 확인
-ps -o pid,comm -p "$(ps -o ppid= -C dd | head -1)"   # 그 PPID의 이름 → log-writer
+EBPF_TIMEOUT=10 bt -e 'tracepoint:sched:sched_process_exec /comm == "dd"/ { printf("부모: %s\n", curtask->real_parent->comm); exit(); }'   # 부모 이름 → log-writer
 ```
 
 **결론:** `log-writer`가 4KB마다 `O_SYNC`로 써서 매번 디스크 캐시 플러시를 강제합니다. 처리량(MB/s)은 작아서 `iostat`의 `%util`·평균으로는 잘 안 드러나지만, 같은 디스크를 쓰는 다른 앱의 지연이 늘어납니다. 조치는 버퍼링 후 주기적 `fsync`로 바꾸는 것입니다.

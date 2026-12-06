@@ -304,19 +304,17 @@ n $NL kv get -field=db_pass secret/app; echo
 
 <!-- lab: expect -->
 ```text
-node1 sealed=true
-node2 sealed=false
-node3 sealed=true
-leader=node2
+node1 sealed=
+node2 sealed=
+node3 sealed=
+leader=node
 Node     Address               State       Voter
 ----     -------               -----       -----
-node1    seclab-raft-1:8201    follower    true
-node2    seclab-raft-2:8201    leader      true
-node3    seclab-raft-3:8201    follower    true
+...
 v2
 ```
 
-재시작한 노드는 sealed로 돌아오고, unseal하면 다시 과반이 생겨 리더가 선출됩니다. 쓰다 만 `v3`는 확정되지 않았으므로 값은 `v2`입니다(노드 번호는 실행마다 다름).
+재시작한 두 노드는 `sealed=true`로 돌아오고, 계속 살아 있던 한 대만 `sealed=false`입니다(어느 노드인지는 실행마다 다름). unseal하면 다시 과반이 생겨 리더가 선출되고 `list-peers`에 세 노드가 모두 보입니다. 쓰다 만 `v3`는 확정되지 않았으므로 값은 `v2`입니다.
 
 ### LAB 8-7. 스냅샷 저장 → 실수로 삭제 → 복원
 
