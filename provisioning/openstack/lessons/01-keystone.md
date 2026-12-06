@@ -27,6 +27,8 @@
 
 핵심은 **사용자에게 권한을 직접 주지 않는다**는 점입니다. 권한은 항상 "사용자 × 프로젝트 × 역할" 세 가지 조합으로 주어집니다.
 
+**그림 1-1. 논리 구조: 사용자 × 프로젝트 × 역할 배정**
+
 ```mermaid
 flowchart LR
     subgraph D["Domain: Default"]
@@ -53,11 +55,47 @@ flowchart LR
 | Catalog | 서비스·엔드포인트 목록 | MySQL `keystone` DB |
 | memcached | 검증 결과 캐시 | `memcached` |
 
+**그림 1-2. 물리 구조: DevStack 안 Keystone 프로세스와 저장 위치**
+
+```mermaid
+flowchart TB
+    CLI["openstack CLI"]
+    subgraph HOST["DevStack VM"]
+        subgraph KSU["devstack@keystone (uwsgi)"]
+            KAPI["Keystone API<br/>/identity"]
+        end
+        KDB[("MySQL keystone DB<br/>user · project · role · catalog")]
+        FKEY[("/etc/keystone/fernet-keys/<br/>토큰 암호화 키")]
+        MC[("memcached<br/>검증 결과 캐시")]
+        subgraph NOVAU["devstack@n-api"]
+            MW["keystonemiddleware"]
+            POL["policy 규칙"]
+        end
+    end
+    CLI -->|"1 토큰 요청"| KAPI
+    KAPI -->|"사용자·배정 조회"| KDB
+    KAPI -->|"토큰 암호화"| FKEY
+    CLI -->|"2 X-Auth-Token"| MW
+    MW -->|"3 토큰 검증"| KAPI
+    MW -->|"캐시 확인"| MC
+    MW -->|"역할 전달"| POL
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class KAPI,MW proc
+    class KDB,FKEY,MC store
+    class POL ctrl
+    class CLI ext
+```
+
 설정 파일은 `/etc/keystone/keystone.conf`, 로그는 `sudo journalctl -u devstack@keystone`입니다.
 
 각 서비스(Nova, Neutron 등)에는 **keystonemiddleware**가 붙어 있어서, 요청이 들어오면 토큰을 Keystone에 물어 검증하고 "이 사람은 lab-a의 member"라는 정보를 서비스에 넘깁니다. 그다음 서비스는 자기 **policy**(어떤 API를 어떤 역할이 쓸 수 있는지 규칙표)로 허용 여부를 결정합니다. 즉 **인증은 Keystone, 인가(허용 판단)는 각 서비스**가 합니다.
 
 ## 3. 동작 흐름: 토큰 발급부터 API 허용까지
+
+**그림 1-3. 동작 흐름: 토큰 발급부터 API 허용까지**
 
 ```mermaid
 sequenceDiagram

@@ -29,6 +29,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 물리 구조: catalog·live 폴더와 생성물**
+
 ```mermaid
 flowchart TB
     subgraph catalog["catalog/ (틀)"]
@@ -47,6 +49,21 @@ flowchart TB
     P --> S
 ```
 
+**그림 4-2. 논리 구조: stack·unit 계층과 values 전달**
+
+```mermaid
+flowchart LR
+    LIVE["live stack"] -->|"stack dev"| DEV["env stack (dev)"]
+    LIVE -->|"stack prod"| PROD["env stack (prod)"]
+    DEV -->|"unit network · api"| UD["unit 2개<br/>values.name=dev-*"]
+    PROD -->|"unit network · api"| UP["unit 2개<br/>values.name=prod-*"]
+    UD -->|"각자"| SD[("dev state 2개")]
+    UP -->|"각자"| SP[("prod state 2개")]
+    UD -.->|"폭발 반경: dev 안"| SD
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class SD,SP store
+```
+
 | 구성 | 하는 일 | 이 LAB에서 |
 | --- | --- | --- |
 | unit 틀 | 실제 `terragrunt.hcl`. `values.*`로 값을 받음 | `catalog/units/service` |
@@ -56,6 +73,8 @@ flowchart TB
 | state | 생성물 **밖**에 둬서 `stack clean`에도 유지 | `live/state/<이름>.tfstate` |
 
 ## 3. 동작 흐름: stack run plan
+
+**그림 4-3. 동작 흐름: stack run plan**
 
 ```mermaid
 sequenceDiagram

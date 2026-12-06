@@ -24,6 +24,20 @@
 | Store | 창고 | 이미지 파일이 실제로 저장되는 곳 (로컬 디스크, Swift, Ceph RBD 등) |
 | Snapshot | 현재 상태 사진 | 실행 중인 VM 디스크를 새 이미지로 저장한 것 |
 
+**그림 2-1. 논리 구조: 이미지 객체와 공개 범위**
+
+```mermaid
+flowchart LR
+    IMG["Image<br/>id · name · status"] -->|"가짐"| FMT["disk_format · container_format<br/>qcow2 · bare"]
+    IMG -->|"가짐"| PROP["Property<br/>os_distro · hw_disk_bus"]
+    IMG -->|"공개 범위"| VIS["public · private · shared · community"]
+    VIS -->|"shared일 때"| MEM["Member<br/>공유받은 프로젝트"]
+    IMG -->|"파일 위치"| LOC[("location<br/>store 안 경로")]
+    SNAP["VM 스냅샷"] -->|"새 Image로 저장"| IMG
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class LOC store
+```
+
 ## 2. 구조
 
 | 구성 | 하는 일 | DevStack에서 |
@@ -35,7 +49,36 @@
 
 Glance는 **정보(DB)와 파일(store)을 따로** 저장합니다. 그래서 운영 환경에서는 파일을 Ceph나 Swift처럼 여러 노드가 공유하는 저장소에 둡니다.
 
+**그림 2-2. 물리 구조: 이미지 정보와 파일이 놓이는 곳**
+
+```mermaid
+flowchart TB
+    CLI["openstack image create"]
+    subgraph HOST["DevStack VM (운영에선 Controller·Compute 노드가 따로)"]
+        GAPI["devstack@g-api<br/>glance-api"]
+        GDB[("MySQL glance DB<br/>이름 · 형식 · 체크섬 · 공개 범위")]
+        STORE[("/opt/stack/data/glance/images/<br/>이미지 파일 본체")]
+        NCPU["devstack@n-cpu<br/>nova-compute"]
+        BASE[("/opt/stack/data/nova/instances/_base/<br/>이미지 캐시")]
+        DISK[("instances/UUID/disk<br/>VM 디스크 (qcow2 겹침)")]
+    end
+    CLI -->|"업로드 HTTP"| GAPI
+    GAPI -->|"정보 기록"| GDB
+    GAPI -->|"파일 저장"| STORE
+    NCPU -->|"처음 한 번 다운로드"| GAPI
+    NCPU -->|"보관"| BASE
+    NCPU -->|"backing file로 연결"| DISK
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class GAPI,NCPU proc
+    class GDB,STORE,BASE,DISK store
+    class CLI ext
+```
+
 ## 3. 동작 흐름: 이미지가 VM 디스크가 되기까지
+
+**그림 2-3. 동작 흐름: 이미지가 VM 디스크가 되기까지**
 
 ```mermaid
 sequenceDiagram

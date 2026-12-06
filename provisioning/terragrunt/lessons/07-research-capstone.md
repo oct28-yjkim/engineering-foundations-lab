@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 7-1. 논리 구조: 소스 패키지와 호출 관계**
+
 ```mermaid
 flowchart TB
     M["main.go"] --> CLI["internal/cli<br/>명령·플래그 해석"]
@@ -44,6 +46,31 @@ flowchart TB
     TF --> EXIT["detailed_exitcode.go<br/>합계 exit code"]
 ```
 
+**그림 7-2. 물리 구조: 프로세스 트리와 캐시 폴더**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        TG["terragrunt 프로세스 (Go)<br/>큐 고루틴"]
+        TF1["terraform 자식 프로세스<br/>unit A"]
+        TF2["terraform 자식 프로세스<br/>unit B"]
+        PROV["provider 프로세스<br/>terraform의 자식"]
+        C1[(".terragrunt-cache/<br/>unit A 작업 폴더")]
+        C2[(".terragrunt-cache/<br/>unit B 작업 폴더")]
+        LOG[("--log-level debug 로그<br/>stderr")]
+    end
+    TG -->|"exec, cwd=캐시"| TF1
+    TG -->|"exec, cwd=캐시"| TF2
+    TF1 -->|"gRPC"| PROV
+    TF1 -->|"읽기·쓰기"| C1
+    TF2 -->|"읽기·쓰기"| C2
+    TG -.->|"기록"| LOG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class TG,TF1,TF2,PROV proc
+    class C1,C2,LOG store
+```
+
 | 위치 (v1.1.6) | 하는 일 | 이 코스에서 본 현상 |
 | --- | --- | --- |
 | `pkg/config/config.go` `ParseConfigFile` | 설정 파일 파싱 | 05강: `render`에서도 `run_cmd` 실행 |
@@ -56,6 +83,8 @@ flowchart TB
 | `internal/tf/detailed_exitcode.go` | 합계 exit code | 06강: 0/1/2 합치기 |
 
 ## 3. 동작 흐름: `cd application && terragrunt run -- plan`
+
+**그림 7-3. 동작 흐름: `cd application && terragrunt plan`**
 
 ```mermaid
 sequenceDiagram

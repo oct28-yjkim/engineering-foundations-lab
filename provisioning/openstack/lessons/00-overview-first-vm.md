@@ -19,6 +19,8 @@
 
 OpenStack은 하나의 프로그램이 아니라 **REST API로 서로를 호출하는 서비스 묶음**입니다. 사용자(CLI·Horizon)는 각 서비스의 API를 부르고, 서비스끼리도 API나 메시지 큐(RabbitMQ)로 대화합니다.
 
+**그림 0-1. 논리 구조: 서비스 사이의 호출 관계**
+
 ```mermaid
 flowchart TB
     USER["사용자<br/>openstack CLI · Horizon"]
@@ -52,6 +54,37 @@ flowchart TB
 
 DevStack all-in-one에서는 이 모든 것이 VM 한 대에 함께 떠 있지만, 역할은 위처럼 나뉘어 있습니다. 실제 운영 환경에서는 Control plane이 별도 Controller 노드에, nova-compute·OVN controller가 각 Compute 노드에 설치됩니다.
 
+**그림 0-2. 물리 구조: 이 코스의 DevStack all-in-one 배치**
+
+```mermaid
+flowchart TB
+    USER["Windows PC<br/>브라우저·SSH"]
+    subgraph HV["Hyper-V 등 가상화 (Windows PC 안)"]
+        subgraph HOST["DevStack VM: Ubuntu 24.04 (8 vCPU · 16GiB 제안)"]
+            UNITS["systemd 유닛 devstack@*<br/>keystone · g-api · n-* · placement-api · q-svc · c-*"]
+            DB[("MySQL<br/>서비스별 DB")]
+            MQ["RabbitMQ"]
+            OVS["OVN · OVS<br/>br-int · br-ex"]
+            LVM[("LVM 볼륨 그룹<br/>Cinder 디스크")]
+            subgraph KVM["libvirt / QEMU (중첩 가상화)"]
+                GUEST["게스트 VM<br/>cirros"]
+            end
+        end
+    end
+    USER -->|"SSH · Horizon :80"| UNITS
+    UNITS -->|"SQL"| DB
+    UNITS -->|"AMQP :5672"| MQ
+    UNITS -->|"VM 생성"| GUEST
+    OVS -->|"tap 포트 패킷"| GUEST
+    LVM -.->|"iSCSI 연결"| GUEST
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class UNITS,MQ,OVS,GUEST proc
+    class DB,LVM store
+    class USER ext
+```
+
 ### 2. 서비스별 역할
 
 | 서비스 | 맡은 일 | 관리하는 객체 | 대표 명령 | DevStack 유닛 |
@@ -80,6 +113,8 @@ Nova는 VM 생성을 여러 프로세스로 나눠 처리합니다([Nova 아키�
 nova-compute가 DB에 직접 접근하지 않고 conductor를 거치는 이유는 보안(Compute 노드가 털려도 DB 자격증명이 없음)과 업그레이드 호환성 때문입니다.
 
 ### 4. `openstack server create`가 VM이 되기까지
+
+**그림 0-3. 동작 흐름: `openstack server create`가 VM이 되기까지**
 
 ```mermaid
 sequenceDiagram

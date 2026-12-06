@@ -30,6 +30,8 @@
 
 ## 2. 구조
 
+**그림 5-1. 논리 구조: 검사 장치가 끼어드는 위치**
+
 ```mermaid
 flowchart LR
     V["variable validation"] --> PRE["precondition"]
@@ -43,6 +45,32 @@ flowchart LR
     EXT[("외부 시스템 / 다른 state")] -- refresh로 다시 읽기 --> PLAN
 ```
 
+**그림 5-2. 물리 구조: terraform test와 drift 확인이 만지는 곳**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC"]
+        subgraph DIR["작업 폴더"]
+            TF[("*.tf")]
+            TESTS[("tests/*.tftest.hcl")]
+            ST[("terraform.tfstate<br/>실제 운영 장부")]
+        end
+        TEST["terraform test 프로세스<br/>run마다 임시 state(메모리)"]
+        PLAN["terraform plan 프로세스<br/>drift 확인"]
+        MOCK["mock_provider<br/>(같은 프로세스 안 가짜)"]
+    end
+    EXT[("실제 대상<br/>밖에서 바뀔 수 있음")]
+    TEST -->|"읽기"| TESTS
+    TEST -->|"읽기"| TF
+    TEST -->|"API 대신 호출"| MOCK
+    PLAN -->|"읽기"| ST
+    PLAN -->|"refresh로 다시 읽기"| EXT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class TEST,PLAN,MOCK proc
+    class TF,TESTS,ST,EXT store
+```
+
 | 검사 장치 | 어디에 쓰나 | 실행 시점 | 실패하면 |
 | --- | --- | --- | --- |
 | `validation` | `variable` 블록 안 | plan 시작 | **오류**, plan 중단 |
@@ -52,6 +80,8 @@ flowchart LR
 | `terraform test` | `tests/*.tftest.hcl` | 사람이 실행할 때 | 테스트 실패(exit 1) |
 
 ## 3. 동작 흐름: `terraform test` 한 번이 하는 일
+
+**그림 5-3. 동작 흐름: `terraform test` 한 번이 하는 일**
 
 ```mermaid
 sequenceDiagram

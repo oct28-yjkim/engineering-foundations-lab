@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 물리 구조: API 레벨과 cell1의 프로세스·DB**
+
 ```mermaid
 flowchart TB
     subgraph TOP["API 레벨 (전체 공통)"]
@@ -56,6 +58,20 @@ flowchart TB
     CPU1 -- "DB 요청은 RPC로" --> CC --- CDB
 ```
 
+**그림 3-2. 논리 구조: VM 하나를 이루는 객체**
+
+```mermaid
+flowchart LR
+    INST["Instance (server)<br/>vm_state · task_state"] -->|"크기"| FLV["Flavor<br/>vCPU · RAM · 디스크"]
+    INST -->|"루트 디스크 원본"| IMG["Image (Glance)"]
+    INST -->|"네트워크"| PORT["Port (Neutron)"]
+    INST -->|"추가 디스크"| VOL["Volume attachment (Cinder)"]
+    INST -->|"자원 사용 기록"| ALLOC["Allocation (Placement)"]
+    MAP["Instance mapping<br/>nova_api DB"] -->|"어느 cell"| CELL["Cell<br/>cell1 DB · MQ 주소"]
+    MAP -->|"가리킴"| INST
+    HOSTN["Compute host<br/>hypervisor"] -->|"실행"| INST
+```
+
 | 프로세스 | 하는 일 | DevStack 유닛 |
 | --- | --- | --- |
 | nova-api | 요청 접수, 인증 정보 확인, policy·quota 검사, 작업 넘기기 | `devstack@n-api` |
@@ -72,6 +88,8 @@ flowchart TB
 ## 3. 동작 흐름
 
 생성 흐름은 [00 개요의 순서도](00-overview-first-vm.md#4-openstack-server-create가-vm이-되기까지)를 다시 봅니다. 여기서는 생성 이후의 **상태 전이**를 봅니다.
+
+**그림 3-3. 상태 변화: VM 상태 전이**
 
 ```mermaid
 stateDiagram-v2

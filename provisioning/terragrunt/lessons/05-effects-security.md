@@ -29,6 +29,8 @@
 
 ## 2. 구조
 
+**그림 5-1. 논리 구조: 설정 읽기와 실행 단계**
+
 ```mermaid
 flowchart LR
     subgraph Parse["① 설정 읽기 (모든 명령)"]
@@ -48,6 +50,32 @@ flowchart LR
     Run --> ENV["inputs → TF_VAR_* 환경 변수"]
 ```
 
+**그림 5-2. 물리 구조: 명령 하나가 띄우는 자식 프로세스와 남기는 파일**
+
+```mermaid
+flowchart TB
+    subgraph PC["작업 PC (unit 폴더)"]
+        TG["terragrunt 프로세스"]
+        RC["run_cmd 셸<br/>설정 읽을 때마다 실행"]
+        DEPTF["terraform output<br/>dependency unit 폴더에서"]
+        HOOK["before·after·error hook<br/>셸 명령"]
+        TF["terraform plan/apply"]
+        SIG[("error-signals.json")]
+        ENV[("환경 변수<br/>TF_VAR_* · 비밀 포함 가능")]
+    end
+    TG -->|"fork·exec"| RC
+    TG -->|"fork·exec"| DEPTF
+    TG -->|"fork·exec"| HOOK
+    TG -->|"fork·exec"| TF
+    TG -->|"inputs 전달"| ENV
+    TF -->|"상속"| ENV
+    TG -->|"ignore 일치 시 쓰기"| SIG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class TG,RC,DEPTF,HOOK,TF proc
+    class SIG,ENV store
+```
+
 | 기능 | 언제 실행되나 | 작업 폴더 | 실행을 막는 방법 |
 | --- | --- | --- | --- |
 | `run_cmd` | 설정을 파싱할 때마다 (`render`, `hcl validate`, `run`, `run --all`) | `terragrunt.hcl`이 있는 폴더 | 없음. 파싱하면 실행됨 |
@@ -57,6 +85,8 @@ flowchart LR
 | `iam_role` / `--iam-assume-role` | Terraform 실행 전, 자격 증명 준비 단계 | - | 설정에서 제거 |
 
 ## 3. 동작 흐름: `terragrunt run -- plan` 한 번에 일어나는 일
+
+**그림 5-3. 동작 흐름: `terragrunt run` 한 번의 부작용 순서**
 
 ```mermaid
 sequenceDiagram

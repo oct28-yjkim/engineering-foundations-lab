@@ -30,6 +30,8 @@
 
 ## 2. 구조
 
+**그림 1-1. 논리 구조: 설정 파일이 합쳐지는 관계**
+
 ```mermaid
 flowchart TB
     subgraph files["설정 파일"]
@@ -44,6 +46,38 @@ flowchart TB
     T --> S[("unit의 state")]
 ```
 
+**그림 1-2. 물리 구조: terragrunt가 terraform을 부르는 곳**
+
+```mermaid
+flowchart TB
+    USER["사용자 셸<br/>cd dev/app"]
+    subgraph PC["작업 PC"]
+        TG["terragrunt 프로세스"]
+        subgraph UNIT["dev/app/ (unit 폴더)"]
+            HCL[("terragrunt.hcl")]
+            subgraph CACHE[".terragrunt-cache/해시/해시/"]
+                TF["terraform 자식 프로세스<br/>여기서 실행"]
+                MOD[("모듈 복사본 *.tf")]
+            end
+        end
+        ROOT[("root.hcl · dev/env.hcl<br/>상위 폴더")]
+        ST[("unit의 state")]
+    end
+    USER -->|"terragrunt plan"| TG
+    TG -->|"읽기"| HCL
+    TG -->|"include·read로 읽기"| ROOT
+    TG -->|"source 복사"| MOD
+    TG -->|"TF_VAR_* 넣고 실행"| TF
+    TF -->|"읽기"| MOD
+    TF -->|"읽기·쓰기"| ST
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class TG,TF proc
+    class HCL,MOD,ROOT,ST store
+    class USER ext
+```
+
 | 구성 | 하는 일 | 이 강의 LAB에서 |
 | --- | --- | --- |
 | `root.hcl` | 모든 unit에 공통인 입력·버전 제약·backend | `revision`, `components`, `locals.owner` |
@@ -55,6 +89,8 @@ flowchart TB
 
 <a id="tg02"></a>
 ## 3. 동작 흐름: 설정 파일이 Terraform 변수가 되기까지
+
+**그림 1-3. 동작 흐름: 설정 파일이 Terraform 실행이 되기까지**
 
 ```mermaid
 sequenceDiagram
