@@ -1,6 +1,8 @@
 # S09–S10 — 수집 파이프라인, backlog, 재처리와 저장 일관성
 
-[← 이전 강의](04-tracing-sampling.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations-privacy.md)
+[← 이전 강의](S07-S08-tracing-sampling.md) · [심화 트랙 안내](README.md) · [다음 강의 →](S11-S12-operations-privacy.md)
+
+> 심화 과제입니다. 먼저 기본 트랙 [06](../lessons/06-ingestion-pipeline.md)을 실행해 보세요.
 
 이 강의는 **설치되어 있지 않은 스택을 실행했다고 가정하지 않습니다.** `SELF-HOST-DESIGN`이 기본이며, 실제 검증은 별도 격리 배포를 학습자가 준비한 경우에만 수행합니다. SaaS에서는 내부 broker/consumer/DB에 접근할 수 있다는 가정을 하지 않습니다.
 
@@ -39,7 +41,7 @@ oracle은 소스·배포 설정의 교차 일치입니다. 문서에 있는 컴�
 
 ### 선수 조건과 원리
 
-S09, 집합 비교, queue 처리율을 이해해야 합니다. consumer lag는 특정 로그의 특정 offset 경계 차이입니다. 처리 중인 batch, 다른 downstream queue, 색인/조회 지연, 잘못된 project·시간 조건은 해당 lag 값에 드러나지 않을 수 있습니다. “lag=0이면 정상”이라는 운영 규칙은 수집부터 조회까지의 freshness를 놓칩니다.
+S09, 집합 비교, queue 처리율을 이해해야 합니다. consumer lag는 특정 로그의 특정 offset 경계 차이입니다. 처리 중인 batch, 다른 downstream queue, 색인 작업·조회 지연, 잘못된 project·시간 조건은 해당 lag 값에 드러나지 않을 수 있습니다. “lag=0이면 정상”이라는 운영 규칙은 수집부터 조회까지의 freshness를 놓칩니다.
 
 처리율 `μ`, 유입률 `λ`, backlog `B`인 단순 정상 모델에서 `μ > λ`일 때 따라잡기 시간은 대략 `B/(μ-λ)`입니다. 실제로는 병목 이동, batch 크기, retry, skew, merge 부하, 다른 유형의 경쟁이 있으므로 모델 값과 측정을 구별합니다. retention이 만료되면 재처리에 필요한 원본이 사라질 수 있습니다. retention을 크게 하는 것과 독립된 백업·복구 가능성은 다른 문제입니다.
 
@@ -67,4 +69,4 @@ backlog가 증가하는 동안 현재 유입·유효 처리율·가장 오래된
 
 ---
 
-[← 이전 강의](04-tracing-sampling.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations-privacy.md)
+[← 이전 강의](S07-S08-tracing-sampling.md) · [심화 트랙 안내](README.md) · [다음 강의 →](S11-S12-operations-privacy.md)

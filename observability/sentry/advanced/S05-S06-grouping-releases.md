@@ -1,6 +1,8 @@
 # S05–S06 — 그룹화, 심볼리케이션, 릴리스와 회귀
 
-[← 이전 강의](02-sdk-ingestion.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-tracing-sampling.md)
+[← 이전 강의](S03-S04-sdk-ingestion.md) · [심화 트랙 안내](README.md) · [다음 강의 →](S07-S08-tracing-sampling.md)
+
+> 심화 과제입니다. 먼저 기본 트랙 [04](../lessons/04-grouping-sourcemaps-releases.md)을 실행해 보세요.
 
 이 강의는 화면의 issue를 실제 원인과 동일시하지 않습니다. 문제를 합치는 규칙과 배포 artifact를 검증한 후, 수정·회귀를 판단합니다. 실제 서버 검증에는 학습자가 준비한 별도 시험 프로젝트가 필요하며 이 저장소에서 외부 업로드를 자동 수행하지 않습니다.
 
@@ -62,4 +64,4 @@ Release Health의 session은 Replay session과 다른 개념입니다. session�
 
 ---
 
-[← 이전 강의](02-sdk-ingestion.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-tracing-sampling.md)
+[← 이전 강의](S03-S04-sdk-ingestion.md) · [심화 트랙 안내](README.md) · [다음 강의 →](S07-S08-tracing-sampling.md)

@@ -2,6 +2,13 @@
 
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 기본 트랙 LAB(계정 없음) 다음 단계로, 실제 프로젝트·self-hosted로 넓힐 때의 범위·기록 항목·안전 조건을 정함 |
+| 관련 강의 | [00 개요](../lessons/00-overview-first-event.md), [06 서버 파이프라인](../lessons/06-ingestion-pipeline.md), [07 운영·개인정보](../lessons/07-operations-privacy.md) |
+| 구조 | [00강 그림 0-1](../lessons/00-overview-first-event.md#2-구조): 앱 호스트와 self-hosted Sentry 호스트 |
+| 제약 | 아래 오프라인 부록만 자동 실행. 실제 프로젝트는 시험 전용·합성 데이터만, self-hosted는 4코어·메모리 14,000MB 이상 |
+
 처음이면 [실제 SDK 메모리 transport 실습](sdk-walkthrough.md)부터 수행합니다. 제공 [SDK 예제](sdk-memory.mjs)는 이벤트 생성·scope·hook·envelope를 확인합니다. 전체 앱 계측·Sentry 서버·계정·DSN·프로젝트는 별도 준비합니다. [샘플링 oracle](sampling-oracle.mjs)은 수집률을 계산하는 보조 실험입니다. **오프라인 계산의 PASS를 Sentry 수집·처리·가시성 검증으로 제출하지 않습니다.**
 
 ## 실행 범위
@@ -47,7 +54,7 @@ oracle는 앱의 입력 원장입니다. 원장에는 `capture 대상 → SDK �
 
 PROJECT-LAB은 위 입력만 허용하는 별도 학습 프로젝트를 사용합니다. DSN은 ingestion 라우팅용 설정이며 관리 API token과 구별합니다. 공개 가능하다는 설명을 남용·quota·rate limit 위험이 없다는 뜻으로 해석하지 않습니다. source map 업로드용 token, 세션·사용자 토큰, 서버 관리자 credential을 소스나 실험 로그에 넣지 않습니다.
 
-합성 event별로 SDK 시도·인계·서버 응답·수집 처리·검색 가능·issue 연결을 대조합니다. 모르는 상태는 unknown으로 남기고, 2xx나 SDK flush 성공만으로 모든 저장·색인·알림 처리가 끝났다고 판정하지 않습니다. 알림은 실습 전용 수신자로 제한하고 비활성화/원복 절차를 준비합니다.
+합성 event별로 SDK 시도·인계·서버 응답·수집 처리·검색 가능·issue 연결을 대조합니다. 모르는 상태는 unknown으로 남기고, 2xx나 SDK flush 성공만으로 모든 저장·색인 작업·알림 처리가 끝났다고 판정하지 않습니다. 알림은 실습 전용 수신자로 제한하고 비활성화/원복 절차를 준비합니다.
 
 self-hosted는 [공식 배포 저장소](https://github.com/getsentry/self-hosted)와 [설치 안내](https://develop.sentry.dev/self-hosted/)의 선택 release/commit에서 시작합니다. 복합 스택의 의존 서비스·자원·포트·데이터 수명을 조사하고, upstream manifest를 고정한 독립 폴더/환경에 구성합니다. 이 저장소의 PostgreSQL·Kafka·ClickHouse Compose를 Sentry의 내부 서비스로 임의 연결하지 않습니다. 이름이 같아도 지원 버전·topic/schema·설정 계약이 다릅니다. upstream self-hosted의 PoC/저용량 범위를 읽고 운영 HA가 자동 제공된다고 가정하지 않습니다.
 

@@ -1,6 +1,8 @@
 # S07–S08 — trace 연결과 표본 대표성은 별개의 문제다
 
-[← 이전 강의](03-grouping-releases.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-data-pipeline.md)
+[← 이전 강의](S05-S06-grouping-releases.md) · [심화 트랙 안내](README.md) · [다음 강의 →](S09-S10-data-pipeline.md)
+
+> 심화 과제입니다. 먼저 기본 트랙 [05](../lessons/05-tracing-sampling.md)을 실행해 보세요.
 
 완전해 보이는 waterfall도 누락되거나 편향될 수 있습니다. 이 강의는 작업 관계가 올바르게 연결되는지와, 관측된 집합이 어떤 모집단을 대표하는지를 독립적으로 검증합니다.
 
@@ -65,4 +67,4 @@ naive bias, 알려진 포함 확률의 가중 추정, 비무작위 loss, 확률 
 
 ---
 
-[← 이전 강의](03-grouping-releases.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-data-pipeline.md)
+[← 이전 강의](S05-S06-grouping-releases.md) · [심화 트랙 안내](README.md) · [다음 강의 →](S09-S10-data-pipeline.md)

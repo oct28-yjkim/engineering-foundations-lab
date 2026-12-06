@@ -1,6 +1,8 @@
 # S03–S04 — SDK 문맥, Envelope, 수집 제어
 
-[← 이전 강의](01-telemetry-contracts.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-grouping-releases.md)
+[← 이전 강의](S01-S02-telemetry-contracts.md) · [심화 트랙 안내](README.md) · [다음 강의 →](S05-S06-grouping-releases.md)
+
+> 심화 과제입니다. 먼저 기본 트랙 [02](../lessons/02-sdk-pipeline.md)·[03](../lessons/03-transport-rate-limits.md)을 실행해 보세요.
 
 외부 서비스 없이도 검증할 수 있는 경계부터 시작합니다. 완성 SDK harness는 제공되지 않으며, 고정 버전 SDK와 메모리 transport 또는 loopback HTTP 수신기를 직접 구현하는 `SDK-LAB`입니다. [실습 준비](../labs/local-lab.md)의 외부 송신 방지 조건을 먼저 만족합니다.
 
@@ -73,4 +75,4 @@ queue 무제한 확장, 실패 때 매번 즉시 재시도하는 폭주, 비밀�
 
 ---
 
-[← 이전 강의](01-telemetry-contracts.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-grouping-releases.md)
+[← 이전 강의](S01-S02-telemetry-contracts.md) · [심화 트랙 안내](README.md) · [다음 강의 →](S05-S06-grouping-releases.md)
