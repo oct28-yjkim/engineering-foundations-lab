@@ -1,6 +1,6 @@
 # I-04. Istio Ambient 딥다이브 — sidecar 없이 노드의 ztunnel과 waypoint로
 
-[← I-03 mTLS·인가](03-security-mtls-authz.md) · [Istio 시작](../README.md) · [다음: Istio LAB 과제 →](../labs.md)
+[← I-03 mTLS·인가](03-security-mtls-authz.md) · [Istio 시작](../README.md) · [다음: Istio LAB 과제 →](../labs/README.md)
 
 [공식 문서: Ambient 개요](https://istio.io/latest/docs/ambient/overview/) · [Getting Started](https://istio.io/latest/docs/ambient/getting-started/) · [waypoint 사용](https://istio.io/latest/docs/ambient/usage/waypoint/) · [ztunnel 트래픽 확인](https://istio.io/latest/docs/ambient/usage/troubleshoot-ztunnel/)
 
@@ -408,4 +408,4 @@ kind delete cluster --name ambient-lab
 
 ---
 
-[← I-03 mTLS·인가](03-security-mtls-authz.md) · [Istio 시작](../README.md) · [다음: Istio LAB 과제 →](../labs.md)
+[← I-03 mTLS·인가](03-security-mtls-authz.md) · [Istio 시작](../README.md) · [다음: Istio LAB 과제 →](../labs/README.md)

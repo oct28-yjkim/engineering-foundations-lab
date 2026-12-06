@@ -1,5 +1,5 @@
 # Istio LAB 공용 함수. 사용: cd ~/netlab && source env.sh
-# 리포 루트에서 먼저: mkdir -p ~/netlab && cp -r service-network/istio/lab/* ~/netlab/
+# 리포 루트에서 먼저: mkdir -p ~/netlab && cp -r service-network/istio/labs/* ~/netlab/
 export ISTIO_VERSION=${ISTIO_VERSION:-1.32.1}
 export K8S_VERSION=${K8S_VERSION:-v1.35.0}
 export KIND_VERSION=${KIND_VERSION:-v0.31.0}

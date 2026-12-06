@@ -4,7 +4,7 @@
 
 ## 문서 순서대로 읽기
 
-각 제품은 **딥다이브 강의(복사해 실행하는 LAB 포함) → 심화 과제(`labs.md`)** 순서입니다. 각 페이지 위아래의 이전·다음 링크로 이동합니다. 전체 28주·336시간은 그대로입니다.
+각 제품은 **딥다이브 강의(복사해 실행하는 LAB 포함) → 심화 과제(`labs/README.md`)** 순서입니다. 각 페이지 위아래의 이전·다음 링크로 이동합니다. 전체 28주·336시간은 그대로입니다.
 
 | 순서 | 읽을 문서 | 읽은 뒤 할 일 |
 | --- | --- | --- |
@@ -13,17 +13,17 @@
 | 03 | [신원·mTLS·인가](basics/02-identity-mtls.md) | workload와 사용자 신원, 인증과 권한 구별 |
 | 04 | [Request 제어](basics/03-request-control.md) · [Response 제어](basics/04-response-control.md) | 라우팅·rewrite·header·timeout/retry, 응답 처리 구별 |
 | 05 | Envoy 강의 [E-01](envoy/lessons/01-static-proxy.md) → [E-02](envoy/lessons/02-routing.md) → [E-03](envoy/lessons/03-timeout-retry.md) → [E-04](envoy/lessons/04-protection.md) → [E-05](envoy/lessons/05-tls-xds.md) | Docker로 Envoy를 띄워 각 강의 LAB 실행 |
-| 06 | [Envoy 심화 과제](envoy/labs.md) · [주차 계획](envoy/curriculum.md) | E-L1~E-L3를 자기 설정으로 다시 구성 |
+| 06 | [Envoy 심화 과제](envoy/labs/README.md) · [주차 계획](envoy/curriculum.md) | E-L1~E-L3를 자기 설정으로 다시 구성 |
 | 07 | Cilium 강의 [C-01](cilium-gateway/lessons/01-gateway-api-first-route.md) → [C-02](cilium-gateway/lessons/02-routing-tls.md) → [C-03](cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) | kind + Cilium으로 Gateway·HTTPRoute |
-| 08 | [Cilium 심화 과제](cilium-gateway/labs.md) · [주차 계획](cilium-gateway/curriculum.md) | C-L1~C-L3 |
+| 08 | [Cilium 심화 과제](cilium-gateway/labs/README.md) · [주차 계획](cilium-gateway/curriculum.md) | C-L1~C-L3 |
 | 09 | [Istio in Action 독서 안내](istio/istio-in-action.md) | 책 주제와 현재 버전 차이 확인 |
 | 10 | Istio 강의 [I-01](istio/lessons/01-sidecar-traffic.md) → [I-02](istio/lessons/02-traffic-policy.md) → [I-03](istio/lessons/03-security-mtls-authz.md) → [I-04](istio/lessons/04-ambient-ztunnel-waypoint.md) | sidecar → 정책 → 보안 → ambient |
-| 11 | [Istio 심화 과제](istio/labs.md) · [주차 계획](istio/curriculum.md) | I-L1~I-L4 |
+| 11 | [Istio 심화 과제](istio/labs/README.md) · [주차 계획](istio/curriculum.md) | I-L1~I-L4 |
 | 12 | [운영 진단](project/operations.md) | 다른 층의 사건 두 개 복구 |
 | 13 | [평가](project/assessment.md) | 정상·거부·복구와 미수행 기록 |
 | 14 | [비교 프로젝트](project/capstone.md) | 같은 요구·입력으로 구성 선택 설명 |
 
-첫 실행 전에 [환경](environment.md)과 [공통 fixture 계약](reference/lab-contract.md)을 봅니다. Envoy 강의는 리포의 [`envoy/lab/`](envoy/lab/backend.py) 파일(backend.py, env.sh, 설정 YAML)을 그대로 복사해 씁니다.
+첫 실행 전에 [환경](environment.md)과 [공통 fixture 계약](reference/lab-contract.md)을 봅니다. Envoy 강의는 리포의 [`envoy/lab/`](envoy/labs/backend.py) 파일(backend.py, env.sh, 설정 YAML)을 그대로 복사해 씁니다.
 
 ## HCM·custom handler 선택 경로
 
@@ -45,9 +45,9 @@ E-01 뒤에 [X00 HttpConnectionManager와 독립 Lua](extensions/00-http-connect
 
 | 목적 | 순서 |
 | --- | --- |
-| Envoy | [설명·주차별 계획](envoy/curriculum.md) → [E-L1 정상 라우팅](envoy/labs.md) → E-L2 보호 → E-L3 TLS·xDS |
-| Cilium Gateway API | [설명·주차별 계획](cilium-gateway/curriculum.md) → [C-L1 설치·정상 경로](cilium-gateway/labs.md) → C-L2 라우팅·TLS → C-L3 경계·진단 |
-| Istio | [책 연결](istio/istio-in-action.md) → [설명·주차별 계획](istio/curriculum.md) → [I-L1 sidecar](istio/labs.md) → I-L2 정책 → I-L3 보안 → I-L4 ambient |
+| Envoy | [설명·주차별 계획](envoy/curriculum.md) → [E-L1 정상 라우팅](envoy/labs/README.md) → E-L2 보호 → E-L3 TLS·xDS |
+| Cilium Gateway API | [설명·주차별 계획](cilium-gateway/curriculum.md) → [C-L1 설치·정상 경로](cilium-gateway/labs/README.md) → C-L2 라우팅·TLS → C-L3 경계·진단 |
+| Istio | [책 연결](istio/istio-in-action.md) → [설명·주차별 계획](istio/curriculum.md) → [I-L1 sidecar](istio/labs/README.md) → I-L2 정책 → I-L3 보안 → I-L4 ambient |
 
 각 LAB은 입력과 예상값부터 적습니다. 공식 예제의 출력은 기대값을 이해하기 위한 자료이며 자신의 실행 결과로 복사하지 않습니다.
 

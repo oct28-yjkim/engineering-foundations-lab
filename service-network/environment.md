@@ -4,7 +4,7 @@
 
 [28주 계획](curriculum.md) · [운영 진단](project/operations.md) · [검증 기록](reference/validation.md)
 
-**한 줄 요약:** 실습 환경은 3개 트랙입니다. **Envoy는 Docker 하나**, **Cilium과 Istio는 kind(Docker 안의 Kubernetes)** 위에서 합니다. 각 제품 폴더의 `lab/env.sh`가 도구 설치와 클러스터 생성을 함수 하나로 해 줍니다. 모든 명령은 리포 루트에서 시작합니다.
+**한 줄 요약:** 실습 환경은 3개 트랙입니다. **Envoy는 Docker 하나**, **Cilium과 Istio는 kind(Docker 안의 Kubernetes)** 위에서 합니다. 각 제품 폴더의 `labs/env.sh`가 도구 설치와 클러스터 생성을 함수 하나로 해 줍니다. 모든 명령은 리포 루트에서 시작합니다.
 
 ## 1. 버전과 자원
 
@@ -55,7 +55,7 @@ cgroup2fs
 ## 3. Envoy 트랙 (Docker)
 
 ```bash
-mkdir -p ~/netlab && cp -r service-network/envoy/lab/* ~/netlab/ && cd ~/netlab
+mkdir -p ~/netlab && cp -r service-network/envoy/labs/* ~/netlab/ && cd ~/netlab
 source env.sh
 docker pull "$ENVOY_IMAGE"
 backends_up
@@ -84,7 +84,7 @@ LIVE
 ## 4. Cilium 트랙 (kind + Cilium)
 
 ```bash
-mkdir -p ~/netlab && cp -r service-network/cilium-gateway/lab/* ~/netlab/ && cd ~/netlab
+mkdir -p ~/netlab && cp -r service-network/cilium-gateway/labs/* ~/netlab/ && cd ~/netlab
 source env.sh
 tools_install
 lab_up
@@ -113,7 +113,7 @@ cilium   io.cilium/gateway-controller   True       1m
 ## 5. Istio 트랙 (kind + Istio)
 
 ```bash
-mkdir -p ~/netlab && cp -r service-network/istio/lab/* ~/netlab/ && cd ~/netlab
+mkdir -p ~/netlab && cp -r service-network/istio/labs/* ~/netlab/ && cd ~/netlab
 source env.sh
 tools_install
 sidecar_up            # I-01~I-03

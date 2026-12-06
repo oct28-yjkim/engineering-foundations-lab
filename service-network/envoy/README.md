@@ -2,7 +2,7 @@
 
 [전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Envoy
 
-[강의 E-01](lessons/01-static-proxy.md) · [주차 계획](curriculum.md) · [심화 과제](labs.md) · [운영 진단](../project/operations.md)
+[강의 E-01](lessons/01-static-proxy.md) · [주차 계획](curriculum.md) · [심화 과제](labs/README.md) · [운영 진단](../project/operations.md)
 
 **한 줄 요약:** Envoy는 **요청을 받아(listener) 규칙표를 보고(route) 서버 묶음(cluster) 중 한 대로 넘기는 중계소**입니다. Cilium Gateway와 Istio도 내부에서 Envoy를 쓰기 때문에, 여기서 배운 읽는 법이 뒤의 두 제품에서 그대로 쓰입니다. **6주·72시간**.
 
@@ -58,7 +58,7 @@ sudo usermod -aG docker "$USER"   # 다시 로그인하면 sudo 없이 docker �
 docker pull envoyproxy/envoy:v1.40.2
 
 # 리포 루트에서: 실습 파일 복사
-mkdir -p ~/netlab && cp -r service-network/envoy/lab/* ~/netlab/ && cd ~/netlab
+mkdir -p ~/netlab && cp -r service-network/envoy/labs/* ~/netlab/ && cd ~/netlab
 source env.sh && backends_up
 envoy_check 01-static.yaml && envoy_up 01-static.yaml
 curl -s -H 'Host: shop.local' localhost:10000/version
@@ -72,7 +72,7 @@ LIVE
 {"version": "v1", "request_id": "...", "host": "shop.local"}
 ```
 
-| [`lab/`](lab/backend.py) 파일 | 용도 |
+| [`labs/`](labs/backend.py) 파일 | 용도 |
 | --- | --- |
 | `backend.py` | v1(18081)·v2(18082) 응답 서버. `/version`, `/headers`, `/delay/<ms>`, `/fail`, `/admin/sick` |
 | `env.sh` | `backends_up`, `envoy_check`, `envoy_up`, `envoy_down`, `access_log`, `stat` |
@@ -83,11 +83,11 @@ LIVE
 
 | 주 | 강의 | 과제 |
 | --- | --- | --- |
-| 1 | E-01 | [E-L1](labs.md#e-l1--내-설정으로-정상-경로와-사건-두-개) |
+| 1 | E-01 | [E-L1](labs/README.md#e-l1--내-설정으로-정상-경로와-사건-두-개) |
 | 2 | E-02 | E-L1 이어서 카나리 |
-| 3 | E-03 | [E-L2](labs.md#e-l2--시간-예산재시도보호) 1~3 |
+| 3 | E-03 | [E-L2](labs/README.md#e-l2--시간-예산재시도보호) 1~3 |
 | 4 | E-04 | E-L2 4~5 |
-| 5 | E-05 TLS | [E-L3](labs.md#e-l3--tls와-xds) TLS |
+| 5 | E-05 TLS | [E-L3](labs/README.md#e-l3--tls와-xds) TLS |
 | 6 | E-05 xDS | E-L3 xDS |
 
 자세한 주차별 증거는 [주차 계획](curriculum.md)에 있습니다.

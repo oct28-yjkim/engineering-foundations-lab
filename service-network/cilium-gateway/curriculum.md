@@ -1,6 +1,6 @@
 # Cilium Gateway API 8주 계획
 
-[시작](README.md) · [심화 과제](labs.md) · [운영 진단](../project/operations.md)
+[시작](README.md) · [심화 과제](labs/README.md) · [운영 진단](../project/operations.md)
 
 주당 12시간(강의 읽기 3h + LAB 6h + 기록 3h) 기준입니다. 각 주는 **강의 하나의 LAB을 끝까지 실행 → 같은 주의 과제로 설정을 직접 바꿈 → 증거를 남김** 순서로 진행합니다. 끝났다는 증거가 나오면 다음 주로 넘어가도 됩니다.
 
@@ -12,9 +12,9 @@
 | C02 | [C-01](lessons/01-gateway-api-first-route.md) 5~7절 | C-01 LAB 1-4~1-7: 첫 Gateway·HTTPRoute, 사건 A·B | 밖에서 20건 `echo-v1`, route 미연결 404와 backend 없음 503의 status 차이 |
 | C03 | [C-02](lessons/02-routing-tls.md) 1~4절 | C-02 LAB 2-1~2-2: 경로·header·가중치 | 100건 중 v2 건수, header 분기 결과 |
 | C04 | [C-02](lessons/02-routing-tls.md) 5~7절 | C-02 LAB 2-3~2-6: HTTPS, 리다이렉트, ReferenceGrant | curl exit 0/60 비교, `ResolvedRefs` False → True |
-| C05 | [C-01·C-02 복습](lessons/01-gateway-api-first-route.md#5-lab) | [C-L1](labs.md#c-l1--설치와-정상-경로) + [C-L2](labs.md#c-l2--라우팅과-tls) | 두 번째 listener 20건, 카나리 비율 변경 표, 인증서 교체 후 만료일 |
+| C05 | [C-01·C-02 복습](lessons/01-gateway-api-first-route.md#5-lab) | [C-L1](labs/README.md#c-l1--설치와-정상-경로) + [C-L2](labs/README.md#c-l2--라우팅과-tls) | 두 번째 listener 20건, 카나리 비율 변경 표, 인증서 교체 후 만료일 |
 | C06 | [C-03](lessons/03-policy-hubble-troubleshooting.md) 1~4절 | C-03 LAB 3-1~3-4: Hubble, L3/L4·L7 정책 | `hubble observe`의 FORWARDED·DROPPED, L7 403 |
-| C07 | [C-03](lessons/03-policy-hubble-troubleshooting.md) 5~7절 | C-03 LAB 3-5 + [C-L3](labs.md#c-l3--경계와-진단) | 사건 두 개의 4단계 추적 기록(선언 → Envoy 설정 → 노드 LB → 흐름) |
+| C07 | [C-03](lessons/03-policy-hubble-troubleshooting.md) 5~7절 | C-03 LAB 3-5 + [C-L3](labs/README.md#c-l3--경계와-진단) | 사건 두 개의 4단계 추적 기록(선언 → Envoy 설정 → 노드 LB → 흐름) |
 | C08 | [운영 진단](../project/operations.md) Cilium 행 | 클러스터를 지우고 기록만 보고 다시 만들기 | 새 클러스터에서 C-01~C-03 정상 요청이 같은 결과 |
 
 ## 주차마다 남길 기록
@@ -44,4 +44,4 @@ BGP로 주소 광고, Cluster Mesh, Egress Gateway, GAMMA(서비스 사이 HTTPR
 
 ---
 
-[← C-03 정책·Hubble](lessons/03-policy-hubble-troubleshooting.md) · [학습 순서](../learning-path.md) · [다음: 심화 과제 →](labs.md)
+[← C-03 정책·Hubble](lessons/03-policy-hubble-troubleshooting.md) · [학습 순서](../learning-path.md) · [다음: 심화 과제 →](labs/README.md)

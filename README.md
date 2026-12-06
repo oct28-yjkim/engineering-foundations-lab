@@ -142,7 +142,7 @@ OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심�
 
 | 트랙 | 환경·실행 시작점 | 기본 운영 실습 |
 | --- | --- | --- |
-| Envoy / Cilium Gateway API / Istio | [딥다이브 강의 순서](service-network/learning-path.md), Envoy는 [실행 파일](service-network/envoy/lab/backend.py)·Docker LAB 제공 | [route·endpoint·TLS·권한·ambient 진단](service-network/project/operations.md) |
+| Envoy / Cilium Gateway API / Istio | [딥다이브 강의 순서](service-network/learning-path.md), Envoy는 [실행 파일](service-network/envoy/labs/backend.py)·Docker LAB 제공 | [route·endpoint·TLS·권한·ambient 진단](service-network/project/operations.md) |
 | PostgreSQL / ClickHouse | [제품별 DB Compose와 SQL](databases/shared/environment.md) | [PG 세션·잠금·plan](databases/postgresql/operations.md), [CH query log·merge·복제](databases/clickhouse/operations.md) |
 | MySQL | [단일 엔진·SQL](databases/mysql/labs/README.md) | [Performance Schema·InnoDB·복제 진단](databases/mysql/operations.md) |
 | DuckDB | [CLI 설치·실습 데이터](databases/duckdb/labs/README.md) (서버·Compose 없음) | [잠금·CSV·OOM·버전·백업 사건 훈련](databases/duckdb/lessons/06-python-operations.md) |

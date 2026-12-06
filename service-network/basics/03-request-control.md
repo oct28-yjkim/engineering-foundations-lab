@@ -73,7 +73,7 @@ echo 앱에 실제 받은 method/path/X-Lab-Route를 보여주는 /inspect 동�
 4. redirect는 자동 추적을 끄고 첫 3xx·Location을 확인한 뒤 별도로 따라갑니다.
 5. 한 설정씩 되돌리고 최초 입력으로 결과를 재검산합니다.
 
-응답 body에 보이는 echo 값과 실제 response header를 같은 것으로 읽지 않습니다. 결과는 [E-L1](../envoy/labs.md), [C-L2](../cilium-gateway/labs.md), [I-L2](../istio/labs.md)의 입력 표에 연결합니다.
+응답 body에 보이는 echo 값과 실제 response header를 같은 것으로 읽지 않습니다. 결과는 [E-L1](../envoy/labs/README.md), [C-L2](../cilium-gateway/labs/README.md), [I-L2](../istio/labs/README.md)의 입력 표에 연결합니다.
 
 ---
 

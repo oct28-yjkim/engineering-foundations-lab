@@ -20,26 +20,52 @@ SKIP_TOP = {".git", ".github", ".site-src", "site", ".venv", "venv", "lab-worksp
 SKIP_NAMES = {"__pycache__", ".terraform", ".terragrunt-cache", ".DS_Store", "mkdocs.yml"}
 
 # 코스 디렉터리 안에서 앞쪽에 둘 항목. 나머지는 이름순.
+# 카테고리 안: README → shared(공통) → 코스(이름순)
+# 코스 안: README → 순서·계획·환경 → 강의 → 실습 → 평가·운영·소스 → 용어 → 심화
 PRIORITY = [
-    "README.md", "learning-path.md", "curriculum.md", "environment.md",
+    "README.md", "shared", "learning-path.md", "curriculum.md", "environment.md",
     # 서비스 네트워킹: 공통 기초 → 제품 순서 → 확장 → 마무리
     "basics", "envoy", "cilium-gateway", "istio", "extensions",
     "lessons", "labs", "assessment.md", "operations.md", "source-reading.md",
-    "project", "reference",
+    "project", "reference", "glossary.md", "advanced",
 ]
 
-# 폴더 이름 대신 사이드바에 보일 제목 (해당 경로에만 적용)
+# 폴더 이름 대신 사이드바에 보일 제목.
+# DIR_TITLES는 경로 전체로, NAME_TITLES는 폴더 이름(경로 마지막 부분)으로 찾습니다.
+# 없으면 MkDocs가 폴더 이름을 그대로 써서 "Clickhouse", "Llm d"처럼 보이므로 코스마다 등록합니다.
 DIR_TITLES = {
+    "secrets-management/shared": "Vault·OpenBao 공통 강의",
+    "databases/shared": "공통 환경",
+    "provisioning/shared": "공통 환경·모듈",
     "service-network/basics": "공통 기초",
-    "service-network/envoy": "Envoy",
     "service-network/envoy/lessons": "딥다이브 강의",
-    "service-network/cilium-gateway": "Cilium Gateway API",
     "service-network/cilium-gateway/lessons": "딥다이브 강의",
-    "service-network/istio": "Istio",
     "service-network/istio/lessons": "딥다이브 강의",
     "service-network/extensions": "프록시 확장",
     "service-network/project": "운영·평가·프로젝트",
     "service-network/reference": "참고 자료",
+    "ai/agents": "에이전트",
+    "ai/inference": "추론",
+    "ai/math": "수학 기초",
+    "ai/mlops": "MLOps",
+    "ai/models": "모델 원리",
+}
+NAME_TITLES = {
+    # 코스
+    "clickhouse": "ClickHouse", "duckdb": "DuckDB", "mysql": "MySQL", "neo4j": "Neo4j",
+    "postgresql": "PostgreSQL", "kafka": "Kafka", "nats": "NATS", "opensearch": "OpenSearch",
+    "qdrant": "Qdrant", "databricks": "Databricks", "spark": "Spark", "supabase": "Supabase",
+    "ebpf": "eBPF", "sentry": "Sentry", "amplitude": "Amplitude", "openbao": "OpenBao",
+    "vault": "Vault", "openstack": "OpenStack", "terraform": "Terraform",
+    "terragrunt": "Terragrunt", "envoy": "Envoy", "cilium-gateway": "Cilium Gateway API",
+    "istio": "Istio", "mcp": "MCP", "gpu-observability": "GPU 관측", "llm-d": "llm-d",
+    "vllm": "vLLM", "kubeflow": "Kubeflow", "ml-systems": "ML 시스템",
+    "dl-paper-lab": "DL 논문 실험", "llm-paper-lab": "LLM 논문 실험",
+    "ml-paper-lab": "ML 논문 실험",
+    # 코스 안의 공통 폴더
+    "lessons": "강의", "labs": "실습", "advanced": "심화", "shared": "공통",
+    "common": "공통", "templates": "양식", "examples": "예제", "references": "참고 자료",
+    "validation": "검증 기록", "gpt2": "GPT-2", "llm": "LLM 파이프라인",
 }
 
 # README.md의 '시작할 곳' 표에서 [이름](dir/README.md) 형식의 카테고리를 읽습니다.
@@ -106,6 +132,8 @@ def write_order_files(cats):
             lines.append(f"title: {titles[rel]}")
         elif rel in DIR_TITLES:
             lines.append(f"title: {DIR_TITLES[rel]}")
+        elif os.path.basename(rel) in NAME_TITLES:
+            lines.append(f"title: {NAME_TITLES[os.path.basename(rel)]}")
         lines.append("nav:")
         lines += [f"  - {e}" for e in entries]
         write_pages(dirpath, lines)

@@ -1,6 +1,6 @@
 # Envoy 6주 커리큘럼
 
-[시작](README.md) · [실습](labs.md) · [공통 계약](../reference/lab-contract.md)
+[시작](README.md) · [실습](labs/README.md) · [공통 계약](../reference/lab-contract.md)
 
 > 딥다이브 강의: [E-01 정적 프록시](lessons/01-static-proxy.md) · [E-02 라우팅](lessons/02-routing.md) · [E-03 timeout·retry](lessons/03-timeout-retry.md) · [E-04 과부하 보호](lessons/04-protection.md) · [E-05 TLS·동적 설정](lessons/05-tls-xds.md) — 아래 주차 표의 E01~E06은 이 강의들을 순서대로 묶은 계획입니다.
 
@@ -35,4 +35,4 @@ HTTP/2·gRPC stream timeout, ext_authz, local/global rate limit, overload manage
 
 ---
 
-[이전: Response 제어](../basics/04-response-control.md) · [전체 읽기 순서](../learning-path.md) · [다음: Envoy LAB](labs.md)
+[이전: Response 제어](../basics/04-response-control.md) · [전체 읽기 순서](../learning-path.md) · [다음: Envoy LAB](labs/README.md)

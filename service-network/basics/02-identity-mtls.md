@@ -113,7 +113,7 @@ orders 앱은 허용된 요청에 200을 반환한다고 가정합니다. 다른
 | mesh 밖 plaintext client | mTLS 증명 없음 | STRICT 연결 수락 조건 불충족 |
 | frontend + 다른 사용자 JWT | workload 인증서는 동일 | 최종 사용자 권한은 별도 검증 필요 |
 
-[I-L3 보안 LAB](../istio/labs.md)에서 principal·인증서 메타데이터·정책·앱 도착 여부를 증거로 남깁니다. 이 표는 기대 결과이며 실행 기록이 아닙니다.
+[I-L3 보안 LAB](../istio/labs/README.md)에서 principal·인증서 메타데이터·정책·앱 도착 여부를 증거로 남깁니다. 이 표는 기대 결과이며 실행 기록이 아닙니다.
 
 ---
 
