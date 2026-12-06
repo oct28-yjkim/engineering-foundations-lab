@@ -4,7 +4,7 @@
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
-SQL 기초에서 InnoDB의 페이지·버퍼·redo·undo·read view를 거쳐 잠금, 최적화, 복구·복제, 소스 코드까지 연결하는 **28주·14모듈·7강** 과정입니다. 목표는 설정값을 외우는 것이 아니라, 업무 불변식이 언제 깨지는지 재현하고 관측·구현 근거로 개선안을 검증하는 것입니다. 학습 기간 자체가 전문성을 보장하지는 않습니다.
+SQL 기초에서 InnoDB의 페이지·버퍼·redo·undo·read view를 거쳐 잠금, 최적화, 복구·복제, 소스 코드까지 연결하는 **28주·14모듈·8강** 과정입니다. 목표는 설정값을 외우는 것이 아니라, 업무 불변식이 언제 깨지는지 재현하고 관측·구현 근거로 개선안을 검증하는 것입니다. 학습 기간 자체가 전문성을 보장하지는 않습니다.
 
 기준은 **MySQL Community Server 8.4 LTS / InnoDB**, 재현용 이미지는 `mysql:8.4.11`입니다. 이 번호를 MySQL 전체 배포판의 최신 버전이라는 의미로 사용하지 않습니다. 실제 서버 버전·이미지 digest·설정은 매 실행에 기록하고, 소스 기준은 [읽기 지도](source-reading.md)에서 확인합니다. MariaDB, Aurora MySQL, HeatWave, NDB의 내부 동작·운영 보장을 이 트랙의 결과로 대체하지 않습니다.
 
@@ -23,13 +23,16 @@ SQL 기초에서 InnoDB의 페이지·버퍼·redo·undo·read view를 거쳐 �
 
 | 모듈 | 강의 | 핵심 질문 |
 | --- | --- | --- |
-| MY01–02 | [SQL·아키텍처·인덱스](lessons/01-foundations-storage.md) | SQL의 의미와 저장 구조가 정확성·I/O에 어떻게 연결되는가? |
-| MY03–04 | [버퍼·redo·undo·read view](lessons/02-buffer-redo-mvcc.md) | commit된 변경은 무엇에 기록되며, 각 읽기는 어떤 버전을 보는가? |
-| MY05–06 | [잠금·deadlock·재시도](lessons/03-locking-transactions.md) | 불변식을 지키는 동시 실행과 안전한 재시도를 어떻게 설계하는가? |
-| MY07–08 | [최적화·통계·실행·인덱스 설계](lessons/04-optimizer-execution.md) | 추정이 틀린 지점과 실제 비용을 분리할 수 있는가? |
-| MY09–10 | [DDL·유지보수·백업·PITR](lessons/05-maintenance-recovery.md) | 온라인 변경과 복원이 실제로 업무 상태를 보존하는가? |
-| MY11–12 | [binlog·GTID·복제·HA](lessons/06-binlog-replication.md) | 접수·내구성·전송·적용·읽기 가시성의 경계는 어디인가? |
-| MY13–14 | [운영·보안·소스·연구](lessons/07-production-research.md) | 장애 가설을 구현과 반례로 좁히고 독립적으로 재현할 수 있는가? |
+| MY01 | [00 개요와 첫 쿼리](lessons/00-overview-first-query.md) | 쿼리 한 줄은 서버 계층과 InnoDB의 어느 단계를 지나고, 어느 파일에 닿는가? |
+| MY02 | [01 저장 구조](lessons/01-foundations-storage.md) | 클러스터형·보조 인덱스와 PK 순서가 페이지 수와 조회 경로를 어떻게 바꾸는가? |
+| MY03–04 | [02 버퍼 풀·redo·undo·MVCC](lessons/02-buffer-redo-mvcc.md) | 커밋된 변경은 무엇에 기록되며, 각 읽기는 어떤 버전을 보는가? |
+| MY05–06 | [03 잠금과 트랜잭션](lessons/03-locking-transactions.md) | 갭 잠금·교착·write skew를 어떻게 재현하고 재시도를 설계하는가? |
+| MY07–08 | [04 옵티마이저와 실행](lessons/04-optimizer-execution.md) | 추정이 틀린 지점과 실제 비용을 분리할 수 있는가? |
+| MY09–10 | [05 DDL·백업·복구](lessons/05-maintenance-recovery.md) | MDL 줄서기를 막고, 실수 직전 시점을 복원해 업무 상태를 검산할 수 있는가? |
+| MY11–12 | [06 binlog·GTID·복제](lessons/06-binlog-replication.md) | 커밋·수신·적용·읽기 가시성의 경계는 어디인가? |
+| MY13–14 | [07 운영·관측·보안](lessons/07-production-research.md) | 느린 원인을 다이제스트·잠금 대기로 좁히고 최소 권한을 시험할 수 있는가? |
+
+모든 강의는 [강의 표준](../../foundations/lesson-standard.md)의 여덟 칸(쉬운 말 → 구조(물리·논리 그림) → 동작 흐름 → 기능 → LAB → 제약 → 문제 해결 → 확인 문제)을 따르고, LAB은 `mysql:8.4.11`에서 실측한 출력입니다. 용어는 [용어 사전](glossary.md)에 모았습니다. 05·06강은 같은 Compose 프로젝트에 두 번째 서버(`replica`)를 띄워 복원·복제를 실제로 실행합니다(메모리 1GB 추가, 비용 없음).
 
 권장 페이스는 **28주 × 주 12시간 = 336시간**이며 선수 지식 보충, 별도 토폴로지 구축, 미통과 실험 반복은 추가 시간입니다. MY14는 앞선 자산을 재사용하는 **2주 미니 연구**입니다. 큰 통합은 별도 [8주 트랜잭션·복구 캡스톤](../../capstones/mysql-transaction-recovery.md)으로 분리합니다.
 

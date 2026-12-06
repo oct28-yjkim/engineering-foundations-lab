@@ -32,7 +32,7 @@
 
 | 모듈 / 주 | 선수 조건 | 핵심 질문 | 제출·최소 통과 |
 | --- | --- | --- | --- |
-| MY01 / 1–2 | 집합·명제·기초 SQL | [SQL 의미·서버/엔진 경계](lessons/01-foundations-storage.md#my01) | NULL·중복·collation·정렬 계약, parser→executor→handler 경로 |
+| MY01 / 1–2 | 집합·명제·기초 SQL | [SQL 의미·서버/엔진 경계](lessons/00-overview-first-query.md#my01) | NULL·중복·collation·정렬 계약, parser→executor→handler 경로 |
 | MY02 / 3–4 | MY01, 트리·페이지 | [clustered/secondary index](lessons/01-foundations-storage.md#my02) | secondary key→PK→행 경로, covering 반례·PK 폭 비교 |
 | MY03 / 5–6 | MY02, OS I/O | [buffer·redo·checkpoint·commit](lessons/02-buffer-redo-mvcc.md#my03) | dirty page/redo flush/ACK 시간선, process crash와 전원 상실 구분 |
 | MY04 / 7–8 | MY03, 트랜잭션 | [undo·read view·purge](lessons/02-buffer-redo-mvcc.md#my04) | RC/RR 시간표, 첫 consistent read·current read·장기 snapshot 반례 |

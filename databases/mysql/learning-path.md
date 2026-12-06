@@ -19,17 +19,18 @@ MySQL 서버가 SQL을 해석하고 실행 계획을 만들면 InnoDB가 인덱�
 
 | 순서 | 기능과 동작 설명 | 읽을 문서 | 이어서 할 실습 | 완료 증거 | 제공 수준 |
 | --- | --- | --- | --- | --- | --- |
-| 01 | SQL·clustered index: PK와 secondary index의 접근 비용이 다르다 | [설명 1](lessons/01-foundations-storage.md) |실제 엔진 fixture를 실행하고 1강의 PK·secondary 조회 비교 — [실습으로 이동](labs/README.md) | 행 정답과 실행 계획의 접근 경로 | 제공 코드 + 수동 절차 |
-| 02 | buffer·redo·MVCC: dirty page와 commit, snapshot을 나누어 본다 | [설명 2](lessons/02-buffer-redo-mvcc.md) |BEGIN/첫 consistent read/current read 시간표 실행 — [실습으로 이동](lessons/02-buffer-redo-mvcc.md) | 시점별 보이는 값과 transaction 상태 | 수동 절차 |
-| 03 | 잠금·트랜잭션: 대기와 deadlock은 다른 상태다 | [설명 3](lessons/03-locking-transactions.md) |두 세션의 접근 순서를 바꾸고 진단·재시도 — [실습으로 이동](lessons/03-locking-transactions.md) | lock edge, deadlock 증거, 업무 불변식 회복 | 수동 절차 |
-| 04 | optimizer·실행: 분포와 인덱스가 계획을 바꾼다 | [설명 4](lessons/04-optimizer-execution.md) |편중 fixture와 복합 인덱스를 설계하고 EXPLAIN 비교 — [실습으로 이동](lessons/04-optimizer-execution.md) | estimated/actual rows, 정렬과 쓰기 비용 | 직접 구현 |
-| 05 | DDL·복구: metadata lock과 데이터 복원은 별도 관문이다 | [설명 5](lessons/05-maintenance-recovery.md) |MDL 대기 실습 후 별도 환경에서 backup/PITR 수행 — [실습으로 이동](lessons/05-maintenance-recovery.md) | blocker 해소, 복원본 행·불변식 | 수동 절차 + 별도 환경 |
-| 06 | binlog·GTID·복제: 로그 위치만으로 업무 정합성이 완성되지 않는다 | [설명 6](lessons/06-binlog-replication.md) |source/replica topology를 만들고 지연·장애 시간표 적용 — [실습으로 이동](lessons/06-binlog-replication.md) | committed/visible/lost 상태 원장 | 별도 환경 |
-| 07 | 운영·보안·연구: 최소 권한과 한 가지 개선을 검증한다 | [설명 7](lessons/07-production-research.md) |Performance Schema 조사와 권한 음성 테스트, 미니 연구 — [실습으로 이동](lessons/07-production-research.md) | 원인 가설·수정·회귀 증거 | 수동 절차 + 직접 구현 |
+| 00 | 개요: 서버 계층과 InnoDB, 데이터 디렉터리 파일, NULL·콜레이션 | [설명 0](lessons/00-overview-first-query.md) | 서버 신분증·파일·stage 확인 — [LAB 0-1~0-5](lessons/00-overview-first-query.md#5-lab) | 파일별 역할, UPDATE 한 줄의 stage 순서 | 제공 코드(실측) |
+| 01 | 저장 구조: 클러스터형·보조 인덱스, 페이지 분할 | [설명 1](lessons/01-foundations-storage.md) | 순차 vs 무작위 PK 페이지 수, 커버링 — [LAB 1-1~1-5](lessons/01-foundations-storage.md#5-lab) | 보조 인덱스 필드 수, 리프 304 vs 448 | 제공 코드(실측) |
+| 02 | 버퍼 풀·redo·MVCC: 커밋과 페이지 쓰기, 읽기 뷰를 나누어 본다 | [설명 2](lessons/02-buffer-redo-mvcc.md) | LSN·체크포인트, RR/RC 시간표 — [LAB 2-1~2-5](lessons/02-buffer-redo-mvcc.md#5-lab) | 시점별 보이는 값, history list | 제공 코드(실측) |
+| 03 | 잠금·트랜잭션: 갭 잠금·교착·write skew | [설명 3](lessons/03-locking-transactions.md) | 조건별 잠금 범위, 1205·1213, write skew 수정 — [LAB 3-1~3-5](lessons/03-locking-transactions.md#5-lab) | `data_locks` 표, 최종 불변식 | 제공 코드(실측) |
+| 04 | 옵티마이저·실행: 분포와 인덱스가 계획을 바꾼다 | [설명 4](lessons/04-optimizer-execution.md) | 편중 추정, 히스토그램, 키셋 — [LAB 4-1~4-6](lessons/04-optimizer-execution.md#5-lab) | 추정 vs 실측 행 수, `Handler_read_*` | 제공 코드(실측) |
+| 05 | DDL·복구: MDL 줄서기와 시점 복구는 별도 관문이다 | [설명 5](lessons/05-maintenance-recovery.md) | MDL 재현, 덤프 + binlog로 두 번째 서버에 PITR — [LAB 5-1~5-8](lessons/05-maintenance-recovery.md#5-lab) | 복원본 잔액 95/110·원장 r1,r2 | 제공 코드(실측, 두 번째 서버) |
+| 06 | binlog·GTID·복제: 수신·적용·읽기는 다른 시점이다 | [설명 6](lessons/06-binlog-replication.md) | 실제 복제본, 지연 읽기, errant GTID, 반동기 후퇴 — [LAB 6-1~6-5](lessons/06-binlog-replication.md#5-lab) | 수신됨 1·적용됨 0, 반동기 OFF 전환 | 제공 코드(실측, 두 번째 서버) |
+| 07 | 운영·보안: 원인 세션을 찾고 최소 권한을 시험한다 | [설명 7](lessons/07-production-research.md) | 다이제스트, 슬로 로그, KILL, 역할 — [LAB 7-1~7-4](lessons/07-production-research.md#5-lab) | 원인 쿼리, 허용·거부 표 | 제공 코드(실측) + 미니 연구 |
 
 ## 4. 어디까지 제공되는가
 
-단일 노드 engine runner와 SQL fixture가 제공됩니다. replica·Group Replication·PITR 토폴로지 및 실제 장애/디스크 손실 실험은 별도 구성입니다. offline_lab은 InnoDB 실행기가 아닙니다.
+단일 노드 engine runner와 SQL fixture, 그리고 05·06강용 두 번째 서버(복원 대상·복제본)가 제공됩니다. Group Replication·다중 리전·실제 디스크 손실·전원 상실 실험은 별도 구성입니다. offline_lab은 InnoDB 실행기가 아닙니다.
 
 직접 구현·별도 환경 행도 학습 순서에 포함됩니다. 준비하지 않았다면 해당 행을 **설명 학습/설계 완료·실행 미완료**로 기록하고, 기본 실습 완료와 전체 심화 이수를 구분합니다. 제품의 세부 지원 조건은 해당 강의의 고정 버전·공식 출처에서 확인합니다.
 
