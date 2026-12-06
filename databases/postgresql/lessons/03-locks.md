@@ -84,9 +84,8 @@ sequenceDiagram
 ## 5. LAB
 
 ```bash
-cd engineering-foundations-lab
-source databases/postgresql/labs/env.sh
-pg_up && pg_lab_schema
+source databases/postgresql/labs/env.sh   # 저장소 루트에서
+lab_up                                   # 기동 + Healthy 대기 + 실험 스키마 dd
 pg -q -c "DROP TABLE IF EXISTS dd.acct" \
       -c "CREATE TABLE dd.acct (id int PRIMARY KEY, balance int NOT NULL)" \
       -c "INSERT INTO dd.acct VALUES (1, 100), (2, 100)"
@@ -112,17 +111,20 @@ wait
 pg -At -c "SELECT id, balance FROM dd.acct ORDER BY id"
 ```
 
-예상 출력(실측, PID는 환경마다 다름):
+예상 출력(PID는 환경마다 다름):
 
+<!-- lab: expect -->
 ```text
  pid | app  | wait_event_type |  wait_event   | blocked_by |                     query
 -----+------+-----------------+---------------+------------+-----------------------------------------------
- 215 | psql | Timeout         | PgSleep       | {}         | BEGIN; UPDATE dd.acct SET balance = balance -
- 222 | B    | Lock            | transactionid | {215}      | SET application_name='B'; UPDATE dd.acct SET
+ 290 | psql | Timeout         | PgSleep       | {}         | BEGIN; UPDATE dd.acct SET balance = balance -
+ 297 | B    | Lock            | transactionid | {290}      | SET application_name = 'B'; UPDATE dd.acct SE
+(2 rows)
 
    locktype    |   mode    | granted
 ---------------+-----------+---------
  transactionid | ShareLock | f
+(1 row)
 
 1|100
 2|100
@@ -141,15 +143,15 @@ pg -qAt -c "BEGIN; UPDATE dd.acct SET balance = balance - 10 WHERE id = 2; SELEC
 wait
 ```
 
-예상 출력(실측, 어느 쪽이 실패할지는 매번 다름):
+예상 출력(어느 쪽이 실패할지는 매번 다름):
 
+<!-- lab: expect -->
 ```text
 ERROR:  deadlock detected
-DETAIL:  Process 281 waits for ShareLock on transaction 798; blocked by process 282.
-Process 282 waits for ShareLock on transaction 797; blocked by process 281.
+DETAIL:  Process 332 waits for ShareLock on transaction 796; blocked by process 331.
+Process 331 waits for ShareLock on transaction 795; blocked by process 332.
 HINT:  See server log for query details.
-CONTEXT:  while updating tuple (0,4) in relation "acct"
-A 완료
+...
 ```
 
 서로 상대의 행을 기다리는 순환이 생겼고, 약 1초(`deadlock_timeout`) 뒤 PostgreSQL이 한쪽을 `40P01`로 취소했습니다. 취소된 트랜잭션의 변경은 모두 롤백됩니다. **해결책은 모든 트랜잭션이 같은 순서(예: id 오름차순)로 행을 잠그는 것**입니다.
@@ -168,11 +170,12 @@ pg -qAt -c "SET lock_timeout = '1s'; UPDATE dd.acct SET balance = 0 WHERE id = 1
 wait
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 ERROR:  canceling statement due to lock timeout
-CONTEXT:  while updating tuple (0,6) in relation "acct"
+CONTEXT:  while updating tuple (0,8) in relation "acct"
 ```
 
 ### LAB 3-4. ALTER TABLE 잠금 줄서기 재현
@@ -192,20 +195,23 @@ pg -c "SELECT pid, mode, granted FROM pg_locks WHERE relation = 'dd.acct'::regcl
 wait
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
  pid |  wait   | blocked_by |                  query
 -----+---------+------------+------------------------------------------
- 310 | Timeout | {}         | BEGIN; SELECT count(*) FROM dd.acct; SEL
- 317 | Lock    | {310}      | ALTER TABLE dd.acct ADD COLUMN memo text
- 324 | Lock    | {317}      | SELECT balance FROM dd.acct WHERE id = 1
+ 383 | Timeout | {}         | BEGIN; SELECT count(*) FROM dd.acct; SEL
+ 390 | Lock    | {383}      | ALTER TABLE dd.acct ADD COLUMN memo text
+ 397 | Lock    | {390}      | SELECT balance FROM dd.acct WHERE id = 1
+(3 rows)
 
  pid |        mode         | granted
 -----+---------------------+---------
- 310 | AccessShareLock     | t
- 317 | AccessExclusiveLock | f
- 324 | AccessShareLock     | f
+ 383 | AccessShareLock     | t
+ 390 | AccessExclusiveLock | f
+ 397 | AccessShareLock     | f
+(3 rows)
 ```
 
 D의 SELECT는 A와는 충돌하지 않는데도 `blocked_by = {317}`, 즉 **ALTER 뒤에 줄 서서** 기다립니다. 운영에서 DDL을 할 때는 항상 `lock_timeout`을 짧게 걸고, 실패하면 잠시 후 재시도합니다.
@@ -234,12 +240,13 @@ done
 wait
 ```
 
-예상 출력(순서는 매번 다름):
+예상 출력(누가 어느 작업을 가져갈지와 순서는 매번 다름, `.` 자리는 번호):
 
+<!-- lab: expect match=regex -->
 ```text
-worker1 가져감: 1,2
-worker3 가져감: 3,4
-worker2 가져감: 5,6
+worker. 가져감: .,.
+worker. 가져감: .,.
+worker. 가져감: .,.
 ```
 
 세 워커가 서로 기다리지 않고 **겹치지 않는** 작업을 가져갑니다. `SKIP LOCKED`는 잠긴 행을 건너뛰므로 "전체 데이터를 정확히 세는" 용도로는 쓰지 않습니다.

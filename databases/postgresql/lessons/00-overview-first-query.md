@@ -112,16 +112,15 @@ sequenceDiagram
 준비물: Docker Engine(또는 Docker Desktop + WSL2), 이 저장소. 모든 명령은 **저장소 루트**에서 실행합니다.
 
 ```bash
-cd engineering-foundations-lab
-source databases/postgresql/labs/env.sh
-pg_up
-pg_lab_schema
+source databases/postgresql/labs/env.sh   # 저장소 루트에서
+lab_up                                   # 기동 + Healthy 대기 + 실험 스키마 dd
 ```
 
-예상 출력(마지막 줄):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
- Container engineering-foundations-postgresql-lab-postgres-1 Healthy
+준비 완료: PostgreSQL 18.7, commerce.orders 100000행
 ```
 
 처음 기동하면 사용자 1만 명·주문 10만 건·주문 항목 30만 건이 자동으로 만들어집니다(약 10초).
@@ -133,17 +132,39 @@ pg -c "SELECT version();" -c "SELECT count(*) FROM commerce.orders;"
 pg -c "SHOW shared_buffers" -c "SHOW max_connections" -c "SHOW data_directory" -c "SHOW io_method"
 ```
 
-예상 출력(실측, PostgreSQL 18.7):
+예상 출력(PostgreSQL 18.7):
 
+<!-- lab: expect -->
 ```text
- PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc ...
+                                                      version
+--------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
  count
 --------
  100000
- shared_buffers  128MB
- max_connections 100
- data_directory  /var/lib/postgresql/18/docker
- io_method       worker
+(1 row)
+
+ shared_buffers
+----------------
+ 128MB
+(1 row)
+
+ max_connections
+-----------------
+ 100
+(1 row)
+
+        data_directory
+-------------------------------
+ /var/lib/postgresql/18/docker
+(1 row)
+
+ io_method
+-----------
+ worker
+(1 row)
 ```
 
 ### LAB 0-2. 프로세스 구조 직접 보기
@@ -153,29 +174,35 @@ pgsh 'ps -o pid,ppid,cmd -u postgres'
 pg -c "SELECT pid, backend_type FROM pg_stat_activity ORDER BY backend_type;"
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
     PID    PPID CMD
       1       0 postgres -c shared_preload_libraries=pg_stat_statements -c track_io_timing=on
-     81       1 postgres: io worker 0
-     82       1 postgres: io worker 1
-     83       1 postgres: io worker 2
-     84       1 postgres: checkpointer
-     85       1 postgres: background writer
-     87       1 postgres: walwriter
-     88       1 postgres: autovacuum launcher
-     89       1 postgres: logical replication launcher
-
+     82       1 postgres: io worker 0
+     83       1 postgres: io worker 1
+     84       1 postgres: io worker 2
+     85       1 postgres: checkpointer
+     86       1 postgres: background writer
+     88       1 postgres: walwriter
+     89       1 postgres: autovacuum launcher
+     90       1 postgres: logical replication launcher
  pid |         backend_type
 -----+------------------------------
-  88 | autovacuum launcher
-  85 | background writer
-  84 | checkpointer
- 120 | client backend        ← 지금 이 SELECT를 실행하는 backend
+  89 | autovacuum launcher
+  86 | background writer
+  85 | checkpointer
+ 139 | client backend
+  83 | io worker
   82 | io worker
- ...
+  84 | io worker
+  90 | logical replication launcher
+  88 | walwriter
+(9 rows)
 ```
+
+`client backend` 한 줄이 지금 이 SELECT를 실행하는 backend입니다.
 
 모든 프로세스의 PPID가 1(postmaster)입니다. `ps`에는 `client backend`가 없습니다. `ps`를 실행하는 동안에는 psql 접속이 없었기 때문입니다. 접속마다 프로세스가 새로 생기는지 확인합니다.
 
@@ -193,8 +220,9 @@ pg -c "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF)
        SELECT status, count(*) FROM commerce.orders WHERE shipping_country = 'KR' GROUP BY status ORDER BY 1;"
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
   status   | count
 -----------+-------
@@ -202,7 +230,10 @@ pg -c "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF)
  paid      |  4825
  pending   |  4937
  shipped   |  5017
+(4 rows)
 
+                          QUERY PLAN
+---------------------------------------------------------------
  Sort (actual rows=4.00 loops=1)
    Sort Key: status
    Sort Method: quicksort  Memory: 25kB
@@ -211,11 +242,15 @@ pg -c "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF)
          Group Key: status
          Batches: 1  Memory Usage: 32kB
          Buffers: shared hit=959
-         ->  Seq Scan on orders o (actual rows=19590.00 loops=1)
+         ->  Seq Scan on orders (actual rows=19590.00 loops=1)
                Filter: (shipping_country = 'KR'::bpchar)
                Rows Removed by Filter: 80410
                Buffers: shared hit=959
- Execution Time: 17.849 ms
+ Planning:
+   Buffers: shared hit=96
+ Planning Time: 0.480 ms
+ Execution Time: 14.708 ms
+(16 rows)
 ```
 
 계획은 **아래에서 위로** 읽습니다. ① `Seq Scan`이 orders의 959페이지(약 7.5MB)를 처음부터 끝까지 읽어 KR 주문 19,590건만 남기고, ② `HashAggregate`가 status별로 묶어 4행을 만들고, ③ `Sort`가 정렬합니다. `shared hit=959`는 959페이지 모두 메모리에서 찾았다는 뜻입니다. 같은 명령을 서버 재시작 직후에 실행하면 `read=`가 나타납니다.
@@ -239,14 +274,14 @@ pg -c "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF) SELECT count(*) FROM co
 | 한 쿼리는 기본적으로 CPU 코어 하나 | 큰 집계가 코어 하나만 씀 | 병렬 쿼리(`max_parallel_workers_per_gather`)는 큰 테이블 스캔에서만 자동으로 켜짐 |
 | shared buffers 기본 128MB | 데이터가 크면 디스크 읽기 증가 | 운영 서버는 보통 RAM의 25% 정도부터 시작해 측정으로 조정 |
 | 설정마다 반영 시점이 다름 | `ALTER SYSTEM` 후 값이 안 바뀐 것처럼 보임 | `SELECT name, context, pending_restart FROM pg_settings WHERE name='...'`로 `postmaster`(재시작 필요)인지 확인 |
-| `postgres:18` 태그는 계속 바뀜 | 몇 달 뒤 다른 마이너 버전이 받아짐 | 재현이 중요하면 `docker image inspect postgres:18 --format '{{index .RepoDigests 0}}'`로 digest를 기록 |
+| `postgres:18` 같은 메이저 태그는 계속 바뀜 | 몇 달 뒤 다른 마이너 버전이 받아짐 | 이 코스는 `postgres:18.7`처럼 패치까지 고정. 더 엄격하게는 `docker image inspect postgres:18.7 --format '{{index .RepoDigests 0}}'`로 digest를 기록 |
 | backend 하나가 비정상 종료되면 | postmaster가 **모든 접속을 끊고** 복구 후 재시작 | 확장(extension)·C 함수는 검증된 것만 설치 |
 
 ## 7. 문제 해결
 
 | 증상 | 먼저 볼 것 |
 | --- | --- |
-| `pg_up` 후 바로 `relation "commerce.orders" does not exist` | 초기 데이터 생성이 끝나지 않음. 이 저장소의 compose는 `pg_isready -h 127.0.0.1`로 초기화가 끝나야 Healthy가 되도록 고침. 옛 설정이면 `docker compose logs postgres`에서 `ready to accept connections`가 두 번 나올 때까지 대기 |
+| `lab_up` 후 바로 `relation "commerce.orders" does not exist` | 초기 데이터 생성이 끝나지 않음. 이 저장소의 compose는 `pg_isready -h 127.0.0.1`로 초기화가 끝나야 Healthy가 되도록 고침. 옛 설정이면 `docker compose logs postgres`에서 `ready to accept connections`가 두 번 나올 때까지 대기 |
 | `port is already allocated` (5432) | 호스트에 다른 PostgreSQL이 있음. `sudo ss -ltnp | grep 5432`로 확인 후 중지하거나 compose의 포트를 `127.0.0.1:15432:5432`로 변경 |
 | `Cannot connect to the Docker daemon` | Docker 서비스 시작: `sudo systemctl start docker`, WSL2는 Docker Desktop의 WSL integration 켜기 |
 | `toomanyrequests` (이미지 받기 실패) | Docker Hub 익명 다운로드 한도. `docker login` 후 재시도 |

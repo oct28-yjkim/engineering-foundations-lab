@@ -84,9 +84,8 @@ RR의 스냅샷은 `BEGIN` 순간이 아니라 **첫 번째 SELECT/UPDATE 등이
 두 세션을 동시에 돌려야 하므로, 한 세션을 `&`로 **백그라운드에서 실행**하고 `pg_sleep`·`sleep`으로 순서를 맞춥니다. 터미널 두 개를 열어 손으로 해도 같은 결과가 나옵니다.
 
 ```bash
-cd engineering-foundations-lab
-source databases/postgresql/labs/env.sh
-pg_up && pg_lab_schema
+source databases/postgresql/labs/env.sh   # 저장소 루트에서
+lab_up                                   # 기동 + Healthy 대기 + 실험 스키마 dd
 ```
 
 ### LAB 2-1. commit 전 변경은 남에게 안 보인다
@@ -111,16 +110,20 @@ wait
 pg -c "SELECT 'B가 본 값(commit 후)' AS who, ctid, xmin, xmax, balance FROM dd.acct WHERE id = 1"
 ```
 
-예상 출력(실측 형태, XID는 환경마다 다름):
+예상 출력(형태, XID는 환경마다 다름):
 
+<!-- lab: expect -->
 ```text
-A 안에서 본 값: 90, 내 XID 805
+A 안에서 본 값: 90, 내 XID 770
          who          | ctid  | xmin | xmax | balance
 ----------------------+-------+------+------+---------
- B가 본 값(commit 전) | (0,1) |  800 |  805 |     100
+ B가 본 값(commit 전) | (0,1) |  769 |  770 |     100
+(1 row)
+
          who          | ctid  | xmin | xmax | balance
 ----------------------+-------+------+------+---------
- B가 본 값(commit 후) | (0,3) |  805 |    0 |      90
+ B가 본 값(commit 후) | (0,3) |  770 |    0 |      90
+(1 row)
 ```
 
 commit 전 B는 **옛 버전**(`(0,1)`)을 봅니다. 그 버전의 `xmax=805`는 "805가 지우는 중"이라는 표시지만, 805가 아직 진행 중이므로 B에게는 여전히 살아 있는 행입니다. B는 A를 **기다리지 않고** 바로 값을 받았습니다. commit 후에는 새 버전 `(0,3)`이 보입니다.
@@ -147,8 +150,9 @@ SQL
 done
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 READ COMMITTED 첫 조회: 2
 READ COMMITTED 두번째 조회: 3
@@ -183,17 +187,18 @@ SQL
 done
 ```
 
-예상 출력(실측, SERIALIZABLE에서 실패하는 쪽은 매번 다를 수 있음):
+예상 출력(SERIALIZABLE에서 실패하는 쪽은 매번 다름, `.` 자리는 의사 번호):
 
+<!-- lab: expect match=regex -->
 ```text
-의사1 확인: 당직 2명
-의사2 확인: 당직 2명
-의사1 휴무 처리 완료
-의사2 휴무 처리 완료
+의사. 확인: 당직 2명
+의사. 확인: 당직 2명
+의사. 휴무 처리 완료
+의사. 휴무 처리 완료
 REPEATABLE READ 결과: 당직 0명
-의사2 확인: 당직 2명
-의사1 확인: 당직 2명
-의사2 휴무 처리 완료
+의사. 확인: 당직 2명
+의사. 확인: 당직 2명
+의사. 휴무 처리 완료
 ERROR:  could not serialize access due to read/write dependencies among transactions
 DETAIL:  Reason code: Canceled on identification as a pivot, during write.
 HINT:  The transaction might succeed if retried.
@@ -236,12 +241,13 @@ pg -q -c "TRUNCATE dd.duty" -c "INSERT INTO dd.duty VALUES (1, true), (2, true)"
 pg -At -c "SELECT '최종 당직: ' || count(*) || '명' FROM dd.duty WHERE on_call"
 ```
 
-예상 출력(실측 형태, 어느 의사가 승인될지는 매번 다름):
+예상 출력(어느 의사가 승인될지는 매번 다름, `.` 자리는 의사 번호):
 
+<!-- lab: expect match=regex -->
 ```text
-의사2: 휴무 승인
-의사1: 시도 1 직렬화 실패 → 재시도
-의사1: 거절(마지막 당직)
+의사.: 휴무 승인
+의사.: 시도 1 직렬화 실패 → 재시도
+의사.: 거절
 최종 당직: 1명
 ```
 

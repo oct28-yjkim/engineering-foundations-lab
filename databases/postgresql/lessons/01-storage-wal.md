@@ -99,9 +99,8 @@ checkpoint 직후 페이지를 처음 바꿀 때는 페이지 전체를 WAL에 �
 ## 5. LAB
 
 ```bash
-cd engineering-foundations-lab
-source databases/postgresql/labs/env.sh
-pg_up && pg_lab_schema
+source databases/postgresql/labs/env.sh   # 저장소 루트에서
+lab_up                                   # 기동 + Healthy 대기 + 실험 스키마 dd
 ```
 
 ### LAB 1-1. 테이블 파일과 ctid
@@ -117,12 +116,17 @@ SELECT ctid, id FROM dd.s01 WHERE id IN (1, 2, 60, 61, 1000) ORDER BY id;
 SQL
 ```
 
-예상 출력(실측, 파일 번호는 환경마다 다름):
+예상 출력(파일 번호는 환경마다 다름):
 
+<!-- lab: expect -->
 ```text
+DROP TABLE
+CREATE TABLE
+INSERT 0 1000
        file       | bytes  | pages
 ------------------+--------+-------
  base/16384/16526 | 147456 |    18
+(1 row)
 
   ctid   |  id
 ---------+------
@@ -131,6 +135,7 @@ SQL
  (1,2)   |   60
  (1,3)   |   61
  (17,14) | 1000
+(5 rows)
 ```
 
 100바이트짜리 행이 한 페이지에 약 59개 들어가서 1,000행이 18페이지가 됐습니다. 실제 파일도 확인합니다.
@@ -156,20 +161,30 @@ SELECT ctid, xmin, xmax, * FROM dd.s01b ORDER BY id;
 SQL
 ```
 
-예상 출력(실측, XID 숫자는 환경마다 다름):
+예상 출력(XID 숫자는 환경마다 다름):
 
+<!-- lab: expect -->
 ```text
+CREATE EXTENSION
+DROP TABLE
+CREATE TABLE
+INSERT 0 2
+UPDATE 1
  lp | lp_flags | t_xmin | t_xmax | t_ctid
 ----+----------+--------+--------+--------
-  1 |        1 |    772 |    773 | (0,3)    ← 옛 버전: 773번 트랜잭션이 지움, 새 버전은 (0,3)
-  2 |        1 |    772 |      0 | (0,2)
-  3 |        1 |    773 |      0 | (0,3)    ← 새 버전
+  1 |        1 |    760 |    761 | (0,3)
+  2 |        1 |    760 |      0 | (0,2)
+  3 |        1 |    761 |      0 | (0,3)
+(3 rows)
 
  ctid  | xmin | xmax | id | note
 -------+------+------+----+------
- (0,3) |  773 |    0 |  1 | v2
- (0,2) |  772 |    0 |  2 | v1
+ (0,3) |  761 |    0 |  1 | v2
+ (0,2) |  760 |    0 |  2 | v1
+(2 rows)
 ```
+
+첫 줄의 옛 버전은 `t_xmax`에 적힌 트랜잭션(UPDATE)이 지웠고, `t_ctid`가 새 버전 `(0,3)`을 가리킵니다. 셋째 줄이 그 새 버전입니다.
 
 페이지에는 tuple이 3개 있지만 SELECT에는 2행만 보입니다. 옛 버전(lp 1)은 `t_xmax=773`으로 "삭제됨" 표시가 되어 있고, 773 트랜잭션이 commit됐으니 더 이상 보이지 않습니다. 이 옛 버전을 치우는 것이 VACUUM입니다([05강](05-vacuum-hot.md)). 누가 어떤 버전을 보는지는 [02강](02-mvcc-isolation.md)에서 다룹니다.
 
@@ -186,16 +201,20 @@ SELECT pg_walfile_name(pg_current_wal_lsn());
 SQL
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
+INSERT 0 10000
    after   | wal_written | table_size
 -----------+-------------+------------
- 0/8648740 | 2214 kB     | 1520 kB
+ 0/86033E0 | 2214 kB     | 1520 kB
+(1 row)
 
      pg_walfile_name
 --------------------------
  000000010000000000000008
+(1 row)
 ```
 
 1만 행을 넣었더니 테이블은 1.5MB인데 WAL은 2.2MB가 생겼습니다. WAL에는 테이블 행뿐 아니라 **기본 키 인덱스 변경**과 레코드 헤더도 들어가기 때문입니다. 인덱스가 많을수록 쓰기 비용(WAL)이 커집니다.
@@ -212,22 +231,30 @@ pg -c "SELECT count(*) FILTER (WHERE isdirty) AS dirty FROM pg_buffercache" \
    -c "SELECT num_timed, num_requested, buffers_written FROM pg_stat_checkpointer"
 ```
 
-예상 출력(실측, 숫자는 실행 시점마다 다름):
+예상 출력(숫자는 실행 시점마다 다름):
 
+<!-- lab: expect -->
 ```text
  dirty
 -------
-   292
+   369
+(1 row)
+
  num_timed | num_requested | buffers_written
 -----------+---------------+-----------------
-         0 |             2 |            7918
+         0 |             2 |            7572
+(1 row)
+
 CHECKPOINT
  dirty
 -------
      0
+(1 row)
+
  num_timed | num_requested | buffers_written
 -----------+---------------+-----------------
-         0 |             3 |            8210
+         0 |             3 |            7941
+(1 row)
 ```
 
 UPDATE 직후 메모리에 dirty page 292개가 있었고, `CHECKPOINT`가 이를 모두 내려써서 0이 됐습니다. `buffers_written`이 정확히 292만큼 늘었습니다. 평소에는 `checkpoint_timeout`(기본 5분) 또는 WAL이 `max_wal_size`(기본 1GB)만큼 쌓이면 자동으로 일어납니다.
@@ -246,22 +273,40 @@ docker compose -f "$PG_COMPOSE_FILE" logs --since 30s postgres | grep -E 'interr
 pg -c "SELECT id FROM dd.crash"
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
+CREATE TABLE
+INSERT 0 1
  pg_current_wal_lsn
 --------------------
- 0/89497C0
+ 0/8747F08
+(1 row)
 
-LOG:  database system was interrupted; last known up at 2026-12-06 02:49:05 UTC
-LOG:  database system was not properly shut down; automatic recovery in progress
-LOG:  redo starts at 0/8931A58
-LOG:  redo done at 0/8949798 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
-LOG:  database system is ready to accept connections
-
+ Container engineering-foundations-postgresql-lab-postgres-1 Killing
+ Container engineering-foundations-postgresql-lab-postgres-1 Killed
+ Container engineering-foundations-postgresql-lab-postgres-1 Starting
+ Container engineering-foundations-postgresql-lab-postgres-1 Started
+ Container engineering-foundations-postgresql-lab-postgres-1 Waiting
+ Container engineering-foundations-postgresql-lab-postgres-1 Healthy
+postgres-1  | 2026-12-06 08:22:01.891 UTC [55] LOG:  database system is ready to accept connections
+postgres-1  | 2026-12-06 08:22:10.418 UTC [59] LOG:  checkpoint complete: wrote 6595 buffers (40.3%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 6 recycled; write=0.058 s, sync=0.059 s, total=0.121 s; sync files=327, longest=0.039 s, average=0.001 s; distance=102389 kB, estimate=102389 kB; lsn=0/7B71410, redo lsn=0/7B71410
+postgres-1  | PostgreSQL init process complete; ready for start up.
+postgres-1  | 2026-12-06 08:22:10.529 UTC [1] LOG:  database system is ready to accept connections
+postgres-1  | 2026-12-06 08:22:14.533 UTC [85] LOG:  checkpoint complete: wrote 977 buffers (6.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 1 removed, 0 recycled; write=0.006 s, sync=0.008 s, total=0.023 s; sync files=15, longest=0.006 s, average=0.001 s; distance=7810 kB, estimate=7810 kB; lsn=0/8311EA8, redo lsn=0/8311EA8
+postgres-1  | 2026-12-06 08:22:14.937 UTC [1] LOG:  database system is ready to accept connections
+postgres-1  | 2026-12-06 08:22:22.056 UTC [30] LOG:  checkpoint complete: wrote 369 buffers (2.3%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.009 s, total=0.016 s; sync files=55, longest=0.003 s, average=0.001 s; distance=4216 kB, estimate=4216 kB; lsn=0/8730248, redo lsn=0/87301F0
+postgres-1  | 2026-12-06 08:22:22.895 UTC [32] LOG:  database system was interrupted; last known up at 2026-12-06 08:22:22 UTC
+postgres-1  | 2026-12-06 08:22:22.962 UTC [32] LOG:  database system was not properly shut down; automatic recovery in progress
+postgres-1  | 2026-12-06 08:22:22.963 UTC [32] LOG:  redo starts at 0/87301F0
+postgres-1  | 2026-12-06 08:22:22.964 UTC [32] LOG:  redo done at 0/8747EE0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+postgres-1  | 2026-12-06 08:22:22.973 UTC [30] LOG:  checkpoint complete: wrote 20 buffers (0.1%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.004 s, total=0.007 s; sync files=20, longest=0.001 s, average=0.001 s; distance=95 kB, estimate=95 kB; lsn=0/8747F08, redo lsn=0/8747F08
+postgres-1  | 2026-12-06 08:22:22.975 UTC [1] LOG:  database system is ready to accept connections
  id
 ----
   1
+(1 row)
 ```
 
 `redo starts at 0/8931A58`는 마지막 checkpoint의 위치이고, `redo done at 0/8949798`은 INSERT 직후 LSN(`0/89497C0`) 바로 앞입니다. 그 사이의 WAL(약 95KB)만 다시 적용해서 commit된 행이 살아났습니다.

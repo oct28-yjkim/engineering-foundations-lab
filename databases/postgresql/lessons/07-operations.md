@@ -89,9 +89,8 @@ sequenceDiagram
 ## 5. LAB
 
 ```bash
-cd engineering-foundations-lab
-source databases/postgresql/labs/env.sh
-pg_up && pg_lab_schema
+source databases/postgresql/labs/env.sh   # 저장소 루트에서
+lab_up                                   # 기동 + Healthy 대기 + 실험 스키마 dd
 ```
 
 ### LAB 7-1. 가장 시간을 많이 쓴 쿼리 찾기
@@ -109,13 +108,15 @@ pg -c "SELECT calls, round(total_exec_time::numeric, 1) AS total_ms, round(mean_
        FROM pg_stat_statements WHERE query ILIKE '%commerce%' ORDER BY total_exec_time DESC LIMIT 3;"
 ```
 
-예상 출력(실측, 시간은 환경마다 다름):
+예상 출력(시간은 환경마다 다름):
 
+<!-- lab: expect -->
 ```text
  calls | total_ms | mean_ms | blocks |                            query
 -------+----------+---------+--------+--------------------------------------------------------------
-    20 |    374.2 |   18.71 |  50440 | SELECT count(*) FROM commerce.order_items oi JOIN commerce.p
-    20 |      0.9 |    0.04 |    120 | SELECT * FROM commerce.orders WHERE order_id = $1
+    20 |    382.8 |   19.14 |  50440 | SELECT count(*) FROM commerce.order_items oi JOIN commerce.p
+    20 |      1.1 |    0.05 |    120 | SELECT * FROM commerce.orders WHERE order_id = $1
+(2 rows)
 ```
 
 `order_id = 1`, `= 2`, … 20개의 서로 다른 쿼리가 `$1`로 묶여 한 줄이 됐습니다. 조인 쿼리는 한 번에 2,500블록(약 20MB)을 읽어 총 시간의 99%를 차지합니다. 이 쿼리를 [04강](04-planner-indexes.md) 방식으로 `EXPLAIN (ANALYZE, BUFFERS)`해 보고, `order_items(product_id)` 인덱스가 없다는 것을 확인하는 것이 다음 단계입니다.
@@ -126,7 +127,7 @@ pg -c "SELECT calls, round(total_exec_time::numeric, 1) AS total_ms, round(mean_
 
 ```bash
 pg -Atc "ALTER SYSTEM SET max_connections = 5"
-docker compose -f "$PG_COMPOSE_FILE" restart postgres >/dev/null && pg_up >/dev/null
+docker compose -f "$PG_COMPOSE_FILE" restart postgres >/dev/null 2>&1 && pg_up >/dev/null
 pg -Atc "SHOW max_connections"
 for i in 1 2 3 4 5 6 7 8; do
   pg -qAt -c "SELECT pg_sleep(3)" >/dev/null 2>"/tmp/pgconn.$i.err" &
@@ -137,17 +138,20 @@ wait
 cat /tmp/pgconn.*.err | sed 's/.*FATAL/FATAL/' | sort | uniq -c
 # 되돌리기
 pg -Atc "ALTER SYSTEM RESET max_connections"
-docker compose -f "$PG_COMPOSE_FILE" restart postgres >/dev/null && pg_up >/dev/null
+docker compose -f "$PG_COMPOSE_FILE" restart postgres >/dev/null 2>&1 && pg_up >/dev/null
 pg -Atc "SHOW max_connections"
 rm -f /tmp/pgconn.*.err
 ```
 
-예상 출력(실측 형태, 거절된 개수는 실행마다 다를 수 있음):
+예상 출력(형태, 거절된 개수는 실행마다 다를 수 있음):
 
+<!-- lab: expect -->
 ```text
+ALTER SYSTEM
 5
+...
 FATAL:  sorry, too many clients already
-      3 FATAL:  sorry, too many clients already
+ALTER SYSTEM
 100
 ```
 
@@ -155,6 +159,7 @@ FATAL:  sorry, too many clients already
 
 ### LAB 7-3. 타임아웃으로 문제 세션 자동 정리
 
+<!-- lab: expect-fail -->
 ```bash
 echo "== statement_timeout"
 pg -c "SET statement_timeout = '500ms'" -c "SELECT pg_sleep(2)"
@@ -169,8 +174,9 @@ SELECT '아직 살아 있나?';
 SQL
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 == statement_timeout
 SET
@@ -181,8 +187,12 @@ BEGIN
      ?column?
 -------------------
  BEGIN 후 2초 쉬기
+(1 row)
+
 FATAL:  terminating connection due to idle-in-transaction timeout
 server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
 connection to server was lost
 ```
 
@@ -214,16 +224,15 @@ pg -c "SELECT pid, application_name AS app, state, wait_event_type AS wait, pg_b
        ORDER BY xact_start;"
 ```
 
-예상 출력(실측, PID와 api 순서는 실행마다 다름):
+예상 출력(PID와 api 순서는 실행마다 다름):
 
+<!-- lab: expect -->
 ```text
  pid |      app      | state  |  wait   | blocked_by |    xact_age     |                       query
 -----+---------------+--------+---------+------------+-----------------+----------------------------------------------------
-  80 | forgot-commit | active | Timeout | {}         | 00:00:02.527379 | SET application_name = 'forgot-commit'; BEGIN; UPD
- 104 | report        | active |         | {}         | 00:00:01.976463 | SET application_name = 'report'; SELECT count(*) F
- 105 | api-3         | active | Lock    | {80}       | 00:00:01.96934  | SET application_name = 'api-3'; UPDATE dd.drill SE
- 106 | api-1         | active | Lock    | {105}      | 00:00:01.9663   | SET application_name = 'api-1'; UPDATE dd.drill SE
- 107 | api-2         | active | Lock    | {105,106}  | 00:00:01.965624 | SET application_name = 'api-2'; UPDATE dd.drill SE
+  79 | forgot-commit | active | Timeout | {}         | 00:00:02.514346 | SET application_name = 'forgot-commit'; BEGIN; UPD
+...
+(5 rows)
 ```
 
 - `api-*` 세 개가 `Lock` 대기입니다. 사슬(107 → 105·106 → 105 → 80)을 따라가면 맨 앞은 `forgot-commit`입니다. 이 세션을 정리합니다.
@@ -248,7 +257,7 @@ pg -c "DROP TABLE IF EXISTS dd.drill"
 pg -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name IN ('forgot-commit', 'report')" >/dev/null
 ```
 
-코스 전체를 마쳤다면 `docker compose -f databases/postgresql/compose.yaml down -v`로 데이터까지 지웁니다. 다시 `pg_up`하면 초기 데이터가 새로 만들어집니다.
+코스 전체를 마쳤다면 `lab_down`으로 데이터까지 지웁니다. 다시 `lab_up`하면 초기 데이터가 새로 만들어집니다.
 
 ## 6. 제약사항과 주의점
 

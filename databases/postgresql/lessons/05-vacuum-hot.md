@@ -85,9 +85,8 @@ L이 실제로 그 테이블을 읽지 않았어도, **데이터베이스 전체
 autovacuum이 중간에 끼어들지 않도록 실험 테이블에서만 끕니다(`autovacuum_enabled = off`).
 
 ```bash
-cd engineering-foundations-lab
-source databases/postgresql/labs/env.sh
-pg_up && pg_lab_schema
+source databases/postgresql/labs/env.sh   # 저장소 루트에서
+lab_up                                   # 기동 + Healthy 대기 + 실험 스키마 dd
 ```
 
 ### LAB 5-1. UPDATE 후 부풀고, VACUUM 후 재사용
@@ -112,8 +111,9 @@ SELECT '두 번째 UPDATE 후: ' || pg_size_pretty(pg_table_size('dd.v'));
 SQL
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 처음 크기: 4368 kB
 전체 UPDATE 후: 8696 kB, dead 100000
@@ -138,13 +138,16 @@ wait
 pg -c "VACUUM (VERBOSE) dd.v" 2>&1 | grep -m1 -E '^tuples:'
 ```
 
-예상 출력(실측, remain은 추정치라 실행마다 조금 다름):
+예상 출력(remain은 추정치라 실행마다 조금 다름):
 
+<!-- lab: expect -->
 ```text
 tuples: 0 removed, 109924 remain, 10000 are dead but not yet removable
- pid  | state  | backend_xmin |    xact_age
-------+--------+--------------+-----------------
- 1424 | active |          934 | 00:00:01.414579
+ pid | state  | backend_xmin |    xact_age
+-----+--------+--------------+-----------------
+ 641 | active |          826 | 00:00:01.375955
+(1 row)
+
 tuples: 10000 removed, 99855 remain, 0 are dead but not yet removable
 ```
 
@@ -175,8 +178,9 @@ SELECT '인덱스 추가 후 누적 HOT ' || n_tup_hot_upd || '/' || n_tup_upd F
 SQL
 ```
 
-예상 출력(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 fillfactor=100: 크기 4800 kB, HOT 0/10000
 fillfactor=70: 크기 6248 kB, HOT 10000/10000
@@ -194,8 +198,9 @@ pg -c "SELECT name, setting FROM pg_settings
 pg -c "SELECT datname, age(datfrozenxid) AS xid_age FROM pg_database ORDER BY 2 DESC;"
 ```
 
-예상 출력(실측, xid_age는 환경마다 다름):
+예상 출력(xid_age는 환경마다 다름):
 
+<!-- lab: expect -->
 ```text
               name              |  setting
 --------------------------------+-----------
@@ -204,13 +209,15 @@ pg -c "SELECT datname, age(datfrozenxid) AS xid_age FROM pg_database ORDER BY 2 
  autovacuum_naptime             | 60
  autovacuum_vacuum_scale_factor | 0.2
  autovacuum_vacuum_threshold    | 50
+(5 rows)
 
- datname   | xid_age
+  datname  | xid_age
 -----------+---------
- postgres  |     203
- lab       |     203
- template1 |     203
- template0 |     203
+ postgres  |      94
+ lab       |      94
+ template1 |      94
+ template0 |      94
+(4 rows)
 ```
 
 10만 행 테이블은 dead tuple이 50 + 100,000 × 0.2 = 20,050개를 넘으면 autovacuum 대상입니다. 1억 행 테이블이면 2천만 개가 쌓여야 돌기 때문에, 큰 테이블은 `autovacuum_vacuum_scale_factor`를 테이블별로 낮춥니다. `xid_age`가 2억(`autovacuum_freeze_max_age`)에 가까워지면 autovacuum이 강제로 동결 작업을 시작합니다.
