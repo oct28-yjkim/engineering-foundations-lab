@@ -3,6 +3,13 @@
 # Ubuntu·Amazon Linux 공용. python3 표준 라이브러리만 사용(설치 없음). 규격: foundations/lab-standard.md
 LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# ml: 실험 실행(JSON 한 줄 출력). 예) ml --lab ridge, ml --lab ensembles --trees 5
+ml() { python3 -B "$LAB_DIR/lab.py" "$@"; }
+# mlv: ml 출력에서 값만 골라 보기. 예) ml --lab ridge | mlv observed.ridge_test_mse
+mlv() { python3 -B "$LAB_DIR/view.py" "$@"; }
+# mlpy: lab.py 함수를 import해 직접 실험. 예) mlpy - <<'PY' ... PY
+mlpy() { PYTHONPATH="$LAB_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -B "$@"; }
+
 # lab_up: python3 확인(서버·컨테이너 없음)
 lab_up() {
   command -v python3 >/dev/null || { echo "FAIL: python3 없음 (Ubuntu: sudo apt-get install -y python3, AL2023: sudo dnf install -y python3)"; return 1; }

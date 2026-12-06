@@ -1,14 +1,29 @@
 # ML 논문을 작은 실제 실험으로 연결하기
 
-[← 이 코스의 학습 순서·다음 단계](../learning-path.md)
+[← 이 코스의 학습 순서·다음 단계](../learning-path.md) · [00 코스 한눈에 보기](../lessons/00-overview.md) · [용어 사전](../glossary.md)
 
-이 LAB은 모형의 결과를 하드코딩해 보여주는 시뮬레이터가 아닙니다. 합성 데이터로 **OLS/Ridge 적합, logistic SGD 학습, bootstrap stump 학습, PCA·k-means 계산**을 실제 수행하고 별도 oracle과 비교합니다. 다만 논문의 원래 데이터·규모·성능을 재현하는 코드는 아닙니다. [논문 지도](../papers.md)의 ML01–ML11 중 연결되는 질문을 선택하고, 제공 코드와 추가 재현 과제를 구분합니다.
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 합성 데이터로 Ridge·로지스틱·스텀프 배깅·PCA·k-means를 실제로 학습하고, 손으로 계산한 정답(오라클)과 비교해 각 논문의 핵심 주장 하나씩을 확인 |
+| 관련 강의 | [00 개요](../lessons/00-overview.md) · [01 일반화](../lessons/01-generalization.md) · [02 지도학습](../lessons/02-supervised.md) · [03 앙상블](../lessons/03-ensembles.md) · [04 표현](../lessons/04-representation.md) |
+| 구조 | python3 프로세스 하나, 파일·네트워크 없음([00강 그림 0-1 물리 구조](../lessons/00-overview.md#2-구조)) |
+| 제약 | 비용 $0, 전체 실행 1초 미만. 픽스처는 점 4~8개라 원논문 규모·데이터·성능 재현이 아님. SVM·Lasso·깊은 트리·GBM·교차 검증 실행기는 직접 구현 과제 |
+
+이 LAB은 모형의 결과를 하드코딩해 보여주는 시뮬레이터가 아닙니다. 합성 데이터로 **OLS/Ridge 적합, 로지스틱 SGD 학습, 부트스트랩 스텀프 학습, PCA·k-means 계산**을 실제 수행하고 별도 오라클과 비교합니다. [논문 지도](../papers.md)의 ML01–ML11 중 연결되는 질문을 선택하고, 제공 코드와 추가 재현 과제를 구분합니다.
 
 ## 실행과 경계
 
 Python 3.10+ 표준 라이브러리만 사용합니다. CPU에서 짧게 실행되며 파일 읽기·쓰기, 네트워크, 패키지 설치, 데이터 다운로드, 모델/API 호출이 없습니다. 출력은 stdout JSON입니다. 정상 실행은 exit 0, 검증/인자 오류는 `FAIL` JSON과 exit 1입니다. 핵심 검증에 Python `assert`를 사용하지 않습니다.
 
-저장소 루트에서 실행합니다.
+저장소 루트에서 실행합니다. 강의 LAB은 `env.sh`의 세 함수를 씁니다: `ml`(= `python3 -B labs/lab.py`), `mlv`(JSON에서 값만 골라 유효숫자 6자리로 출력, [view.py](view.py)), `mlpy`(`lab.py` 함수를 import해 직접 실험).
+
+```bash
+source ai-models/ml-paper-lab/labs/env.sh
+ml --lab ridge | mlv observed.ridge_test_mse
+ml --lab all | mlv --summary
+```
+
+`env.sh` 없이 직접 실행할 때:
 
 ```bash
 python3 ai-models/ml-paper-lab/labs/lab.py --lab all

@@ -15,7 +15,8 @@
 ## 먼저 실행하고 설명하기
 
 ```bash
-python3 -B ai-models/ml-paper-lab/labs/lab.py --lab all
+source ai-models/ml-paper-lab/labs/env.sh
+ml --lab all | mlv --summary
 python3 -B -m unittest discover -s ai-models/ml-paper-lab/labs -p test_lab.py -v
 ```
 
@@ -23,13 +24,15 @@ python3 -B -m unittest discover -s ai-models/ml-paper-lab/labs -p test_lab.py -v
 
 | 자료 | 읽고 실행할 내용 |
 | --- | --- |
+| [00 코스 한눈에 보기](lessons/00-overview.md) | 실행 구조(물리·논리)·`ml`/`mlv`/`mlpy` 함수·실험 4개 지도 |
 | [논문 지도](papers.md) | 원전·선정 이유·읽을 부분·제공 LAB과 미구현 범위 |
 | [커리큘럼](curriculum.md) | 8모듈·선수 조건·산출물·통과 기준 |
-| [일반화와 실험 설계](lessons/01-generalization.md) | split·누출·bias/variance·모델 선택 |
-| [지도학습과 목적함수](lessons/02-supervised.md) | OLS/ridge·logistic·margin·L1/L2 |
-| [트리와 앙상블](lessons/03-ensembles.md) | 분할 기준·bagging·Random Forest·boosting 차이 |
-| [표현과 DL 연결](lessons/04-representation.md) | PCA·k-means·feature와 representation learning |
+| [01 일반화와 실험 설계](lessons/01-generalization.md) | 학습·검증·테스트 경계, 누출 반례, 정확도 함정, 시드 쇼핑 |
+| [02 지도학습](lessons/02-supervised.md) | OLS·Ridge 닫힌 해, 잡음 조건별 Ridge 승패, 로지스틱 기울기 검산, L1·L2 |
+| [03 트리와 앙상블](lessons/03-ensembles.md) | 지니 분할·동점 규칙, 부트스트랩, 배깅이 지는 경우, 부스팅 손계산 |
+| [04 표현 학습](lessons/04-representation.md) | PCA 손계산·실패 반례, k-means 번호·스케일·초기값, XOR와 DL |
 | [CPU LAB 4개](labs/README.md) | ridge, classification, ensembles, representation |
+| [용어 사전](glossary.md) | 강의별 용어·영문·쉬운 말 |
 | [공통 평가](../shared/assessment.md) | 독립 정답·누출·실험/원논문 결과 분리·진입 관문 |
 
 ## 제공 범위

@@ -9,7 +9,7 @@
 ## 2. 첫 실행까지
 
 1. [환경과 선수 조건](../shared/environment.md)을 읽고 사용할 OS·도구·자원·버전을 확인합니다. 명령을 실행할 셸과 작업 디렉터리는 해당 문서를 따릅니다.
-2. 아래 표의 **첫 설명 문서**를 먼저 읽습니다. 입력이 어디로 들어가 어떤 결과로 나오는지 말로 설명한 뒤 실행합니다.
+2. [00 코스 한눈에 보기](lessons/00-overview.md)로 실행 구조와 `ml`·`mlv`·`mlpy` 함수를 익힌 뒤 아래 표의 **첫 설명 문서**를 먼저 읽습니다. 입력이 어디로 들어가 어떤 결과로 나오는지 말로 설명한 뒤 실행합니다.
 3. [첫 실습](labs/README.md)에서 정상 입력의 기대값을 적고 명령을 한 구역씩 수행합니다. 처음부터 all만 실행하지 말고 ridge→classification→ensembles→representation을 강의와 교차합니다.
 4. 아래 표를 위에서 아래로 진행합니다. 한 강의 안에 모듈이 둘 이상이면 모듈 번호 순서입니다. 이미 끝낸 기본 실습은 결과를 다시 읽고 연결하며 불필요하게 환경을 새로 만들지 않습니다.
 
@@ -19,10 +19,11 @@
 
 | 순서 | 기능과 동작 설명 | 읽을 문서 | 이어서 할 실습 | 완료 증거 | 제공 수준 |
 | --- | --- | --- | --- | --- | --- |
-| 01 | 일반화: 학습과 평가가 본 정보를 분리한다 | [설명 1](lessons/01-generalization.md) |ridge 누출 반례와 split 그림 작성 (M01/M04) — [실습으로 이동](labs/README.md) | train에서만 fit한 scaler와 held-out MSE | 제공 코드 + 수기 |
-| 02 | 지도학습: 목적함수·gradient·확률·threshold를 구분한다 | [설명 2](lessons/02-supervised.md) |ridge→classification 실행 (M02–04) — [실습으로 이동](labs/README.md) | OLS/Ridge 손계산, gradient·Brier·recall | 제공 코드 + 수기 |
-| 03 | 앙상블: 독립 평균과 순차 잔차 보정은 다르다 | [설명 3](lessons/03-ensembles.md) |ensembles stump/bagging 실행, boosting 한 step 수기 (M05–06) — [실습으로 이동](labs/README.md) | split 1.5·Gini 0와 bootstrap/평균 | 제공 코드 + 수기/직접 구현 |
-| 04 | 표현: 좌표가 달라도 같은 해일 수 있다 | [설명 4](lessons/04-representation.md) |representation 실행 후 한 변인 미니 연구 (M07–08) — [실습으로 이동](labs/README.md) | PCA 부호 불변·cluster 순열·inertia 4 | 제공 코드 + 직접 구현 |
+| 00 | 코스 지도: 실험이 어디서 어떻게 실행되는지 본다 | [강의 0](lessons/00-overview.md) | `ml --lab all`, 단위 테스트 38개 — [실습으로 이동](labs/README.md) | 실험 4개 PASS, 잘못된 입력 FAIL | 제공 코드 |
+| 01 | 일반화: 학습과 평가가 본 정보를 분리한다 | [강의 1](lessons/01-generalization.md) |ridge 누출 반례와 split 그림 작성 (M01/M04) — [실습으로 이동](labs/README.md) | train에서만 fit한 scaler와 held-out MSE | 제공 코드 + 수기 |
+| 02 | 지도학습: 목적함수·gradient·확률·threshold를 구분한다 | [강의 2](lessons/02-supervised.md) |ridge→classification 실행 (M02–04) — [실습으로 이동](labs/README.md) | OLS/Ridge 손계산, gradient·Brier·recall | 제공 코드 + 수기 |
+| 03 | 앙상블: 독립 평균과 순차 잔차 보정은 다르다 | [강의 3](lessons/03-ensembles.md) |ensembles stump/bagging 실행, boosting 한 step 수기 (M05–06) — [실습으로 이동](labs/README.md) | split 1.5·Gini 0와 bootstrap/평균 | 제공 코드 + 수기/직접 구현 |
+| 04 | 표현: 좌표가 달라도 같은 해일 수 있다 | [강의 4](lessons/04-representation.md) |representation 실행 후 한 변인 미니 연구 (M07–08) — [실습으로 이동](labs/README.md) | PCA 부호 불변·cluster 순열·inertia 4 | 제공 코드 + 직접 구현 |
 
 ## 4. 어디까지 제공되는가
 
