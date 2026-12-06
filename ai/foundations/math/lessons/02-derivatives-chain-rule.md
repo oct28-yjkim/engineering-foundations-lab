@@ -115,8 +115,8 @@ sample이 n개라면 여기서는 손실을 `L=(1/n)Σᵢ(eᵢ²/2)`로 정의�
 
 ## 코드로 확인하고 다음으로 연결
 
-```text
-python -B ai/foundations/math/labs/lab.py --lab derivatives
+```bash
+python3 -B ai/foundations/math/labs/lab.py --lab derivatives
 ```
 
 LAB에서는 작은 함수의 연쇄법칙, 공유 경로, batch 평균, 수치 미분과 비미분 지점을 확인합니다. 실제 대규모 network 학습이나 framework 전체 미분 검증을 제공하는 것은 아닙니다.

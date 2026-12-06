@@ -12,9 +12,9 @@
 
 먼저 [로컬 환경 준비](README.md#1-실제-로컬-opensearch-390-준비)를 따라 제품별 Compose를 준비합니다. 아래 명령은 저장소 루트 기준이며, 컨테이너 시작이나 환경 변경을 runner가 대신하지 않습니다.
 
-```text
-python -B search/opensearch/labs/engine_lab.py --help
-python -B search/opensearch/labs/engine_lab.py --run-local
+```bash
+python3 -B search/opensearch/labs/engine_lab.py --help
+python3 -B search/opensearch/labs/engine_lab.py --run-local
 ```
 
 기존 runner는 새 index에 6개 문서를 넣고 filter·text/keyword 검색·phrase·range·정렬·집계·OCC·bulk item 오류를 검산합니다. 그중 정상 검색 기대값을 먼저 확인한 후, 내구성과 검색 가시성, 요청 성공과 모든 item 성공이 왜 다른지도 읽습니다. 이 작은 fixture의 PASS는 운영 준비나 HA 보장이 아닙니다.
@@ -28,29 +28,28 @@ python -B search/opensearch/labs/engine_lab.py --run-local
 
 [incident_lab.py](incident_lab.py)는 Python 3.10+ 표준 라이브러리로 실행합니다. 시나리오 목록과 도움말에는 네트워크 접근이 없습니다.
 
-```text
-python -B search/opensearch/labs/incident_lab.py --list
-python -B search/opensearch/labs/incident_lab.py --help
+```bash
+python3 -B search/opensearch/labs/incident_lab.py --list
+python3 -B search/opensearch/labs/incident_lab.py --help
 ```
 
 각 사건은 **새 index 하나**를 사용합니다. `prepare`는 정상 fixture를 준비하고 지정한 증상을 재현한 뒤 멈춥니다. `observe`는 진단 증거를 읽고, `recover`에서만 조치하며, `verify`가 정확한 결과와 복구 조건을 검사합니다. 단계를 나누었으므로 자동 복구 전에 증거를 읽고 원인을 설명할 수 있습니다.
 
-PowerShell 예시입니다. `refresh`를 다른 시나리오명으로 바꾸어 사용합니다. `$incidentRunId`에는 해당 `prepare`가 반환한 값만 넣습니다.
+bash 예시입니다(`jq` 필요). `refresh`를 다른 시나리오명으로 바꾸어 사용합니다. `RUN_ID`에는 해당 `prepare`가 반환한 값만 넣습니다.
 
-```powershell
-$incidentScenario = 'refresh'
-$incidentPrepared = python -B search/opensearch/labs/incident_lab.py --run-local --scenario $incidentScenario --step prepare
-if ($LASTEXITCODE -ne 0) { throw 'prepare 실패: 출력과 index 상태를 먼저 확인하세요.' }
-$incidentPrepared
-$incidentResult = $incidentPrepared | ConvertFrom-Json
-if ($incidentResult.status -ne 'PREPARED') { throw '증상 재현이 확인되지 않았습니다.' }
-$incidentRunId = $incidentResult.run_id
+```bash
+SCENARIO=refresh
+PREPARED=$(python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step prepare) \
+  || echo 'prepare 실패: 출력과 index 상태를 먼저 확인하세요.'
+echo "$PREPARED"
+[ "$(echo "$PREPARED" | jq -r .status)" = PREPARED ] || echo '증상 재현이 확인되지 않았습니다. 진행하지 않습니다.'
+RUN_ID=$(echo "$PREPARED" | jq -r .run_id)
 
-python -B search/opensearch/labs/incident_lab.py --run-local --scenario $incidentScenario --step observe --run-id $incidentRunId
+python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step observe --run-id "$RUN_ID"
 # OBSERVED 증거로 원인과 조치를 설명한 뒤, 다음 명령을 별도로 실행합니다.
-python -B search/opensearch/labs/incident_lab.py --run-local --scenario $incidentScenario --step recover --run-id $incidentRunId
+python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step recover --run-id "$RUN_ID"
 # RECOVERED는 조치 실행 결과입니다. 아래 검산까지 해야 복구를 확인합니다.
-python -B search/opensearch/labs/incident_lab.py --run-local --scenario $incidentScenario --step verify --run-id $incidentRunId
+python3 -B search/opensearch/labs/incident_lab.py --run-local --scenario "$SCENARIO" --step verify --run-id "$RUN_ID"
 ```
 
 각 명령 종료 코드와 `status`를 확인하고 **오류 뒤에 다음 단계들을 일괄 실행하지 않습니다.** 다른 셸에서는 `prepare` JSON의 32자리 소문자 16진수 `run_id`를 직접 복사합니다. `prepare`에 `--run-id`를 넣을 수 없고, 나머지 단계에는 반드시 필요합니다. runner는 결과 파일을 자동 생성하지 않습니다. JSON stdout을 실습 원장에 보존하면 됩니다.

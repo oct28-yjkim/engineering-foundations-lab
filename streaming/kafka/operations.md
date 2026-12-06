@@ -30,7 +30,7 @@
 
 아래는 **이미 실행 중인 학습 환경의 읽기 전용 조회**입니다. 명령은 저장소 루트 기준입니다. 전체 목록에서 자신의 topic/group을 확인한 후 `--topic` / `--group`으로 범위를 좁힙니다. 존재하지 않는 group의 lag는 0으로 해석하지 않습니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml ps
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --describe
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:19092 --list
@@ -39,7 +39,7 @@ docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafk
 
 소유한 group 이름을 실제 값으로 바꿉니다. 조회는 offset reset이 아닙니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:19092 --describe --group lab-owned-group
 ```
 

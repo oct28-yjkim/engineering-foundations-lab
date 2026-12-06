@@ -20,7 +20,7 @@ README의 설치/전체 학습 명령을 먼저 실행하지 않습니다. 오�
 
 사용자가 별도로 확보한 source checkout에서 다음 읽기 전용 정보를 기록합니다. 아직 clone하지 않은 경로에 명령을 실행하거나 현재 lab repository의 SHA를 upstream SHA로 대신 쓰지 않습니다.
 
-```text
+```bash
 git rev-parse HEAD
 git status --short
 git describe --tags --always

@@ -10,8 +10,8 @@ SDK 경로에서 이상이 있을 때 **같은 테스트 프로젝트의 수집/
 
 Python 3.10+ 표준 라이브러리로 저장소 루트에서 실행합니다. 기본/`--plan`/`--help`는 API key를 읽거나 네트워크를 사용하지 않습니다.
 
-```text
-python -B observability/amplitude/labs/http_lab.py --plan
+```bash
+python3 -B observability/amplitude/labs/http_lab.py --plan
 ```
 
 계획에는 새 `run_id`, `start_time_ms`, 합성 payload와 기대값이 있습니다. event time은 기본적으로 실행 직전 9초 구간입니다. 시각·IDs를 원장에 보존합니다. 재현 시 같은 run ID뿐 아니라 **동일한 시작 시각도** 지정해야 입력이 같습니다.
@@ -30,24 +30,21 @@ python -B observability/amplitude/labs/http_lab.py --plan
 
 [환경 계약](../environment.md)을 먼저 따릅니다. 이 단계는 **외부 SaaS에 이벤트를 남기는 쓰기**입니다. runner는 원격 프로젝트가 test인지 조회하지 못합니다. 지역과 실제 키 소속을 사용자가 확인해야 하며 별칭 일치는 실수 방지일 뿐 인증 경계가 아닙니다.
 
-PowerShell 7 예시입니다. 실제 key를 명령행에 적지 않고 password 입력으로 받습니다. 직전에 확인한 plan의 run/time을 입력하며, 전송 목적·대상을 확인하기 전에는 실행하지 않습니다.
+bash 예시입니다(Ubuntu·Amazon Linux·WSL2). 실제 key를 명령행에 적지 않고 화면에 보이지 않는 입력(`read -s`)으로 받습니다. 직전에 확인한 plan의 run/time을 입력하며, 전송 목적·대상을 확인하기 전에는 실행하지 않습니다.
 
-```powershell
+```bash
 # 개인 세션에서 허가된 테스트 프로젝트만 선택; key는 history에 직접 쓰지 않습니다.
-$ampRunId = Read-Host 'Reviewed plan run_id (32 lowercase hex)'
-$ampStartTime = Read-Host 'Reviewed plan start_time_ms'
-$env:AMPLITUDE_LAB_PROJECT_LABEL = 'lab-amplitude-training'
-$env:AMPLITUDE_LAB_API_KEY = Read-Host 'Test project API key' -MaskInput
-try {
-    python -B observability/amplitude/labs/http_lab.py --send-to-test-project --region us --confirm-project-label lab-amplitude-training --run-id $ampRunId --start-time-ms $ampStartTime
-    # EU 프로젝트라면 region을 eu로 선택합니다. 지역을 바꿔 가며 시험하지 않습니다.
-} finally {
-    Remove-Item Env:AMPLITUDE_LAB_API_KEY -ErrorAction SilentlyContinue
-    Remove-Item Env:AMPLITUDE_LAB_PROJECT_LABEL -ErrorAction SilentlyContinue
-}
+read -rp 'Reviewed plan run_id (32 lowercase hex): ' AMP_RUN_ID
+read -rp 'Reviewed plan start_time_ms: ' AMP_START_TIME
+read -rsp 'Test project API key: ' AMPLITUDE_LAB_API_KEY; echo
+export AMPLITUDE_LAB_API_KEY AMPLITUDE_LAB_PROJECT_LABEL=lab-amplitude-training
+python3 -B observability/amplitude/labs/http_lab.py --send-to-test-project --region us \
+  --confirm-project-label lab-amplitude-training --run-id "$AMP_RUN_ID" --start-time-ms "$AMP_START_TIME"
+# EU 프로젝트라면 region을 eu로 선택합니다. 지역을 바꿔 가며 시험하지 않습니다.
+unset AMPLITUDE_LAB_API_KEY AMPLITUDE_LAB_PROJECT_LABEL
 ```
 
-환경변수는 같은 권한의 프로세스·진단 도구로부터 비밀 저장소가 아닙니다. 공유 세션·CI·전체 environment 출력은 피합니다. 예시 finally는 이 실습에서 설정한 환경변수 두 개만 세션에서 제거하며, 원격 데이터/키 자체는 삭제하지 않습니다. 기존 같은 이름의 값이 있다면 덮어쓰기 전에 새 전용 셸을 사용합니다.
+환경변수는 같은 권한의 프로세스·진단 도구로부터 비밀 저장소가 아닙니다. 공유 세션·CI·전체 environment 출력은 피합니다. 마지막 `unset`은 이 실습에서 설정한 환경변수 두 개만 세션에서 제거하며, 원격 데이터/키 자체는 삭제하지 않습니다. 기존 같은 이름의 값이 있다면 덮어쓰기 전에 새 전용 셸을 사용합니다.
 
 전송은 고정 US/EU HTTPS host의 HTTP V2에 **합성 10건·POST 1회**입니다. 자동 retry·임의 URL·임의 파일/실사용 payload·delete/export는 없습니다. TLS 검증을 유지하고 proxy/redirect를 사용하지 않습니다. 회사 proxy가 필수이면 우회하지 말고 미준비 상태로 남깁니다. 요청 32KiB/응답 64KiB/socket 작업 10초가 상한이며 전체 hard deadline은 아닙니다. 미래 event와 7일을 넘긴 과거 입력은 전송 거부합니다. 이 7일은 **랩의 보수적 backfill 제한**이지 Amplitude 전체 보존/수용 한계가 아닙니다.
 

@@ -15,7 +15,7 @@
 
 저장소 루트에서 실행합니다. 선택한 DB의 줄만 확인해도 됩니다. Docker context가 이전 실습의 대상과 같은지 먼저 확인합니다.
 
-```text
+```bash
 docker context show
 docker ps -a --filter name=efl-postgres --format '{{.ID}} {{.Names}} {{.Status}}'
 docker ps -a --filter name=efl-clickhouse --format '{{.ID}} {{.Names}} {{.Status}}'
@@ -57,15 +57,6 @@ services:
 ```
 
 volume 환경변수도 실제 확인한 이름으로 설정합니다. PostgreSQL과 ClickHouse 중 전환할 제품만 설정합니다.
-
-PowerShell:
-
-```powershell
-$env:EFL_POSTGRES_LEGACY_VOLUME = 'REPLACE_WITH_VERIFIED_POSTGRES_VOLUME'
-$env:EFL_CLICKHOUSE_LEGACY_VOLUME = 'REPLACE_WITH_VERIFIED_CLICKHOUSE_VOLUME'
-```
-
-Bash:
 
 ```bash
 export EFL_POSTGRES_LEGACY_VOLUME='REPLACE_WITH_VERIFIED_POSTGRES_VOLUME'

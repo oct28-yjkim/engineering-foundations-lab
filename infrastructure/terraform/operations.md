@@ -24,15 +24,15 @@
 
 ## 먼저 수집할 증거
 
-실습 안내의 새 사본·`$iacTerraform`·init을 준비한 뒤 해당 root module에서 실행합니다. 아래 plan은 제공된 무클라우드 fixture에 한정합니다. 일반 plan은 provider/data source/외부 프로그램·backend lock 등을 사용할 수 있으며 읽기 전용 보안 경계가 아닙니다.
+실습 안내의 새 사본·`$TERRAFORM`·init을 준비한 뒤 해당 root module에서 실행합니다. 아래 plan은 제공된 무클라우드 fixture에 한정합니다. 일반 plan은 provider/data source/외부 프로그램·backend lock 등을 사용할 수 있으며 읽기 전용 보안 경계가 아닙니다.
 
-```powershell
-& $iacTerraform version -json
-& $iacTerraform providers
-& $iacTerraform workspace show
-& $iacTerraform validate -no-color
-& $iacTerraform plan -input=false -no-color -detailed-exitcode
-$iacPlanExit = $LASTEXITCODE
+```bash
+"$TERRAFORM" version -json
+"$TERRAFORM" providers
+"$TERRAFORM" workspace show
+"$TERRAFORM" validate -no-color
+"$TERRAFORM" plan -input=false -no-color -detailed-exitcode; PLAN_EXIT=$?
+echo "plan exit=$PLAN_EXIT"
 ```
 
 exit **0=성공·변경 없음, 1=오류, 2=성공·변경 있음**을 구분합니다. exit 2를 CI 장애율에 포함하지 않습니다. 저장된 plan은 승인 artifact의 hash·구성 revision·실제 대상과 함께 비교하며 plan 원문에는 민감 값이 포함될 수 있습니다. [공식 plan 계약](https://developer.hashicorp.com/terraform/cli/commands/plan)

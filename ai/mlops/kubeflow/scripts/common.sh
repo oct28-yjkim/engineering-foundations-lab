@@ -5,12 +5,11 @@ LAB_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 source "$LAB_ROOT/versions.env"
 if [[ -f /etc/kubeflow-lab-vm && $(id -un) == vagrant ]]; then
   LAB_RUNTIME=vagrant
-elif grep -qi microsoft /proc/sys/kernel/osrelease &&
-     [[ -f "$HOME/.config/kubeflow-course/wsl2" ]] &&
+elif [[ -f "$HOME/.config/kubeflow-course/wsl2" ]] &&
      [[ $(cat "$HOME/.config/kubeflow-course/wsl2") == "$LAB_ROOT" ]]; then
-  LAB_RUNTIME=wsl2
+  if grep -qi microsoft /proc/sys/kernel/osrelease; then LAB_RUNTIME=wsl2; else LAB_RUNTIME=linux; fi
 else
-  echo 'Run in the course Vagrant VM, or complete 00-wsl-prepare.sh in WSL2.' >&2
+  echo 'Run in the course Vagrant VM, or complete 00-wsl-prepare.sh in WSL2 or on a Linux host.' >&2
   exit 1
 fi
 export PATH="$HOME/.local/bin:$PATH"

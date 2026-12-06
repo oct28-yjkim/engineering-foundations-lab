@@ -26,7 +26,7 @@ PostgreSQL의 S/E/T/B는 각각 E0/E1/E2/E3에, ClickHouse의 LOCAL은 E0, CLUST
 
 ## 공통 준비
 
-```text
+```bash
 docker version
 docker compose version
 docker context show
@@ -38,7 +38,7 @@ DB명·학습 계정·암호는 `lab` / `lab` / `lab_password`입니다. 공개�
 
 ## PostgreSQL만 실행
 
-```text
+```bash
 docker compose -f databases/postgresql/compose.yaml config --quiet
 docker compose -f databases/postgresql/compose.yaml up -d --wait
 docker compose -f databases/postgresql/compose.yaml ps
@@ -51,21 +51,21 @@ docker compose -f databases/postgresql/compose.yaml exec postgres psql -X -v ON_
 
 버전과 이미지 확인:
 
-```text
+```bash
 docker compose -f databases/postgresql/compose.yaml images
 docker compose -f databases/postgresql/compose.yaml exec postgres psql -X -U lab -d lab -c "SELECT version();"
 ```
 
 데이터를 보존하는 종료·재시작:
 
-```text
+```bash
 docker compose -f databases/postgresql/compose.yaml stop
 docker compose -f databases/postgresql/compose.yaml start
 ```
 
 ## ClickHouse만 실행
 
-```text
+```bash
 docker compose -f databases/clickhouse/compose.yaml config --quiet
 docker compose -f databases/clickhouse/compose.yaml up -d --wait
 docker compose -f databases/clickhouse/compose.yaml ps
@@ -78,14 +78,14 @@ docker compose -f databases/clickhouse/compose.yaml exec clickhouse clickhouse-c
 
 버전과 이미지 확인:
 
-```text
+```bash
 docker compose -f databases/clickhouse/compose.yaml images
 docker compose -f databases/clickhouse/compose.yaml exec clickhouse clickhouse-client --user lab --password lab_password --query "SELECT version();"
 ```
 
 데이터를 보존하는 종료·재시작:
 
-```text
+```bash
 docker compose -f databases/clickhouse/compose.yaml stop
 docker compose -f databases/clickhouse/compose.yaml start
 ```

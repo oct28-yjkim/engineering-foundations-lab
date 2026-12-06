@@ -6,7 +6,7 @@
 
 ## 1. GPU와 버전 확인
 
-Windows PowerShell에서:
+Windows + WSL2 사용자만, Windows PowerShell에서 먼저 확인합니다(Ubuntu·Amazon Linux 호스트는 건너뜁니다).
 
 ```powershell
 wsl --version
@@ -14,7 +14,7 @@ wsl --list --verbose
 nvidia-smi
 ```
 
-WSL Ubuntu에서:
+Linux 셸(WSL Ubuntu, Ubuntu, Amazon Linux)에서:
 
 ```bash
 uname -a
@@ -34,12 +34,12 @@ Docker는 이 LAB에서 **Ubuntu 내부 Docker Engine** 하나를 사용합니�
 
 ```bash
 git clone https://github.com/oct28-yjkim/engineering-foundations-lab.git
-cd engineering-foundations-lab/ai/gpu-observability
+cd engineering-foundations-lab/ai/serving/gpu-observability
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-lab.txt
 ```
 
-Ubuntu에서 venv 모듈이 없으면 배포판의 `python3.12-venv`를 먼저 준비합니다. **Python 3.12 / Linux x86_64 / RTX 3050 / driver 560.94**에서 확인한 과거 호환 조합을 고정했습니다. 최신 production 권장 버전이나 전체 의존성 lock은 아닙니다. 다른 GPU·driver에서는 CUDA wheel·서버 버전의 지원표를 다시 맞춥니다.
+Ubuntu에서 venv 모듈이 없으면 `sudo apt-get install -y python3.12-venv`, Amazon Linux 2023은 `sudo dnf install -y python3.12 python3.12-pip`를 먼저 실행합니다. **Python 3.12 / Linux x86_64 / RTX 3050 / driver 560.94**에서 확인한 과거 호환 조합을 고정했습니다. 최신 production 권장 버전이나 전체 의존성 lock은 아닙니다. 다른 GPU·driver에서는 CUDA wheel·서버 버전의 지원표를 다시 맞춥니다.
 
 매 새 터미널에서 저장소의 `ai/serving/gpu-observability`로 이동한 뒤 다음을 실행합니다. 모든 뒤쪽 명령의 작업 디렉터리는 이곳입니다.
 

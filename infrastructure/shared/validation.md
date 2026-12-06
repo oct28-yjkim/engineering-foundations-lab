@@ -36,7 +36,31 @@
 | 기존 Spark·LLM 회귀 테스트 | 70개 + 50개 PASS | 기존 CPU/정적·mock 테스트의 회귀 확인; 실제 Spark 엔진 미실행 |
 | 문서 링크·anchor·fence 검사 | 148문서·848내부 링크·오류 0 | 실제 CLI 실행이나 외부 URL 가용성 검증을 대신하지 않음 |
 
-초기 PowerShell 호출에서 인용하지 않은 `-out=initial.tfplan` 인자가 잘못 전달되어 명령이 실패했다. 파일 이름을 포함한 인자 전체를 인용해 수정한 뒤 재실행했다. 문서의 PowerShell 예제에도 그 형식을 사용한다. 실패한 명령을 통과 개수에 포함하지 않았다.
+초기 PowerShell 호출에서 인용하지 않은 `-out=initial.tfplan` 인자가 잘못 전달되어 명령이 실패했다. 파일 이름을 포함한 인자 전체를 인용해 수정한 뒤 재실행했다. 실패한 명령을 통과 개수에 포함하지 않았다. bash에서는 이 인용이 필요 없다.
+
+## Linux bash 재검증 (2026-12-06)
+
+문서 예제를 bash로 바꾼 뒤 Linux x86_64(Ubuntu 계열 컨테이너)에서 [환경 안내](environment.md)의 설치 블록과 Terraform·Terragrunt LAB의 bash 블록을 문서 순서대로 그대로 실행했다.
+
+| 배포 artifact | SHA-256 |
+| --- | --- |
+| `terraform_1.16.5_linux_amd64.zip` | `2bc2fcfff033265c9e02ca0351f01794eb122f62a9b2a49a3294b9e49eaab5e4` |
+| `terragrunt_linux_amd64` v1.1.6 | `d75a80bb264758ba00dabcb17f4b507fcdab4ca90d9e41f96750df036bf69b04` |
+| `terragrunt_linux_arm64` v1.1.6 | `44b43df99bae7a309fdb831180bd9efb84fb145cf38a80c139e490395581649d` |
+
+| 검사 | 결과 |
+| --- | --- |
+| 설치 블록 `sha256sum -c` | 두 파일 `OK` |
+| Terraform init·validate·test | 3 runs PASS |
+| 초기 plan → apply → 재계획 | exit 2 → 3 added → exit 0 |
+| revision=2 plan | `1 to add, 2 to change, 1 to destroy`, exit 2 |
+| workspace dev/prod | 각 3 create, 재계획 exit 0, ID·lineage 비교 `True` |
+| workspace 입력 누락 / 올바른 입력 / default 복귀 | exit 2 / exit 0 / exit 0 |
+| Terragrunt 초기 `run --all plan` | aggregate exit 2, application upstream `mock-foundation` |
+| foundation → application 순차 적용 | upstream `none` → `foundation` |
+| 최종 `run --all plan`, JSON report | aggregate exit 0, report 2 units `succeeded` |
+
+Amazon Linux 2023과 arm64에서 실제 실행은 하지 않았다. 블록은 `dnf`·`uname -m` 분기만 다르다.
 
 ## 아직 입증하지 않은 것
 

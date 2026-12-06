@@ -28,8 +28,8 @@
 
 Python 3.10+ HTTP 서버와 최신 표준 모듈을 지원하는 브라우저가 필요합니다. Docker·Node·npm 설치 없이 웹 앱을 열 수 있습니다. 최초 **명시적 시작 버튼**을 누르면 공식 CDN에서 고정 SDK를 내려받습니다. 회사망이 CDN을 막으면 보안을 우회하지 말고 승인된 배포 경로를 준비합니다.
 
-```text
-python -m http.server 18765 --bind 127.0.0.1 --directory observability/amplitude/labs/browser
+```bash
+python3 -m http.server 18765 --bind 127.0.0.1 --directory observability/amplitude/labs/browser
 ```
 
 브라우저에서 `http://127.0.0.1:18765/`를 직접 엽니다. 저장소 루트 전체를 서빙하지 않습니다. 서버는 파일 읽기 제공용이며 타 호스트에 공개하지 않습니다. 종료는 해당 터미널에서 Ctrl+C입니다. 서버를 켠 것만으로 SDK나 이벤트가 전송되지는 않습니다.

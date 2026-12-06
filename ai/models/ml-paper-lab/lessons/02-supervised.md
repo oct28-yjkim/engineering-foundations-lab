@@ -10,8 +10,8 @@
 
 제공 1차원 ridge는 **Σ(yᵢ−wxᵢ−b)² + αw²**를 최소화하고 intercept b에는 penalty를 주지 않습니다. 중심화한 데이터의 해는 `w=Σ(xᵢ−x̄)(yᵢ−ȳ)/(Σ(xᵢ−x̄)²+α)`, `b=ȳ−wx̄`입니다. loss를 평균으로 바꾸면 같은 숫자 α가 다른 regularization 세기를 뜻합니다. 여러 feature의 실제 solver는 inverse를 직접 만드는 방식보다 안정적인 분해를 검토해야 하며 제공 코드는 그 일반 solver가 아닙니다.
 
-```text
-python -B ai/models/ml-paper-lab/labs/lab.py --lab ridge
+```bash
+python3 -B ai/models/ml-paper-lab/labs/lab.py --lab ridge
 ```
 
 α=0의 독립 직선 정답, α 증가 때의 계수 shrinkage, train-only scale과 raw 단위의 예측을 비교합니다. 무잡음 직선처럼 OLS가 정확한 fixture에서는 ridge가 heldout 오류를 늘릴 수 있습니다. 이를 버그로 고쳐서 ridge가 이기게 만들지 않습니다. regularization은 특정 가정과 데이터 조건에서 선택하는 절충입니다.
@@ -20,8 +20,8 @@ python -B ai/models/ml-paper-lab/labs/lab.py --lab ridge
 
 `z=w·x+b`, `p=1/(1+exp(-z))`로 binary 확률을 만듭니다. 한 표본의 NLL은 `softplus(z)−yz`이며 z에 대한 도함수는 `p−y`입니다. 큰 양/음 z에서 `log(1+exp(z))`를 그대로 계산하지 않고 안정한 식을 씁니다. 확률의 threshold와 손실을 구분합니다.
 
-```text
-python -B ai/models/ml-paper-lab/labs/lab.py --lab classification
+```bash
+python3 -B ai/models/ml-paper-lab/labs/lab.py --lab classification
 ```
 
 초기/최종 loss, coefficient 변화, gradient의 유한차분 오차, heldout 확률 metric을 기록합니다. 예측 label이 같아도 확률이 0.51에서 0.99로 변하면 log loss는 크게 달라질 수 있습니다. Brier는 `(p−y)²`의 평균이며 calibration만을 단독 측정하는 지표는 아닙니다. calibration curve/binning·별도 보정 데이터 실험은 추가 과제입니다.

@@ -11,7 +11,7 @@
 | 기본 `--plan --scenario all` | 무송신 계획 출력 PASS | 실제 collection 생성/회복 |
 | 단일 Compose | `config --services`=qdrant, 정규화 JSON 확인 | 이미지 존재/실제 기동·network·volume 동작 |
 | 선택 cluster Compose | qdrant1/2/3, 별도 project·volume·loopback REST·1GiB/node 설정 확인 | bootstrap·3 peer/9 copies·노드 장애·가용성 |
-| PowerShell 수동 안내 | 13개 fenced block 구문 오류 0; multivector JSON 배열 모양 별도 검산 | 해당 요청의 실제 실행과 기대값 |
+| bash 수동 안내 | fenced block `bash -n` 구문 오류 0(2026-12-06 PowerShell에서 전환); JSON 본문은 `jq`로 파싱 검사 | 해당 요청의 실제 실행과 기대값 |
 | 공개 source/API | annotated tag와 peeled SHA 구분, Docker CMD·config·OpenAPI·RRF 코드 대조 | upstream suite·Rust build·버전 간 호환성 |
 | 문서 연결 | 저장소 Markdown 303개·내부 링크 2,159개 검사, 오류 0; Qdrant 공식 문서 URL 25개 HTTP 200 확인 | 외부 문서의 장기 유지·모든 기능의 실제 동작 |
 | 변경 형식 | `git diff --check` PASS | 문서의 실제 렌더링·제품 성능 |

@@ -16,9 +16,9 @@
 
 저장소 루트에서 Python 3.10 이상 표준 라이브러리로 실행합니다. 기본/`--plan`/`--help`는 서버에 연결하지 않습니다.
 
-```text
-python -B search/opensearch/labs/observe_lab.py --plan
-python -B search/opensearch/labs/observe_lab.py --run-local --documents 2000 --samples 20
+```bash
+python3 -B search/opensearch/labs/observe_lab.py --plan
+python3 -B search/opensearch/labs/observe_lab.py --run-local --documents 2000 --samples 20
 ```
 
 실행은 고정 loopback `127.0.0.1:19200`과 기존 3.9.0/cluster/node 식별을 확인한 뒤 신규 index 하나만 만듭니다. 기존 index 선택·삭제·원격 URL·global 설정 변경은 지원하지 않습니다. proxy/redirect도 사용하지 않습니다. 결과는 JSON stdout이며 자동 파일 저장은 없습니다. 필요한 경우 정제 후 자신의 실행 원장에 보관합니다.

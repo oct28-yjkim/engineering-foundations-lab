@@ -120,8 +120,8 @@ accuracy는 보통 가장 높은 확률의 class를 맞혔는지 셉니다. NLL�
 
 ## 코드로 확인하고 다음으로 연결
 
-```text
-python -B ai/foundations/math/labs/lab.py --lab probability
+```bash
+python3 -B ai/foundations/math/labs/lab.py --lab probability
 ```
 
 LAB은 합성 비율의 Bayes 계산, 분산의 분모, NLL·perplexity를 검산합니다. 실제 통계적 유의성 검정, 모델의 calibration 측정, 실제 부품 검사 성능 평가를 제공하는 것은 아닙니다.

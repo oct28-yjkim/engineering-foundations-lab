@@ -33,7 +33,7 @@ source-reading snapshot / 실제 설치 source revision / 차이
 ```bash
 python3 -m venv "$HOME/openstack-lab-client"
 source "$HOME/openstack-lab-client/bin/activate"
-python -m pip install python-openstackclient -c https://releases.openstack.org/constraints/upper/2026.1
+python3 -m pip install python-openstackclient -c https://releases.openstack.org/constraints/upper/2026.1
 openstack --version
 ```
 

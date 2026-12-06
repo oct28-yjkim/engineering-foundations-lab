@@ -54,11 +54,11 @@ HTTP/SSE·TLS·OAuth·issuer discovery·SSRF 방어·Origin·proxy·MRTR 사용�
 
 ## 선택 부록: 네트워크 없는 원리 모형
 
-```text
-python -B ai/applications/mcp/labs/offline_lab.py --list
-python -B ai/applications/mcp/labs/offline_lab.py --lab all
-python -B -m unittest discover -s ai/applications/mcp/labs -p "test_*.py" -v
-python -B -O -m unittest discover -s ai/applications/mcp/labs -p "test_*.py" -v
+```bash
+python3 -B ai/applications/mcp/labs/offline_lab.py --list
+python3 -B ai/applications/mcp/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s ai/applications/mcp/labs -p "test_*.py" -v
+python3 -B -O -m unittest discover -s ai/applications/mcp/labs -p "test_*.py" -v
 ```
 
 | 모형 | 질문 | 경계 |

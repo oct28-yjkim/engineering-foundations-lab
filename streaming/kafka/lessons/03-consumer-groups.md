@@ -20,7 +20,7 @@ partition 0의 offset 10,11,12를 병렬 처리하여 10과12만 끝났다면 13
 
 K01의 topic을 대상으로 새 group을 사용합니다. 아래 실습은 auto commit을 꺼서 replay가 별도 상태라는 점을 관찰합니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:19092 --topic k01-orders-exp1 --group k05-no-commit-exp1 --from-beginning --max-messages 5 --timeout-ms 10000 --command-property enable.auto.commit=false --formatter-property print.partition=true --formatter-property print.offset=true --formatter-property print.value=true
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:19092 --describe --group k05-no-commit-exp1
 ```
@@ -61,7 +61,7 @@ heartbeat는 member 생존을, poll interval은 애플리케이션 처리 진척
 
 K01 topic에 console consumer를 같은 group으로 1개→2개→4개 띄웁니다. 각 프로세스는 별도 terminal에서 실행하고 종료 시간을 기록합니다. 그룹 protocol을 명시합니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -e "KAFKA_HEAP_OPTS=-Xms32m -Xmx128m" kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:19092 --topic k01-orders-exp1 --group k06-classic-exp1 --command-property group.protocol=classic --command-property enable.auto.commit=false --from-beginning --formatter-property print.partition=true --formatter-property print.offset=true
 docker compose -f streaming/kafka/compose.yaml exec -T -e "KAFKA_HEAP_OPTS=-Xms32m -Xmx128m" kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:19092 --describe --group k06-classic-exp1 --members --verbose
 ```

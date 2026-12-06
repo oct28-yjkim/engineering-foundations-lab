@@ -10,8 +10,8 @@ binary 분류 노드에서 Gini impurity는 `1−Σpₖ²`입니다. 분할 후�
 
 ML05의 ID3는 정보 이득/entropy를 읽기 위한 원전입니다. 기본 코드는 수치 feature 한 개의 **Gini 기반 CART-style stump**로서 ID3 전체 구현이 아닙니다. 선택 기준, 연속/범주형 입력, missing 값, pruning을 구분합니다.
 
-```text
-python -B ai/models/ml-paper-lab/labs/lab.py --lab ensembles
+```bash
+python3 -B ai/models/ml-paper-lab/labs/lab.py --lab ensembles
 ```
 
 split threshold·leaf 확률·예측과 bootstrap으로 얻은 stump들의 확률 평균을 비교합니다. leaf의 비율 추정과 final label threshold도 다른 단계입니다. 작은 완전 분리 데이터에서는 single stump가 이미 최선일 수 있어 bagging이 더 나빠질 수 있습니다.

@@ -10,15 +10,15 @@ Python 3.10 이상과 표준 라이브러리만으로 실행한다. 패키지 �
 
 ```bash
 # 저장소 루트에서 실행
-python -B security/shared/labs/offline_lab.py --list
-python -B security/shared/labs/offline_lab.py --lab all
-python -B -m unittest discover -s security/shared/labs -p test_offline_lab.py -v
-python -B -O -m unittest discover -s security/shared/labs -p test_offline_lab.py -v
+python3 -B security/shared/labs/offline_lab.py --list
+python3 -B security/shared/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s security/shared/labs -p test_offline_lab.py -v
+python3 -B -O -m unittest discover -s security/shared/labs -p test_offline_lab.py -v
 ```
 
 실행 이름은 `exact-acl`, `kv-cas`, `lease-clock`, `raft-quorum`이다. `--lab all`은 JSON 배열에 네 `status: "PASS"`를 출력한다. 인자 없이 실행하면 도움말만 출력한다. 일반 실행과 `-O` 실행에서 각각 **80 tests / OK**가 기대된다. 모델의 입력 검증과 내장 정답 검사는 제거 가능한 `assert` 대신 명시적 예외를 사용한다.
 
-Windows PowerShell에서 Python이 설치 별칭으로만 잡히면 검증한 Python executable의 절대 경로를 `& '.../python.exe'`로 지정한다. 로컬 경로는 학습자의 환경에 맞게 선택하며, 이 랩을 위해 호스트 설정을 변경할 필요는 없다.
+Ubuntu·Amazon Linux의 `python3`로 실행한다(Windows는 WSL2). 이 랩을 위해 호스트 설정을 변경할 필요는 없다.
 
 | 실행 이름 | 손계산 핵심 | 제품에서 별도 확인할 것 |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Windows PowerShell에서 Python이 설치 별칭으로만 잡히면 검증한 Py
 ## 1. exact-acl: 권한은 문자열의 분위기가 아니라 정확한 계약이다
 
 ```bash
-python -B security/shared/labs/offline_lab.py --lab exact-acl
+python3 -B security/shared/labs/offline_lab.py --lab exact-acl
 ```
 
 ### 모델 계약
@@ -69,7 +69,7 @@ JSON `allowed_in_request_order`는 `[true, true, false, true, false, false, fals
 ## 2. kv-cas: payload의 가시성과 key의 존재는 다르다
 
 ```bash
-python -B security/shared/labs/offline_lab.py --lab kv-cas
+python3 -B security/shared/labs/offline_lab.py --lab kv-cas
 ```
 
 `KVState`는 1부터 이어지는 `KVVersion` tuple이다. `current_version`은 최신 metadata 번호이며, 최신 payload가 soft-deleted/destroyed여도 줄어들지 않는다. 모든 write는 CAS를 필수로 받는다. 빈 history에서만 CAS 0이 성공하며, 이후에는 현재 번호와 같은 CAS가 필요하다. 제품은 설정에 따라 CAS 없는 write를 허용할 수 있지만 이 모델에서는 의도적으로 제외한다. [Vault KV v2 API](https://developer.hashicorp.com/vault/api-docs/secret/kv/kv-v2), [OpenBao KV v2](https://openbao.org/docs/secrets/kv/kv-v2/)
@@ -104,7 +104,7 @@ JSON의 `current_versions`는 `[1, 2, 2, 2, 2, 3]`이다. 이 배열에는 거�
 ## 3. lease-clock: TTL 만료와 외부 자격 증명 폐기는 별개 관측이다
 
 ```bash
-python -B security/shared/labs/offline_lab.py --lab lease-clock
+python3 -B security/shared/labs/offline_lab.py --lab lease-clock
 ```
 
 실제 sleep이나 시스템 clock을 사용하지 않는다. `now`는 명시적 비음수 정수이며 역행할 수 없다. 처음 발급한 ordinary renewable lease의 최대 수명을 고정하고 다음 식으로 모델의 새 expiry를 정한다.
@@ -141,7 +141,7 @@ JSON `expiry_times`는 `[10, 16, 25]`, 세 가지 `*_lease_and_backend_usable` �
 ## 4. raft-quorum: 노드 수와 투표 수를 혼동하지 않는다
 
 ```bash
-python -B security/shared/labs/offline_lab.py --lab raft-quorum
+python3 -B security/shared/labs/offline_lab.py --lab raft-quorum
 ```
 
 고정 membership에서 voting member가 `N`이면 과반수는 `floor(N/2) + 1`, 과반수를 유지하며 잃을 수 있는 voter 수는 `N - required_votes`다. nonvoter는 양쪽 계산에서 제외한다. `reachable`은 **서로 통신 가능한 살아 있는 component**라고 입력자가 가정하며, 일방향 연결이나 실제 RPC timeout을 모델링하지 않는다.

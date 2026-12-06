@@ -9,32 +9,56 @@
 - 실습에는 built-in `terraform_data`만 있습니다. 외부 provider/module registry에서 package를 가져오지 않습니다. [공식 리소스 계약](https://developer.hashicorp.com/terraform/language/resources/terraform-data).
 - 최신이라는 표현 대신 실행한 정확한 CLI·OS·arch·source commit·checksum을 기록합니다. OpenTofu를 자동 대체하지 않습니다.
 
-학습자가 CLI 설치를 선택할 때는 공식 배포 경로와 해당 OS/arch의 checksum·조직 서명 검증 정책을 따릅니다. 설치/다운로드는 Python 실험의 선행 조건이 아닙니다. 작성 시에는 공식 HTTPS 배포 파일과 SHA256SUMS를 대조한 portable Windows 실행 파일을 전용 ignored 폴더에서 사용했고 시스템 PATH는 바꾸지 않았습니다. [검증 기록](validation.md).
+학습자가 CLI 설치를 선택할 때는 공식 배포 경로와 해당 OS/arch의 checksum·조직 서명 검증 정책을 따릅니다. 설치/다운로드는 Python 실험의 선행 조건이 아닙니다. 아래 설치 블록은 공식 HTTPS 배포 파일을 SHA256SUMS와 대조한 뒤 저장소의 ignored 폴더 `lab-workspaces/bin/`에 풀어 쓰므로 시스템 PATH를 바꾸지 않습니다. [검증 기록](validation.md).
 
-## 새 실습 사본 만들기 — PowerShell
+## CLI 설치 — Ubuntu · Amazon Linux (bash)
+
+Ubuntu 22.04/24.04, Amazon Linux 2023에서 같은 블록을 씁니다. Windows는 WSL2 Ubuntu 터미널에서 실행합니다. 저장소 루트에서 실행합니다.
+
+```bash
+# 준비물: Ubuntu는 sudo apt-get install -y unzip jq, Amazon Linux는 sudo dnf install -y unzip jq
+ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+mkdir -p lab-workspaces/bin lab-workspaces/downloads && cd lab-workspaces/downloads
+
+curl -fLO "https://releases.hashicorp.com/terraform/1.16.5/terraform_1.16.5_linux_${ARCH}.zip"
+curl -fLO https://releases.hashicorp.com/terraform/1.16.5/terraform_1.16.5_SHA256SUMS
+grep " terraform_1.16.5_linux_${ARCH}.zip\$" terraform_1.16.5_SHA256SUMS | sha256sum -c -
+unzip -o "terraform_1.16.5_linux_${ARCH}.zip" terraform -d ../bin
+
+curl -fLO "https://github.com/gruntwork-io/terragrunt/releases/download/v1.1.6/terragrunt_linux_${ARCH}"
+curl -fL -o terragrunt_SHA256SUMS https://github.com/gruntwork-io/terragrunt/releases/download/v1.1.6/SHA256SUMS
+grep " terragrunt_linux_${ARCH}\$" terragrunt_SHA256SUMS | sha256sum -c -
+install -m 0755 "terragrunt_linux_${ARCH}" ../bin/terragrunt
+cd ../..
+
+lab-workspaces/bin/terraform version
+lab-workspaces/bin/terragrunt --version
+```
+
+예상 출력: 두 `sha256sum -c` 줄이 `OK`, 그 다음 `Terraform v1.16.5`와 `terragrunt version v1.1.6`. `OK`가 아니면 파일을 지우고 다시 받습니다.
+
+## 새 실습 사본 만들기 — bash
 
 **저장소 루트의 새 전용 터미널**에서 시작합니다. HEAD에 저장된 검토한 소스만 복사합니다. 아직 커밋하지 않은 편집 내용은 포함되지 않습니다. 기존 state/cache/secret을 재귀 복사하지 않도록 `git archive`를 사용합니다.
 
-```powershell
-$iacRepo = (Get-Location).Path
-$iacAmbient = @(Get-ChildItem Env: | Where-Object { $_.Name -match '^(TF_|TG_|TERRAGRUNT_)' })
-if ($iacAmbient.Count) { throw '기존 TF_/TG_/TERRAGRUNT_ 설정이 없는 전용 셸을 사용하세요.' }
-$iacRun = Join-Path $iacRepo ('lab-workspaces/iac-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $iacRun -ErrorAction Stop | Out-Null
-$iacArchive = Join-Path $iacRun 'source.zip'
-git archive --format=zip ("--output=" + $iacArchive) HEAD infrastructure
-if ($LASTEXITCODE -ne 0) { throw '소스 archive 실패: 다음 단계로 진행하지 마세요.' }
-Expand-Archive -LiteralPath $iacArchive -DestinationPath $iacRun -ErrorAction Stop
-$env:TF_CLI_CONFIG_FILE = Join-Path $iacRun 'infrastructure/shared/terraform.rc'
-$env:CHECKPOINT_DISABLE = '1'
-$env:TF_INPUT = '0'
-$iacTerraform = (Get-Command terraform -CommandType Application -ErrorAction Stop).Source
-& $iacTerraform version
+```bash
+IAC_REPO=$(pwd)
+if env | grep -qE '^(TF_|TG_|TERRAGRUNT_)'; then
+  echo 'STOP: 기존 TF_/TG_/TERRAGRUNT_ 설정이 없는 전용 셸을 사용하세요.'
+else
+  IAC_RUN=$IAC_REPO/lab-workspaces/iac-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+  mkdir -p "$IAC_RUN"
+  git archive --format=tar HEAD infrastructure | tar -x -C "$IAC_RUN" || echo 'STOP: 소스 archive 실패. 다음 단계로 진행하지 마세요.'
+  export TF_CLI_CONFIG_FILE=$IAC_RUN/infrastructure/shared/terraform.rc
+  export CHECKPOINT_DISABLE=1 TF_INPUT=0
+  TERRAFORM=$IAC_REPO/lab-workspaces/bin/terraform      # PATH에 설치했다면 TERRAFORM=$(command -v terraform)
+  TERRAGRUNT=$IAC_REPO/lab-workspaces/bin/terragrunt    # Terragrunt 실습 때만 사용
+  "$TERRAFORM" version
+  echo "IAC_RUN=$IAC_RUN"
+fi
 ```
 
-출력이 Terraform 1.16.5가 아니면 멈춥니다. Terragrunt 실습 때만 `Get-Command terragrunt`로 1.1.6의 실제 경로를 추가로 선택합니다. PATH 없는 portable 실행 파일은 검증한 절대 경로를 `$iacTerraform`/`$iacTerragrunt`에 지정합니다. 환경 설정은 이 터미널에 한정하며 터미널을 닫으면 부모 프로세스에 반영되지 않습니다. 기존 셸 설정을 임의 삭제하지 않습니다.
-
-POSIX 환경에서는 새 전용 경로에 `git archive HEAD infrastructure`의 내용을 풀고 `TF_CLI_CONFIG_FILE`을 그 사본의 `infrastructure/shared/terraform.rc`로 설정합니다. 경로·환경 격리를 확인한 후 아래 트랙별 CLI 순서를 수행합니다. Windows에서 검증한 결과를 다른 OS에서 이미 통과했다고 기록하지 않습니다.
+출력이 Terraform 1.16.5가 아니면 멈춥니다. 이후 블록은 같은 터미널에서 `$IAC_RUN`, `$TERRAFORM`, `$TERRAGRUNT` 변수를 이어서 씁니다. 환경 설정은 이 터미널에 한정하며 터미널을 닫으면 사라집니다. 기존 셸 설정을 임의 삭제하지 않습니다.
 
 ## 어느 명령까지 무엇을 바꾸는가
 

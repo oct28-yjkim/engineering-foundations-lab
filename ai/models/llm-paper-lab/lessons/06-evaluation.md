@@ -42,8 +42,8 @@ prompt에 여러 instruction이 있으면 **instruction-level** 성공 비율과
 
 저장소 루트에서 다음 명령을 실행할 수 있습니다. 세부 출력과 fixture 범위는 [실습 안내](../labs/README.md)가 기준입니다.
 
-```powershell
-python ai/models/llm-paper-lab/labs/lab.py --lab evaluation
+```bash
+python3 ai/models/llm-paper-lab/labs/lab.py --lab evaluation
 ```
 
 제공 코드는 synthetic paired 결과의 통계 계약을 살펴보는 CPU toy입니다. LLM을 호출하거나 HELM·IFEval·Ragas 전체를 실행하지 않습니다. toy 성공은 model superiority가 아니라 해당 작은 계산/집계의 검증입니다.

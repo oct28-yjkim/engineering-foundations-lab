@@ -2,13 +2,13 @@
 
 [시작](README.md) · [단일 노드 LAB](labs/README.md) · [분산 LAB](labs/cluster.md)
 
-Docker Compose v2와 Python 3.10+를 준비합니다. 추가 SDK나 모델은 설치하지 않습니다. PowerShell 수동 LAB은 PowerShell 7을 사용합니다. 이미지 다운로드·서버 기동은 학습자가 명시적으로 수행하며 회사 endpoint/credential·기존 DB를 연결하지 않습니다.
+Docker Compose v2와 Python 3.10+를 준비합니다. 추가 SDK나 모델은 설치하지 않습니다. 수동 LAB은 bash + `curl` + `jq`를 씁니다(Ubuntu `sudo apt-get install -y jq`, Amazon Linux `sudo dnf install -y jq`). 이미지 다운로드·서버 기동은 학습자가 명시적으로 수행하며 회사 endpoint/credential·기존 DB를 연결하지 않습니다.
 
 ## 단일 노드
 
 저장소 루트에서 명령을 하나씩 실행하고 오류면 중단합니다.
 
-```text
+```bash
 docker compose -f search/qdrant/compose.yaml config --services
 docker compose -f search/qdrant/compose.yaml up -d
 docker compose -f search/qdrant/compose.yaml ps
@@ -17,9 +17,9 @@ docker compose -f search/qdrant/compose.yaml logs --tail 80 qdrant
 
 기본 파일은 `qdrant` 한 서비스, host `127.0.0.1:16333` → container REST `6333`입니다. gRPC `6334`와 P2P `6335`는 host에 공개하지 않습니다. telemetry·CORS는 비활성화하고 내부 Docker network만 사용합니다. 이미지 pull은 호스트 Docker가 수행하므로 network 설정이 다운로드를 막는다는 뜻은 아닙니다.
 
-```powershell
-Invoke-RestMethod -Uri 'http://127.0.0.1:16333/' -TimeoutSec 10 -NoProxy
-Invoke-RestMethod -Uri 'http://127.0.0.1:16333/readyz' -TimeoutSec 10 -NoProxy
+```bash
+curl -sS --noproxy '*' -m 10 http://127.0.0.1:16333/;       echo
+curl -sS --noproxy '*' -m 10 http://127.0.0.1:16333/readyz; echo
 ```
 
 `/`의 version이 1.19.1인지 확인합니다. `/readyz` 성공과 collection의 데이터·색인 완료는 다릅니다. 엔진에 curl이 있다고 가정한 healthcheck는 넣지 않았습니다. 시작에 시간이 필요하면 최대 60초 범위에서 직접 다시 확인하고 실패 원인을 logs에서 조사합니다. 무제한 재시도하지 않습니다.
@@ -36,7 +36,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:16333/readyz' -TimeoutSec 10 -NoProxy
 
 runner는 매번 새 `efl_qdrant_<32hex>` collection을 만들고 종료 시 보존합니다. 수동 LAB은 별도 `efl_qdrant_adv_...` / `efl_qdrant_cluster_...` 이름을 씁니다. 기존 collection을 비우거나 삭제해서 재사용하지 않습니다. snapshot은 원본 volume과 다른 named volume에 있지만 **같은 Docker 호스트**에 있으므로 host 장애 대비 백업이 아닙니다.
 
-```text
+```bash
 docker compose -f search/qdrant/compose.yaml stop
 ```
 

@@ -39,8 +39,8 @@ output = A V                         # [n, d_v]
 
 저장소 루트에서 제공되는 축소 모형을 실행한다. 코드가 포함한 검사는 [실습 문서](../labs/README.md)를 기준으로 확인하며, 아래 추가 실험은 학습자가 별도 작성한다.
 
-```powershell
-python ai/models/llm-paper-lab/labs/lab.py --lab attention
+```bash
+python3 ai/models/llm-paper-lab/labs/lab.py --lab attention
 ```
 
 1. 입력·출력과 mask의 shape를 주석으로 복원하고, softmax 행 합과 causal 영역을 독립 계산한다.

@@ -57,8 +57,8 @@ image는 kind의 모든 node에 load해야 합니다. `imagePullPolicy: Never`�
 ```bash
 source "$HOME/kf-sdk/bin/activate"
 cd "$LAB_ROOT"
-python -m pip install kfp-kubernetes==2.18.0
-python llm/pipeline_smoke.py
+python3 -m pip install kfp-kubernetes==2.18.0
+python3 llm/pipeline_smoke.py
 ```
 
 `runs/gpt-smoke-pipeline.yaml`을 UI에 업로드합니다. Run의 task 로그에서 fingerprint를 로컬 실행과 비교합니다. 캐시는 꺼져 있어 실제 컨테이너를 실행합니다. **이 Job/파이프라인에는 PyTorch·학습 데이터·학습된 weight가 없으며 loss를 출력하지 않습니다.** 이후 코스에서 학생이 구현한 trainer와 [학습 계약](training-contract.md)을 만족하는 image로 교체합니다.

@@ -10,11 +10,11 @@
 
 저장소 루트에서 실행한다. 아래의 `python`은 실제 Python 3.10+ 실행 파일이어야 한다.
 
-```powershell
-python -B ai/applications/mcp/labs/offline_lab.py --list
-python -B ai/applications/mcp/labs/offline_lab.py --lab all
-python -B -m unittest discover -s ai/applications/mcp/labs -p test_offline_lab.py -v
-python -B -O -m unittest discover -s ai/applications/mcp/labs -p test_offline_lab.py
+```bash
+python3 -B ai/applications/mcp/labs/offline_lab.py --list
+python3 -B ai/applications/mcp/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s ai/applications/mcp/labs -p test_offline_lab.py -v
+python3 -B -O -m unittest discover -s ai/applications/mcp/labs -p test_offline_lab.py
 ```
 
 기본 호출은 도움말만 출력한다. `--lab revision-gate`처럼 하나만 실행해도 된다. 실제 실행 시간은 성능 지표가 아니다. 출력의 핵심 oracle은 다음과 같다.

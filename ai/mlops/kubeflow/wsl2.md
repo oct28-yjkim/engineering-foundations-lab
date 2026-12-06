@@ -1,8 +1,23 @@
-# 권장 환경 — WSL2 + Docker + kind
+# 권장 환경 — Docker + kind (WSL2 또는 Linux 호스트)
 
 [환경 비교](environment-choice.md) · [Vagrant 대안](environment.md) · [검증 범위](validation.md)
 
 이 경로는 Windows x86_64, WSL2 Ubuntu 24.04, Docker Desktop의 WSL2 backend/Linux containers와 해당 Ubuntu integration을 전제로 합니다. **실제 WSL2 전체 설치는 아직 실행 검증하지 않았습니다.** Vagrant VM이나 VirtualBox, Vagrant 디스크 provision 스크립트를 사용하지 않습니다.
+
+## 0. Linux 호스트(Ubuntu · Amazon Linux)라면
+
+WSL2 없이 Linux PC나 클라우드 VM(x86_64, 8 vCPU·32GiB 이상 권장)에서 바로 진행할 수 있습니다. 1절은 건너뛰고 Docker Engine만 설치한 뒤 2절의 명령을 그대로 씁니다. 준비 스크립트는 WSL2와 Linux 호스트를 모두 받아들입니다.
+
+```bash
+# Ubuntu: Docker 공식 apt 저장소 대신 간단히 배포판 패키지 사용
+sudo apt-get update && sudo apt-get install -y docker.io
+# Amazon Linux 2023:
+#   sudo dnf install -y docker git jq httpd-tools python3 && sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"   # 로그아웃 후 재로그인해야 sudo 없이 docker 사용
+docker info --format 'OS={{.OSType}} CPUs={{.NCPU}} MemoryBytes={{.MemTotal}}'
+```
+
+Amazon Linux는 2절의 `apt-get` 줄 대신 위 주석의 `dnf` 줄을 씁니다(`htpasswd`는 `httpd-tools`에 들어 있습니다). Dashboard는 같은 PC의 브라우저에서 `http://localhost:8080`, 클라우드 VM이면 `ssh -L 8080:127.0.0.1:8080 <사용자>@<VM 주소>`로 터널을 연 뒤 엽니다. 클라우드 VM은 시간당 과금이므로 쓰지 않을 때 정지합니다([EC2 온디맨드 요금](https://aws.amazon.com/ec2/pricing/on-demand/)).
 
 ## 1. Windows에서 준비
 
@@ -31,7 +46,7 @@ processors=8
 
 ## 2. WSL Ubuntu Bash에서 준비
 
-다음 명령은 Ubuntu 터미널입니다. `/mnt/c` 대신 Linux filesystem의 `~/src`에 checkout을 둡니다. Windows checkout에서 생성한 `.venv`를 복사해서 재사용하지 않습니다.
+다음 명령은 Ubuntu 터미널(WSL2 또는 Linux 호스트)입니다. `/mnt/c` 대신 Linux filesystem의 `~/src`에 checkout을 둡니다. Windows checkout에서 생성한 `.venv`를 복사해서 재사용하지 않습니다.
 
 ```bash
 sudo apt-get update
@@ -58,7 +73,7 @@ KCD·kind·Kubernetes·Kustomize 버전은 [버전 표](environment.md#1-버전�
 새 터미널에서도 이 설정을 반복합니다. 스크립트 내부에는 설정되지만 자식 process의 export는 부모 shell에 남지 않습니다.
 
 ```bash
-cd "$HOME/src/engineering-foundations-lab/ai/kubeflow"
+cd "$HOME/src/engineering-foundations-lab/ai/mlops/kubeflow"
 export LAB_ROOT="$PWD"
 export PATH="$HOME/.local/bin:$PATH"
 export KUBECONFIG="$HOME/.kube/kubeflow-lab"
@@ -74,7 +89,7 @@ Dashboard port-forward를 실행한 채 Windows 브라우저에서 [localhost:80
 
 [LAB 02부터](labs/README.md) 같은 Kubeflow 리소스·Python 코드를 사용합니다. `LAB_ROOT`는 이 checkout의 `ai/mlops/kubeflow` 경로입니다. 게스트 전용 `/workspace`가 쓰인 Vagrant 안내는 그대로 실행하지 않고 이 경로로 읽습니다. LAB 문서의 `$LAB_ROOT` 명령은 양쪽 환경에서 동일하게 동작합니다.
 
-생성된 `runs/centroid-pipeline.yaml`은 Windows Explorer의 WSL 공유 경로, 예를 들어 `\\wsl.localhost\Ubuntu-24.04\home\<사용자>\src\engineering-foundations-lab\ai\kubeflow\runs`에서 UI 업로드할 수 있습니다. 필요한 YAML만 Windows 폴더로 복사해도 됩니다. data/weights를 Windows↔WSL 경로 사이에서 반복해서 읽는 구조는 피합니다.
+생성된 `runs/centroid-pipeline.yaml`은 Windows Explorer의 WSL 공유 경로, 예를 들어 `\\wsl.localhost\Ubuntu-24.04\home\<사용자>\src\engineering-foundations-lab\ai\mlops\kubeflow\runs`에서 UI 업로드할 수 있습니다. 필요한 YAML만 Windows 폴더로 복사해도 됩니다. data/weights를 Windows↔WSL 경로 사이에서 반복해서 읽는 구조는 피합니다.
 
 ## 5. 정지·재개·초기화
 

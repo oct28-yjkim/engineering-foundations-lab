@@ -6,11 +6,11 @@
 
 저장소 루트에서 다음 명령을 실행합니다. `-B`는 Python bytecode cache 생성을 막습니다. 학습 데이터와 초기 조건은 코드 내 합성 fixture이고 기본 runner는 파일·모델 다운로드·네트워크 요청·checkpoint 저장을 하지 않습니다. stdout JSON을 기록하려면 사용자가 별도로 비밀 없는 실험 폴더를 선택합니다.
 
-```text
-python -B ai/models/ml-paper-lab/labs/lab.py --lab all
-python -B ai/models/dl-paper-lab/labs/lab.py --lab all
-python -B -m unittest discover -s ai/models/ml-paper-lab/labs -p test_lab.py -v
-python -B -m unittest discover -s ai/models/dl-paper-lab/labs -p test_lab.py -v
+```bash
+python3 -B ai/models/ml-paper-lab/labs/lab.py --lab all
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab all
+python3 -B -m unittest discover -s ai/models/ml-paper-lab/labs -p test_lab.py -v
+python3 -B -m unittest discover -s ai/models/dl-paper-lab/labs -p test_lab.py -v
 ```
 
 Windows에서 `python`이 Store 별칭이면 설치된 실제 Python 경로를 사용합니다. 실행 가능한 lab 이름과 고정 학습 budget은 각각의 실습 안내를 봅니다. CLI가 노출하지 않은 `--epochs`, 외부 파일, device 옵션 등을 추측해 넣지 않습니다. 기본 실습은 제공 fixture와 iteration 수 안에서 끝나며, 더 큰 실험은 별도 변경으로 기록합니다.

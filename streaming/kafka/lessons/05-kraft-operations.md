@@ -27,7 +27,7 @@ combined broker/controller는 학습 환경을 간단하게 하지만 같은 프
 
 제공 [`00-inspect.sh`](../labs/scripts/00-inspect.sh)의 storage identity·설정·metadata quorum 출력을 읽습니다. 아래 명령은 읽기 전용 관찰입니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-metadata-quorum.sh --bootstrap-server kafka:19092 describe --status
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-metadata-quorum.sh --bootstrap-server kafka:19092 describe --replication
 docker compose -f streaming/kafka/compose.yaml exec -T kafka /opt/kafka/bin/kafka-features.sh --bootstrap-server kafka:19092 describe

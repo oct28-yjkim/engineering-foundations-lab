@@ -37,8 +37,8 @@ base weight 자체가 저랭크라는 주장이 아니다. 원문의 초기화�
 
 ### 5주차: CPU 저랭크 모형과 독립 검사
 
-```powershell
-python ai/models/llm-paper-lab/labs/lab.py --lab lora
+```bash
+python3 ai/models/llm-paper-lab/labs/lab.py --lab lora
 ```
 
 제공 검사는 작은 선형층의 merge 동치, parameter 수, B=0 초기 상태의 A/B finite-difference gradient다. optimizer step은 제공하지 않는다. [실습 문서](../labs/README.md)를 확인하고 아래 학습·양자화 비교는 학습자가 확장한다.
@@ -132,8 +132,8 @@ completion log-probability는 조건부 token log-probability의 **합**이다. 
 
 ### 9주차: CPU scalar loss 검증
 
-```powershell
-python ai/models/llm-paper-lab/labs/lab.py --lab dpo
+```bash
+python3 ai/models/llm-paper-lab/labs/lab.py --lab dpo
 ```
 
 제공 모형은 scalar 목적함수 검사다. 실제 LLM forward/backward나 인간 선호 개선을 실행하지 않는다. 아래는 독립 검산·확장 과제다.

@@ -12,21 +12,21 @@ GPU·모델·API 없이 논문의 핵심 식과 실패 조건부터 확인하는
 - 부트스트랩만 seed `20261004`를 사용한다. 나머지는 고정 배열·정해진 계산이다. 실험 중 검증 실패는 `ValueError`, CLI 인자 오류는 비정상 종료로 처리한다. `python -O`로 제거되는 `assert` 문에 의존하지 않는다.
 - 소수점 마지막 자리는 Python/플랫폼에 따라 달라질 수 있다. 수치 비교는 테스트에 명시된 오차 범위를 따른다. 런타임 버전은 JSON의 `runtime`에 포함하며 실행 시간 자체는 성능 지표로 보고하지 않는다.
 
-저장소 루트에서 Bash 또는 PowerShell 모두 같은 명령을 사용할 수 있다.
+저장소 루트의 bash(Ubuntu·Amazon Linux·WSL2)에서 실행한다.
 
-```text
-python --version
-python -B ai/models/llm-paper-lab/labs/lab.py --lab all
-python -B ai/models/llm-paper-lab/labs/lab.py --lab attention
-python -B ai/models/llm-paper-lab/labs/lab.py --lab lora
-python -B ai/models/llm-paper-lab/labs/lab.py --lab dpo
-python -B ai/models/llm-paper-lab/labs/lab.py --lab kv-cache
-python -B ai/models/llm-paper-lab/labs/lab.py --lab retrieval
-python -B ai/models/llm-paper-lab/labs/lab.py --lab evaluation
-python -B -m unittest discover -s ai/models/llm-paper-lab/labs -p "test_*.py" -v
+```bash
+python3 --version
+python3 -B ai/models/llm-paper-lab/labs/lab.py --lab all
+python3 -B ai/models/llm-paper-lab/labs/lab.py --lab attention
+python3 -B ai/models/llm-paper-lab/labs/lab.py --lab lora
+python3 -B ai/models/llm-paper-lab/labs/lab.py --lab dpo
+python3 -B ai/models/llm-paper-lab/labs/lab.py --lab kv-cache
+python3 -B ai/models/llm-paper-lab/labs/lab.py --lab retrieval
+python3 -B ai/models/llm-paper-lab/labs/lab.py --lab evaluation
+python3 -B -m unittest discover -s ai/models/llm-paper-lab/labs -p "test_*.py" -v
 ```
 
-Windows에서 `python`이 Microsoft Store alias만 가리키면 설치된 Python의 **확인한 실제 경로**를 사용하거나 `py -3`로 대체한다. 이 랩은 런타임을 자동 설치하지 않는다. PowerShell의 공백 포함 실행 파일 경로는 `& 'C:/실제 경로/python.exe' -B ...` 형식으로 호출한다.
+`python3`가 없으면 Ubuntu는 `sudo apt-get install -y python3`, Amazon Linux는 `sudo dnf install -y python3`. 이 랩은 런타임을 자동 설치하지 않는다.
 
 ## 6개 실험과 검증 경계
 

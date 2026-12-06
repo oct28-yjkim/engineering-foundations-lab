@@ -10,11 +10,11 @@
 
 저장소 루트에서 실행한다. `python`은 실제 Python 3.10+ 실행 파일을 가리켜야 한다.
 
-```powershell
-python -B streaming/nats/labs/offline_lab.py --list
-python -B streaming/nats/labs/offline_lab.py --lab all
-python -B -m unittest discover -s streaming/nats/labs -p test_offline_lab.py -v
-python -B -O -m unittest discover -s streaming/nats/labs -p test_offline_lab.py
+```bash
+python3 -B streaming/nats/labs/offline_lab.py --list
+python3 -B streaming/nats/labs/offline_lab.py --lab all
+python3 -B -m unittest discover -s streaming/nats/labs -p test_offline_lab.py -v
+python3 -B -O -m unittest discover -s streaming/nats/labs -p test_offline_lab.py
 ```
 
 기본 호출은 도움말만 출력한다. `--lab subject-routing`처럼 하나만 실행할 수도 있다. `-B`는 bytecode cache 생성도 막는다. 런타임 검증에 `assert`를 쓰지 않으므로 최적화 모드 `-O`에서도 입력 거부가 유지된다.

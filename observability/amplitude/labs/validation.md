@@ -13,7 +13,7 @@
 | 고정 소스 검토 | init/identity/track/flush API, remote config·diagnostics·storage 설정과 queue/opt-out 경계 확인 | SaaS 서버 구현·모바일 SDK의 동일한 보장 |
 | 공식 문서·소스 URL | Amplitude 트랙의 공식 URL 38개 HTTP 200; 의심 경로의 본문 추가 확인 | 모든 문서의 실행 시점 최신성·회사 plan에서 기능 제공 |
 | 저장소 문서 연결 | Markdown 285개·내부 링크 1,995개의 대상/앵커와 fence 검사 오류 0개 | 외부 페이지 내용·실제 화면 렌더링 |
-| 실행 안내 구문 | Amplitude의 PowerShell 코드 블록 1개 parse 오류 없음; `git diff --check` 통과 | 예제의 실제 외부 전송 실행 |
+| 실행 안내 구문 | Amplitude의 bash 코드 블록 1개 `bash -n` 오류 없음(2026-12-06 PowerShell에서 전환); `git diff --check` 통과 | 예제의 실제 외부 전송 실행 |
 
 HTTP 테스트는 환경과 전송을 mock하고 socket 연결도 차단합니다. 웹 테스트는 fake SDK를 사용하는 controller 검사입니다. 둘 다 실제 제품의 장애 재현·복구 증거로 제출하지 않습니다. sandbox의 `node --test` 자식 process 생성이 거부되어 동일 테스트 파일을 Node에서 직접 실행했습니다.
 

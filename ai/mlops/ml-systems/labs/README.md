@@ -11,15 +11,15 @@
 저장소 루트에서 다음을 실행합니다. `-B`는 Python bytecode cache 파일 생성도 막습니다.
 
 ```sh
-python -B ai/mlops/ml-systems/labs/lab.py
-python -B ai/mlops/ml-systems/labs/lab.py --plan
+python3 -B ai/mlops/ml-systems/labs/lab.py
+python3 -B ai/mlops/ml-systems/labs/lab.py --plan
 ```
 
 두 명령은 계획 JSON만 출력합니다. 파일 I/O·서버 생성·socket bind/connect·모델 추론 요청은 하지 않습니다. **서비스 실행은 아래 명시적인 선택 명령에서만** 발생합니다.
 
 ```sh
-python -B ai/mlops/ml-systems/labs/lab.py --run
-python -B -O ai/mlops/ml-systems/labs/lab.py --run
+python3 -B ai/mlops/ml-systems/labs/lab.py --run
+python3 -B -O ai/mlops/ml-systems/labs/lab.py --run
 ```
 
 실제 실행은 `127.0.0.1`의 OS가 선택한 임시 포트에 서버를 열고, 고정 합성 요청을 순차 처리한 뒤 context의 `finally` 경로에서 shutdown·socket close·thread 종료를 확인합니다. 사용자가 endpoint·host·port·모델 경로·API key를 지정하는 옵션은 없습니다. `http.client`가 loopback IP에 직접 연결하며 proxy 환경변수를 쓰거나 redirect를 따라가지 않습니다. 같은 호스트의 다른 사용자로부터 보호하는 보안 sandbox는 아니므로 공유 서버·원격 노출·운영 데이터에 사용하지 않습니다.
@@ -107,8 +107,8 @@ covariate fixture의 `(-2,-1,1,2)`를 `(-4,-3,3,4)`로 바꾸면 mean absolute f
 다음 테스트 명령은 plan과 달리 **실제 loopback 서버를 반복 기동하고 종료**합니다. mock 테스트만 있는 것이 아닙니다. 서버가 허용되지 않은 환경에서는 실패를 미검증 상태로 보고합니다.
 
 ```sh
-python -B -m unittest discover -s ai/mlops/ml-systems/labs -p 'test_*.py'
-python -B -O -m unittest discover -s ai/mlops/ml-systems/labs -p 'test_*.py'
+python3 -B -m unittest discover -s ai/mlops/ml-systems/labs -p 'test_*.py'
+python3 -B -O -m unittest discover -s ai/mlops/ml-systems/labs -p 'test_*.py'
 ```
 
 [test_lab.py](test_lab.py)는 literal 확률·계약 경계·PIT/label delay·slice gate·실제 HTTP 거부/수정·rollback·timeout 후 회복·budget·proxy 무시·외부 destination 차단·서버 cleanup/error path를 확인합니다. baseline 12/12 및 candidate의 전체/slice 정답은 별도 literal oracle로 검사하고, 예측을 바꿨을 때 반드시 실패하는 mutation 회귀 검사를 포함합니다. 지원하는 수치 범위를 벗어난 JSON 정수도 500이 아닌 계약 오류로 거부하고 정상 요청으로 회복하는지 확인합니다. 테스트 동안 bind는 `127.0.0.1:0`, connect는 `127.0.0.1`로 제한하고 application file I/O도 차단합니다. mock 기반 redirect/응답 상한 검사는 실제 HTTP 통합 검사와 구별합니다.

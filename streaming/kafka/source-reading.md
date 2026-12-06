@@ -27,7 +27,7 @@ java -version
 
 Git 확인은 **Kafka 소스 checkout 안에서** 수행합니다. 학습 저장소 engineering-foundations-lab의 HEAD를 Kafka source SHA로 기록하지 않습니다. 로컬 broker 점검은 저장소 루트에서 다음을 사용합니다.
 
-```text
+```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/00-inspect.sh
 ```
 

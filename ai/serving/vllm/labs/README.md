@@ -22,7 +22,7 @@ curl -fsS http://127.0.0.1:8000/metrics > ai/serving/vllm/runs/metrics-start.txt
 독립 확인: prompt token 수를 tokenizer로 계산해 API `usage.prompt_tokens`와 대조합니다. tokenizer 설치는 [GPT-2 환경](../gpt2/README.md)을 사용할 수 있습니다.
 
 ```bash
-python -c 'from transformers import AutoTokenizer; t=AutoTokenizer.from_pretrained("ai/serving/vllm/runs/gpt2-public"); print(len(t.encode("The purpose of this lab is", add_special_tokens=False)))'
+python3 -c 'from transformers import AutoTokenizer; t=AutoTokenizer.from_pretrained("ai/serving/vllm/runs/gpt2-public"); print(len(t.encode("The purpose of this lab is", add_special_tokens=False)))'
 ```
 
 ## V03–04: 입력·출력·동시성을 분리

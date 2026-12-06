@@ -24,23 +24,24 @@
 
 ## 기준선·관측
 
-이미 검토한 새 fixture에서 `$iacTerragrunt`, `$iacTerraform`, `$iacLive`를 준비하고 두 unit을 정상 완료한 후 실행합니다. 일반 HCL의 hook/run_cmd/source/backend에는 추가 효과가 있으므로 다른 저장소에 복사해 실행하지 않습니다.
+이미 검토한 새 fixture에서 `$TERRAGRUNT`, `$TERRAFORM`, `$IAC_LIVE`를 준비하고 두 unit을 정상 완료한 후 실행합니다. 일반 HCL의 hook/run_cmd/source/backend에는 추가 효과가 있으므로 다른 저장소에 복사해 실행하지 않습니다.
 
-```powershell
-Set-Location -LiteralPath $iacLive
-& $iacTerragrunt --version
-& $iacTerragrunt run --help
-& $iacTerragrunt run --all --tf-path $iacTerraform --no-auto-provider-cache-dir -- plan -input=false -no-color -detailed-exitcode
-$iacAggregateExit = $LASTEXITCODE
+```bash
+cd "$IAC_LIVE"
+"$TERRAGRUNT" --version
+"$TERRAGRUNT" run --help
+"$TERRAGRUNT" run --all --tf-path "$TERRAFORM" --no-auto-provider-cache-dir -- plan -input=false -no-color -detailed-exitcode; AGGREGATE_EXIT=$?
+echo "aggregate exit=$AGGREGATE_EXIT"
 ```
 
 예상 정상은 foundation/application 두 unit 모두 no-op, aggregate 0입니다. 초기 미배포 상태의 plan 2와 오류를 구분합니다. run summary와 각 unit 로그를 함께 기록하며 전체 exit 하나로 어떤 unit이 실패했는지 추정하지 않습니다.
 
 공식 [Run Report](https://docs.terragrunt.com/features/stacks/run-report/)의 summary/per-unit duration·JSON report 기능은 설치한 고정 버전 `run --help`에서 지원 여부를 확인한 후 사용합니다. 지원된다면 같은 허가된 fixture에서 아래처럼 **저장소가 아닌 해당 ignored 사본**에 새 report를 저장합니다. report 이름은 매번 새로 만들고 다른 실행 결과를 덮어쓰지 않습니다.
 
-```powershell
-$iacReport = Join-Path $iacLive ('run-' + [guid]::NewGuid().ToString('N') + '.json')
-& $iacTerragrunt run --all --tf-path $iacTerraform --no-auto-provider-cache-dir --report-file $iacReport --report-format json -- plan -input=false -no-color -detailed-exitcode
+```bash
+REPORT=$IAC_LIVE/run-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n').json
+"$TERRAGRUNT" run --all --tf-path "$TERRAFORM" --no-auto-provider-cache-dir --report-file "$REPORT" --report-format json -- plan -input=false -no-color -detailed-exitcode
+jq . "$REPORT" | head -40
 ```
 
 | 관측 | 단위·계산·대조 | 잘못된 해석 |

@@ -11,13 +11,13 @@ Python 3.10 이상 표준 라이브러리로 실행합니다. GPU·API·계정·
 저장소 루트에서 실행합니다. `-B`는 Python의 bytecode cache 파일 생성도 막습니다.
 
 ```sh
-python -B ai/models/dl-paper-lab/labs/lab.py --lab all
-python -B ai/models/dl-paper-lab/labs/lab.py --lab backprop
-python -B ai/models/dl-paper-lab/labs/lab.py --lab optimization
-python -B ai/models/dl-paper-lab/labs/lab.py --lab convolution
-python -B ai/models/dl-paper-lab/labs/lab.py --lab sequence
-python -B -m unittest discover -s ai/models/dl-paper-lab/labs -p 'test_*.py'
-python -B -O -m unittest discover -s ai/models/dl-paper-lab/labs -p 'test_*.py'
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab all
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab backprop
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab optimization
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab convolution
+python3 -B ai/models/dl-paper-lab/labs/lab.py --lab sequence
+python3 -B -m unittest discover -s ai/models/dl-paper-lab/labs -p 'test_*.py'
+python3 -B -O -m unittest discover -s ai/models/dl-paper-lab/labs -p 'test_*.py'
 ```
 
 각 실험은 JSON 한 줄의 `expected`, `observed`, `scope`를 출력합니다. 성공은 exit 0, 검산/수치 실패는 `ERROR` 및 exit 1, 잘못된 CLI 선택은 exit 2입니다. `assert`에 기대지 않아 `-O`에서도 검산을 생략하지 않습니다. 여러 실험 중 뒤의 실험이 실패하면 앞의 `PASS`만 보고 전체 성공으로 판단하지 말고 **최종 exit code와 네 실험 결과**를 확인합니다.

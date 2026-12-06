@@ -30,11 +30,11 @@
 
 이미 소유한 단일 서버에 monitoring이 **loopback만** 바인딩되어 있을 때의 조회입니다. native runner는 짧게 실행·종료되므로 운영용 지속 관측 환경과 동일하지 않습니다. monitoring 포트는 기본 인증 경계가 없으므로 외부 bind를 추가하지 않습니다.
 
-```powershell
-Invoke-RestMethod 'http://127.0.0.1:8222/varz'
-Invoke-RestMethod 'http://127.0.0.1:8222/connz?limit=20'
-Invoke-RestMethod 'http://127.0.0.1:8222/jsz'
-Invoke-RestMethod 'http://127.0.0.1:8222/healthz'
+```bash
+curl -sS http://127.0.0.1:8222/varz | jq .
+curl -sS 'http://127.0.0.1:8222/connz?limit=20' | jq .
+curl -sS http://127.0.0.1:8222/jsz | jq .
+curl -sS http://127.0.0.1:8222/healthz; echo
 ```
 
 인증된 학습용 CLI context가 **소유한 account/server**인지 먼저 확인하고 이름을 실제 소유 객체로 바꿔 조회합니다. context의 credential 원문을 보고서에 복사하지 않습니다. `info`는 publish·consume·ACK·purge 명령이 아닙니다.

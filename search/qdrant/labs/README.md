@@ -25,16 +25,16 @@ dense 나머지 두 값은 0입니다. query `[1,0,0,0]`의 기대 순서는 **1
 
 저장소 루트에서 먼저 준비 범위를 출력합니다. `--plan`이 기본이며 서버 호출·파일 읽기·키 접근을 하지 않습니다.
 
-```text
-python -B search/qdrant/labs/qdrant_lab.py --plan --scenario all
+```bash
+python3 -B search/qdrant/labs/qdrant_lab.py --plan --scenario all
 ```
 
 [환경](../environment.md)대로 **전용 단일 노드**를 시작하고 `/`의 1.19.1과 `/readyz`를 확인한 후 실제 실행을 선택합니다.
 
-```text
-python -B search/qdrant/labs/qdrant_lab.py --run --base-url http://127.0.0.1:16333 --scenario basics
-python -B search/qdrant/labs/qdrant_lab.py --run --base-url http://127.0.0.1:16333 --scenario features
-python -B search/qdrant/labs/qdrant_lab.py --run --base-url http://127.0.0.1:16333 --scenario incidents
+```bash
+python3 -B search/qdrant/labs/qdrant_lab.py --run --base-url http://127.0.0.1:16333 --scenario basics
+python3 -B search/qdrant/labs/qdrant_lab.py --run --base-url http://127.0.0.1:16333 --scenario features
+python3 -B search/qdrant/labs/qdrant_lab.py --run --base-url http://127.0.0.1:16333 --scenario incidents
 ```
 
 처음에는 하나씩 실행합니다. 한 번에 모두 실행하려면 마지막 인자를 `all`로 선택합니다. 각 실행은 **독립적인 새 collection**을 생성하므로 위 세 명령을 하나의 collection의 연속 단계로 해석하지 않습니다. features/incidents도 정상 baseline부터 검증합니다.
@@ -73,8 +73,8 @@ RRF는 dense/sparse 각각 top 3만 후보로 사용합니다. 고정 버전 기
 
 ## 네트워크 없는 코드 검사
 
-```text
-python -B -m unittest discover -s search/qdrant/labs -p test_qdrant_lab.py -v
+```bash
+python3 -B -m unittest discover -s search/qdrant/labs -p test_qdrant_lab.py -v
 ```
 
 테스트는 fake transport와 socket 차단으로 client의 입력/요청/판정 계약을 검사합니다. 실제 Qdrant API·optimizer·저장·장애 복구를 실행하지 않습니다.

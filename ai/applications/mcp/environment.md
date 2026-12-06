@@ -19,21 +19,13 @@
 
 아래는 **사용자가 선택 실행하는** 설치입니다. 전역 Python·현재 앱의 MCP 서버 설정은 바꾸지 않습니다. 저장소 루트에서 시작하며 `lab-workspaces/mcp-sdk-2.3.0`은 Git ignore된 실습 전용 위치입니다. 같은 이름의 기존 환경이 있으면 내용을 확인하고 다른 새 이름을 사용하거나 의도적으로 재사용합니다. venv를 덮어쓰거나 자동 삭제하지 않습니다.
 
-```text
-python -m venv lab-workspaces/mcp-sdk-2.3.0
+```bash
+python3 -m venv lab-workspaces/mcp-sdk-2.3.0
 ```
 
-Windows PowerShell:
+Ubuntu · Amazon Linux · macOS · WSL2:
 
-```text
-./lab-workspaces/mcp-sdk-2.3.0/Scripts/python.exe -m pip --isolated --disable-pip-version-check install --index-url https://pypi.org/simple --only-binary=:all: -r ai/applications/mcp/labs/requirements-sdk.txt
-./lab-workspaces/mcp-sdk-2.3.0/Scripts/python.exe -B ai/applications/mcp/labs/sdk_lab.py --check
-./lab-workspaces/mcp-sdk-2.3.0/Scripts/python.exe -B ai/applications/mcp/labs/sdk_lab.py --run-local
-```
-
-macOS/Linux:
-
-```text
+```bash
 ./lab-workspaces/mcp-sdk-2.3.0/bin/python -m pip --isolated --disable-pip-version-check install --index-url https://pypi.org/simple --only-binary=:all: -r ai/applications/mcp/labs/requirements-sdk.txt
 ./lab-workspaces/mcp-sdk-2.3.0/bin/python -B ai/applications/mcp/labs/sdk_lab.py --check
 ./lab-workspaces/mcp-sdk-2.3.0/bin/python -B ai/applications/mcp/labs/sdk_lab.py --run-local

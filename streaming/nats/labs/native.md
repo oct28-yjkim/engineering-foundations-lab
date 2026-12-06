@@ -8,16 +8,17 @@
 
 기본은 계획 출력이며 어떤 서버에도 접속하지 않습니다.
 
-```text
-python -B streaming/nats/labs/native_lab.py
+```bash
+python3 -B streaming/nats/labs/native_lab.py
 ```
 
-Windows PowerShell, 공식 amd64 archive를 환경 안내의 경로에 준비한 경우:
+bash, 공식 Linux archive를 [환경 안내](../environment.md)의 경로에 준비한 경우:
 
-```powershell
-$natsLabBinary = (Resolve-Path ./lab-workspaces/nats-server-2.15.0/nats-server-v2.15.0-windows-amd64/nats-server.exe).Path
-& ./lab-workspaces/nats-sdk-2.16.0/Scripts/python.exe -B streaming/nats/labs/native_lab.py --run-local --server-binary $natsLabBinary
-& ./lab-workspaces/nats-sdk-2.16.0/Scripts/python.exe -B -O streaming/nats/labs/native_lab.py --run-local --server-binary $natsLabBinary
+```bash
+ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+NATS_BIN=$(realpath "lab-workspaces/nats-server-2.15.0/nats-server-v2.15.0-linux-$ARCH/nats-server")
+./lab-workspaces/nats-sdk-2.16.0/bin/python -B streaming/nats/labs/native_lab.py --run-local --server-binary "$NATS_BIN"
+./lab-workspaces/nats-sdk-2.16.0/bin/python -B -O streaming/nats/labs/native_lab.py --run-local --server-binary "$NATS_BIN"
 ```
 
 Linux/macOS는 해당 OS archive를 사용하고 venv 경로를 `bin/python`, executable 경로를 실제 추출한 `nats-server`의 **절대 경로**로 바꿉니다. 다른 OS를 Windows에서 검증했다고 주장하지 않습니다. `--server-binary`는 이미 신뢰를 확인한 파일만 지정하며 상대 경로는 거부합니다.

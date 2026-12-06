@@ -21,7 +21,7 @@ SU13은 Supabase를 하나의 backend 함수로 보지 않고 PostgreSQL, Auth, 
 
 **CLI vX는 Auth vX 또는 PostgREST vX라는 뜻이 아닙니다.** 아래 monorepo의 최신 image들을 위 각 저장소 HEAD 빌드로 일괄 바꾸지 않습니다. Supabase SDK/SSR package도 별도 package version·lockfile을 남기고, SDK 내부까지 연구할 때는 해당 저장소 commit을 표에 추가합니다.
 
-PowerShell/Bash에서 ref를 조회하는 읽기 전용 예입니다. 현재 HEAD가 바뀌어도 문서 permalink는 같은 소스를 가리킵니다.
+bash에서 ref를 조회하는 읽기 전용 예입니다. 현재 HEAD가 바뀌어도 문서 permalink는 같은 소스를 가리킵니다.
 
 ~~~text
 git ls-remote https://github.com/supabase/auth.git HEAD

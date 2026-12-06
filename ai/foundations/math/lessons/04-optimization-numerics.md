@@ -126,8 +126,8 @@ gradient `(1,4)`, 새 좌표 `(0.4,-1.4)`. 손실은 `2.5 → (0.16+4×1.96)/2=4
 
 ## 코드로 확인하고 다음으로 연결
 
-```text
-python -B ai/foundations/math/labs/lab.py --lab optimization
+```bash
+python3 -B ai/foundations/math/labs/lab.py --lab optimization
 ```
 
 LAB은 작은 이차식의 학습률·scale과 안정적인 로그 계산을 검산합니다. 복잡한 신경망의 수렴 증명, 모든 optimizer 구현, 실제 모델의 test 성능 향상을 제공하는 것은 아닙니다.
