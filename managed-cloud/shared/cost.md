@@ -26,8 +26,23 @@
 | 05 | 경보·로그 | 경보 월 $0.10, 로그 $0.50/GB (무료 경보 10개·로그 5GB) | 수 센트 | [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) |
 | 06 | Cost Explorer API | 요청당 $0.01 | 약 $0.05 | [Cost Explorer](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/pricing/) |
 | 07 | 03·04 유지 | — | 약 $0.27 | — |
+| 08 | IAM·STS·Organizations·SCP·Access Analyzer 정책 검사 | 무료 | 0원 | [IAM](https://aws.amazon.com/iam/pricing/) |
+| 09 | TGW attachment×3 + Reachability Analyzer | attachment당 $0.05/시간 + $0.02/GB, 분석 1회 $0.10 | 약 $0.35 | [TGW](https://aws.amazon.com/transit-gateway/pricing/) · [VPC](https://aws.amazon.com/vpc/pricing/) |
+| 10 | internal ALB + NLB (+09 TGW) | 각 $0.0225/시간 + LCU $0.008·NLCU $0.006 | 약 $0.20 | [ELB](https://aws.amazon.com/elasticloadbalancing/pricing/) |
+| 11 | 사설 호스팅 영역 + ALB green | 영역 월 $0.50(12시간 안 삭제 시 무과금), 쿼리 백만 건당 $0.40 | 약 $0.22 | [Route 53](https://aws.amazon.com/route53/pricing/) |
+| 12 | Flow Logs → CloudWatch Logs + 분석 3~4회 | 수집 $0.50/GB, 분석 1회 $0.10 | 약 $0.60 | [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) |
+| 13 | CloudTrail 추적 + S3 + Athena + GuardDuty | 관리 이벤트 첫 사본 무료, Athena TB당 $5, GuardDuty 30일 무료 | 1센트 미만 | [CloudTrail](https://aws.amazon.com/cloudtrail/pricing/) · [Athena](https://aws.amazon.com/athena/pricing/) |
+| 14 | Fargate 0.25vCPU·0.5GB×2 + ALB + 공인 IPv4×4 + KMS·Secrets | vCPU $0.04048·GB $0.004445/시간, ALB $0.0225, IPv4 $0.005, KMS 월 $1, 비밀 월 $0.40 | 약 $0.07 | [Fargate](https://aws.amazon.com/fargate/pricing/) |
+| 15 | Glue 크롤러·ETL(G.1X×2) + Athena | DPU-시간 $0.44(크롤러 최소 10분, 잡 최소 1분), Athena TB당 $5 | 약 $0.15~0.30 | [Glue](https://aws.amazon.com/glue/pricing/) |
+| 16 | Resolver 엔드포인트 ENI×4 + DNS Firewall + 쿼리 로그 | ENI $0.125/시간, 방화벽 쿼리 백만 건당 $0.60 | 약 $0.50 | [Route 53](https://aws.amazon.com/route53/pricing/) |
+| 17 | StackSet(SNS·SSM·로그 그룹) | AWS 리소스 유형 무료 | 0원 | [CloudFormation](https://aws.amazon.com/cloudformation/pricing/) |
+| 18 | CodePipeline V2 + CodeBuild small + ECR | 액션 분당 $0.002·빌드 분당 $0.005(각 월 100분 무료) | $0.05 미만 | [CodePipeline](https://aws.amazon.com/codepipeline/pricing/) · [CodeBuild](https://aws.amazon.com/codebuild/pricing/) |
+| 19 | API Gateway HTTP·Lambda·SNS·SQS·EventBridge·Scheduler | HTTP API 백만 건당 $1, 나머지 무료 한도 | 0원 | [API Gateway](https://aws.amazon.com/api-gateway/pricing/) |
+| 20 | Bedrock Haiku 호출 + SageMaker 학습 ml.m5.large + 서버리스 2GB | 토큰 단가, 학습 $0.115/시간, 서버리스 초당 $0.00004 | $0.05 미만 | [Bedrock](https://aws.amazon.com/bedrock/pricing/) · [SageMaker](https://aws.amazon.com/sagemaker/ai/pricing/) |
+| 21 | CloudFront + WAF Web ACL + 규칙 3개 | CloudFront 무료 한도, WAF 월 $5 + 규칙 월 $1 + 요청 백만 건당 $0.60 | 약 $0.02 | [WAF](https://aws.amazon.com/waf/pricing/) |
+| 22 | Control Tower(무료) + Config·조직 트레일·GuardDuty | Config 기록 항목당 $0.003, GuardDuty 30일 무료 | 월 몇 달러(계정·리전 수 비례). **멤버 계정은 폐쇄만 가능** | [Control Tower](https://aws.amazon.com/controltower/pricing/) · [Config](https://aws.amazon.com/config/pricing/) |
 
-**코스 전체(하루, 03·04를 3~4시간 유지): 약 $2~3.** 가장 큰 위험은 EKS·NAT를 지우지 않고 방치하는 것(월 약 $110 이상)입니다.
+**코스 전체(하루, 03·04를 3~4시간 유지): 약 $2~3.** 업무 시나리오 08~13을 한 번에(약 4시간) 하면 **약 $1.5~2**가 추가됩니다. 09의 TGW는 켜 두면 하루 $3.6이므로 끝나면 [cleanup-scenarios.sh](../aws/labs/cleanup-scenarios.sh)를 실행합니다. 14~21은 약 **$1.5**이며 [cleanup-services.sh](../aws/labs/cleanup-services.sh)를 **먼저** 실행합니다(16의 엔드포인트가 시간당 $0.5로 가장 큼). 가장 큰 위험은 EKS·NAT를 지우지 않고 방치하는 것(월 약 $110 이상)입니다.
 
 ## GCP
 

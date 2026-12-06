@@ -1,6 +1,6 @@
 # AWS 07. 장애 훈련 — 노드 강제 종료·DB 재시작·권한 회수·할당량·범인 찾기
 
-[← AWS 06](06-cost.md) · [AWS 코스](../README.md) · [공통 강의 07](../../shared/lessons/07-incident-response.md)
+[← AWS 06](06-cost.md) · [AWS 코스](../README.md) · [공통 강의 07](../../shared/lessons/07-incident-response.md) · [다음: AWS 08 멀티 계정 IAM →](08-multi-account-iam.md)
 
 **한 줄 요약:** 03의 EKS와 04의 RDS가 살아 있는 상태에서 장애 다섯 가지(D1~D5)를 일부러 일으키고, **관찰 → 원인 확인 → 회복 확인**을 기록합니다. 끝나면 [정리 스크립트](../labs/cleanup.sh)로 코스 전체 리소스를 지웁니다.
 

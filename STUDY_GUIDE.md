@@ -58,7 +58,7 @@
 | DB와 데이터 흐름 | 공통 기초 → PostgreSQL 또는 MySQL → Kafka 또는 NATS → ClickHouse → 통합 연구 | 저장·트랜잭션 다음 전달·재처리와 분석을 연결 |
 | 검색 | SQL/데이터 모델 기초 → OpenSearch 또는 Qdrant → 품질/복구 연구 | 정확한 결과 집합을 정한 뒤 ranking·ANN·운영 확장 |
 | 프로비저닝 | Terraform → Terragrunt, 가상화 플랫폼은 OpenStack 별도 경로 | 한 state의 변경부터 여러 unit·서비스 운영으로 확장 |
-| 매니지드 클라우드 운영 | [공통 강의](managed-cloud/shared/README.md) 00 → 클라우드 하나(AWS·GCP·Azure) LAB 00~07 → 다른 클라우드 같은 번호 LAB | 같은 개념 축으로 IAM·네트워크·K8s·DB·관측·비용·장애를 운영하고 3사 차이를 비교 |
+| 매니지드 클라우드 운영 | [업무 기반 학습 경로](managed-cloud/learning-path.md)(운영 리소스 기준) 또는 [공통 강의](managed-cloud/shared/README.md) 00 → 클라우드 하나(AWS·GCP·Azure) LAB 00~07 → 다른 클라우드 같은 번호 LAB, AWS는 업무 시나리오 08~13·많이 쓰는 서비스 14~22 | 같은 개념 축으로 IAM·네트워크·K8s·DB·관측·비용·장애를 운영하고 3사 차이를 비교 |
 | 앱 플랫폼·관측 | Supabase → Sentry, 행동 분석은 Amplitude 병행 | 인증/데이터 경계와 오류/행동 관측을 연결 |
 | 리눅스 성능 관측 | [eBPF](observability/ebpf/README.md): bpftrace → BCC 도구 → 시나리오 → Prometheus | 앱 로그·`top`이 못 보는 프로세스·파일·네트워크·디스크·CPU 대기를 커널에서 직접 측정 |
 | Lakehouse | Spark → Databricks → Lakehouse 연구 | 실행 엔진 이해 후 관리형 권한·배포·비용으로 확장 |
@@ -95,7 +95,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | Terraform | [순서·기능·실습·지원 범위](provisioning/terraform/learning-path.md) | 01 HCL·값 → 그래프·provider·state·plan·모듈·테스트·복구 딥다이브 → 07 내부 구조 |
 | Terragrunt | [순서·기능·실습·지원 범위](provisioning/terragrunt/learning-path.md) | 01 unit·include → dependency·cache·stack·hook·부분 실패 딥다이브 → 07 내부 구조 |
 | OpenStack | [순서·기능·실습·지원 범위](provisioning/openstack/learning-path.md) | 00 구조·첫 VM → Keystone·Glance·Nova·Placement·Neutron·Cinder 딥다이브 → 07 운영·장애 훈련 → 심화 |
-| AWS 운영 | [환경 준비](managed-cloud/aws/environment.md) → [00 계정·예산](managed-cloud/aws/lessons/00-account-guardrails.md) | IAM 역할 위임 → VPC·NAT → EKS(eksctl) → RDS PITR → CloudWatch → Cost Explorer → 장애 훈련 |
+| AWS 운영 | [환경 준비](managed-cloud/aws/environment.md) → [00 계정·예산](managed-cloud/aws/lessons/00-account-guardrails.md) | IAM 역할 위임 → VPC·NAT → EKS(eksctl) → RDS PITR → CloudWatch → Cost Explorer → 장애 훈련 → 멀티 계정 IAM·Transit Gateway·NLB→ALB·가중치 DNS·Flow Logs·CloudTrail 조사 → ECS·Glue·Athena·Resolver·StackSet·CodePipeline·이벤트·Bedrock·SageMaker·CloudFront·WAF → Control Tower 랜딩 존 |
 | GCP 운영 | [환경 준비](managed-cloud/gcp/environment.md) → [00 프로젝트·예산](managed-cloud/gcp/lessons/00-project-guardrails.md) | SA impersonation → VPC·Cloud NAT → GKE → Cloud SQL 클론 → Monitoring·Logging → Recommender → 장애 훈련 |
 | Azure 운영 | [환경 준비](managed-cloud/azure/environment.md) → [00 구독·RG·예산](managed-cloud/azure/lessons/00-subscription-guardrails.md) | RBAC·관리 ID → VNet·NAT → AKS → PostgreSQL 복원 → Azure Monitor → Cost Management → 장애 훈련 |
 | OpenSearch | [순서·기능·실습·지원 범위](search/opensearch/learning-path.md) | schema·분석기: text와 keyword는 검색 계약이 다르다 → 운영/평가 또는 다음 학습 |
