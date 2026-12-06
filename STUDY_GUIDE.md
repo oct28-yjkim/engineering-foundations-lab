@@ -19,7 +19,7 @@
 | [비밀 관리](secrets-management/README.md) | 비밀 수명·workload 인증·암호 서비스(CNCF Key Management) | OpenBao · Vault |
 | [프로비저닝](provisioning/README.md) | IaC·state·사설 클라우드(CNCF Provisioning) | Terraform · Terragrunt · OpenStack |
 | [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
-| [AI](ai/README.md) | 수학 기초(math) · 모델 원리(models) · MLOps · 추론(inference) · 에이전트(agents) | 논문 실험 · ML 시스템 · Kubeflow · vLLM · llm-d · GPU 관측 · MCP |
+| [AI](ai/README.md) | 수학 기초(math) · 모델 원리(models) · MLOps · 추론(inference) · 에이전트(agents) | 논문 실험 · ML 시스템 · Kubeflow · vLLM · llm-d · GPU 관측 · MCP · 온톨로지 |
 | [운영 지도](operations/README.md) | 제품별 관측·진단·복구 시작점 | 24개 제품·도구 |
 | [통합 연구](capstones/README.md) | 여러 코스를 묶는 선택 8주 연구 | 캡스톤 9개 |
 
@@ -92,6 +92,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | Qdrant | [순서·기능·실습·지원 범위](search/qdrant/learning-path.md) | 벡터·filter: 표현 계약과 검색 자격 조건을 고정한다 → 운영/평가 또는 다음 학습 |
 | OpenBao · Vault | [통합 딥다이브 순서·실습](secrets-management/README.md) | 00 구조·첫 비밀 → Seal·인증·KV·동적 DB·Transit·PKI·감사·Raft 딥다이브(두 제품 공통 LAB) → 제품 비교·전환 |
 | MCP | [순서·기능·실습·지원 범위](ai/agents/mcp/learning-path.md) | 구조·revision: 명세 세대와 SDK 동작을 고정한다 → 운영/평가 또는 다음 학습 |
+| 온톨로지 | [순서·기능·실습](ai/agents/ontology/learning-path.md) | 00 구조·첫 그래프 → RDF·추론·SPARQL·SHACL 딥다이브 → 05 업무 행동 → 06 온톨로지 기반 에이전트 → 07 운영·장애 훈련 |
 | Kubeflow | [순서·기능·실습·지원 범위](ai/mlops/kubeflow/learning-path.md) | 환경·Profile: 사용자 작업 공간과 cluster 자원을 구분한다 → 운영/평가 또는 다음 학습 |
 | vLLM | [순서·기능·실습·지원 범위](ai/inference/vllm/learning-path.md) | 설치·artifact: driver/runtime/model/tokenizer를 맞춘다 → 운영/평가 또는 다음 학습 |
 | llm-d | [순서·기능·실습·지원 범위](ai/inference/llm-d/learning-path.md) | 설치: CRD·chart·context의 역할을 구분한다 → 운영/평가 또는 다음 학습 |
