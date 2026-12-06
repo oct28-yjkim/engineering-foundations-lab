@@ -1,5 +1,7 @@
 # NATS 심화 과정 평가 기준
 
+> 기본 트랙 강의 00~07의 확인 문제와 LAB은 이 평가의 출발점입니다. 아래 기준은 [심화 트랙](advanced/README.md) 모듈 NT01~NT14에 적용합니다.
+
 [커리큘럼](curriculum.md) · [실습](labs/README.md) · [소스 지도](source-reading.md)
 
 평가 대상은 메시지를 보낸 횟수가 아니라 **라우팅·전달·보관·업무 결과·장애 후 상태를 독립 증거로 설명하는 능력**입니다. 범위는 OFFLINE / LOCAL-NATIVE / CLIENT-LAB / CLUSTER-RECOVERY / SECURITY-OPS / BUILD/RESEARCH로 선언합니다.

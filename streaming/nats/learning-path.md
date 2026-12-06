@@ -2,41 +2,64 @@
 
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
-## 1. 무엇을 배우는가
+## 1. 이 코스의 구성
 
-NATS Core는 subject로 메시지를 라우팅하고 JetStream은 저장·consumer 상태·재전달을 추가합니다. 보낸 횟수, 저장된 메시지 수, 전달 횟수와 업무 완료 수가 일치하지 않을 수 있습니다. Core의 전달 패턴부터 JetStream의 ACK와 복구까지 같은 메시지 원장으로 연결합니다.
+NATS는 하나의 서버 프로세스 안에 **Core**(서브젝트로 바로 전달)와 **JetStream**(저장·재전달·복제) 두 층이 있습니다. 이 코스는 구성 요소 하나씩 깊게 파고드는 **기본 트랙**과, 그 위에서 가설·반례·소스를 다루는 **심화 트랙**으로 나뉩니다.
 
-## 2. 첫 실행까지
+기본 트랙의 모든 강의는 같은 틀입니다([강의 표준](../../foundations/lesson-standard.md)).
 
-1. [환경과 선수 조건](environment.md)을 읽고 사용할 OS·도구·자원·버전을 확인합니다. 명령을 실행할 셸과 작업 디렉터리는 해당 문서를 따릅니다.
-2. 아래 표의 **첫 설명 문서**를 먼저 읽습니다. 입력이 어디로 들어가 어떤 결과로 나오는지 말로 설명한 뒤 실행합니다.
-3. [첫 실습](labs/native.md)에서 정상 입력의 기대값을 적고 명령을 한 구역씩 수행합니다. 고정 SDK/서버를 준비하고 native fixture의 subject·dedup·재전달 정답을 확인합니다.
-4. 아래 표를 위에서 아래로 진행합니다. 한 강의 안에 모듈이 둘 이상이면 모듈 번호 순서입니다. 이미 끝낸 기본 실습은 결과를 다시 읽고 연결하며 불필요하게 환경을 새로 만들지 않습니다.
+| 순서 | 섹션 | 무엇을 얻나 |
+| --- | --- | --- |
+| 1 | 쉬운 말로 먼저 | 용어를 비유와 함께 표로 정리 |
+| 2 | 구조 | 물리 구조(어디서 실행·저장되나)와 논리 구조(무엇이 무엇과 관계있나) 그림 |
+| 3 | 동작 흐름 | 요청 하나가 처리되는 순서(시퀀스·상태 그림) |
+| 4 | 기능 한눈에 | 주요 기능과 명령·설정 키 |
+| 5 | LAB | 복사해서 실행하는 bash 명령과 실제로 실행해 확인한 예상 결과 |
+| 6 | 제약사항 | 기본값·한도와 그 이유, 대처 |
+| 7 | 문제 해결 | 증상별로 먼저 볼 것 |
+| - | 확인 문제 | 접어 둔 답과 함께 |
 
-## 3. 기능 → 설명 → 실습 → 완료 기준
+막히는 용어는 [쉬운 용어 사전](glossary.md)에서 찾습니다.
 
-제공 코드는 저장소 파일을 실행하는 단계, 수동 절차는 문서의 명령/화면을 따라가는 단계입니다. 직접 구현은 강의 명세로 앱·실험을 작성하는 과제이고, 별도 환경은 장비·계정·추가 토폴로지가 필요합니다. 기능의 제품 지원 여부와 이 코스의 제공 수준은 다릅니다.
+## 2. 준비
 
-| 순서 | 기능과 동작 설명 | 읽을 문서 | 이어서 할 실습 | 완료 증거 | 제공 수준 |
-| --- | --- | --- | --- | --- | --- |
-| 01 | Core·subject: 이름이 라우팅과 권한의 입력이다 | [설명 1](lessons/01-architecture-subjects.md) |native fixture와 subject wildcard 예측을 비교 — [실습으로 이동](labs/native.md) | 구독자별 수신 ID와 기대 집합 | 제공 코드 + 수동 절차 |
-| 02 | client·전달: request/reply·queue group의 의미를 구별한다 | [설명 2](lessons/02-delivery-clients.md) |강의의 패턴별 client와 reconnect/slow consumer 실험 구성 — [실습으로 이동](lessons/02-delivery-clients.md) | 송신·수신·timeout 원장 | 직접 구현 |
-| 03 | stream·publish: 보존과 dedup에는 설정 범위가 있다 | [설명 3](lessons/03-streams-publishing.md) |native dedup 확인 뒤 retention·중복 window 반례 수행 — [실습으로 이동](labs/native.md) | publish ACK, stream 저장 ID/건수 | 제공 코드 + 직접 구현 |
-| 04 | consumer·ACK: 재전달을 업무 중복과 구분한다 | [설명 4](lessons/04-consumers-ack.md) |native 재전달 뒤 처리/ACK 사이 장애 시점 추가 — [실습으로 이동](labs/native.md) | delivery attempt와 업무 효과/ACK 비교 | 제공 코드 + 직접 구현 |
-| 05 | Raft·복원: 어떤 그룹의 과반수가 필요한지 센다 | [설명 5](lessons/05-raft-recovery.md) |별도 3노드와 독립 restore 대상 준비 — [실습으로 이동](lessons/05-raft-recovery.md) | 그룹별 leader/quorum, 복구 ID | 별도 환경 |
-| 06 | 보안·운영: 연결 인증과 subject 권한을 각각 검사한다 | [설명 6](lessons/06-security-operations.md) |별도 user/account와 제한된 부하에서 허용/거부·backlog 비교 — [실습으로 이동](lessons/06-security-operations.md) | 권한 음성 테스트, 회복 후 정상 처리 | 직접 구현 + 별도 환경 |
-| 07 | 소스·연구: 편의 API 뒤의 전달 계약을 추적한다 | [설명 7](lessons/07-source-research.md) |하나의 현상을 고정 소스와 대조하고 2주 연구 — [실습으로 이동](lessons/07-source-research.md) | 재현·반례·아직 보장하지 않는 조건 | 직접 구현 |
+| 항목 | 내용 |
+| --- | --- |
+| 실행 환경 | Ubuntu·Amazon Linux(x86_64·arm64), Windows는 WSL2 Ubuntu. bash·python3(venv)·curl·jq |
+| 자원 | 메모리 여유 300MB(클러스터 3노드 포함), 디스크 100MB |
+| 비용 | 없음. 처음 한 번 공식 릴리스(약 7MB)와 nats-py를 내려받음 |
+| 시작 | [00 강의 LAB 0-1](lessons/00-overview-first-message.md#lab-0-1-서버-띄우기) |
 
-## 4. 어디까지 제공되는가
+```bash
+source streaming/nats/labs/env.sh
+lab_up && nats_reset
+```
 
-native 단일 서버 fixture가 제공됩니다. 다중 노드 Raft, 운영 TLS/account, 외부 업무 DB와 영구 멱등성은 추가 구축입니다.
+## 3. 기본 트랙: 구성 요소별 딥다이브
 
-직접 구현·별도 환경 행도 학습 순서에 포함됩니다. 준비하지 않았다면 해당 행을 **설명 학습/설계 완료·실행 미완료**로 기록하고, 기본 실습 완료와 전체 심화 이수를 구분합니다. 제품의 세부 지원 조건은 해당 강의의 고정 버전·공식 출처에서 확인합니다.
+| 강의 | 구성 요소 | 핵심 질문 | 대표 LAB | 예상 시간 |
+| --- | --- | --- | --- | --- |
+| [00](lessons/00-overview-first-message.md) | 전체 구조 + 첫 메시지 | Core와 JetStream은 무엇이 다르고 메시지는 어디에 남나? | 서버 띄우기, 첫 Core·JetStream 메시지, 저장 디렉터리 | 2시간 |
+| [01](lessons/01-architecture-subjects.md) | Core 서버·프로토콜·서브젝트 | 서버는 무엇을 기준으로 누구에게 메시지를 주나? | 텍스트 프로토콜 직접 말하기, 와일드카드 표, `/connz` | 3시간 |
+| [02](lessons/02-delivery-clients.md) | 전달 패턴·클라이언트 | 팬아웃·큐 그룹·요청 응답은 무엇을 보장하지 않나? | 큐 그룹 분배, 시간 초과 뒤에도 처리된 요청, 느린 구독자, drain | 4시간 |
+| [03](lessons/03-streams-publishing.md) | 스트림·발행 | 저장됐다는 것과 언제까지 남는지는 어떻게 다른가? | PubAck·중복 제거 창, 한도·버림 정책, 보존 정책 3종, 재시작 | 5시간 |
+| [04](lessons/04-consumers-ack.md) | 컨슈머·ACK | 어디까지 처리됐는지, 왜 다시 오는지 어떻게 읽나? | ack_floor, NAK·TERM, MaxDeliver advisory, 중복 처리와 in-progress | 5시간 |
+| [05](lessons/05-raft-recovery.md) | 클러스터·Raft·복구 | 서버 셋 중 몇 대가 살아야 쓸 수 있고, 지운 것은 어떻게 되살리나? | 리더 장애·과반 상실, 재연결, 백업 복원 | 5시간 |
+| [06](lessons/06-security-operations.md) | 보안·운영 | 같은 서버의 다른 팀 데이터를 어떻게 격리하나? | 계정·권한·export/import, 계정 한도, 모니터링 | 4시간 |
+| [07](lessons/07-source-research.md) | KV·Object Store·소스 | 편의 API 밑의 스트림은 어떻게 생겼나? | CAS·watch·purge·TTL, 파일 조각, 소스 상수 찾기 | 4시간 |
 
-## 5. 마치고 다음으로
+강의 하나의 LAB은 10초~1분이면 끝납니다. 강의마다 `nats_reset`으로 빈 서버에서 시작하므로 순서를 건너뛰어도 됩니다(05강은 `cluster_up`).
 
-각 단계마다 `입력/설정 → 예상 → 실제 결과 → 이유 → 제약 → 다음 확인`을 짧게 남깁니다. 실행 성공 메시지만 붙이지 말고 표의 완료 증거를 직접 확인합니다. 제품 코스의 운영 단계에서는 정상 기준선을 확보한 다음 서로 다른 문제 두 개를 진단하고 같은 입력으로 회복을 검산합니다.
+## 4. 심화 트랙
 
-[전체 모듈·시간 계획](curriculum.md) · [운영·진단](operations.md) · [평가·완료 기준](assessment.md) · [기존 실행 검증 범위](labs/validation.md)
+기본 트랙을 마친 뒤 [심화 트랙](advanced/README.md)에서 모듈 NT01~NT14의 가설 반증 실험, 업무 원장 설계, 소스 추적, 2주 미니 연구를 합니다. 시간 계획은 [28주 커리큘럼](curriculum.md), 채점은 [평가 기준](assessment.md), 장애 진단 절차는 [운영 관측·트러블슈팅](operations.md)에 있습니다. [8주 전달·복구 캡스톤](../../capstones/nats-delivery-recovery.md)은 별도 선택 과정입니다.
 
-이 안내의 문서 연결 점검은 제품/GPU/cloud를 새로 실행했다는 뜻이 아닙니다. 실제 수행한 단계와 결과만 자신의 학습 기록에 표시합니다.
+## 5. 어디까지 제공되는가
+
+| 제공 | 내용 |
+| --- | --- |
+| 실측 LAB | 강의 00~07의 모든 bash 블록을 `python3 scripts/lab_run.py streaming/nats`로 실행해 예상 출력과 비교(GitHub Actions에서도 실행) |
+| 정확성 검사 | [native.md](labs/native.md) 검사 10개(`lab_check`) |
+| 한계 | 한 컴퓨터 안 3노드는 실제 가용 영역·네트워크 분할·전원 장애를 재현하지 않음. TLS·JWT(운영자 모드)는 설명만 |
+
+각 LAB마다 `입력 → 예상 → 실제 결과 → 이유 → 제약`을 짧게 남기면 심화 트랙의 증거 기록으로 이어집니다.

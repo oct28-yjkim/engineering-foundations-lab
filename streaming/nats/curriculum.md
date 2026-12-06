@@ -1,5 +1,7 @@
 # NATS 28주 심화 커리큘럼
 
+> **기본 트랙([강의 00~07](learning-path.md#3-기본-트랙-구성-요소별-딥다이브))을 마친 뒤의 심화 과정입니다.** 아래 모듈 링크는 [심화 트랙](advanced/README.md)의 가설·실험 강의로 갑니다. 실험에는 기본 트랙의 LAB 도구(`nt`, `mon`, `cluster_up`)를 그대로 씁니다.
+
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
 14모듈 × 2주 × 주 12시간 = **336시간**입니다. 모듈당 원리·공식 자료 6시간, 실험 10시간, 소스 추적 4시간, 분석·구술 4시간을 권장합니다. 실제 cluster·인증 기반·별도 DB를 구축하는 시간은 추가입니다.
@@ -10,20 +12,20 @@
 
 | 모듈 / 주 | 선수 조건 | 원리·내부동작의 질문 | 최소 제출물 |
 | --- | --- | --- | --- |
-| NT01 / 1–2 | TCP·프로세스·pub/sub | [Core·JetStream·프로토콜 경계](lessons/01-architecture-subjects.md#nt01) | wire/저장/업무 완료의 서로 다른 시점과 반례 |
-| NT02 / 3–4 | 01, 집합·트리 | [subject·wildcard·interest routing](lessons/01-architecture-subjects.md#nt02) | 수작업 matching 표·다중 subscription·queue oracle |
-| NT03 / 5–6 | 02, 비동기 처리 | [fan-out·queue·request/reply](lessons/02-delivery-clients.md#nt03) | 요청/응답/업무 원장·timeout의 불확실 결과 |
-| NT04 / 7–8 | 03, TCP·버퍼·event loop | [framing·reconnect·drain·backpressure](lessons/02-delivery-clients.md#nt04) | 분할 입력·buffer 한계·slow consumer·종료 증거 |
-| NT05 / 9–10 | 04, 파일·인덱스 | [stream·retention·file/memory store](lessons/03-streams-publishing.md#nt05) | 보관 집합·정책별 삭제 원인·disk 경계 |
-| NT06 / 11–12 | 05, 재시도·트랜잭션 | [PubAck·dedup·기대 sequence](lessons/03-streams-publishing.md#nt06) | 유한 window·응답 유실·잘못 재사용한 ID 반례 |
-| NT07 / 13–14 | 06, 상태 기계 | [pull/push·durable·consumer 상태](lessons/04-consumers-ack.md#nt07) | stream/consumer sequence·ACK floor·filter 비교 |
-| NT08 / 15–16 | 07, 실패 모델 | [ACK·backoff·재전달·업무 원장](lessons/04-consumers-ack.md#nt08) | commit/ACK 사이 실패·MaxDeliver·격리 재처리 결과 |
-| NT09 / 17–18 | 05–08, 합의 기초 | [Raft 그룹·quorum·토폴로지](lessons/05-raft-recovery.md#nt09) | 그룹별 leader/voter 지도·분할의 진행/거부 원장 |
-| NT10 / 19–20 | 09, backup·RPO/RTO | [snapshot·restore·이전·복구](lessons/05-raft-recovery.md#nt10) | 원본과 분리한 복구·메시지/consumer/업무 검산 |
-| NT11 / 21–22 | 02, TLS·인증·권한 | [accounts·NKeys/JWT·subject/API 권한](lessons/06-security-operations.md#nt11) | 주체×작업×subject 허용/거부·키 수명·노출 검사 |
-| NT12 / 23–24 | 04–11, 통계·용량 | [관측·지연 분해·제한·운영](lessons/06-security-operations.md#nt12) | offered/accepted/completed 부하·오류율·tail·복구 SLO |
-| NT13 / 25–26 | 01–12, source test | [KV·Object Store·소스·Kafka 비교](lessons/07-source-research.md#nt13) | 5symbol·2자료구조·1test·CAS/청크/보장 경계 |
-| NT14 / 27–28 | 13, 앞선 fixture | [2주 최소 연구](lessons/07-source-research.md#nt14) | 한 경로·한 개선·실패 2개·독립 검산·재현 보고서 |
+| NT01 / 1–2 | TCP·프로세스·pub/sub | [Core·JetStream·프로토콜 경계](advanced/01-architecture-subjects.md#nt01) | wire/저장/업무 완료의 서로 다른 시점과 반례 |
+| NT02 / 3–4 | 01, 집합·트리 | [subject·wildcard·interest routing](advanced/01-architecture-subjects.md#nt02) | 수작업 matching 표·다중 subscription·queue oracle |
+| NT03 / 5–6 | 02, 비동기 처리 | [fan-out·queue·request/reply](advanced/02-delivery-clients.md#nt03) | 요청/응답/업무 원장·timeout의 불확실 결과 |
+| NT04 / 7–8 | 03, TCP·버퍼·event loop | [framing·reconnect·drain·backpressure](advanced/02-delivery-clients.md#nt04) | 분할 입력·buffer 한계·slow consumer·종료 증거 |
+| NT05 / 9–10 | 04, 파일·인덱스 | [stream·retention·file/memory store](advanced/03-streams-publishing.md#nt05) | 보관 집합·정책별 삭제 원인·disk 경계 |
+| NT06 / 11–12 | 05, 재시도·트랜잭션 | [PubAck·dedup·기대 sequence](advanced/03-streams-publishing.md#nt06) | 유한 window·응답 유실·잘못 재사용한 ID 반례 |
+| NT07 / 13–14 | 06, 상태 기계 | [pull/push·durable·consumer 상태](advanced/04-consumers-ack.md#nt07) | stream/consumer sequence·ACK floor·filter 비교 |
+| NT08 / 15–16 | 07, 실패 모델 | [ACK·backoff·재전달·업무 원장](advanced/04-consumers-ack.md#nt08) | commit/ACK 사이 실패·MaxDeliver·격리 재처리 결과 |
+| NT09 / 17–18 | 05–08, 합의 기초 | [Raft 그룹·quorum·토폴로지](advanced/05-raft-recovery.md#nt09) | 그룹별 leader/voter 지도·분할의 진행/거부 원장 |
+| NT10 / 19–20 | 09, backup·RPO/RTO | [snapshot·restore·이전·복구](advanced/05-raft-recovery.md#nt10) | 원본과 분리한 복구·메시지/consumer/업무 검산 |
+| NT11 / 21–22 | 02, TLS·인증·권한 | [accounts·NKeys/JWT·subject/API 권한](advanced/06-security-operations.md#nt11) | 주체×작업×subject 허용/거부·키 수명·노출 검사 |
+| NT12 / 23–24 | 04–11, 통계·용량 | [관측·지연 분해·제한·운영](advanced/06-security-operations.md#nt12) | offered/accepted/completed 부하·오류율·tail·복구 SLO |
+| NT13 / 25–26 | 01–12, source test | [KV·Object Store·소스·Kafka 비교](advanced/07-source-research.md#nt13) | 5symbol·2자료구조·1test·CAS/청크/보장 경계 |
+| NT14 / 27–28 | 13, 앞선 fixture | [2주 최소 연구](advanced/07-source-research.md#nt14) | 한 경로·한 개선·실패 2개·독립 검산·재현 보고서 |
 
 ## 모든 모듈의 실험 계약
 
