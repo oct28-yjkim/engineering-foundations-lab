@@ -28,3 +28,5 @@ llm-d는 Kubernetes 위에서 여러 추론 서버를 연결하고 요청 경로
 **실제 모델:** GPU가 할당되는 별도 Kubernetes에서 simulator를 0으로 줄인 뒤 GPT-2 vLLM Deployment로 교체합니다. GPU 한 장이면 1 replica로 전체 API 경로를 검증하고, 실제 부하 분산/고가용성은 2개 이상의 GPU 자원을 확보해 확장합니다. WSL의 GPU 인식과 Kubernetes의 `nvidia.com/gpu` allocatable은 별도 조건입니다.
 
 기본 파일은 설치 script·Helm values·Deployment·클라이언트·장애 명령을 제공합니다. 제품을 실제로 기동해 검증했는지는 [검증 기록](../common/validation.md)에 별도로 적었습니다.
+
+**게이트웨이와의 역할 분담:** llm-d는 같은 모델의 여러 vLLM 복제본 사이에서 KV·부하를 보고 파드를 고릅니다. 어느 모델·공급자로 보낼지, 누구에게 얼마나 허용할지는 그 앞의 AI 게이트웨이가 맡습니다. [LiteLLM 07강](../litellm/lessons/07-vllm-backends.md)의 계층 그림을 참고하세요.

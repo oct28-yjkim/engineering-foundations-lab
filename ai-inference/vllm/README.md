@@ -33,3 +33,5 @@ vLLM은 모델 weight를 읽어 token을 생성하고, 여러 요청의 scheduli
 | 운영 | 오류·취소·재시작·모델 교체·회복 검증 | localhost 실습에는 외부 인증 gateway·TLS가 없음 |
 
 GPU가 없으면 GPT-2 CPU 학습/변환과 llm-d simulator 경로부터 진행할 수 있습니다. 그것을 vLLM GPU 실행 이수로 기록하지는 않습니다.
+
+**앞단 게이트웨이:** vLLM 서버를 여러 앱·팀이 같이 쓰려면 [LiteLLM](../litellm/README.md)을 앞에 둡니다. `hosted_vllm/lab-model`로 이 코스의 서버를 연결하고 가상 키·예산·문맥 초과 시 상용 모델 fallback을 붙이는 과정은 [LiteLLM 07강](../litellm/lessons/07-vllm-backends.md)에 있습니다.

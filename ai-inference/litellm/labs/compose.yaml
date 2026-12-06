@@ -1,0 +1,75 @@
+# LiteLLM LAB 스택. 직접 docker compose 를 부르지 말고 env.sh 의 ll_up / ll_config 를 쓰면 편합니다.
+#   가짜 공급자 3개(mock-a, mock-b, vllm-mock) + LiteLLM Proxy
+#   profile db    : PostgreSQL (가상 키·예산·사용량 기록, 04강부터)
+#   profile cache : Redis (캐시·여러 Proxy 간 rate limit 공유, 05강부터)
+#   profile obs   : Prometheus (06강)
+name: litellm-lab
+
+x-mock: &mock
+  image: python:3.13-slim
+  command: ["python3", "-u", "/lab/mockllm.py"]
+  volumes: ["./mockllm.py:/lab/mockllm.py:ro"]
+  healthcheck:
+    test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+    interval: 2s
+    retries: 15
+
+services:
+  mock-a:            # "공급자 A" 역할 (예: 상용 API)
+    <<: *mock
+    environment: {MOCK_NAME: mock-a, MOCK_MODEL: gpt-lab}
+    ports: ["127.0.0.1:8001:8000"]
+  mock-b:            # "공급자 B" 역할 (예: 다른 회사 API)
+    <<: *mock
+    environment: {MOCK_NAME: mock-b, MOCK_MODEL: claude-lab}
+    ports: ["127.0.0.1:8002:8000"]
+  vllm-mock:         # vLLM 역할: 같은 OpenAI 호환 API, 문맥 길이 128 토큰 (vLLM 코스의 --max-model-len 128 과 같게)
+    <<: *mock
+    environment: {MOCK_NAME: vllm-mock, MOCK_MODEL: lab-model, MOCK_CONTEXT: "128"}
+    ports: ["127.0.0.1:8003:8000"]
+
+  litellm:
+    image: litellm/litellm:${LITELLM_TAG:-v1.112.2}
+    command: ["--config", "/configs/${LL_CONFIG:-01-basic.yaml}", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-lab-master}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-sk-lab-salt-do-not-change}
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"   # 비용표를 인터넷에서 받지 않고 이미지에 든 사본 사용
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VLLM_API_BASE: ${VLLM_API_BASE:-http://vllm-mock:8000/v1}
+      LITELLM_LOG: ${LITELLM_LOG:-INFO}
+    env_file:          # ll_up 이 켠 profile 에 맞춰 DATABASE_URL·REDIS_HOST 를 적는 파일. 없으면 DB·Redis 없이 실행
+      - path: ./.lab.env
+        required: false
+    volumes: ["./configs:/configs:ro"]
+    ports: ["127.0.0.1:4000:4000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      mock-a: {condition: service_healthy}
+      mock-b: {condition: service_healthy}
+      vllm-mock: {condition: service_healthy}
+
+  postgres:
+    profiles: [db]
+    image: mirror.gcr.io/library/postgres:18
+    environment: {POSTGRES_USER: litellm, POSTGRES_PASSWORD: litellm, POSTGRES_DB: litellm}
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "litellm"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    profiles: [cache]
+    image: mirror.gcr.io/library/redis:8.12
+    ports: ["127.0.0.1:6379:6379"]
+
+  prometheus:
+    profiles: [obs]
+    image: prom/prometheus:v3.16.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--web.enable-lifecycle"]
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+
+volumes:
+  pgdata:
