@@ -25,20 +25,20 @@
 | --- | --- | --- | --- | --- | --- |
 | Gateway 주소가 없음 | `kubectl get gateway -A -o wide` | `PROGRAMMED True`, 주소 있음 | GatewayClass 미수락, Cilium Gateway API 꺼짐 | `kubectl get gatewayclass`, CRD 먼저 설치 후 operator 재시작 | [C-01](../cilium-gateway/lessons/01-gateway-api-first-route.md) |
 | 404 (route 없음) | `kubectl get httproute <이름> -o jsonpath='{.status.parents[*].conditions}'` | `Accepted True`, `ResolvedRefs True` | `Accepted False`: parentRef·hostname·allowedRoutes 불일치 | parentRef 이름·namespace, listener hostname 맞추기 | [C-01](../cilium-gateway/lessons/01-gateway-api-first-route.md) |
-| 503 (backend 없음) | `kubectl get endpointslice -l kubernetes.io/service-name=<svc>` | 주소와 `ready=true` | Service selector·포트 틀림, Pod 미준비 | selector·targetPort 수정 | [C-01](../cilium-gateway/lessons/01-gateway-api-first-route.md) |
+| 503 (backend 없음) | `kubectl get endpointslice -l kubernetes.io/service-name=<svc>` | 주소와 `ready=true` | Service selector·포트 틀림, 파드 미준비 | selector·targetPort 수정 | [C-01](../cilium-gateway/lessons/01-gateway-api-first-route.md) |
 | 다른 namespace backend가 안 됨 | 위 jsonpath 명령 | `ResolvedRefs True` | `RefNotPermitted`: ReferenceGrant 없음 | 대상 namespace에 ReferenceGrant | [C-02](../cilium-gateway/lessons/02-routing-tls.md) |
 | HTTPS 실패 | `kubectl get gateway -o jsonpath='{.items[*].status.listeners}'` · `curl -v --cacert ca.crt` | listener `Programmed True` | Secret 이름·namespace·형식 오류, 이름 불일치 | `kubernetes.io/tls` Secret, certificateRefs 수정 | [C-02](../cilium-gateway/lessons/02-routing-tls.md) |
 | 요청이 사라짐 | `hubble observe --verdict DROPPED --last 20` | 출력 없음 | 정책이 막음(`policy-verdict`) | CiliumNetworkPolicy의 from/to·포트 수정 | [C-03](../cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) |
 | L7 403 | `hubble observe --protocol http --last 20` | `FORWARDED` | L7 규칙에 없는 method/path | `rules.http` 목록 수정 | [C-03](../cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) |
-| 전반적 이상 | `cilium status` · `cilium connectivity test` | 모두 OK | agent·operator·envoy DaemonSet 문제 | 해당 Pod 로그, 재설치 | [C-01](../cilium-gateway/lessons/01-gateway-api-first-route.md) |
+| 전반적 이상 | `cilium status` · `cilium connectivity test` | 모두 OK | agent·operator·envoy DaemonSet 문제 | 해당 파드 로그, 재설치 | [C-01](../cilium-gateway/lessons/01-gateway-api-first-route.md) |
 
 ## 3. Istio
 
 | 증상 | 바로 칠 명령 | 정상이면 | 이상이면 원인 | 고치는 법 | 강의 |
 | --- | --- | --- | --- | --- | --- |
 | 정책이 적용 안 됨 | `istioctl proxy-status` | 모두 `SYNCED` | `STALE`·`NOT SENT`: istiod 전달 실패, NACK | istiod 로그, `istioctl analyze -A` 오류 수정 | [I-01](../istio/lessons/01-sidecar-traffic.md) |
-| Pod에 sidecar가 없음 | `kubectl get pod -n netlab -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.containers[*].name}{"\n"}{end}'` | `istio-proxy` 포함 | namespace label 없음, 라벨 전에 만든 Pod | `istio-injection=enabled` 후 `rollout restart` | [I-01](../istio/lessons/01-sidecar-traffic.md) |
-| 503 `NR`·`UH` | `istioctl analyze -A` · `istioctl proxy-config endpoints <pod>.netlab` | 경고 없음, endpoint `HEALTHY` | subset 이름 오타(IST0101), label 불일치 | DestinationRule subset과 Pod label 맞추기 | [I-02](../istio/lessons/02-traffic-policy.md) |
+| 파드에 sidecar가 없음 | `kubectl get pod -n netlab -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.containers[*].name}{"\n"}{end}'` | `istio-proxy` 포함 | namespace label 없음, 라벨 전에 만든 파드 | `istio-injection=enabled` 후 `rollout restart` | [I-01](../istio/lessons/01-sidecar-traffic.md) |
+| 503 `NR`·`UH` | `istioctl analyze -A` · `istioctl proxy-config endpoints <pod>.netlab` | 경고 없음, endpoint `HEALTHY` | subset 이름 오타(IST0101), label 불일치 | DestinationRule subset과 파드 label 맞추기 | [I-02](../istio/lessons/02-traffic-policy.md) |
 | 지연·호출 증가 | `kubectl logs <pod> -c istio-proxy --tail=20` | 시도 1번 | VirtualService retry, 다른 층 retry 중첩 | retry 한 층으로, `perTryTimeout` 계산 | [I-02](../istio/lessons/02-traffic-policy.md) |
 | mesh 밖 client가 연결 실패 | `kubectl get peerauthentication -A` | 의도한 모드 | `STRICT`: 평문 거부 | client를 mesh에 넣거나 해당 포트만 PERMISSIVE | [I-03](../istio/lessons/03-security-mtls-authz.md) |
 | 정상 사용자가 403 `RBAC: access denied` | `istioctl x authz check <pod>.netlab` · `istioctl proxy-config secret <pod>.netlab` | ALLOW 규칙에 해당 principal | principal 오타, ServiceAccount 다름 | `cluster.local/ns/<ns>/sa/<sa>` 정확히 | [I-03](../istio/lessons/03-security-mtls-authz.md) |

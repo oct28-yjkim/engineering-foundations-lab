@@ -19,12 +19,12 @@
 | Control plane | 관제탑 | API 서버·etcd·스케줄러·컨트롤러. 클라우드가 운영하고 고객 계정에 VM이 보이지 않음 |
 | 노드 풀 / 노드 그룹 | 같은 사양 비행기 편대 | 같은 VM 종류·OS·설정의 워커 노드 묶음. 실제로는 Auto Scaling Group / MIG / VMSS |
 | 관리형 노드 | 정비사가 딸린 편대 | 노드 생성·교체·업그레이드를 클라우드 API로 처리 (OS 패치 트리거는 고객) |
-| Autopilot / Auto Mode / Automatic | 전세기 서비스 | 노드까지 클라우드가 관리. Pod 요청량 기준 과금(GKE Autopilot) 또는 노드 관리 수수료 |
+| Autopilot / Auto Mode / Automatic | 전세기 서비스 | 노드까지 클라우드가 관리. 파드 요청량 기준 과금(GKE Autopilot) 또는 노드 관리 수수료 |
 | 애드온 | 기본 장착 장비 | CNI, CoreDNS, kube-proxy, CSI 드라이버 등 클라우드가 버전을 관리하는 구성 요소 |
 | 릴리스 채널 | 업데이트 속도 선택 | 새 버전을 얼마나 빨리 받을지 (GKE Rapid/Regular/Stable/Extended, AKS auto-upgrade 채널) |
 | 유지보수 창 | 정비 가능 시간대 | 자동 업그레이드가 일어나도 되는 요일·시간 |
 | Surge 업그레이드 | 새 비행기 먼저 띄우고 옛 비행기 착륙 | 새 노드를 추가로 만든 뒤 옛 노드를 drain·삭제 |
-| 클러스터 오토스케일러 / Karpenter | 승객 수에 맞춰 편대 크기 조절 | Pending Pod가 있으면 노드 추가, 놀면 제거 |
+| 클러스터 오토스케일러 / Karpenter | 승객 수에 맞춰 편대 크기 조절 | Pending 파드가 있으면 노드 추가, 놀면 제거 |
 
 ## 2. 구조
 
@@ -40,7 +40,7 @@ flowchart TB
     end
     subgraph CUST["고객 계정·프로젝트·구독"]
         subgraph NP1["노드 풀 A (ASG / MIG / VMSS)"]
-            N1["노드: kubelet + CNI + Pod"]
+            N1["노드: kubelet + CNI + 파드"]
             N2["노드"]
         end
         LB["클라우드 로드 밸런서"]
@@ -115,7 +115,7 @@ sequenceDiagram
 | 표준 지원 기간 | 출시 후 14개월 | 약 14개월 | 커뮤니티 지원 약 12개월 |
 | 연장 지원 | 12개월 추가, **$0.60/시간** | Extended 채널, **$0.60/시간**($0.10 + $0.50) | Premium 티어 + LTS, 24개월 |
 | 지원 종료 시 | 연장 지원으로 자동 이동 (업그레이드 정책 설정 가능) | 자동 업그레이드 | 지원 버전으로 업그레이드 필요 |
-| 노드 | EC2 요금 | Compute Engine 요금 (Autopilot은 Pod 요청량) | VM 요금 |
+| 노드 | EC2 요금 | Compute Engine 요금 (Autopilot은 파드 요청량) | VM 요금 |
 
 **연장 지원은 6배입니다.** 실습 클러스터를 몇 달 방치하면 control plane 요금만 월 약 $440이 됩니다.
 
@@ -155,7 +155,7 @@ sequenceDiagram
 | 증상 | 의심 |
 | --- | --- |
 | 노드가 `NotReady` / 클러스터에 안 붙음 | 노드 → API 엔드포인트 경로(사설 서브넷 NAT), 노드 역할 권한, CNI 애드온 |
-| Pod `Pending` | 노드 자원 부족(오토스케일러 로그), 서브넷 IP 부족(EKS), 노드 셀렉터·테인트 |
+| 파드 `Pending` | 노드 자원 부족(오토스케일러 로그), 서브넷 IP 부족(EKS), 노드 셀렉터·테인트 |
 | `ImagePullBackOff` | NAT/레지스트리 접근, 프라이빗 레지스트리 권한 |
 | `kubectl` 401/403 | kubeconfig의 신원이 클러스터 접근 권한에 없음 (EKS access entry, AKS RBAC) |
 | 업그레이드가 멈춤 | PDB, 지원 중단 API 사용, 노드 surge용 할당량 부족 |

@@ -73,7 +73,7 @@ sequenceDiagram
     R-->>G: 추론 완료 그래프 (+ 모순 메시지)
 ```
 
-이 방식을 **전방 추론(materialization)**이라 합니다. 미리 다 계산해 저장하므로 질의가 빠르지만, 원본이 바뀌면 다시 계산해야 합니다. 반대로 질의할 때마다 규칙을 적용하는 방식은 후방 추론(query rewriting)이라 하고 저장은 작지만 질의가 느립니다.
+이 방식을 **전방 추론(materialization)**이라 합니다. 미리 다 계산해 저장하므로 쿼리가 빠르지만, 원본이 바뀌면 다시 계산해야 합니다. 반대로 쿼리할 때마다 규칙을 적용하는 방식은 후방 추론(query rewriting)이라 하고 저장은 작지만 쿼리가 느립니다.
 
 ## 4. 기능 한눈에
 
@@ -81,7 +81,7 @@ sequenceDiagram
 | --- | --- |
 | 추론으로 생긴 타입만 보기 | `ont infer $SCHEMA $DATA --profile rdfs --only rdf:type` |
 | OWL 규칙까지 적용한 결과 보기 | `ont infer $SCHEMA $DATA --profile owl --show 50` |
-| 추론 결과 위에서 질의 | `ont query $SCHEMA $DATA --infer owl -q '...'` |
+| 추론 결과 위에서 쿼리 | `ont query $SCHEMA $DATA --infer owl -q '...'` |
 | 추론 결과 파일로 저장 | `ont infer ... --profile owl -o $ONT_STATE/closure.ttl` |
 | 스키마에 대한 추론까지 보기 | `ont infer ... --all` |
 
@@ -134,14 +134,14 @@ ont infer "$SCHEMA" "$DATA" --profile owl --show 100 | grep -v 'rdf:type'
   + ex:c-park shop:placed ex:o-1003
 ```
 
-데이터에는 "창고 → 도시", "도시 → 나라"만 적었는데 "창고 → 나라"가 생겼습니다. 이제 질의가 단순해집니다.
+데이터에는 "창고 → 도시", "도시 → 나라"만 적었는데 "창고 → 나라"가 생겼습니다. 이제 쿼리가 단순해집니다.
 
 ```bash
 ont query "$SCHEMA" "$DATA" --infer owl -q '
 SELECT ?wh ?name WHERE { ?wh a shop:Warehouse ; shop:name ?name ; shop:locatedIn ex:korea }'
 ```
 
-추론 없이 같은 결과를 얻으려면 03강의 경로 표현식(`shop:locatedIn+`)을 써야 합니다. **규칙을 온톨로지에 둘지, 질의에 둘지**는 설계 선택입니다. 여러 앱·에이전트가 같은 규칙을 써야 하면 온톨로지에 둡니다.
+추론 없이 같은 결과를 얻으려면 03강의 경로 표현식(`shop:locatedIn+`)을 써야 합니다. **규칙을 온톨로지에 둘지, 쿼리에 둘지**는 설계 선택입니다. 여러 앱·에이전트가 같은 규칙을 써야 하면 온톨로지에 둡니다.
 
 ### LAB 2-3. 사고 재현: domain·range는 검사가 아니다
 
@@ -236,7 +236,7 @@ ont query "$ONT_STATE/closure.ttl" --time -q 'SELECT (COUNT(*) AS ?n) WHERE { ?s
 ont query "$SCHEMA" "$DATA" --infer owl --time -q 'SELECT (COUNT(*) AS ?n) WHERE { ?s a shop:Party }'
 ```
 
-두 질의 모두 `5`지만, 두 번째는 매번 추론을 다시 하므로 약 2배 걸립니다(측정 예: 저장본 88 ms, 매번 추론 183 ms. `--time`은 읽기·추론·질의를 합친 시간). 데이터가 커지면 차이도 커지므로, 서버에서는 적재할 때 한 번 추론해 저장하거나(전방 추론) 저장소의 추론 기능을 씁니다(07강).
+두 쿼리 모두 `5`지만, 두 번째는 매번 추론을 다시 하므로 약 2배 걸립니다(측정 예: 저장본 88 ms, 매번 추론 183 ms. `--time`은 읽기·추론·쿼리를 합친 시간). 데이터가 커지면 차이도 커지므로, 서버에서는 적재할 때 한 번 추론해 저장하거나(전방 추론) 저장소의 추론 기능을 씁니다(07강).
 
 ## 6. 제약사항
 
@@ -268,6 +268,6 @@ ont query "$SCHEMA" "$DATA" --infer owl --time -q 'SELECT (COUNT(*) AS ?n) WHERE
 
 1. `ex:cart-1 a shop:Order`. 장바구니가 주문이 됩니다. domain은 검사가 아니라 추론입니다.
 2. SQL은 고유 이름 가정(키가 다르면 다른 행)과 닫힌 세계를 쓰고, OWL은 둘 다 쓰지 않습니다.
-3. 온톨로지: 모든 앱·에이전트가 같은 규칙을 공유, 대신 재계산·폭증 관리 필요. 경로식: 질의마다 명시적이라 예측 가능, 대신 규칙이 질의마다 흩어짐.
+3. 온톨로지: 모든 앱·에이전트가 같은 규칙을 공유, 대신 재계산·폭증 관리 필요. 경로식: 쿼리마다 명시적이라 예측 가능, 대신 규칙이 쿼리마다 흩어짐.
 
 </details>

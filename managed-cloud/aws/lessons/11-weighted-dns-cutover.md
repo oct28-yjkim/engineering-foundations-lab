@@ -27,7 +27,7 @@ flowchart LR
     Z -- "app → new (가중치 W2)" --> G["ALB green"]
 ```
 
-**그림 11-2. 물리 구조: 질의가 오가는 위치**
+**그림 11-2. 물리 구조: 쿼리가 오가는 위치**
 
 ```mermaid
 flowchart TB
@@ -42,7 +42,7 @@ flowchart TB
         end
     end
     R53["Route 53 사설 호스팅 영역<br/>lab.internal (전역 서비스)"]
-    PROBE -->|"DNS 질의 UDP 53"| RES
+    PROBE -->|"DNS 쿼리 UDP 53"| RES
     RES -->|"연결된 영역 조회"| R53
     PROBE -->|"TGW로 HTTP (W1)"| NLB
     PROBE -->|"TGW로 HTTP (W2)"| ALBG
@@ -74,7 +74,7 @@ sequenceDiagram
     P->>P: 받은 이름으로 HTTP 호출 → blue 또는 green
 ```
 
-같은 리졸버를 쓰는 클라이언트는 TTL 동안 같은 답을 받습니다. 그래서 이 LAB은 TTL을 5초로 짧게 하고 1초 간격으로 여러 번 호출해 비율을 봅니다. 실제 서비스는 클라이언트(Pod·노드)가 많아 비율이 더 고르게 나옵니다.
+같은 리졸버를 쓰는 클라이언트는 TTL 동안 같은 답을 받습니다. 그래서 이 LAB은 TTL을 5초로 짧게 하고 1초 간격으로 여러 번 호출해 비율을 봅니다. 실제 서비스는 클라이언트(파드·노드)가 많아 비율이 더 고르게 나옵니다.
 
 ## 4. 실습 비용
 

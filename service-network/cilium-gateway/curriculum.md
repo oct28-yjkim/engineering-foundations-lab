@@ -34,7 +34,7 @@
 | --- | --- |
 | Gateway `Programmed` vs 요청 성공 | Programmed는 설정이 만들어졌다는 뜻. 실제 요청 20건으로 따로 확인 |
 | Route `Accepted` vs `ResolvedRefs` | Accepted는 부모 Gateway가 받아 줌, ResolvedRefs는 backend 참조가 풀림 |
-| 404 vs 503 | 404는 맞는 route 없음, 503은 route는 있는데 갈 Pod가 없음 |
+| 404 vs 503 | 404는 맞는 route 없음, 503은 route는 있는데 갈 파드가 없음 |
 | L7 정책 403 vs L4 정책 DROPPED | 403은 Envoy가 HTTP로 거절, DROPPED는 eBPF가 패킷을 버림(curl timeout) |
 | Gateway API Gateway vs Egress Gateway | 이 과정은 들어오는 문. 나가는 고정 IP용 Egress Gateway는 선택 확장 |
 

@@ -45,7 +45,7 @@
 | 방화벽 | Security Group(리소스) + NACL(서브넷) | VPC 방화벽 규칙(네트워크 전체, 태그·SA 대상) | NSG(서브넷·NIC) |
 | 규칙 순서 | SG는 허용만 (순서 없음) | 우선순위 숫자 | 우선순위 숫자(100~4096) |
 | 서브넷 예약 IP | 5 | 4 | 5 |
-| K8s Pod IP | VPC 서브넷 IP 직접 (VPC CNI) | 서브넷 보조 대역 | Overlay 대역 (CNI Overlay) |
+| K8s 파드 IP | VPC 서브넷 IP 직접 (VPC CNI) | 서브넷 보조 대역 | Overlay 대역 (CNI Overlay) |
 | 흐름 기록 | VPC Flow Logs | 서브넷 Flow Logs | VNet flow logs (Network Watcher) |
 | 강의 | [AWS 02](../aws/lessons/02-network.md) | [GCP 02](../gcp/lessons/02-network.md) | [Azure 02](../azure/lessons/02-network.md) |
 

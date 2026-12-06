@@ -4,12 +4,12 @@
 
 [공식 문서: Security 개념](https://istio.io/latest/docs/concepts/security/) · [PeerAuthentication](https://istio.io/latest/docs/reference/config/security/peer_authentication/) · [AuthorizationPolicy](https://istio.io/latest/docs/reference/config/security/authorization-policy/) · [Mutual TLS Migration](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)
 
-**한 줄 요약:** istiod가 Pod마다 **ServiceAccount 이름이 박힌 인증서(SPIFFE ID)**를 발급하고, sidecar끼리 mTLS로 서로 확인합니다. **PeerAuthentication은 "평문을 받을지"**, **AuthorizationPolicy는 "이 신원·메서드·경로를 허용할지"**를 정합니다.
+**한 줄 요약:** istiod가 파드마다 **ServiceAccount 이름이 박힌 인증서(SPIFFE ID)**를 발급하고, sidecar끼리 mTLS로 서로 확인합니다. **PeerAuthentication은 "평문을 받을지"**, **AuthorizationPolicy는 "이 신원·메서드·경로를 허용할지"**를 정합니다.
 
 이 강의를 마치면:
 
 - 워크로드 인증서를 꺼내 SPIFFE ID와 유효 기간을 직접 읽습니다.
-- PERMISSIVE와 STRICT의 차이를 mesh 밖 Pod의 요청 성공/실패로 확인합니다.
+- PERMISSIVE와 STRICT의 차이를 mesh 밖 파드의 요청 성공/실패로 확인합니다.
 - ALLOW·DENY 정책으로 "curl ServiceAccount의 GET만 허용"을 만들고 허용/거부 행렬을 채웁니다.
 - 403 `RBAC: access denied`와 연결 reset을 구별합니다.
 
@@ -29,7 +29,7 @@
 
 ## 2. 구조
 
-**그림 3-1. 물리 구조: 인증서를 받는 Pod와 검사하는 sidecar**
+**그림 3-1. 물리 구조: 인증서를 받는 파드와 검사하는 sidecar**
 
 ```mermaid
 flowchart LR
@@ -37,10 +37,10 @@ flowchart LR
         CA["istiod CA<br/>루트 인증서"]
     end
     subgraph NS["netlab"]
-        C["curl Pod<br/>SA: curl"] -->|mTLS<br/>SAN=sa/curl| HP
-        O["other Pod<br/>SA: other"] -->|mTLS<br/>SAN=sa/other| HP
-        N["nomesh Pod<br/>sidecar 없음"] -->|평문| HP
-        subgraph HB["httpbin Pod"]
+        C["curl 파드<br/>SA: curl"] -->|mTLS<br/>SAN=sa/curl| HP
+        O["other 파드<br/>SA: other"] -->|mTLS<br/>SAN=sa/other| HP
+        N["nomesh 파드<br/>sidecar 없음"] -->|평문| HP
+        subgraph HB["httpbin 파드"]
             HP["istio-proxy<br/>① PeerAuthentication<br/>② AuthorizationPolicy"] --> APP["httpbin 앱"]
         end
     end
@@ -186,7 +186,7 @@ exit=56
 curl(mesh) 200
 ```
 
-STRICT 뒤 mesh 밖 Pod는 **HTTP 응답 자체를 못 받습니다**(000, 종료 코드 56 = 연결 reset). 403이 아닌 이유는 TLS 단계에서 끊겼기 때문입니다. 앞 강의의 L7 정책까지 도달하지 못합니다.
+STRICT 뒤 mesh 밖 파드는 **HTTP 응답 자체를 못 받습니다**(000, 종료 코드 56 = 연결 reset). 403이 아닌 이유는 TLS 단계에서 끊겼기 때문입니다. 앞 강의의 L7 정책까지 도달하지 못합니다.
 
 > 운영 전환 순서: 모든 클라이언트에 sidecar가 붙었는지 확인(`istioctl x describe`, Kiali의 자물쇠 표시) → namespace별 STRICT → mesh 전체 STRICT.
 
@@ -334,7 +334,7 @@ kind delete cluster --name istio-lab
 
 | 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
 | --- | --- | --- |
-| STRICT는 평문 클라이언트를 끊음 | mesh 밖 Pod·kubelet probe(옛 설정)·외부 모니터링 실패 | 전환 전 클라이언트 목록, probe rewrite(기본 켜짐) 확인 |
+| STRICT는 평문 클라이언트를 끊음 | mesh 밖 파드·kubelet probe(옛 설정)·외부 모니터링 실패 | 전환 전 클라이언트 목록, probe rewrite(기본 켜짐) 확인 |
 | ALLOW 정책 하나가 기본 거부로 바꿈 | 명단에 없는 모든 요청 403 | 정책을 추가할 때 허용 행렬부터 작성 |
 | principal 규칙은 mTLS 요청에서만 | 평문(PERMISSIVE) 요청은 principal이 없어 맞지 않음 | STRICT와 함께 사용 |
 | 경로 비교는 정규화 이후 문자열 | `/status/*`처럼 접두/접미 `*`만 지원, 정규식 없음 | 경로 설계 단순화, 필요 시 CUSTOM |
@@ -351,12 +351,12 @@ kind delete cluster --name istio-lab
 | `403 RBAC: access denied` | AuthorizationPolicy. `istioctl x authz check <pod>`, rbac debug 로그 |
 | 503 `upstream connect error ... TLS error` | DestinationRule `tls.mode`가 mTLS와 충돌(DISABLE/SIMPLE), 루트 CA 불일치 |
 | 정상 클라이언트도 403 | principal·namespace 오타, ALLOW 정책 selector가 넓음 |
-| probe 실패로 Pod 재시작 | probe rewrite 꺼짐 여부(`sidecar.istio.io/rewriteAppHTTPProbers`) |
+| probe 실패로 파드 재시작 | probe rewrite 꺼짐 여부(`sidecar.istio.io/rewriteAppHTTPProbers`) |
 | 인증서 만료 | `istioctl pc secret`의 notAfter, istiod 상태 |
 
 ## 확인 문제
 
-1. STRICT 뒤 mesh 밖 Pod의 요청은 403이 아니라 연결 reset이 됩니다. 왜일까요?
+1. STRICT 뒤 mesh 밖 파드의 요청은 403이 아니라 연결 reset이 됩니다. 왜일까요?
 2. ALLOW 정책 없이 DENY 정책 하나만 있으면, DENY에 맞지 않는 요청은 어떻게 될까요?
 3. 두 앱이 같은 `default` ServiceAccount를 쓰면 인가에서 어떤 문제가 생기나요?
 4. 403이 sidecar에서 났는지 앱에서 났는지 어떻게 구별하나요?

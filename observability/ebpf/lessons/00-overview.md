@@ -128,7 +128,7 @@ sequenceDiagram
 | uprobe / uretprobe | `uprobe:<바이너리>:<함수>` | `uretprobe:/bin/bash:readline` | 앱 버전에 따라 다름 |
 | USDT | `usdt:<바이너리>:<프로브>` | Java·Python·PostgreSQL의 정적 프로브 | 앱이 제공할 때만 |
 | perf 샘플링 | `profile:hz:<빈도>`, `interval:s:<초>` | CPU 프로파일, 주기적 출력 | 높음 |
-| 네트워크 | (bpftrace 대상 아님) | XDP, tc — 패킷 필터·로드밸런서 | 이 코스 범위 밖 |
+| 네트워크 | (bpftrace 대상 아님) | XDP, tc — 패킷 필터·로드 밸런서 | 이 코스 범위 밖 |
 
 ## 5. LAB
 

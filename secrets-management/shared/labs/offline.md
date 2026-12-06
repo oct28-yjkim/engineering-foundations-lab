@@ -1,6 +1,6 @@
 # CPU 모델: 권한·버전·만료·quorum의 경계를 반례로 이해하기
 
-이 문서는 **선택 원리 부록**입니다. 기본 학습은 [공통 강의](../lessons/00-overview-first-secret.md)의 상태·지표·감사·소비자 관측과 회복 검증이며, 아래 모형 PASS는 운영 gate를 대체하지 않습니다. 코드와 과거 검증 기록은 원리 연구를 위해 보존합니다.
+이 문서는 **선택 원리 부록**입니다. 기본 학습은 [공통 강의](../lessons/00-overview-first-secret.md)의 상태·지표·감사·비밀 사용 앱 관측과 회복 검증이며, 아래 모형 PASS는 운영 gate를 대체하지 않습니다. 코드와 과거 검증 기록은 원리 연구를 위해 보존합니다.
 
 [공통 실습](README.md) · [OpenBao](../../openbao/README.md) · [Vault](../../vault/README.md) · [구현](offline_lab.py) · [테스트](test_offline_lab.py)
 
@@ -99,7 +99,7 @@ JSON의 `current_versions`는 `[1, 2, 2, 2, 2, 3]`이다. 이 배열에는 거�
 1. 모든 version을 soft-delete한 경우와 destroy한 경우에 CAS 0/현재 CAS의 결과를 예측한다.
 2. payload read 권한, metadata read/list 권한, destroy endpoint 권한을 분리한 정책을 설계한다.
 3. 실엔진의 두 client가 같은 version을 읽은 뒤 경쟁 write하도록 barrier를 두고 성공/실패 응답과 최종 metadata를 기록한다. CPU의 순차 결과와 실제 concurrency 증거를 구분한다.
-4. 백업 보존 정책과 secret 소비자 cache가 삭제의 의미를 어떻게 바꾸는지 threat model에 추가한다.
+4. 백업 보존 정책과 secret을 쓰는 앱의 cache가 삭제의 의미를 어떻게 바꾸는지 threat model에 추가한다.
 
 ## 3. lease-clock: TTL 만료와 외부 자격 증명 폐기는 별개 관측이다
 
@@ -127,7 +127,7 @@ increment는 기존 expiry에 더하는 값이 아니라 현재 시점부터 요
 
 JSON `expiry_times`는 `[10, 16, 25]`, 세 가지 `*_lease_and_backend_usable` 값은 순서대로 `[false, true]`, `[false, true]`, `[false, false]`다. `revocation_attempts`는 2다.
 
-여기서 `lease_usable`은 **협조적인 소비자가 로컬 계약을 지키며 사용을 계속해도 되는가**라는 모델 판단이다. 외부 DB/cloud가 이 값을 직접 검사한다는 뜻이 아니다. `backend_credential_usable`은 독립 만료가 없는 가상 credential이 revoke 성공 전까지 유효하다고 가정한다. 이 반례는 모든 backend가 같은 방식으로 만료된다는 주장이 아니다.
+여기서 `lease_usable`은 **협조적인 앱이 로컬 계약을 지키며 사용을 계속해도 되는가**라는 모델 판단이다. 외부 DB/cloud가 이 값을 직접 검사한다는 뜻이 아니다. `backend_credential_usable`은 독립 만료가 없는 가상 credential이 revoke 성공 전까지 유효하다고 가정한다. 이 반례는 모든 backend가 같은 방식으로 만료된다는 주장이 아니다.
 
 만료 또는 수동 revoke 요청은 `pending`으로 바꾸고 갱신을 막는다. 실제 backend 호출은 없으며, 성공/실패는 `attempt_revocation`에 boolean으로 넣는다. 성공 후 이미 열린 DB session, connection pool, 권한 cache가 어떻게 처리되는지는 범위 밖이다. 실제 revoke worker의 지연·재시도 backoff·실패 조건과 backend 관측은 별도 실험으로 확인한다.
 

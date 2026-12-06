@@ -11,7 +11,7 @@
 | control plane 요금 | **Free 티어 $0**(SLA 없음, 10노드 미만 권장) / Standard(SLA) / Premium(LTS) |
 | 노드 풀 | Node pool = VM Scale Set. System 풀(필수, CoreDNS 등) / User 풀 |
 | 노드 리소스 위치 | **노드 리소스 그룹 `MC_<rg>_<cluster>_<region>`** (VMSS·디스크·LB가 여기) |
-| 네트워크 | Azure CNI Overlay(권장: Pod는 오버레이 대역) / Azure CNI(VNet IP) |
+| 네트워크 | Azure CNI Overlay(권장: 파드는 오버레이 대역) / Azure CNI(VNet IP) |
 | 아웃바운드 | `loadBalancer`(기본) / `userAssignedNATGateway` / `userDefinedRouting` |
 | 워크로드 신원 | Workload ID = OIDC 발급자 + 관리 ID의 **페더레이션 자격 증명** |
 | 자동 업그레이드 | `--auto-upgrade-channel`(클러스터 버전), `--node-os-upgrade-channel`(노드 OS) + 유지보수 구성 |
@@ -32,7 +32,7 @@ flowchart LR
     subgraph MC["MC_efl...-rg_efl...-aks_eastus"]
         VMSS["VMSS nodepool1<br/>Standard_B2s × 2"]
     end
-    VMSS -- "snet-aks 10.40.0.0/20<br/>Pod: 192.168.0.0/16 (overlay)" --> CP
+    VMSS -- "snet-aks 10.40.0.0/20<br/>파드: 192.168.0.0/16 (overlay)" --> CP
     VMSS --> NAT
 ```
 
@@ -42,7 +42,7 @@ flowchart LR
 flowchart LR
     AKS["AKS 클러스터<br/>Free 티어"] -->|"가짐"| NP["노드 풀 nodepool1<br/>Standard_B2s × 2"]
     NP -->|"구현"| VMSS["VMSS (MC_ 리소스 그룹)"]
-    AKS -->|"네트워크"| CNI["Azure CNI Overlay<br/>Pod 192.168.0.0/16"]
+    AKS -->|"네트워크"| CNI["Azure CNI Overlay<br/>파드 192.168.0.0/16"]
     AKS -->|"OIDC issuer"| FED["페더레이션 자격 증명"]
     FED -->|"KSA ns/default/sa/net-reader ↔"| MI["관리 ID efl...-mi"]
     MI -->|"역할 할당"| RBAC["Reader @ RG"]
@@ -164,7 +164,7 @@ kubectl logs wi-test                                       # VNet 이름 출력 
 kubectl get pod wi-test -o jsonpath='{.spec.containers[0].env[*].name}'; echo   # 웹훅이 주입한 AZURE_* 변수
 ```
 
-웹훅이 레이블 `azure.workload.identity/use: "true"`가 있는 Pod에 `AZURE_CLIENT_ID`·`AZURE_TENANT_ID`·`AZURE_FEDERATED_TOKEN_FILE`을 넣습니다. Pod는 K8s SA 토큰을 Entra ID 토큰으로 교환하고, 관리 ID에 준 **RG Reader** 권한만큼만 할 수 있습니다.
+웹훅이 레이블 `azure.workload.identity/use: "true"`가 있는 파드에 `AZURE_CLIENT_ID`·`AZURE_TENANT_ID`·`AZURE_FEDERATED_TOKEN_FILE`을 넣습니다. 파드는 K8s SA 토큰을 Entra ID 토큰으로 교환하고, 관리 ID에 준 **RG Reader** 권한만큼만 할 수 있습니다.
 
 ### LAB 3-5. 유지보수 구성과 업그레이드
 
@@ -215,7 +215,7 @@ az group show -n "$NODE_RG" 2>&1 | tail -1                 # ResourceGroupNotFou
 | Free 티어 | SLA 없음. 운영은 Standard |
 | stop 상태 30일 | 오래 멈춰 두면 지원 버전에서 밀려 start 시 업그레이드 필요 |
 | B 시리즈 | 버스트형이라 지속 부하에서 느려짐. 실습 전용 |
-| 서브넷 크기 | Overlay는 노드 IP만 VNet에서 씀. Azure CNI(비 overlay)는 Pod 수만큼 IP 필요 |
+| 서브넷 크기 | Overlay는 노드 IP만 VNet에서 씀. Azure CNI(비 overlay)는 파드 수만큼 IP 필요 |
 
 ## 7. 문제 해결
 

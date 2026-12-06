@@ -121,7 +121,7 @@ sequenceDiagram
 | 대상 | 지표 | 왜 |
 | --- | --- | --- |
 | 관리형 DB | CPU, 남은 스토리지, 연결 수, (Burstable) CPU 크레딧 | 스토리지 가득 = 쓰기 중단 |
-| Kubernetes | 노드 NotReady 수, Pending Pod 수, API 서버 5xx | 용량·업그레이드 문제 조기 발견 |
+| Kubernetes | 노드 NotReady 수, Pending 파드 수, API 서버 5xx | 용량·업그레이드 문제 조기 발견 |
 | NAT | 처리 바이트, 포트 할당 실패 | 비용 폭주·연결 실패 |
 | 비용 | 예산 80%, 이상 탐지 | 06 강의 |
 | 감사 | 루트/소유자 로그인, IAM 정책 변경, 로그 비활성화 | 보안 사고 |

@@ -25,7 +25,7 @@
 | [00](lessons/00-overview-first-graph.md) | 전체 구조와 첫 그래프 | 4층 구조, 첫 SPARQL, 추론 맛보기, 에이전트 흐름 미리 보기 |
 | [01](lessons/01-rdf-turtle.md) | RDF·Turtle | 줄임 문법 풀기, 문자열 숫자 비교 사고, 언어 태그, 빈 노드 중복 |
 | [02](lessons/02-rdfs-owl-reasoning.md) | RDFS·OWL 추론 | 계층·역관계·전이, domain 오용 사고, Functional → sameAs 사고 |
-| [03](lessons/03-sparql-fuseki.md) | SPARQL·Fuseki | 지연 배송 질의, 경로식, CONSTRUCT, UPDATE, Fuseki HTTP·named graph |
+| [03](lessons/03-sparql-fuseki.md) | SPARQL·Fuseki | 지연 배송 쿼리, 경로식, CONSTRUCT, UPDATE, Fuseki HTTP·named graph |
 | [04](lessons/04-shacl-validation.md) | SHACL 검증 | 위반 모음, OWL vs SHACL, 검증 전 추론 모드 비교, 규칙 추가 |
 | [05](lessons/05-business-ontology.md) | 비즈니스 온톨로지 | CSV 매핑·관문 검증, 행동 실행·거절 4종, 새 행동 정의, 감사 기록 |
 | [06](lessons/06-ontology-agent.md) | 온톨로지 기반 에이전트 | 도구 자동 생성, 읽기 전용 방어선, 승인 흐름, 실제 Claude 실행·비용 |

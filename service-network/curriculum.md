@@ -53,14 +53,14 @@ flowchart LR
 
 | 주 | 읽을 강의 | 실행할 LAB / 과제 | 끝났다는 증거 |
 | --- | --- | --- | --- |
-| 17 | [I-01](istio/lessons/01-sidecar-traffic.md) 1~4절 | LAB 1-0~1-2 | Pod `1/1` → `2/2` |
+| 17 | [I-01](istio/lessons/01-sidecar-traffic.md) 1~4절 | LAB 1-0~1-2 | 파드 `1/1` → `2/2` |
 | 18 | [I-01](istio/lessons/01-sidecar-traffic.md) 5~7절 | LAB 1-3~1-6 | `proxy-status` SYNCED, 밖에서 20건 |
 | 19 | [I-02](istio/lessons/02-traffic-policy.md) 1~4절 | LAB 2-1~2-2 | v1/v2 건수, `istioctl analyze` IST0101 |
 | 20 | [I-02](istio/lessons/02-traffic-policy.md) 5~7절 | LAB 2-3~2-6 | client 1건당 upstream 시도 수, 장애 주입 비율 |
 | 21 | I-01·I-02 복습 | [I-L1](istio/labs/README.md#i-l1--mesh-전후와-진입) + [I-L2](istio/labs/README.md#i-l2--분배와-실패-처리) | mesh 전후 비교 표, retry 예측과 실측 |
 | 22 | [I-03](istio/lessons/03-security-mtls-authz.md) 1~4절 | LAB 3-1~3-2 | SPIFFE ID, STRICT 후 mesh 밖 요청 실패 |
 | 23 | [I-03](istio/lessons/03-security-mtls-authz.md) 5~7절 | LAB 3-3~3-5 + [I-L3](istio/labs/README.md#i-l3--보안) | 허용/거부 행렬, principal 오타 복구 |
-| 24 | [I-04](istio/lessons/04-ambient-ztunnel-waypoint.md) 1~4절 | LAB 4-1~4-3 | Pod 재시작 0, L4 거부 시 reset |
+| 24 | [I-04](istio/lessons/04-ambient-ztunnel-waypoint.md) 1~4절 | LAB 4-1~4-3 | 파드 재시작 0, L4 거부 시 reset |
 | 25 | [I-04](istio/lessons/04-ambient-ztunnel-waypoint.md) 5~7절 | LAB 4-4~4-6 + [I-L4](istio/labs/README.md#i-l4--ambient) | waypoint 전후 L7 정책 결과 |
 | 26 | [운영 진단](project/operations.md#3-istio) Istio 행 | 클러스터 재생성, 버전 올리기 연습 | 새 클러스터에서 정상·거부 결과가 같음 |
 

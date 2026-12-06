@@ -57,7 +57,7 @@ flowchart TB
             HCL[("terragrunt.hcl")]
             subgraph CACHE[".terragrunt-cache/해시/해시/"]
                 TF["terraform 자식 프로세스<br/>여기서 실행"]
-                MOD[("모듈 복사본 *.tf")]
+                MOD[("모듈 사본 *.tf")]
             end
         end
         ROOT[("root.hcl · dev/env.hcl<br/>상위 폴더")]

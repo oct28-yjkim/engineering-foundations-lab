@@ -23,7 +23,7 @@
 | Attachment | "이 하드가 어느 PC에 꽂혀 있다"는 기록 | 볼륨 ↔ VM 연결 정보 |
 | iSCSI | 네트워크로 연결한 USB 케이블 | 원격 디스크를 로컬 디스크처럼 쓰는 프로토콜. DevStack LVM 기본 방식 |
 | os-brick | 케이블을 꽂아 주는 기사 | Compute 노드에서 iSCSI 등에 실제로 접속하는 라이브러리 |
-| Snapshot | 그 순간의 사진 | 같은 backend 안에 남는 시점 복사본. 원본 볼륨이 있어야 의미가 있음 |
+| Snapshot | 그 순간의 사진 | 같은 backend 안에 남는 시점 사본. 원본 볼륨이 있어야 의미가 있음 |
 | Backup | 다른 건물에 둔 사본 | 다른 저장소(Swift, NFS 등)에 복사. 원본 backend가 망가져도 복구 가능 |
 | Boot from volume | 외장 하드로 부팅 | 루트 디스크를 볼륨으로 만들어 VM을 지워도 OS 디스크가 남게 함 |
 

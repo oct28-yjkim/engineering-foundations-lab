@@ -32,8 +32,8 @@ flowchart LR
     end
     O["cilium-operator"] -->|Gateway·HTTPRoute 읽고<br/>CiliumEnvoyConfig 생성| E
     K[("Kubernetes API<br/>Gateway · HTTPRoute")] --> O
-    B --> P1["Pod echo-v1"]
-    B --> P2["Pod echo-v2"]
+    B --> P1["파드 echo-v1"]
+    B --> P2["파드 echo-v2"]
     H["Hubble"] -. 흐름 수집 .-> B
 ```
 

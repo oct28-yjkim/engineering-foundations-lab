@@ -122,7 +122,7 @@ az role assignment create --assignee-object-id "$MI_PRINCIPAL" --assignee-princi
 az role assignment list --scope "$RG_ID" --query '[].{who:principalName, type:principalType, role:roleDefinitionName}' -o table
 ```
 
-관리 ID는 **Azure 리소스(VM·AKS Pod·Functions) 안에서만** 토큰을 받을 수 있어, 내 PC에서 직접 그 ID가 될 수는 없습니다. 03 AKS에서 Workload ID로 Pod에 연결합니다. `--assignee-principal-type`을 주면 Entra ID 복제 지연으로 인한 할당 실패를 피합니다.
+관리 ID는 **Azure 리소스(VM·AKS 파드·Functions) 안에서만** 토큰을 받을 수 있어, 내 PC에서 직접 그 ID가 될 수는 없습니다. 03 AKS에서 Workload ID로 파드에 연결합니다. `--assignee-principal-type`을 주면 Entra ID 복제 지연으로 인한 할당 실패를 피합니다.
 
 ### LAB 1-4. Activity log에서 권한 변경 찾기
 

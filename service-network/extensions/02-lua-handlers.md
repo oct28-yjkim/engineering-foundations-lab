@@ -21,16 +21,16 @@ Envoy Lua HTTP filter가 이 callback을 실행합니다. 반환값으로 새 YA
 ## 준비물
 
 - 소유한 임시 sidecar 실습 클러스터, netlab namespace.
-- app=echo label을 가진 서버 Pod 한 개 이상. HTTP 8080에서 실제 받은 method/path와 x-netlab-request를 응답 body에 보여주는 직접 구현 fixture.
+- app=echo label을 가진 서버 파드 한 개 이상. HTTP 8080에서 실제 받은 method/path와 x-netlab-request를 응답 body에 보여주는 직접 구현 fixture.
 - echo라는 Service의 port 8080 → targetPort 8080, HTTP로 식별되는 port 이름.
-- 같은 namespace에서 Service로 호출할 client Pod. 민감한 token/header는 echo하지 않도록 제한.
+- 같은 namespace에서 Service로 호출할 client 파드. 민감한 token/header는 echo하지 않도록 제한.
 - istioctl과 control plane/proxy의 버전 기록, 정상 GET 20건, 기존 적용 정책 목록.
 
 앱 포트로 직접 port-forward한 호출은 sidecar 경유 여부가 다를 수 있습니다. 이 과제는 **별도 client→Service→서버 sidecar→앱** 경로에서 확인합니다.
 
 ## 1. 대상과 현재 필터를 확인한다
 
-명령은 repository root의 Linux/bash에서 실행합니다. 아래 환경변수는 자신의 실습 context와 실제 Pod 이름으로 지정하며 빈 값이면 실행하지 않습니다.
+명령은 repository root의 Linux/bash에서 실행합니다. 아래 환경변수는 자신의 실습 context와 실제 파드 이름으로 지정하며 빈 값이면 실행하지 않습니다.
 
 ```bash
 : "${NETLAB_CONTEXT:?실습 context를 지정하세요}"

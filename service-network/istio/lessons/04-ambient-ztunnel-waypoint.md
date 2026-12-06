@@ -4,12 +4,12 @@
 
 [공식 문서: Ambient 개요](https://istio.io/latest/docs/ambient/overview/) · [Getting Started](https://istio.io/latest/docs/ambient/getting-started/) · [waypoint 사용](https://istio.io/latest/docs/ambient/usage/waypoint/) · [ztunnel 트래픽 확인](https://istio.io/latest/docs/ambient/usage/troubleshoot-ztunnel/)
 
-**한 줄 요약:** Ambient 모드는 Pod 안에 Envoy를 넣지 않습니다. **노드마다 하나 있는 ztunnel이 L4(mTLS·신원·L4 인가)**를 맡고, **HTTP 기능(경로 인가·가중치·retry)이 필요한 서비스만 waypoint(Envoy Pod)**를 거치게 합니다.
+**한 줄 요약:** Ambient 모드는 파드 안에 Envoy를 넣지 않습니다. **노드마다 하나 있는 ztunnel이 L4(mTLS·신원·L4 인가)**를 맡고, **HTTP 기능(경로 인가·가중치·retry)이 필요한 서비스만 waypoint(Envoy 파드)**를 거치게 합니다.
 
 이 강의를 마치면:
 
 - ztunnel, waypoint, istio-cni, HBONE이 각각 무엇인지 설명합니다.
-- namespace label 하나로 Pod 재시작 없이 mesh에 넣고, Pod가 1/1 그대로인 것을 확인합니다.
+- namespace label 하나로 파드 재시작 없이 mesh에 넣고, 파드가 1/1 그대로인 것을 확인합니다.
 - L4 정책(ztunnel)과 L7 정책(waypoint)의 차이를 거부 방식(연결 reset vs 403)으로 확인합니다.
 - sidecar와 ambient 중 무엇을 고를지 기준을 말할 수 있습니다.
 
@@ -18,25 +18,25 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | Ambient mode | 집마다 비서 대신 동네 공용 경비실 | sidecar 없이 노드 단위 프록시로 mesh 기능 제공 |
-| ztunnel | 동네 경비실(노드당 1개) | Rust로 만든 L4 프록시 DaemonSet. Pod 대신 mTLS 연결을 맺고 신원 기반 L4 인가 |
+| ztunnel | 동네 경비실(노드당 1개) | Rust로 만든 L4 프록시 DaemonSet. 파드 대신 mTLS 연결을 맺고 신원 기반 L4 인가 |
 | HBONE | 경비실끼리 쓰는 봉인된 배달 상자 | mTLS 위의 HTTP CONNECT 터널(포트 15008)로 원래 TCP 연결을 실어 나름 |
-| waypoint | 특정 건물 전용 안내 데스크 | namespace나 Service 단위로 배치하는 Envoy Pod. HTTP 라우팅·L7 인가·retry 처리 |
-| istio-cni (ambient) | 경비실로 가는 배선 | Pod 네트워크 namespace 안에 리다이렉트 규칙을 넣어 트래픽을 ztunnel로 보냄 |
-| `istio.io/dataplane-mode=ambient` | 경비 서비스 가입 | namespace/Pod label. 붙이는 즉시 적용(재시작 불필요) |
+| waypoint | 특정 건물 전용 안내 데스크 | namespace나 Service 단위로 배치하는 Envoy 파드. HTTP 라우팅·L7 인가·retry 처리 |
+| istio-cni (ambient) | 경비실로 가는 배선 | 파드 네트워크 namespace 안에 리다이렉트 규칙을 넣어 트래픽을 ztunnel로 보냄 |
+| `istio.io/dataplane-mode=ambient` | 경비 서비스 가입 | namespace/파드 label. 붙이는 즉시 적용(재시작 불필요) |
 | `istio.io/use-waypoint` | 안내 데스크 경유 신청 | 이 namespace/Service로 가는 트래픽은 지정한 waypoint를 거치게 함 |
 
 ## 2. 구조
 
-**그림 4-1. 물리 구조: 노드별 ztunnel과 waypoint Pod**
+**그림 4-1. 물리 구조: 노드별 ztunnel과 waypoint 파드**
 
 ```mermaid
 flowchart LR
     subgraph N1["노드 A"]
-        C["curl Pod<br/>1/1, sidecar 없음"] --> Z1["ztunnel<br/>L4 · mTLS"]
+        C["curl 파드<br/>1/1, sidecar 없음"] --> Z1["ztunnel<br/>L4 · mTLS"]
     end
     subgraph N2["노드 B"]
-        Z2["ztunnel"] --> H["httpbin Pod<br/>1/1"]
-        W["waypoint Pod<br/>Envoy · L7"]
+        Z2["ztunnel"] --> H["httpbin 파드<br/>1/1"]
+        W["waypoint 파드<br/>Envoy · L7"]
     end
     Z1 -->|HBONE :15008<br/>waypoint 없음| Z2
     Z1 -->|HBONE| W
@@ -61,19 +61,19 @@ flowchart LR
 | --- | --- | --- | --- |
 | ztunnel | DaemonSet(노드당 1) | mTLS, SPIFFE 신원, L4 인가(신원·포트·IP), TCP 지표 | HTTP 경로·메서드 판단, retry, header 조작 |
 | waypoint | Deployment(namespace/서비스 단위) | sidecar Envoy가 하던 L7 기능 거의 전부 | 없으면 L7 기능 자체가 없음 |
-| istio-cni | DaemonSet | Pod 트래픽을 같은 노드 ztunnel로 돌리는 규칙 설치 | |
+| istio-cni | DaemonSet | 파드 트래픽을 같은 노드 ztunnel로 돌리는 규칙 설치 | |
 | istiod | Deployment | ztunnel에 워크로드 정보(WDS)와 인증서, waypoint에 xDS 전달 | |
 
 sidecar와 비교:
 
 | 항목 | Sidecar (I-01) | Ambient L4만 | Ambient + waypoint |
 | --- | --- | --- | --- |
-| Pod 안 Envoy | 있음(2/2) | 없음(1/1) | 없음(1/1) |
-| 적용·해제 | Pod 재시작 필요 | label만, 재시작 불필요 | label만 |
+| 파드 안 Envoy | 있음(2/2) | 없음(1/1) | 없음(1/1) |
+| 적용·해제 | 파드 재시작 필요 | label만, 재시작 불필요 | label만 |
 | mTLS·신원 | O | O | O |
 | L4 인가 | O | O (ztunnel) | O |
 | L7 인가·라우팅·retry·fault | O | X | O (waypoint) |
-| 리소스 | Pod 수에 비례 | 노드 수에 비례 | 노드 수 + waypoint 수 |
+| 리소스 | 파드 수에 비례 | 노드 수에 비례 | 노드 수 + waypoint 수 |
 | L7 홉 | 클라이언트·서버 양쪽 Envoy | 없음 | waypoint 1번 |
 
 ## 3. 동작 흐름: curl → httpbin (waypoint 있음)
@@ -107,7 +107,7 @@ sequenceDiagram
 | --- | --- |
 | 설치 | `istioctl install --set profile=ambient --skip-confirmation` |
 | namespace 편입 | `kubectl label ns ambient-lab istio.io/dataplane-mode=ambient` |
-| Pod 하나 제외 | Pod label `istio.io/dataplane-mode=none` |
+| 파드 하나 제외 | 파드 label `istio.io/dataplane-mode=none` |
 | 편입 상태 보기 | `istioctl ztunnel-config workloads` |
 | ztunnel 인증서 | `istioctl ztunnel-config certificate` |
 | waypoint 만들기+연결 | `istioctl waypoint apply -n ambient-lab --enroll-namespace --wait` |
@@ -327,7 +327,7 @@ other GET  403
 RBAC: access denied
 ```
 
-이번에는 거부가 **403**입니다. waypoint(Envoy)가 HTTP를 읽고 거절했기 때문입니다. sidecar(I-03)와 같은 결과를 Pod 안 Envoy 없이 얻었습니다.
+이번에는 거부가 **403**입니다. waypoint(Envoy)가 HTTP를 읽고 거절했기 때문입니다. sidecar(I-03)와 같은 결과를 파드 안 Envoy 없이 얻었습니다.
 
 ### LAB 4-6. waypoint로 L7 라우팅
 
@@ -381,9 +381,9 @@ kind delete cluster --name ambient-lab
 | ztunnel은 L7을 모름 | L7 조건 정책은 규칙이 버려져 거부로 바뀜 | L7 정책은 waypoint + `targetRefs` |
 | L4 거부는 연결 끊김 | 클라이언트는 403 대신 reset/timeout을 봄 | 클라이언트 오류 처리·로그에서 ztunnel 확인 |
 | waypoint 뒤 신원이 바뀜 | 서버 쪽 ztunnel은 상대를 waypoint SA로 봄 | 클라이언트 기준 정책은 waypoint에 |
-| waypoint는 별도 Pod | 단일 waypoint 장애 시 그 namespace L7 트래픽 실패 | replica 2개 이상, HPA |
+| waypoint는 별도 파드 | 단일 waypoint 장애 시 그 namespace L7 트래픽 실패 | replica 2개 이상, HPA |
 | CNI 호환 | 일부 CNI·정책 엔진과 리다이렉트 충돌 | 공식 플랫폼 문서 확인(Cilium은 별도 설정 필요) |
-| sidecar와 같은 Pod 혼용 | 둘 다 붙으면 동작이 섞여 원인 추적 어려움 | namespace 단위로 한쪽만 |
+| sidecar와 같은 파드 혼용 | 둘 다 붙으면 동작이 섞여 원인 추적 어려움 | namespace 단위로 한쪽만 |
 | 클러스터 간·VM | 기능 지원 범위가 sidecar보다 좁은 영역이 있음 | 해당 버전 기능 표 확인 |
 | 노드 커널 요구 | 리다이렉트에 필요한 커널 기능 | kind·WSL2는 대체로 동작, 오래된 커널은 확인 |
 
@@ -391,7 +391,7 @@ kind delete cluster --name ambient-lab
 
 | 증상 | 먼저 볼 것 |
 | --- | --- |
-| `ztunnel-config workloads`에 PROTOCOL `TCP` | namespace label 오타, Pod의 `istio.io/dataplane-mode=none`, istio-cni 로그 |
+| `ztunnel-config workloads`에 PROTOCOL `TCP` | namespace label 오타, 파드의 `istio.io/dataplane-mode=none`, istio-cni 로그 |
 | exit 56 (reset) | L4 정책 거부 또는 L7 규칙이 waypoint 없이 걸림. ztunnel 로그의 `policy rejection` |
 | 403 `RBAC: access denied` | waypoint의 L7 정책. `kubectl -n ambient-lab logs deploy/waypoint` |
 | L7 정책이 전혀 안 먹음 | `targetRefs` 대신 `selector`를 씀, `use-waypoint` label 없음 |
@@ -400,17 +400,17 @@ kind delete cluster --name ambient-lab
 
 ## 확인 문제
 
-1. 이미 실행 중인 Pod가 있는 namespace에 ambient label을 붙였습니다. Pod를 재시작해야 하나요?
+1. 이미 실행 중인 파드가 있는 namespace에 ambient label을 붙였습니다. 파드를 재시작해야 하나요?
 2. ambient에서 "curl의 GET만 허용" 정책을 걸었더니 GET까지 끊겼습니다. 이유는?
 3. waypoint를 쓸 때 httpbin 쪽 ztunnel에 "curl SA만 허용" L4 정책을 걸면 어떻게 될까요?
 4. 서비스 1,000개 중 30개만 HTTP 라우팅이 필요합니다. sidecar와 ambient 중 무엇이 자원을 덜 쓸까요?
 
 <details><summary>답 보기</summary>
 
-1. 아닙니다. istio-cni가 실행 중인 Pod의 트래픽도 ztunnel로 돌립니다. READY는 1/1 그대로입니다.
+1. 아닙니다. istio-cni가 실행 중인 파드의 트래픽도 ztunnel로 돌립니다. READY는 1/1 그대로입니다.
 2. waypoint가 없어서 ztunnel이 L7 조건(`methods`)이 든 규칙을 버렸고, 허용 규칙이 없어져 전부 거부됐습니다.
 3. 정상 요청도 끊깁니다. waypoint를 거친 요청의 상대 신원은 waypoint SA라서 curl 명단에 맞지 않습니다.
-4. ambient입니다. ztunnel은 노드 수만큼, waypoint는 L7이 필요한 30개 서비스(또는 그 namespace)에만 둡니다. sidecar는 1,000개 서비스의 모든 Pod에 Envoy가 붙습니다.
+4. ambient입니다. ztunnel은 노드 수만큼, waypoint는 L7이 필요한 30개 서비스(또는 그 namespace)에만 둡니다. sidecar는 1,000개 서비스의 모든 파드에 Envoy가 붙습니다.
 
 </details>
 

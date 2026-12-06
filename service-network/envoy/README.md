@@ -101,7 +101,7 @@ LIVE
 | 제품 | Envoy를 어떻게 쓰나 | 이 코스에서 이어 볼 곳 |
 | --- | --- | --- |
 | Cilium Gateway API | 노드마다 Envoy를 두고 Gateway·HTTPRoute를 Envoy 설정으로 바꿔 넣음 | [C-01](../cilium-gateway/lessons/01-gateway-api-first-route.md) |
-| Istio sidecar | Pod마다 Envoy를 붙이고 istiod가 xDS로 설정 | [I-01](../istio/lessons/01-sidecar-traffic.md) |
+| Istio sidecar | 파드마다 Envoy를 붙이고 istiod가 xDS로 설정 | [I-01](../istio/lessons/01-sidecar-traffic.md) |
 | Istio ambient | waypoint만 Envoy, ztunnel은 별도 L4 프록시 | [I-04](../istio/lessons/04-ambient-ztunnel-waypoint.md) |
 | Envoy Gateway | Gateway API를 독립 Envoy로 구현하는 별도 프로젝트 | 이 코스 범위 밖 |
 

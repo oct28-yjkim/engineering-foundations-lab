@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#sparql과-fuseki) · [SPARQL 1.1 Query](https://www.w3.org/TR/sparql11-query/) · [SPARQL 1.1 Update](https://www.w3.org/TR/sparql11-update/) · [SPARQL 1.1 Protocol](https://www.w3.org/TR/sparql11-protocol/) · [Fuseki 문서](https://jena.apache.org/documentation/fuseki2/)
 
-**한 줄 요약:** SPARQL은 **트리플 패턴에 변수를 넣어** 그래프에서 맞는 부분을 찾는 질의 언어입니다. SQL의 JOIN 대신 같은 변수 이름으로 연결하고, `+` `^` `/` 같은 경로식으로 여러 단계 관계를 한 줄에 따라갑니다. Apache Jena Fuseki는 이 질의를 HTTP로 받아 주는 서버입니다.
+**한 줄 요약:** SPARQL은 **트리플 패턴에 변수를 넣어** 그래프에서 맞는 부분을 찾는 쿼리 언어입니다. SQL의 JOIN 대신 같은 변수 이름으로 연결하고, `+` `^` `/` 같은 경로식으로 여러 단계 관계를 한 줄에 따라갑니다. Apache Jena Fuseki는 이 쿼리를 HTTP로 받아 주는 서버입니다.
 
 이 강의를 마치면:
 
@@ -35,11 +35,11 @@
 flowchart LR
     C["클라이언트<br/>curl · rdflib · 에이전트"] -->|"HTTP"| F
     subgraph F["Fuseki 서버 :3030"]
-        Q["/shop/sparql<br/>질의"]
+        Q["/shop/sparql<br/>쿼리"]
         U["/shop/update<br/>변경"]
         GS["/shop/data<br/>Graph Store (파일 업로드)"]
         ADM["/$/ping · /$/stats<br/>관리"]
-        ARQ["ARQ 질의 엔진"]
+        ARQ["ARQ 쿼리 엔진"]
         Q --> ARQ
         U --> ARQ
         GS --> ARQ
@@ -65,12 +65,12 @@ flowchart LR
 | Query 엔드포인트 | SPARQL Protocol GET/POST | `fzq 'SELECT ...'` (CSV 결과) |
 | Update 엔드포인트 | SPARQL Update POST | `fzu 'INSERT DATA {...}'` (`--update` 옵션이 있어야 열림) |
 | Graph Store Protocol | 그래프 단위 업로드·다운로드 | `fz_load 파일.ttl [그래프IRI]` |
-| ARQ | Jena의 SPARQL 엔진 | 질의 최적화·실행 |
+| ARQ | Jena의 SPARQL 엔진 | 쿼리 최적화·실행 |
 | TDB2 | Jena의 트리플 저장소. 트랜잭션(MVCC) 지원 | `fuseki-lab-data` Docker 볼륨 |
 
-## 3. 동작 흐름: 질의 하나가 처리되는 순서
+## 3. 동작 흐름: 쿼리 하나가 처리되는 순서
 
-**그림 3-3. 동작 흐름: 질의 하나가 처리되는 순서**
+**그림 3-3. 동작 흐름: 쿼리 하나가 처리되는 순서**
 
 ```mermaid
 sequenceDiagram
@@ -140,7 +140,7 @@ ex:o-1003 | 2026-12-08 |
 
 ### LAB 3-2. FILTER NOT EXISTS: 배송 지연 주문 찾기
 
-에이전트가 06강에서 쓰는 바로 그 질의입니다. 기준일은 결과가 항상 같도록 2026-12-05로 고정합니다.
+에이전트가 06강에서 쓰는 바로 그 쿼리입니다. 기준일은 결과가 항상 같도록 2026-12-05로 고정합니다.
 
 ```bash
 ont query "$SCHEMA" "$DATA" -q '
@@ -192,9 +192,9 @@ ont query "$SCHEMA" "$DATA" -q 'SELECT ?wh WHERE { ?wh a shop:Warehouse ; shop:l
 ont query "$SCHEMA" "$DATA" -q 'SELECT ?order WHERE { ex:c-kim ^shop:placedBy ?order } ORDER BY ?order'
 ```
 
-첫 질의는 0행(데이터에 직접 적힌 건 창고 → 도시뿐), 두 번째는 김포·송도 2행, 세 번째는 김하늘의 주문 1001·1004입니다. 02강에서 추론(TransitiveProperty, inverseOf)으로 얻은 결과를 질의만으로 얻었습니다.
+첫 쿼리는 0행(데이터에 직접 적힌 건 창고 → 도시뿐), 두 번째는 김포·송도 2행, 세 번째는 김하늘의 주문 1001·1004입니다. 02강에서 추론(TransitiveProperty, inverseOf)으로 얻은 결과를 쿼리만으로 얻었습니다.
 
-### LAB 3-5. CONSTRUCT: 질의 결과를 새 사실로
+### LAB 3-5. CONSTRUCT: 쿼리 결과를 새 사실로
 
 ```bash
 ont query "$SCHEMA" "$DATA" -q '
@@ -213,7 +213,7 @@ CONSTRUCT { ?order shop:delayedFor ?c } WHERE {
 ex:o-1002 shop:delayedFor ex:c-lee .
 ```
 
-"파생 지표"를 트리플로 만들어 다른 그래프에 저장해 두는 패턴입니다. 대시보드·에이전트가 복잡한 질의 대신 `shop:delayedFor`만 보면 됩니다.
+"파생 지표"를 트리플로 만들어 다른 그래프에 저장해 두는 패턴입니다. 대시보드·에이전트가 복잡한 쿼리 대신 `shop:delayedFor`만 보면 됩니다.
 
 ### LAB 3-6. UPDATE: 오래된 미출고 주문 일괄 취소
 
@@ -251,7 +251,7 @@ fzq 'SELECT ?st WHERE { GRAPH ?g { ex:o-1002 shop:status ?st } }'
 | --- | --- |
 | `fz_load` | `HTTP 200` 두 번 (새 그래프면 201일 수 있음) |
 | 그래프별 개수 | schema 95, data 76 (CSV 헤더 `g,n`) |
-| 마지막 질의 | `SHIPPED`와 `DELIVERED` **두 줄** |
+| 마지막 쿼리 | `SHIPPED`와 `DELIVERED` **두 줄** |
 
 마지막이 중요합니다. `INSERT DATA`는 기존 값을 지우지 않으므로 상태가 두 개가 됐습니다. 상태 변경은 `DELETE/INSERT ... WHERE`로 써야 하고, 04강의 `sh:maxCount 1`이 이런 사고를 잡습니다.
 
@@ -278,12 +278,12 @@ fz_down
 | `fz_up`이 30초 안에 안 뜸 | 이미지 다운로드 중이거나 포트 사용 중 | `docker logs fuseki-lab`, `ss -ltnp` 출력에서 3030 포트 확인 |
 | `Conflict: container name already in use` | 이전 컨테이너가 남음 | `fz_down` 후 다시 `fz_up` |
 | `fzu`가 `HTTP 405` | `--update` 없이 실행됨 | `fz_up`으로 다시 시작 |
-| `fzq` 결과가 빈 CSV | named graph에 넣고 `GRAPH` 없이 질의 | `GRAPH ?g { ... }` 사용, 또는 기본 그래프에 적재 |
+| `fzq` 결과가 빈 CSV | named graph에 넣고 `GRAPH` 없이 쿼리 | `GRAPH ?g { ... }` 사용, 또는 기본 그래프에 적재 |
 | 결과가 이상하게 많음 | `OPTIONAL` 두 개 이상이 곱해짐 | `OPTIONAL` 하나씩 나눠 집계 |
 
 ## 8. 확인 문제
 
-1. "배송 기록이 아예 없는 주문"을 찾는 질의를 쓰세요.
+1. "배송 기록이 아예 없는 주문"을 찾는 쿼리를 쓰세요.
 2. `?a shop:locatedIn+ ex:korea`와 `--infer owl` + `?a shop:locatedIn ex:korea`는 언제 결과가 다를 수 있나요?
 3. LAB 3-8에서 상태가 두 개가 된 이유와 올바른 변경문은?
 

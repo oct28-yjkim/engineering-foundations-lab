@@ -188,7 +188,7 @@ hubble observe -n netlab --verdict DROPPED --last 5
 
 | 사건 | 만드는 명령 | 4단계 중 처음 이상이 보이는 곳 |
 | --- | --- | --- |
-| backend Pod 0개 | `kubectl -n netlab scale deploy echo-v1 --replicas=0` | 3단계: 노드 LB에 backend 없음 |
+| backend 파드 0개 | `kubectl -n netlab scale deploy echo-v1 --replicas=0` | 3단계: 노드 LB에 backend 없음 |
 | route가 없는 Service를 가리킴 | 아래 `break_ref` 실행 (가중치 규칙의 `echo-v1`을 `echo-v9`로) | 1단계: `ResolvedRefs False BackendNotFound` |
 
 ```bash

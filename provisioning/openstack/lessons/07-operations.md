@@ -258,7 +258,7 @@ openstack server delete --wait ops-vm
 | 항목 | DevStack (이 강의) | 운영 환경 |
 | --- | --- | --- |
 | 노드 수 | 1대에 control·compute·network·storage 전부 | control 3대 이상 + compute 여러 대 |
-| 고가용성 | 없음. 서비스 하나 멈추면 그 기능 전체 정지 | API 여러 대 + 로드밸런서, MySQL Galera, RabbitMQ 클러스터, OVN RAFT |
+| 고가용성 | 없음. 서비스 하나 멈추면 그 기능 전체 정지 | API 여러 대 + 로드 밸런서, MySQL Galera, RabbitMQ 클러스터, OVN RAFT |
 | 재부팅 | 서비스는 다시 뜨지만 `br-ex` IP(172.24.4.1), LVM loop 장치가 사라질 수 있음 | 설정 관리 도구로 재부팅 후 상태 보장 |
 | 업그레이드 | 지우고 다시 설치 | 릴리스별 업그레이드 절차, 롤링 업그레이드 |
 | 보안 | 쉬운 비밀번호, HTTP | TLS, 비밀 관리, 정책 강화 |

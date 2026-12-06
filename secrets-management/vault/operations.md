@@ -17,7 +17,7 @@
 | `501` | 아직 init 안 됨 |
 | `503` | sealed |
 
-로드밸런서 health check는 보통 `200`만 정상으로 봅니다. standby도 정상으로 보려면 `?standbyok=true`를 붙입니다.
+로드 밸런서 health check는 보통 `200`만 정상으로 봅니다. standby도 정상으로 보려면 `?standbyok=true`를 붙입니다.
 
 ## 2. 증상별 첫 명령
 

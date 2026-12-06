@@ -8,7 +8,7 @@
 
 | 공통 개념 | GKE |
 | --- | --- |
-| 모드 | **Standard**(노드 직접 관리) / **Autopilot**(노드까지 Google, Pod 요청량 과금) |
+| 모드 | **Standard**(노드 직접 관리) / **Autopilot**(노드까지 Google, 파드 요청량 과금) |
 | 위치 | 존 클러스터(control plane 1개 존) / 리전 클러스터(3개 존, 무료 크레딧 대상 아님) |
 | 노드 풀 | Node pool = Managed Instance Group (MIG) |
 | 버전 정책 | Release channel (Rapid·Regular·Stable·Extended) + 유지보수 창·제외 기간 |
@@ -24,7 +24,7 @@ flowchart LR
     end
     subgraph P["내 프로젝트 · VPC efl...-vpc"]
         subgraph MIG["node pool default-pool (MIG)"]
-            N1["e2-medium<br/>노드 IP 10.30.x<br/>Pod IP 10.64.x"]
+            N1["e2-medium<br/>노드 IP 10.30.x<br/>파드 IP 10.64.x"]
             N2["e2-medium"]
         end
         NAT["Cloud NAT"]
@@ -143,7 +143,7 @@ kubectl run wi-test2 --rm -i --restart=Never --image=google/cloud-sdk:594.0.1-sl
   gcloud compute networks list --project="$PROJECT" 2>&1 | tail -2   # default SA: 거부
 ```
 
-Pod 안에서 메타데이터 서버(`169.254.169.254`)를 부르면 GKE 메타데이터 서버가 가로채 K8s SA에 해당하는 토큰을 줍니다. 노드의 Compute SA 권한은 Pod에 노출되지 않습니다.
+파드 안에서 메타데이터 서버(`169.254.169.254`)를 부르면 GKE 메타데이터 서버가 가로채 K8s SA에 해당하는 토큰을 줍니다. 노드의 Compute SA 권한은 파드에 노출되지 않습니다.
 
 ### LAB 3-5. 유지보수 창, 서지 설정, control plane 업그레이드
 
@@ -185,7 +185,7 @@ gcloud compute disks list --filter="name~pvc-"           # PVC가 남긴 디스�
 | 사설 노드 + NAT 없음 | 노드가 이미지를 못 받음 (02 Cloud NAT 필수) |
 | 기본 노드 디스크 | 지정하지 않으면 100GB → 비용 3배 |
 | `--cluster-version` 범위 | 채널의 `validVersions` 밖은 거부 |
-| Autopilot 비교 | 노드 관리가 없는 대신 Pod 요청량 과금, DaemonSet·특권 Pod 제약 |
+| Autopilot 비교 | 노드 관리가 없는 대신 파드 요청량 과금, DaemonSet·특권 파드 제약 |
 
 ## 7. 문제 해결
 
@@ -193,10 +193,10 @@ gcloud compute disks list --filter="name~pvc-"           # PVC가 남긴 디스�
 | --- | --- |
 | `gke-gcloud-auth-plugin not found` | 환경 준비 문서의 플러그인 설치 |
 | 노드 풀 생성 실패 `IP_SPACE_EXHAUSTED` | 보조 대역 크기 |
-| Pod `ImagePullBackOff` (docker.io) | Cloud NAT, 방화벽 egress 거부 규칙 |
+| 파드 `ImagePullBackOff` (docker.io) | Cloud NAT, 방화벽 egress 거부 규칙 |
 | WI 테스트가 노드 SA로 동작 | 노드 풀 `workloadMetadataConfig.mode=GKE_METADATA` 확인 |
 
 ## 8. 확인 문제
 
 1. 이 클러스터를 리전 클러스터로 만들었다면 한 달 관리 수수료는 얼마이고, 왜 크레딧이 적용되지 않나요?
-2. Workload Identity 없이 Pod가 GCP API를 호출하면 어떤 신원으로 호출되나요?
+2. Workload Identity 없이 파드가 GCP API를 호출하면 어떤 신원으로 호출되나요?

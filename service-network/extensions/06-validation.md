@@ -19,7 +19,7 @@ API에 저장됐다는 사실과 HTTP 요청이 성공했다는 사실을 각각
 
 | 관찰 | 후보 원인 | 다음 확인 |
 | --- | --- | --- |
-| EnvoyFilter 존재, 표식 없음 | selector/port/context 불일치, 다른 경로 | 대상 Pod와 active HCM·filter 순서 |
+| EnvoyFilter 존재, 표식 없음 | selector/port/context 불일치, 다른 경로 | 대상 파드와 active HCM·filter 순서 |
 | Lua가 active인데 요청만 실패 | runtime 오류, body/buffer 조건 | 해당 요청의 오류 통계·response details·앱 도착 |
 | xDS NACK | typed_config/extension/리소스 검증 오류 | 거부한 type·version·nonce·실제 오류 이유 |
 | xDS ACK 후 503 | endpoint·연결·TLS 실패 | cluster/endpoint와 upstream 연결 |

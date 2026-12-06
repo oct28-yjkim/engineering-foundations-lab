@@ -14,7 +14,7 @@
 
 ## F02 — Kubernetes와 Gateway API의 책임
 
-Pod는 요청을 처리하는 workload이고 Service는 선택된 backend에 접근할 이름과 주소를 제공합니다. EndpointSlice에서 실제 대상으로 사용할 주소·포트·ready 상태를 확인합니다. Gateway API에서는 인프라 담당자가 GatewayClass와 Gateway를, 앱 담당자가 Route를 관리하는 식으로 책임을 나눕니다. 컨트롤러는 선언을 읽고 실제 프록시/네트워크 설정을 조정합니다.
+파드는 요청을 처리하는 workload이고 Service는 선택된 backend에 접근할 이름과 주소를 제공합니다. EndpointSlice에서 실제 대상으로 사용할 주소·포트·ready 상태를 확인합니다. Gateway API에서는 인프라 담당자가 GatewayClass와 Gateway를, 앱 담당자가 Route를 관리하는 식으로 책임을 나눕니다. 컨트롤러는 선언을 읽고 실제 프록시/네트워크 설정을 조정합니다.
 
 **수동 과제:** 아래 조회 결과에서 앱의 Service와 EndpointSlice를 연결하고, GatewayClass → Gateway → HTTPRoute → Service의 참조를 도식화합니다. 조회 명령은 현재 선택한 실습 context에만 사용합니다.
 

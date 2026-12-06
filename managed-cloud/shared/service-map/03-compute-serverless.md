@@ -21,8 +21,8 @@
 
 | | AWS EKS | GCP GKE | Azure AKS |
 | --- | --- | --- | --- |
-| 기반 | control plane(API 서버·etcd)을 AWS가 운영, 노드는 **관리형 노드 그룹**(ASG)·Karpenter·Fargate·Auto Mode. Pod는 VPC CNI로 **VPC IP를 직접** 받음 | Standard(노드 직접) / **Autopilot**(Pod 단위 과금, 노드 관리 없음). VPC 네이티브(별칭 IP) | control plane 무료(Free 티어), 노드 풀은 VMSS. Azure CNI Overlay 또는 Pod 서브넷 |
-| 제약 | Pod 수가 **인스턴스 ENI·IP 수**에 묶임(접두사 위임으로 완화). 버전 표준 지원 14개월, 이후 연장 지원 시간당 $0.60. 노드 그룹 교체는 새 그룹 생성 → cordon·drain → 옛 그룹 삭제 | 릴리스 채널 자동 업그레이드(유지 보수 창으로 조절). Autopilot은 특권 Pod·일부 DaemonSet 제한 | Free 티어는 SLA 없음(Standard 티어 유료). 노드 풀 OS 업그레이드 채널 별도 |
+| 기반 | control plane(API 서버·etcd)을 AWS가 운영, 노드는 **관리형 노드 그룹**(ASG)·Karpenter·Fargate·Auto Mode. 파드는 VPC CNI로 **VPC IP를 직접** 받음 | Standard(노드 직접) / **Autopilot**(파드 단위 과금, 노드 관리 없음). VPC 네이티브(별칭 IP) | control plane 무료(Free 티어), 노드 풀은 VMSS. Azure CNI Overlay 또는 파드 서브넷 |
+| 제약 | 파드 수가 **인스턴스 ENI·IP 수**에 묶임(접두사 위임으로 완화). 버전 표준 지원 14개월, 이후 연장 지원 시간당 $0.60. 노드 그룹 교체는 새 그룹 생성 → cordon·drain → 옛 그룹 삭제 | 릴리스 채널 자동 업그레이드(유지 보수 창으로 조절). Autopilot은 특권 파드·일부 DaemonSet 제한 | Free 티어는 SLA 없음(Standard 티어 유료). 노드 풀 OS 업그레이드 채널 별도 |
 | 사용 사례 | 클러스터 여러 개(환경·팀별), ArgoCD GitOps, Sealed Secrets로 Git에 암호화된 Secret | 운영 부담을 줄이려면 Autopilot | Entra ID 통합 사내 서비스 |
 | 요금 | 클러스터 **$0.10/시간** + 노드 | 클러스터 $0.10/시간(존·Autopilot 1개는 월 $74.40 크레딧으로 상쇄) | Free 티어 $0, Standard $0.10/시간 |
 | 공식 문서 | [EKS](https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html) | [GKE](https://cloud.google.com/kubernetes-engine/docs/concepts/kubernetes-engine-overview) | [AKS](https://learn.microsoft.com/azure/aks/what-is-aks) |
@@ -73,7 +73,7 @@ LAB: [AWS 08 멀티 계정 IAM](../../aws/lessons/08-multi-account-iam.md#lab-8-
 | --- | --- | --- | --- |
 | 기반 | 이벤트(SQS·S3·EventBridge·ALB·API Gateway)가 오면 실행 환경을 띄워 함수 실행. 메모리에 비례해 CPU 배정. VPC 연결 시 Hyperplane ENI 공유 | Cloud Run 위에서 함수 단위 배포, 이벤트는 Eventarc | Flex Consumption·Premium·전용 플랜, 트리거·바인딩 |
 | 제약 | 최대 15분, 메모리 10GB, 동시 실행 리전당 1,000(기본). 콜드 스타트. VPC 함수를 지워도 ENI 정리에 수십 분 | 요청 타임아웃(HTTP 60분) | 플랜별 타임아웃·VNet 통합 차이 |
-| 사용 사례 | 큐 소비자, 파일 업로드 후처리, 운영 자동화, ALB 대상 | 동일 | 동일 |
+| 사용 사례 | 큐 컨슈머, 파일 업로드 후처리, 운영 자동화, ALB 대상 | 동일 | 동일 |
 | 요금 | 요청 백만 건당 $0.20 + GB-초(월 100만 요청·40만 GB-초 무료) | 요청·vCPU·메모리 초 | 실행·GB-초(무료 허용량) |
 | 공식 문서 | [Lambda](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html) | [Cloud Run functions](https://cloud.google.com/functions/docs/concepts/overview) | [Functions](https://learn.microsoft.com/azure/azure-functions/functions-overview) |
 
@@ -129,6 +129,6 @@ LAB: [AWS 10](../../aws/lessons/10-nlb-alb.md)에서 ALB 대상과 VPC 안 테�
 
 ## 확인 문제
 
-1. EKS에서 노드는 남는데 Pod가 `Pending`이고 이벤트에 IP 할당 실패가 보입니다. 원인과 해결책은?
+1. EKS에서 노드는 남는데 파드가 `Pending`이고 이벤트에 IP 할당 실패가 보입니다. 원인과 해결책은?
 2. 처리 시간이 20분인 작업을 Lambda로 옮기려 합니다. 무엇으로 바꿔야 하나요?
 3. 다른 계정의 EKS가 공유 계정 ECR 이미지를 당기려면 어디에 무엇을 허용해야 하나요?

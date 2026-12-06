@@ -228,7 +228,7 @@ node2 health=429
 node3 health=429
 ```
 
-`Failure Tolerance: 1` = 1대까지 죽어도 됩니다. 로드밸런서는 `sys/health`가 200인 노드만 active로 보면 됩니다(429는 standby).
+`Failure Tolerance: 1` = 1대까지 죽어도 됩니다. 로드 밸런서는 `sys/health`가 200인 노드만 active로 보면 됩니다(429는 standby).
 
 ### LAB 8-3. 데이터 쓰고 standby에서 읽기·쓰기
 

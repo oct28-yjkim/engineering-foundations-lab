@@ -17,10 +17,10 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Identity | 사원증 번호 | 같은 label 집합의 Pod에 붙는 숫자 ID. 정책은 이 번호로 비교 |
+| Identity | 사원증 번호 | 같은 label 집합의 파드에 붙는 숫자 ID. 정책은 이 번호로 비교 |
 | Reserved identity | 외부인·특수 출입증 | `world`(클러스터 밖), `host`(노드), `ingress`(Gateway/Ingress의 Envoy) 등 |
 | CiliumNetworkPolicy (CNP) | 출입 규칙 | Kubernetes NetworkPolicy 확장. endpointSelector, ingress/egress, entities, L7 규칙 |
-| Default deny | 명단 없으면 출입 금지 | 어떤 Pod에 ingress 규칙이 하나라도 생기면 나머지 ingress는 차단 |
+| Default deny | 명단 없으면 출입 금지 | 어떤 파드에 ingress 규칙이 하나라도 생기면 나머지 ingress는 차단 |
 | L7 정책 | 들어온 뒤 할 수 있는 일 제한 | HTTP 메서드·경로 단위 허용. Cilium의 Envoy가 집행, 위반 시 403 |
 | Hubble | 출입 기록 CCTV | eBPF가 본 흐름(flow)을 수집. `hubble observe`로 조회 |
 | Verdict | 판정 | `FORWARDED`(통과), `DROPPED`(차단), `AUDIT` 등 |
@@ -32,8 +32,8 @@
 ```mermaid
 flowchart LR
     U["밖 curl"] --> GW["cilium-envoy<br/>Gateway<br/>identity: ingress"]
-    T["tmp Pod<br/>identity: 12345"] -. 직접 호출 .-> EP
-    GW --> EP["echo-v1 Pod<br/>identity: 23456"]
+    T["tmp 파드<br/>identity: 12345"] -. 직접 호출 .-> EP
+    GW --> EP["echo-v1 파드<br/>identity: 23456"]
     subgraph NODE["각 노드"]
         BPF["eBPF datapath<br/>정책 판정"] --> HB["Hubble 서버<br/>flow 기록"]
     end
@@ -46,17 +46,17 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    LBL["Pod 라벨<br/>app=echo-v1"] -->|"묶음마다 번호"| ID["Cilium identity"]
+    LBL["파드 라벨<br/>app=echo-v1"] -->|"묶음마다 번호"| ID["Cilium identity"]
     CNP["CiliumNetworkPolicy"] -->|"endpointSelector"| ID
     CNP -->|"fromEntities: ingress"| ING["예약 identity ingress<br/>(Gateway Envoy)"]
-    CNP -->|"허용 목록에 없음"| TMP["tmp Pod identity"]
+    CNP -->|"허용 목록에 없음"| TMP["tmp 파드 identity"]
     ID -->|"판정 결과"| FLOW["Hubble flow<br/>FORWARDED · DROPPED"]
 ```
 
 | 구성 | 하는 일 | 확인 명령 |
 | --- | --- | --- |
 | cilium-agent | 정책을 identity 기준 eBPF map으로 변환 | `kubectl -n kube-system exec ds/cilium -- cilium-dbg policy get` |
-| Endpoint | Cilium이 관리하는 Pod 네트워크 단위 | `kubectl -n netlab get ciliumendpoints` |
+| Endpoint | Cilium이 관리하는 파드 네트워크 단위 | `kubectl -n netlab get ciliumendpoints` |
 | Hubble(agent 안) | 노드별 flow 링 버퍼 | `cilium hubble enable` |
 | hubble-relay | 모든 노드 flow를 모아 CLI에 전달 | `kubectl -n kube-system get deploy hubble-relay` |
 | hubble CLI | flow 조회·필터 | `hubble observe --namespace netlab` |
@@ -88,7 +88,7 @@ sequenceDiagram
 | 기능 | 설정·명령 |
 | --- | --- |
 | Gateway에서 오는 트래픽만 허용 | `ingress: [{fromEntities: [ingress]}]` |
-| 특정 label Pod만 허용 | `fromEndpoints: [{matchLabels: {role: client}}]` |
+| 특정 label 파드만 허용 | `fromEndpoints: [{matchLabels: {role: client}}]` |
 | 포트 제한 | `toPorts: [{ports: [{port: "8080", protocol: TCP}]}]` |
 | HTTP 경로·메서드 제한 | `toPorts[].rules.http: [{method: GET, path: "/headers"}]` |
 | 차단 흐름 보기 | `hubble observe -n netlab --verdict DROPPED` |
@@ -280,7 +280,7 @@ netlab/httpbin
 | --- | --- | --- |
 | 1 status | Accepted·ResolvedRefs True | parentRefs, backend 이름·포트, ReferenceGrant |
 | 2 CiliumEnvoyConfig | backend Service가 목록에 있음 | operator 로그, Gateway API 기능 설정 |
-| 3 service list | Frontend와 backend IP·포트 존재 | EndpointSlice, Pod Ready, agent 상태 |
+| 3 service list | Frontend와 backend IP·포트 존재 | EndpointSlice, 파드 Ready, agent 상태 |
 | 4 hubble | to-endpoint FORWARDED | DROPPED면 정책, 흐름 없음이면 노드 포트·라우팅 |
 
 원복:
@@ -300,7 +300,7 @@ kind delete cluster --name cilium-lab
 
 | 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
 | --- | --- | --- |
-| 정책 하나로 default deny 전환 | 그 Pod의 나머지 ingress 모두 차단(Gateway 포함) | Gateway가 필요하면 `fromEntities: [ingress]` 함께 |
+| 정책 하나로 default deny 전환 | 그 파드의 나머지 ingress 모두 차단(Gateway 포함) | Gateway가 필요하면 `fromEntities: [ingress]` 함께 |
 | Gateway 경유 출발지는 `ingress` | 원래 클라이언트 IP로 정책을 쓸 수 없음 | Gateway 앞 단계 또는 L7(X-Forwarded-For)에서 처리 |
 | L7 정책은 Envoy 경유 | 해당 포트에 지연·자원 추가 | 필요한 포트에만 L7 규칙 |
 | L3/L4 차단은 timeout | 앱은 403이 아니라 연결 지연으로 느낌 | 클라이언트 timeout 짧게, Hubble로 확인 |
@@ -315,7 +315,7 @@ kind delete cluster --name cilium-lab
 | curl exit 28 (timeout) | `hubble observe --verdict DROPPED`, Policy denied 여부 |
 | 403 `Access denied` | L7 CNP의 method·path, `hubble observe --protocol http` |
 | Gateway만 실패, 내부 호출은 성공 | 정책에 `fromEntities: ingress` 누락 |
-| `hubble observe` 연결 실패 | `cilium hubble port-forward` 실행, hubble-relay Pod |
+| `hubble observe` 연결 실패 | `cilium hubble port-forward` 실행, hubble-relay 파드 |
 | 정책을 바꿨는데 그대로 | `kubectl -n kube-system exec ds/cilium -- cilium-dbg policy get`, endpoint의 정책 revision |
 | 500 + 특정 route | HTTPRoute ResolvedRefs (BackendNotFound/RefNotPermitted) |
 | 503 `no healthy upstream` | EndpointSlice, `cilium-dbg service list`의 backend |
@@ -329,7 +329,7 @@ kind delete cluster --name cilium-lab
 
 <details><summary>답 보기</summary>
 
-1. ingress 규칙이 생기면서 그 Pod가 default deny가 됐고, Gateway Envoy의 identity(`ingress`)가 허용 목록에 없습니다. `fromEntities: [ingress]` 규칙을 추가합니다.
+1. ingress 규칙이 생기면서 그 파드가 default deny가 됐고, Gateway Envoy의 identity(`ingress`)가 허용 목록에 없습니다. `fromEntities: [ingress]` 규칙을 추가합니다.
 2. L3/L4는 패킷이 버려져 응답이 없습니다(timeout, exit 28). L7은 Envoy가 403 `Access denied`를 돌려줍니다.
 3. Gateway Envoy가 클라이언트 연결을 받아서 backend로 새 연결을 맺기 때문입니다. backend 입장에서 상대는 Envoy이고, Cilium은 이를 reserved identity `ingress`로 표시합니다.
 4. HTTPRoute/Gateway status → CiliumEnvoyConfig의 backend → `cilium-dbg service list`의 Service·backend → `hubble observe`의 실제 흐름 순서입니다.

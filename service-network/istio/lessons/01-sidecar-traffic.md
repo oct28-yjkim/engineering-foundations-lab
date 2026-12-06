@@ -1,15 +1,15 @@
-# I-01. Istio Sidecar 딥다이브 — 내 Pod 옆에 Envoy가 붙는 순간
+# I-01. Istio Sidecar 딥다이브 — 내 파드 옆에 Envoy가 붙는 순간
 
 [← Cilium C-03 정책·Hubble](../../cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) · [Istio 시작](../README.md) · [다음: I-02 트래픽 정책 →](02-traffic-policy.md)
 
 [공식 문서: Sidecar 설치](https://istio.io/latest/docs/setup/install/istioctl/) · [Gateway API로 진입](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/) · [istioctl proxy-config](https://istio.io/latest/docs/reference/commands/istioctl/#istioctl-proxy-config)
 
-**한 줄 요약:** Istio sidecar 모드는 **앱 Pod마다 Envoy 컨테이너를 하나 더 넣고**, 앱이 주고받는 모든 요청을 그 Envoy로 돌린 뒤, **istiod가 모든 Envoy에 설정을 실시간으로 내려보내는** 구조입니다.
+**한 줄 요약:** Istio sidecar 모드는 **앱 파드마다 Envoy 컨테이너를 하나 더 넣고**, 앱이 주고받는 모든 요청을 그 Envoy로 돌린 뒤, **istiod가 모든 Envoy에 설정을 실시간으로 내려보내는** 구조입니다.
 
 이 강의를 마치면:
 
 - istiod, sidecar(istio-proxy), istio-init, Gateway가 각각 무엇을 하는지 설명합니다.
-- namespace label 하나로 sidecar가 자동 주입되는 과정을 Pod의 컨테이너 수(1/1 → 2/2)로 확인합니다.
+- namespace label 하나로 sidecar가 자동 주입되는 과정을 파드의 컨테이너 수(1/1 → 2/2)로 확인합니다.
 - `istioctl proxy-status`, `proxy-config`로 istiod가 내려준 실제 Envoy 설정(listener·route·cluster·endpoint)을 읽습니다.
 - Gateway API(Gateway + HTTPRoute)로 클러스터 밖 요청을 mesh 안 서비스에 연결합니다.
 
@@ -18,32 +18,32 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | Service mesh | 모든 서비스 사이에 깔린 전용 우편망 | 서비스 간 요청을 프록시가 대신 주고받으며 보안·라우팅·관측을 붙이는 구조 |
-| istiod | 우편망 본부 | Kubernetes의 Service·Pod·정책을 읽어 각 Envoy에 xDS로 설정을 보내고, 인증서(신원)도 발급 |
-| Sidecar (istio-proxy) | 집집마다 붙은 개인 비서 | 앱 Pod 안에 추가되는 Envoy 컨테이너. 들어오고 나가는 요청을 모두 대신 처리 |
-| istio-init / istio-cni | 비서에게 우편물이 가도록 배선 공사 | Pod의 iptables 규칙을 바꿔 앱 트래픽을 15001(나가는)·15006(들어오는) 포트로 돌림 |
-| Injection | 비서 자동 배치 | namespace에 `istio-injection=enabled`가 있으면 새 Pod에 sidecar를 자동 추가 |
+| istiod | 우편망 본부 | Kubernetes의 Service·파드·정책을 읽어 각 Envoy에 xDS로 설정을 보내고, 인증서(신원)도 발급 |
+| Sidecar (istio-proxy) | 집집마다 붙은 개인 비서 | 앱 파드 안에 추가되는 Envoy 컨테이너. 들어오고 나가는 요청을 모두 대신 처리 |
+| istio-init / istio-cni | 비서에게 우편물이 가도록 배선 공사 | 파드의 iptables 규칙을 바꿔 앱 트래픽을 15001(나가는)·15006(들어오는) 포트로 돌림 |
+| Injection | 비서 자동 배치 | namespace에 `istio-injection=enabled`가 있으면 새 파드에 sidecar를 자동 추가 |
 | Gateway (Gateway API) | 건물 정문 | 클러스터 밖 요청을 받는 Envoy. `gatewayClassName: istio`면 Istio가 Deployment·Service를 자동 생성 |
 | HTTPRoute | 정문 안내 데스크 규칙 | "`/hello`로 오면 helloworld Service로" 같은 연결 규칙 |
 | xDS | 본부가 보내는 업무 지시서 | LDS(listener)·RDS(route)·CDS(cluster)·EDS(endpoint) 설정을 gRPC 스트림으로 전달 |
 
 ## 2. 구조
 
-**그림 1-1. 물리 구조: Pod마다 붙은 istio-proxy와 istiod**
+**그림 1-1. 물리 구조: 파드마다 붙은 istio-proxy와 istiod**
 
 ```mermaid
 flowchart LR
-    U["클러스터 밖 curl"] --> GW["Gateway Pod<br/>Envoy"]
+    U["클러스터 밖 curl"] --> GW["Gateway 파드<br/>Envoy"]
     subgraph CP["control plane: istio-system"]
         ISTIOD["istiod<br/>xDS + CA"]
     end
     subgraph NS["namespace netlab · istio-injection=enabled"]
-        subgraph P1["curl Pod"]
+        subgraph P1["curl 파드"]
             C["curl 컨테이너"] --> S1["istio-proxy"]
         end
-        subgraph P2["helloworld-v1 Pod"]
+        subgraph P2["helloworld-v1 파드"]
             S2["istio-proxy"] --> A2["앱 :5000"]
         end
-        subgraph P3["helloworld-v2 Pod"]
+        subgraph P3["helloworld-v2 파드"]
             S3["istio-proxy"] --> A3["앱 :5000"]
         end
     end
@@ -61,12 +61,12 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    SVC["Service helloworld :5000"] -->|"selector"| EPS["EndpointSlice<br/>v1 · v2 Pod IP"]
+    SVC["Service helloworld :5000"] -->|"selector"| EPS["EndpointSlice<br/>v1 · v2 파드 IP"]
     SVC -->|"istiod가 번역"| CL["Envoy cluster<br/>outbound|5000||helloworld"]
     EPS -->|"EDS"| CL
     OUT["outbound listener :15001<br/>iptables로 가로챔"] -->|"route"| CL
     IN["inbound listener :15006"] -->|"로컬 앱"| APP["앱 :5000"]
-    INJ["istio-injection=enabled"] -.->|"Pod 생성 시 sidecar 추가"| OUT
+    INJ["istio-injection=enabled"] -.->|"파드 생성 시 sidecar 추가"| OUT
     classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
     class INJ ctrl
 ```
@@ -74,10 +74,10 @@ flowchart LR
 | 구성 | 하는 일 | 어디서 확인 |
 | --- | --- | --- |
 | istiod | Service·Endpoint·VirtualService·정책을 Envoy 설정으로 번역, 워크로드 인증서 발급 | `kubectl -n istio-system get deploy istiod` |
-| istio-proxy | Pod 안 Envoy. 15001 outbound, 15006 inbound, 15000 admin, 15021 health | `kubectl get pod <pod> -o jsonpath='{.spec.containers[*].name}'` |
-| istio-init | Pod 시작 시 iptables로 트래픽을 sidecar에 돌리는 init 컨테이너 | `kubectl get pod <pod> -o jsonpath='{.spec.initContainers[*].name}'` |
-| 주입 webhook | Pod 생성 요청을 가로채 sidecar를 추가 | `kubectl get mutatingwebhookconfiguration` |
-| Gateway Deployment | Gateway 리소스마다 Istio가 만든 Envoy Pod와 Service | `kubectl -n netlab get deploy,svc -l gateway.networking.k8s.io/gateway-name=hello-gw` |
+| istio-proxy | 파드 안 Envoy. 15001 outbound, 15006 inbound, 15000 admin, 15021 health | `kubectl get pod <pod> -o jsonpath='{.spec.containers[*].name}'` |
+| istio-init | 파드 시작 시 iptables로 트래픽을 sidecar에 돌리는 init 컨테이너 | `kubectl get pod <pod> -o jsonpath='{.spec.initContainers[*].name}'` |
+| 주입 webhook | 파드 생성 요청을 가로채 sidecar를 추가 | `kubectl get mutatingwebhookconfiguration` |
+| Gateway Deployment | Gateway 리소스마다 Istio가 만든 Envoy 파드와 Service | `kubectl -n netlab get deploy,svc -l gateway.networking.k8s.io/gateway-name=hello-gw` |
 
 포트 번호는 고정입니다. 장애 때 "어느 포트에서 끊겼나"를 바로 읽을 수 있도록 외워 둡니다.
 
@@ -85,13 +85,13 @@ flowchart LR
 | --- | --- |
 | 15001 | 앱이 밖으로 보내는 요청을 받는 outbound listener |
 | 15006 | 밖에서 앱으로 오는 요청을 받는 inbound listener |
-| 15000 | Envoy admin (Pod 안 localhost) |
+| 15000 | Envoy admin (파드 안 localhost) |
 | 15020 / 15021 | 병합 metrics / health(readiness) |
 | 15012 | istiod xDS(mTLS) |
 
-## 3. 동작 흐름: curl Pod가 helloworld를 부를 때
+## 3. 동작 흐름: curl 파드가 helloworld를 부를 때
 
-**그림 1-3. 동작 흐름: curl Pod가 helloworld를 부를 때**
+**그림 1-3. 동작 흐름: curl 파드가 helloworld를 부를 때**
 
 ```mermaid
 sequenceDiagram
@@ -117,7 +117,7 @@ sequenceDiagram
 ```
 
 - 앱은 **평문 HTTP로 `helloworld:5000`만 부릅니다.** 암호화·endpoint 선택·재시도는 양쪽 sidecar가 처리합니다.
-- 5~6단계가 끝나야 Pod가 Ready가 됩니다. istiod가 죽어도 **이미 받은 설정으로는 계속 동작**하지만, 새 Pod·새 정책은 반영되지 않습니다.
+- 5~6단계가 끝나야 파드가 Ready가 됩니다. istiod가 죽어도 **이미 받은 설정으로는 계속 동작**하지만, 새 파드·새 정책은 반영되지 않습니다.
 
 ## 4. 기능 한눈에
 
@@ -125,7 +125,7 @@ sequenceDiagram
 | --- | --- |
 | 설치(sidecar) | `istioctl install --set profile=default -y` |
 | 자동 주입 켜기 | `kubectl label ns netlab istio-injection=enabled` |
-| 특정 Pod 주입 제외 | Pod label `sidecar.istio.io/inject: "false"` |
+| 특정 파드 주입 제외 | 파드 label `sidecar.istio.io/inject: "false"` |
 | 설정 동기화 상태 | `istioctl proxy-status` |
 | 실제 Envoy 설정 보기 | `istioctl proxy-config listeners|routes|clusters|endpoints <pod>.<ns>` |
 | 설정 오류 미리 찾기 | `istioctl analyze -n netlab` / 파일만: `istioctl analyze --use-kube=false x.yaml` |
@@ -234,7 +234,7 @@ istio-init
 helloworld istio-proxy
 ```
 
-label은 **이미 떠 있는 Pod를 바꾸지 않습니다.** 재시작해서 새로 만들어진 Pod에만 sidecar가 들어갑니다. (Istio 1.32에서 istio-proxy는 native sidecar로 initContainers에 들어갈 수 있습니다. 그때는 initContainers 줄에 `istio-init istio-proxy`가 함께 보입니다.)
+label은 **이미 떠 있는 파드를 바꾸지 않습니다.** 재시작해서 새로 만들어진 파드에만 sidecar가 들어갑니다. (Istio 1.32에서 istio-proxy는 native sidecar로 initContainers에 들어갈 수 있습니다. 그때는 initContainers 줄에 `istio-init istio-proxy`가 함께 보입니다.)
 
 ### LAB 1-3. mesh 안 호출과 v1/v2 분배 세기
 
@@ -366,7 +366,7 @@ Hello version: v2, instance: helloworld-v2-7c9d8b6f4d-zabcd
 
 `/other`의 404는 앱이 아니라 **Gateway Envoy가 route를 못 찾아서** 낸 응답입니다(helloworld 로그에 기록이 없음).
 
-### LAB 1-6. 사건: sidecar 없는 Pod가 섞이면
+### LAB 1-6. 사건: sidecar 없는 파드가 섞이면
 
 ```bash
 kubectl -n netlab run nomesh --image=curlimages/curl:8.23.0 \
@@ -382,7 +382,7 @@ nomesh   1/1     Running   0          10s
 Hello version: v1, instance: helloworld-v1-5b8c9d7f6c-uvwxy
 ```
 
-기본(PERMISSIVE) 모드에서는 mesh 밖 평문 요청도 받아 줍니다. I-03에서 STRICT로 바꾸면 이 요청이 끊깁니다. 이 Pod는 I-03까지 남겨 둡니다.
+기본(PERMISSIVE) 모드에서는 mesh 밖 평문 요청도 받아 줍니다. I-03에서 STRICT로 바꾸면 이 요청이 끊깁니다. 이 파드는 I-03까지 남겨 둡니다.
 
 ### 정리 (다음 강의로 이어서 할 경우 건너뜀)
 
@@ -394,21 +394,21 @@ kind delete cluster --name istio-lab
 
 | 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
 | --- | --- | --- |
-| label은 새 Pod에만 적용 | label 붙인 뒤에도 기존 Pod는 1/1 | `kubectl rollout restart` |
-| Pod마다 Envoy 1개 | Pod 수만큼 CPU·메모리(대략 수십 MiB씩)와 지연(왕복 두 번 프록시) 증가 | 리소스 request 지정, 규모가 크면 ambient(I-04) 검토 |
+| label은 새 파드에만 적용 | label 붙인 뒤에도 기존 파드는 1/1 | `kubectl rollout restart` |
+| 파드마다 Envoy 1개 | 파드 수만큼 CPU·메모리(대략 수십 MiB씩)와 지연(왕복 두 번 프록시) 증가 | 리소스 request 지정, 규모가 크면 ambient(I-04) 검토 |
 | 앱이 sidecar보다 먼저 네트워크 사용 | 시작 직후 요청 실패 | native sidecar(K8s 1.29+) 사용 또는 `holdApplicationUntilProxyStarts` |
 | Job/CronJob 종료 | 앱이 끝나도 sidecar가 남아 Job이 완료되지 않음 | native sidecar 모드면 해결, 아니면 종료 시 `curl -XPOST localhost:15020/quitquitquit` |
 | iptables 권한 | istio-init은 NET_ADMIN 권한 필요 | 권한 제한 클러스터는 istio-cni 사용 |
 | 포트 이름·appProtocol | 프로토콜을 잘못 추측하면 HTTP 기능(route, retry)이 안 붙음 | Service port name을 `http-*`, `grpc-*`로 하거나 `appProtocol` 지정 |
 | kind에는 LoadBalancer 없음 | Gateway ADDRESS가 비어 있음 | port-forward, NodePort, 또는 MetalLB/cloud-provider-kind |
-| istiod 장애 | 기존 트래픽은 유지, 새 Pod·설정 변경·인증서 갱신이 멈춤 | istiod 2개 이상, PDB |
+| istiod 장애 | 기존 트래픽은 유지, 새 파드·설정 변경·인증서 갱신이 멈춤 | istiod 2개 이상, PDB |
 
 ## 7. 문제 해결
 
 | 증상 | 먼저 볼 것 |
 | --- | --- |
-| Pod가 1/1 (sidecar 없음) | namespace label, Pod의 `sidecar.istio.io/inject`, `kubectl get mutatingwebhookconfiguration`, 재시작 여부 |
-| Pod가 1/2에서 멈춤 | `kubectl logs <pod> -c istio-proxy`의 xDS 연결 오류, istiod 상태 |
+| 파드가 1/1 (sidecar 없음) | namespace label, 파드의 `sidecar.istio.io/inject`, `kubectl get mutatingwebhookconfiguration`, 재시작 여부 |
+| 파드가 1/2에서 멈춤 | `kubectl logs <pod> -c istio-proxy`의 xDS 연결 오류, istiod 상태 |
 | `proxy-status`에 STALE 또는 목록에 없음 | istiod 로그, 15012 연결, NetworkPolicy가 istio-system을 막는지 |
 | Gateway가 PROGRAMMED False | `kubectl describe gateway`의 reason, GatewayClass `istio` 존재 여부 |
 | HTTPRoute Accepted False | parentRefs 이름·namespace, Gateway `allowedRoutes` |
@@ -428,16 +428,16 @@ cgroup v1 VM에서는 실제로 이 오류가 납니다. 패치 후에도 중첩
 ## 확인 문제
 
 1. namespace에 `istio-injection=enabled`를 붙였는데 `kubectl get pods`가 계속 1/1입니다. 이유와 해결책은?
-2. curl Pod 안의 앱은 평문 HTTP로 요청했습니다. 실제 네트워크에서 암호화는 어디서 시작하고 어디서 끝날까요?
+2. curl 파드 안의 앱은 평문 HTTP로 요청했습니다. 실제 네트워크에서 암호화는 어디서 시작하고 어디서 끝날까요?
 3. `/other` 요청의 404를 helloworld 앱이 냈는지 Gateway가 냈는지 어떻게 구별하나요?
-4. istiod Pod를 지우면 지금 오가는 요청은 끊길까요?
+4. istiod 파드를 지우면 지금 오가는 요청은 끊길까요?
 
 <details><summary>답 보기</summary>
 
-1. label은 Pod 생성 시점에만 적용됩니다. `kubectl -n netlab rollout restart deploy`로 Pod를 새로 만들면 2/2가 됩니다.
-2. curl Pod의 istio-proxy가 mTLS를 시작하고, helloworld Pod의 istio-proxy가 풀어 localhost로 앱에 넘깁니다. Pod 밖 네트워크 구간만 암호화됩니다.
+1. label은 파드 생성 시점에만 적용됩니다. `kubectl -n netlab rollout restart deploy`로 파드를 새로 만들면 2/2가 됩니다.
+2. curl 파드의 istio-proxy가 mTLS를 시작하고, helloworld 파드의 istio-proxy가 풀어 localhost로 앱에 넘깁니다. 파드 밖 네트워크 구간만 암호화됩니다.
 3. helloworld 로그에 요청이 없고, 응답이 `server: istio-envoy`이며 Gateway access log의 response flag가 `NR`(no route)입니다.
-4. 끊기지 않습니다. 각 Envoy는 받은 설정을 메모리에 유지합니다. 다만 새 Pod 주입, 설정 변경, 인증서 갱신이 멈춥니다.
+4. 끊기지 않습니다. 각 Envoy는 받은 설정을 메모리에 유지합니다. 다만 새 파드 주입, 설정 변경, 인증서 갱신이 멈춥니다.
 
 </details>
 

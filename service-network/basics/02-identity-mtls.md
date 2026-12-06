@@ -13,9 +13,9 @@
 | workload 신원 | netlab namespace의 frontend ServiceAccount | 어떤 서비스 workload가 연결했는가 |
 | 최종 사용자 신원 | 검증한 JWT의 issuer·subject | 어떤 사용자/클라이언트의 요청인가 |
 | Cilium security identity | 보안 관련 label 집합에 대응하는 identity | 네트워크 정책에서 어떤 workload 집단인가 |
-| 주소·전달 정보 | Pod IP, source IP, Host, X-Forwarded-For | 어디로 연결했거나 어떤 경로를 거쳤는가 |
+| 주소·전달 정보 | 파드 IP, source IP, Host, X-Forwarded-For | 어디로 연결했거나 어떤 경로를 거쳤는가 |
 
-Kubernetes의 ServiceAccount와 Service는 다릅니다. Service는 backend 접근을 위한 네트워크 추상화이고, ServiceAccount는 workload에 사용하는 계정입니다. 같은 ServiceAccount를 쓰는 여러 Pod는 같은 서비스 신원을 공유할 수 있습니다. Kubernetes API RBAC도 orders의 HTTP API 접근 허용과는 별도입니다.
+Kubernetes의 ServiceAccount와 Service는 다릅니다. Service는 backend 접근을 위한 네트워크 추상화이고, ServiceAccount는 workload에 사용하는 계정입니다. 같은 ServiceAccount를 쓰는 여러 파드는 같은 서비스 신원을 공유할 수 있습니다. Kubernetes API RBAC도 orders의 HTTP API 접근 허용과는 별도입니다.
 
 Istio의 peer principal은 인증서에서 확인한 신원입니다. 예를 들어 trust domain이 cluster.local이면 정책에는 **cluster.local/ns/netlab/sa/frontend** 같은 값을 사용합니다. JWT의 request principal은 별도 값입니다. 따라서 frontend의 인증서가 유효해도 최종 사용자 Alice의 주문 조회 권한까지 증명한 것은 아닙니다. [Istio principal과 requestPrincipal](https://istio.io/latest/docs/reference/config/security/authorization-policy/).
 
