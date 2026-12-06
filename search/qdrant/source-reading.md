@@ -1,6 +1,6 @@
 # Qdrant 고정 소스·공식 문서·논문 읽기 지도
 
-[과정](curriculum.md) · [기능 지도](feature-map.md) · [연구 강의](lessons/07-research-capstone.md)
+[과정](curriculum.md) · [기능 지도](feature-map.md) · [연구 과제](curriculum.md) · [07 분산(소스로 동작 확인한 예)](lessons/07-distributed.md)
 
 2026-10-04에 [공식 v1.19.1 release](https://github.com/qdrant/qdrant/releases/tag/v1.19.1), 공개 tag/파일 tree, 아래 일부 원문을 읽기 전용으로 확인했습니다. annotated tag 객체는 `de333e3c04660fe475d6275e9efc9fb9f54138fe`, 실제 **peeled commit은 `6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de`**입니다. 아래 링크는 후자를 고정합니다. 소스 경로 확인은 빌드/테스트/서버 실행 증거가 아닙니다.
 

@@ -23,7 +23,7 @@
 
 | 범위 | 통과 조건 | 기본 runner가 대신하지 못하는 것 |
 | --- | --- | --- |
-| FEATURE | [수동 고급 절차](labs/advanced.md)의 nested/multivector/alias/strict mode의 예상·반례·회복 | 기능별 설정 존재만 확인하고 동작 완료 주장 |
+| FEATURE | [02강 LAB 2-3](lessons/02-payload-filter.md)(nested), [01강 LAB 1-5](lessons/01-vectors-distance.md)(멀티벡터), [06강 LAB 6-1·6-2](lessons/06-operations-features.md)(strict mode·별칭)의 예상·반례·회복 | 기능별 설정 존재만 확인하고 동작 완료 주장 |
 | ANN | 같은 corpus/distance/filter의 exact oracle, index 완료 증거, recall/latency/memory 비교 | 작은 점 몇 개의 exact 결과를 HNSW 성능으로 부르기 |
 | RESTORE | 새 target에서 snapshot 복원 후 IDs·payload·vector schema·검색 정답 확인 | snapshot 파일 생성 성공만으로 DR 완료 주장 |
 | SECURITY | 서로 다른 주체의 허용·거부, TLS 검증, 읽기/쓰기/관리 경계 | tenant filter를 뺀 client를 차단하지 못하는 검증 |

@@ -1,5 +1,22 @@
 # Qdrant LAB 검증 기록
 
+## 2026-12-06 강의 표준 재작성 뒤 실측
+
+Ubuntu 24.04(커널 6.18), Docker 29.9, `qdrant/qdrant:v1.19.1`(commit 6ab21ca)에서 `python3 scripts/lab_run.py search/qdrant`가 전부 통과했습니다. 강의 00~07의 expect 블록 44개(07강 `lab_down` 1개는 skip), lab_up·lab_check·lab_down 포함 57초. 이미지는 미리 받아 둔 상태입니다.
+
+| 강의 | 실측으로 확정한 것 |
+| --- | --- |
+| 00 | 6점 fixture의 dense 순위·tenant 필터, 벡터 이름 순서는 응답마다 바뀜(`jq -S` 필요) |
+| 01 | Cosine은 저장 시 정규화, uint8은 300→255·1.7→1로 잘림, `using` 없는 named vector 검색은 이름 빈 오류, 행 2개 정수 멀티벡터는 sparse로 오인되어 거부 |
+| 02 | `is_empty`=없음·null·[], `is_null`=null·[null], `""`는 비어 있지 않음. integer 인덱스는 문자열 값을 건너뜀. facet·order_by는 인덱스 필요 |
+| 03 | `wait=false`→acknowledged, `wait=true`→completed. `update_filter`·insert_only·update_only는 적용되지 않아도 completed. SIGKILL 뒤 WAL 재생 0/21→21/21, 재시작 후 grey → 빈 PATCH로 깨움 |
+| 04 | 기본 full_scan_threshold(10,000KB)에서는 HNSW가 있어도 recall 1.000. 임계값 10에서 m16: ef10≈0.57~0.60, 40≈0.84, 100≈0.95, 200≈0.99. m4·ef_construct16은 200에서도 ≈0.64. int8: 원본 5,004KB → 양자화 1,332KB, rescore 없이 근사 점수, oversampling 4에서 exact와 같음 |
+| 05 | RRF(k=2, 0부터 순위) 2,1,4,3 = .833/.75/.333/.25, DBSF(표본 표준편차, μ±3σ) 1.167/1/.5/.333. recommend average_vector = 2·pos − neg |
+| 06 | strict mode 400 메시지 3종, 별칭 원자 전환, 스냅샷 체크섬 64자·복원본에 별칭 0개, 키 없음 401·읽기 전용 키 쓰기 403·JWT 컬렉션 제한 |
+| 07 | 노드 정지 + 쓰기 일관성 3 → 500, 읽기 all·majority 실패·quorum 성공, 일관성 2로 쓰면 Dead 1, 복귀 후 Active 9·count 7 |
+
+실행마다 흔들리는 값: 04강 recall(±0.03)과 양자화 rescore 결과(분위수 표본 추출)는 정규식·`...`로 범위만 비교하고 실제 숫자는 강의의 "출력 예시"에 남겼습니다.
+
 ## 2026-12-06 공통 러너 실측
 
 Ubuntu 24.04, Docker 29.9, `qdrant/qdrant:v1.19.1`에서 `python3 scripts/lab_run.py search/qdrant`가 전부 통과했습니다(README 4블록, advanced 6블록, cluster 9블록, lab_up·lab_check·lab_down 포함 약 3분). 아래 2026-10-04 기록의 "미검증 범위" 중 기본 runner·수동 고급 LAB·3노드 이탈/복귀는 이 실행으로 확인했습니다.
@@ -55,7 +72,7 @@ docker compose -f search/qdrant/compose.yaml config --services
 docker compose -f search/qdrant/compose.cluster.yaml config --services
 ```
 
-실제 엔진 시험은 Docker를 준비한 후 [환경](../environment.md)→[기본](README.md)→[고급 기능](advanced.md)→[별도 3노드](cluster.md) 순서로 선택합니다. 자신의 실행일·OS·engine/Compose·image digest·서버 응답 version·collection·요청 원장·실제 결과를 추가 기록합니다. 기존 기록을 덮어쓰지 않습니다.
+실제 엔진 시험은 Docker를 준비한 후 [환경](../environment.md)→[LAB 안내](README.md)→강의 00~07 순서로 진행합니다(2026-12-06 강의 재구성 뒤 기준). 자신의 실행일·OS·engine/Compose·image digest·서버 응답 version·collection·요청 원장·실제 결과를 추가 기록합니다. 기존 기록을 덮어쓰지 않습니다.
 
 ### 2026-10-04 당시 미검증 범위
 
