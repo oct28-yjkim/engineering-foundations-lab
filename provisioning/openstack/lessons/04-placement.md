@@ -20,7 +20,7 @@
 | Resource class | 물건 종류 | `VCPU`, `MEMORY_MB`, `DISK_GB` 등 |
 | Inventory | 창고 재고표 | 종류별 총량(`total`), 예약분(`reserved`), 초과 판매 배율(`allocation_ratio`) |
 | Allocation | 출고 장부 | "VM X가 노드 A의 VCPU 1, MEMORY_MB 512를 사용" |
-| Consumer | 물건을 가져간 사람 | 보통 VM(서버 UUID) |
+| 소비자(consumer) | 물건을 가져간 사람 | 보통 VM(서버 UUID) |
 | Allocation ratio | 초과 판매 배율 | CPU 4.0이면 물리 코어 1개를 vCPU 4개로 판매 |
 | Trait | 창고 특징 꼬리표 | `HW_CPU_X86_AVX2`(CPU 기능), `CUSTOM_SSD`(직접 만든 꼬리표) |
 | Allocation candidates | 출고 가능 창고 목록 | 요구 조건을 만족하는 노드 후보 |
@@ -73,7 +73,7 @@ flowchart LR
     RP["Resource provider<br/>compute 노드 1개"] -->|"가짐"| INV["Inventory<br/>VCPU · MEMORY_MB · DISK_GB<br/>total · reserved · allocation_ratio"]
     RP -->|"붙음"| TRAIT["Trait<br/>HW_CPU_X86_AVX2 · CUSTOM_*"]
     RP -->|"묶임"| AGG["Aggregate"]
-    CONS["Consumer<br/>VM UUID"] -->|"기록"| ALLOC["Allocation<br/>자원별 사용량"]
+    CONS["소비자<br/>VM UUID"] -->|"기록"| ALLOC["Allocation<br/>자원별 사용량"]
     ALLOC -->|"차감"| INV
 ```
 

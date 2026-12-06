@@ -4,12 +4,12 @@
 
 [용어 사전](../glossary.md#운영) · [공식 문서: Operations](https://kafka.apache.org/documentation/#operations) · [Monitoring](https://kafka.apache.org/documentation/#monitoring)
 
-**한 줄 요약:** Kafka 운영은 "지금 건강한가"를 몇 가지 숫자로 빠르게 판단하는 데서 시작합니다. 복제가 모자란 파티션, 쓰기가 거절되는 파티션, 리더 없는 파티션, controller 지연, consumer lag. 이 다섯 개가 0이면 대부분 정상입니다. 이 강의는 그 점검을 함수 하나로 만들고, 실무에서 가장 자주 하는 작업인 lag 진단, 순차 재시작, 리더 되돌리기, 파티션 이동을 직접 해 봅니다.
+**한 줄 요약:** Kafka 운영은 "지금 건강한가"를 몇 가지 숫자로 빠르게 판단하는 데서 시작합니다. 복제가 모자란 파티션, 쓰기가 거절되는 파티션, 리더 없는 파티션, controller 지연, 소비자(consumer) lag. 이 다섯 개가 0이면 대부분 정상입니다. 이 강의는 그 점검을 함수 하나로 만들고, 실무에서 가장 자주 하는 작업인 lag 진단, 순차 재시작, 리더 되돌리기, 파티션 이동을 직접 해 봅니다.
 
 이 강의를 마치면:
 
 - 클러스터 건강 점검을 한 번에 실행하고 결과를 읽습니다.
-- consumer lag이 쌓인 그룹에서 어느 파티션이 문제인지 찾습니다.
+- 소비자 lag이 쌓인 그룹에서 어느 파티션이 문제인지 찾습니다.
 - broker를 하나씩 재시작하면서 복제가 다 돌아온 뒤에 다음 broker로 넘어갑니다.
 - 파티션 복제본을 다른 broker로 옮기고(재배치) 복제 속도를 제한합니다.
 
@@ -37,7 +37,7 @@ flowchart LR
         Q["controller quorum<br/>voter lag"]
         F["broker 등록<br/>isFenced"]
         U["URP · under-min-ISR<br/>· unavailable"]
-        L["consumer lag<br/>(그룹·파티션별)"]
+        L["소비자 lag<br/>(그룹·파티션별)"]
         D["디스크 사용량<br/>(파티션별 크기)"]
     end
     Q & F & U --> H{"health 함수"}
@@ -76,7 +76,7 @@ flowchart TB
 | 복제 부족 | `kafka-topics.sh --describe --under-replicated-partitions` | 출력 없음 |
 | 쓰기 거절 위험 | `--under-min-isr-partitions` | 출력 없음 |
 | 리더 없음 | `--unavailable-partitions` | 출력 없음 |
-| consumer 지연 | `kafka-consumer-groups.sh --describe --group G` | LAG이 늘어나지 않음 |
+| 소비자 지연 | `kafka-consumer-groups.sh --describe --group G` | LAG이 늘어나지 않음 |
 | 디스크 | `kafka-log-dirs.sh --describe` | 파티션 크기 증가가 보존 정책 안에서 멈춤 |
 
 운영에서는 같은 값을 JMX 지표(`UnderReplicatedPartitions`, `UnderMinIsrPartitionCount`, `OfflinePartitionsCount`, `ActiveControllerCount` 등)로 모니터링 시스템에 모읍니다. 이 강의는 CLI로 같은 값을 직접 봅니다.
@@ -162,7 +162,7 @@ health
 
 ### LAB 7-2. lag이 쌓인 그룹 진단
 
-초당 3,000건으로 3만 건을 쓰고, consumer는 3,000건만 처리하고 멈춘 상황을 만듭니다.
+초당 3,000건으로 3만 건을 쓰고, 소비자는 3,000건만 처리하고 멈춘 상황을 만듭니다.
 
 ```bash
 kx 1 kafka-topics.sh --bootstrap-server $B --create --topic clicks --partitions 3 --replication-factor 3
@@ -183,10 +183,10 @@ PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG
 
 lag 합계는 27,000입니다. 진단 순서는 다음과 같습니다.
 
-1. **활성 멤버가 있나?** `--describe --state`의 `#MEMBERS`. 0이면 consumer가 죽어 있음 → 애플리케이션부터.
-2. **한 파티션만 큰가, 전부 큰가?** 하나만 크면 그 파티션의 뜨거운 key 또는 그 담당 consumer 문제. 전부 크면 처리 속도 부족.
+1. **활성 멤버가 있나?** `--describe --state`의 `#MEMBERS`. 0이면 소비자가 죽어 있음 → 애플리케이션부터.
+2. **한 파티션만 큰가, 전부 큰가?** 하나만 크면 그 파티션의 뜨거운 key 또는 그 담당 소비자 문제. 전부 크면 처리 속도 부족.
 3. **lag이 늘고 있나, 줄고 있나?** 1분 간격으로 두 번 보고 비교. 줄고 있으면 따라잡는 중.
-4. **늘고 있다면**: consumer 수 < 파티션 수면 consumer 추가, 이미 같으면 처리 로직 최적화 또는 파티션 증가.
+4. **늘고 있다면**: 소비자 수 < 파티션 수면 소비자 추가, 이미 같으면 처리 로직 최적화 또는 파티션 증가.
 
 디스크에서 얼마나 차지하는지도 봅니다.
 
@@ -368,7 +368,7 @@ lab_down
 | 강제 종료(`kill -9`)는 controlled shutdown 없음 | 리더 이동이 세션 만료(9초)까지 늦어지고 재시작 시 로그 복구 시간 증가 | 정상 종료 신호와 충분한 `stop_grace_period` |
 | 재배치는 복사 트래픽을 만든다 | 제한 없이 하면 서비스 트래픽과 디스크를 잡아먹음 | `--throttle`로 상한, 한 번에 몇 토픽씩 |
 | `--verify`를 안 하면 throttle이 남음 | 이후 정상 복제까지 느려짐 | 완료 후 `--verify` 한 번 더 |
-| 파티션 수는 늘리기만 가능 | 늘리면 key → 파티션 매핑이 바뀌어 순서 보장 깨짐 | 처음부터 여유 있게, 늘릴 땐 consumer 영향 검토 |
+| 파티션 수는 늘리기만 가능 | 늘리면 key → 파티션 매핑이 바뀌어 순서 보장 깨짐 | 처음부터 여유 있게, 늘릴 땐 소비자 영향 검토 |
 | lag 숫자만으로는 원인 불명 | 멈춤·느림·쏠림이 같은 숫자로 보임 | 멤버 수, 파티션별 분포, 시간에 따른 추세를 함께 |
 | CLI 점검은 순간값 | 짧은 장애를 놓침 | JMX 지표를 모니터링 시스템에 수집하고 알림 |
 | `down -v`는 되돌릴 수 없음 | 실습 데이터 전부 삭제 | 실습 환경에서만 사용 |
@@ -382,7 +382,7 @@ lab_down
 | unavailable 파티션 | 복제본을 가진 broker가 모두 죽었나 | 그 broker들 복구. unclean 선출은 데이터 유실을 감수할 때만 |
 | controller voter lag 증가 | 그 노드의 디스크·CPU | 06 강의 문제 해결 표 |
 | broker `isFenced: true` | 하트비트 실패(네트워크, 장기 GC) | broker 로그, controller 접속 확인 |
-| consumer lag 증가 | LAB 7-2 진단 순서 | consumer 추가·최적화·파티션 증가 |
+| 소비자 lag 증가 | LAB 7-2 진단 순서 | 소비자 추가·최적화·파티션 증가 |
 | 특정 broker만 바쁨 | 리더 분포 (`--describe`), 파티션 크기 분포 | preferred 선출, 재배치 |
 | 디스크 거의 참 | `kafka-log-dirs.sh`로 큰 파티션 | 보존 기간(`retention.ms`)·크기(`retention.bytes`) 조정, 재배치, 디스크 증설 |
 | 재배치가 안 끝남 | `--verify`, throttle 값, 대상 broker 상태 | throttle 상향, 필요하면 `--cancel` 후 `moves-rollback.json`으로 원복 |
@@ -390,16 +390,16 @@ lab_down
 ## 확인 문제
 
 1. 순차 재시작 중 kafka-2를 재시작하고 10초 뒤 URP가 아직 5개 남아 있습니다. kafka-1을 바로 재시작하면 무슨 일이 생기나요?
-2. 그룹 lag이 파티션 0에서만 50만이고 나머지는 0입니다. consumer를 2배로 늘리면 해결될까요?
+2. 그룹 lag이 파티션 0에서만 50만이고 나머지는 0입니다. 소비자를 2배로 늘리면 해결될까요?
 3. 재배치 작업을 시작하고 `--verify`를 한 번도 실행하지 않았습니다. 무슨 문제가 남나요?
 4. 건강 점검의 `[under-replicated]`는 비어 있는데 사용자가 쓰기가 느리다고 합니다. 다음으로 무엇을 보나요?
 
 <details><summary>답 보기</summary>
 
 1. kafka-2 복제본이 아직 ISR에 없는 파티션에서 kafka-1까지 빠지면 ISR이 1개가 됩니다. min ISR 2 미만이라 그 파티션의 `acks=all` 쓰기가 실패합니다.
-2. 아닙니다. 파티션 0은 그룹 안에서 한 consumer만 읽습니다. 그 파티션에 데이터가 몰리는 key가 있는지, 그 consumer가 느린지를 봐야 합니다.
+2. 아닙니다. 파티션 0은 그룹 안에서 한 소비자만 읽습니다. 그 파티션에 데이터가 몰리는 key가 있는지, 그 소비자가 느린지를 봐야 합니다.
 3. 재배치는 끝나도 broker·토픽에 걸린 복제 속도 제한이 남아, 이후 broker 복구나 정상 복제가 느려집니다.
-4. 리더 분포(특정 broker 쏠림), producer 쪽 지연 지표(`request-latency`), 디스크·네트워크 사용률, 클라이언트 쿼터에 걸렸는지(throttle-time 지표)를 봅니다.
+4. 리더 분포(특정 broker 쏠림), 생산자(producer) 쪽 지연 지표(`request-latency`), 디스크·네트워크 사용률, 클라이언트 쿼터에 걸렸는지(throttle-time 지표)를 봅니다.
 
 </details>
 

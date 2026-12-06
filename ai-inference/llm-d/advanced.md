@@ -22,7 +22,7 @@ standalone의 Envoy sidecar와 외부 Gateway API 모드는 배포 경로가 다
 
 ## C. 정확한 KV events·tiered cache
 
-[Precise prefix guide](https://github.com/llm-d/llm-d/tree/v1.0.0/guides/precise-prefix-cache-routing)와 [공식 기능 지도](https://llm-d.ai/docs/well-lit-paths)를 기준으로 지원 모델/engine·KV connector·tokenizer·event transport 조합을 선택합니다. producer event의 block 생성/eviction, consumer 반영 지연, cache state 재동기화를 관측합니다.
+[Precise prefix guide](https://github.com/llm-d/llm-d/tree/v1.0.0/guides/precise-prefix-cache-routing)와 [공식 기능 지도](https://llm-d.ai/docs/well-lit-paths)를 기준으로 지원 모델/engine·KV connector·tokenizer·event transport 조합을 선택합니다. 생산자 event의 block 생성/eviction, 소비자 반영 지연, cache state 재동기화를 관측합니다.
 
 완료 기준: approximate/precise 구분, cache 이벤트 수신 증거, eviction 후 routing 변화, event 경로 장애/복구. CPU/disk offload는 VRAM→host memory→storage 전송 비용과 여유 용량을 각각 측정합니다. 기본 GPT-2 manifest에는 이 설정이 없으며 모든 connector의 GPT-2 지원을 보장하지 않습니다.
 

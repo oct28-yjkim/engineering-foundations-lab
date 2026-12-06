@@ -4,11 +4,11 @@
 
 [용어 사전](../glossary.md) · [공식 문서: What is NATS](https://docs.nats.io/nats-concepts/what-is-nats) · [Core NATS](https://docs.nats.io/learn/core-nats/) · [JetStream](https://docs.nats.io/concepts/jetstream)
 
-**한 줄 요약:** NATS는 **이름(서브젝트)으로 메시지를 배달하는 우체국**입니다. Core NATS는 지금 구독 중인 사람에게만 바로 건네고 보관하지 않습니다. JetStream을 켜면 같은 서버가 메시지를 디스크에 보관하고(스트림), 누가 어디까지 받았는지 기억합니다(컨슈머).
+**한 줄 요약:** NATS는 **이름(서브젝트)으로 메시지를 배달하는 우체국**입니다. Core NATS는 지금 구독 중인 사람에게만 바로 건네고 보관하지 않습니다. JetStream을 켜면 같은 서버가 메시지를 디스크에 보관하고(스트림), 누가 어디까지 받았는지 기억합니다(소비자, consumer).
 
 이 강의를 마치면:
 
-- 서버·클라이언트·서브젝트·스트림·컨슈머가 각각 무엇을 하는지 한 장의 그림으로 설명합니다.
+- 서버·클라이언트·서브젝트·스트림·소비자가 각각 무엇을 하는지 한 장의 그림으로 설명합니다.
 - nats-server 2.15.0 한 대를 띄우고 Core 메시지와 JetStream 메시지를 하나씩 주고받습니다.
 - 구독자가 없을 때 Core 메시지는 사라지고 JetStream 메시지는 남는다는 것을 직접 확인합니다.
 - 모니터링 포트(8222)와 저장 디렉터리에서 서버 상태를 읽습니다.
@@ -25,8 +25,8 @@
 | Core NATS | 손에서 손으로 건네기 | 구독자에게 바로 전달하고 보관하지 않음. 최대 한 번(at-most-once) |
 | JetStream | 보관함이 있는 우체국 | 서버 안의 저장·재전달 기능. `-js` 옵션으로 켬 |
 | 스트림(stream) | 보관함 | 정해진 서브젝트의 메시지를 순번(sequence)을 붙여 저장하는 곳 |
-| 컨슈머(consumer) | 보관함 열람 기록 | 스트림을 어디부터 읽었고 무엇을 확인(ACK)했는지 서버가 기억하는 상태 |
-| ACK | 수령 확인 서명 | 컨슈머가 "이 메시지 처리했다"고 서버에 알리는 응답 |
+| 소비자(소비자) | 보관함 열람 기록 | 스트림을 어디부터 읽었고 무엇을 확인(ACK)했는지 서버가 기억하는 상태 |
+| ACK | 수령 확인 서명 | 소비자가 "이 메시지 처리했다"고 서버에 알리는 응답 |
 
 ## 2. 구조
 
@@ -44,7 +44,7 @@ flowchart TB
         end
         DISK[("저장 디렉터리<br/>lab-workspaces/nats-run/single/jetstream")]
         PUB["nt pub · nt js pub<br/>(nats-py 클라이언트)"]
-        SUB["nt sub · nt consumer next<br/>(nats-py 클라이언트)"]
+        SUB["nt sub · nt 소비자 next<br/>(nats-py 클라이언트)"]
         CURL["curl · mon 함수"]
     end
     PUB -->|"TCP 4222 PUB"| CORE
@@ -63,9 +63,9 @@ flowchart TB
 | 구성 요소 | 하는 일 | 이 LAB의 위치 |
 | --- | --- | --- |
 | Core 라우터 | 연결 관리, 서브젝트 매칭, 구독자에게 복사 전달 | 같은 프로세스, 127.0.0.1:4222 |
-| JetStream 엔진 | 스트림 저장, 컨슈머 상태, 재전달, 클러스터에서는 Raft 복제 | 같은 프로세스. `-js -sd <디렉터리>`로 켬 |
+| JetStream 엔진 | 스트림 저장, 소비자 상태, 재전달, 클러스터에서는 Raft 복제 | 같은 프로세스. `-js -sd <디렉터리>`로 켬 |
 | 모니터링 HTTP | `/varz`(서버) `/connz`(연결) `/subsz`(구독) `/jsz`(JetStream) `/healthz` | 127.0.0.1:8222 |
-| 저장 디렉터리 | 스트림 메시지 블록(`msgs/1.blk`)과 컨슈머 상태(`obs/`) | `lab-workspaces/nats-run/single` |
+| 저장 디렉터리 | 스트림 메시지 블록(`msgs/1.blk`)과 소비자 상태(`obs/`) | `lab-workspaces/nats-run/single` |
 | `nt` | 이 코스용 작은 CLI(`labs/ntcli.py`). 공식 `nats` CLI와 같은 일을 함 | 리포지토리 안 |
 
 **그림 0-2. 논리 구조: 코스 전체 지도**
@@ -74,7 +74,7 @@ flowchart TB
 flowchart LR
     SUBJ["서브젝트<br/>orders.eu.created"] -->|"01·02강: 매칭·전달 패턴"| CORE["Core NATS<br/>구독자에게 바로 전달"]
     SUBJ -->|"03강: 스트림이 담을 서브젝트"| STREAM[("스트림<br/>순번 1, 2, 3...")]
-    STREAM -->|"04강: 읽기 위치·ACK"| CONS["컨슈머<br/>delivered · ack_floor"]
+    STREAM -->|"04강: 읽기 위치·ACK"| CONS["소비자<br/>delivered · ack_floor"]
     STREAM -.->|"05강: Raft 복제"| REPL["복제본 3개<br/>리더 1 + 팔로워 2"]
     ACC["계정·권한<br/>06강"] -.->|"누가 어떤 서브젝트를"| SUBJ
     STREAM -->|"07강: 위에 얹은 저장소"| KV["KV · Object Store"]
@@ -104,13 +104,13 @@ sequenceDiagram
     P->>S: PUB orders.eu "kept" + reply 서브젝트 (JetStream 발행)
     S->>D: 순번 1로 저장
     S-->>P: PubAck {stream: ORDERS, seq: 1}
-    Note over P,D: 구독자가 없어도 스트림에 남고, 나중에 컨슈머로 읽음
+    Note over P,D: 구독자가 없어도 스트림에 남고, 나중에 소비자로 읽음
 ```
 
 1. 구독자는 먼저 `SUB`로 관심 있는 서브젝트를 등록합니다. 서버는 이 목록(sublist)을 메모리에 둡니다.
 2. 발행자가 `PUB`를 보내면 서버는 서브젝트와 맞는 구독을 찾아 각각에 `MSG`로 복사해 보냅니다. 맞는 구독이 없으면 메시지는 그대로 버려집니다.
 3. JetStream 발행은 응답 받을 주소(reply 서브젝트)를 붙인 같은 `PUB`입니다. 스트림이 저장을 마치면 PubAck(스트림 이름과 순번)를 돌려줍니다.
-4. 컨슈머는 스트림에서 메시지를 꺼내 전달하고, ACK를 받을 때까지 "전달했지만 확인 안 됨" 상태로 기억합니다.
+4. 소비자는 스트림에서 메시지를 꺼내 전달하고, ACK를 받을 때까지 "전달했지만 확인 안 됨" 상태로 기억합니다.
 
 ## 4. 기능 한눈에
 
@@ -121,7 +121,7 @@ sequenceDiagram
 | 큐 그룹 | 같은 그룹 구독자 중 한 명에게만 전달 | `nt sub --queue` | `nats sub --queue` |
 | 스트림 | 서브젝트를 저장, 보존 한도 지정 | `nt stream add/info` | `nats stream add/info` |
 | JetStream 발행 | 저장 확인(PubAck) 받기, 중복 제거 | `nt js pub [--id]` | `nats pub --jetstream` |
-| 컨슈머 | 읽기 위치·ACK·재전달 관리 | `nt consumer add/next/info` | `nats consumer add/next/info` |
+| 소비자 | 읽기 위치·ACK·재전달 관리 | `nt consumer add/next/info` | `nats consumer add/next/info` |
 | 모니터링 | 서버·연결·구독·JetStream 상태 | `mon /varz` 등 | `nats server info`(시스템 계정 필요) |
 | KV·Object Store | 스트림 위의 키-값 저장소·파일 저장소 | `nt kv`, `nt obj` | `nats kv`, `nats object` |
 
@@ -198,7 +198,7 @@ stream ORDERS: subjects=orders.> storage=file retention=limits replicas=1
   state: messages=3 bytes=162 first_seq=1 last_seq=3 consumers=0
 ```
 
-이제 컨슈머를 만들어 처음부터 읽습니다. 컨슈머는 "어디까지 읽었나"를 서버에 저장하므로, 같은 이름으로 다시 읽으면 이어서 읽습니다.
+이제 소비자를 만들어 처음부터 읽습니다. 소비자는 "어디까지 읽었나"를 서버에 저장하므로, 같은 이름으로 다시 읽으면 이어서 읽습니다.
 
 ```bash
 nt consumer add ORDERS first-reader
@@ -221,7 +221,7 @@ msg stream_seq=3 consumer_seq=3 delivered=1 pending=0 subject=orders.eu.created 
 가져온 메시지 없음
 ```
 
-LAB 0-2의 Core 구독자는 "지금" 오는 것만 받았지만, 컨슈머는 과거에 저장된 1번부터 받았습니다. 마지막 줄은 더 읽을 것이 없다는 뜻입니다(`pending=0`). 모두 ACK했지만 스트림에는 3건이 그대로 있습니다. 기본 보존 정책(limits)은 ACK와 상관없이 한도까지 보관하기 때문입니다(03강).
+LAB 0-2의 Core 구독자는 "지금" 오는 것만 받았지만, 소비자는 과거에 저장된 1번부터 받았습니다. 마지막 줄은 더 읽을 것이 없다는 뜻입니다(`pending=0`). 모두 ACK했지만 스트림에는 3건이 그대로 있습니다. 기본 보존 정책(limits)은 ACK와 상관없이 한도까지 보관하기 때문입니다(03강).
 
 ### LAB 0-4. 서버 안 들여다보기
 
@@ -257,8 +257,8 @@ cd lab-workspaces/nats-run/single/jetstream && find . -path '*ORDERS*' | sort; c
 | `in_msgs`·`out_msgs` | 서버가 받은·보낸 메시지 수. 우리가 보낸 5건보다 많은 것은 `$JS.API` 관리 요청·응답과 PubAck도 메시지이기 때문 |
 | `$G` | 계정 이름. 계정을 설정하지 않으면 모두 전역 계정 `$G`에 속함(06강) |
 | `msgs/1.blk` | 메시지가 순서대로 붙는 블록 파일. 블록이 차면 `2.blk`가 생김 |
-| `meta.inf` | 스트림·컨슈머 설정(JSON). `meta.sum`은 그 체크섬 |
-| `obs/first-reader/o.dat` | 컨슈머 상태(어디까지 전달·확인했나) |
+| `meta.inf` | 스트림·소비자 설정(JSON). `meta.sum`은 그 체크섬 |
+| `obs/first-reader/o.dat` | 소비자 상태(어디까지 전달·확인했나) |
 
 ## 6. 제약사항과 주의점
 
@@ -283,7 +283,7 @@ cd lab-workspaces/nats-run/single/jetstream && find . -path '*ORDERS*' | sort; c
 ## 확인 문제
 
 1. LAB 0-2에서 첫 번째 메시지가 아무에게도 전달되지 않았는데 발행자는 왜 오류를 받지 않았나요?
-2. 스트림의 순번(stream_seq)과 컨슈머의 순번(consumer_seq)은 각각 무엇을 셉니까?
+2. 스트림의 순번(stream_seq)과 소비자의 순번(consumer_seq)은 각각 무엇을 셉니까?
 3. 모든 메시지를 ACK했는데 `messages=3`이 그대로인 이유는 무엇인가요?
 4. JetStream을 쓰는 서버에서 Core 발행(`nt pub orders.x`)을 하면 스트림에 저장될까요? 저장된다면 Core 발행과 JetStream 발행의 차이는 무엇일까요?
 
@@ -291,7 +291,7 @@ cd lab-workspaces/nats-run/single/jetstream && find . -path '*ORDERS*' | sort; c
 <summary>답 보기</summary>
 
 1. Core 발행은 서버에 메시지를 넘기면 끝납니다. 서버는 맞는 구독이 없으면 조용히 버리고 발행자에게 알리지 않습니다(요청·응답의 no responders는 예외, 02강).
-2. stream_seq는 스트림에 저장된 위치(모든 컨슈머가 공유), consumer_seq는 그 컨슈머가 전달을 시도한 횟수입니다. 재전달이 일어나면 consumer_seq만 늘어납니다(04강).
+2. stream_seq는 스트림에 저장된 위치(모든 소비자가 공유), consumer_seq는 그 소비자가 전달을 시도한 횟수입니다. 재전달이 일어나면 consumer_seq만 늘어납니다(04강).
 3. 기본 보존 정책 limits는 ACK와 관계없이 개수·크기·기간 한도까지 보관합니다. ACK하면 지우는 정책은 workqueue·interest입니다(03강).
 4. 저장됩니다. 스트림은 서브젝트를 보고 담기 때문입니다. 다만 Core 발행은 PubAck를 기다리지 않으므로 발행자는 저장 성공 여부와 순번을 모릅니다(03강 LAB 3-2).
 

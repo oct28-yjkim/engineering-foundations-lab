@@ -13,7 +13,7 @@
 
 ### 원리와 내부동작
 
-KV bucket/key/revision/history/watch/TTL과 실제 stream·subject·consumer의 대응을 조사합니다. 단일 key CAS와 다중 key transaction은 다르고, read consistency는 API·replica·direct read 경로의 가정에 영향을 받습니다. “가장 최신으로 읽었다”는 claim은 관측 경로와 실패 조건을 명시해야 합니다.
+KV bucket/key/revision/history/watch/TTL과 실제 stream·subject·소비자(consumer)의 대응을 조사합니다. 단일 key CAS와 다중 key transaction은 다르고, read consistency는 API·replica·direct read 경로의 가정에 영향을 받습니다. “가장 최신으로 읽었다”는 claim은 관측 경로와 실패 조건을 명시해야 합니다.
 
 Object Store에서는 metadata와 chunk의 관계, digest 검증, 부분 upload, 교체, 삭제·purge·link의 차이를 분석합니다. 크기와 시간 상한이 있는 합성 byte fixture만 사용합니다. chunk가 존재하거나 upload 함수가 반환한 사실만으로 독립 download 결과를 대신하지 않습니다.
 
@@ -24,8 +24,8 @@ Object Store에서는 metadata와 chunk의 관계, digest 검증, 부분 upload,
 1. KV 합성 key 하나를 두 writer가 같은 revision에서 변경하게 합니다. 사전에 정한 CAS 성공/충돌 기대값과 실제 최종 revision/value를 비교합니다. unconditional put의 lost update 대조군을 만듭니다.
 2. 두 key를 별도로 갱신하다 중간에 종료하는 실험으로 다중 key 원자성 가정을 반증합니다. TTL/history 상한과 delete/purge 후 watch 관측을 각각 기록합니다. 새 기능은 고정 SDK/server 지원을 먼저 확인합니다.
 3. 작고 결정적인 byte 배열의 원본 SHA-256을 SDK 외부에서 계산합니다. 다중 chunk upload/download 후 digest·크기·metadata를 비교하고, 부분 업로드·교체·삭제 도중 종료는 별도 전용 bucket에서 수행합니다.
-4. KV/Object Store source에서 client가 생성하는 stream config·subject·header·consumer와 서버의 실제 상태를 연결합니다. low-level stream을 직접 조작하는 잘못된 설계가 상위 invariant를 어떻게 깨는지 먼저 설계로 분석합니다.
-5. [Kafka](../../kafka/README.md)와 같은 업무 workload를 비교합니다. subject/partition, queue/shared consumer, stream sequence/partition offset, ACK/commit, retention, replay, 복제, 업무 idempotency를 별개 축으로 다룹니다. 기본 설정과 완료 조건이 다른 benchmark로 우열을 정하지 않습니다.
+4. KV/Object Store source에서 client가 생성하는 stream config·subject·header·소비자와 서버의 실제 상태를 연결합니다. low-level stream을 직접 조작하는 잘못된 설계가 상위 invariant를 어떻게 깨는지 먼저 설계로 분석합니다.
+5. [Kafka](../../kafka/README.md)와 같은 업무 workload를 비교합니다. subject/partition, queue/shared 소비자, stream sequence/partition offset, ACK/commit, retention, replay, 복제, 업무 idempotency를 별개 축으로 다룹니다. 기본 설정과 완료 조건이 다른 benchmark로 우열을 정하지 않습니다.
 
 독립 oracle: KV는 key→expected revision/value와 CAS 결과 원장, Object Store는 원본 byte count/digest입니다. SDK가 검증했다고 출력한 digest를 그대로 다시 기대값으로 사용하지 않습니다. 파일 완전성과 권한·내구성·업무 적합성도 다른 평가 축입니다.
 
@@ -46,9 +46,9 @@ Object Store에서는 metadata와 chunk의 관계, digest 검증, 부분 upload,
 
 | 선택 경로 | 연구 질문 | 변인 하나 | 최소 반례 두 개 |
 | --- | --- | --- | --- |
-| consumer 업무 원장 | ACK와 업무 commit 사이의 crash에도 결과를 보존하는가? | transaction 안의 operation-key 검사 | commit 직후 crash, 재전달과 늦은 ACK |
+| 소비자 업무 원장 | ACK와 업무 commit 사이의 crash에도 결과를 보존하는가? | transaction 안의 operation-key 검사 | commit 직후 crash, 재전달과 늦은 ACK |
 | pull capacity | batch가 유용한 완료율과 tail을 어떻게 바꾸는가? | batch 크기 | 느린 worker, 연결 중단 |
-| stream 보관 | 보관 정책이 재처리 요구를 만족하는가? | retention 또는 limit 하나 | 늦은 consumer, backlog 중 expiry |
+| stream 보관 | 보관 정책이 재처리 요구를 만족하는가? | retention 또는 limit 하나 | 늦은 소비자, backlog 중 expiry |
 | routing/권한 | namespace 변경이 필요한 접근만 유지하는가? | subject/filter 설계 | 과도한 wildcard, 권한 축소 |
 | Raft 실패 분석 | 관측한 failover가 어떤 안전성 가정과 연결되는가? | 지정 그룹의 link 하나 | leader 격리, quorum 상실 |
 

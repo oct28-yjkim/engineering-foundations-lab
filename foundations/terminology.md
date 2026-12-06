@@ -26,8 +26,9 @@
 | index / query / transaction / schema | 인덱스 / 쿼리 / 트랜잭션 / 스키마 | 색인, 질의 | 리포 최다. 검색엔진의 동작(indexing)을 말할 때만 "색인 작업" 허용 |
 | compaction / compression | 컴팩션 / 압축 | compaction을 "압축"으로 쓰는 것 | 두 개념이 한 단어로 겹치면 구분할 수 없음 |
 | broker · topic · partition · offset | 브로커 · 토픽 · 파티션 · 오프셋 | 본문 속 영문 | 원칙 1 |
-| leader · follower · producer · consumer | 리더 · 팔로워 · 프로듀서 · 컨슈머 | 생산자, 소비자, 본문 속 영문 | 원칙 1. "소비자"는 일반 의미와 겹침 |
-| consumer group · rebalance | 컨슈머 그룹 · 리밸런스 | 재조정 | 원칙 1 |
+| leader · follower | 리더 · 팔로워 | 본문 속 영문 | 원칙 1 |
+| producer · consumer | 생산자 · 소비자 | 프로듀서, 컨슈머, 본문 속 영문 | 원칙 5. AWS 한국어 문서 Kinesis Data Streams("생산자 구현", "소비자 구현")·MSK 시작하기("콘솔 생산자", "소비자 창"). 일반 의미와 겹치므로 페이지 첫 등장에 `생산자(producer)`처럼 병기 |
+| consumer group · rebalance | 소비자 그룹 · 재조정 | 컨슈머 그룹, 리밸런스 | 원칙 5. AWS MSK 문서 "소비자 그룹은 재조정이 성공적으로 완료된 후 STABLE". CloudWatch 지표 이름 등 원문은 코드 서체로 그대로 |
 | Pod · Deployment · Secret · Service | 파드 · 디플로이먼트(Deployment) · 시크릿(Secret) · 서비스 | 본문 속 Pod | [쿠버네티스 한글화 용어집](https://kubernetes.io/ko/docs/contribute/localization_ko/#한글화-용어집) |
 | namespace · endpoint · sidecar | 네임스페이스 · 엔드포인트 · 사이드카 | 본문 속 영문 | 쿠버네티스 한글화 용어집 |
 | control plane · data plane | 컨트롤 플레인 · 데이터 플레인 | 제어 평면, 데이터 평면 | 쿠버네티스 한글화 용어집 |

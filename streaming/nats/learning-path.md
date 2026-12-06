@@ -43,7 +43,7 @@ lab_up && nats_reset
 | [01](lessons/01-architecture-subjects.md) | Core 서버·프로토콜·서브젝트 | 서버는 무엇을 기준으로 누구에게 메시지를 주나? | 텍스트 프로토콜 직접 말하기, 와일드카드 표, `/connz` | 3시간 |
 | [02](lessons/02-delivery-clients.md) | 전달 패턴·클라이언트 | 팬아웃·큐 그룹·요청 응답은 무엇을 보장하지 않나? | 큐 그룹 분배, 시간 초과 뒤에도 처리된 요청, 느린 구독자, drain | 4시간 |
 | [03](lessons/03-streams-publishing.md) | 스트림·발행 | 저장됐다는 것과 언제까지 남는지는 어떻게 다른가? | PubAck·중복 제거 창, 한도·버림 정책, 보존 정책 3종, 재시작 | 5시간 |
-| [04](lessons/04-consumers-ack.md) | 컨슈머·ACK | 어디까지 처리됐는지, 왜 다시 오는지 어떻게 읽나? | ack_floor, NAK·TERM, MaxDeliver advisory, 중복 처리와 in-progress | 5시간 |
+| [04](lessons/04-consumers-ack.md) | 소비자(consumer)·ACK | 어디까지 처리됐는지, 왜 다시 오는지 어떻게 읽나? | ack_floor, NAK·TERM, MaxDeliver advisory, 중복 처리와 in-progress | 5시간 |
 | [05](lessons/05-raft-recovery.md) | 클러스터·Raft·복구 | 서버 셋 중 몇 대가 살아야 쓸 수 있고, 지운 것은 어떻게 되살리나? | 리더 장애·과반 상실, 재연결, 백업 복원 | 5시간 |
 | [06](lessons/06-security-operations.md) | 보안·운영 | 같은 서버의 다른 팀 데이터를 어떻게 격리하나? | 계정·권한·export/import, 계정 한도, 모니터링 | 4시간 |
 | [07](lessons/07-source-research.md) | KV·Object Store·소스 | 편의 API 밑의 스트림은 어떻게 생겼나? | CAS·watch·purge·TTL, 파일 조각, 소스 상수 찾기 | 4시간 |

@@ -72,7 +72,7 @@ error event 수·issue 수·영향 사용자 수·trace/span 수는 서로 다�
 | S06 release·regression | release/env/dist 또는 선택 artifact identity, 재현한 regression 조건 | release tag 문자열만으로 root cause 확정 |
 | S07 tracing·OTel | parent/child/span link·context 전파와 단절 반례 | trace ID 공유가 모든 작업의 시간/순서를 보장 |
 | S08 sampling·편향 | 원모집단 fixture, sampling/drop 조건, 기대값/허용 범위/관찰 편향 | sampled latency·오류율을 모집단의 정확한 값으로 제시 |
-| S09 Kafka·Snuba·ClickHouse | 선택 이벤트 종류의 실제 배포 경로, commit/insert/query 가시성 구분 | Kafka ACK 또는 consumer lag 0을 최종 분석 정합성과 동일시 |
+| S09 Kafka·Snuba·ClickHouse | 선택 이벤트 종류의 실제 배포 경로, commit/insert/query 가시성 구분 | Kafka ACK 또는 소비자(consumer) lag 0을 최종 분석 정합성과 동일시 |
 | S10 backlog·replay | event ID 원장, backlog 크기·drain rate·replay 중복/누락 검산 | offset reset으로 숫자만 맞추거나 backlog 0을 처리 성공으로 간주 |
 | S11 privacy·security | canary 음성 검사, 최소 권한·redaction·credential 처리 표 | DSN과 관리 API token을 같은 권한으로 취급 |
 | S12 self-host 운영·복구 | 버전/volume/service dependency, 데이터 종류별 backup/restore 계획과 실행 상태 | 설정 파일·DB 하나만 복구하고 모든 event/artifact 복구라고 주장 |

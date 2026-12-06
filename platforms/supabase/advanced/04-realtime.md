@@ -15,7 +15,7 @@ Postgres Changes는 publication/logical decoding 경로의 변경을 구독자�
 
 Postgres Changes는 변경과 구독자별 권한 검사를 연결하므로 쓰기량뿐 아니라 fan-out·policy 비용·구독 수가 병목을 만듭니다. publication에 table이 있고 client가 subscribe했다는 사실만으로 접근 정책이 검증된 것은 아닙니다. DELETE event의 권한/old row 처리에는 일반 SELECT와 다른 제약이 있으므로 “SQL DELETE에 RLS가 작동하지 않는다”와 혼동하지 않습니다. `REPLICA IDENTITY FULL`도 무조건 전체 old payload를 안전하게 전달하는 보장은 아닙니다. [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes)
 
-알림은 화면의 cache를 무효화하는 신호로 사용할 수 있습니다. 업무의 authoritative state는 RLS를 거친 DB 조회로 다시 맞춥니다. 정확한 event history가 필요하면 별도의 append-only event/outbox, cursor, retention, replay 계약을 설계합니다. 이를 마련하지 않은 Realtime 채널을 [Kafka](../../../streaming/kafka/README.md)의 durable consumer offset 모델과 같은 것으로 설명하지 않습니다.
+알림은 화면의 cache를 무효화하는 신호로 사용할 수 있습니다. 업무의 authoritative state는 RLS를 거친 DB 조회로 다시 맞춥니다. 정확한 event history가 필요하면 별도의 append-only event/outbox, cursor, retention, replay 계약을 설계합니다. 이를 마련하지 않은 Realtime 채널을 [Kafka](../../../streaming/kafka/README.md)의 durable 소비자(consumer) offset 모델과 같은 것으로 설명하지 않습니다.
 
 ### 실험: 빠진 알림과 남아 있는 데이터
 
@@ -66,7 +66,7 @@ const channel = clientA.channel('su07-a-exp1')
 
 ### 원리
 
-Broadcast는 메시지를 전달하고 Presence는 연결된 client의 상태를 병합합니다. Broadcast의 server ACK는 모든 client가 업무 결과를 반영했다는 ACK가 아닙니다. 현재 일부 버전에는 **private 채널의 DB-origin 메시지에 제한된 Broadcast Replay**가 있습니다. SDK·보관기간·최대 반환 개수·origin 제약을 확인해야 하며 무제한 history나 durable consumer group 재생으로 일반화할 수 없습니다. [Broadcast와 Replay](https://supabase.com/docs/guides/realtime/broadcast)
+Broadcast는 메시지를 전달하고 Presence는 연결된 client의 상태를 병합합니다. Broadcast의 server ACK는 모든 client가 업무 결과를 반영했다는 ACK가 아닙니다. 현재 일부 버전에는 **private 채널의 DB-origin 메시지에 제한된 Broadcast Replay**가 있습니다. SDK·보관기간·최대 반환 개수·origin 제약을 확인해야 하며 무제한 history나 durable 소비자 그룹(consumer group) 재생으로 일반화할 수 없습니다. [Broadcast와 Replay](https://supabase.com/docs/guides/realtime/broadcast)
 
 Presence의 join/leave는 상태를 다시 맞추는 과정에서도 발생할 수 있습니다. 연결 상태를 결제 완료나 출근 원장으로 사용하지 않고, 고빈도 cursor 이동을 무조건 Presence track으로 보내지 않습니다. client가 쓴 presence payload의 `user_id`도 그 자체로 서버 검증된 신원이 아닙니다. [Presence](https://supabase.com/docs/guides/realtime/presence)
 

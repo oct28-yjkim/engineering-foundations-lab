@@ -212,7 +212,7 @@ shared | fail-for-alice → user=bob | fail-for-bob → user=bob | 섞임 1
 isolated | fail-for-alice → user=alice | fail-for-bob → user=bob | 섞임 0
 ```
 
-결함 버전에서 `fail-for-alice` 오류에 `user=bob`이 붙었습니다. 화면에서 bob이 겪지 않은 오류를 bob에게 연락하게 되는 사고입니다. 실제 서버에서는 HTTP 통합이 요청마다 격리 스코프를 자동으로 만들어 주지만, 큐 컨슈머·크론 작업·직접 만든 이벤트 루프는 직접 `withIsolationScope`로 감싸야 합니다.
+결함 버전에서 `fail-for-alice` 오류에 `user=bob`이 붙었습니다. 화면에서 bob이 겪지 않은 오류를 bob에게 연락하게 되는 사고입니다. 실제 서버에서는 HTTP 통합이 요청마다 격리 스코프를 자동으로 만들어 주지만, 큐 소비자(consumer)·크론 작업·직접 만든 이벤트 루프는 직접 `withIsolationScope`로 감싸야 합니다.
 
 ### LAB 2-3. 처리 순서와 버린 이벤트의 흔적
 
@@ -315,13 +315,13 @@ JS 문자열 길이: 8 / UTF-8 바이트: 18
 
 1. 전역에 `env=prod`, 격리에 `env=canary`를 넣고 `withScope` 없이 capture하면 `env`는 무엇인가요?
 2. `beforeSend`에서 `null`을 돌려준 이벤트 10개는 서버에서 어떻게 보이나요?
-3. 큐 컨슈머 함수에서 `Sentry.setUser()`를 부르면 어느 스코프에 들어가며, 왜 위험할 수 있나요?
+3. 큐 소비자 함수에서 `Sentry.setUser()`를 부르면 어느 스코프에 들어가며, 왜 위험할 수 있나요?
 
 <details>
 <summary>답</summary>
 
 1. `canary`입니다. 좁은 범위(격리)가 넓은 범위(전역)를 덮어씁니다.
 2. 이벤트 내용은 없고, 클라이언트 리포트로 `reason=before_send, category=error, quantity=10`만 도착해 사용량 통계에 "버림"으로 집계됩니다.
-3. 현재 격리 스코프에 들어갑니다. 컨슈머 루프 전체가 하나의 격리 스코프 안에서 돌면 메시지마다 사용자가 바뀌어도 앞 메시지의 값이 다음 오류에 남거나 섞일 수 있습니다. 메시지마다 `withIsolationScope`로 감쌉니다.
+3. 현재 격리 스코프에 들어갑니다. 소비자 루프 전체가 하나의 격리 스코프 안에서 돌면 메시지마다 사용자가 바뀌어도 앞 메시지의 값이 다음 오류에 남거나 섞일 수 있습니다. 메시지마다 `withIsolationScope`로 감쌉니다.
 
 </details>

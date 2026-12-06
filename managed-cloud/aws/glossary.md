@@ -144,8 +144,8 @@
 | --- | --- | --- | --- |
 | SNS | — | 게시하면 구독자 모두에게 복사해 보내는 **방송**(fan-out) | [19](lessons/19-events-messaging.md) |
 | 필터 정책 | subscription filter policy | 구독자가 "이런 속성의 메시지만 받겠다"고 거는 조건 | [19](lessons/19-events-messaging.md) |
-| SQS | — | 꺼내 갈 때까지 보관하는 **우편함**. 컨슈머가 지우기 전까지 남음 | [19](lessons/19-events-messaging.md) |
-| 가시성 제한 시간 | visibility timeout | 누가 꺼내 간 메시지를 다른 컨슈머에게 숨기는 시간. 그 안에 안 지우면 다시 보임 | [19](lessons/19-events-messaging.md) |
+| SQS | — | 꺼내 갈 때까지 보관하는 **우편함**. 소비자가 지우기 전까지 남음 | [19](lessons/19-events-messaging.md) |
+| 가시성 제한 시간 | visibility timeout | 누가 꺼내 간 메시지를 다른 소비자에게 숨기는 시간. 그 안에 안 지우면 다시 보임 | [19](lessons/19-events-messaging.md) |
 | DLQ | — | `maxReceiveCount`번 실패한 메시지를 옮겨 두는 큐 | [19](lessons/19-events-messaging.md) |
 | redrive | — | DLQ의 메시지를 원래 큐로 되돌려 다시 처리 | [19](lessons/19-events-messaging.md) |
 | 이벤트 소스 매핑 | event source mapping | Lambda가 SQS를 대신 폴링해 배치로 함수를 호출하는 연결 | [19](lessons/19-events-messaging.md) |

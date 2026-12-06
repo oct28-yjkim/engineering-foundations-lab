@@ -7,7 +7,7 @@
 | 심화 | 주제 | 먼저 끝낼 기본 강의 |
 | --- | --- | --- |
 | [01](01-log-storage.md) | 이벤트 로그와 저장 구조 (K01–K02) | [01](../lessons/01-topic-partition-log.md) |
-| [02](02-producer-replication.md) | Producer 상태와 복제된 로그 (K03–K04) | [02](../lessons/02-producer.md), [03](../lessons/03-replication-isr.md) |
+| [02](02-producer-replication.md) | 생산자(producer) 상태와 복제된 로그 (K03–K04) | [02](../lessons/02-producer.md), [03](../lessons/03-replication-isr.md) |
 | [03](03-consumer-groups.md) | 소비 위치, 처리 완료, 그룹 소유권 (K05–K06) | [04](../lessons/04-consumer-group.md) |
 | [04](04-transactions.md) | 전달 의미와 트랜잭션 구현 과제 (K07–K08) | [05](../lessons/05-transactions.md) |
 | [05](05-kraft-operations.md) | KRaft 제어 상태와 운영 복구 (K09–K10) | [06](../lessons/06-kraft-controller.md), [07](../lessons/07-operations.md) |

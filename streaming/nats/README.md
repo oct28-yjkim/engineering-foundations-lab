@@ -18,7 +18,7 @@ Core NATS와 JetStream을 **라우팅·전달 보장·저장·복제·업무 부
 | [01](lessons/01-architecture-subjects.md) | Core 서버·프로토콜·서브젝트 | bash `/dev/tcp`로 프로토콜 직접 말하기, 와일드카드 매칭 표 |
 | [02](lessons/02-delivery-clients.md) | 전달 패턴·클라이언트 | 팬아웃 vs 큐 그룹, no responders vs 시간 초과, 느린 구독자, drain |
 | [03](lessons/03-streams-publishing.md) | 스트림·발행 | 블록 파일, 중복 제거 창, discard old·new, 보존 정책 세 가지, 재시작 |
-| [04](lessons/04-consumers-ack.md) | 컨슈머·ACK | ack_floor, NAK·TERM, AckWait·MaxDeliver·advisory, in-progress |
+| [04](lessons/04-consumers-ack.md) | 소비자(consumer)·ACK | ack_floor, NAK·TERM, AckWait·MaxDeliver·advisory, in-progress |
 | [05](lessons/05-raft-recovery.md) | 클러스터·Raft·복구 | 3노드 클러스터, 리더 장애·과반 상실, 클라이언트 재연결, 백업 복원 |
 | [06](lessons/06-security-operations.md) | 보안·운영 | 계정 격리·export/import, 권한 위반, 계정 JetStream 한도, 모니터링 |
 | [07](lessons/07-source-research.md) | KV·Object Store·소스 읽기 | CAS·watch·purge·TTL, 파일 조각 저장, 소스에서 기본값 찾기 |
@@ -56,6 +56,6 @@ python3 scripts/lab_run.py streaming/nats --mode smoke # lab_up → lab_check �
 
 ## 가장 중요한 구별
 
-Core NATS는 저장하지 않는 최대 한 번(at-most-once) 전달입니다. JetStream은 저장과 컨슈머 상태를 더해 최소 한 번(at-least-once)을 제공하지만, 발행자 중복 제거와 컨슈머 ACK가 외부 DB의 트랜잭션을 대신하지는 않습니다. 같은 업무가 다시 실행돼도 결과가 같은지는 업무 키·고유 제약·커밋 경계로 따로 보장해야 합니다([04강 LAB 4-7](lessons/04-consumers-ack.md#lab-4-7-재전달을-업무-중복으로-만들지-않기)). [Core NATS](https://docs.nats.io/learn/core-nats/), [JetStream](https://docs.nats.io/concepts/jetstream)
+Core NATS는 저장하지 않는 최대 한 번(at-most-once) 전달입니다. JetStream은 저장과 소비자 상태를 더해 최소 한 번(at-least-once)을 제공하지만, 발행자 중복 제거와 소비자 ACK가 외부 DB의 트랜잭션을 대신하지는 않습니다. 같은 업무가 다시 실행돼도 결과가 같은지는 업무 키·고유 제약·커밋 경계로 따로 보장해야 합니다([04강 LAB 4-7](lessons/04-consumers-ack.md#lab-4-7-재전달을-업무-중복으로-만들지-않기)). [Core NATS](https://docs.nats.io/learn/core-nats/), [JetStream](https://docs.nats.io/concepts/jetstream)
 
-서브젝트는 Kafka 파티션이 아니고, 큐 그룹은 Kafka 컨슈머 그룹과 같은 오프셋·리밸런스 모델이 아닙니다. 비교는 [Kafka 코스](../kafka/README.md)와 같은 작업·실패 조건·관측 지점에서 합니다. 과거 **NATS Streaming(STAN)** 자료를 JetStream의 설정이나 내구성 근거로 쓰지 않습니다.
+서브젝트는 Kafka 파티션이 아니고, 큐 그룹은 Kafka 소비자 그룹(consumer group)과 같은 오프셋·재조정(rebalance) 모델이 아닙니다. 비교는 [Kafka 코스](../kafka/README.md)와 같은 작업·실패 조건·관측 지점에서 합니다. 과거 **NATS Streaming(STAN)** 자료를 JetStream의 설정이나 내구성 근거로 쓰지 않습니다.

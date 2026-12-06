@@ -1,6 +1,6 @@
 # 03. 스트림·발행 딥다이브 — 저장, 보존 한도, PubAck와 중복 제거
 
-[← 02 전달 패턴·클라이언트](02-delivery-clients.md) · [학습 순서](../learning-path.md) · [다음: 04 컨슈머·ACK →](04-consumers-ack.md)
+[← 02 전달 패턴·클라이언트](02-delivery-clients.md) · [학습 순서](../learning-path.md) · [다음: 04 소비자·ACK →](04-consumers-ack.md)
 
 [용어 사전](../glossary.md) · [공식 문서: Streams](https://docs.nats.io/nats-concepts/jetstream/streams) · [Retention policies](https://docs.nats.io/learn/jetstream/retention-policies) · [Publishing](https://docs.nats.io/learn/jetstream/publishing)
 
@@ -23,7 +23,7 @@
 | PubAck | 접수증 | JetStream 발행에 대한 서버 응답 `{stream, seq, duplicate}` |
 | 메시지 ID(`Nats-Msg-Id`) | 중복 접수 방지 번호 | 발행자가 헤더로 붙이는 고유 ID. 중복 제거 창 안에서 같은 ID는 한 번만 저장 |
 | 중복 제거 창(duplicate window) | 접수 기록을 기억하는 기간 | 메시지 ID를 기억하는 시간. 기본 2분 |
-| 보존 정책(retention) | 보관함을 비우는 규칙 | `limits`(한도까지 보관), `interest`(모든 컨슈머가 ACK하면 삭제), `workqueue`(아무 컨슈머나 ACK하면 삭제) |
+| 보존 정책(retention) | 보관함을 비우는 규칙 | `limits`(한도까지 보관), `interest`(모든 소비자(consumer)가 ACK하면 삭제), `workqueue`(아무 소비자나 ACK하면 삭제) |
 | 한도(limits) | 보관함 크기 | `max_msgs`·`max_bytes`·`max_age`·`max_msgs_per_subject` |
 | 버림 정책(discard) | 꽉 찼을 때 | `old`(오래된 것 삭제, 기본), `new`(새 발행 거부) |
 | 저장 방식(storage) | 금고 vs 책상 서랍 | `file`(디스크, 기본) 또는 `memory`(재시작하면 사라짐) |
@@ -45,7 +45,7 @@ flowchart TB
             META[("meta.inf · meta.sum<br/>설정 JSON + 체크섬")]
             BLK1[("msgs/1.blk<br/>순번 1..N")]
             BLK2[("msgs/2.blk<br/>블록이 차면 다음 파일")]
-            OBS[("obs/컨슈머이름/<br/>o.dat 컨슈머 상태")]
+            OBS[("obs/소비자이름/<br/>o.dat 소비자 상태")]
         end
     end
     API -->|"생성·수정"| META
@@ -61,7 +61,7 @@ flowchart TB
 
 | 구성 요소 | 하는 일 |
 | --- | --- |
-| JetStream API | `$JS.API.STREAM.CREATE.<이름>` 같은 서브젝트로 오는 JSON 요청을 처리. 스트림·컨슈머 관리도 Core 요청·응답 |
+| JetStream API | `$JS.API.STREAM.CREATE.<이름>` 같은 서브젝트로 오는 JSON 요청을 처리. 스트림·소비자 관리도 Core 요청·응답 |
 | 스트림 객체 | 서브젝트 필터에 맞는 메시지를 받아 순번을 붙이고 한도를 적용 |
 | 블록 파일 | 메시지를 붙여 쓰는 파일. 블록 크기는 스트림 설정에 따라 서버가 정함(소스 `defaultLargeBlockSize` 8MiB 등) |
 | 디스크 동기화 | 기본은 2분마다 fsync(`sync_interval`). 운영체제가 쓰기를 이미 받았으므로 **프로세스 종료**에는 안전하지만 **전원 차단**에는 마지막 동기화 이후 데이터가 사라질 수 있음 |
@@ -74,7 +74,7 @@ flowchart LR
     ST -->|"max_msgs·max_bytes·max_age"| LIM["한도 초과 시<br/>discard old · new"]
     ST -->|"retention"| RET["limits · interest · workqueue"]
     ST -->|"Nats-Msg-Id 기억"| DUP["중복 제거 창<br/>기본 2분"]
-    CONS["컨슈머들"] -.->|"ACK 상태 (interest·workqueue에서만 삭제에 영향)"| RET
+    CONS["소비자들"] -.->|"ACK 상태 (interest·workqueue에서만 삭제에 영향)"| RET
     classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
     classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
     class ST store
@@ -106,7 +106,7 @@ sequenceDiagram
 1. JetStream 발행은 응답 주소를 붙인 평범한 `PUB`입니다. 스트림이 없으면 서버가 no responders를 돌려줍니다.
 2. 서버는 메시지 ID를 중복 제거 창에서 찾습니다. 있으면 저장하지 않고 **처음 저장한 순번**과 `duplicate: true`를 돌려줍니다. 본문이 달라도 처음 것이 남습니다.
 3. 한도를 확인합니다. `discard=old`면 가장 오래된 메시지를 지우고 새것을 저장, `discard=new`면 발행을 거부합니다.
-4. PubAck는 "스트림이 저장을 받아들였다"는 뜻입니다. 구독자나 컨슈머가 처리했다는 뜻이 아닙니다. 클러스터에서는 복제본 과반이 저장한 뒤에 옵니다(05강).
+4. PubAck는 "스트림이 저장을 받아들였다"는 뜻입니다. 구독자나 소비자가 처리했다는 뜻이 아닙니다. 클러스터에서는 복제본 과반이 저장한 뒤에 옵니다(05강).
 
 **그림 3-4. 상태 변화: 메시지가 스트림에서 사라지는 경로**
 
@@ -186,7 +186,7 @@ bgwait api
 [api] 받음 1건
 ```
 
-JetStream의 모든 관리 기능(스트림·컨슈머 생성, 정보 조회, 삭제)은 `$JS.API.*` 서브젝트로 가는 요청·응답입니다. 그래서 06강에서 서브젝트 권한으로 관리 기능도 막을 수 있습니다.
+JetStream의 모든 관리 기능(스트림·소비자 생성, 정보 조회, 삭제)은 `$JS.API.*` 서브젝트로 가는 요청·응답입니다. 그래서 06강에서 서브젝트 권한으로 관리 기능도 막을 수 있습니다.
 
 ### LAB 3-2. Core 발행 vs JetStream 발행
 
@@ -299,7 +299,7 @@ seq=3 subject=price.btc data=v3
 
 ### LAB 3-5. 보존 정책 세 가지
 
-**interest**: 컨슈머가 없을 때 온 메시지는 남지 않고, 모든 컨슈머가 ACK하면 지워집니다.
+**interest**: 소비자가 없을 때 온 메시지는 남지 않고, 모든 소비자가 ACK하면 지워집니다.
 
 ```bash
 nt stream add EVENTS --subjects 'events.>' --retention interest > /dev/null
@@ -326,9 +326,9 @@ msg stream_seq=2 consumer_seq=1 delivered=1 pending=0 subject=events.signup data
   state: messages=0 bytes=0 first_seq=3 last_seq=2 consumers=2
 ```
 
-첫 메시지는 PubAck를 받았지만 관심 있는 컨슈머가 없어 바로 지워졌습니다(`messages=0`, `first_seq=2`). 두 번째는 mailer가 ACK한 뒤에도 남아 있다가 analytics까지 ACK하자 지워졌습니다.
+첫 메시지는 PubAck를 받았지만 관심 있는 소비자가 없어 바로 지워졌습니다(`messages=0`, `first_seq=2`). 두 번째는 mailer가 ACK한 뒤에도 남아 있다가 analytics까지 ACK하자 지워졌습니다.
 
-**workqueue**: 한 메시지는 한 컨슈머만 가져가고, ACK하면 지워집니다. 그래서 같은 메시지를 받을 수 있는 컨슈머가 둘이면 거부됩니다.
+**workqueue**: 한 메시지는 한 소비자만 가져가고, ACK하면 지워집니다. 그래서 같은 메시지를 받을 수 있는 소비자가 둘이면 거부됩니다.
 
 <!-- lab: allow-fail -->
 ```bash
@@ -351,7 +351,7 @@ msg stream_seq=1 consumer_seq=1 delivered=1 pending=0 subject=jobs.resize data=i
   state: messages=0 bytes=0 first_seq=2 last_seq=1 consumers=1
 ```
 
-workqueue에서 여러 작업자가 나눠 처리하려면 **컨슈머 하나를 여러 작업자가 같이 읽거나**(04강 LAB 4-5), 서브젝트가 겹치지 않는 필터로 컨슈머를 나눕니다.
+workqueue에서 여러 작업자가 나눠 처리하려면 **소비자 하나를 여러 작업자가 같이 읽거나**(04강 LAB 4-5), 서브젝트가 겹치지 않는 필터로 소비자를 나눕니다.
 
 ### LAB 3-6. 재시작해도 남는가
 
@@ -383,8 +383,8 @@ sync_interval: 120초
 | 중복 제거는 창(기본 2분) 안에서만 | 메시지 ID를 메모리에 기억하는 비용 | 창을 늘리면 메모리 증가. 장기 중복은 업무 키로 |
 | 같은 ID의 두 번째 본문은 버려짐 | 첫 저장이 기준 | 재시도는 같은 본문으로. 다른 업무에 같은 ID를 재사용하지 않음 |
 | ACK해도 limits 스트림에서는 안 지워짐 | limits는 한도만 봄 | 처리 후 삭제가 필요하면 workqueue·interest |
-| interest 스트림은 컨슈머가 없으면 바로 삭제 | 관심 있는 대상이 없음 | 컨슈머를 먼저 만든 뒤 발행 |
-| workqueue는 겹치는 컨슈머 금지 | 한 메시지를 한 곳만 처리해야 함 | 컨슈머 하나를 공유하거나 필터를 나눔 |
+| interest 스트림은 소비자가 없으면 바로 삭제 | 관심 있는 대상이 없음 | 소비자를 먼저 만든 뒤 발행 |
+| workqueue는 겹치는 소비자 금지 | 한 메시지를 한 곳만 처리해야 함 | 소비자 하나를 공유하거나 필터를 나눔 |
 | fsync 기본 2분 | 처리량을 위해 묶어서 동기화 | 복제본 3개, 꼭 필요하면 `sync_interval: always` |
 | memory 저장은 재시작하면 사라짐 | 메모리에만 있음 | 임시 데이터에만 사용 |
 | 계정 JetStream 용량 한도 | 서버·계정 설정 `max_memory`·`max_file` | `nt account`로 사용량과 한도 확인(06강) |
@@ -411,10 +411,10 @@ sync_interval: 120초
 <details>
 <summary>답 보기</summary>
 
-1. 스트림이 그 메시지를 받아들여 순번을 붙였다는 것(클러스터면 복제본 과반 저장)을 보장합니다. 컨슈머가 읽거나 처리했다는 것, 전원 차단에도 디스크에 동기화됐다는 것은 보장하지 않습니다.
+1. 스트림이 그 메시지를 받아들여 순번을 붙였다는 것(클러스터면 복제본 과반 저장)을 보장합니다. 소비자가 읽거나 처리했다는 것, 전원 차단에도 디스크에 동기화됐다는 것은 보장하지 않습니다.
 2. 처음 본문(`amount=7`)입니다. 중복 제거 창 안에서 같은 ID는 저장하지 않고 처음 순번만 돌려주기 때문입니다.
 3. `retention=limits`, `max_age=8760h`(1년), `discard=old`. 처리(ACK)와 상관없이 기간 한도로만 지워져야 하기 때문입니다.
-4. interest는 관심 있는 컨슈머가 ACK할 때까지만 보관하는데, 그때는 컨슈머가 하나도 없어 지킬 대상이 없었기 때문입니다.
+4. interest는 관심 있는 소비자가 ACK할 때까지만 보관하는데, 그때는 소비자가 하나도 없어 지킬 대상이 없었기 때문입니다.
 5. `kill -9`는 운영체제가 이미 받은 쓰기를 보존하므로 PubAck를 받은 메시지는 남습니다. 전원 차단은 아직 fsync되지 않은 데이터(기본 최대 2분치)를 잃을 수 있습니다.
 
 </details>

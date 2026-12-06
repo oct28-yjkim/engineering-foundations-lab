@@ -28,16 +28,16 @@
 | Compaction | — | key마다 마지막 값만 남기고 예전 값은 지우는 정리 방식 | [01](lessons/01-topic-partition-log.md) |
 | Log start offset / Log end offset | — | 지금 남아 있는 가장 오래된 번호 / 다음에 쓸 번호 | [01](lessons/01-topic-partition-log.md) |
 
-## Producer
+## 생산자
 
 | 용어 | 영문 | 쉬운 말 | 강의 |
 | --- | --- | --- | --- |
-| Producer | — | 기록을 보내는 클라이언트 | [02](lessons/02-producer.md) |
+| 생산자 | producer | 기록을 보내는 클라이언트 | [02](lessons/02-producer.md) |
 | Partitioner | — | "이 기록을 몇 번 줄에 넣을지" 정하는 규칙. 같은 key → 같은 파티션 | [02](lessons/02-producer.md) |
 | Batch | — | 같은 파티션으로 갈 기록을 모아 한 번에 보내는 묶음 | [02](lessons/02-producer.md) |
 | linger.ms | — | 묶음을 더 채우려고 기다리는 시간 (기본 5ms) | [02](lessons/02-producer.md) |
 | acks | — | "몇 곳에 저장되면 성공이라고 할까" (`0`, `1`, `all`; 기본 `all`) | [02](lessons/02-producer.md) |
-| Idempotent producer | — | 재시도해도 같은 기록이 두 번 저장되지 않게 번호를 붙이는 producer (기본 켜짐) | [02](lessons/02-producer.md) |
+| 멱등 생산자 | idempotent producer | 재시도해도 같은 기록이 두 번 저장되지 않게 번호를 붙이는 생산자 (기본 켜짐) | [02](lessons/02-producer.md) |
 
 ## 복제
 
@@ -47,22 +47,22 @@
 | Leader / Follower | — | 읽기·쓰기를 받는 원본 담당 / 원본을 따라 복사하는 담당 | [03](lessons/03-replication-isr.md) |
 | ISR (In-Sync Replicas) | — | 리더를 제때 따라오고 있는 복제본 목록 | [03](lessons/03-replication-isr.md) |
 | min.insync.replicas | — | `acks=all` 쓰기가 성공하려면 ISR에 최소 몇 개가 있어야 하나 | [03](lessons/03-replication-isr.md) |
-| High watermark | — | 모든 ISR에 복사가 끝나 consumer에게 보여 줄 수 있는 경계 번호 | [03](lessons/03-replication-isr.md) |
+| High watermark | — | 모든 ISR에 복사가 끝나 소비자에게 보여 줄 수 있는 경계 번호 | [03](lessons/03-replication-isr.md) |
 | Preferred leader | — | 복제 목록의 첫 번째 broker. 평소 리더를 맡을 담당 | [03](lessons/03-replication-isr.md) |
 | ELR (Eligible Leader Replicas) | — | ISR에서 빠졌지만 데이터 손실 없이 리더가 될 수 있는 복제본 목록 | [03](lessons/03-replication-isr.md) |
 
-## Consumer
+## 소비자
 
 | 용어 | 영문 | 쉬운 말 | 강의 |
 | --- | --- | --- | --- |
-| Consumer | — | 기록을 읽어 가는 클라이언트 | [04](lessons/04-consumer-group.md) |
-| Consumer group | — | 일을 나눠 맡는 consumer 팀. 파티션 하나는 팀 안에서 한 명만 읽음 | [04](lessons/04-consumer-group.md) |
+| 소비자 | consumer | 기록을 읽어 가는 클라이언트 | [04](lessons/04-consumer-group.md) |
+| 소비자 그룹 | consumer group | 일을 나눠 맡는 소비자 팀. 파티션 하나는 팀 안에서 한 명만 읽음 | [04](lessons/04-consumer-group.md) |
 | Committed offset | — | "여기까지 처리했다"는 책갈피. 재시작하면 여기서부터 읽음 | [04](lessons/04-consumer-group.md) |
 | Lag | — | 아직 읽지 않은 기록 수 = log end offset − committed offset | [04](lessons/04-consumer-group.md) |
-| Rebalance | — | 팀원이 늘거나 줄 때 파티션 담당을 다시 나누는 과정 | [04](lessons/04-consumer-group.md) |
+| 재조정 | rebalance | 팀원이 늘거나 줄 때 파티션 담당을 다시 나누는 과정 | [04](lessons/04-consumer-group.md) |
 | Group coordinator | — | 팀 명단과 책갈피를 관리하는 broker | [04](lessons/04-consumer-group.md) |
 | auto.offset.reset | — | 책갈피가 없을 때 어디서 시작할지 (기본 `latest` = 새로 오는 것부터) | [04](lessons/04-consumer-group.md) |
-| group.protocol | — | 그룹 방식. `classic`(4.3 클라이언트 기본)은 리밸런스 때 다 같이 멈춤, `consumer`(KIP-848)는 broker가 바뀌는 파티션만 옮김 | [04](lessons/04-consumer-group.md) |
+| group.protocol | — | 그룹 방식. `classic`(4.3 클라이언트 기본)은 재조정 때 다 같이 멈춤, `consumer`(KIP-848)는 broker가 바뀌는 파티션만 옮김 | [04](lessons/04-consumer-group.md) |
 | Share group | — | 파티션을 나누지 않고 레코드 단위로 일을 나누는 그룹. 큐처럼 동작, 순서 보장 없음 (4.2부터 정식) | [04](lessons/04-consumer-group.md) |
 
 ## 트랜잭션
@@ -70,11 +70,11 @@
 | 용어 | 영문 | 쉬운 말 | 강의 |
 | --- | --- | --- | --- |
 | Transaction | — | 여러 파티션 쓰기를 "모두 반영 또는 모두 취소"로 묶는 것 | [05](lessons/05-transactions.md) |
-| transactional.id | — | 트랜잭션 producer의 고정 이름. 재시작해도 같은 이름이면 이전 작업을 정리 | [05](lessons/05-transactions.md) |
+| transactional.id | — | 트랜잭션 생산자의 고정 이름. 재시작해도 같은 이름이면 이전 작업을 정리 | [05](lessons/05-transactions.md) |
 | Transaction coordinator | — | 트랜잭션 상태를 기록하는 broker | [05](lessons/05-transactions.md) |
 | Commit / Abort marker | — | 파티션에 남기는 "여기까지 확정" / "여기까지 취소" 표시 | [05](lessons/05-transactions.md) |
-| isolation.level | — | consumer가 확정 전 기록도 볼지 (`read_uncommitted` 기본) 확정된 것만 볼지 (`read_committed`) | [05](lessons/05-transactions.md) |
-| LSO (Last Stable Offset) | — | 열린 트랜잭션이 없는 마지막 경계. `read_committed` consumer는 여기까지만 읽음 | [05](lessons/05-transactions.md) |
+| isolation.level | — | 소비자가 확정 전 기록도 볼지 (`read_uncommitted` 기본) 확정된 것만 볼지 (`read_committed`) | [05](lessons/05-transactions.md) |
+| LSO (Last Stable Offset) | — | 열린 트랜잭션이 없는 마지막 경계. `read_committed` 소비자는 여기까지만 읽음 | [05](lessons/05-transactions.md) |
 
 ## 운영
 

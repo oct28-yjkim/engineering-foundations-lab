@@ -45,12 +45,12 @@
 | 동기화 주기 | sync_interval | 블록 파일 fsync 주기. 기본 2분 | [03](lessons/03-streams-publishing.md) |
 | purge | purge | 스트림 설정은 두고 메시지만 지움 | [03](lessons/03-streams-publishing.md) |
 
-## 컨슈머와 ACK
+## 소비자와 ACK
 
 | 용어 | 영문 | 쉬운 말 | 강의 |
 | --- | --- | --- | --- |
-| 컨슈머 | consumer | 스트림을 어디까지 전달·확인했는지 서버가 기억하는 상태 | [04](lessons/04-consumers-ack.md) |
-| durable | durable | 이름이 있어 클라이언트가 끊겨도 남는 컨슈머 | [04](lessons/04-consumers-ack.md) |
+| 소비자 | consumer | 스트림을 어디까지 전달·확인했는지 서버가 기억하는 상태 | [04](lessons/04-consumers-ack.md) |
+| durable | durable | 이름이 있어 클라이언트가 끊겨도 남는 소비자 | [04](lessons/04-consumers-ack.md) |
 | pull · push | pull · push | 클라이언트가 요청해 가져옴 · 서버가 서브젝트로 계속 보냄 | [04](lessons/04-consumers-ack.md) |
 | ACK | ack | 처리 완료 응답. NAK(다시), TERM(포기), in-progress(타이머 연장)도 있음 | [04](lessons/04-consumers-ack.md) |
 | ack_floor | ack floor | 이 순번까지 빈틈없이 확인됨 | [04](lessons/04-consumers-ack.md) |
@@ -68,12 +68,12 @@
 | 클러스터 | cluster | 라우트로 연결된 서버 묶음 | [05](lessons/05-raft-recovery.md) |
 | 라우트 | route | 클러스터 서버끼리의 연결(기본 6222). 피어마다 pool 3개 + `$SYS` 1개 | [05](lessons/05-raft-recovery.md) |
 | Raft | Raft | 리더가 기록하고 과반이 받아 적으면 확정하는 합의 알고리즘 | [05](lessons/05-raft-recovery.md) |
-| 메타 그룹 | meta group | 클러스터 전체 스트림·컨슈머 배치를 정하는 Raft 그룹 | [05](lessons/05-raft-recovery.md) |
+| 메타 그룹 | meta group | 클러스터 전체 스트림·소비자 배치를 정하는 Raft 그룹 | [05](lessons/05-raft-recovery.md) |
 | 복제본 | replica | 스트림 사본. 복제본 수 R1·R3·R5 | [05](lessons/05-raft-recovery.md) |
 | 쿼럼 | quorum | 과반. R3이면 2 | [05](lessons/05-raft-recovery.md) |
 | 리더 · 팔로워 | leader · follower | 쓰기를 받는 복제본 · 받아 적는 복제본 | [05](lessons/05-raft-recovery.md) |
 | stepdown | stepdown | 리더가 스스로 물러나 다른 복제본에 넘김 | [05](lessons/05-raft-recovery.md) |
-| 스냅샷 | snapshot | 스트림 메시지와 컨슈머 상태를 떠 둔 백업 파일 | [05](lessons/05-raft-recovery.md) |
+| 스냅샷 | snapshot | 스트림 메시지와 소비자 상태를 떠 둔 백업 파일 | [05](lessons/05-raft-recovery.md) |
 
 ## 보안·운영
 
@@ -94,7 +94,7 @@
 | revision | revision | KV 값의 버전. 버킷 스트림의 순번 | [07](lessons/07-source-research.md) |
 | 비교 후 쓰기 | compare-and-set (CAS) | 기대 revision이 맞을 때만 쓰기 | [07](lessons/07-source-research.md) |
 | 삭제 표식 | delete marker | 삭제를 나타내는 메시지. 이전 값은 history에 남음 | [07](lessons/07-source-research.md) |
-| watch | watch | 키 변화를 실시간으로 받는 순서 보장 컨슈머 | [07](lessons/07-source-research.md) |
+| watch | watch | 키 변화를 실시간으로 받는 순서 보장 소비자 | [07](lessons/07-source-research.md) |
 | TTL | TTL | 버킷 값의 유효 기간(스트림 `max_age`) | [07](lessons/07-source-research.md) |
 | 조각 | chunk | Object Store가 파일을 나눈 메시지. 기본 128KiB | [07](lessons/07-source-research.md) |
 | 다이제스트 | digest | 파일 전체의 SHA-256 | [07](lessons/07-source-research.md) |

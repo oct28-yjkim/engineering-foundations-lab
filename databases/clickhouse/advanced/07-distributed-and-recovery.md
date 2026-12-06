@@ -63,7 +63,7 @@ flowchart TB
 
 ### 실험 명세
 
-10,000개 이상의 연속 event_id와 독립적인 producer ACK 원장을 사용합니다. fault마다 baseline → 주입 → 관찰 → 복구 → 모든 replica/집계 대조 순서로 수행합니다. 저장소는 fault injection 스크립트를 제공하지 않습니다.
+10,000개 이상의 연속 event_id와 독립적인 생산자(producer) ACK 원장을 사용합니다. fault마다 baseline → 주입 → 관찰 → 복구 → 모든 replica/집계 대조 순서로 수행합니다. 저장소는 fault injection 스크립트를 제공하지 않습니다.
 
 | 장애 | 가설과 관찰 | 통과 증거 |
 | --- | --- | --- |

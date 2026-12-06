@@ -1,10 +1,10 @@
-# K03–K04. Producer의 상태와 복제된 로그
+# K03–K04. 생산자(producer)의 상태와 복제된 로그
 
 [← 이전 강의](01-log-storage.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-consumer-groups.md)
 
-[커리큘럼](../curriculum.md) · 이전: [저장 구조](01-log-storage.md) · 다음: [Consumer](03-consumer-groups.md)
+[커리큘럼](../curriculum.md) · 이전: [저장 구조](01-log-storage.md) · 다음: [소비자](03-consumer-groups.md)
 
-## K03 producer buffer부터 ACK까지 LOCAL BUILD
+## K03 생산자 buffer부터 ACK까지 LOCAL BUILD
 
 **선수 조건:** K02, Java Future·callback·thread·buffer.
 
@@ -12,17 +12,17 @@
 
 `send()`는 serialization·metadata·buffer 확보를 거쳐 비동기 전송에 필요한 상태를 만들며, 반환 자체가 broker 저장 성공을 뜻하지 않습니다. partition별 batch에 모인 데이터는 sender의 network request로 전달되고 응답에 따라 callback/Future가 완료됩니다. 반대로 serialization 오류나 buffer/metadata 대기는 호출 thread에서 관찰할 수 있습니다. enqueue 시간과 callback 완료 시간, exception 경로를 나누어 측정합니다. [KafkaProducer API](https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html)
 
-`batch.size`와 `linger.ms`는 채울 기회와 대기 비용을 조절합니다. active partition이 많으면 작은 batch가 여러 곳에 흩어질 수 있습니다. `buffer.memory`는 무한 queue가 아니며 sink보다 입력이 빠르면 대기/실패가 발생합니다. `delivery.timeout.ms`, request timeout, 최대 blocking 시간은 적용 단계가 다르므로 한 개의 “timeout”으로 기록하지 않습니다. [Producer 설정](https://kafka.apache.org/43/configuration/producer-configs/)
+`batch.size`와 `linger.ms`는 채울 기회와 대기 비용을 조절합니다. active partition이 많으면 작은 batch가 여러 곳에 흩어질 수 있습니다. `buffer.memory`는 무한 queue가 아니며 sink보다 입력이 빠르면 대기/실패가 발생합니다. `delivery.timeout.ms`, request timeout, 최대 blocking 시간은 적용 단계가 다르므로 한 개의 “timeout”으로 기록하지 않습니다. [생산자 설정](https://kafka.apache.org/43/configuration/producer-configs/)
 
-producer의 내부 retry는 전송 결과를 모르는 상황에서 일어날 수 있습니다. idempotence는 producer identity·epoch·sequence와 broker 상태를 사용하지만 임의의 같은 JSON을 자동 식별하는 기능이 아닙니다. callback에서 timeout을 받았다고 그 event가 broker에 절대 없다고 단정하지 않습니다. 미확정 응답은 최종 원장과 대조할 상태입니다.
+생산자의 내부 retry는 전송 결과를 모르는 상황에서 일어날 수 있습니다. idempotence는 생산자 identity·epoch·sequence와 broker 상태를 사용하지만 임의의 같은 JSON을 자동 식별하는 기능이 아닙니다. callback에서 timeout을 받았다고 그 event가 broker에 절대 없다고 단정하지 않습니다. 미확정 응답은 최종 원장과 대조할 상태입니다.
 
 ### 제공 LOCAL 관찰
 
-[smoke script](../labs/scripts/01-smoke.sh)의 입력·검증 로직을 읽고 producer 종료와 consumer oracle 사이의 경계를 표시합니다. console producer로 입력한 상태와 event가 소비된 상태를 구분합니다. 서비스가 healthy여도 client가 잘못된 advertised 주소를 받으면 전송이 실패할 수 있다는 것을 endpoint 표로 설명합니다.
+[smoke script](../labs/scripts/01-smoke.sh)의 입력·검증 로직을 읽고 생산자 종료와 소비자 oracle 사이의 경계를 표시합니다. console 생산자로 입력한 상태와 event가 소비된 상태를 구분합니다. 서비스가 healthy여도 client가 잘못된 advertised 주소를 받으면 전송이 실패할 수 있다는 것을 endpoint 표로 설명합니다.
 
 ### BUILD 실험: callback 원장
 
-Java producer를 직접 작성하는 과제입니다. 완성 프로그램은 저장소에 포함되지 않습니다. client dependency를 4.3.1로 고정하고 다음 event를 100,000개 생성합니다.
+Java 생산자를 직접 작성하는 과제입니다. 완성 프로그램은 저장소에 포함되지 않습니다. client dependency를 4.3.1로 고정하고 다음 event를 100,000개 생성합니다.
 
 ```text
 event_id = run_id + sequence
@@ -35,7 +35,7 @@ ledger = enqueue_ns, callback_ns, topic, partition, offset, exception_type
 
 한 변인씩 비교합니다: linger 0/5/20ms, payload 100B/1KiB, compression 없음/lz4. 시간상 모든 조합이 어렵다면 먼저 linger 3조건을 완료하고 다른 변인은 후속 실험으로 명시합니다. warm-up 뒤 각 조건 20개 이상 측정 구간을 사용하고 throughput뿐 아니라 ACK p50/p95, 오류율, batch 크기, buffer 대기, network bytes, CPU를 비교합니다. payload 반복도가 compression 효율에 미치는 영향도 설명합니다.
 
-**반증 과제:** “linger가 증가하면 latency는 항상 그만큼 느려진다”를 부하 조건별로 시험합니다. 개선이 관찰되면 queueing/요청 효율이라는 가설과 다른 동시 변화 여부를 조사합니다. 다른 호스트의 wall-clock 차이를 producer 내부 monotonic 시간과 섞지 않습니다.
+**반증 과제:** “linger가 증가하면 latency는 항상 그만큼 느려진다”를 부하 조건별로 시험합니다. 개선이 관찰되면 queueing/요청 효율이라는 가설과 다른 동시 변화 여부를 조사합니다. 다른 호스트의 wall-clock 차이를 생산자 내부 monotonic 시간과 섞지 않습니다.
 
 **기대 증거:** callback 원장, 성공한 event_id multiset, retries/unknown 분류, 설정 3조건과 실제 metrics. broker 내부 append 순간을 직접 측정하지 않았으면 callback 시간을 append 시간이라 이름붙이지 않습니다.
 
@@ -57,7 +57,7 @@ log end offset은 해당 로그의 다음 append 위치이며 high watermark는 
 
 ### 추가 구축 실험
 
-기본 Compose의 RF1로는 수행할 수 없습니다. 격리된 **broker 3개와 controller quorum**을 구축하고 topic RF3, `min.insync.replicas=2`, producer `acks=all`을 명시합니다. controller 수·data replica 수·물리 failure domain을 각각 그림에 표시합니다. host 하나의 컨테이너 6개는 protocol 실험이며 host 장애 내성을 증명하지 않습니다.
+기본 Compose의 RF1로는 수행할 수 없습니다. 격리된 **broker 3개와 controller quorum**을 구축하고 topic RF3, `min.insync.replicas=2`, 생산자 `acks=all`을 명시합니다. controller 수·data replica 수·물리 failure domain을 각각 그림에 표시합니다. host 하나의 컨테이너 6개는 protocol 실험이며 host 장애 내성을 증명하지 않습니다.
 
 100,000개 event_id 원장과 ACK 결과를 보존하고 각 장애를 별도 run에서 주입합니다.
 
@@ -65,7 +65,7 @@ log end offset은 해당 로그의 다음 append 위치이며 high watermark는 
 | --- | --- | --- |
 | follower 1개 중단 | replica 하나가 없으면 모든 쓰기가 중단된다 | ISR 변화·ACK·timeout·최종 ID 대조 |
 | follower 2개 중단 | acks=all이면 어떤 상황에도 성공한다 | minISR/ELR feature·오류·HW 진행 상태 |
-| leader 중단과 전환 | producer timeout은 항상 미저장이다 | leader epoch·retries·unknown ID의 실제 위치 |
+| leader 중단과 전환 | 생산자 timeout은 항상 미저장이다 | leader epoch·retries·unknown ID의 실제 위치 |
 | 느린 follower/일시 단절 후 복귀 | process up이면 즉시 in-sync다 | 복제 지연·ISR/ELR 전이·catch-up 완료 |
 
 전환 중 같은 source sequence가 업무 순서대로 보이는지와 중복이 생기는지를 별도로 검사합니다. configuration을 바꿔 `acks=1`과 비교할 경우 새 topic/run에 한정하고 손실 가능성이 있는 설정의 범위를 명시합니다. unclean election이나 로그 훼손을 기본 환경에서 실행하지 않습니다.

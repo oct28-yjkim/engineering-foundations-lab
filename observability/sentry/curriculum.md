@@ -47,7 +47,7 @@
 
 ### 3단계: 관측 시스템도 운영 대상 — S09–S12
 
-[심화 S09–S10](advanced/S09-S10-data-pipeline.md)는 현재 선택한 deployment의 데이터 흐름을 직접 그립니다. Kafka 지식이 부족하면 partition·ACK·consumer offset·retention만 보충해도 시작할 수 있습니다. [심화 S11–S12](advanced/S11-S12-operations-privacy.md)은 신호마다 다른 개인정보 경로와 분산 저장소의 복구 경계를 검증합니다.
+[심화 S09–S10](advanced/S09-S10-data-pipeline.md)는 현재 선택한 deployment의 데이터 흐름을 직접 그립니다. Kafka 지식이 부족하면 partition·ACK·소비자 offset·retention만 보충해도 시작할 수 있습니다. [심화 S11–S12](advanced/S11-S12-operations-privacy.md)은 신호마다 다른 개인정보 경로와 분산 저장소의 복구 경계를 검증합니다.
 
 전환 gate: “Sentry 장애 때문에 Sentry가 안 보이는” 상황에서도 확인할 독립 health/freshness 신호와 복구 원장을 제시합니다. self-hosted 설치 성공을 HA·백업 성공으로 대신하지 않습니다.
 

@@ -19,7 +19,7 @@ leader라는 단어도 역할을 붙여 사용합니다. controller quorum의 le
 | controller quorum | 클러스터 metadata log·snapshot·broker fencing | 어떤 변경이 합의되었고 누가 적용했는가? |
 | data partition leader | 사용자 record와 follower 진행 | 어떤 offset까지 복제·가시화되었는가? |
 | group coordinator | membership·assignment·committed offsets | 누가 어느 partition을 소유하고 어디서 재시작하는가? |
-| transaction coordinator | transaction lifecycle·producer epoch·marker 진행 | 어느 transaction이 완료·중단·fenced되었는가? |
+| transaction coordinator | transaction lifecycle·생산자(producer) epoch·marker 진행 | 어느 transaction이 완료·중단·fenced되었는가? |
 
 combined broker/controller는 학습 환경을 간단하게 하지만 같은 프로세스와 자원을 공유합니다. controller 전용 프로세스를 가진 다중 failure-domain 운영 구성과 장애 범위가 다릅니다. metadata snapshot은 user record 백업이 아니고, 사용자 로그만 있어도 모든 metadata/권한/ID가 자동 복구되는 것도 아닙니다.
 
@@ -55,15 +55,15 @@ controller 3개·broker 3개를 별도 프로세스로 추가 구축합니다. n
 
 ### 동작 원리
 
-운영 관측은 증상을 원인으로 바로 이름붙이지 않는 일입니다. end-to-end 지연에는 producer buffer, broker queue, replication, consumer fetch, handler queue, sink commit이 섞여 있습니다. group lag가 줄어도 offset을 너무 일찍 commit했다면 업무 처리는 누락될 수 있습니다. 반대로 open transaction이 LSO를 제한하면 broker에 bytes가 있어도 committed reader는 기다립니다. [Monitoring](https://kafka.apache.org/43/operations/monitoring/)
+운영 관측은 증상을 원인으로 바로 이름붙이지 않는 일입니다. end-to-end 지연에는 생산자 buffer, broker queue, replication, 소비자(consumer) fetch, handler queue, sink commit이 섞여 있습니다. group lag가 줄어도 offset을 너무 일찍 commit했다면 업무 처리는 누락될 수 있습니다. 반대로 open transaction이 LSO를 제한하면 broker에 bytes가 있어도 committed reader는 기다립니다. [Monitoring](https://kafka.apache.org/43/operations/monitoring/)
 
-관측은 application event timeline, client metrics, broker/controller metrics, OS/container metrics를 연결합니다. request queue/처리 시간, under-replicated·under-min-ISR 상태, leader 변화, disk 사용률·I/O 대기, producer buffer/retry, consumer 처리/commit 속도, transaction 지연을 후보로 삼되 사용 버전에서 실제 metric 이름·단위·범위를 확인합니다. 원격 JMX endpoint·exporter·수집 스택은 이 Compose에 구성되어 있지 않으므로 수집 경로·접근 범위를 별도 구성합니다.
+관측은 application event timeline, client metrics, broker/controller metrics, OS/container metrics를 연결합니다. request queue/처리 시간, under-replicated·under-min-ISR 상태, leader 변화, disk 사용률·I/O 대기, 생산자 buffer/retry, 소비자 처리/commit 속도, transaction 지연을 후보로 삼되 사용 버전에서 실제 metric 이름·단위·범위를 확인합니다. 원격 JMX endpoint·exporter·수집 스택은 이 Compose에 구성되어 있지 않으므로 수집 경로·접근 범위를 별도 구성합니다.
 
 보안은 인증과 권한을 구별합니다. TLS certificate의 이름과 advertised listener, SASL identity, topic/group/transactional-id ACL의 자원 범위를 함께 설계합니다. 단일 localhost PLAINTEXT lab의 동작을 인증이 설정된 환경의 증거로 사용하지 않습니다. [Listener 설정](https://kafka.apache.org/43/security/listener-configuration/), [ACL](https://kafka.apache.org/43/security/authorization-and-acls/)
 
 ### 실험 A: 관측과 용량
 
-baseline producer/consumer를 준비하고 지연 위치를 한 곳씩 바꿉니다. producer를 느리게, consumer handler를 느리게, sink를 느리게 만든 세 조건에서 같은 lag/latency 대시보드가 무엇을 놓치는지 확인합니다. fault마다 안정된 입력률·최대 backlog·실행시간·중단 조건을 명시합니다.
+baseline 생산자/소비자를 준비하고 지연 위치를 한 곳씩 바꿉니다. 생산자를 느리게, 소비자 handler를 느리게, sink를 느리게 만든 세 조건에서 같은 lag/latency 대시보드가 무엇을 놓치는지 확인합니다. fault마다 안정된 입력률·최대 backlog·실행시간·중단 조건을 명시합니다.
 
 1,000개 이상의 요청 원장과 최소 20개 측정 구간으로 정상/혼합 부하를 비교합니다. 예시 목표는 5,000 records/s, event→sink p95 5초이지만 사전에 host 예산에 맞게 정하며 문서 숫자를 달성 결과로 쓰지 않습니다. 기본 2GiB lab에서 대규모 capacity 한계를 찾는 부하는 별도 환경으로 옮깁니다.
 
@@ -71,7 +71,7 @@ baseline producer/consumer를 준비하고 지연 위치를 한 곳씩 바꿉니
 
 ### 실험 B: 최소 권한
 
-별도 보안 환경에서 producer A는 입력 topic 쓰기만, consumer B는 지정 group과 topic 읽기만, 운영자는 필요한 describe 권한만 부여합니다. 허용 요청 성공과 다른 topic/group/transactional ID 접근 거부를 각각 검증합니다. 인증 실패·권한 실패·network 실패를 구별하고 credential을 보고서에 기록하지 않습니다. transactional producer를 쓰면 필요한 transactional-id 권한도 검사합니다. ACL 설정 파일이 존재한다는 사실로 enforcement를 증명하지 않습니다.
+별도 보안 환경에서 생산자 A는 입력 topic 쓰기만, 소비자 B는 지정 group과 topic 읽기만, 운영자는 필요한 describe 권한만 부여합니다. 허용 요청 성공과 다른 topic/group/transactional ID 접근 거부를 각각 검증합니다. 인증 실패·권한 실패·network 실패를 구별하고 credential을 보고서에 기록하지 않습니다. transactional 생산자를 쓰면 필요한 transactional-id 권한도 검사합니다. ACL 설정 파일이 존재한다는 사실로 enforcement를 증명하지 않습니다.
 
 ### 실험 C: 복구와 재처리
 

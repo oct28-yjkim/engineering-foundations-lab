@@ -4,7 +4,7 @@
 
 ## 상태와 실행 범위
 
-각 과제는 `미착수 → 설계 완료 → 실행 완료 → 동료 재현 완료`로 기록합니다. 구현이 필요한 SDK 앱·Streams·Connect·CDC와 다중 broker/controller 환경, 소스 빌드가 현재 준비되었는지 구별합니다. 제공 Compose의 단일 노드 smoke test는 생산자→topic→소비자 경로와 데이터 검산의 출발점이며, 복제 내구성·controller quorum·전체 EOS·외부 시스템 복구의 증명이 아닙니다.
+각 과제는 `미착수 → 설계 완료 → 실행 완료 → 동료 재현 완료`로 기록합니다. 구현이 필요한 SDK 앱·Streams·Connect·CDC와 다중 broker/controller 환경, 소스 빌드가 현재 준비되었는지 구별합니다. 제공 Compose의 단일 노드 smoke test는 생산자(producer)→topic→소비자(consumer) 경로와 데이터 검산의 출발점이며, 복제 내구성·controller quorum·전체 EOS·외부 시스템 복구의 증명이 아닙니다.
 
 강의의 `LOCAL`은 제공 단일 노드에서의 실행, `BUILD`는 별도 SDK 앱/소스 빌드, `CLUSTER-DESIGN`은 추가 클러스터를 구성하기 위한 설계, `INTEGRATION-DESIGN`은 외부 시스템 연동 설계입니다. 뒤의 두 표시는 설계 상태를 뜻하며 실제 환경을 만들어 실행 증거를 제출해야 해당 고급 실행 관문을 통과합니다.
 
@@ -31,10 +31,10 @@
 | --- | --- | --- |
 | G01 · K01 로그·순서 | exact ID oracle, partition/key/offset 출력, 같은 key와 다른 key의 순서 비교 | 모든 필수 ID와 payload를 검산. partition 내 순서와 topic 전역 순서를 구분하며 offset을 건수로 계산하지 않음 |
 | G02 · K02 저장·정리 | segment/index/retention 관측, compact topic의 반복 key·tombstone 시간표 | cleanup이 즉시 수행된다고 가정하지 않음. compaction 뒤 offset gap·삭제 의미 설명. compaction을 중복 처리 방지·백업으로 제안하지 않음 |
-| G03 · K03 producer | batch/linger·compression의 동일 입력 비교, ACK/error/callback 원장, SDK 기반 실패 실험 | app 재전송과 producer retry, idempotence와 업무 중복을 구분. timeout 요청의 최종 결과를 확인 |
+| G03 · K03 생산자 | batch/linger·compression의 동일 입력 비교, ACK/error/callback 원장, SDK 기반 실패 실험 | app 재전송과 생산자 retry, idempotence와 업무 중복을 구분. timeout 요청의 최종 결과를 확인 |
 | G04 · K04 복제 **다중 노드 필수** | RF=3 등 명시한 topology, ISR/ELR/leader epoch/HW, ACK 원장, broker 장애 기록 | 실제 min ISR·ACK·feature 상태별 성공/실패를 검산. 단일 노드 정지로 replicated failover를 입증했다고 쓰지 않음 |
 | G05 · K05 offset·재처리 | 처리 전 commit/처리 후 commit의 crash 위치별 결과, group offset/position/업무 ledger | 손실·중복을 ID 집합과 외부 결과로 구별. committed offset은 다음 재개 위치라는 의미를 일관되게 사용 |
-| G06 · K06 group protocol | `classic`/`consumer` 구성을 분리한 membership·assignment·rebalance 관측, 느린 처리/재시작 사례 | 실제 protocol과 heartbeat/session 설정 주체 확인. revoke 후 작업·offset commit 경계를 설명 |
+| G06 · K06 group protocol | `classic`/`consumer` 구성을 분리한 membership·assignment·재조정(rebalance) 관측, 느린 처리/재시작 사례 | 실제 protocol과 heartbeat/session 설정 주체 확인. revoke 후 작업·offset commit 경계를 설명 |
 | G07 · K07 전달 의미 | at-most/at-least/EOS 계약표, DB 또는 HTTP 부작용의 crash window 재현 | 외부 반영 뒤 offset commit 전 장애에서 중복을 찾고 inbox/멱등성 키 등록과 업무 변경을 같은 sink transaction에 묶거나 외부 API의 실제 멱등성 계약으로 불변식 유지 |
 | G08 · K08 transaction | commit/abort/open transaction·fencing 실험, read_committed/uncommitted 결과, source 추적 | LSO/HW/LEO 경계와 aborted record 제외 설명. read-process-write transaction 범위와 외부 side effect 한계를 명시 |
 | G09 · K09 KRaft **다중 controller 필수** | quorum 구성·voter/observer·epoch·leader·metadata 상태, controller 장애 주입·복구 | metadata quorum과 data replica 복제 구별. quorum 손실/복구 후 관리·읽기·쓰기 영향과 최종 metadata 검산 |
@@ -57,9 +57,9 @@ Transactional outbox를 사용하는 경우에는 source DB의 업무 변경과 
 | 항목 | 잘못된 해석 | 필요한 판정 |
 | --- | --- | --- |
 | LEO/HW/LSO | 모두 마지막 메시지 번호 또는 모두 ACK된 레코드 건수 | 같은 partition·시점·replica에서 exclusive 경계와 가시성을 비교. abort/control record·offset gap 고려 |
-| consumer lag | 0이면 외부 DB·메일·결제도 완료 | lag 정의·isolation·LSO 정체·업무 적용 ledger를 분리 |
-| producer timeout | broker에 기록되지 않았으므로 마음대로 다시 보내도 됨 | 불확정 결과로 분류하고 event ID/원장으로 저장·중복 여부 확인 |
-| idempotent producer | 프로세스 재생성·업무 재전송까지 모두 중복 제거 | producer session/sequence와 app event key의 다른 책임을 검증 |
+| 소비자 lag | 0이면 외부 DB·메일·결제도 완료 | lag 정의·isolation·LSO 정체·업무 적용 ledger를 분리 |
+| 생산자 timeout | broker에 기록되지 않았으므로 마음대로 다시 보내도 됨 | 불확정 결과로 분류하고 event ID/원장으로 저장·중복 여부 확인 |
+| idempotent 생산자 | 프로세스 재생성·업무 재전송까지 모두 중복 제거 | 생산자 session/sequence와 app event key의 다른 책임을 검증 |
 | transaction/EOS | Kafka 밖의 모든 부작용도 원자적 | consume/produce/offset 및 지원된 source 경계, 외부 시스템의 별도 보장 명시 |
 | compaction | 마지막 값만 항상 남고 과거 복원도 가능 | 정리 시점·tombstone·보존 조건을 확인. 최신 상태 표현과 역사/백업을 구분 |
 | ELR/ISR | 모든 4.x 버전에서 같은 설정·선출 | 4.3.1 feature/config와 실제 ISR/ELR 선출 이력에 근거 |
@@ -75,7 +75,7 @@ Transactional outbox를 사용하는 경우에는 source DB의 업무 변경과 
 
 이 절은 **K14의 2주 필수 구현과 별도**이며 모든 관련 트랙 뒤의 [공통 8주 통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)에 적용합니다. 주문 변경 event를 Kafka로 전달하고 downstream에서 주문별 최종 상태·집계를 만드는 파이프라인을 사용합니다. 각 event는 `event_id`, `aggregate_id`, `aggregate_version`, payload/hash, event time을 갖고 외부 승인 원장에 남깁니다. offset을 업무 버전으로 대체하지 않습니다.
 
-실패를 주입할 지점은 적어도 5개를 선택합니다: source DB commit 직후, producer 응답 전후, 소비 처리 전후, sink commit 직후/offset commit 직전, transaction commit/abort 경계, group reassignment, broker/controller 손실, Streams state restore 중단, Connect task 재시작. 선택한 지점마다 필요한 별도 환경과 중단 조건을 먼저 정의합니다.
+실패를 주입할 지점은 적어도 5개를 선택합니다: source DB commit 직후, 생산자 응답 전후, 소비 처리 전후, sink commit 직후/offset commit 직전, transaction commit/abort 경계, group reassignment, broker/controller 손실, Streams state restore 중단, Connect task 재시작. 선택한 지점마다 필요한 별도 환경과 중단 조건을 먼저 정의합니다.
 
 최종 검사는 count 하나로 끝내지 않습니다. event ID의 누락/중복 집합, 주문별 최신 버전, 삭제 상태, 금액/상태별 합계, 외부 부작용 횟수, 선언한 지연/RPO/RTO를 대조합니다. 중복 event 수와 중복 업무 반영 횟수는 다른 값으로 기록합니다. ACK를 못 받은 event는 성공/실패의 어느 쪽에도 임의로 넣지 않고 불확정 상태를 최종 원장으로 해소합니다.
 
@@ -106,11 +106,11 @@ kafka-capstone/
 
 리뷰어는 다음에서 5문제 이상을 선택하고 반례 조건을 추가합니다.
 
-1. read_committed consumer가 멈췄지만 HW는 증가한다. LSO와 open transaction, lag 정의를 어떻게 확인하는가?
+1. read_committed 소비자가 멈췄지만 HW는 증가한다. LSO와 open transaction, lag 정의를 어떻게 확인하는가?
 2. acks=all 요청이 성공했는데 장애 뒤 데이터를 잃을 수 있다고 주장한다면 어떤 장애·설정·failure domain을 먼저 명시해야 하는가?
 3. partition 수를 늘린 뒤 같은 key 순서가 달라졌다. 기존 데이터와 새 partition mapping을 어떻게 추적하는가?
 4. 동일 event ID가 로그에는 두 번 있지만 외부 DB에는 한 번 반영됐다. 어느 계층이 어떤 보장을 수행한 것인가?
-5. consumer protocol을 바꾼 후 기존 heartbeat 설정을 줄여도 효과가 없다. 설정 주체와 코드 경로는?
+5. `consumer` 프로토콜을 바꾼 후 기존 heartbeat 설정을 줄여도 효과가 없다. 설정 주체와 코드 경로는?
 6. compact topic에서 중복 key를 발견했다. 버그를 주장하기 전에 어떤 segment·cleanup 조건을 확인할 것인가?
 7. Connect task가 RUNNING인데 source DB 삭제가 sink에 남아 있다. source event→converter→transform→sink를 어떻게 좁히는가?
 8. metadata quorum을 복구했으나 사용자 데이터를 복원하지 못했다. 어떤 증거를 별도로 확보했어야 하는가?

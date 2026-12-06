@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | OFFLINE | Python 표준 라이브러리 CPU 모형 4개 | Python 3.10+; 네트워크·패키지·Docker·GPU·계정 불필요 |
 | LOCAL-NATIVE | 고정 SDK + 직접 소유하는 단일 서버 정확성 runner | 공식 바이너리 수동 준비, 격리 venv; loopback TCP만 사용 |
-| CLIENT/STORE-BUILD | 재연결·slow consumer·파일 저장·KV/CAS·Object Store 확장 과제 | 학습자가 client·계측·장애 주입 구현 |
+| CLIENT/STORE-BUILD | 재연결·slow 소비자(consumer)·파일 저장·KV/CAS·Object Store 확장 과제 | 학습자가 client·계측·장애 주입 구현 |
 | CLUSTER/SECURITY | Raft quorum·leader 전환·계정·JWT·권한·TLS·독립 restore | 별도 폐기 가능한 클러스터/인증서/합성 신원 구성 필요 |
 | INTEGRATION | outbox/inbox·DB 업무 불변식·재처리 | PostgreSQL/MySQL 등 별도 선택; 자동 연결 없음 |
 

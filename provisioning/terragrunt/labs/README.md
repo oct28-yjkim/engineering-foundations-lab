@@ -72,7 +72,7 @@ cd "$IAC_LIVE"
 ## 실무로 일반화하면 안 되는 것
 
 - 이 fixture는 `run --all apply/destroy`를 제공하지 않습니다. 해당 명령은 자동 `-auto-approve`와 실행 대상 확대에 주의해야 합니다. [공식 run 계약](https://docs.terragrunt.com/reference/cli/commands/run/).
-- dependency는 현재 state output을 읽습니다. producer 계획만 바뀌었다고 consumer가 미래 output을 받아 계획하지 않습니다.
+- dependency는 현재 state output을 읽습니다. 생산자(producer) 계획만 바뀌었다고 소비자(consumer)가 미래 output을 받아 계획하지 않습니다.
 - 적용 중 downstream이 실패해도 앞 unit을 자동 rollback하지 않습니다. 재시도 전에 어느 state에 무엇이 반영됐는지 확인합니다.
 - S3/GCS/Azure backend, 분산 lock, OIDC, cloud permission, remote module·provider cache 경쟁은 기본 실습의 미검증 확장입니다.
 - 문법 검증·plan도 외부 설정의 hook/run_cmd/인증과 결합하면 명령·API 실행을 유발할 수 있습니다. 제공 fixture에는 그 기능을 넣지 않았습니다.

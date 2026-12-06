@@ -38,7 +38,7 @@ docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/0
 docker image inspect apache/kafka:4.3.1 --format '{{json .RepoDigests}}'
 ```
 
-`00-inspect.sh`는 버전, 선택한 설정, storage identity, broker API, metadata quorum, 지원/확정된 feature level, topic/group 목록을 조회합니다. 바이너리 버전만으로 `metadata.version`, `kraft.version`, ELR 등 feature의 활성 상태를 단정하지 말고 실제 finalized level을 기록합니다. 기존 topic이나 offset을 변경하지 않습니다. fresh 환경에서 consumer group 목록이 비어 있어도 정상입니다. healthcheck는 API 응답 확인이며 데이터 정합성 시험은 다음 smoke가 맡습니다.
+`00-inspect.sh`는 버전, 선택한 설정, storage identity, broker API, metadata quorum, 지원/확정된 feature level, topic/group 목록을 조회합니다. 바이너리 버전만으로 `metadata.version`, `kraft.version`, ELR 등 feature의 활성 상태를 단정하지 말고 실제 finalized level을 기록합니다. 기존 topic이나 offset을 변경하지 않습니다. fresh 환경에서 소비자 그룹(consumer group) 목록이 비어 있어도 정상입니다. healthcheck는 API 응답 확인이며 데이터 정합성 시험은 다음 smoke가 맡습니다.
 
 정확 버전·image digest·OS/CPU/메모리 제한·실행 시각을 기록합니다. [공식 Docker 안내](https://kafka.apache.org/43/getting-started/docker/)의 4.3.1 이미지와 같은 release의 소스를 기준으로 했으며, `latest` 태그나 다른 vendor 이미지의 환경변수를 섞지 않습니다. 필요하면 관측한 image digest로 별도 override를 작성하되 기존 volume의 호환성부터 검토합니다.
 
@@ -54,9 +54,9 @@ docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/0
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/01-smoke.sh lesson01-run01
 ```
 
-topic은 `efl-smoke-lesson01-run01-events`가 됩니다. 같은 이름이 있으면 produce 전에 중단합니다. 새 topic 생성 후 중간에 실패해도 topic을 자동 삭제하지 않습니다. 실패 증거를 먼저 조사하고 새 run ID로 다시 실행합니다. script는 다른 topic을 수정하거나 consumer group offset을 reset하지 않습니다.
+topic은 `efl-smoke-lesson01-run01-events`가 됩니다. 같은 이름이 있으면 produce 전에 중단합니다. 새 topic 생성 후 중간에 실패해도 topic을 자동 삭제하지 않습니다. 실패 증거를 먼저 조사하고 새 run ID로 다시 실행합니다. script는 다른 topic을 수정하거나 소비자 그룹 offset을 reset하지 않습니다.
 
-smoke는 한 producer가 3개의 UTF-8 key를 번갈아 보내며 key별 `seq=1..4`인 총 12개 record를 만듭니다. value에는 고유 event ID, sequence, 정수 cents가 있습니다. 4.3.1 기본 keyed partitioner, 이 key byte들, partition 수 3을 고정했을 때의 예상은 다음과 같습니다.
+smoke는 한 생산자(producer)가 3개의 UTF-8 key를 번갈아 보내며 key별 `seq=1..4`인 총 12개 record를 만듭니다. value에는 고유 event ID, sequence, 정수 cents가 있습니다. 4.3.1 기본 keyed partitioner, 이 key byte들, partition 수 3을 고정했을 때의 예상은 다음과 같습니다.
 
 | key | partition | seq | 해당 partition의 offset | cents |
 | --- | --- | --- | --- | --- |
@@ -66,9 +66,9 @@ smoke는 한 producer가 3개의 UTF-8 key를 번갈아 보내며 key별 `seq=1.
 
 이 mapping은 `toPositive(murmur2(serializedKey)) % partitionCount`를 기준으로 만든 고정 fixture입니다. 키 직렬화, partitioner, partition 수를 바꾸면 oracle도 다시 검토해야 합니다. 서로 다른 key가 반드시 서로 다른 partition을 사용하는 것은 아닙니다. [4.3.1 BuiltInPartitioner](https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/producer/internals/BuiltInPartitioner.java)
 
-producer는 `--sync`, `acks=all`, `enable.idempotence=true`, `max.in.flight.requests.per.connection=1`로 작은 입력을 전송하고 전송 실패 시 중단합니다. 이 설정은 성능 benchmark용이 아닙니다. consumer는 partition을 직접 assign하고 auto commit을 끈 채 읽습니다. 애플리케이션의 기존 consumer group offset을 진행시키지 않으며 rebalance 자체를 시험하지도 않습니다.
+생산자는 `--sync`, `acks=all`, `enable.idempotence=true`, `max.in.flight.requests.per.connection=1`로 작은 입력을 전송하고 전송 실패 시 중단합니다. 이 설정은 성능 benchmark용이 아닙니다. 소비자(consumer)는 partition을 직접 assign하고 auto commit을 끈 채 읽습니다. 애플리케이션의 기존 소비자 그룹 offset을 진행시키지 않으며 재조정(rebalance) 자체를 시험하지도 않습니다.
 
-각 partition의 **key/value/seq/offset 전체 문자열**을 독립적인 예상 문자열과 대조하고, 읽기 전후 end offset이 각각 4인지 확인합니다. 모든 비교가 맞으면 `PASS`와 합계 `1230 cents`를 출력합니다. 반환 행 수만 세는 시험이 아니므로 값 바뀜·누락·중복·partition 이동·순서 변화가 비교 실패로 드러납니다. timeout 이후 consumer가 종료되었다는 사실만으로 성공 처리하지 않습니다.
+각 partition의 **key/value/seq/offset 전체 문자열**을 독립적인 예상 문자열과 대조하고, 읽기 전후 end offset이 각각 4인지 확인합니다. 모든 비교가 맞으면 `PASS`와 합계 `1230 cents`를 출력합니다. 반환 행 수만 세는 시험이 아니므로 값 바뀜·누락·중복·partition 이동·순서 변화가 비교 실패로 드러납니다. timeout 이후 소비자가 종료되었다는 사실만으로 성공 처리하지 않습니다.
 
 이 fixture는 신규 topic, 단일 writer, nontransactional record, compaction·retention 정리가 아직 없는 상태입니다. 이 조건에서만 offset 0..3과 4개 record를 직접 대응시킵니다. compaction, retention, transaction control batch가 있는 일반 topic에서 `end - start = 업무 record 수`라고 적용하지 않습니다. partition을 0→1→2로 읽어 출력하므로 화면 순서는 전체 생산 순서가 아닙니다. Kafka의 partition 내 순서와 partition 간 전체 순서는 별도 계약입니다.
 
@@ -82,13 +82,13 @@ producer는 `--sync`, `acks=all`, `enable.idempotence=true`, `max.in.flight.requ
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/02-observe.sh efl-smoke-lesson01-run01-events
 ```
 
-`02-observe.sh`는 topic metadata/config, earliest/latest offset, log directory metadata를 조회합니다. 자체적으로 consume하지 않습니다. 이후 강의에서 만든 `efl-` 접두사 consumer group을 추가 인자로 주면 group state와 committed offset도 조회합니다. 아직 commit이 없거나 group이 없는 결과를 lag 0으로 해석하지 않습니다.
+`02-observe.sh`는 topic metadata/config, earliest/latest offset, log directory metadata를 조회합니다. 자체적으로 consume하지 않습니다. 이후 강의에서 만든 `efl-` 접두사 소비자 그룹을 추가 인자로 주면 group state와 committed offset도 조회합니다. 아직 commit이 없거나 group이 없는 결과를 lag 0으로 해석하지 않습니다.
 
 ```bash
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/02-observe.sh efl-smoke-lesson01-run01-events efl-lesson-group01
 ```
 
-CLI의 위치는 `/opt/kafka/bin`, [labs 디렉터리](.)는 `/lab`에 읽기 전용 mount됩니다. 4.3.1 CLI에서는 producer의 `--reader-property`, consumer의 `--formatter-property`, client 설정의 `--command-property`를 사용합니다. 이전 이름은 해당 버전에서 deprecated 출력이 생길 수 있으므로 정확 비교용 stdout과 운영 로그를 구분합니다.
+CLI의 위치는 `/opt/kafka/bin`, [labs 디렉터리](.)는 `/lab`에 읽기 전용 mount됩니다. 4.3.1 CLI에서는 생산자의 `--reader-property`, 소비자의 `--formatter-property`, client 설정의 `--command-property`를 사용합니다. 이전 이름은 해당 버전에서 deprecated 출력이 생길 수 있으므로 정확 비교용 stdout과 운영 로그를 구분합니다.
 
 ## 5. 영속성과 반복 실습
 
@@ -114,13 +114,13 @@ docker compose -f streaming/kafka/compose.yaml ps
 | host 9092 bind 실패 | 이미 그 포트를 사용하는 로컬 프로세스/다른 실습 | broker 데이터 삭제로 해결 |
 | bootstrap은 되지만 produce timeout | metadata가 반환한 advertised address와 접속 위치 | bootstrap TCP 성공이면 listener 정상 |
 | storage permission/cluster ID 오류 | volume 대상·기존 meta.properties·이미지 사용자·로그 | root/chmod 777/재format부터 실행 |
-| 건강 상태 성공, smoke 실패 | topic metadata, actual/expected records, producer 오류 | healthcheck가 정확성까지 입증 |
-| oracle의 key partition 불일치 | key bytes·partition count·producer 설정·다른 writer | 임의 sort/중복 제거로 출력을 맞춤 |
+| 건강 상태 성공, smoke 실패 | topic metadata, actual/expected records, 생산자 오류 | healthcheck가 정확성까지 입증 |
+| oracle의 key partition 불일치 | key bytes·partition count·생산자 설정·다른 writer | 임의 sort/중복 제거로 출력을 맞춤 |
 
 2026-10-04 작성 환경에서 Compose 구문 검사와 Bash syntax 검사는 수행할 수 있었지만 Docker Linux 엔진이 실행되지 않아 **이미지 기동과 실제 smoke는 미검증**입니다. 독자는 자신의 환경에서 inspect와 smoke 결과를 얻은 뒤 런타임 검증 여부를 갱신합니다.
 
 ## 7. 다음 확장 과제
 
-producer 재시도와 애플리케이션 재전송, group subscription/commit/rebalance, transaction의 `read_committed` 가시성은 별도 실험입니다. smoke의 idempotence 설정이나 `read_committed` consumer가 이 시험들을 자동 완료하지 않습니다.
+생산자 재시도와 애플리케이션 재전송, group subscription/commit/rebalance, transaction의 `read_committed` 가시성은 별도 실험입니다. smoke의 idempotence 설정이나 `read_committed` 소비자가 이 시험들을 자동 완료하지 않습니다.
 
 복제·ISR 축소·leader election·controller quorum을 검증하려면 별도 프로젝트에 3 controller와 여러 broker를 구성하고, 서로 다른 장애 영역·RF/minISR·timeout·정지/복귀 절차를 명시합니다. 현재 한 노드에 replica 수만 3으로 지정하면 복제 실험 환경이 되는 것이 아닙니다. Kafka→DB side effect, CDC, Streams EOS도 필요한 클라이언트/서비스와 외부 결과 oracle을 직접 구현한 후 완료 판정합니다. 구체 모듈은 [Kafka 커리큘럼](../curriculum.md)으로 이어집니다.

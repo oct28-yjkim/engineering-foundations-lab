@@ -4,11 +4,11 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 아키텍처 개요](https://develop.sentry.dev/application-architecture/overview/) · [공식 문서: Node SDK 옵션](https://docs.sentry.io/platforms/javascript/guides/node/configuration/options/)
 
-**한 줄 요약:** Sentry는 **앱 안의 SDK가 오류·트레이스·로그를 엔벌로프(envelope)라는 묶음으로 만들어 Relay에 보내고, 서버의 컨슈머들이 그룹화·저장해 이슈(issue)로 보여 주는** 시스템입니다. 이 코스는 그 경로를 SDK → 전송 → 그룹화 → 트레이싱 → 서버 파이프라인 → 운영 순서로 한 구간씩 실행해 봅니다.
+**한 줄 요약:** Sentry는 **앱 안의 SDK가 오류·트레이스·로그를 엔벌로프(envelope)라는 묶음으로 만들어 Relay에 보내고, 서버의 소비자(consumer)들이 그룹화·저장해 이슈(issue)로 보여 주는** 시스템입니다. 이 코스는 그 경로를 SDK → 전송 → 그룹화 → 트레이싱 → 서버 파이프라인 → 운영 순서로 한 구간씩 실행해 봅니다.
 
 이 강의를 마치면:
 
-- SDK, Relay, 처리 컨슈머, 저장소, 웹 UI가 각각 하는 일을 한 줄씩 말합니다.
+- SDK, Relay, 처리 소비자, 저장소, 웹 UI가 각각 하는 일을 한 줄씩 말합니다.
 - DSN이 "어느 서버의 어느 프로젝트로 보낼지"를 정하는 주소라는 것을 요청 URL로 확인합니다.
 - 가짜 Relay(127.0.0.1)로 SDK가 보내는 HTTP 요청 한 건을 직접 받아 내용을 읽습니다.
 
@@ -38,7 +38,7 @@ flowchart TB
         NGINX["nginx<br/>:9000"]
         RELAY["relay<br/>:3000"]
         KAFKA["kafka"]
-        CONS["처리 컨슈머·taskworker"]
+        CONS["처리 소비자·taskworker"]
         WEB["web (Django UI·API)"]
         PG[("postgres<br/>프로젝트·이슈 메타데이터")]
         CH[("clickhouse<br/>이벤트 검색용 열 저장")]
@@ -84,8 +84,8 @@ flowchart LR
 | --- | --- | --- |
 | SDK | 이벤트 생성, 스코프 정보 붙이기, 훅 실행, 엔벌로프 직렬화, 전송 | 01·02·03 |
 | Relay | DSN·프로젝트 확인, 정규화, 속도 제한, PII 규칙, Kafka로 전달 | 03·06 |
-| Kafka | 수집과 처리를 떼어 놓는 로그. 처리 컨슈머가 밀려도 수집은 계속됨 | 06 |
-| 처리 컨슈머·taskworker | 전처리, 심볼리케이션 요청, 그룹화, 저장, 알림 작업 | 04·06 |
+| Kafka | 수집과 처리를 떼어 놓는 로그. 처리 소비자가 밀려도 수집은 계속됨 | 06 |
+| 처리 소비자·taskworker | 전처리, 심볼리케이션 요청, 그룹화, 저장, 알림 작업 | 04·06 |
 | Symbolicator | 네이티브·JS 스택을 원본 위치로 되돌림 | 04 |
 | Snuba + ClickHouse | 이벤트·스팬·로그 검색과 집계 | 06 |
 | PostgreSQL | 조직·프로젝트·이슈·릴리스 같은 메타데이터 | 06·07 |
@@ -115,7 +115,7 @@ sequenceDiagram
     participant S as SDK (@sentry/node)
     participant R as Relay
     participant K as Kafka
-    participant C as 처리 컨슈머
+    participant C as 처리 소비자
     participant U as web UI
     A->>S: captureException(err)
     S->>S: 스코프 정보·훅(beforeSend) 적용
@@ -133,7 +133,7 @@ sequenceDiagram
 2. SDK는 현재 스코프의 태그·사용자·브레드크럼을 붙이고, `beforeSend` 같은 훅을 실행합니다. 훅이 `null`을 돌려주면 여기서 버려집니다(02강).
 3. 트랜스포트(transport)가 엔벌로프를 HTTP로 보냅니다. 주소는 DSN에서 만듭니다.
 4. Relay는 공개 키와 프로젝트를 확인하고, 속도 제한에 걸리면 429를 돌려줍니다(03강).
-5. 받은 데이터는 Kafka에 기록되고, 처리 컨슈머가 꺼내 심볼리케이션·그룹화·저장을 합니다(04·06강).
+5. 받은 데이터는 Kafka에 기록되고, 처리 소비자가 꺼내 심볼리케이션·그룹화·저장을 합니다(04·06강).
 6. 저장이 끝난 뒤에야 UI에서 검색됩니다. 2단계의 응답 200과 6단계의 "보인다" 사이에는 몇 초에서 몇 분의 차이가 있을 수 있습니다.
 
 ## 4. 기능 한눈에

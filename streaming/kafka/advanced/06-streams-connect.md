@@ -24,7 +24,7 @@ Kafka Streams 4.3.1과 test-utils를 고정한 Java 프로젝트를 작성합니
 
 key A의 event timestamp를 epoch 기준 +5초, +15초, +8초 순서로 넣고 30초 tumbling window, 10초 grace의 count를 만듭니다. 같은 window의 세 event는 서로 다른 ID입니다. 이후 +70초 입력으로 stream-time을 진행시킨 뒤 과거 +8초 event를 **새 ID**로 한 번 더 보냅니다. window 종료·grace 밖의 처리가 어떻게 되는지 해당 API 계약과 대조합니다. event-time 경계 바로 전/정확히 경계/바로 뒤도 별도 fixture로 둡니다.
 
-`TopologyTestDriver`로 expected window/key/count와 late-record 결과를 검증합니다. timestamp 진행과 `advanceWallClockTime`을 별도 실험으로 사용하고 서로 바꿔 쓰지 않습니다. test driver는 broker network·rebalance·replication을 검증하는 환경이 아니므로 그 범위를 명시합니다. [Streams testing](https://kafka.apache.org/43/streams/developer-guide/testing/)
+`TopologyTestDriver`로 expected window/key/count와 late-record 결과를 검증합니다. timestamp 진행과 `advanceWallClockTime`을 별도 실험으로 사용하고 서로 바꿔 쓰지 않습니다. test driver는 broker network·재조정(rebalance)·replication을 검증하는 환경이 아니므로 그 범위를 명시합니다. [Streams testing](https://kafka.apache.org/43/streams/developer-guide/testing/)
 
 ### BUILD 실험: 실제 state 복원
 

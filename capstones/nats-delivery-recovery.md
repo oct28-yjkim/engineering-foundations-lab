@@ -4,7 +4,7 @@
 
 ## 문제와 범위
 
-합성 주문 또는 LLM 작업 요청을 처리하는 시스템을 설계합니다. Core NATS request/reply는 즉시 응답 경로, JetStream은 재시도 가능한 작업 보관 경로로 검토하되 둘이 반드시 필요한 것은 아닙니다. 업무 상태의 authoritative store는 선택한 PostgreSQL/MySQL 원장이며, browser/agent의 요청 성공·PubAck·delivery·business commit·consumer ACK를 별도 사건으로 기록합니다.
+합성 주문 또는 LLM 작업 요청을 처리하는 시스템을 설계합니다. Core NATS request/reply는 즉시 응답 경로, JetStream은 재시도 가능한 작업 보관 경로로 검토하되 둘이 반드시 필요한 것은 아닙니다. 업무 상태의 authoritative store는 선택한 PostgreSQL/MySQL 원장이며, browser/agent의 요청 성공·PubAck·delivery·business commit·소비자(consumer) ACK를 별도 사건으로 기록합니다.
 
 기본 데이터는 `operation_id`, `tenant_id`, `payload_hash`, `attempt`, `result_hash`, `business_status`입니다. 외부 모델/API·유료 cloud·실결제·실고객 데이터를 사용하지 않습니다. LLM 작업은 결정적 CPU 함수로 대체할 수 있고 GPU/API는 별도 승인한 확장입니다. [MCP 경계 연구](mcp-tool-boundary-recovery.md)와 연결할 때도 tool call ID와 업무 멱등성 key를 같다고 가정하지 않습니다.
 
@@ -13,7 +13,7 @@
 1. 동일 tenant·operation key·동일 payload의 성공 업무 effect는 최대 1개다. 같은 key·다른 payload는 조용히 성공 처리하지 않고 충돌을 보고한다.
 2. publish 요청 수, PubAck 완료 수, stream 잔존 수, delivery attempt 수, business commit 수, ACK 확인 수는 각각 관측한다. 서로 같은 숫자일 필요가 없다.
 3. 업무 commit 뒤 ACK 응답이 사라져 재전달되어도 DB 불변식이 유지된다. client timeout은 업무 미실행의 증거가 아니다.
-4. 처리되지 않은 작업의 보존 계약은 stream 정책·limit·consumer lifecycle·backup 범위에 종속된다. MaxDeliver 도달을 자동 DLQ 보존으로 취급하지 않는다.
+4. 처리되지 않은 작업의 보존 계약은 stream 정책·limit·소비자 lifecycle·backup 범위에 종속된다. MaxDeliver 도달을 자동 DLQ 보존으로 취급하지 않는다.
 5. 다른 tenant는 PUB/SUB/reply/management API/업무 조회 어느 경로에서도 자산을 읽거나 변경하지 못한다. subject 이름만으로 권한을 보장하지 않는다.
 6. 복원 시 stream/consumer/DB/idempotency 원장의 복구 시점을 대조한다. 한쪽 snapshot만 복원한 상황에서도 중복·누락을 탐지한다.
 
@@ -22,8 +22,8 @@
 | 주 | 구현·실험 | 독립 제출물·통과 기준 |
 | --- | --- | --- |
 | 1 | 실패 모델, 업무 상태 machine, client/stream/DB 책임, 비용·보존 예산 확정 | ACK timeline·허용/금지 결과·재현 데이터·version manifest |
-| 2 | 최소 producer/worker/DB 원장, outbox 또는 publish 복구 전략 | 정상 100건의 event/row/hash 교차검산; dual-write 실패 지점 명시 |
-| 3 | dedup window 내부/외부, 다른 ID·같은 operation, key payload 충돌 | producer dedup와 DB unique/transaction의 역할 분리; effect 중복 0 |
+| 2 | 최소 생산자(producer)/worker/DB 원장, outbox 또는 publish 복구 전략 | 정상 100건의 event/row/hash 교차검산; dual-write 실패 지점 명시 |
+| 3 | dedup window 내부/외부, 다른 ID·같은 operation, key payload 충돌 | 생산자 dedup와 DB unique/transaction의 역할 분리; effect 중복 0 |
 | 4 | commit 전후 worker 종료, ACK/응답 유실, max pending·poison message | 재시도/격리/운영 재처리 정책과 손실 없는 증거; 자동 DLQ라고 오기하지 않음 |
 | 5 | 선택 3-node JetStream, minority/majority loss, leader 전환 | 성공 응답 집합·복원 결과 대조. 1노드만 실행 시 HA 부분은 미검증 표시 |
 | 6 | accounts·PUB/SUB/reply·management 제한, 제한적 API 호출 실패 | tenant A/B 허용·거부 matrix, secret 없는 관측 증거, 우회 경로 음성 대조군 |

@@ -4,7 +4,7 @@
 
 ## 1. 이 코스의 구성
 
-Kafka는 producer, broker, consumer, controller가 각자 맡은 일을 하며 협력하는 시스템입니다. 그래서 이 코스는 **구성 요소 하나씩 깊게 파고드는 기본 트랙**과, 그 위에서 프로토콜·Streams·Connect·소스 코드를 다루는 **심화 트랙**으로 나뉩니다.
+Kafka는 생산자(producer), broker, 소비자(consumer), controller가 각자 맡은 일을 하며 협력하는 시스템입니다. 그래서 이 코스는 **구성 요소 하나씩 깊게 파고드는 기본 트랙**과, 그 위에서 프로토콜·Streams·Connect·소스 코드를 다루는 **심화 트랙**으로 나뉩니다.
 
 기본 트랙의 모든 강의는 같은 틀로 되어 있습니다.
 
@@ -38,10 +38,10 @@ Kafka는 producer, broker, consumer, controller가 각자 맡은 일을 하며 �
 | --- | --- | --- | --- | --- |
 | [00](lessons/00-overview-first-message.md) | 전체 구조 + 첫 메시지 | 메시지 하나가 어떤 구성 요소를 거쳐 저장되고 읽히나? | 3노드 클러스터 띄우기, 첫 produce/consume | 3시간 |
 | [01](lessons/01-topic-partition-log.md) | Topic·Partition·로그 | 레코드는 디스크에 어떤 파일로 쌓이고 언제 지워지나? | key → 파티션, segment·index 파일, 보존·compaction | 5시간 |
-| [02](lessons/02-producer.md) | Producer | 어느 파티션으로, 얼마나 모아서, 몇 곳에 저장되면 성공인가? | acks 비교, batch·linger, 멱등성, 압축 | 5시간 |
+| [02](lessons/02-producer.md) | 생산자 | 어느 파티션으로, 얼마나 모아서, 몇 곳에 저장되면 성공인가? | acks 비교, batch·linger, 멱등성, 압축 | 5시간 |
 | [03](lessons/03-replication-isr.md) | 복제·ISR | broker가 죽어도 데이터가 남는 이유는? | broker 멈추기, min ISR 거절, 리더 되돌리기 | 5시간 |
-| [04](lessons/04-consumer-group.md) | Consumer·Group | 여럿이 나눠 읽고, 어디까지 읽었는지 어떻게 기억하나? | 리밸런스 관찰, lag, 책갈피 되돌리기, share group | 5시간 |
-| [05](lessons/05-transactions.md) | 트랜잭션 | "전부 반영 또는 전부 취소"는 어떻게 구현되나? | 트랜잭션 중 producer 죽이기, fencing, commit/abort 표시 | 4시간 |
+| [04](lessons/04-consumer-group.md) | 소비자 그룹 | 여럿이 나눠 읽고, 어디까지 읽었는지 어떻게 기억하나? | 재조정(rebalance) 관찰, lag, 책갈피 되돌리기, share group | 5시간 |
+| [05](lessons/05-transactions.md) | 트랜잭션 | "전부 반영 또는 전부 취소"는 어떻게 구현되나? | 트랜잭션 중 생산자 죽이기, fencing, commit/abort 표시 | 4시간 |
 | [06](lessons/06-kraft-controller.md) | KRaft controller | 클러스터 메타데이터는 누가 어떻게 지키나? | 메타데이터 로그 읽기, controller 장애, 과반수 상실 | 4시간 |
 | [07](lessons/07-operations.md) | 운영·장애 훈련 | 지금 건강한지 어떻게 판단하고, 자주 하는 작업은 어떻게 하나? | 건강 점검, lag 진단, 순차 재시작, 파티션 이동 | 5시간 |
 

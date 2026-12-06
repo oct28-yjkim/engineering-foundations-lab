@@ -72,7 +72,7 @@ access JWT·refresh token·API key·service credential의 역할을 구분합니
 | SU04 sessions·SSR | refresh/동시 요청/cookie 전달 timeline과 secret 없는 관측 | getSession의 저장 값만으로 서버 권한 허용 |
 | SU05 RLS | 두 tenant·두 사용자·anon matrix, INSERT/UPDATE의 새 값 및 교차 tenant 음성 검사 | owner/service role로만 SQL 실행, policy OR 결합 누락 |
 | SU06 PostgREST·RPC·view | role/claim·schema cache·RPC/view 권한 경로와 음성 요청 | frontend filter를 권한 검사로 대체 |
-| SU07 Postgres Changes·WAL | source commit·slot/backlog·subscription·client 수신 구분, 재접속 누락 범위 | client 수신만으로 durable consumer/영구 replay 보장 주장 |
+| SU07 Postgres Changes·WAL | source commit·slot/backlog·subscription·client 수신 구분, 재접속 누락 범위 | client 수신만으로 durable 소비자(consumer)/영구 replay 보장 주장 |
 | SU08 Broadcast·Presence | private channel 권한, join/leave/reconnect·state merge fixture | Presence를 authoritative membership DB로 사용 |
 | SU09 Storage | metadata RLS와 object bytes, public/private·signed URL의 실제 접근 matrix | DB metadata count를 object 내용 복원으로 간주 |
 | SU10 Edge Functions | identity/secret·idempotency·timeout·side effect 경계의 작은 handler | function timeout이면 외부 side effect도 없다고 단정 |

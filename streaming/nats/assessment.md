@@ -13,7 +13,7 @@
 | 영역 | 최소 증거 | 높은 수준의 증거 |
 | --- | --- | --- |
 | 정확성 25 | subject·ID·sequence·ACK·보관 집합의 독립 기대값 | filter·재전달·시간 경계·불확실 결과까지 같은 불변식으로 검산 |
-| 원리/소스 25 | parser→routing→store→consumer의 책임 지도 | 5symbol·2자료구조·1실제 test와 실패 전후 상태를 연결 |
+| 원리/소스 25 | parser→routing→store→소비자(consumer)의 책임 지도 | 5symbol·2자료구조·1실제 test와 실패 전후 상태를 연결 |
 | 실험/반증 25 | baseline·한 변인·잘못된 대조군·반복 절차 | competing hypothesis·fault timing·독립 업무 원장·최소 반례 |
 | 운영/재현성 25 | 고정 버전·합성 데이터·자원/시간 상한·미검증 범위 | 그룹별 복구·키 수명·tail/오류율·다른 실행자의 재현 |
 
@@ -24,8 +24,8 @@
 1. **라우팅:** `*`는 한 token, 마지막 `>`는 한 개 이상입니다. `orders.>`가 `orders`를 포함한다고 설명하지 않습니다. publish wildcard, 여러 matching subscription, 서로 다른 queue group을 구별합니다.
 2. **Core 경계:** queue group은 전달 선택이지 업무 commit이나 영속 보관이 아닙니다. `flush`·request reply·drain 성공을 외부 부작용의 정확히 한 번 완료라고 표시하지 않습니다.
 3. **보관·중복:** Limits/Interest/WorkQueue, stream 한계, finite dedup window를 분리합니다. 잘못 재사용한 message ID와 늦은 retry의 위험을 설명합니다.
-4. **ACK·업무:** stream sequence·consumer sequence·ACK floor를 혼동하지 않습니다. ACK 유실·업무 commit 후 crash·MaxDeliver·late ACK의 결과를 검산합니다. 자동 DLQ 또는 DB와의 원자적 ACK를 가정하지 않습니다.
-5. **복제·복구:** 서버 수, 그룹 replica 수, quorum, disk sync, backup은 다른 개념입니다. 원본과 격리한 복구에서 메시지·consumer·업무 상태를 각각 확인합니다.
+4. **ACK·업무:** stream sequence·소비자 sequence·ACK floor를 혼동하지 않습니다. ACK 유실·업무 commit 후 crash·MaxDeliver·late ACK의 결과를 검산합니다. 자동 DLQ 또는 DB와의 원자적 ACK를 가정하지 않습니다.
+5. **복제·복구:** 서버 수, 그룹 replica 수, quorum, disk sync, backup은 다른 개념입니다. 원본과 격리한 복구에서 메시지·소비자·업무 상태를 각각 확인합니다.
 6. **보안·운영:** 연결 인증, account 격리, publish/subscribe/API 권한, 관리 endpoint 노출을 별도로 검증합니다. 실제 secret·개인정보·운영 broker를 실습에 사용하지 않습니다.
 7. **증거:** 모형·mock·실제 단일 서버·다중 노드·전원 장애의 검증 범위를 분리합니다. source reading이나 테스트 개수 자체를 내구성·보안·성능 증명으로 바꾸지 않습니다.
 
@@ -35,7 +35,7 @@
 | --- | --- | --- |
 | OFFLINE | 네 모형의 기대값·잘못된 대조군·입력 거부·추상화 목록 | network·SDK·disk·consensus·암호 검증 없음 |
 | LOCAL-NATIVE | 고정 server/client·소유한 프로세스·실제 protocol·검산·종료 확인 | R=1에서 quorum/HA 및 실제 전원 차단 미검증 |
-| CLIENT-LAB | 연결·buffer·timeout·slow consumer·drain의 실행 타임라인 | 다른 SDK·OS·장애 조합은 별도 |
+| CLIENT-LAB | 연결·buffer·timeout·slow 소비자·drain의 실행 타임라인 | 다른 SDK·OS·장애 조합은 별도 |
 | CLUSTER-RECOVERY | 그룹별 leader/voter·격리·복구·backup manifest·독립 원장 | 단일 host cluster는 host/zone 장애를 대표하지 않음 |
 | SECURITY-OPS | 합성 주체의 허용/거부 행렬·TLS·credential 회전·관측·부하 상한 | 권한 표만으로 실제 NKey/JWT 검증이 되지 않음 |
 | BUILD/RESEARCH | 고정 source test·KV/CAS 또는 object checksum·비교·반증 | 테스트 한 개로 형식적 안전성·모든 릴리스 호환을 주장하지 않음 |

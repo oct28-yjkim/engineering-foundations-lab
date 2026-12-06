@@ -4,26 +4,26 @@
 
 [용어 사전](../glossary.md) · [공식 문서: self-hosted 데이터 흐름](https://develop.sentry.dev/self-hosted/data-flow/) · [공식 문서: 아키텍처 개요](https://develop.sentry.dev/application-architecture/overview/) · [getsentry/self-hosted 26.11.0](https://github.com/getsentry/self-hosted/tree/26.11.0)
 
-**한 줄 요약:** self-hosted Sentry는 **컨테이너 53개**로 이루어집니다. 오류 하나는 **nginx → Relay → Kafka(`ingest-events`) → 수집 컨슈머 → 원문 저장(nodestore) → Kafka(`events`) → Snuba 컨슈머 → ClickHouse → 후처리(이슈·알림)** 순서로 흐르고, 각 단계는 Kafka 오프셋으로 떨어져 있습니다. Relay의 200 응답과 검색 가능 사이의 지연은 컨슈머 백로그가 정하고, Kafka 보존이 **3시간**이라 컨슈머가 그보다 오래 멈추면 처리 못 한 이벤트는 사라집니다.
+**한 줄 요약:** self-hosted Sentry는 **컨테이너 53개**로 이루어집니다. 오류 하나는 **nginx → Relay → Kafka(`ingest-events`) → 수집 소비자(consumer) → 원문 저장(nodestore) → Kafka(`events`) → Snuba 소비자 → ClickHouse → 후처리(이슈·알림)** 순서로 흐르고, 각 단계는 Kafka 오프셋으로 떨어져 있습니다. Relay의 200 응답과 검색 가능 사이의 지연은 소비자 백로그가 정하고, Kafka 보존이 **3시간**이라 소비자가 그보다 오래 멈추면 처리 못 한 이벤트는 사라집니다.
 
 이 강의를 마치면:
 
 - 고정 태그(26.11.0)의 `docker-compose.yml`에서 서비스 수와 프로필별 구성을 직접 셉니다.
-- 오류 이벤트가 지나는 nginx 경로·Relay 설정·컨슈머 명령을 파일에서 찾아 경로 그림과 맞춰 봅니다.
+- 오류 이벤트가 지나는 nginx 경로·Relay 설정·소비자 명령을 파일에서 찾아 경로 그림과 맞춰 봅니다.
 - 원문·메타데이터·검색용 데이터가 각각 어느 저장소에 가는지 설정 파일로 확인합니다.
-- 컨슈머가 멈췄을 때 따라잡는 시간과 Kafka 보존 3시간을 비교해 데이터 손실 여부를 계산합니다.
+- 소비자가 멈췄을 때 따라잡는 시간과 Kafka 보존 3시간을 비교해 데이터 손실 여부를 계산합니다.
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 수집 컨슈머(ingest consumer) | 물류 센터 분류 담당 | `sentry run consumer ingest-events` 등. Kafka에서 원시 이벤트를 꺼내 전처리 작업을 시작 |
+| 수집 소비자(ingest 소비자) | 물류 센터 분류 담당 | `sentry run consumer ingest-events` 등. Kafka에서 원시 이벤트를 꺼내 전처리 작업을 시작 |
 | taskbroker·taskworker | 작업 지시판과 작업자 | Kafka 토픽에 쌓인 작업(전처리·저장·메일)을 나눠 실행. 26.x의 비동기 작업 실행기 |
 | nodestore | 원본 서류 창고 | 이벤트 JSON 전문 저장소. 26.11.0 self-hosted 기본은 S3 호환 SeaweedFS |
-| Snuba | 검색 창구 | ClickHouse 앞의 쿼리·적재 서비스. 컨슈머가 Kafka에서 읽어 ClickHouse에 씀 |
+| Snuba | 검색 창구 | ClickHouse 앞의 쿼리·적재 서비스. 소비자가 Kafka에서 읽어 ClickHouse에 씀 |
 | 후처리 포워더(post-process-forwarder) | 알림 담당 | Snuba가 저장을 마친 이벤트에 대해 이슈 갱신·알림 작업을 시작 |
-| 커밋 로그(commit log) | 저장 완료 장부 | Snuba 컨슈머가 어디까지 썼는지 기록하는 토픽. 후처리는 이 장부를 보고 따라감 |
-| 백로그(backlog) | 밀린 일감 | 토픽 끝 오프셋 - 컨슈머가 커밋한 오프셋. 컨슈머 랙(lag)이라고도 함 |
+| 커밋 로그(commit log) | 저장 완료 장부 | Snuba 소비자가 어디까지 썼는지 기록하는 토픽. 후처리는 이 장부를 보고 따라감 |
+| 백로그(backlog) | 밀린 일감 | 토픽 끝 오프셋 - 소비자가 커밋한 오프셋. 소비자 랙(lag)이라고도 함 |
 | 보존(retention) | 보관 기간 | Kafka는 3시간, 이벤트 데이터는 90일(`SENTRY_EVENT_RETENTION_DAYS`) |
 | 프로필(profile) | 장비 세트 | `errors-only`(오류만, 프로필 없는 28개) 또는 `feature-complete`(53개 전부) |
 
@@ -69,9 +69,9 @@ flowchart TB
     class SDK ext
 ```
 
-선이 20개를 넘지 않도록 Redis·memcached와 스팬·로그·리플레이용 컨슈머는 생략했습니다. 모두 한 호스트의 컨테이너이므로 이 호스트가 죽으면 수집·처리·조회가 함께 멈춥니다. 고가용성(HA) 구성은 포함되어 있지 않습니다.
+선이 20개를 넘지 않도록 Redis·memcached와 스팬·로그·리플레이용 소비자는 생략했습니다. 모두 한 호스트의 컨테이너이므로 이 호스트가 죽으면 수집·처리·조회가 함께 멈춥니다. 고가용성(HA) 구성은 포함되어 있지 않습니다.
 
-**그림 6-2. 논리 구조: 신호별 토픽·컨슈머·저장소**
+**그림 6-2. 논리 구조: 신호별 토픽·소비자·저장소**
 
 ```mermaid
 flowchart LR
@@ -90,7 +90,7 @@ flowchart LR
     class T1,T2,T3,T4,T5,CHE,CHS,CHO store
 ```
 
-오류·스팬·버림 결과(outcomes)는 서로 다른 토픽과 컨슈머를 지납니다. "오류는 보이는데 스팬이 안 보인다"면 오류 경로가 아니라 스팬 경로의 컨슈머를 봐야 합니다. 스팬 수집 토픽의 정확한 이름은 Relay 설정 기본값에 있어 이 그림에는 역할로만 적었습니다.
+오류·스팬·버림 결과(outcomes)는 서로 다른 토픽과 소비자를 지납니다. "오류는 보이는데 스팬이 안 보인다"면 오류 경로가 아니라 스팬 경로의 소비자를 봐야 합니다. 스팬 수집 토픽의 정확한 이름은 Relay 설정 기본값에 있어 이 그림에는 역할로만 적었습니다.
 
 | 구성 요소(컨테이너) | 하는 일 | 확인한 근거(26.11.0) |
 | --- | --- | --- |
@@ -136,10 +136,10 @@ sequenceDiagram
 ```
 
 1. Relay는 Kafka에 쓰고 바로 200을 돌려줍니다. 이후 단계의 실패는 SDK에 전달되지 않습니다.
-2. 수집 컨슈머가 전처리 작업을 시작하고, taskworker가 심볼리케이션·그룹화·원문 저장을 합니다.
-3. 처리된 이벤트는 `events` 토픽으로 다시 나갑니다. Snuba 컨슈머가 최대 750ms(`--max-batch-time-ms 750`)씩 모아 ClickHouse에 씁니다.
+2. 수집 소비자가 전처리 작업을 시작하고, taskworker가 심볼리케이션·그룹화·원문 저장을 합니다.
+3. 처리된 이벤트는 `events` 토픽으로 다시 나갑니다. Snuba 소비자가 최대 750ms(`--max-batch-time-ms 750`)씩 모아 ClickHouse에 씁니다.
 4. 후처리 포워더는 Snuba의 커밋 로그를 보고, 저장이 끝난 이벤트만 후처리합니다. 알림이 검색보다 먼저 오지 않게 하는 장치입니다.
-5. 그래서 "알림이 늦다"는 Snuba 컨슈머 백로그, "검색에 안 보인다"는 ClickHouse 쓰기, "이벤트가 아예 없다"는 수집 컨슈머나 Kafka 보존을 먼저 봅니다.
+5. 그래서 "알림이 늦다"는 Snuba 소비자 백로그, "검색에 안 보인다"는 ClickHouse 쓰기, "이벤트가 아예 없다"는 수집 소비자나 Kafka 보존을 먼저 봅니다.
 
 ## 4. 기능 한눈에
 
@@ -147,8 +147,8 @@ sequenceDiagram
 | --- | --- | --- |
 | 설치 | `./install.sh` | 최소 사양 검사, 마이그레이션, Kafka 토픽 생성(`--create-kafka-topics`) |
 | 오류만 띄우기 | `.env`에 `COMPOSE_PROFILES=errors-only` 후 `docker compose up -d` | 프로필 없는 28개만 실행 |
-| 컨슈머 백로그 | `docker compose exec kafka kafka-consumer-groups --bootstrap-server kafka:9092 --describe --all-groups` | 그룹별 `LAG` |
-| 컨슈머 상태 | `docker compose ps`, 컨테이너의 `/tmp/health.txt` | healthcheck 파일 갱신 여부 |
+| 소비자 백로그 | `docker compose exec kafka kafka-consumer-groups --bootstrap-server kafka:9092 --describe --all-groups` | 그룹별 `LAG` |
+| 소비자 상태 | `docker compose ps`, 컨테이너의 `/tmp/health.txt` | healthcheck 파일 갱신 여부 |
 | 보존 기간 변경 | `.env`의 `SENTRY_EVENT_RETENTION_DAYS` | 매일 0시 정리 작업에 반영 |
 | 업그레이드 | 새 태그 체크아웃 후 `./install.sh` | 스키마 마이그레이션 포함, 되돌리기는 백업 복원 |
 
@@ -228,7 +228,7 @@ synchronize-commit-log-topic=snuba-generic-events-commit-log
 synchronize-commit-log-topic=snuba-transactions-commit-log
 ```
 
-그림 6-3의 순서와 같습니다. `events-consumer`가 `ingest-events`를, Snuba의 `errors` 저장 컨슈머가 처리된 이벤트를, 후처리 포워더가 `snuba-commit-log`를 기준으로 따라갑니다.
+그림 6-3의 순서와 같습니다. `events-consumer`가 `ingest-events`를, Snuba의 `errors` 저장 소비자가 처리된 이벤트를, 후처리 포워더가 `snuba-commit-log`를 기준으로 따라갑니다.
 
 ### LAB 6-3. 데이터가 가는 저장소
 
@@ -264,9 +264,9 @@ sentry-data sentry-postgres sentry-redis sentry-kafka sentry-clickhouse sentry-s
 
 원문(SeaweedFS), 메타데이터(PostgreSQL), 검색용 행(ClickHouse), 첨부(로컬 파일 볼륨)가 서로 다른 볼륨에 있습니다. 백업은 이 볼륨들을 **같은 시점**으로 맞춰야 의미가 있습니다(07강).
 
-### LAB 6-4. 컨슈머가 멈추면: 손실 여부와 최신화 시간
+### LAB 6-4. 소비자가 멈추면: 손실 여부와 최신화 시간
 
-컨슈머가 `stopMin`분 멈췄다가 다시 돌 때 잃는 데이터가 있는지, 최신 상태로 돌아오는 데 얼마나 걸리는지 계산합니다. 단순 모델: 유입 λ(초당), 처리 능력 μ(초당), 백로그 B = λ × 멈춘 시간, 따라잡기 = B / (μ − λ). 컨슈머는 오래된 것부터 처리하므로 가장 오래 기다린 이벤트의 대기 시간은 멈춘 시간과 같고, 그 값이 보존(3시간)을 넘으면 넘은 만큼 지워집니다.
+소비자가 `stopMin`분 멈췄다가 다시 돌 때 잃는 데이터가 있는지, 최신 상태로 돌아오는 데 얼마나 걸리는지 계산합니다. 단순 모델: 유입 λ(초당), 처리 능력 μ(초당), 백로그 B = λ × 멈춘 시간, 따라잡기 = B / (μ − λ). 소비자는 오래된 것부터 처리하므로 가장 오래 기다린 이벤트의 대기 시간은 멈춘 시간과 같고, 그 값이 보존(3시간)을 넘으면 넘은 만큼 지워집니다.
 
 ```bash
 cat > backlog.mjs <<'EOF'
@@ -310,7 +310,7 @@ node backlog.mjs
 - 2시간 멈춤은 보존 안이라 잃지 않지만, 다시 돌기 시작한 뒤 40분 동안은 화면이 최대 2시간 늦습니다. 알림도 그만큼 늦습니다.
 - 4시간 멈춤이면 보존 3시간을 넘긴 가장 오래된 1시간치(18만 건)가 처리 전에 Kafka에서 지워집니다. Relay는 이미 200을 보냈으므로 SDK·클라이언트 리포트 어디에도 흔적이 없습니다.
 - 처리 능력이 유입보다 조금만 크면(55 vs 50) 손실은 없어도 최신 상태로 돌아오는 데 10시간이 걸립니다.
-- 처리 능력이 유입보다 작으면 백로그가 계속 늘어 결국 보존을 넘깁니다. 컨슈머를 늘리거나(파티션 수 안에서) 유입을 줄여야 합니다(샘플링·속도 제한).
+- 처리 능력이 유입보다 작으면 백로그가 계속 늘어 결국 보존을 넘깁니다. 소비자를 늘리거나(파티션 수 안에서) 유입을 줄여야 합니다(샘플링·속도 제한).
 - 실제 시스템은 배치 크기·재시도·파티션 쏠림 때문에 이 계산보다 느립니다. 이 모델은 "멈춘 시간이 보존을 넘는가", "처리 능력 여유가 얼마인가"를 감 잡는 용도입니다.
 
 ## 6. 제약사항과 주의점
@@ -318,7 +318,7 @@ node backlog.mjs
 | 제약 | 이유 | 대처 |
 | --- | --- | --- |
 | 단일 호스트, HA 없음 | 공식 self-hosted는 한 대의 Docker Compose | 호스트 장애 = 수집 중단. 규모가 크면 SaaS나 별도 설계 |
-| Kafka 보존 3시간, 복제 1 | `KAFKA_LOG_RETENTION_HOURS: "3"`, 단일 브로커 | 컨슈머 정지 3시간 안에 복구. 디스크 장애는 미처리 이벤트 유실 |
+| Kafka 보존 3시간, 복제 1 | `KAFKA_LOG_RETENTION_HOURS: "3"`, 단일 브로커 | 소비자 정지 3시간 안에 복구. 디스크 장애는 미처리 이벤트 유실 |
 | 최소 4코어·메모리 14,000MB(전체), 2코어·7,000MB(오류만) | `install/_min-requirements.sh` | 작은 장비는 `errors-only` |
 | Relay 200 이후의 실패는 SDK가 모름 | 2단계에서 이미 응답 | 수집 후 검색까지 걸리는 시간을 합성 이벤트로 감시(07강) |
 | 이벤트 데이터 90일 뒤 삭제 | 매일 `sentry cleanup` | 더 오래 필요하면 보존 값과 디스크를 같이 늘림 |
@@ -329,17 +329,17 @@ node backlog.mjs
 
 | 증상 | 원인 | 확인 명령 |
 | --- | --- | --- |
-| SDK는 200, 화면엔 없음 | 수집 컨슈머 정지·백로그 | `kafka-consumer-groups --describe --group ingest-consumer`의 `LAG` |
+| SDK는 200, 화면엔 없음 | 수집 소비자 정지·백로그 | `kafka-consumer-groups --describe --group ingest-consumer`의 `LAG` |
 | 검색엔 있는데 알림이 안 옴 | 후처리 포워더 정지, taskworker 밀림 | `docker compose logs post-process-forwarder-errors taskworker` |
 | 스택이 축소된 채로 보임 | symbolicator 정지, 맵 미업로드 | `docker compose ps symbolicator`, 04강 디버그 ID 확인 |
-| 몇 시간 치 이벤트가 통째로 없음 | 컨슈머가 Kafka 보존(3시간)보다 오래 멈춤 | 컨슈머 재시작 시각과 `LAG` 이력 |
-| 오류는 되는데 스팬·로그만 없음 | 신호별 컨슈머(process-spans, snuba-eap-items-consumer) 문제 | 해당 컨테이너 상태와 로그 |
+| 몇 시간 치 이벤트가 통째로 없음 | 소비자가 Kafka 보존(3시간)보다 오래 멈춤 | 소비자 재시작 시각과 `LAG` 이력 |
+| 오류는 되는데 스팬·로그만 없음 | 신호별 소비자(process-spans, snuba-eap-items-consumer) 문제 | 해당 컨테이너 상태와 로그 |
 | 설치가 시작도 안 함 | 최소 사양 미달 | `./install.sh` 첫 출력의 `FAIL: Required minimum ...` |
 
 ## 확인 문제
 
-1. 수집 컨슈머가 5시간 멈췄다 살아났습니다. 어떤 이벤트가 사라지고, 그 사실을 SDK 쪽에서 알 수 있나요?
-2. 검색에는 오류가 보이는데 알림이 30분 늦게 왔습니다. 어느 컨슈머를 먼저 보나요?
+1. 수집 소비자가 5시간 멈췄다 살아났습니다. 어떤 이벤트가 사라지고, 그 사실을 SDK 쪽에서 알 수 있나요?
+2. 검색에는 오류가 보이는데 알림이 30분 늦게 왔습니다. 어느 소비자를 먼저 보나요?
 3. `errors-only` 프로필로 띄우면 트레이싱 화면은 어떻게 되나요?
 
 <details>

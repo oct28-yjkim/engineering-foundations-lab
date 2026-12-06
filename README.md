@@ -156,7 +156,7 @@ OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심�
 | OLAP 내부 구조(CMU 15-721) | [DuckDB CLI + ClickHouse Compose + python3](databases/olap-internals/labs/README.md) | [벡터화·조인 알고리즘·옵티마이저 측정](databases/olap-internals/learning-path.md) |
 | Neo4j | [Docker 컨테이너·실습 그래프](databases/neo4j/labs/README.md) | [교착·메모리 한도·백업·supernode 훈련](databases/neo4j/lessons/05-operations.md) |
 | Kafka | [KRaft Compose·로컬 실습](streaming/kafka/labs/local-lab.md) | [lag·ISR·request latency·장애 대응](streaming/kafka/operations.md) |
-| NATS | [격리 서버·SDK](streaming/nats/labs/README.md) | [consumer·ACK·slow consumer·stream 상태](streaming/nats/operations.md) |
+| NATS | [격리 서버·SDK](streaming/nats/labs/README.md) | [소비자·ACK·slow 소비자·stream 상태](streaming/nats/operations.md) |
 | OpenSearch | [정상 기능·원리·관측부터](search/opensearch/labs/README.md) | [5개 단계형 사건](search/opensearch/labs/incidents.md), [query 관측](search/opensearch/labs/observation.md), [3→4노드 확장](search/opensearch/labs/scaling-incidents.md) |
 | Qdrant | [고정 벡터·실제 REST](search/qdrant/labs/README.md) | [필터·hybrid·오류 복구](search/qdrant/operations.md), [고급 기능](search/qdrant/labs/advanced.md), [3노드 복제](search/qdrant/labs/cluster.md) |
 | Spark / Databricks | [실제 Spark](data-processing/spark/labs/README.md), [관리형 환경 준비](data-processing/databricks/labs/README.md) | [Spark UI·skew·spill](data-processing/spark/operations.md), [query/job·권한·비용](data-processing/databricks/operations.md) |
