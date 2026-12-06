@@ -15,7 +15,7 @@ cyp() { docker exec -i "$NEO4J_CONTAINER" cypher-shell -u neo4j -p "$NEO4J_PASSW
 # 컨테이너를 (다시) 만듭니다. 추가 설정은 -e 옵션으로: neo4j_run -e NEO4J_db_memory_transaction_max=20m
 neo4j_run() {
   docker rm -f "$NEO4J_CONTAINER" >/dev/null 2>&1
-  mkdir -p "$NEO4J_LAB/import" "$NEO4J_LAB/backups" && chmod 777 "$NEO4J_LAB/import" "$NEO4J_LAB/backups" 2>/dev/null   # 컨테이너가 neo4j(7474)로 chown해도 호스트 사용자가 쓸 수 있게
+  mkdir -p "$NEO4J_LAB/import" "$NEO4J_LAB/backups" && chmod 777 "$NEO4J_LAB/backups" 2>/dev/null
   touch "$NEO4J_LAB/.efl-neo4j-lab"
   docker run -d --name "$NEO4J_CONTAINER" --label efl.course=neo4j \
     -p 127.0.0.1:7474:7474 -p 127.0.0.1:7687:7687 \
@@ -60,7 +60,11 @@ lab_up() {
 lab_down() {
   docker rm -f "$NEO4J_CONTAINER" >/dev/null 2>&1
   docker volume rm "$NEO4J_VOLUME" >/dev/null 2>&1
-  [ -f "$NEO4J_LAB/.efl-neo4j-lab" ] && rm -rf "$NEO4J_LAB"
+  if [ -f "$NEO4J_LAB/.efl-neo4j-lab" ]; then
+    # import·backups 안 파일은 컨테이너의 neo4j(7474) 소유라 일반 사용자가 못 지움 → 같은 이미지로 지움
+    docker run --rm --entrypoint sh -v "$NEO4J_LAB:/w" "$NEO4J_IMAGE" -c 'rm -rf /w/import /w/backups' >/dev/null 2>&1
+    rm -rf "$NEO4J_LAB"
+  fi
   local left
   left="$(docker ps -aq --filter label=efl.course=neo4j)$(docker volume ls -q --filter name="^${NEO4J_VOLUME}$")"
   [ -z "$left" ] && echo "남은 것 없음: 컨테이너·볼륨·$NEO4J_LAB 삭제됨" || echo "남은 것: $left"

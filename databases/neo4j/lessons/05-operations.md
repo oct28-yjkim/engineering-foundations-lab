@@ -206,8 +206,10 @@ CALL (t) { DETACH DELETE t } IN TRANSACTIONS OF 10000 ROWS;
 
 ### LAB 5-5. CSV 적재 (LOAD CSV)
 
+컨테이너가 시작하면서 `import` 폴더 소유자를 `neo4j`(UID 7474)로 바꾸기 때문에, 호스트 사용자가 root가 아니면 그 폴더에 직접 쓸 수 없습니다. 그래서 컨테이너 안에서 파일을 만듭니다. 결과 파일은 호스트의 `$NEO4J_LAB/import/reviews.csv`에도 보입니다.
+
 ```bash
-cat > "$NEO4J_LAB/import/reviews.csv" <<'EOF'
+docker exec -i neo4j-lab sh -c 'cat > /var/lib/neo4j/import/reviews.csv' <<'EOF'
 user_id,product_id,stars
 42,7,5
 42,15,3
