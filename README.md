@@ -1,6 +1,6 @@
 # Engineering Foundations Lab — Zero to Hero
 
-> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 49개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
+> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 50개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
 
 데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, DuckDB, Neo4j, DB 내부 구조(CMU 15-445), OLAP 내부 구조(CMU 15-721), Apache Kafka, NATS, Sentry, Amplitude, eBPF, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, AWS·GCP·Azure 관리형 서비스 운영, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), 온톨로지(RDF·OWL·SHACL 기반 AI 에이전트), Kubeflow, vLLM, llm-d, LiteLLM(AI 게이트웨이), 효율적 AI(MIT 6.5940: 프루닝·양자화·KV 캐시·장문맥·분산 학습), AWS GPU 인프라(용량 계획·분산 학습·클라우드 GPU 서빙), DL 시스템(CMU 10-414)과 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
 

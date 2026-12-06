@@ -12,13 +12,14 @@
 | [DL 논문 실험](dl-paper-lab/README.md) | 20주·10모듈, 핵심 논문 12편 | [학습 순서](dl-paper-lab/learning-path.md) | ML 논문 실험 |
 | [CME295 트랜스포머·LLM](cme295/README.md) | 4주·강의 8개 (Stanford 2026 가을) | [학습 순서](cme295/learning-path.md) | 행렬·확률 기초 |
 | [CS25 트랜스포머 연구 강연](cs25/README.md) | 3주·강연 9개 (Stanford 2026 봄 V6) | [학습 순서](cs25/learning-path.md) | CME295 또는 트랜스포머 기초 |
+| [CS336 LLM 밑바닥부터](cs336/README.md) | 7주·강의 14개 (Stanford 2026 봄), A1~A5 CPU 축소판 | [학습 순서](cs336/learning-path.md) | 파이썬·PyTorch, CME295 권장 |
 | [LLM 논문 실험](llm-paper-lab/README.md) | 28주·14모듈, 핵심 논문 20편 | [학습 순서](llm-paper-lab/learning-path.md) | DL 논문 실험 |
 
 ML·DL 공통 문서: [실행 환경](shared/environment.md) · [평가](shared/assessment.md) · [검증 기록](shared/validation.md)
 
 ## 권장 순서
 
-[AI 선수 기초](math/four-week-plan.md) → ML → DL → LLM. LLM 전체 그림을 먼저 잡고 싶다면 [CME295](cme295/README.md)를 LLM 논문 실험 전에 봅니다. 각 단계 진입 기준은 [로드맵](roadmap.md)에 있습니다.
+[AI 선수 기초](math/four-week-plan.md) → ML → DL → LLM. LLM 전체 그림을 먼저 잡고 싶다면 [CME295](cme295/README.md)를 LLM 논문 실험 전에 봅니다. 토크나이저부터 GPU 커널·분산 학습·데이터·GRPO까지 직접 구현하며 깊게 가려면 CME295 다음에 [CS336](cs336/README.md)을 봅니다. 각 단계 진입 기준은 [로드맵](roadmap.md)에 있습니다.
 
 ## 다른 카테고리와의 연결
 
