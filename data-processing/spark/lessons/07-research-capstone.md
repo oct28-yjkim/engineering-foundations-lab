@@ -1,69 +1,304 @@
-# 강의 7 — 논문 주장을 실험 가능한 질문으로 바꾸기
+# 07. 연구·캡스톤 딥다이브 — 관찰을 소스와 실험으로 증명하기
 
-[← 이전 강의](06-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 06 운영·배포](06-operations.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
 
-SP13·SP14는 각각 2주입니다. upstream 전체 빌드, 다중 노드 장애, Databricks 이관까지 한 달에 필수로 몰아넣지 않습니다. 실행 가능한 작은 연구를 끝내고 큰 주장은 검증 범위를 명확히 남깁니다.
+[용어 사전](../glossary.md) · [소스·논문 지도](../source-reading.md) · [Apache Spark 소스(태그 v4.3.0)](https://github.com/apache/spark/tree/v4.3.0) · [RDD 논문(NSDI 2012)](https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia) · [Spark SQL 논문(SIGMOD 2015)](https://people.csail.mit.edu/matei/papers/2015/sigmod_spark_sql.pdf) · [Structured Streaming 논문(SIGMOD 2018)](https://people.eecs.berkeley.edu/~matei/papers/2018/sigmod_structured_streaming.pdf)
+
+**한 줄 요약:** 앞 강의에서 본 현상(스큐 분할, outer → inner 변환, 통합 메모리 127MB)을 **실행 중인 JAR와 같은 버전의 소스**에서 찾아 조건을 읽고, 그 조건으로 **틀릴 수 있는 예측**을 세워 대조군과 함께 실험합니다. 캡스톤은 작은 배치 파이프라인 하나를 **손으로 만든 정답(오라클)** 과 ID 단위로 대조하는 2주짜리 연구입니다.
+
+이 강의를 마치면:
+
+- 실행 중인 Spark 4.3.0과 같은 태그의 소스를 필요한 파일만 내려받아 규칙·기본값을 찾습니다.
+- 소스에서 읽은 스큐 판정식으로 "분할된다/안 된다"를 예측하고 실험으로 확인합니다.
+- 문서 말뭉치 중복 제거·분할 누수 검사 파이프라인을 오라클과 대조하는 캡스톤 뼈대를 실행합니다.
+- 논문 주장을 원리 시연·선택 재현·전체 재현으로 나눠 완료 범위를 표시합니다.
 
 <a id="sp13"></a>
-## SP13 — 현상→가설→소스→회귀
 
-### 논문 세 편의 역할
+## 1. 쉬운 말로 먼저
 
-| 논문 | 읽을 주장과 가정 | 직접 설계할 최소 실험 |
+| 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| [RDD, NSDI 2012](https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia) | 제한된 변환·lineage·재계산 가능한 데이터 | cache 재사용과 재계산 비용, 비결정적 함수로 가정 깨기 |
-| [Spark SQL, SIGMOD 2015](https://people.csail.mit.edu/matei/papers/2015/sigmod_spark_sql.pdf) | 선언적 계획·rule 기반 확장성 | 같은 의미의 표현 2개, 최적화 전후 계획과 NULL 반례 |
-| [Structured Streaming, SIGMOD 2018](https://people.eecs.berkeley.edu/~matei/papers/2018/sigmod_structured_streaming.pdf) | incremental query·progress/commit 모델 | bounded batch와 micro-batch 결과, commit 후 재시도 |
+| 고정 태그 소스 | 같은 판의 설계도 | 실행하는 JAR와 같은 릴리스 태그(`v4.3.0`)의 소스. 다른 버전 소스로 동작을 설명하면 틀릴 수 있음 |
+| 희소 체크아웃(sparse checkout) | 설계도에서 필요한 장만 복사 | 리포지토리 전체 대신 지정한 파일만 내려받는 git 기능 |
+| 오라클(oracle) | 정답지 | 최적화 코드와 독립적으로(손 계산·별도 구현) 만든 기대 결과 |
+| 반증 가능한 가설 | 틀리면 틀렸다고 알 수 있는 예측 | "X 조건이면 Y가 관측되고, 아니면 관측되지 않는다" 형태. 관측되지 않아야 할 것을 미리 적음 |
+| 대조군(control) | 비교용 그대로 둔 반 | 바꾼 변수 하나 외에는 같은 실험. 효과가 그 변수 때문임을 보여 줌 |
+| 회귀 테스트(regression test) | 고친 뒤 다시 깨지지 않는지 시험 | 수정 전에 실패하고 수정 후 통과해야 의미가 있는 테스트 |
+| 지문(fingerprint) | 도장 | 입력·출력 내용의 해시. 같은 실험인지 확인하는 근거 |
+| 분할 누수(split leakage) | 시험 문제가 연습 문제에 섞임 | 같은 내용의 문서가 학습 세트와 평가 세트에 동시에 들어가는 것 |
+| 격리(quarantine) | 검수 보류 창고 | 규칙 위반 입력을 버리지 않고 따로 모아 개수·이유를 남기는 것 |
+| 매니페스트(manifest) | 실험 명세서 | 코드·Spark·Java·Python 버전, 설정, 입력 지문을 적은 파일 |
 
-세 논문의 당시 cluster·Spark·비교 엔진·workload 조건을 오늘의 결과와 분리합니다. 로컬 12행 예제가 논문의 처리량 배수를 재현한 것은 아닙니다. paper claim을 ①원리 시연, ②선택 실험 재현, ③전체 benchmark 재현으로 나눠 완료 범위를 표시합니다.
+## 2. 구조
 
-### 24시간 안의 최소 연구
+**그림 7-1. 물리 구조: 연구 실험 한 건이 쓰는 위치(한 호스트)**
 
-1. 기존 모듈의 한 현상을 고릅니다. 예: AQE를 켰지만 skew가 그대로임, NULL predicate 이동으로 잘못 예상한 join 결과, replay 후 sink 중복.
-2. fixture를 최소화하고 기대값·실측값·환경을 적습니다. upstream bug로 단정하기 전에 계약·설정·버전 차이를 검토합니다.
-3. [고정 소스 지도](../source-reading.md)를 따라 public entry point부터 5개 symbol, 2개 핵심 자료구조, 1개 오류/재시도 경계까지 추적합니다.
-4. “내 가설이 틀리다면 관측되지 않아야 할 것”을 정하고 control case를 만듭니다.
-5. BUILD 환경을 갖춘 경우 관련 upstream test를 선택 실행합니다. 없으면 별도 teaching model의 회귀 테스트와 source trace까지만 제출하고 source test는 미실행으로 남깁니다.
+```mermaid
+flowchart TB
+    subgraph HOST["호스트"]
+        subgraph WS["lab-workspaces/"]
+            SRC[("spark/src<br/>태그 v4.3.0 희소 체크아웃")]
+            VENV[("spark-venv<br/>pyspark 4.3.0 JAR")]
+            RUN[("spark/l07<br/>입력 · 출력 · manifest.json")]
+        end
+        PY["실험 코드 (spy)<br/>가설 · 대조군 · 오라클"]
+        JVM["Spark JVM (local 모드, 스레드 2개)"]
+    end
+    GH["GitHub apache/spark"]
+    GH -->|"git clone --filter=blob:none --sparse"| SRC
+    PY -->|"규칙·기본값 읽기"| SRC
+    PY -->|"실행"| JVM
+    VENV -.->|"같은 버전인지 확인"| SRC
+    JVM -->|"결과 쓰기"| RUN
+    PY -->|"오라클 대조"| RUN
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class PY,JVM proc
+    class SRC,VENV,RUN store
+    class GH ext
+```
 
-회귀 테스트는 수정 전 실패·수정 후 성공을 구분해야 합니다. 단순히 함수가 예외 없이 반환되거나 테스트가 0개 선택된 결과는 통과가 아닙니다. 실제 bug fix가 없어도 잘못된 가설을 증거로 기각한 연구는 유효합니다. 외부 issue·PR 발행은 학습 결과의 자동 단계가 아니며 별도 검토 후 결정합니다.
+| 구성 요소 | 하는 일 |
+| --- | --- |
+| 희소 체크아웃 | 설명할 클래스만 내려받음(수 MB). 커밋 해시를 기록 |
+| venv의 JAR | 실제로 실행되는 코드. 소스 태그와 버전이 같아야 소스로 동작을 설명할 수 있음 |
+| 실행 폴더 | 실행마다 새로 만들고 입력·출력·매니페스트를 함께 보관 |
 
-### 최소 통과
+**그림 7-2. 논리 구조: 현상 → 가설 → 소스 → 실험 → 결론**
 
-한 문장의 반증 가능한 가설, source commit, 정상/반례 fixture, 재현 명령, test 개수·실패 원인, 아직 모르는 조건을 제출합니다. source에서 비슷한 단어를 발견한 것과 실제 호출 경로를 입증한 것을 구분합니다.
+```mermaid
+flowchart LR
+    OBS["관찰한 현상<br/>예: 스큐 분할 1개"] -->|"최소 재현으로 줄이기"| FIX["고정 입력 + 기대값"]
+    FIX -->|"진입점부터 추적"| SRC["소스의 조건<br/>getSkewThreshold"]
+    SRC -->|"틀릴 수 있는 예측"| HYP["가설 + 관측되지 않아야 할 것"]
+    HYP -->|"변수 하나만 바꿈"| EXP["실험군 · 대조군"]
+    EXP -->|"정답 불변 확인"| ORA[("오라클 대조")]
+    EXP -->|"예측과 비교"| CON["채택 · 기각 · 범위 표시"]
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class ORA store
+```
+
+## 3. 동작 흐름
+
+### 3-1. 소스에서 규칙을 찾아 실험하기까지
+
+**그림 7-3. 동작 흐름: 연구 한 건의 순서**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as 연구자
+    participant S as 소스 (v4.3.0)
+    participant X as Spark 실행
+    participant O as 오라클
+    R->>X: 현상 재현 (03 LAB 3-5: 스큐 분할 1개)
+    R->>S: 공개 진입점부터 추적 (AQE 규칙 목록 → OptimizeSkewedJoin)
+    S-->>R: 판정식: 크기 > max(임계값, 중앙값 × 계수)
+    R->>R: 예측: 계수를 100으로 올리면 분할 0개
+    R->>X: 실험군(계수 100) · 대조군(계수 5)
+    X-->>R: 분할 수 · 결과 합계
+    R->>O: 결과 합계 대조
+    O-->>R: 두 조건 모두 정답 동일
+    R->>R: 가설 채택, 적용 범위(이 버전·이 조인 형태) 기록
+```
+
+### 3-2. 논문 주장을 다루는 세 단계
+
+| 논문 | 읽을 주장 | ① 원리 시연(이 코스 LAB) | ② 선택 재현 | ③ 전체 재현 |
+| --- | --- | --- | --- | --- |
+| [RDD, NSDI 2012](https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia) | 계보로 잃은 파티션을 재계산 | [01 LAB 1-6](01-execution-model.md#lab-1-6-재계산과-부수-효과-누산기와-태스크-재시도), [06 LAB 6-3](06-operations.md#lab-6-3-작업-중-실행기-하나를-강제-종료) | 다중 노드에서 노드 장애 후 재계산 시간 | 논문의 클러스터·작업 부하 |
+| [Spark SQL, SIGMOD 2015](https://people.csail.mit.edu/matei/papers/2015/sigmod_spark_sql.pdf) | 규칙 기반 확장 가능한 최적화기 | [02 LAB 2-1](02-sql-catalyst.md#lab-2-1-네-단계-계획에서-규칙이-바꾼-곳-찾기) | 사용자 규칙 추가(`spark.sql.extensions`) | TPC-DS 비교 |
+| [Structured Streaming, SIGMOD 2018](https://people.eecs.berkeley.edu/~matei/papers/2018/sigmod_structured_streaming.pdf) | 증분 실행 + 오프셋·커밋 로그로 정확히 한 번 | [05 LAB 5-4](05-structured-streaming.md#lab-5-4-foreachbatch-재실행-중복과-멱등-쓰기) | Kafka 소스 + 트랜잭션 싱크 재시작 | 논문의 처리량 비교 |
+
+로컬 LAB은 ①입니다. ②·③을 하지 않았다면 결과 보고서에 "원리 시연까지"라고 적습니다.
+
+## 4. 기능 한눈에
+
+| 하고 싶은 것 | 명령 |
+| --- | --- |
+| 같은 태그 소스, 필요한 파일만 | `git clone --depth 1 --branch v4.3.0 --filter=blob:none --sparse ...` + `git sparse-checkout set --no-cone <경로>` |
+| 설정 기본값 찾기 | `SQLConf.scala`에서 `buildConf("키")` … `createWithDefault` |
+| AQE 규칙 찾기 | `sql/core/.../execution/adaptive/` (`OptimizeSkewedJoin`, `CoalesceShufflePartitions`) |
+| 최적화 규칙 찾기 | `sql/catalyst/.../optimizer/` (`EliminateOuterJoin`은 `joins.scala`) |
+| 실행 중인 버전 확인 | `spark.version`, `pyspark.__version__` |
+| 결과 양방향 비교 | `a.exceptAll(b).count() == 0 and b.exceptAll(a).count() == 0` |
+| 내용 지문 | `F.sha2(F.col("content"), 256)` |
+
+## 5. LAB
+
+[00 강의 LAB 0-1](00-overview-first-job.md#lab-0-1-환경-준비)의 터미널에서 시작합니다. LAB 7-1은 GitHub에서 파일 4개(수 MB)를 내려받습니다.
+
+### LAB 7-1. 실행 중인 버전의 소스에서 규칙 찾기
+
+```bash
+SRC=lab-workspaces/spark/src
+[ -d "$SRC/.git" ] || git clone -q --depth 1 --branch v4.3.0 --filter=blob:none --sparse \
+  https://github.com/apache/spark "$SRC" 2>/dev/null
+git -C "$SRC" sparse-checkout set --no-cone \
+  /sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/OptimizeSkewedJoin.scala \
+  /sql/catalyst/src/main/scala/org/apache/spark/sql/internal/SQLConf.scala \
+  /sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/optimizer/joins.scala \
+  /core/src/main/scala/org/apache/spark/memory/UnifiedMemoryManager.scala
+echo "소스 커밋: $(git -C "$SRC" rev-parse --short=12 HEAD) | 실행 중인 PySpark: $(sparkpy -c 'import pyspark; print(pyspark.__version__)')"
+echo "== 스큐 판정 임계값 (03 LAB 3-5)"
+grep -n -A3 "def getSkewThreshold" "$SRC/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/OptimizeSkewedJoin.scala"
+grep -n -A8 'skewJoin.skewedPartitionFactor"' "$SRC/sql/catalyst/src/main/scala/org/apache/spark/sql/internal/SQLConf.scala" | grep -E "buildConf|createWithDefault"
+echo "== outer → inner 규칙 (02 LAB 2-1)"
+grep -n "^object EliminateOuterJoin" "$SRC/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/optimizer/joins.scala"
+echo "== 예약 메모리 (04 LAB 4-1)"
+grep -n "RESERVED_SYSTEM_MEMORY_BYTES = " "$SRC/core/src/main/scala/org/apache/spark/memory/UnifiedMemoryManager.scala"
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+소스 커밋: 98bc0212c947 | 실행 중인 PySpark: 4.3.0
+== 스큐 판정 임계값 (03 LAB 3-5)
+65:  def getSkewThreshold(medianSize: Long): Long = {
+66-    conf.getConf(SQLConf.SKEW_JOIN_SKEWED_PARTITION_THRESHOLD).max(
+67-      (medianSize * conf.getConf(SQLConf.SKEW_JOIN_SKEWED_PARTITION_FACTOR)).toLong)
+68-  }
+1455:    buildConf("spark.sql.adaptive.skewJoin.skewedPartitionFactor")
+1462-      .createWithDefault(5.0)
+== outer → inner 규칙 (02 LAB 2-1)
+158:object EliminateOuterJoin extends Rule[LogicalPlan] with PredicateHelper {
+== 예약 메모리 (04 LAB 4-1)
+264:  private val RESERVED_SYSTEM_MEMORY_BYTES = 300 * 1024 * 1024
+```
+
+- 커밋 해시(태그 `v4.3.0`)와 실행 중인 PySpark 버전을 같은 줄에 남깁니다. 버전이 다르면 아래 해석은 근거가 되지 않습니다.
+- 스큐 판정 임계값은 `max(skewedPartitionThresholdInBytes, 중앙값 × skewedPartitionFactor)`입니다. 파티션 크기가 이 값보다 커야 스큐로 봅니다. 03 강의에서 "두 조건을 모두 넘어야 한다"고 한 근거입니다.
+- 02 강의의 outer → inner 변환은 `EliminateOuterJoin` 규칙, 04 강의의 300MB는 `UnifiedMemoryManager`의 상수입니다.
+
+### LAB 7-2. 소스의 조건으로 예측하고 대조군과 실험하기
+
+**가설:** 임계값을 256KB로 낮춘 상태에서 계수를 100으로 올리면 `중앙값 × 100`이 가장 큰 파티션보다 커져 **분할이 0개**가 된다. 계수 5(기본)인 대조군은 분할 1개(03 LAB 3-5와 같음). **관측되지 않아야 할 것:** 계수 100에서의 분할, 두 조건의 합계 차이.
+
+```bash
+spy <<'PY'
+from pyspark.sql import functions as F
+from lab_session import session, workdir, sql_metrics
+d = workdir("l07")
+spark = session(ui=True, conf={"spark.sql.shuffle.partitions": "8", "spark.sql.autoBroadcastJoinThreshold": "-1",
+                               "spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes": "256KB",
+                               "spark.sql.adaptive.advisoryPartitionSizeInBytes": "128KB"})
+spark.range(200_000).select(F.col("id").alias("order_id"),
+    F.when(F.col("id") % 10 < 7, F.lit(0)).otherwise(F.col("id") % 1000).alias("cust"),
+    (F.col("id") % 97).alias("amt")).write.parquet(str(d / "orders"))
+spark.range(1000).select(F.col("id").alias("cust"), F.concat(F.lit("name-"), F.col("id")).alias("name")).write.parquet(str(d / "customers"))
+o, c = spark.read.parquet(str(d / "orders")), spark.read.parquet(str(d / "customers"))
+oracle = o.agg(F.sum("amt")).first()[0]                       # 조인 없이 계산한 독립 정답(모든 cust가 customers에 있음)
+for label, factor in [("대조군 계수 5  ", "5"), ("실험군 계수 100", "100")]:
+    spark.conf.set("spark.sql.adaptive.skewJoin.skewedPartitionFactor", factor)
+    total = o.join(c, "cust").groupBy("name").agg(F.sum("amt").alias("s")).agg(F.sum("s")).first()[0]
+    splits = [m.get("number of skewed partitions", "0") for _, m in
+              sql_metrics(spark, ("number of skewed partitions", "number of partitions"), ops=("AQEShuffleRead",))]
+    print(f"{label}: 스큐 파티션 {max(splits, key=int)}개 | 합계 {total} | 오라클과 같음 {total == oracle}")
+PY
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+대조군 계수 5  : 스큐 파티션 1개 | 합계 9599419 | 오라클과 같음 True
+실험군 계수 100: 스큐 파티션 0개 | 합계 9599419 | 오라클과 같음 True
+```
+
+예측대로 계수 100에서는 분할이 사라졌고, 두 조건 모두 오라클(조인 없이 계산한 합계)과 같습니다. 이 결과가 말하는 범위는 "Spark 4.3.0, sort-merge inner join, 이 데이터 분포"까지입니다. 다른 조인 형태(예: 지원하지 않는 outer 쪽)나 다른 버전으로 일반화하려면 그 조건에서 다시 실험합니다.
 
 <a id="sp14"></a>
-## SP14 — 2주 최소 캡스톤
 
-### 범위 선택
+### LAB 7-3. 캡스톤 뼈대: 말뭉치 중복 제거와 분할 누수 검사
 
-다음 중 **하나**를 선택합니다. 실제 Spark가 준비되지 않았으면 먼저 환경 준비를 보충하고, 오프라인 설계만으로 LOCAL-SPARK 완료를 주장하지 않습니다.
+문서 8개를 손으로 만듭니다. d2·d5는 내용이 같고 ID가 다른 **중복**, 일곱 번째 문서는 d1과 ID가 같은데 내용이 다른 **충돌**입니다. 오라클(손 계산): 충돌한 ID 1개의 행 2개를 격리, 남은 6행 중 고유 내용 5개.
 
-- 배치: 합성 문서 corpus의 ID·content hash·source version을 정규화하고 중복 처리·split leakage 방지 결과를 계산합니다. 실제 LLM 학습·embedding API는 포함하지 않습니다.
-- 스트리밍: 작은 append-only 파일 source로 합성 주문 원장을 읽어 검증 가능한 output을 만들고 같은 checkpoint 재시작과 입력 schema 오류를 처리합니다. Kafka나 cloud 연결은 필수가 아닙니다.
+```bash
+spy <<'PY'
+from pyspark.sql import functions as F, Window
+from lab_session import session
+spark = session()
+docs = spark.createDataFrame([
+    ("d1", "spark shuffles data between stages"), ("d2", "watermarks bound late data"),
+    ("d3", "parquet stores columns"), ("d4", "aqe splits skewed partitions"),
+    ("d5", "watermarks bound late data"), ("d6", "executors run tasks"),
+    ("d1", "a different text with the same id"), ("d8", "drivers plan jobs")], "doc_id STRING, content STRING")
+ORACLE = {"quarantined": 2, "kept": 6, "unique_content": 5}
+h = docs.withColumn("h", F.sha2("content", 256))
+conflict_ids = h.groupBy("doc_id").agg(F.countDistinct("h").alias("n")).filter("n > 1").select("doc_id")
+quarantine = h.join(conflict_ids, "doc_id")
+kept = h.join(conflict_ids, "doc_id", "left_anti")
+dedup = kept.withColumn("r", F.row_number().over(Window.partitionBy("h").orderBy("doc_id"))).filter("r = 1")
+got = {"quarantined": quarantine.count(), "kept": kept.count(), "unique_content": dedup.count()}
+print("결과:", got, "| 오라클과 같음:", got == ORACLE)
+print("격리된 ID:", sorted({r.doc_id for r in quarantine.collect()}), "| 중복으로 빠진 ID:", sorted({r.doc_id for r in kept.collect()} - {r.doc_id for r in dedup.collect()}))
+def leakage(df, split_col):
+    s = df.groupBy("h").agg(F.countDistinct(split_col).alias("n"))
+    return s.filter("n > 1").count()
+by_id = kept.withColumn("split", F.when(F.substring("doc_id", 2, 1).cast("int") >= 5, "eval").otherwise("train"))   # 뒤쪽 ID를 평가로
+by_content = kept.withColumn("split", F.when(F.conv(F.substring("h", 1, 2), 16, 10).cast("int") % 4 == 0, "eval").otherwise("train"))
+print("ID로 분할한 경우 누수 내용 수:", leakage(by_id, "split"), "| 내용 해시로 분할한 경우:", leakage(by_content, "split"))
+print("결과 지문:", sorted(r.h[:8] for r in dedup.collect()))
+PY
+```
 
-### 주별 계획
+예상 출력:
 
-| 시간 | 구현·검증 | 제출 |
+<!-- lab: expect -->
+```text
+결과: {'quarantined': 2, 'kept': 6, 'unique_content': 5} | 오라클과 같음: True
+격리된 ID: ['d1'] | 중복으로 빠진 ID: ['d5']
+ID로 분할한 경우 누수 내용 수: 1 | 내용 해시로 분할한 경우: 0
+결과 지문: ['2a528b29', '31991404', '70f38fc5', 'd02025d0', 'de8e9daf']
+```
+
+- 충돌한 `d1` 두 건은 어느 쪽이 맞는지 알 수 없으므로 둘 다 격리했습니다. 조용히 버리지 않고 개수와 ID를 남깁니다.
+- `d5`는 `d2`와 내용이 같아 빠졌습니다(같은 내용 중 ID가 작은 것을 남김). 선택 규칙을 정해 두지 않으면 실행마다 다른 문서가 남을 수 있습니다.
+- 누수 검사는 중복 제거 **전** 데이터(`kept`)로 합니다. "뒤쪽 ID(d5 이후)를 평가 세트로"처럼 ID로 나누면 같은 내용인 d2(학습)와 d5(평가)가 갈라져 누수 1건이 생깁니다. 내용 해시로 나누면 같은 내용은 항상 같은 쪽이라 누수가 구조적으로 0입니다.
+- 결과 지문(내용 해시 앞 8자리)은 다음 실행과 비교할 근거입니다.
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
 | --- | --- | --- |
-| 1주 앞 6시간 | 입력 schema·ID·중복/NULL·오류 처리 정책과 독립 oracle | 계약 1쪽, 고정 fixture, hand-calculated 작은 정답 |
-| 1주 뒤 6시간 | 최소 Spark pipeline·plan·결과 비교 | 정상 실행 보고서, 작은 출력 fingerprint |
-| 2주 앞 6시간 | 실패 2종, replay/재실행, 정답 불변식 검사 | 실패 경계 원장·누락/중복/정책 위반 diff |
-| 2주 뒤 6시간 | source trace·자원 예산·한계·구술 | 재현 package, 미검증 목록, 후속 실험 계획 |
+| 다른 버전 소스로 설명하면 틀림 | 기본값·규칙이 버전마다 바뀜(예: ANSI 기본값 4.0에서 변경, Python UDF Arrow 기본값) | 실행 JAR와 같은 태그, 커밋 해시 기록 |
+| 비슷한 이름을 찾은 것 ≠ 호출 경로 증명 | 같은 이름의 다른 클래스·죽은 코드가 있음 | 진입점부터 호출 관계를 따라가고, 실험으로 확인 |
+| 로컬 결과로 논문 수치를 재현했다고 할 수 없음 | 클러스터 규모·네트워크·작업 부하가 다름 | ①·②·③ 범위를 보고서에 표시 |
+| 오라클을 최적화 코드로 만들면 같은 버그를 공유 | 같은 로직이면 같은 실수 | 손 계산·조인 없는 계산 등 독립 경로 |
+| 합계만 비교하면 누락 + 중복이 상쇄될 수 있음 | 하나 빠지고 하나 두 번이면 합계가 같을 수 있음 | ID 단위 `exceptAll` 양방향 비교 |
+| 행 순서는 계약이 아님 | 분산 실행은 순서를 보장하지 않음 | 정렬하거나 집합·멀티셋으로 비교 |
+| 단일 실행 시간은 근거가 약함 | JIT·캐시·셔플 재사용 영향 | 새 DataFrame으로 여러 번, 최솟값·중앙값 |
+| 큰 소스 빌드는 이 코스 범위 밖 | 전체 빌드에 수십 GB·시간 | 희소 체크아웃으로 읽기, 필요하면 별도 BUILD 환경 |
 
-batch 실패 후보는 잘못된 type과 duplicate ID/동일 ID 다른 payload입니다. 실패 입력을 조용히 drop하지 말고 reject/quarantine 정책 및 개수를 검증합니다. streaming 실패 후보는 process 재시작과 schema 위반 파일입니다. 이 두 실패만으로 host 분리·분산 network 실패를 검증했다고 쓰지 않습니다.
+## 7. 문제 해결
 
-### 필수 증거
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| `git clone`이 느리거나 큼 | `--filter=blob:none --sparse` 누락 | `du -sh lab-workspaces/spark/src` |
+| 소스의 기본값과 실측이 다름 | 버전 불일치, 세션에서 덮어쓴 설정 | `spark.version`, `spark.conf.get(키)` |
+| 실험군·대조군 차이가 없음 | 바꾼 변수가 그 경로에 닿지 않음(조건 미충족) | 소스의 조건식에 실제 값 대입, 계획의 해당 연산자 확인 |
+| 오라클과 결과가 다름 | 정의 차이(NULL·중복 처리) 또는 실제 버그 | 작은 입력으로 줄여 행 단위 비교 |
+| 실행마다 남는 문서가 다름 | 중복 중 하나를 고르는 규칙이 없음 | `row_number().over(... orderBy(...))`의 정렬 키 |
 
-1. 실행마다 새 학습 경로 또는 명시적으로 동일 checkpoint인 재시작 구간을 구분합니다. 사용자의 기존 경로를 overwrite하지 않습니다.
-2. 입력 hash와 정확한 코드·Spark·Java·Python·설정 manifest를 보존합니다.
-3. 외부 oracle과 결과를 event/document ID 수준으로 대조합니다. 합계가 우연히 같아지는 누락+중복 반례를 포함합니다.
-4. 한 계획의 핵심 symbol을 source에서 설명하고 바뀐 설정이 그 경로에 영향을 주는지 확인합니다.
-5. runtime·peak memory·출력 bytes와 비용 모델의 단위를 기록합니다. 합성 가격은 실제 청구서가 아닙니다.
+## 확인 문제
 
-### 완료와 다음 단계
+1. LAB 7-1에서 소스 커밋과 실행 중인 PySpark 버전을 같은 줄에 남기는 이유는?
+2. 스큐 판정식이 `max(임계값, 중앙값 × 계수)`일 때, 임계값을 아주 낮추면 무엇이 판정을 좌우하나요?
+3. 결과 합계가 오라클과 같으면 파이프라인이 맞다고 할 수 있나요?
+4. 말뭉치를 학습·평가로 나눌 때 문서 ID 대신 내용 해시로 나누는 이유는?
 
-[평가표](../assessment.md)의 공통 4영역 기준과 필수 gate를 적용합니다. 최소 캡스톤 완료는 전체 DB→Kafka→Spark→Lakehouse 시스템의 완료가 아닙니다. Databricks는 [별도 28주 트랙](../../databricks/README.md)으로 확장하고, LLM corpus 품질은 [논문 실험 트랙](../../../ai-models/llm-paper-lab/README.md)의 평가 방법과 연결합니다. [거버넌스·Lakehouse 통합 연구 8주](../../../capstones/governed-lakehouse.md)는 새 범위·비용·권한·복구 목표를 정한 후 진행하는 선택 후속 프로젝트이며 SP14의 2주에 포함하지 않습니다.
+<details><summary>답 보기</summary>
+
+1. 소스로 동작을 설명하려면 실행되는 코드와 같은 버전이어야 합니다. 둘을 함께 기록해야 나중에 근거를 검증할 수 있습니다.
+2. `중앙값 × 계수`가 더 커지므로 계수(와 중앙값)가 판정을 좌우합니다. LAB 7-2에서 계수 100이 분할을 없앤 이유입니다.
+3. 아닙니다. 누락과 중복이 상쇄될 수 있으므로 ID 단위로 양방향 비교해야 합니다.
+4. 같은 내용이 다른 ID로 여러 번 있을 수 있어 ID 분할은 같은 내용을 양쪽에 넣을 수 있습니다. 내용 해시로 나누면 같은 내용은 항상 같은 쪽에 들어가 누수가 구조적으로 0이 됩니다.
+
+</details>
 
 ---
 
-[← 이전 강의](06-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 06 운영·배포](06-operations.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

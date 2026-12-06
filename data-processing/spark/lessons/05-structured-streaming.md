@@ -1,89 +1,422 @@
-# 강의 5 — 시간·state·재처리의 계약
+# 05. Structured Streaming 딥다이브 — 시간·상태·재처리의 계약
 
-[← 이전 강의](04-memory-io.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations.md)
+[← 04 메모리·I/O](04-memory-io.md) · [학습 순서](../learning-path.md) · [다음: 06 운영·배포 →](06-operations.md)
 
-기준 Spark 4.0.4, 기본은 Structured Streaming micro-batch입니다. DStreams나 continuous processing으로 보장을 옮겨 쓰지 않습니다. [제공 streaming 과제](../labs/README.md)는 작은 파일 source·sink·checkpoint 실습이며 이 강의의 event-time 집계·외부 sink·장애 주입은 추가 구현입니다.
+[용어 사전](../glossary.md) · [공식 문서: Structured Streaming 가이드](https://spark.apache.org/docs/4.3.0/streaming/index.html) · [워터마크·상태](https://spark.apache.org/docs/4.3.0/streaming/apis-on-dataframes-and-datasets.html) · [장애 복구 의미](https://spark.apache.org/docs/4.3.0/streaming/apis-on-dataframes-and-datasets.html#recovering-from-failures-with-checkpointing)
+
+**한 줄 요약:** Structured Streaming은 스트림을 **끝없이 늘어나는 테이블**로 보고, 새로 들어온 데이터만 **마이크로 배치(micro-batch)** 로 실행합니다. 배치마다 **오프셋 로그에 먼저 기록 → 실행 → 커밋 로그 기록** 순서를 지켜 재시작 지점을 남기고, **워터마크(watermark)** 로 늦은 데이터를 어디까지 받을지와 상태를 언제 지울지 정합니다. 싱크가 멱등하지 않으면 재실행된 배치가 결과를 두 번 씁니다.
+
+이 강의를 마치면:
+
+- 10분 윈도·5분 워터마크 집계에서 늦은 이벤트가 **포함되는 경우와 버려지는 경우**를 진행 지표로 확인합니다.
+- 체크포인트 폴더의 `offsets`·`commits`·`state`·`sources`가 각각 무엇을 기록하는지 봅니다.
+- 같은 쿼리를 append·update·complete 모드로 실행해 배치마다 무엇이 출력되는지 비교합니다.
+- `foreachBatch`가 커밋 전에 실패하면 재시작 때 같은 배치를 다시 실행해 중복을 만드는 것과, 배치 ID로 멱등하게 쓰면 막히는 것을 확인합니다.
 
 <a id="sp09"></a>
-## SP09 — watermark는 현재 시각도, 모든 늦은 데이터의 삭제 규칙도 아니다
 
-### 원리
+## 1. 쉬운 말로 먼저
 
-event time, source 도착 순서, processing time, trigger 실행 시각을 별도 기록합니다. watermark는 관측된 event-time 진행과 지연 허용을 이용하는 state 관리 경계입니다. 지연 임계값보다 덜 늦은 데이터가 누락되지 않는다는 보장은 단방향이며, 더 늦은 데이터가 **반드시 모두 삭제된다**는 보장은 아닙니다. 정리 시점·operator·output mode·batch 경계도 결과에 영향을 줍니다. [공식 watermark·state 설명](https://spark.apache.org/docs/4.0.4/streaming/apis-on-dataframes-and-datasets.html).
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 마이크로 배치(micro-batch) | 택배를 일정 간격으로 모아 배송 | 새로 도착한 데이터만 작은 배치 작업으로 실행하는 방식(기본 실행 모드) |
+| 트리거(trigger) | 배송 출발 규칙 | 배치를 언제 시작할지. 기본(앞 배치 끝나면 바로), `processingTime="10 seconds"`, `availableNow=True`(지금 있는 것만 처리하고 종료) |
+| 소스 · 싱크(source · sink) | 입고처 · 출고처 | 읽는 곳(파일·Kafka)과 쓰는 곳(파일·Kafka·`foreachBatch`) |
+| 오프셋(offset) | 송장 번호 | 소스에서 어디까지 읽었는지. 파일 소스는 파일 목록 번호, Kafka는 파티션별 오프셋 |
+| 체크포인트(checkpoint) | 배송 장부 | 오프셋·커밋·상태·메타데이터를 저장하는 폴더. 재시작하면 여기서 이어 감 |
+| 오프셋 로그 · 커밋 로그 | 출발 기록 · 도착 기록 | 배치 N을 **시작하기 전** `offsets/N`, **끝낸 뒤** `commits/N`을 씀. 커밋이 없으면 재시작 때 N을 다시 실행 |
+| 이벤트 시간(event time) | 물건이 만들어진 시각 | 데이터 안의 시각 열. 도착 시각(처리 시간)과 다름 |
+| 워터마크(watermark) | "이보다 오래된 건 이제 안 받음" 선 | 관측한 최대 이벤트 시간 − 지연 허용. 배치가 끝난 뒤 다음 배치에 적용 |
+| 상태(state) · 상태 저장소 | 집계 중간 장부 | 윈도별 합계처럼 배치를 넘어 유지할 값. 기본 HDFS 기반 저장소(메모리 + 체크포인트 파일), 대안 RocksDB |
+| 출력 모드(output mode) | 보고서 형식 | append: 확정된 행만 한 번 / update: 바뀐 행만 / complete: 전체 결과 매번 |
+| 데이터 없는 배치(no-data batch) | 빈 트럭이지만 장부 정리 출발 | 새 데이터가 없어도 워터마크가 움직이면 상태 정리·윈도 확정을 위해 도는 배치 |
+| `foreachBatch` | 배치마다 직접 출고 | 배치 결과 DataFrame과 배치 ID를 받아 사용자 코드로 아무 곳에나 씀. 재실행될 수 있음 |
+| 멱등(idempotent) | 같은 송장은 한 번만 접수 | 같은 배치를 두 번 써도 결과가 한 번 쓴 것과 같은 성질 |
 
-아래는 원리를 계산하기 위한 모형입니다. 실제 Spark 구현의 단계 순서 전체를 모사하지 않습니다.
+## 2. 구조
 
-```text
-관측 최대 event time = M, 지연 허용 = Δ, 설명용 경계 W = M - Δ
-window [start,end)의 완료 후보: end가 정리 경계를 지남
+**그림 5-1. 물리 구조: 스트리밍 쿼리가 쓰는 프로세스와 저장 위치**
+
+```mermaid
+flowchart TB
+    subgraph JVM["드라이버 JVM"]
+        MB["MicroBatchExecution 스레드<br/>배치 루프"]
+        EXE["실행기 태스크<br/>읽기 · 집계 · 쓰기"]
+        SS["상태 저장소 (HDFSBackedStateStore)<br/>파티션별 메모리 맵"]
+    end
+    IN[("입력 폴더<br/>l05/in/*.json")]
+    subgraph CK["체크포인트 폴더 l05/ckpt"]
+        OFF[("offsets/N")]
+        COM[("commits/N")]
+        SRC[("sources/0/N<br/>처리한 파일 목록")]
+        ST[("state/0/파티션/N.delta")]
+    end
+    OUT[("출력 폴더<br/>Parquet + _spark_metadata")]
+    MB -->|"1 새 파일 목록 조회"| IN
+    MB -->|"2 배치 계획 기록"| OFF
+    MB -->|"3 배치 실행"| EXE
+    EXE -->|"읽기"| IN
+    EXE -->|"상태 갱신"| SS
+    SS -->|"버전 파일 쓰기"| ST
+    EXE -->|"결과 쓰기"| OUT
+    MB -->|"4 완료 기록"| COM
+    MB -.->|"파일 목록 기록"| SRC
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class EXE,SS proc
+    class IN,OFF,COM,SRC,ST,OUT store
+    class MB ctrl
 ```
 
-timestamp가 미래로 잘못 찍힌 한 이벤트가 진행도를 왜곡할 수 있습니다. clock skew·시간 단위 오류는 성능 문제가 아니라 정확성 계약 문제입니다.
+| 저장 위치 | 내용 | 지우면 |
+| --- | --- | --- |
+| `offsets/N` | 배치 N이 처리할 소스 범위 + 워터마크 + 쿼리 설정 | 어디까지 읽었는지 잃음 |
+| `commits/N` | 배치 N 완료 표시 | 마지막 배치를 다시 실행 |
+| `sources/0/` | 파일 소스가 처리한 파일 목록 | 같은 파일을 다시 읽음 |
+| `state/` | 윈도·키별 상태의 버전 파일 | 집계가 처음부터 다시 쌓임 |
+| `metadata` | 쿼리 ID | 다른 쿼리로 취급 |
+| 출력의 `_spark_metadata` | 파일 싱크가 커밋한 파일 목록 | 읽는 쪽이 반쯤 쓴 파일까지 볼 수 있음 |
 
-### 독립 기대값 fixture
+**그림 5-2. 논리 구조: 이벤트 → 윈도 상태 → 출력**
 
-UTC 10분 tumbling window에 이벤트를 배치합니다.
-
-```text
-e1 00:01 amount=10
-e2 00:07 amount=20
-e3 00:12 amount=30
-e4 00:04 amount=40  (도착만 늦음)
+```mermaid
+flowchart LR
+    EV["이벤트<br/>id · ts · amount"] -->|"ts로 윈도 배정"| WIN["윈도 [00:00, 00:10)"]
+    EV -.->|"최대 ts 갱신"| WM["워터마크<br/>최대 ts − 5분"]
+    WIN -->|"합계 갱신"| STATE[("상태<br/>윈도별 total · n")]
+    WM -.->|"윈도 끝 ≤ 워터마크면 확정"| STATE
+    STATE -->|"append: 확정 시 1번"| OUT["싱크"]
+    STATE -->|"update: 바뀔 때마다"| OUT
+    WM -.->|"윈도 끝 ≤ 워터마크인 늦은 행은 버림"| DROP["버린 행 수<br/>numRowsDroppedByWatermark"]
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class STATE store
+    class WM ctrl
 ```
 
-모두 포함하는 bounded batch의 기대값은 `[00:00,00:10)=70`, `[00:10,00:20)=30`입니다. 이것은 스트리밍 lateness 정책이 적용된 결과와 자동으로 같은 oracle이 아닙니다. stream oracle은 각 도착 batch와 정책상 보장되는 포함/허용되는 누락 범위를 별도로 가집니다.
+## 3. 동작 흐름
 
-### 추가 구현 실험
+### 3-1. 마이크로 배치 한 번
 
-1. 모든 이벤트가 지연 허용 안에 들어오도록 배치하고 batch oracle과 비교합니다. watermark를 충분히 진행시키는 별도 synthetic 이벤트는 별도 key로 두고 출력 검증에서 명시적으로 분리합니다.
-2. e4가 충분히 늦게 도착하도록 batch 순서를 바꾸고 `lastProgress`의 eventTime·watermark·state rows·dropped rows 지표를 기록합니다. 매우 늦은 e4의 포함 여부는 실측하고 무조건 drop이라는 assertion은 하지 않습니다.
-3. watermark 없음/있음에서 key 수와 state 크기의 추세를 비교합니다. 실행 시간이 짧아서 증가가 작으면 장기 안정성을 증명했다고 쓰지 않습니다.
-4. append/update/complete 모드의 허용 질의와 출력 의미를 확인합니다. 누적 snapshot을 변화량으로 다시 더하는 잘못된 sink를 만들어 중복 집계 반례를 보여 줍니다.
-5. stream-stream join은 별도 확장으로 진행하고 양쪽 watermark·time constraint·정체된 source의 state 영향을 설계합니다.
+**그림 5-3. 동작 흐름: 배치 N의 기록 순서**
 
-### 최소 통과
+```mermaid
+sequenceDiagram
+    autonumber
+    participant M as MicroBatchExecution
+    participant S as 소스 (파일)
+    participant C as 체크포인트
+    participant E as 실행기
+    participant K as 싱크
+    M->>S: 새 데이터 있나? (최신 오프셋)
+    M->>C: offsets/N 쓰기 (범위 + 워터마크)
+    M->>E: 배치 N 실행 (상태 버전 N 읽기)
+    E->>C: state 버전 N+1 쓰기
+    E->>K: 결과 쓰기 (배치 ID N)
+    M->>C: commits/N 쓰기
+    M->>M: 최대 이벤트 시간으로 다음 워터마크 계산
+    Note over M: 워터마크가 바뀌면 새 데이터 없이도 배치 N+1 실행
+```
 
-bounded batch 정답, 순서별 micro-batch 원장, watermark 진행과 state 정리의 관측을 제출합니다. one-sided guarantee를 자신의 말로 설명하고 “window 종료 시각=즉시 출력 wall clock”이라는 주장을 반박해야 합니다. 오프라인 watermark 모형만 실행했다면 실제 Spark state cleanup은 미검증입니다.
+### 3-2. 워터마크로 포함·버림이 갈리는 기준
+
+LAB 5-1의 이벤트(10분 윈도, 지연 허용 5분)입니다.
+
+| 배치 | 들어온 이벤트 | 시작 시 워터마크 | 결과 |
+| --- | --- | --- | --- |
+| 0 | e1 00:01, e2 00:07, e3 00:12 | 0(없음) | 모두 상태에 들어감. 최대 00:12 → 다음 워터마크 00:07 |
+| 2 | e4 00:04 (늦게 도착) | 00:07 | 00:04 < 00:07이지만 **윈도 [00:00,00:10)의 끝 00:10이 워터마크보다 뒤라 포함** |
+| 3 | e5 00:21 | 00:07 | 최대 00:21 → 다음 워터마크 00:16 |
+| 4 | (없음, 데이터 없는 배치) | 00:16 | 윈도 끝 00:10 ≤ 00:16 → [00:00,00:10) 합계 70 확정·출력, 상태에서 제거 |
+| 5 | e6 00:08 (아주 늦음) | 00:16 | 윈도 [00:00,00:10)은 이미 닫힘 → **버림**(dropped 1) |
+
+워터마크는 "지연 허용보다 덜 늦은 데이터는 반드시 받는다"만 보장합니다. 더 늦은 데이터가 **반드시 버려진다**는 보장은 아닙니다(e4처럼 윈도가 아직 열려 있으면 들어감).
 
 <a id="sp10"></a>
-## SP10 — checkpoint와 외부 commit 사이의 간격
 
-### 원리
+### 3-3. foreachBatch와 재실행
 
-source offset, query batch ID, state version, sink commit은 별도 진행 상태입니다. replay 가능한 source와 적절한 sink commit 계약이 맞물려야 최종 결과의 중복·누락을 제어할 수 있습니다. checkpoint 디렉터리를 두 질의가 공유하거나 임의로 수정/삭제하면 같은 실험이 아닙니다. query 변경 시 호환성은 공식 recovery semantics에서 확인합니다.
+**그림 5-4. 동작 흐름: 싱크 쓰기 후 커밋 전에 죽으면**
 
-`foreachBatch`는 기본적으로 재실행될 수 있습니다. `batchId`를 기록했다는 사실만으로 중간에 일부 행만 쓴 상태까지 exactly-once가 되지 않습니다. 서로 다른 query/checkpoint 수명에서 batch ID가 재사용될 가능성도 이름 공간으로 분리해야 합니다.
-
-교육용 외부 DB sink의 원자성 계약을 다음처럼 설계합니다. 이것은 추가 구현용 의사코드이지 제공 Spark 코드의 기능이 아닙니다.
-
-```text
-BEGIN
-  UNIQUE(pipeline_identity, checkpoint_generation, batch_id) 확인/예약
-  해당 batch의 모든 업무 갱신
-  동일 transaction 안에서 batch 완료 기록
-COMMIT
+```mermaid
+sequenceDiagram
+    autonumber
+    participant M as MicroBatchExecution
+    participant C as 체크포인트
+    participant F as foreachBatch 함수
+    participant X as 외부 저장소
+    M->>C: offsets/1
+    M->>F: 배치 1 (o3)
+    F->>X: o3 추가
+    F--xM: 예외 (커밋 전 장애)
+    Note over C: commits/1 없음
+    M->>C: 재시작: offsets/1 있음, commits/1 없음
+    M->>F: 배치 1 다시 (같은 o3, 같은 배치 ID)
+    alt 덧붙이기 싱크
+        F->>X: o3 또 추가 → 중복
+    else 배치 ID로 덮어쓰기
+        F->>X: batch-1 자리 덮어씀 → 한 번
+    end
+    M->>C: commits/1
 ```
 
-partial write, 동시 실행, transaction 실패를 같은 DB 원자성으로 제어해야 합니다. 외부 HTTP side effect가 있다면 별도 outbox/업무 멱등성 계약이 필요하며 DB transaction이 HTTP 호출까지 원자화하지 않습니다.
+## 4. 기능 한눈에
 
-### 추가 장애 실험
+| 하고 싶은 것 | API |
+| --- | --- |
+| 파일 스트림 읽기 | `spark.readStream.schema(s).json(dir)` (스트림은 스키마 지정 필수) |
+| 윈도 집계 | `groupBy(F.window("ts", "10 minutes")).agg(...)` |
+| 늦은 데이터 한도 | `.withWatermark("ts", "5 minutes")` |
+| 출력 모드 | `.outputMode("append")`, `"update"`, `"complete"` |
+| 배치마다 사용자 코드 | `.foreachBatch(lambda df, batch_id: ...)` |
+| 지금 있는 것만 처리 후 종료 | `.trigger(availableNow=True)` |
+| 진행 지표 | `query.lastProgress`, `query.recentProgress` (`eventTime.watermark`, `stateOperators`) |
+| 상태 저장소 바꾸기 | `spark.sql.streaming.stateStore.providerClass`(RocksDB 제공자) |
+| 체크포인트 상태 읽기 | `spark.read.format("statestore").load(ckpt)` |
 
-격리된 합성 입력과 새 checkpoint·sink 경로를 사용합니다. 원본을 변경하지 말고 다음 세 실패 경계를 테스트합니다.
+## 5. LAB
 
-1. sink 쓰기 전 실패: 재시작 시 아직 없는 결과가 생기는지 확인합니다.
-2. sink commit 후 callback 성공 반환 전 실패: replay에서 중복이 발생하는 비멱등 sink와 중복을 막는 sink를 비교합니다.
-3. 일부 업무 행만 저장한 뒤 실패: 완료 marker만 추가한 잘못된 구현이 누락을 만드는지 검사합니다.
+[00 강의 LAB 0-1](00-overview-first-job.md#lab-0-1-환경-준비)의 터미널에서 시작합니다. 모든 LAB은 `trigger(availableNow=True)`로 "지금 있는 파일만 처리하고 종료"를 반복해 배치 경계를 고정합니다. 같은 체크포인트로 다시 시작할 때마다 앞 배치에서 이어 갑니다.
 
-동일 checkpoint 재시작에서 query ID와 run ID, batch ID·offset·sink 업무 ID를 대조합니다. 프로세스를 멈췄다 다시 켰다는 사실은 네트워크 분할·host 소실·공유 저장소 손상을 검증한 것이 아닙니다. memory/console sink와 replay 불가능한 socket source로 durable EOS를 주장하지 않습니다.
+### LAB 5-1. 워터마크: 늦은 이벤트의 포함과 버림
 
-### state와 upgrade 확장
+```bash
+spy <<'PY'
+import json
+from pyspark.sql import functions as F
+from lab_session import session, workdir
+d = workdir("l05"); (d / "in").mkdir()
+spark = session(conf={"spark.sql.shuffle.partitions": "2"})
+def put(n, rows):
+    (d / "in" / f"part-{n}.json").write_text("".join(
+        json.dumps({"id": i, "ts": f"2026-12-06T00:{m}:00Z", "amount": a}) + "\n" for i, m, a in rows))
+def run():
+    agg = (spark.readStream.schema("id STRING, ts TIMESTAMP, amount INT").json(str(d / "in"))
+           .withWatermark("ts", "5 minutes").groupBy(F.window("ts", "10 minutes"))
+           .agg(F.sum("amount").alias("total"), F.count("*").alias("n"))
+           .select(F.date_format("window.start", "HH:mm").alias("start"), "total", "n"))
+    q = (agg.writeStream.outputMode("append").format("parquet").option("path", str(d / "out"))
+         .option("checkpointLocation", str(d / "ckpt")).trigger(availableNow=True).start())
+    q.awaitTermination()
+    for p in q.recentProgress:
+        so = p["stateOperators"][0]
+        wm = p["eventTime"].get("watermark", "")[11:16]
+        print(f"  배치 {p['batchId']}: 입력 {p['numInputRows']}행, 워터마크 {wm}, 상태 윈도 {so['numRowsTotal']}개, 버림 {so['numRowsDroppedByWatermark']}")
+    out = sorted(tuple(r) for r in spark.read.parquet(str(d / "out")).collect()) if (d / "out" / "_spark_metadata").exists() else []
+    print("  출력:", out)
+for n, rows, label in [(1, [("e1", "01", 10), ("e2", "07", 20), ("e3", "12", 30)], "e1 00:01, e2 00:07, e3 00:12"),
+                       (2, [("e4", "04", 40)], "e4 00:04 (늦게 도착)"),
+                       (3, [("e5", "21", 50)], "e5 00:21"),
+                       (4, [("e6", "08", 60)], "e6 00:08 (아주 늦음)")]:
+    print("+", label); put(n, rows); run()
+PY
+```
 
-HDFS-backed/RocksDB state store는 versioned state를 관리하지만 지원 operator·설정·배포에 맞춰 선택합니다. state schema·partition 수·query topology 변경은 기존 checkpoint와 호환되지 않을 수 있습니다. 먼저 복제된 합성 input으로 새 checkpoint에서 전체 replay해 결과를 비교하고, 호환성 근거 없이 운영 checkpoint 파일을 편집하지 않습니다.
+예상 출력:
 
-### 소스·최소 통과
+<!-- lab: expect -->
+```text
++ e1 00:01, e2 00:07, e3 00:12
+  배치 0: 입력 3행, 워터마크 00:00, 상태 윈도 2개, 버림 0
+  배치 1: 입력 0행, 워터마크 00:07, 상태 윈도 2개, 버림 0
+  출력: []
++ e4 00:04 (늦게 도착)
+  배치 2: 입력 1행, 워터마크 00:07, 상태 윈도 2개, 버림 0
+  출력: []
++ e5 00:21
+  배치 3: 입력 1행, 워터마크 00:07, 상태 윈도 3개, 버림 0
+  배치 4: 입력 0행, 워터마크 00:16, 상태 윈도 2개, 버림 0
+  출력: [('00:00', 70, 3)]
++ e6 00:08 (아주 늦음)
+  배치 5: 입력 1행, 워터마크 00:16, 상태 윈도 2개, 버림 1
+  출력: [('00:00', 70, 3)]
+```
 
-[MicroBatchExecution·FileStreamSink·ForeachBatchSink·state provider](../source-reading.md)를 읽어 offset log→batch 실행→sink 호출→commit 진행을 연결합니다. 실제 순서는 코드의 호출 관계로 확인합니다. 최소 통과는 정상 실행과 세 실패 경계의 ID별 차이, 중복·누락 oracle, 원자성 가정, 실제 실행하지 않은 장애 목록입니다.
+- 첫 실행은 배치 0(데이터)과 배치 1(데이터 없음, 워터마크 00:07로 이동)을 돌았습니다. 윈도 끝 00:10이 워터마크보다 뒤라 아직 출력이 없습니다.
+- e4(00:04)는 워터마크 00:07보다 이르지만 버려지지 않았습니다(버림 0). 윈도 [00:00,00:10)이 아직 열려 있기 때문입니다.
+- e5(00:21)로 워터마크가 00:16이 되자 데이터 없는 배치 4가 [00:00,00:10) 합계 70(e1+e2+e4, 3건)을 확정·출력했습니다. append 모드는 이렇게 **확정된 윈도만 한 번** 씁니다.
+- e6(00:08)은 이미 닫힌 윈도라 버려졌습니다(버림 1). 출력은 그대로입니다.
+
+### LAB 5-2. 체크포인트 안 들여다보기
+
+```bash
+spy <<'PY'
+import json, os
+from lab_session import workdir
+ck = workdir("l05", fresh=False) / "ckpt"
+for sub in ["offsets", "commits", "sources/0"]:
+    print(f"{sub:10s}", sorted(int(f) for f in os.listdir(ck / sub) if f.isdigit()))
+lines = (ck / "offsets" / "4").read_text().splitlines()
+meta = json.loads(lines[1])
+print("offsets/4 첫 줄:", lines[0], "| 워터마크 ms:", meta["batchWatermarkMs"], "| 소스 오프셋:", lines[2])
+print("offsets/4 설정 예:", "spark.sql.shuffle.partitions =", meta["conf"]["spark.sql.shuffle.partitions"])
+print("sources/0/0:", [json.loads(l)["path"].rsplit("/", 1)[-1] for l in (ck / "sources" / "0" / "0").read_text().splitlines()[1:]])
+print("state 파티션:", sorted(os.listdir(ck / "state" / "0")))
+print("state/0/0 파일 수:", len([f for f in os.listdir(ck / "state" / "0" / "0") if f.endswith(".delta")]))
+PY
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+offsets    [0, 1, 2, 3, 4, 5]
+commits    [0, 1, 2, 3, 4, 5]
+sources/0  [0, 1, 2, 3]
+offsets/4 첫 줄: v1 | 워터마크 ms: 1796516160000 | 소스 오프셋: {"logOffset":2}
+offsets/4 설정 예: spark.sql.shuffle.partitions = 2
+sources/0/0: ['part-1.json']
+state 파티션: ['0', '1', '_metadata']
+state/0/0 파일 수: 6
+```
+
+- 배치 0~5마다 `offsets`와 `commits`가 한 쌍씩 있습니다. 둘의 마지막 번호가 같으면 깨끗하게 끝난 상태입니다.
+- `offsets/4`에는 그 배치가 쓸 워터마크(00:16을 ms로)와 셔플 파티션 수 같은 **쿼리 설정**이 들어 있습니다. 재시작할 때 이 값을 다시 씁니다. 그래서 상태가 있는 쿼리는 체크포인트를 유지한 채 셔플 파티션 수를 바꿀 수 없습니다.
+- 상태는 셔플 파티션(2개)마다 폴더가 있고 배치마다 `.delta` 버전 파일이 쌓입니다.
+
+### LAB 5-3. 출력 모드 세 가지
+
+같은 이벤트 세 묶음(e1~e3, e4, e5)을 모드만 바꿔 처리하고 배치마다 싱크가 받은 행을 적습니다.
+
+```bash
+spy <<'PY'
+import json
+from pyspark.sql import functions as F
+from lab_session import session, workdir
+spark = session(conf={"spark.sql.shuffle.partitions": "2"})
+batches = [[("e1", "01", 10), ("e2", "07", 20), ("e3", "12", 30)], [("e4", "04", 40)], [("e5", "21", 50)]]
+for mode in ["append", "update", "complete"]:
+    d = workdir(f"l05m-{mode}"); (d / "in").mkdir()
+    got = []
+    def sink(df, batch_id):
+        rows = sorted(f"{r.start}={r.total}" for r in df.collect())
+        if rows:
+            got.append(f"배치{batch_id} " + ",".join(rows))
+    for n, rows in enumerate(batches, 1):
+        (d / "in" / f"p{n}.json").write_text("".join(
+            json.dumps({"id": i, "ts": f"2026-12-06T00:{m}:00Z", "amount": a}) + "\n" for i, m, a in rows))
+        agg = (spark.readStream.schema("id STRING, ts TIMESTAMP, amount INT").json(str(d / "in"))
+               .withWatermark("ts", "5 minutes").groupBy(F.window("ts", "10 minutes"))
+               .agg(F.sum("amount").alias("total"))
+               .select(F.date_format("window.start", "HH:mm").alias("start"), "total"))
+        agg.writeStream.outputMode(mode).foreachBatch(sink).option("checkpointLocation", str(d / "ck")) \
+           .trigger(availableNow=True).start().awaitTermination()
+    print(f"{mode:8s} → " + " | ".join(got))
+PY
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+append   → 배치4 00:00=70
+update   → 배치0 00:00=30,00:10=30 | 배치2 00:00=70 | 배치3 00:20=50
+complete → 배치0 00:00=30,00:10=30 | 배치1 00:00=70,00:10=30 | 배치2 00:00=70,00:10=30,00:20=50
+```
+
+- **append**: 워터마크가 윈도를 닫은 뒤에만, 확정값 70을 한 번 씁니다. 파일 싱크처럼 덧붙이기만 되는 곳에 맞습니다.
+- **update**: 값이 바뀐 윈도만 매번 씁니다(00:00이 30 → 70). 받는 쪽이 키로 덮어써야(upsert) 합니다.
+- **complete**: 매 배치 전체 결과를 씁니다. 상태를 지우지 않으므로 키가 계속 늘면 메모리도 계속 늡니다. 누적 결과를 변화량으로 착각해 다시 더하면 중복 집계가 됩니다.
+
+### LAB 5-4. foreachBatch 재실행: 중복과 멱등 쓰기
+
+배치 1을 처리하던 중 **싱크에 쓴 뒤, 커밋 전에** 한 번 실패시킵니다. 덧붙이기 장부(`ledger.txt`)와 배치 ID별 파일(`batch-N.txt`, 덮어쓰기)에 동시에 씁니다.
+
+```bash
+spy <<'PY'
+import json, os
+from lab_session import session, workdir
+d = workdir("l05b"); (d / "in").mkdir(); (d / "by_batch").mkdir()
+spark = session(conf={"spark.sql.shuffle.partitions": "2"})
+crash = {"once": True}
+query_ids = []
+def sink(df, batch_id):
+    ids = sorted(r.id for r in df.collect())
+    with (d / "ledger.txt").open("a") as f:                       # 멱등 아님: 덧붙이기
+        f.write("".join(f"{batch_id} {i}\n" for i in ids))
+    (d / "by_batch" / f"batch-{batch_id}.txt").write_text("".join(f"{i}\n" for i in ids))  # 멱등: 배치 ID로 덮어쓰기
+    if batch_id == 1 and crash.pop("once", False):
+        raise RuntimeError("싱크 쓰기 뒤, 커밋 전 장애(모의)")
+def run(tag):
+    q = (spark.readStream.schema("id STRING, amount INT").json(str(d / "in")).writeStream.foreachBatch(sink)
+         .option("checkpointLocation", str(d / "ckpt")).trigger(availableNow=True).start())
+    try:
+        q.awaitTermination(); result = "정상 종료"
+    except Exception as e:
+        result = "실패 " + type(e).__name__
+    nums = lambda sub: sorted(int(x) for x in os.listdir(d / "ckpt" / sub) if x.isdigit())
+    query_ids.append(q.id)
+    print(f"{tag:6s} {result:30s} offsets {nums('offsets')} commits {nums('commits')}")
+for n, ids in [(1, ["o1", "o2"]), (2, ["o3"])]:
+    (d / "in" / f"part-{n}.json").write_text("".join(json.dumps({"id": i, "amount": 10}) + "\n" for i in ids))
+    run(f"{n}차")
+run("재시작")
+print("세 번 실행의 쿼리 ID가 모두 같음:", len(set(query_ids)) == 1)
+print("ledger.txt     :", (d / "ledger.txt").read_text().split("\n")[:-1])
+print("batch-N 파일 합:", sorted(l for f in sorted(os.listdir(d / "by_batch")) for l in (d / "by_batch" / f).read_text().split()))
+PY
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+1차     정상 종료                          offsets [0] commits [0]
+2차     실패 StreamingQueryException     offsets [0, 1] commits [0]
+재시작    정상 종료                          offsets [0, 1] commits [0, 1]
+세 번 실행의 쿼리 ID가 모두 같음: True
+ledger.txt     : ['0 o1', '0 o2', '1 o3', '1 o3']
+batch-N 파일 합: ['o1', 'o2', 'o3']
+```
+
+- 2차 실행은 `offsets/1`만 쓰고 `commits/1` 없이 실패했습니다. 재시작하자 Spark가 배치 1을 **같은 배치 ID, 같은 입력**으로 다시 실행하고 그제야 커밋했습니다.
+- 덧붙이기 장부에는 `1 o3`이 두 번 남았습니다. 배치 ID로 덮어쓴 파일은 o3이 한 번뿐입니다. Spark가 보장하는 것은 "커밋되지 않은 배치는 다시 실행한다"까지이고, 싱크가 그 재실행을 흡수해야 결과가 정확히 한 번(exactly-once)이 됩니다.
+- 쿼리 ID는 체크포인트의 `metadata`에 고정돼 재시작해도 같습니다(실행마다 바뀌는 것은 run ID).
+- 외부 DB라면 "배치 ID 기록 + 업무 갱신"을 한 트랜잭션에 넣고, 같은 (쿼리, 배치 ID)가 이미 있으면 건너뛰게 만듭니다.
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 스트림 소스는 스키마 지정 필수(파일) | 실행 중 스키마 추론을 하지 않음 | `.schema(...)` 명시, 스키마가 다른 파일은 별도 경로 |
+| `foreachBatch`는 재실행될 수 있음 | 커밋 전 실패 시 같은 배치 ID로 다시 실행 | 배치 ID·업무 키로 멱등 쓰기, DB는 트랜잭션 |
+| 워터마크 보장은 한 방향 | 지연 허용 안 데이터만 반드시 포함. 더 늦은 데이터는 윈도 상태에 따라 들어올 수도 있음 | "버려짐"을 가정하지 말고 `numRowsDroppedByWatermark`로 관측 |
+| 워터마크는 다음 배치부터 적용 | 배치가 끝난 뒤 최대 이벤트 시간으로 계산 | 확정 지연 = 지연 허용 + 배치 간격 |
+| 미래 시각 이벤트 하나가 워터마크를 끌어올림 | 최대 이벤트 시간 기준 | 입력 검증으로 시각 이상치를 걸러 냄 |
+| 상태가 있는 쿼리의 변경 제한 | 셔플 파티션 수·그룹 키·집계 형태가 체크포인트에 고정 | 바꾸려면 새 체크포인트로 재처리 |
+| complete 모드는 상태를 지우지 않음 | 전체 결과를 매번 내야 함 | 키 수가 한정된 집계에만 |
+| 체크포인트를 두 쿼리가 공유하면 안 됨 | 오프셋·상태가 섞임 | 쿼리마다 별도 경로, 손으로 고치지 않음 |
+| 파일 소스는 이미 처리한 파일의 수정을 무시 | 파일 이름 목록으로 진행을 기록 | 원본 파일을 덮어쓰지 않고 새 파일로 추가 |
+| 기본 상태 저장소는 JVM 메모리 사용 | HDFS 기반 저장소는 상태 전체를 힙에 유지 | 상태가 크면 RocksDB 제공자 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| append 모드인데 출력이 안 나옴 | 워터마크가 아직 윈도 끝을 못 넘음 | `lastProgress["eventTime"]["watermark"]`, 최대 이벤트 시간 |
+| 늦은 데이터가 사라짐 | 윈도가 이미 닫힘 | `stateOperators[0]["numRowsDroppedByWatermark"]` |
+| 재시작 후 결과 중복 | 멱등하지 않은 싱크 + 커밋 전 실패 | `offsets`와 `commits`의 마지막 번호 비교 |
+| 재시작이 `StateSchemaNotCompatible` 등으로 실패 | 상태 있는 쿼리를 바꿈 | 쿼리 변경 내용, 새 체크포인트로 재처리 |
+| 상태가 계속 커짐 | 워터마크 없음 또는 complete 모드 | `numRowsTotal` 추세, `withWatermark` 유무 |
+| 배치가 점점 느려짐 | 상태 증가, 작은 파일 누적 | `durationMs` 항목별 시간, 출력 파일 수 |
+
+## 확인 문제
+
+1. LAB 5-1에서 e4(00:04)는 워터마크(00:07)보다 이른데 왜 집계에 포함됐나요?
+2. `offsets/7`은 있는데 `commits/7`이 없습니다. 재시작하면 무슨 일이 일어나나요?
+3. update 모드 결과를 받는 테이블이 덧붙이기만 한다면 어떤 문제가 생기나요?
+4. `foreachBatch`로 외부 DB에 쓸 때 정확히 한 번을 만들려면 무엇을 해야 하나요?
+
+<details><summary>답 보기</summary>
+
+1. 상태에서 윈도를 지우는 기준은 윈도 끝입니다. [00:00,00:10)의 끝 00:10이 워터마크 00:07보다 뒤라 윈도가 아직 열려 있었습니다.
+2. 배치 7을 같은 오프셋 범위와 같은 배치 ID로 다시 실행한 뒤 `commits/7`을 씁니다.
+3. 같은 윈도가 값이 바뀔 때마다 새 행으로 쌓여 중복 집계가 됩니다(LAB 5-3의 30과 70이 둘 다 남음). 키로 덮어쓰는 upsert가 필요합니다.
+4. 배치 ID(와 쿼리 식별자)를 업무 갱신과 같은 트랜잭션에 기록하고, 이미 기록된 배치면 건너뛰게 합니다. 외부 HTTP 같은 부수 효과는 별도 멱등 키가 필요합니다.
+
+</details>
 
 ---
 
-[← 이전 강의](04-memory-io.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations.md)
+[← 04 메모리·I/O](04-memory-io.md) · [학습 순서](../learning-path.md) · [다음: 06 운영·배포 →](06-operations.md)

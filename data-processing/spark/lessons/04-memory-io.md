@@ -1,74 +1,383 @@
-# 강의 4 — memory, spill, 파일 배치는 서로 다른 자원 문제다
+# 04. 메모리·스필·파일 배치 딥다이브 — 서로 다른 자원 문제
 
-[← 이전 강의](03-shuffle-joins.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-structured-streaming.md)
+[← 03 셔플·조인](03-shuffle-joins.md) · [학습 순서](../learning-path.md) · [다음: 05 Structured Streaming →](05-structured-streaming.md)
 
-LOCAL-SPARK 추가 구현 과제입니다. 기준 Spark 4.0.4. 부하 증가 전 CPU·RAM·disk 상한과 종료 조건을 정하고 OS가 불안정해질 정도의 OOM·disk-full 주입은 하지 않습니다.
+[용어 사전](../glossary.md) · [공식 문서: 튜닝(메모리 관리)](https://spark.apache.org/docs/4.3.0/tuning.html#memory-management-overview) · [Parquet 파일](https://spark.apache.org/docs/4.3.0/sql-data-sources-parquet.html) · [파일 소스 옵션](https://spark.apache.org/docs/4.3.0/sql-performance-tuning.html)
+
+**한 줄 요약:** 실행기 JVM 힙은 **예약 300MB**를 빼고 나머지의 **60%를 통합 메모리**(실행 + 저장)로 씁니다. 정렬·집계·조인이 이 실행 메모리를 넘으면 데이터를 디스크에 **스필(spill)**하고 계속 진행합니다. 파일 쪽에서는 디렉터리 **파티션 가지치기**, Parquet **행 그룹 통계로 건너뛰기**, **열 가지치기**가 서로 다른 최적화이며, 각각 읽는 파일 수·행 수·열을 줄입니다.
+
+이 강의를 마치면:
+
+- 드라이버 메모리 설정에서 통합 메모리 크기를 계산하고 실측값과 맞춥니다.
+- 같은 정렬을 512MB와 2GB에서 실행해 스필이 생기고 사라지는 것을 지표로 봅니다.
+- 같은 데이터를 세 가지 파일 배치로 저장하고 날짜 필터가 읽는 파일·행 수를 비교합니다.
+- 정렬해 쓴 Parquet에서 행 그룹 건너뛰기가 읽는 행을 줄이는 것과, 끄면 되돌아오는 것을 확인합니다.
 
 <a id="sp07"></a>
-## SP07 — executor memory를 늘리기 전에 실패 장소를 찾는다
 
-### 원리와 가설
+## 1. 쉬운 말로 먼저
 
-driver 결과 수집, JVM execution/storage memory, Python worker RSS, Arrow/native memory, direct/off-heap buffer, OS page cache를 구분합니다. executor heap 설정 하나로 전체 process tree의 memory가 제한되는 것은 아닙니다. [공식 memory·GC 튜닝](https://spark.apache.org/docs/4.0.4/tuning.html)을 읽고 실제 배포의 container/프로세스 한도와 대조합니다.
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 예약 메모리(reserved) | 주방 통로 | 힙에서 먼저 빼 두는 300MB. Spark 내부 객체용 |
+| 통합 메모리(unified memory) | 조리대 + 진열대 공용 공간 | (힙 − 300MB) × `spark.memory.fraction`(0.6). 실행과 저장이 경계를 움직이며 나눠 씀 |
+| 실행 메모리(execution) | 조리대 | 정렬·해시 집계·조인 해시표·셔플 버퍼가 쓰는 공간 |
+| 저장 메모리(storage) | 진열대 | 캐시 블록·broadcast 변수. `spark.memory.storageFraction`(0.5)까지는 실행 쪽이 빼앗지 못함 |
+| 사용자 메모리(user) | 개인 사물함 | 나머지 40%. 사용자 자료구조·UDF 객체 |
+| 스필(spill) | 조리대가 차면 재료를 바닥 상자로 | 실행 메모리가 모자랄 때 정렬된 조각을 디스크에 쓰고 나중에 병합. 실패가 아니라 느려지는 것 |
+| 메모리 스필 · 디스크 스필 | 바닥으로 옮긴 양(원래 크기) · 상자에 담긴 양(압축) | UI의 Spill(Memory)는 메모리에서의 크기, Spill(Disk)는 직렬화·압축 후 파일 크기 |
+| 메모리 오버헤드(overhead) | 주방 밖 창고 | 힙 밖에서 쓰는 메모리(스레드 스택, 직접 버퍼, Python worker). 컨테이너 한도 계산에 포함 |
+| 디렉터리 파티션(partitionBy) | 날짜별 서랍 | `dt=2026-12-02/` 같은 폴더로 파일을 나눠 저장. 실행 파티션과 다른 개념 |
+| 파티션 가지치기(partition pruning) | 필요한 서랍만 열기 | 폴더 이름 값으로 필터해 아예 그 폴더 파일을 열지 않음(`PartitionFilters`) |
+| 행 그룹(row group) | 상자 안의 칸 | Parquet 파일 안의 행 묶음(기본 128MB). 열별 최솟값·최댓값 통계를 가짐 |
+| 조건 내리기·행 그룹 건너뛰기 | 칸 라벨만 보고 넘기기 | 필터를 Parquet 리더에 넘겨(`PushedFilters`) 통계상 해당 없는 행 그룹을 건너뜀 |
+| 열 가지치기(column pruning) | 필요한 열만 꺼내기 | 열 저장 형식이라 쓰는 열만 읽음(`ReadSchema`) |
+| 작은 파일 문제 | 서랍마다 메모 한 장 | 파일이 많으면 열기·목록 조회·태스크 수가 늘어 같은 양을 읽어도 느려짐 |
 
-교육용 예산을 먼저 계산합니다.
+## 2. 구조
 
-```text
-호스트 요구량 ≈ JVM heap + JVM 외 native + Python workers + OS 여유분
-동시 task의 build/state 요구량 ≈ Σ 각 task의 peak working set
+**그림 4-1. 물리 구조: 실행기 JVM 힙과 디스크(512MB 예)**
+
+```mermaid
+flowchart TB
+    subgraph CONT["실행기 컨테이너 한도 = 힙 + 메모리 오버헤드"]
+        subgraph HEAP["JVM 힙 512MB (spark.executor.memory)"]
+            RES["예약 300MB"]
+            subgraph UNI["통합 메모리 (512-300)×0.6 = 127.2MB"]
+                EXM["실행 메모리<br/>정렬 버퍼 · 해시 집계"]
+                STM["저장 메모리<br/>캐시 블록 · broadcast"]
+            end
+            USR["사용자 메모리 84.8MB"]
+        end
+        OFF["힙 밖<br/>스레드 스택 · 직접 버퍼"]
+        PYW["Python worker<br/>UDF 실행 시"]
+    end
+    SPILL[("spark.local.dir<br/>스필 파일 · 셔플 파일")]
+    EXM -->|"넘치면 정렬 조각 쓰기"| SPILL
+    EXM -.->|"저장 쪽 여유분 빌림"| STM
+    STM -.->|"넘치면 디스크로 내림 (MEMORY_AND_DISK)"| SPILL
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class EXM,USR,OFF,PYW proc
+    class STM,SPILL store
+    class RES ctrl
 ```
 
-메모리 영역 공유와 peak 시점 때문에 항들을 독립 실측 없이 단순 합산해 정확한 RSS 예측이라 부르지 않습니다. 목적은 “입력 파일 1GB→RAM 1GB” 같은 잘못된 가설을 제거하는 것입니다.
+| 영역 | 크기 공식(기본값) | 넘치면 |
+| --- | --- | --- |
+| 예약 | 300MB 고정 | — |
+| 통합(실행 + 저장) | (힙 − 300MB) × 0.6 | 실행: 스필 / 저장: 디스크로 내리거나 버림 |
+| 저장 보호 구간 | 통합 × 0.5 | 이 아래 캐시는 실행 메모리가 빼앗지 못함 |
+| 사용자 | (힙 − 300MB) × 0.4 | `OutOfMemoryError` |
+| 메모리 오버헤드 | max(힙 × 0.1, 384MB) | 컨테이너 한도 초과로 YARN·Kubernetes가 프로세스를 종료 |
 
-### 추가 실험
+**그림 4-2. 논리 구조: 파일 배치의 세 층과 최적화가 걸리는 곳**
 
-1. 같은 행 수에 좁은 정수 row와 넓은 문자열 row를 만들고 입력 byte·결과 hash를 기록합니다.
-2. cores를 고정한 채 partition 수를 바꾸고, 그 다음 partition 수를 고정한 채 동시 task 수를 바꿉니다. 한 번에 두 변수를 바꾸지 않습니다.
-3. cache off/on에서 materialization·두 번째 action·unpersist 뒤를 따로 측정합니다. execution memory와 storage의 상호작용을 source와 대조합니다.
-4. groupBy/sort/join별 memory spill·disk spill·GC time·peak RSS를 수집합니다. spill은 정상적인 완충 전략일 수 있으므로 0 spill만 목표로 삼지 않습니다.
-5. driver에 작은 aggregate만 수집한 조건과 제한된 행을 수집한 조건을 비교합니다. 전체 데이터 `collect`를 해결책으로 쓰지 않습니다.
+```mermaid
+flowchart LR
+    TABLE["테이블 경로<br/>by_date/"] -->|"PartitionFilters: 폴더 건너뛰기"| DIR["디렉터리 파티션<br/>dt=2026-12-02/"]
+    DIR -->|"1:N"| FILE[("Parquet 파일<br/>part-*.parquet")]
+    FILE -->|"PushedFilters: 통계로 건너뛰기"| RG["행 그룹<br/>열별 min · max"]
+    RG -->|"ReadSchema: 쓰는 열만"| COL["열 청크<br/>cust · amt · payload"]
+    FILE -.->|"maxPartitionBytes 128MB 단위로 묶음"| SPLIT["실행 파티션<br/>= 읽기 태스크"]
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class FILE store
+```
 
-### 장애 분류 과제
+디렉터리 파티션(폴더), Parquet 행 그룹(파일 안), 실행 파티션(태스크)은 서로 다른 단위입니다. 읽기 태스크 수는 폴더 수가 아니라 파일 크기를 `spark.sql.files.maxPartitionBytes`(128MB)와 파일 열기 비용 `openCostInBytes`(4MB)로 묶어 정해집니다.
 
-실제 위험한 OOM 대신 합성 로그 또는 안전한 낮은 테스트 한도로 다음을 분류합니다: driver result 한도 초과, executor JVM heap 오류, container memory 종료, Python worker 종료, disk 공간 부족. 각 경우 어떤 metric이 증가해야 하는지, 증가하지 않으면 어떤 가설을 기각하는지 적습니다. exit code 하나로 GC 문제라고 결론 내리지 않습니다.
+## 3. 동작 흐름
 
-### 통과
+### 3-1. 정렬이 스필하는 순서
 
-적어도 세 경쟁 가설 중 두 개를 근거로 배제합니다. 안전한 한도 안에서 설정 변경 전후의 동일 결과를 확인하고, task concurrency·row width·cache 영향 중 하나를 인과적으로 설명합니다. [UnifiedMemoryManager·BlockManager](../source-reading.md)에서 ownership과 eviction 경계를 연결합니다.
+**그림 4-3. 동작 흐름: 실행 메모리가 모자랄 때의 정렬**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T as 정렬 태스크
+    participant M as 메모리 관리자 (UnifiedMemoryManager)
+    participant D as 로컬 디스크
+    T->>M: 페이지 요청 (정렬 버퍼)
+    M-->>T: 허용 (실행 메모리 여유)
+    loop 행을 계속 넣는 동안
+        T->>M: 추가 페이지 요청
+        alt 여유 있음 또는 저장 쪽에서 빌림
+            M-->>T: 허용
+        else 부족
+            M-->>T: 거절
+            T->>T: 지금까지 모은 행 정렬
+            T->>D: 정렬 조각 파일 쓰기 (스필)
+            T->>M: 메모리 반환 후 다시 요청
+        end
+    end
+    T->>D: 조각 파일들을 병합하며 읽기
+    T-->>T: 정렬된 출력
+```
 
 <a id="sp08"></a>
-## SP08 — 파일 수, row group, partition pruning
 
-### 원리
+### 3-2. Parquet 읽기에서 줄어드는 순서
 
-파일 경로의 partition directory, Spark 실행 partition, Parquet row group, table format의 metadata는 별개입니다. directory partition pruning, column pruning, predicate pushdown, row-group 통계에 의한 skip은 동일한 최적화가 아닙니다. `PushedFilters`가 보인다는 이유로 반환 row만 디스크에서 읽었다고 주장하지 않습니다. [Parquet 문서](https://spark.apache.org/docs/4.0.4/sql-data-sources-parquet.html).
+**그림 4-4. 동작 흐름: 날짜 필터 쿼리의 파일 읽기**
 
-단순 비용 모형은 `T ≈ 파일 수×open/list 고정 비용 + 실제 scan bytes/유효 bandwidth + decode 비용`입니다. 병렬성과 cache가 빠진 설명용 식이며 실제 object store 성능을 로컬 SSD로 추정하지 않습니다.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant D as 드라이버 (FileSourceScanExec)
+    participant L as 파일 목록 (InMemoryFileIndex)
+    participant T as 읽기 태스크
+    participant P as Parquet 리더
+    D->>L: 테이블 경로 목록
+    L-->>D: 폴더·파일 목록 (dt=... 값 포함)
+    D->>D: PartitionFilters로 폴더 제외
+    D->>T: 남은 파일을 128MB 단위로 묶어 태스크 배정
+    T->>P: 파일 열기 + 푸터(행 그룹 통계) 읽기
+    P->>P: PushedFilters로 해당 없는 행 그룹 건너뛰기
+    P-->>T: ReadSchema 열만 열 단위 배치로
+    T->>T: 남은 행에 필터 다시 적용 (정확성)
+```
 
-### 동일 데이터·세 layout
+마지막 단계가 중요합니다. 행 그룹 건너뛰기는 "이 묶음에는 확실히 없다"만 판단하므로, 읽은 행에는 필터를 다시 적용합니다. `PushedFilters`가 보인다고 해서 조건에 맞는 행만 디스크에서 읽었다는 뜻은 아닙니다.
 
-학습용 새 출력 디렉터리를 run마다 만들고 overwrite/delete는 사용하지 않습니다. 날짜 4개·고객 key·정수 금액·넓은 payload를 가진 동일 fixture를 다음으로 저장합니다.
+## 4. 기능 한눈에
 
-1. 비교적 적은 수의 파일, 날짜별 partition directory 없음.
-2. 날짜별 partition directory, 각 날짜에 적정한 복수 파일.
-3. 같은 날짜 partition이나 훨씬 많은 작은 파일.
+| 하고 싶은 것 | API·설정 |
+| --- | --- |
+| 실행기·드라이버 메모리 | `spark.executor.memory`, `spark.driver.memory`(JVM 시작 전에만 적용) |
+| 통합 메모리 비율 | `spark.memory.fraction`(0.6), `spark.memory.storageFraction`(0.5) |
+| 힙 밖 여유 | `spark.executor.memoryOverhead`(기본 max(10%, 384MB)) |
+| 스필·셔플 위치 | `spark.local.dir`(여러 디스크면 쉼표로) |
+| 스필 지표 | 스테이지의 `memoryBytesSpilled`, `diskBytesSpilled`(UI, REST `/stages`) |
+| 날짜별 폴더로 쓰기 | `df.write.partitionBy("dt").parquet(path)` |
+| 행 그룹 크기 | `.option("parquet.block.size", 바이트)`(기본 128MB) |
+| 조건 내리기 켜기·끄기 | `spark.sql.parquet.filterPushdown`(기본 true) |
+| 파일당 최대 행 | `.option("maxRecordsPerFile", N)` |
+| 계획의 파일 필터 확인 | `explain("formatted")`의 `PartitionFilters`, `PushedFilters`, `ReadSchema` |
 
-전체 row multiset과 날짜별 합계를 별도 Python 원장으로 비교합니다. 행 정렬이 다를 수 있으므로 byte-identical 파일을 정답 조건으로 요구하지 않습니다.
+## 5. LAB
 
-### 추가 측정
+[00 강의 LAB 0-1](00-overview-first-job.md#lab-0-1-환경-준비)의 터미널에서 시작합니다. `spark.driver.memory`는 JVM이 뜰 때 정해지므로 메모리를 바꾸는 LAB은 블록마다 새 JVM으로 실행합니다.
 
-- 날짜 필터 없음/있음, 넓은 payload 조회 없음/있음의 네 질의를 실행합니다.
-- formatted plan의 read schema·partition filters·pushed filters와 선택 파일 수·읽은 bytes를 연결합니다.
-- caching·OS cache 영향이 달라질 수 있으므로 cold/warm을 구분하고 모든 비교 순서를 섞습니다.
-- 날짜를 문자열로 저장한 조건과 DATE로 저장한 조건의 parsing·predicate 차이를 검사합니다.
-- schema가 충돌하는 파일을 별도 새 경로에 넣고 실패/허용 정책을 정의합니다. 조용한 NULL 발생을 schema evolution 성공으로 기록하지 않습니다.
+### LAB 4-1. 통합 메모리 크기 계산과 실측
 
-### 반례와 통과
+```bash
+for mem in 512m 1g 2g; do
+LAB_MEM=$mem spy <<'PY'
+import os
+from lab_session import session, _rest
+mem = os.environ["LAB_MEM"]
+spark = session(ui=True, conf={"spark.driver.memory": mem})
+heap = spark.sparkContext._jvm.java.lang.Runtime.getRuntime().maxMemory() / 2**20
+unified = _rest(spark, "/executors")[0]["maxMemory"] / 2**20
+print(f"{mem:5s} 힙 {heap:.0f}MiB → 계산 ({heap:.0f}-300)×0.6 = {(heap - 300) * 0.6:.1f} | 실측 통합 메모리 {unified:.1f}MiB")
+PY
+done
+```
 
-`coalesce(1)`로 파일 수를 최소화했더니 쓰기 critical path가 하나가 되는 반례를 설명합니다. partition key cardinality를 크게 늘려 directory 수가 폭증하는 경우도 비용 표에 포함합니다. 작은 파일 병합은 Parquet 데이터를 다시 쓰는 작업일 수 있고 transaction table의 안전한 compaction과 같지 않습니다.
+예상 출력:
 
-세 layout에서 정답이 같고 적어도 하나의 pruning이 실제 읽기 지표로 확인되어야 합니다. 작은 fixture 때문에 통계적 성능 차이가 없으면 “차이 미확인”을 허용하되 최적화 성공 수치를 만들지 않습니다. [ParquetFileFormat](../source-reading.md)의 필터 전달·읽기 경로를 한 개 추적합니다.
+<!-- lab: expect -->
+```text
+512m  힙 512MiB → 계산 (512-300)×0.6 = 127.2 | 실측 통합 메모리 127.2MiB
+1g    힙 1024MiB → 계산 (1024-300)×0.6 = 434.4 | 실측 통합 메모리 434.4MiB
+2g    힙 2048MiB → 계산 (2048-300)×0.6 = 1048.8 | 실측 통합 메모리 1048.8MiB
+```
+
+REST `/executors`의 `maxMemory`가 통합 메모리(실행 + 저장)입니다. 512MB 힙에서 실제로 정렬·캐시에 쓸 수 있는 것은 127MB뿐입니다. "입력 1GB면 메모리 1GB면 된다"가 틀린 첫 번째 이유입니다.
+
+### LAB 4-2. 같은 정렬, 512MB에서는 스필
+
+300만 행(행마다 100바이트 문자열)을 정렬합니다. 결과는 버리고(`noop`) 실행만 시킵니다.
+
+```bash
+for mem in 512m 2g; do
+LAB_MEM=$mem spy <<'PY'
+import os
+from pyspark.sql import functions as F
+from lab_session import session, stage_rows
+mem = os.environ["LAB_MEM"]
+spark = session(ui=True, conf={"spark.driver.memory": mem, "spark.sql.shuffle.partitions": "4",
+                               "spark.sql.adaptive.enabled": "false"})
+df = spark.range(3_000_000).select((F.rand(7) * 1e9).cast("long").alias("k"), F.repeat(F.lit("x"), 100).alias("pad"))
+df.sort("k").write.format("noop").mode("overwrite").save()
+s = stage_rows(spark)
+print(f"{mem:4s} 스테이지별 태스크 {[x['tasks'] for x in s]}, 스필(메모리) {sum(x['spill_mem'] for x in s) >> 20} MiB, 스필(디스크) {sum(x['spill_disk'] for x in s) >> 20} MiB")
+PY
+done
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+512m 스테이지별 태스크 [2, 2, 4], 스필(메모리) 321 MiB, 스필(디스크) 29 MiB
+2g   스테이지별 태스크 [2, 2, 4], 스필(메모리) 0 MiB, 스필(디스크) 0 MiB
+```
+
+- 스테이지가 3개인 이유: `sort`는 범위 분할(range partitioning)을 하므로 먼저 표본을 뽑아 경계를 정하는 스테이지가 하나 더 있습니다.
+- 512MB에서는 정렬 스테이지가 메모리 기준 수백 MiB를 스필했고, 디스크에는 압축돼 수십 MiB가 쓰였습니다. 2GB에서는 0입니다. 둘 다 **성공**했습니다. 스필은 실패가 아니라 디스크 I/O만큼 느려지는 완충 장치라서, 0을 목표로 하기보다 시간과 디스크 여유를 함께 봅니다.
+
+### LAB 4-3. 캐시는 메모리에 얼마를 차지하나
+
+```bash
+spy <<'PY'
+import os
+from pyspark.sql import functions as F
+from lab_session import session, workdir
+d = workdir("l04c")
+spark = session()
+spark.range(1_000_000).select((F.col("id") % 1000).alias("cust"), (F.col("id") % 97).alias("amt"),
+    F.sha2(F.col("id").cast("string"), 256).alias("payload")).write.parquet(str(d / "t"))
+size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(d / "t") for f in fs if f.endswith(".parquet"))
+t = spark.read.parquet(str(d / "t")).cache()
+t.count()
+info = spark.sparkContext._jsc.sc().getRDDStorageInfo()[0]
+print(f"Parquet 파일 {size >> 20} MiB | 캐시 메모리 {info.memSize() >> 20} MiB, 디스크 {info.diskSize() >> 20} MiB | {info.storageLevel().description()}")
+PY
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+Parquet 파일 63 MiB | 캐시 메모리 66 MiB, 디스크 0 MiB | Disk Memory Deserialized 1x Replicated
+```
+
+DataFrame `cache()`의 기본 저장 수준은 `MEMORY_AND_DISK`(표시: Disk Memory Deserialized)이고 메모리에는 열 단위 압축 형식으로 올라갑니다. 이 데이터는 무작위 해시 문자열이라 압축이 거의 안 돼 파일과 캐시 크기가 비슷합니다. 반복이 많은 데이터는 둘의 비율이 크게 달라지니 Storage 탭에서 실측합니다.
+
+### LAB 4-4. 같은 데이터, 세 가지 파일 배치
+
+40만 행(날짜 4개, 64바이트 payload)을 ① 파일 2개 평면, ② 날짜 폴더마다 파일 1개, ③ 날짜 폴더마다 작은 파일 64개로 씁니다.
+
+```bash
+spy <<'PY'
+import os
+from pyspark.sql import functions as F
+from lab_session import session, workdir, sql_metrics, _rest
+d = workdir("l04")
+spark = session(ui=True)
+src = spark.range(400_000).select(
+    F.date_add(F.lit("2026-12-01").cast("date"), (F.col("id") % 4).cast("int")).alias("dt"),
+    (F.col("id") % 1000).alias("cust"), (F.col("id") % 97).alias("amt"),
+    F.sha2(F.col("id").cast("string"), 256).alias("payload"))
+src.coalesce(2).write.parquet(str(d / "flat"))
+src.repartition(4, "dt").write.partitionBy("dt").parquet(str(d / "by_date"))
+src.repartition(64).write.partitionBy("dt").parquet(str(d / "tiny"))
+def rows_read():
+    e = max(_rest(spark, "/sql"), key=lambda e: e["id"])
+    jobs = {j["jobId"]: j for j in _rest(spark, "/jobs")}
+    st = {s["stageId"]: s for s in _rest(spark, "/stages")}
+    return sum(st[i].get("inputRecords", 0) for jid in e["successJobIds"] for i in jobs[jid]["stageIds"] if i in st)
+for name in ["flat", "by_date", "tiny"]:
+    files = [os.path.join(r, f) for r, _, fs in os.walk(d / name) for f in fs if f.endswith(".parquet")]
+    total = spark.read.parquet(str(d / name)).where("dt = DATE'2026-12-02'").agg(F.sum("amt")).first()[0]
+    read = dict(sql_metrics(spark, ("number of files read",), ops=("Scan parquet",)))["Scan parquet"]
+    print(f"{name:8s} 파일 {len(files):3d}개 {sum(map(os.path.getsize, files)) >> 20}MiB | dt=12-02 합 {total} | 읽은 파일 {read['number of files read']:>2s}개, 읽은 행 {rows_read()}")
+PY
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+flat     파일   2개 25MiB | dt=12-02 합 4799762 | 읽은 파일  2개, 읽은 행 400000
+by_date  파일   4개 25MiB | dt=12-02 합 4799762 | 읽은 파일  1개, 읽은 행 100000
+tiny     파일 256개 26MiB | dt=12-02 합 4799762 | 읽은 파일 64개, 읽은 행 100000
+```
+
+- 세 배치 모두 합계가 같습니다(정답 동등성부터 확인).
+- 평면 배치는 날짜 필터가 있어도 파일 2개의 **40만 행 전부**를 읽은 뒤 거릅니다. 날짜 폴더 배치는 폴더 하나의 파일 1개, 10만 행만 읽습니다(파티션 가지치기).
+- 작은 파일 배치도 10만 행만 읽지만 파일을 64개 엽니다. 같은 데이터인데 전체 크기가 커진 것은 파일마다 붙는 푸터·통계·압축 효율 손실 때문입니다. 클라우드 객체 저장소에서는 파일 하나 여는 비용이 훨씬 커서 이 차이가 시간으로 드러납니다.
+
+### LAB 4-5. 행 그룹 건너뛰기와 열 가지치기
+
+평면 배치를 날짜순으로 정렬해 다시 쓰되 행 그룹을 1MB로 작게 만듭니다.
+
+```bash
+spy <<'PY'
+import re
+from pyspark.sql import functions as F
+from lab_session import session, workdir, plan_text, _rest
+d = workdir("l04", fresh=False)
+spark = session(ui=True)
+spark.read.parquet(str(d / "flat")).coalesce(2).sortWithinPartitions("dt") \
+     .write.option("parquet.block.size", 1024 * 1024).mode("overwrite").parquet(str(d / "sorted"))
+def rows_read():
+    e = max(_rest(spark, "/sql"), key=lambda e: e["id"])
+    jobs = {j["jobId"]: j for j in _rest(spark, "/jobs")}
+    st = {s["stageId"]: s for s in _rest(spark, "/stages")}
+    return sum(st[i].get("inputRecords", 0) for jid in e["successJobIds"] for i in jobs[jid]["stageIds"] if i in st)
+for name, pushdown in [("flat", "true"), ("sorted", "true"), ("sorted", "false")]:
+    spark.conf.set("spark.sql.parquet.filterPushdown", pushdown)
+    q = spark.read.parquet(str(d / name)).where("dt = DATE'2026-12-02'").agg(F.sum("amt"))
+    print(f"{name:6s} pushdown={pushdown:5s} 합 {q.first()[0]} 읽은 행 {rows_read()}")
+spark.conf.set("spark.sql.parquet.filterPushdown", "true")
+q = spark.read.parquet(str(d / "by_date")).where("dt = DATE'2026-12-02' AND cust = 7").select("amt")
+for line in plan_text(q, "formatted").splitlines():
+    if line.startswith(("PartitionFilters", "PushedFilters", "ReadSchema")):
+        print(re.sub(r"#\d+", "", line))
+PY
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+flat   pushdown=true  합 4799762 읽은 행 400000
+sorted pushdown=true  합 4799762 읽은 행 119140
+sorted pushdown=false 합 4799762 읽은 행 400000
+PartitionFilters: [isnotnull(dt), (dt = 2026-12-02)]
+PushedFilters: [IsNotNull(cust), EqualTo(cust,7)]
+ReadSchema: struct<cust:bigint,amt:bigint>
+```
+
+- 섞인 평면 파일은 모든 행 그룹에 네 날짜가 다 있어 통계로 건너뛸 수 없습니다(40만 행).
+- 날짜순으로 정렬해 쓰면 행 그룹마다 날짜 범위가 좁아져, 통계상 12-02가 없는 행 그룹을 건너뛰고 약 12만 행만 읽습니다. 조건 내리기를 끄면 다시 40만 행입니다.
+- 마지막 세 줄: 폴더 값 조건은 `PartitionFilters`, 파일 안 열 조건은 `PushedFilters`로 갈리고, `ReadSchema`에는 쓰는 열(`cust`, `amt`)만 있습니다. 64바이트 `payload` 열은 읽지 않습니다.
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 힙 설정 ≠ 프로세스 메모리 | 힙 밖(오버헤드)·Python worker·Arrow 버퍼는 별도 | 컨테이너 한도 = 힙 + `memoryOverhead`(기본 max(10%, 384MB)) + Python 메모리 |
+| 작은 힙에서 통합 메모리가 급격히 작아짐 | 예약 300MB를 먼저 뺌 | 실행기 힙은 최소 수 GB, 코어당 메모리로 계산 |
+| 동시 태스크가 실행 메모리를 나눠 씀 | 태스크 N개면 각자 1/N ~ 1/(2N)을 보장받음 | 코어 수(동시 태스크)를 늘리면 태스크당 메모리는 줄어듦 |
+| 스필은 실패가 아니지만 느림 | 정렬 조각을 디스크에 쓰고 다시 병합 | 파티션을 늘려 태스크당 데이터를 줄이거나 메모리 증가, 빠른 로컬 디스크 |
+| 드라이버로 모으면 드라이버 메모리 | `collect`·`toPandas`·broadcast 준비는 드라이버에서 | `spark.driver.maxResultSize`(기본 1g), 큰 결과는 파일로 |
+| 폴더 파티션 키의 값 종류가 많으면 폴더 폭증 | 고객 ID 같은 키로 `partitionBy`하면 수만 폴더·작은 파일 | 날짜처럼 값 종류가 적고 필터에 자주 쓰는 열만 |
+| 행 그룹 건너뛰기는 데이터 정렬에 달림 | 통계(min·max)가 넓으면 아무것도 못 건너뜀 | 자주 거르는 열로 정렬해 쓰기(`sortWithinPartitions`), Z-order는 테이블 형식 기능 |
+| `coalesce(1)`로 파일 수를 줄이면 쓰기 태스크 1개 | 셔플 없이 파티션을 합쳐 앞 단계까지 병렬성이 사라짐 | `repartition(n)`으로 셔플 후 쓰기, 또는 테이블 형식의 컴팩션 |
+| 문자열 날짜 열 | 비교가 사전순이 되고 통계·형 변환이 섞임 | `DATE`·`TIMESTAMP` 타입으로 저장 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| `java.lang.OutOfMemoryError: Java heap space` | 사용자 메모리 초과, 큰 broadcast, 드라이버 수집 | 어느 JVM인지(드라이버·실행기) 로그 확인, `collect` 위치 |
+| 컨테이너가 exit 137로 종료 | 힙 밖 메모리 포함 컨테이너 한도 초과 | `memoryOverhead`, Python worker RSS |
+| 스테이지가 느리고 Spill(Disk)이 큼 | 실행 메모리 부족 | REST `/stages`의 `diskBytesSpilled`, 파티션 수 |
+| `Total size of serialized results ... is bigger than spark.driver.maxResultSize` | 드라이버로 너무 많이 수집 | 결과를 파일로 쓰기, 집계 후 수집 |
+| 날짜 필터인데 전체 파일을 읽음 | 폴더 파티션 없음·필터 열 타입 불일치 | `explain("formatted")`의 `PartitionFilters`가 비었는지 |
+| 같은 양인데 읽기가 느림 | 작은 파일이 많음 | Scan 지표 `number of files read`, 파일 수 |
+
+## 확인 문제
+
+1. 실행기 힙이 4GB일 때 기본 설정의 통합 메모리는 약 몇 MB인가요?
+2. LAB 4-2에서 512MB 실행이 스필했는데도 작업이 성공한 이유는?
+3. `PushedFilters: [EqualTo(cust,7)]`가 계획에 보입니다. 디스크에서 `cust = 7`인 행만 읽었다고 말할 수 있나요?
+4. 고객 ID(100만 종류)로 `partitionBy`하면 어떤 일이 생기나요?
+
+<details><summary>답 보기</summary>
+
+1. (4096 − 300) × 0.6 ≈ 2,278MB입니다.
+2. 스필은 실행 메모리가 모자랄 때 정렬 조각을 디스크에 쓰고 나중에 병합하는 정상 동작입니다. 느려질 뿐 실패하지 않습니다.
+3. 아닙니다. 행 그룹 통계상 7이 확실히 없는 묶음만 건너뛰고, 읽은 묶음의 행에는 필터를 다시 적용합니다.
+4. 폴더가 100만 개 생기고 폴더마다 작은 파일이 생겨 목록 조회·파일 열기 비용이 폭증합니다. 값 종류가 적은 열(날짜)만 폴더 파티션으로 씁니다.
+
+</details>
 
 ---
 
-[← 이전 강의](03-shuffle-joins.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-structured-streaming.md)
+[← 03 셔플·조인](03-shuffle-joins.md) · [학습 순서](../learning-path.md) · [다음: 05 Structured Streaming →](05-structured-streaming.md)
