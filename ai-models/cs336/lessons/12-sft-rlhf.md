@@ -79,6 +79,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a5/grpo.py sft-mask
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 입력   [101, 102, 103, 104, 201, 202]
 정답   [102, 103, 104, 201, 202, 203]
@@ -105,6 +108,9 @@ EOF
 python3 /tmp/dpo.py
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 학습 전(=참조)        암묵적 보상 차 +0.00 → DPO 손실 0.693
 선호 응답↑           암묵적 보상 차 +0.50 → DPO 손실 0.474

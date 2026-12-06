@@ -87,6 +87,9 @@ py ai-models/cs336/labs/a4/datafilter.py extract $CS336_DATA/a4/moby.html | head
 py ai-models/cs336/labs/a4/datafilter.py pii "Contact me at jane.doe@example.com or (650) 555-1234, server 192.168.0.1"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 Herman Melville - Moby-Dick
 Availing himself of the mild, summer-cool weather that now reigned in
@@ -104,6 +107,9 @@ py ai-models/cs336/labs/a4/datafilter.py gopher $CS336_DATA/a4/low_quality_cc.tx
 py ai-models/cs336/labs/a4/datafilter.py lmscore $CS336_DATA/a4/low_quality_cc.txt $CS336_DATA/a4/moby.html $CS336_DATA/a4/lines/doc1.txt
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 low_quality_cc.txt: 통과
    O 단어 수 50~100,000        값 103
@@ -126,6 +132,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a4/datafilter.py linedup
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 doc1.txt: 1줄 → 0줄
      삭제 | Our servers have detected that you may be accessing this site with an
@@ -145,9 +154,12 @@ py ai-models/cs336/labs/a4/datafilter.py minhash
 py ai-models/cs336/labs/a4/datafilter.py lsh
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-rails_mit_license.txt  vs react_mit_license.txt  MinHash 추정 0.94 | 실제 0.92 | LSH 후보 중복 → 하나만 남김
 pytorch_license.txt    vs react_mit_license.txt  MinHash 추정 0.00 | 실제 0.01 | LSH -
+rails_mit_license.txt  vs react_mit_license.txt  MinHash 추정 0.94 | 실제 0.92 | LSH 후보 중복 → 하나만 남김
 밴드 b=10, 행 r=10: P(후보) = 1 - (1 - s^r)^b, 문턱 ≈ (1/b)^(1/r) = 0.794
   Jaccard 0.70 →  0.249 #########
   Jaccard 0.80 →  0.679 ###########################
@@ -163,6 +175,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a4/datafilter.py mixing
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 고품질 비율  50%: 고품질   50.0회 반복, 웹 0.05회 (학습 1e+12 토큰)
 고품질 비율  10%: 고품질   10.0회 반복, 웹 0.09회 (학습 1e+12 토큰)

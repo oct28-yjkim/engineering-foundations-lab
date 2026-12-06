@@ -86,6 +86,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a2/ddp.py collectives
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [rank 0] 입력            [0.0, 1.0, 2.0, 3.0]
 [rank 1] 입력            [1.0, 2.0, 3.0, 4.0]
@@ -103,6 +106,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a2/ddp.py bandwidth --mb 16
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 world=4, 16 MiB all-reduce 1회 59.6 ms → 버스 대역폭 0.39 GiB/s (gloo, 같은 머신 프로세스 간)
 ```
@@ -117,6 +123,9 @@ py ai-models/cs336/labs/a2/ddp.py ddp
 py ai-models/cs336/labs/a2/ddp.py ddp --flat
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 world=4, 스텝 20, 전체 배치 64 (텐서별 all-reduce, 통신 1015 ms)
 rank 사이 가중치 최대 차이      0.0e+00  (0이어야 함)
@@ -133,6 +142,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a2/ddp.py zero1
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [rank 0] AdamW 상태 12,680 바이트 (전체 복제라면 50,696 바이트, 1/4)
 ZeRO-1 결과와 단일 프로세스 학습의 최대 차이 1.1e-07
@@ -146,6 +158,9 @@ cs336 parallel
 cs336 parallel --params 70
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 파이프라인 단계 4, 마이크로배치 4: 버블/유효 = (s-1)/m = 0.75
 파이프라인 단계 4, 마이크로배치 16: 버블/유효 = (s-1)/m = 0.19

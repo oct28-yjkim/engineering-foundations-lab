@@ -82,6 +82,9 @@ source ai-models/cs336/labs/env.sh
 cs336 elo
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 실제 Elo   [1200.0, 1100.0, 1000.0, 950.0]
 추정 Elo   [1183, 1103, 1003, 962] (대결 3000회)
@@ -101,6 +104,9 @@ for name, loss in [('내 CPU 모델 val', 2.425), ('A1 GPU 목표', 1.45), ('균
 "
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 내 CPU 모델 val           손실 2.425 → 퍼플렉서티    11.3
 A1 GPU 목표              손실 1.450 → 퍼플렉서티     4.3
@@ -127,6 +133,9 @@ for k, q in evals.items():
 EOF
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 오염된 문항: 13-gram 11개 중 5개 겹침 → 오염 의심
 깨끗한 문항: 13-gram 8개 중 0개 겹침 → 깨끗

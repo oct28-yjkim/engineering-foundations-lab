@@ -76,6 +76,9 @@ source ai-models/cs336/labs/env.sh
 cs336 clip
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 짝이 맞는 경우     CLIP 손실 0.004 | SigLIP 손실 1.716
 무작위          CLIP 손실 2.968 | SigLIP 손실 10.065
@@ -99,6 +102,9 @@ for name, toks in [('텍스트 질문 200토큰', 200), ('448px 이미지 4장(�
 "
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 텍스트 질문 200토큰                    200토큰 → KV 캐시     31.2 MiB (13B급, GQA 8)
 448px 이미지 4장(병합 후)             1024토큰 → KV 캐시    160.0 MiB (13B급, GQA 8)
