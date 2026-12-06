@@ -70,9 +70,9 @@ H2O.ai가 시작하고 2023년부터 DuckDB Labs가 이어서 운영하는 [db-b
 
 ### ANN-Benchmarks와 VectorDBBench (벡터 검색)
 
-[ANN-Benchmarks](https://ann-benchmarks.com/)는 근사 최근접 이웃(ANN) 알고리즘을 같은 데이터로 비교하는 학술 프로젝트입니다. 데이터는 HDF5 파일 하나에 `train`(색인할 벡터), `test`(질의), `neighbors`(정답 이웃 번호)가 들어 있습니다(예: `glove-100-angular`, `sift-128-euclidean`, `fashion-mnist-784-euclidean`). 결과는 **recall(정답 이웃을 얼마나 찾았나) ↔ QPS** 곡선이며, 질의는 1개 스레드로 하나씩 보냅니다. 코드는 [github.com/erikbern/ann-benchmarks](https://github.com/erikbern/ann-benchmarks)입니다.
+[ANN-Benchmarks](https://ann-benchmarks.com/)는 근사 최근접 이웃(ANN) 알고리즘을 같은 데이터로 비교하는 학술 프로젝트입니다. 데이터는 HDF5 파일 하나에 `train`(인덱싱할 벡터), `test`(쿼리), `neighbors`(정답 이웃 번호)가 들어 있습니다(예: `glove-100-angular`, `sift-128-euclidean`, `fashion-mnist-784-euclidean`). 결과는 **recall(정답 이웃을 얼마나 찾았나) ↔ QPS** 곡선이며, 쿼리는 1개 스레드로 하나씩 보냅니다. 코드는 [github.com/erikbern/ann-benchmarks](https://github.com/erikbern/ann-benchmarks)입니다.
 
-[VectorDBBench](https://github.com/zilliztech/VectorDBBench)는 Milvus를 만드는 Zilliz가 운영하며, 라이브러리가 아닌 **DB 서버**(Milvus, Qdrant, Weaviate, pgvector, OpenSearch, Elasticsearch 등)를 비교합니다. 필터 검색, 동시 질의, 적재 시간, 스트리밍 삽입 중 검색 같은 운영 시나리오가 들어 있습니다. 운영 주체가 경쟁 제품 회사라는 점을 기억하고, 각 DB의 색인 파라미터가 결과표에 어떻게 적혀 있는지 확인합니다.
+[VectorDBBench](https://github.com/zilliztech/VectorDBBench)는 Milvus를 만드는 Zilliz가 운영하며, 라이브러리가 아닌 **DB 서버**(Milvus, Qdrant, Weaviate, pgvector, OpenSearch, Elasticsearch 등)를 비교합니다. 필터 검색, 동시 쿼리, 적재 시간, 스트리밍 삽입 중 검색 같은 운영 시나리오가 들어 있습니다. 운영 주체가 경쟁 제품 회사라는 점을 기억하고, 각 DB의 인덱스 파라미터가 결과표에 어떻게 적혀 있는지 확인합니다.
 
 ### OpenMessaging Benchmark (메시징·스트리밍)
 

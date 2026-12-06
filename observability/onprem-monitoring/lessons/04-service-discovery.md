@@ -48,7 +48,7 @@ flowchart LR
     CMDB --> SDM
     FILE --> SDM
     DNS --> SDM
-    SC --> T["시계열 up{instance="web-01", rack="a", switch="sw-tor-a", ...}"]
+    SC --> T["시계열 up{instance=#quot;web-01#quot;, rack=#quot;a#quot;, switch=#quot;sw-tor-a#quot;, ...}"]
 ```
 
 | 방식 | LAB job | 붙는 정보 | 쓰기 좋은 곳 |

@@ -10,7 +10,7 @@
 | --- | --- |
 | 검색 가능한 문서가 원본의 허용된 projection과 일치 | 원본 ID/version/delete 원장과 전수/분할 해시 비교 |
 | 허용되지 않은 문서는 hit·snippet·count·aggregation·vector 후보에 노출되지 않음 | 역할별 양성/음성 oracle, direct API·alternate query 경로 |
-| relevance 변화가 평가 누수로 설명되지 않음 | 고정 train/dev/test 질의·qrels, tenant별/빈도별 지표와 실패 사례 |
+| relevance 변화가 평가 누수로 설명되지 않음 | 고정 train/dev/test 쿼리·qrels, tenant별/빈도별 지표와 실패 사례 |
 | freshness와 latency를 섞지 않음 | 쓰기 완료→최초 검색 가시성, query p50/p95/p99 각각 측정 |
 | 복원이 데이터 파일 존재만으로 끝나지 않음 | 문서·mapping·analyzer·alias·권한·검색 품질·pipeline 재개 검사 |
 
@@ -18,20 +18,20 @@
 
 ## 1–2주: 원본과 평가 집합
 
-최소 100개 문서·20개 질의·2개 tenant로 시작합니다. 학습 규모의 출발점이지 통계적 충분성의 보장은 아닙니다. term miss, phrase, 동의어, 희귀어, 빈 검색 결과, 삭제, 동명이의어, tenant별 표현 차이를 포함합니다. qrels를 순위 변경 뒤 맞춰 수정하지 않습니다. 후보 recall, nDCG@k/MRR의 해당 용도, 지연·freshness·인가 오류를 서로 다른 지표로 고정합니다.
+최소 100개 문서·20개 쿼리·2개 tenant로 시작합니다. 학습 규모의 출발점이지 통계적 충분성의 보장은 아닙니다. term miss, phrase, 동의어, 희귀어, 빈 검색 결과, 삭제, 동명이의어, tenant별 표현 차이를 포함합니다. qrels를 순위 변경 뒤 맞춰 수정하지 않습니다. 후보 recall, nDCG@k/MRR의 해당 용도, 지연·freshness·인가 오류를 서로 다른 지표로 고정합니다.
 
-query 파라미터의 tenant filter와 인증 주체에서 강제되는 접근 정책을 비교합니다. 권한이 없는 문서를 intentionally relevant로 둔 질의를 포함해 전체 corpus 품질과 사용자에게 허용된 corpus 품질을 구분합니다. RAG 확장에서는 retrieval qrels와 답변의 근거 충실성·정확성을 따로 평가합니다.
+query 파라미터의 tenant filter와 인증 주체에서 강제되는 접근 정책을 비교합니다. 권한이 없는 문서를 intentionally relevant로 둔 쿼리를 포함해 전체 corpus 품질과 사용자에게 허용된 corpus 품질을 구분합니다. RAG 확장에서는 retrieval qrels와 답변의 근거 충실성·정확성을 따로 평가합니다.
 
 ## 3–4주: 설명 가능한 baseline과 변경 1개
 
-BM25 baseline의 tokenizer·mapping·stopword·similarity·refresh 설정을 기록합니다. 문제 질의에 대해 token→postings→scoring→collector→merge 경로를 [소스 지도](../search/opensearch/source-reading.md)로 설명합니다. relevance 개선 변경은 한 번에 하나만 적용하고 dev 질의에서 선택한 뒤 test에 고정합니다.
+BM25 baseline의 tokenizer·mapping·stopword·similarity·refresh 설정을 기록합니다. 문제 쿼리에 대해 token→postings→scoring→collector→merge 경로를 [소스 지도](../search/opensearch/source-reading.md)로 설명합니다. relevance 개선 변경은 한 번에 하나만 적용하고 dev 쿼리에서 선택한 뒤 test에 고정합니다.
 
 벡터/하이브리드는 선택 확장입니다. 동일 embedding·distance·filtered candidate set의 exact top-k를 정답으로 두고 ANN recall/latency/memory, RRF candidate depth와 query별 failure를 기록합니다. 작은 CPU rank-fusion 계산을 실제 HNSW 속도·운영 품질 결과로 대체하지 않습니다. 모델 다운로드·GPU/API·외부 문서 전송은 기본 범위가 아닙니다.
 
 ## 5–6주: 최소 다섯 반례와 재처리
 
 - bulk 일부 item 실패 후 전체 batch 재시도: ID/version·중복·삭제 정책 검증.
-- 색인 완료와 refresh 사이: realtime GET과 search가 다른 구간의 관측.
+- 인덱싱 완료와 refresh 사이: realtime GET과 search가 다른 구간의 관측.
 - 후보 절단 뒤 filter: 허용 문서가 존재해도 top-k가 비는 반례.
 - shard별 terms 후보 누락: 문서 top-k의 충분조건을 bucket에 잘못 적용한 반례.
 - mapping/analyzer 변경으로 기존 문서와 새 문서의 의미가 달라지는 경우: 새 index·reindex·alias 전환과 원복 계획.

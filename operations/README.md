@@ -60,7 +60,7 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 | [Terraform](../provisioning/terraform/operations.md) | plan 결과·lock 대기·provider 지연·drift·부분 적용 |
 | [Terragrunt](../provisioning/terragrunt/operations.md) | 선택 unit·dependency·실행 시간·실패/조기 종료·서로 다른 state |
 | [MCP](../ai-agents/mcp/operations.md) | transport/RPC/tool/business 오류·timeout·종료·권한/부작용 |
-| [Kubeflow](../ai-mlops/kubeflow/operations.md) | Pod/PVC·인증/권한·Pipeline task·artifact·Katib Trial·KServe 응답/모델 버전 |
+| [Kubeflow](../ai-mlops/kubeflow/operations.md) | 파드/PVC·인증/권한·Pipeline task·artifact·Katib Trial·KServe 응답/모델 버전 |
 | [vLLM](../ai-inference/vllm/operations.md) | completion/stream·TTFT·queue·KV·VRAM·모델 계약·취소/재시작 |
 | [llm-d](../ai-inference/llm-d/operations.md) | InferencePool·backend readiness·EPP/proxy·prefix/load·rollout/복구 |
 
