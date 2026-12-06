@@ -17,6 +17,31 @@ python3 -B -m unittest discover -s ai-agents/mcp/labs -p test_offline_lab.py -v
 python3 -B -O -m unittest discover -s ai-agents/mcp/labs -p test_offline_lab.py
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
+```text
+revision-gate
+tool-contract
+request-ledger
+principal-cache
+...
+"same_principal_hit": true
+...
+"business_effects": 1,
+"first_request_state": "unknown",
+...
+"modern_prior_session_required": false,
+...
+"unknown_tool": "protocol-error",
+"valid": "success",
+"zero_divisor": "tool-error"
+...
+OK
+...
+OK
+```
+
 기본 호출은 도움말만 출력한다. `--lab revision-gate`처럼 하나만 실행해도 된다. 실제 실행 시간은 성능 지표가 아니다. 출력의 핵심 oracle은 다음과 같다.
 
 | 실험 | 관찰값 | 무엇을 의미하는가 |

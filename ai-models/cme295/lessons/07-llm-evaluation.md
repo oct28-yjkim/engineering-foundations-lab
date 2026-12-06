@@ -111,6 +111,9 @@ source ai-models/cme295/labs/env.sh
 cme kappa
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 평가자 2명, 항목 500개, 실력(정답을 볼 확률)=0.8
   관측 일치율 Po=0.844, 우연 기대 일치율 Pe=0.571, Cohen's kappa=(Po-Pe)/(1-Pe)=0.637
@@ -124,6 +127,9 @@ cme kappa
 cme passk --n 20 --c 3 --k 5
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 n=20개 생성, 정답 c=3개, k=5
   비편향 추정 1 - C(n-c,k)/C(n,k) = 0.6009

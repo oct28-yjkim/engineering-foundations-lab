@@ -102,6 +102,9 @@ source ai-models/cs25/labs/env.sh
 cs25 state --layers 32 --heads 8 --head-dim 128 --state 128
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 가정: 층 32, KV 헤드 8, 헤드 차원 128, FP16, SSM 상태 차원 128
      문맥 길이         KV 캐시        SSM 상태

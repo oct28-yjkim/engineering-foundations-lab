@@ -80,6 +80,9 @@ source ai-models/cs336/labs/env.sh
 cs336 gelu
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 최대 차이 2.4e-07
   직접 식(연산 8개, 중간 텐서 여러 번 쓰기)             74.88 ms  (메모리    0.4 GB/s 기준)
@@ -92,12 +95,14 @@ cs336 gelu
 
 컴파일러(gcc)가 필요하고 첫 실행은 컴파일 때문에 수십 초 걸립니다.
 
-<!-- check: skip -->
 ```bash
 source ai-models/cs336/labs/env.sh
 cs336 gelu --compile
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   직접 식(연산 8개, 중간 텐서 여러 번 쓰기)             83.62 ms  (메모리    0.4 GB/s 기준)
   내장 gelu(커널 1개)                          9.00 ms  (메모리    3.7 GB/s 기준)
@@ -110,7 +115,6 @@ cs336 gelu --compile
 
 과제 A2의 첫 문제는 모델 크기별(small~10B) 순전파·역전파 시간을 재는 것입니다. 측정 함수의 뼈대는 아래와 같습니다. GPU가 있다면 그대로 쓰세요.
 
-<!-- check: skip -->
 ```bash
 cat <<'EOF' > /tmp/bench.py
 import time, torch

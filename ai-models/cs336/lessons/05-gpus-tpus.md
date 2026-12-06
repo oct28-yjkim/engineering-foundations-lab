@@ -105,6 +105,9 @@ cs336 wave --hw A100
 cs336 wave
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 A100(108 SM) 1792x1792 행렬, 타일 256x128: 타일 98개 → 웨이브 1번, 마지막 웨이브 SM 사용률 91%
 A100(108 SM) 1793x1793 행렬, 타일 256x128: 타일 120개 → 웨이브 2번, 마지막 웨이브 SM 사용률 11%
@@ -120,6 +123,9 @@ source ai-models/cs336/labs/env.sh
 cs336 tiling
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 타일    1: 입력 원소당 HBM 읽기    4096번, 총     256.0 GiB(bf16)
 타일   64: 입력 원소당 HBM 읽기      64번, 총       4.0 GiB(bf16)
@@ -134,6 +140,9 @@ py ai-models/cs336/labs/a2/flash.py check
 py ai-models/cs336/labs/a2/flash.py memory
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 T=200, d=64, 타일 64x64, float64
 순전파 최대 오차   8.88e-16

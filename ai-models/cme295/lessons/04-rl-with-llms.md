@@ -108,6 +108,9 @@ source ai-models/cme295/labs/env.sh
 cme baseline
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   baseline=   0.0  추정 평균= -0.393  분산=  2524.649
   baseline= 100.5  추정 평균=  0.250  분산=     0.000

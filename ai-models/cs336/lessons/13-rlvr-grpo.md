@@ -80,6 +80,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a5/grpo.py grade
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 문제: Janet’s ducks lay 16 eggs per day. She eats three for breakfast every ... 정답 18
    계산하면 ... <answer>18</answer>       → 형식·정답 보상 (1.0, 1.0)
@@ -96,6 +99,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a5/grpo.py advantages
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 쉬운 문제(8개 중 7개 정답)
    grpo      정답 이득   0.35 | 오답 이득  -2.47
@@ -116,6 +122,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a5/grpo.py lengthbias
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   A=-1, 길이  20: 길이 정규화 -0.0500 | 상수 정규화 -0.0010
   A=-1, 길이 200: 길이 정규화 -0.0050 | 상수 정규화 -0.0010
@@ -132,6 +141,9 @@ py ai-models/cs336/labs/a5/grpo.py train
 for v in drgrpo maxrl reinforce; do py ai-models/cs336/labs/a5/grpo.py train --variant $v | tail -1; done
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 변형 grpo (baseline=mean, normalizer=std), 문제 16개 x 그룹 8
 step    1 | 샘플 보상 평균 0.09 | 탐욕 정답률(100문제) 0.18 | 엔트로피 2.30

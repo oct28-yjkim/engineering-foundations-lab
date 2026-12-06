@@ -14,6 +14,13 @@
 python3 -B ai-models/dl-paper-lab/labs/lab.py --lab backprop
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "backprop".*"status": "PASS"
+```
+
 코드는 XOR용 작은 MLP를 실제로 학습합니다. forward → loss → gradient 초기화 → backward → optimizer step의 순서를 추적하고 초기/최종 loss, parameter 변화, gradient error를 기록합니다. 알려진 네 점의 정확도는 fitting 증거이고 주변 합성 좌표의 평가는 그 생성 규칙에 한정됩니다. 일상 데이터의 일반화를 검증한 것이 아닙니다.
 
 ## optimizer는 graph와 별도의 상태다
@@ -24,6 +31,13 @@ Adam의 대표 convention은 `mₜ=β₁mₜ₋₁+(1−β₁)gₜ`, `vₜ=β₂
 
 ```bash
 python3 -B ai-models/dl-paper-lab/labs/lab.py --lab optimization
+```
+
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "optimization".*"status": "PASS"
 ```
 
 기본 비교는 작은 고정 목적함수의 계산·상태·수렴 경로입니다. 같은 learning rate 숫자가 optimizer 간 동등한 tuning 예산을 뜻하지 않으며, 이 결과로 Adam이 SGD보다 항상 좋다고 하지 않습니다. Adam과 decoupled weight decay를 쓰는 AdamW도 구분합니다. scheduler·AdamW·checkpoint 복원은 추가 구현 과제입니다.

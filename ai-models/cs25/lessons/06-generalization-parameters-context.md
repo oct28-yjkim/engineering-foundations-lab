@@ -93,6 +93,9 @@ source ai-models/cs25/labs/env.sh
 cs25 reversal
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 사실 200개를 학습. 각 방식의 정답률
 질문                         파라미터     문맥     ①보강     ②검색

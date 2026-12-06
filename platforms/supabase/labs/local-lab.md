@@ -10,11 +10,12 @@
 
 | 환경 | 준비 방법 | 확인할 범위 |
 | --- | --- | --- |
+| RLS 연습 DB | [labs/compose.yaml](compose.yaml)의 `supabase/postgres` 하나, `lab_up`([RLS 입문](rls-walkthrough.md)) | Supabase 역할·`auth.uid()`·RLS SQL. Auth 서버·API는 없음 |
 | 기존 PostgreSQL lab | [PostgreSQL 전용 Compose](../../../databases/postgresql/compose.yaml)와 [환경 안내](../../../databases/shared/environment.md); 다른 제품과 독립 실행 | SQL·MVCC·WAL·일반 role/RLS 원리. Supabase Auth/API는 없음 |
 | Supabase CLI local | 별도 초기화한 학습 폴더 + 고정 CLI + Docker | 해당 local stack의 Auth·API·RLS·Realtime·Storage·Functions |
 | hosted / self-hosted | 별도 프로젝트 또는 공식 배포 구성 | 실제 배포의 pooling·network·backup·권한·운영 계약 |
 
-셋은 같은 환경이 아닙니다. local stack의 동작으로 hosted의 plan·보존·지역·가용성을 증명하지 않습니다. 자체 호스팅은 [공식 안내](https://supabase.com/docs/guides/self-hosting)를 따르는 추가 운영 과제입니다. 이 커리큘럼 추가 과정에서는 설치·클라우드 생성·배포·migration을 실행하지 않았습니다.
+넷은 같은 환경이 아닙니다. local stack의 동작으로 hosted의 plan·보존·지역·가용성을 증명하지 않습니다. 자체 호스팅은 [공식 안내](https://supabase.com/docs/guides/self-hosting)를 따르는 추가 운영 과제입니다.
 
 ## 2. 학습자가 준비할 CLI local
 

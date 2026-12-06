@@ -125,6 +125,7 @@ ont stats "$SCHEMA" "$DATA"
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 트리플 171개
 클래스: 10
@@ -141,6 +142,9 @@ ont stats "$SCHEMA" "$DATA"
 grep -A2 '^shop:placedBy' "$SCHEMA"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 shop:placedBy  a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:domain shop:Order ; rdfs:range shop:Customer ;
@@ -160,6 +164,9 @@ SELECT ?order ?customerName ?productName WHERE {
 } ORDER BY ?order ?productName'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 order     | customerName | productName
 ----------+--------------+------------

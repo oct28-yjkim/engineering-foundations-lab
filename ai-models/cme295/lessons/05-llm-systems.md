@@ -116,11 +116,15 @@ cme online-softmax --scale 400
 cme roofline --tflops 989 --tbps 4.8 --params 8
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-GPU 가정: 989 TFLOPS, 4.8 TB/s -> ridge point = 206 FLOP/byte
+GPU 가정: 989.0 TFLOPS, 4.8 TB/s -> ridge point = 206 FLOP/byte
   decode(토큰 1개)      산술 강도       1  -> 메모리 병목, 이론 최소    3.33 ms
   배치 decode(64)      산술 강도      64  -> 메모리 병목, 이론 최소    3.33 ms
   prefill(2048토큰)    산술 강도    2048  -> 연산 병목 , 이론 최소   33.13 ms
+decode는 가중치 전체를 읽고 토큰 하나만 계산하므로 메모리 병목
 ```
 
 8B 모델(FP16 16GB)을 토큰 하나 위해 통째로 읽습니다. 64개를 묶어도 시간이 같다는 것이 배치 서빙의 근거입니다. 숫자(989 TFLOPS 등)는 가정값이니 여러분 GPU 사양으로 바꿔 보세요.

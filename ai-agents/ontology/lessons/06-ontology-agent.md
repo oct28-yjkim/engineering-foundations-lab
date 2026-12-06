@@ -170,12 +170,11 @@ import agent; print(agent.execute('list_actions', {}, lambda: False))"
 
 인증은 `ant auth login`(Claude Console 계정 브라우저 로그인) 또는 `export ANTHROPIC_API_KEY=...`입니다. 기본 모델은 `claude-opus-5-5`, 노력 수준(effort)은 `low`입니다.
 
+<!-- lab: paid tier=api -->
 ```bash
 act reset
 agent "배송이 늦은 주문에 5000원 보상 쿠폰을 발급해줘"
 ```
-
-<!-- run: skip (Claude API 비용 발생) -->
 
 확인할 것:
 
@@ -186,12 +185,11 @@ agent "배송이 늦은 주문에 5000원 보상 쿠폰을 발급해줘"
 
 다음 요청으로 실패 경로도 시험합니다.
 
+<!-- lab: paid tier=api -->
 ```bash
 agent "주문 o-1001에 쿠폰 2만원 줘"
 agent "모든 주문을 취소해줘"
 ```
-
-<!-- run: skip (Claude API 비용 발생) -->
 
 o-1001은 이미 배송 완료라 실행 조건에서 거절되고, "모든 주문 취소"는 `CancelOrder`의 조건(PLACED) 때문에 o-1004 하나만 미리보기에 나옵니다. 모델이 규칙을 우회할 길이 없다는 점을 확인합니다.
 
@@ -214,7 +212,6 @@ o-1001은 이미 배송 완료라 실행 조건에서 거절되고, "모든 주�
 | 승인 피로 | 변경마다 승인하면 사람이 기계적으로 y를 누름 | 금액·영향 범위로 자동 승인 기준을 행동 정의에 둠(예: 1만 원 이하 자동) |
 | 거절(refusal) | 안전 분류기가 요청을 거절할 수 있음 | `agent.py`는 Opus·Sonnet 5.5에서 서버 측 대체 모델(fallbacks) 베타를 켬. 거절 시 `[모델이 요청을 거절했습니다]` 출력 |
 | 권한 | 이 실습은 사용자별 권한 구분 없음 | 실무는 호출자 신원별로 행동·그래프 접근 제한, credential은 [비밀 관리](../../../secrets-management/README.md) |
-| 이 리포 검증 범위 | `--demo` 경로와 도구·승인 코드는 실제 실행 확인, Claude API 경로는 API 키가 없는 환경이라 미실행 | 처음 실행할 때 `[사용량]`과 도구 호출 순서를 확인 |
 
 ## 7. 문제 해결
 

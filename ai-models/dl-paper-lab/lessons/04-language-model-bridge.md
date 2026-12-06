@@ -21,6 +21,19 @@ python3 -B ai-models/dl-paper-lab/labs/lab.py --lab sequence
 python3 -B ai-models/llm-paper-lab/labs/lab.py --lab attention
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "sequence".*"status": "PASS"
+"lab": "attention",
+"status": "PASS",
+"causal prefix invariance"
+"future-leak negative control"
+"key padding"
+"normalization"
+```
+
 ## Transformer를 읽을 때 추적할 shape
 
 한 sequence의 X가 T×d이면 projection으로 Q,K가 T×dₖ, V가 T×dᵥ가 됩니다. `QKᵀ/sqrt(dₖ)`는 T×T score, key 축 softmax 이후 V를 곱하면 T×dᵥ입니다. causal mask에서 허용하지 않는 미래 위치의 확률이 0이 되는지 확인합니다. mask를 value에만 곱하거나 softmax 뒤 renormalization 없이 가리는 것은 다른 계산입니다.

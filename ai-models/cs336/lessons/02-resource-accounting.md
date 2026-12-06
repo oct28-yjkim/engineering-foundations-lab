@@ -90,6 +90,9 @@ source ai-models/cs336/labs/env.sh
 cs336 napkin
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 6·N·D = 6 x 70e9 x 15e12 = 6.30e+24 FLOPs
 H100 1024장, MFU 50% → 하루 4.38e+22 FLOPs → 144일
@@ -105,6 +108,9 @@ source ai-models/cs336/labs/env.sh
 cs336 dtype
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 torch.float32   32비트 | 최대  3.40e+38 | 1e-8 저장 → 1.0e-08 | 1+0.001 → 1.001000
 torch.float16   16비트 | 최대  6.55e+04 | 1e-8 저장 → 0.0e+00 | 1+0.001 → 1.000977
@@ -121,6 +127,9 @@ cs336 matmul
 cs336 intensity
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 n= 1024:     9.95 ms,    215.8 GFLOP/s
 ...
@@ -138,6 +147,9 @@ source ai-models/cs336/labs/env.sh
 cs336 checkpoint
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   전부 저장                  활성값     2.00 MiB | 추가 순전파 약 0층분
   아무것도 저장 안 함            활성값     0.12 MiB | 추가 순전파 약 120층분
@@ -151,6 +163,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a1/train.py account
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 파라미터 2.127B (fp32 가중치만 7.9 GiB)
 시퀀스 1개(1024토큰) 순전파 4.51 TFLOPs

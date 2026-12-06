@@ -89,7 +89,9 @@ def server_launch() -> dict:
     # Fixed sibling, not user-supplied path, shell string, URL, or executable.
     server = Path(__file__).resolve().with_name("sdk_server.py")
     require(server.is_file() and not server.is_symlink(), "local sdk_server.py is missing or symlinked")
-    executable = Path(sys.executable).resolve()
+    # venv의 python은 기반 인터프리터로 가는 심볼릭 링크입니다. resolve()로 따라가면 venv 밖 인터프리터가
+    # 실행되어 venv에 설치한 SDK를 찾지 못하므로, 링크를 따라가지 않은 절대 경로를 씁니다.
+    executable = Path(sys.executable).absolute()
     require(executable.is_file(), "current Python executable is unavailable")
     return {
         "command": str(executable),

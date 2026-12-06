@@ -32,10 +32,12 @@ python3가 없다면 Ubuntu `sudo apt-get install -y python3`, Amazon Linux `sud
 
 ## 검증
 
-강의 문서의 bash 블록을 모두 실행합니다.
+강의 문서의 bash 블록을 공통 러너로 모두 실행하고, "예상 출력" 블록을 실제 출력과 비교합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)).
 
 ```bash
-python3 ai-models/cme295/labs/check_lessons.py
+python3 scripts/lab_run.py ai-models/cme295            # 전체 강의
+python3 scripts/lab_run.py ai-models/cme295 05         # 05 강의만
+python3 scripts/lab_run.py ai-models/cme295 --fill 05  # 명령을 고친 뒤 예상 출력을 실측값으로 다시 채움
 ```
 
 ## 실제 모델로 넘어가려면

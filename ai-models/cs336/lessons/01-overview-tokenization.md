@@ -80,7 +80,7 @@ sequenceDiagram
 
 처음 한 번만 환경과 데이터를 준비합니다(PyTorch CPU 휠 약 200MB, 데이터 약 7MB, 비용 0원). 데이터는 CS336 과제 리포(MIT 라이선스)의 공개 테스트 파일을 고정 커밋으로 받습니다.
 
-<!-- check: skip -->
+<!-- lab: skip reason="lab_up이 같은 설치·내려받기를 함" -->
 ```bash
 source ai-models/cs336/labs/env.sh
 cs336_setup
@@ -96,6 +96,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a1/bpe.py check-reference
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 corpus.en, 어휘 500 학습 0.23초 (과제 테스트 기준 1.5초 이내)
 병합 243개가 공식 정답과 일치, 어휘 집합 일치

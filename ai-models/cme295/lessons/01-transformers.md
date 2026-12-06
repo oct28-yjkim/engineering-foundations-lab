@@ -91,8 +91,9 @@ source ai-models/cme295/labs/env.sh
 cme bpe --merges 8
 ```
 
-결과 확인:
+예상 출력:
 
+<!-- lab: expect -->
 ```text
 병합  1: 'l' + 'o' -> 'lo' (등장 5회)
 병합  2: 'lo' + 'w' -> 'low' (등장 5회)
@@ -123,6 +124,9 @@ cme attention --causal
 cme sincos --pos 10
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   위치  10:  8.000
   위치  11:  7.485
