@@ -119,6 +119,13 @@ sample이 n개라면 여기서는 손실을 `L=(1/n)Σᵢ(eᵢ²/2)`로 정의�
 python3 -B ai-models/math/labs/lab.py --lab derivatives
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "derivatives".*"status": "PASS"
+```
+
 LAB에서는 작은 함수의 연쇄법칙, 공유 경로, batch 평균, 수치 미분과 비미분 지점을 확인합니다. 실제 대규모 network 학습이나 framework 전체 미분 검증을 제공하는 것은 아닙니다.
 
 ML의 [목적함수](../../ml-paper-lab/lessons/02-supervised.md)에서 “무엇을 미분하는가”를 정하고, DL의 [역전파](../../dl-paper-lab/lessons/01-backprop-optimization.md)에서 경로별 gradient를 연결합니다. LLM의 [적응 학습](../../llm-paper-lab/lessons/02-adaptation-alignment.md)에서는 어떤 parameter를 고정하고 어떤 parameter만 업데이트하는지 묻습니다.

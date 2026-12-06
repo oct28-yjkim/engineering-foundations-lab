@@ -21,7 +21,6 @@
 
 Ubuntu·Amazon Linux 공용 bash, python3. 저장소 루트에서:
 
-<!-- check: skip -->
 ```bash
 source ai-models/cs336/labs/env.sh
 cs336_setup
@@ -58,9 +57,12 @@ cs336 list
 
 ## 5. 강의 LAB 일괄 검증
 
-<!-- check: skip -->
+강의 문서의 bash 블록을 공통 러너로 모두 실행하고, "예상 출력" 블록을 실제 출력과 비교합니다(약 3~4분, 규격: [LAB 표준](../../foundations/lab-standard.md)).
+
 ```bash
-python3 ai-models/cs336/labs/check_lessons.py
+python3 scripts/lab_run.py ai-models/cs336            # 전체 강의
+python3 scripts/lab_run.py ai-models/cs336 05         # 05 강의만
+python3 scripts/lab_run.py ai-models/cs336 --fill 05  # 명령을 고친 뒤 예상 출력을 실측값으로 다시 채움
 ```
 
 ## 6. 다음 단계

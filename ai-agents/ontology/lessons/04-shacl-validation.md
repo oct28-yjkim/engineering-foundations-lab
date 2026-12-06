@@ -107,6 +107,7 @@ ont validate "$DATA" --ontology "$SCHEMA" --shapes "$SHAPES"
 
 ### LAB 4-2. 규칙 위반 모음 데이터
 
+<!-- lab: expect-fail -->
 ```bash
 cat > "$ONT_STATE/bad.ttl" <<'EOF'
 @prefix ex:   <https://example.org/data/> .
@@ -123,15 +124,18 @@ EOF
 ont validate "$DATA" "$ONT_STATE/bad.ttl" --ontology "$SCHEMA" --shapes "$SHAPES"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 위반 있음
-  - ex:cp-1 shop:amount : 쿠폰 금액은 1,000~30,000원 (값 50000)
   - ex:cp-1  : 같은 주문에 쿠폰이 두 장 이상 발급됐습니다 (값 https://example.org/data/o-1002)
+  - ex:cp-1 shop:amount : 쿠폰 금액은 1,000~30,000원 (값 50000)
   - ex:cp-2  : 같은 주문에 쿠폰이 두 장 이상 발급됐습니다 (값 https://example.org/data/o-1002)
-  - ex:o-9001 shop:status : 주문 상태는 PLACED·SHIPPED·DELIVERED·CANCELLED 중 하나 (값 PAID)
   - ex:o-9001 shop:contains : 빈 주문은 허용하지 않습니다
-  - ex:o-9002 shop:placedBy : 주문에는 고객이 정확히 한 명 있어야 합니다
+  - ex:o-9001 shop:status : 주문 상태는 PLACED·SHIPPED·DELIVERED·CANCELLED 중 하나 (값 PAID)
   - ex:o-9002 shop:orderedAt : Value is not Literal with datatype xsd:date (값 2026-12-04)
+  - ex:o-9002 shop:placedBy : 주문에는 고객이 정확히 한 명 있어야 합니다
   - ex:p-cable shop:price : Value is not > Literal("0", datatype=xsd:integer) (값 3900)
   - ex:p-cable shop:price : Value is not Literal with datatype xsd:integer (값 3900)
 ```
@@ -147,6 +151,7 @@ ont validate "$DATA" "$ONT_STATE/bad.ttl" --ontology "$SCHEMA" --shapes "$SHAPES
 
 02강의 "주문 1004에 고객 하나 더"를 다시 넣습니다.
 
+<!-- lab: expect-fail -->
 ```bash
 ont validate "$DATA" "$ONT_STATE/two-customers.ttl" --ontology "$SCHEMA" --shapes "$SHAPES"
 ```
@@ -157,17 +162,21 @@ ont validate "$DATA" "$ONT_STATE/two-customers.ttl" --ontology "$SCHEMA" --shape
 
 02강의 "키보드에 placedBy" 실수(`mistake.ttl`)를 두 모드로 검증합니다.
 
+<!-- lab: expect-fail -->
 ```bash
 ont validate "$DATA" "$ONT_STATE/mistake.ttl" --ontology "$SCHEMA" --shapes "$SHAPES" --inference rdfs
 ont validate "$DATA" "$ONT_STATE/mistake.ttl" --ontology "$SCHEMA" --shapes "$SHAPES" --inference none
 ```
 
+예상 출력(첫 번째 `위반 있음`이 rdfs 모드, 두 번째가 none 모드):
+
+<!-- lab: expect -->
 ```text
-위반 있음                                                      ← rdfs 모드
-  - ex:p-kbd shop:status : 주문 상태는 PLACED·SHIPPED·DELIVERED·CANCELLED 중 하나
-  - ex:p-kbd shop:orderedAt : Less than 1 values on ex:p-kbd->shop:orderedAt
+위반 있음
   - ex:p-kbd shop:contains : 빈 주문은 허용하지 않습니다
-위반 있음                                                      ← none 모드
+  - ex:p-kbd shop:orderedAt : Less than 1 values on ex:p-kbd->shop:orderedAt
+  - ex:p-kbd shop:status : 주문 상태는 PLACED·SHIPPED·DELIVERED·CANCELLED 중 하나
+위반 있음
   - ex:o-1003  : placedBy는 주문(shop:Order)에만 쓸 수 있습니다 (값 https://example.org/data/o-1003)
   - ex:p-kbd  : placedBy는 주문(shop:Order)에만 쓸 수 있습니다 (값 https://example.org/data/p-kbd)
 ```
@@ -193,6 +202,7 @@ pyshacl -s "$SHAPES" -e "$SCHEMA" -i none -f turtle "$ONT_STATE/bad.ttl" | head 
 
 "상품 가격은 1,000만 원 이하" 규칙을 추가해 봅니다.
 
+<!-- lab: expect-fail -->
 ```bash
 cp "$SHAPES" "$ONT_STATE/shapes-mine.ttl"
 cat >> "$ONT_STATE/shapes-mine.ttl" <<'EOF'

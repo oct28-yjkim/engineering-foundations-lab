@@ -10,7 +10,14 @@
 
 ## 2. 준비와 예상
 
-[local-lab의 2절](local-lab.md)에서 별도 CLI local 프로젝트를 시작합니다. `supabase status`가 보여 주는 **자기 local Studio**의 SQL Editor를 열고 project/endpoint를 확인합니다. hosted 업무 프로젝트에서 실행하지 않습니다. SQL 역할은 local postgres입니다.
+두 가지 환경 중 하나에서 실행합니다.
+
+| 환경 | 준비 | 들어 있는 것 |
+| --- | --- | --- |
+| 이 저장소의 연습 DB(기본) | `source platforms/supabase/labs/env.sh` 후 `lab_up` | [compose.yaml](compose.yaml)의 `supabase/postgres:17.12.0.006` 하나 + 전체 스택과 같은 `auth.uid()` 정의([auth-functions.sql](auth-functions.sql)). Auth 서버·API는 없음 |
+| Supabase CLI local | [local-lab의 2절](local-lab.md) | Auth·PostgREST·Realtime·Storage까지 전체 스택 |
+
+`supabase/postgres` 이미지만 띄우면 `auth.uid()`가 옛 정의(`request.jwt.claim.sub`만 읽음)로 남아 있어 아래 SQL의 A·B 조회가 모두 **0행**이 됩니다. 전체 스택에서는 Auth 서버(GoTrue)가 시작할 때 `request.jwt.claims` JSON의 `sub`도 읽는 정의로 바꿉니다. `lab_up`은 그 정의를 GoTrue와 같은 역할(`supabase_auth_admin`)로 적용합니다. hosted 업무 프로젝트에서는 실행하지 않습니다.
 
 [rls-walkthrough.sql](rls-walkthrough.sql)을 먼저 읽습니다. 전체가 `BEGIN…ROLLBACK` 안에 있고 기존 테이블을 삭제/교체하지 않습니다. 같은 이름의 테이블이 있으면 CREATE가 실패하므로 중단하고 대상 프로젝트를 확인합니다.
 
@@ -25,13 +32,49 @@
 
 ## 3. 실행하고 내부 경계를 설명
 
-SQL Editor가 실행 사이 같은 세션을 유지한다고 가정하지 않습니다. **파일 전체를 한 번의 요청으로 실행**하고, 설명은 위 표의 구역 순서로 읽습니다. 여러 결과셋을 보여 주지 않는 편집기라면 local DB에 연결한 psql을 사용합니다. 연결 host/port/database/user는 `supabase status`의 DB 항목과 대조하고 비밀번호는 프롬프트로 입력합니다.
+**파일 전체를 한 세션에서 한 번에 실행**합니다. 설명은 위 표의 구역 순서로 읽습니다. 저장소 루트에서:
+
+```bash
+source platforms/supabase/labs/env.sh
+lab_up
+sbq < platforms/supabase/labs/rls-walkthrough.sql
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+준비 완료: 17.12, 127.0.0.1:54322
+...
+{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}
+...
+  1 | alpha
+(1 row)
+...
+  1 | alpha-updated
+(1 row)
+...
+(0 rows)
+...
+{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}
+...
+  2 | beta
+(1 row)
+...
+(0 rows)
+...
+  1 | alpha-updated
+  2 | beta
+(2 rows)
+```
+
+Supabase CLI local에서는 Studio의 SQL Editor에 파일 전체를 붙여 한 요청으로 실행하거나(편집기가 실행 사이 같은 세션을 유지한다고 가정하지 않음), `supabase status`의 DB 항목과 대조한 psql로 실행합니다. 비밀번호는 프롬프트로 입력합니다.
 
 ```text
 psql -X -W -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -f platforms/supabase/labs/rls-walkthrough.sql
 ```
 
-위는 **저장소 루트** 실행 예시이고 54322는 기본 포트 예시입니다. 실제 status가 다르면 해당 local 포트를 사용합니다. `ON_ERROR_STOP`으로 예상 밖 오류 때 중단합니다. 연결 종료로 미완료 transaction도 rollback됩니다. psql 설치가 없다면 공식 PostgreSQL client 설치 후 사용합니다.
+54322는 CLI 기본 포트 예시입니다. `ON_ERROR_STOP`으로 예상 밖 오류 때 중단하고, 연결 종료로 미완료 transaction도 rollback됩니다. 실습을 마치면 연습 DB는 `lab_down`으로 지웁니다.
 
 확인할 내부 흐름은 `role=authenticated → auth.uid()가 claims의 sub 읽기 → owner_id와 비교 → 허용 행 반환`입니다. 여기서 직접 설정한 claims는 테스트 입력입니다. 이 SQL은 JWT 서명 검증이나 실제 로그인 성공을 증명하지 않습니다.
 
@@ -55,4 +98,4 @@ SQL 관문을 끝낸 다음 [Auth 강의](../lessons/02-auth-jwt.md)와 [RLS/API
 
 ## 6. 완료와 지원 범위
 
-기본 SQL은 owner 기반 RLS·column grant·허용/거부·원본 보존을 다룹니다. claims를 임의 설정할 수 있는 privileged SQL 실습과 실제 Auth/HTTP 인가를 별도 관문으로 기록합니다. tenant admin, membership 즉시 회수, signed URL, Realtime 권한은 다음 강의의 추가 구현입니다. 이번 문서 개정에서 Supabase 서비스를 실제 기동한 것으로 표시하지 않습니다.
+기본 SQL은 owner 기반 RLS·column grant·허용/거부·원본 보존을 다룹니다. claims를 임의 설정할 수 있는 privileged SQL 실습과 실제 Auth/HTTP 인가를 별도 관문으로 기록합니다. tenant admin, membership 즉시 회수, signed URL, Realtime 권한은 다음 강의의 추가 구현입니다.

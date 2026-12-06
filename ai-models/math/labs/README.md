@@ -12,6 +12,13 @@ python3 -B ai-models/math/labs/lab.py --lab derivatives
 python3 -B -m unittest discover -s ai-models/math/labs -p test_lab.py -v
 ```
 
+강의 문서의 명령 블록을 공통 러너로 한 번에 실행하고 "예상 출력"(판정 줄)과 비교합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)).
+
+```bash
+python3 scripts/lab_run.py ai-models/math             # 전체 강의 + lab_check(실험 전부 PASS)
+python3 scripts/lab_run.py ai-models/math --mode smoke  # lab_up → lab_check → lab_down
+```
+
 저장소 루트에서 실행하며 `vectors`, `derivatives`, `probability`, `optimization` 또는 `all`만 선택합니다. 진단 문항과 다른 숫자로 같은 개념을 검산합니다. 결과의 `expected`와 `observed`를 비교하고 차이가 허용되는 이유까지 설명해야 합니다. PASS 출력을 진단 문제의 이해 여부와 동일시하지 않습니다.
 
 ## 1. Vectors

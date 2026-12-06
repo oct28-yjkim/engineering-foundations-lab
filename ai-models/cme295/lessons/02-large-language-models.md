@@ -102,6 +102,9 @@ source ai-models/cme295/labs/env.sh
 cme rope
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   m=  3 n=  1 m-n=  2  q.k = 1.134292
   m= 10 n=  8 m-n=  2  q.k = 1.134292
@@ -135,6 +138,9 @@ cme moe --collapse
 cme kvcache --layers 32 --heads 32 --head-dim 128 --seq 32768 --groups 8
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   MHA              16.00 GiB  (MHA 대비 100.0%)
   GQA(g=8)          4.00 GiB  (MHA 대비  25.0%)

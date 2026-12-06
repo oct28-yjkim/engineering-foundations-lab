@@ -46,10 +46,12 @@ cs25 list
 
 ## 4. 강의 LAB 일괄 검증
 
-강의 문서의 bash 블록을 모두 실행해 오류가 없는지 확인합니다. LAB 명령을 고쳤다면 `--fill`로 출력 칸을 다시 채울 수 있습니다(출력 칸을 `TODO-OUT` 한 줄로 바꾼 뒤 실행).
+강의 문서의 bash 블록을 공통 러너로 모두 실행하고, "예상 출력" 블록을 실제 출력과 비교합니다(규격: [LAB 표준](../../foundations/lab-standard.md)).
 
 ```bash
-python3 ai-models/cs25/labs/check_lessons.py
+python3 scripts/lab_run.py ai-models/cs25            # 전체 강의
+python3 scripts/lab_run.py ai-models/cs25 05         # 05 강의만
+python3 scripts/lab_run.py ai-models/cs25 --fill 05  # 명령을 고친 뒤 예상 출력을 실측값으로 다시 채움
 ```
 
 ## 5. 다음 단계

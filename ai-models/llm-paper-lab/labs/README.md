@@ -26,6 +26,13 @@ python3 -B ai-models/llm-paper-lab/labs/lab.py --lab evaluation
 python3 -B -m unittest discover -s ai-models/llm-paper-lab/labs -p "test_*.py" -v
 ```
 
+강의 문서의 명령 블록을 공통 러너로 한 번에 실행하고 "예상 출력"(판정 줄)과 비교합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)).
+
+```bash
+python3 scripts/lab_run.py ai-models/llm-paper-lab             # 전체 강의 + lab_check(실험 전부 PASS)
+python3 scripts/lab_run.py ai-models/llm-paper-lab --mode smoke  # lab_up → lab_check → lab_down
+```
+
 `python3`가 없으면 Ubuntu는 `sudo apt-get install -y python3`, Amazon Linux는 `sudo dnf install -y python3`. 이 랩은 런타임을 자동 설치하지 않는다.
 
 ## 6개 실험과 검증 경계

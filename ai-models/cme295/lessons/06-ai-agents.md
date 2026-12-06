@@ -100,6 +100,9 @@ source ai-models/cme295/labs/env.sh
 cme rag --query "Where is Cuddly?"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   의미만    top-2=[0, 1]  Recall@2=0.0  NDCG@2=0.000
   BM25만  top-2=[2, 3]  Recall@2=1.0  NDCG@2=0.631

@@ -84,6 +84,9 @@ source ai-models/cs336/labs/env.sh
 cs336 kvcache
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 KV헤드 40, 배치   1: 메모리   26.9 GB(들어감) | 지연    8.0 ms/토큰 | 처리량     125 토큰/s
 KV헤드 40, 배치  64: 메모리   79.7 GB(들어감) | 지연   23.8 ms/토큰 | 처리량    2689 토큰/s
@@ -101,6 +104,9 @@ source ai-models/cs336/labs/env.sh
 cs336 specdec
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 목표 q = [0.6, 0.3, 0.1] | 초안 p = [0.2, 0.5, 0.3]
 추측 샘플링 결과 분포 = [0.603, 0.299, 0.098] (q와 같아야 함)
@@ -116,6 +122,9 @@ source ai-models/cs336/labs/env.sh
 cs336 quant
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 텐서 전체 스케일 1개         평균 상대 오차 0.123
 행마다 스케일              평균 상대 오차 0.009
@@ -126,7 +135,7 @@ bf16 32 MiB → int8 16 MiB. 이상값 하나가 스케일을 키워 나머지 �
 
 03강 LAB 3-3에서 학습한 체크포인트가 있을 때 실행합니다.
 
-<!-- check: skip -->
+<!-- lab: skip reason="LAB 3-3 체크포인트 필요(약 15분 학습)" -->
 ```bash
 source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a1/train.py generate --max-new 200

@@ -101,6 +101,7 @@ def c_arch(a):
 
 @cmd("03", "출력 softmax의 z-loss: 로짓이 커져도 log Z를 0 근처로 붙잡기")
 def c_zloss(a):
+    torch.manual_seed(0)
     for shift in (0, 10, 50):
         logits = torch.randn(8, 1000) + shift
         logz = torch.logsumexp(logits, -1)

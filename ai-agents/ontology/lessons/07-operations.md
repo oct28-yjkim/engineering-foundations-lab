@@ -124,6 +124,7 @@ N-Quads는 트리플 끝에 그래프 이름이 붙은 형식이라 named graph 
 
 ### LAB 7-2. 데이터 변경 리뷰: 정렬 비교
 
+<!-- lab: expect-fail -->
 ```bash
 act reset
 act run IssueDelayCoupon order=o-1002 amount=5000
@@ -131,6 +132,9 @@ act run CancelOrder order=o-1004
 diff <(ont convert "$DATA" --to nt | sort) <(ont convert "$ONT_STATE/state.ttl" --to nt | sort)
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 > <https://example.org/data/coupon-o-1002> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/shop#Coupon> .
 > <https://example.org/data/coupon-o-1002> <https://example.org/shop#amount> "5000"^^<http://www.w3.org/2001/XMLSchema#integer> .
@@ -156,6 +160,9 @@ SELECT ?where ?kind WHERE {
 } ORDER BY ?kind ?where'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 where                 | kind
 ----------------------+----------
@@ -200,6 +207,7 @@ n이 2배가 될 때 늘어나는 트리플은 약 3.5배씩, 고객 한 명의 
 
 지역이 n단으로 이어진 사슬에서 경로식 두 가지를 비교합니다.
 
+<!-- lab: expect-fail -->
 ```bash
 for n in 300 900 1200; do
   python3 "$ONT_LAB/gen_big.py" chain $n > "$ONT_STATE/chain.ttl"
@@ -237,7 +245,6 @@ act reset
 | TDB2 공간 | 삭제해도 파일이 줄지 않음 | 관리 API의 compact 또는 내보내기 → 새로 적재 |
 | 파일 복사 백업 | 서버 실행 중 TDB2 디렉터리 복사는 일관성 보장 안 됨 | 내보내기(N-Quads) 또는 서버 정지 후 복사 |
 | 단일 서버 | Fuseki 자체는 클러스터가 아님 | 읽기 확장은 복제본 여러 대 + 적재 파이프라인으로 동기화, 대규모는 상용 트리플 저장소 검토 |
-| 이 리포 검증 범위 | LAB 7-2~7-5는 실제 실행해 표의 값을 측정. LAB 7-1(Fuseki)은 명령을 공식 문서 기준으로 작성했고 이 리포의 검증 환경에서는 서버 기동을 실행하지 않음 | 처음 실행할 때 `fz_up` 출력과 그래프별 개수를 확인 |
 | 측정값 | 시간은 PC 성능에 따라 다름 | 절대값보다 n에 따른 증가 비율을 봄 |
 
 ## 7. 문제 해결

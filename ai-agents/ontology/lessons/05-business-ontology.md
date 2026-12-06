@@ -122,6 +122,7 @@ sed -n '/^shop:IssueDelayCoupon/,/^$/p' "$D/shop-actions.ttl"
 
 ### LAB 5-2. CSV를 객체로 매핑하고 관문 검증
 
+<!-- lab: expect-fail -->
 ```bash
 head -3 "$D/csv/orders.csv"
 python3 "$ONT_LAB/map_csv.py" "$D/csv" > "$ONT_STATE/imported.ttl"
@@ -131,11 +132,20 @@ ont validate "$DATA" "$ONT_STATE/imported.ttl" --ontology "$SCHEMA" --shapes "$S
 
 트리플 29개가 만들어지고, 관문 검증은 다음을 찾습니다(`o-1003`의 타입 누락 위반도 함께 나옵니다).
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
+order_id,customer_id,product_ids,ordered_at,status,promised_date,warehouse
+o-2001,c-choi,p-desk;p-chair,2026-12-02,SHIPPED,2026-12-04,wh-gimpo
+o-2002,c-jung,p-mouse,2026-12-03,PAID,2026-12-06,wh-songdo
+트리플 29개
+위반 있음
   - ex:c-jung shop:email : 이메일 형식이 아닙니다 (값 jung@example)
+  - ex:o-1003  : placedBy는 주문(shop:Order)에만 쓸 수 있습니다 (값 https://example.org/data/o-1003)
   - ex:o-2002 shop:status : 주문 상태는 PLACED·SHIPPED·DELIVERED·CANCELLED 중 하나 (값 PAID)
-  - ex:o-2003 shop:placedBy : 주문에는 고객이 정확히 한 명 있어야 합니다 (값 https://example.org/data/c-han)
   - ex:o-2003 shop:contains : 빈 주문은 허용하지 않습니다
+  - ex:o-2003 shop:placedBy : 주문에는 고객이 정확히 한 명 있어야 합니다 (값 https://example.org/data/c-han)
 ```
 
 | 위반 | 원본 시스템에서 무슨 일이 | 처리 |
@@ -156,18 +166,30 @@ act run IssueDelayCoupon order=o-1002 amount=5000
 act audit
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
+초기화: /tmp/ont-lab/state.ttl
 성공 미리보기(저장 안 함):
   + ex:coupon-o-1002 rdf:type shop:Coupon
   + ex:coupon-o-1002 shop:amount "5000"^^xsd:integer
   + ex:coupon-o-1002 shop:compensates ex:o-1002
   + ex:coupon-o-1002 shop:issuedTo ex:c-lee
+성공 저장 완료:
+  + ex:coupon-o-1002 rdf:type shop:Coupon
+  + ex:coupon-o-1002 shop:amount "5000"^^xsd:integer
+  + ex:coupon-o-1002 shop:compensates ex:o-1002
+  + ex:coupon-o-1002 shop:issuedTo ex:c-lee
+2026-12-06T08:23:26  human:lab              IssueDelayCoupon  amount=5000 order=o-1002     +4 -0
+(1건)
 ```
 
 쿠폰 객체 하나와 링크 두 개, 속성 하나가 **한 번에** 생겼습니다. 고객(`c-lee`)은 입력하지 않았는데 effect의 WHERE가 주문에서 찾아 연결했습니다. `act audit`에는 시각·실행자(`human:<사용자명>`)·행동·입력·변경 수가 한 줄로 남습니다.
 
 ### LAB 5-4. 행동이 거절되는 네 가지 이유
 
+<!-- lab: expect-fail -->
 ```bash
 act run IssueDelayCoupon order=o-1002 amount=5000      # 같은 주문에 두 번
 act run IssueDelayCoupon order=o-1003 amount=5000      # 아직 약속일 전

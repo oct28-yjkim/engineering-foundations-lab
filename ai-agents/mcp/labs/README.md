@@ -10,14 +10,36 @@
 
 [환경 안내](../environment.md)에 따라 **별도 venv**에 `requirements-sdk.txt`를 설치합니다. 전역 설치·host/앱 설정·현재 연결된 MCP 서버는 변경하지 않습니다. 네트워크가 필요한 것은 패키지 설치이며 fixture 자체는 외부 서버/API/모델을 호출하지 않습니다.
 
-Windows에서 이미 해당 환경을 준비했다면:
+Ubuntu·Amazon Linux·macOS·WSL2(저장소 루트):
 
-```text
-./lab-workspaces/mcp-sdk-2.3.0/Scripts/python.exe -B ai-agents/mcp/labs/sdk_lab.py --check
-./lab-workspaces/mcp-sdk-2.3.0/Scripts/python.exe -B ai-agents/mcp/labs/sdk_lab.py --run-local
+```bash
+source ai-agents/mcp/labs/env.sh
+mcp_setup                                         # 별도 venv에 mcp==2.3.0 설치(한 번, 이미 있으면 건너뜀)
+mcpy -B ai-agents/mcp/labs/sdk_lab.py --check
+mcpy -B ai-agents/mcp/labs/sdk_lab.py --run-local
 ```
 
-macOS/Linux는 같은 venv의 `bin/python`을 사용합니다. `--check`는 dependency metadata만 읽고 서버를 시작하지 않습니다. 인자 없는 실행·`--help`도 안내만 출력합니다. 실제 실행은 `--run-local`로 명시하며 고정 sibling `sdk_server.py`를 현재 Python의 child process로 시작합니다. 임의 URL·실행 파일·서버 경로를 받지 않습니다.
+예상 출력:
+
+<!-- lab: expect -->
+```text
+"ready": true
+...
+"tools/list: exact schema and hints",
+"tools/call: widget-a",
+"tools/call: widget-b",
+"missing argument: tool error",
+"invalid enum: tool error",
+"unknown tool: SDK tool error",
+"resource: fixed synthetic JSON",
+"missing resource: JSON-RPC -32602",
+"prompt: template only, no model",
+"valid call after errors"
+...
+"transport": "stdio"
+```
+
+Windows PowerShell에서는 같은 venv의 `Scripts\python.exe`로 `sdk_lab.py --check`, `--run-local`을 실행합니다([환경 안내](../environment.md)). `--check`는 dependency metadata만 읽고 서버를 시작하지 않습니다. 인자 없는 실행·`--help`도 안내만 출력합니다. 실제 실행은 `--run-local`로 명시하며 고정 sibling `sdk_server.py`를 현재 Python의 child process로 시작합니다. 임의 URL·실행 파일·서버 경로를 받지 않습니다.
 
 기준은 **SDK 2.3.0 / protocol 2026-07-28 / stdio**입니다. 자동 fallback 모드가 아니라 명시한 revision으로 실행하며 예전 `initialize` 예제를 섞지 않습니다. SDK와 `mcp-types`의 정확한 버전이 준비돼야 합니다. interpreter/OS/전이 의존성은 [검증 기록](validation.md)과 비교합니다.
 

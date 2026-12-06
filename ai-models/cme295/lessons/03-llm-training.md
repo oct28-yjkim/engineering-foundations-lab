@@ -91,6 +91,9 @@ source ai-models/cme295/labs/env.sh
 cme loss --probs 0.9 0.5 0.2 0.7 --bytes 14
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 교차 엔트로피 = -(1/T) sum log p = 0.6912 nats,  perplexity = exp(CE) = 2.00
 이 4토큰이 14바이트라면 BPB = CE*T/B/ln2 = 0.2849

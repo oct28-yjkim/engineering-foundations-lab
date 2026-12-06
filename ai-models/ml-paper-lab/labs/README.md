@@ -20,6 +20,13 @@ python3 -m unittest discover -s ai-models/ml-paper-lab/labs -p test_lab.py -v
 python3 -O -m unittest discover -s ai-models/ml-paper-lab/labs -p test_lab.py
 ```
 
+강의 문서의 명령 블록을 공통 러너로 한 번에 실행하고 "예상 출력"(판정 줄)과 비교합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)).
+
+```bash
+python3 scripts/lab_run.py ai-models/ml-paper-lab             # 전체 강의 + lab_check(실험 전부 PASS)
+python3 scripts/lab_run.py ai-models/ml-paper-lab --mode smoke  # lab_up → lab_check → lab_down
+```
+
 | 인자 | 기본값 | 허용 범위·의미 |
 | --- | --- | --- |
 | `--lab` | `all` | `ridge`, `classification`, `ensembles`, `representation`, `all` |

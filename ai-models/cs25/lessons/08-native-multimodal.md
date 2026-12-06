@@ -94,6 +94,9 @@ source ai-models/cs25/labs/env.sh
 cs25 patchify --image 224 --patch 16 --fps 2 --seconds 60
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 이미지 224x224, 패치 16x16 → 이미지당 196토큰
 비디오 60초 x 2fps = 120프레임 → 23,520토큰

@@ -8,7 +8,6 @@ CS336의 과제 5개(A1~A5)는 원래 B200 GPU로 수십 시간을 씁니다. �
 
 Ubuntu 22.04/24.04, Amazon Linux 2023 공용. 저장소 루트에서:
 
-<!-- check: skip -->
 ```bash
 source ai-models/cs336/labs/env.sh
 cs336_setup     # 가상환경 + PyTorch CPU 휠(약 200MB) + numpy + regex
@@ -50,12 +49,12 @@ cs336 list
 
 ## 강의 LAB 일괄 검증
 
-강의 문서의 ```` ```bash ```` 블록을 순서대로 실행해 실패가 없는지 봅니다. 오래 걸리는 블록(본 학습, IsoFLOP 스윕, torch.compile)은 `<!-- check: skip -->`로 제외되어 전체 약 2~3분입니다. 숫자를 붙이면 그 강의만 검사합니다.
+강의 문서의 bash 블록을 공통 러너로 순서대로 실행하고, "예상 출력" 블록을 실제 출력과 비교합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)). `lab_up`이 가상환경·데이터를 준비하고 끝나면 `lab_down`이 데이터·체크포인트를 지웁니다(가상환경은 남김, 지우려면 `CS336_PURGE=1 lab_down`). 오래 걸리는 블록(본 학습, IsoFLOP 스윕, 학습한 모델로 생성)은 `skip` 마커로 제외되어 전체 약 3~4분입니다. 시간·처리량(`ms`, `GB/s`, `tok/s`)과 1e-5 미만 오차는 비교 전에 가립니다.
 
-<!-- check: skip -->
 ```bash
-python3 ai-models/cs336/labs/check_lessons.py
-python3 ai-models/cs336/labs/check_lessons.py 07 11
+python3 scripts/lab_run.py ai-models/cs336            # 전체 강의
+python3 scripts/lab_run.py ai-models/cs336 07 11      # 07, 11 강의만
+python3 scripts/lab_run.py ai-models/cs336 --fill 07  # 명령을 고친 뒤 예상 출력을 실측값으로 다시 채움
 ```
 
 ## GPU로 원판 과제 돌리기: 비용 가이드

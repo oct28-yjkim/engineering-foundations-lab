@@ -20,11 +20,43 @@ timeout은 실패 여부가 확정되지 않았다는 상태일 수 있습니다
 
 ### 추가 구축할 토폴로지
 
-```text
-client -> Distributed endpoint -> shard A: replica A1 / A2
-                              -> shard B: replica B1 / B2
-replicated tables -> Keeper K1 / K2 / K3 (coordination quorum)
-independent backup destination + independent restore target
+**그림 A7-1. 물리 구조: 2 shard × 2 복제본 + Keeper 3대**
+
+```mermaid
+flowchart TB
+    CLIENT["client"]
+    DIST["Distributed endpoint"]
+    subgraph SHA["shard A"]
+        A1["복제본 A1"]
+        A2["복제본 A2"]
+    end
+    subgraph SHB["shard B"]
+        B1["복제본 B1"]
+        B2["복제본 B2"]
+    end
+    subgraph KEEPER["Keeper 3대 (coordination quorum)"]
+        K1["K1"]
+        K2["K2"]
+        K3["K3"]
+    end
+    BACKUP[("독립 백업 대상")]
+    RESTORE["독립 복원 대상"]
+    CLIENT -->|"쿼리·INSERT"| DIST
+    DIST -->|"sharding key로 라우팅"| SHA
+    DIST -->|"sharding key로 라우팅"| SHB
+    SHA -.->|"replicated table 조정"| KEEPER
+    SHB -.->|"replicated table 조정"| KEEPER
+    SHA -->|"BACKUP"| BACKUP
+    SHB -->|"BACKUP"| BACKUP
+    BACKUP -->|"RESTORE"| RESTORE
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class DIST,A1,A2,B1,B2,RESTORE proc
+    class BACKUP store
+    class K1,K2,K3 ctrl
+    class CLIENT ext
 ```
 
 동일 물리 host의 컨테이너 7개는 protocol 실험에는 쓸 수 있지만 host 장애 내성을 증명하지 못합니다. 다른 failure domain, persistent volume, hostname/macros, Keeper 경로, 사용자/TLS, 포트, 자원 제한, 시작/중지 절차를 명시합니다. `ON CLUSTER` DDL queue 완료도 노드별로 확인합니다. 최소 자원량은 데이터·동시성에 의존하므로 실제 사용량을 측정해 정합니다.

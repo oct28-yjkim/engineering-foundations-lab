@@ -92,13 +92,16 @@ mkdir -p "$ONT_STATE"
 ont infer "$SCHEMA" "$DATA" --profile rdfs --only rdf:type
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-원본 171 → 추론 후 226 (+55)
-  + ex:c-kim rdf:type shop:Party
+원본 171 → 추론 후 226 (+55), 0.04초
   + ex:c-kim rdf:type shop:Customer
+  + ex:c-kim rdf:type shop:Party
   + ex:c-lee rdf:type shop:Party
-  + ex:c-park rdf:type shop:Party
   + ex:c-park rdf:type shop:Customer
+  + ex:c-park rdf:type shop:Party
   + ex:o-1003 rdf:type shop:Order
   + ex:sup-acme rdf:type shop:Party
   + ex:sup-namu rdf:type shop:Party
@@ -112,12 +115,15 @@ ont infer "$SCHEMA" "$DATA" --profile rdfs --only rdf:type
 ont infer "$SCHEMA" "$DATA" --profile owl --show 100 | grep -v 'rdf:type'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-원본 171 → 추론 후 335 (+164)
+원본 171 → 추론 후 335 (+164), 0.09초
   + ex:wh-gimpo shop:locatedIn ex:korea
   + ex:wh-songdo shop:locatedIn ex:korea
-  + ex:c-kim shop:placed ex:o-1004
   + ex:c-kim shop:placed ex:o-1001
+  + ex:c-kim shop:placed ex:o-1004
   + ex:c-lee shop:placed ex:o-1002
   + ex:c-park shop:placed ex:o-1003
 ```
@@ -145,6 +151,9 @@ ont query "$SCHEMA" "$DATA" "$ONT_STATE/mistake.ttl" --infer rdfs -q '
 SELECT ?x ?c WHERE { VALUES ?x { ex:p-kbd ex:sup-acme } ?x a ?c } ORDER BY ?x ?c'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 x           | c
 ------------+--------------
@@ -153,6 +162,7 @@ ex:p-kbd    | shop:Product
 ex:sup-acme | shop:Customer
 ex:sup-acme | shop:Party
 ex:sup-acme | shop:Supplier
+(5행)
 ```
 
 오류가 나지 않고, **키보드가 주문이 되고 공급사가 고객이 됐습니다.** domain·range는 "이 관계를 쓰면 이런 타입이다"라는 추론 규칙이라, 잘못된 데이터를 거르지 않습니다. 걸러 내려면 두 가지 방법이 있습니다.
@@ -169,8 +179,12 @@ EOF
 ont infer "$SCHEMA" "$DATA" "$ONT_STATE/mistake.ttl" "$ONT_STATE/disjoint.ttl" --profile owl --show 0
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [추론 모순] Disjoint classes https://example.org/shop#Product and https://example.org/shop#Order have a common individual https://example.org/data/p-kbd
+원본 173 → 추론 후 340 (+167), 0.12초
 ```
 
 이제 추론기가 "상품이면서 주문인 것"을 모순으로 보고합니다.
@@ -191,17 +205,19 @@ ont query "$SCHEMA" "$DATA" "$ONT_STATE/two-customers.ttl" --infer owl -q '
 SELECT ?n WHERE { ex:c-kim shop:name ?n }'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 a        | b
 ---------+---------
 ex:c-kim | ex:c-lee
-```
-
-```text
+(1행)
 n
----
+------
 김하늘
 이도윤
+(2행)
 ```
 
 SQL이라면 "고객이 둘이라 오류"지만, OWL은 이름이 달라도 같은 대상일 수 있다고 보므로(고유 이름 가정 없음) **김하늘 = 이도윤**이라고 결론 냅니다. 이후 김하늘의 이름이 두 개가 됩니다. 서로 다른 고객임을 알리려면 `ex:c-kim owl:differentFrom ex:c-lee`를 적거나(그러면 모순으로 바뀜), 04강의 SHACL `sh:maxCount 1`로 검사합니다.

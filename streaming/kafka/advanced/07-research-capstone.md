@@ -72,12 +72,22 @@ K08에서 만든 consume-transform-produce를 작은 서비스로 정리합니�
 
 다음 설계는 실제 배포가 아니라 후속 구축을 위한 계약입니다. 이미 해당 DB 트랙을 수행했다면 기존 스키마·실험을 참고하고, 그렇지 않으면 각 시스템의 책임과 불변식을 정의하는 데 집중합니다.
 
-```text
-PostgreSQL 업무 transaction + outbox 또는 logical decoding
-    -> source position / stable event_id / schema version
-    -> Kafka partitioned history + Kafka 처리/offset 상태
-    -> ClickHouse raw event / latest state / 검증된 분석 집계
-    -> 독립 원장 대조와 재처리/복구 경로
+**그림 A7-1. 논리 구조: PostgreSQL → Kafka → ClickHouse 파이프라인**
+
+```mermaid
+flowchart LR
+    PG[("PostgreSQL<br/>업무 트랜잭션 + outbox<br/>또는 logical decoding")]
+    EV["source position<br/>stable event_id · schema version"]
+    KF[("Kafka<br/>파티션별 이력 + 처리·오프셋 상태")]
+    CH[("ClickHouse<br/>raw event · latest state<br/>검증된 분석 집계")]
+    LEDGER["독립 원장 대조<br/>재처리·복구 경로"]
+    PG -->|"변경 캡처"| EV
+    EV -->|"produce"| KF
+    KF -->|"consume·적재"| CH
+    CH -.->|"대조"| LEDGER
+    PG -.->|"원본 기준"| LEDGER
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PG,KF,CH store
 ```
 
 반드시 답할 질문은 여섯 가지입니다.

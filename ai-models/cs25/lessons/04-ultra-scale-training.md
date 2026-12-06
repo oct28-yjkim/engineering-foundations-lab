@@ -100,6 +100,9 @@ source ai-models/cs25/labs/env.sh
 cs25 zero --params 70 --gpus 64
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 모델 70B 파라미터, GPU 64장, 활성값 제외
 단계                   파라미터        기울기       옵티마이저         합계     80GB에 들어감

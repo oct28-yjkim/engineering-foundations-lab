@@ -12,6 +12,13 @@ Elman형 recurrent layer는 `hₜ=tanh(Wₓxₜ+Wₕhₜ₋₁+b)`처럼 현재 
 python3 -B ai-models/dl-paper-lab/labs/lab.py --lab sequence
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect match=regex -->
+```text
+"lab": "sequence".*"status": "PASS"
+```
+
 기본은 합성 sequence의 다음 token을 학습하는 **작은 Elman RNN**입니다. 초기/최종 cross entropy, recurrent parameter의 finite difference, teacher-forced 예측과 별도 autoregressive rollout을 읽습니다. 반복 규칙의 next-token 문제는 짧은 문맥 baseline으로도 풀릴 수 있습니다. 긴 기억을 입증하려면 같은 최근 token인데 더 먼 문맥 때문에 정답이 달라지는 별도 task가 필요합니다.
 
 ## teacher forcing과 생성

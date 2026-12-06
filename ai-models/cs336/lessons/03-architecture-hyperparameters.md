@@ -77,7 +77,7 @@ sequenceDiagram
 
 ## 5. LAB (복사해 실행)
 
-비용 0원. LAB 3-3만 CPU 4코어에서 약 15분 걸립니다(`<!-- check: skip -->`로 자동 검사에서 제외).
+비용 0원. LAB 3-3만 CPU 4코어에서 약 15분 걸립니다(자동 검사에서는 건너뜀).
 
 ### LAB 3-1. 관례 값 확인
 
@@ -86,6 +86,9 @@ source ai-models/cs336/labs/env.sh
 cs336 arch
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 LLaMA-2 7B           d= 4096 d_ff/d=2.69    헤드x헤드차원/d=1.00 d/층=128
 LLaMA-2 70B          d= 8192 d_ff/d=3.50    헤드x헤드차원/d=1.00 d/층=102
@@ -100,9 +103,13 @@ source ai-models/cs336/labs/env.sh
 cs336 zloss
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-로짓 평균   0: log Z 평균    7.40 → z-loss(1e-4·log²Z) 0.0055
-로짓 평균  50: log Z 평균   57.40 → z-loss(1e-4·log²Z) 0.3295
+로짓 평균   0: log Z 평균    7.41 → z-loss(1e-4·log²Z) 0.0055
+로짓 평균  10: log Z 평균   17.40 → z-loss(1e-4·log²Z) 0.0303
+로짓 평균  50: log Z 평균   57.39 → z-loss(1e-4·log²Z) 0.3294
 ```
 
 교차 엔트로피는 로짓 전체를 같은 값만큼 옮겨도 변하지 않으므로 log Z가 표류할 수 있고, bf16에서 exp가 넘칩니다. z-loss는 그 표류에만 벌점을 줍니다.
@@ -117,22 +124,29 @@ py ai-models/cs336/labs/a1/train.py prepare --input $CS336_DATA/a1/tinystories_5
 py ai-models/cs336/labs/a1/train.py train --overfit --steps 200
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-train: ... → 1,354,119 토큰 (...)
-val: ... → 70,299 토큰 (...)
+train: 4,984,361 바이트 → 1,354,119 토큰 (3.68 바이트/토큰)
+val: 258,506 바이트 → 70,299 토큰 (3.68 바이트/토큰)
 ...
-step   200 | train 0.002 | val ... (과적합 모드라 val은 의미 없음)
+비임베딩 파라미터 0.85M | 스텝당 4,096 토큰 | 총 0.8M 토큰
+step   100 | train 0.01
+step   200 | train 0.00
 ```
 
 배치 하나에 손실이 0 근처로 떨어지면 모델·손실·옵티마이저 연결이 맞습니다(디버깅 1순위 습관). 이제 본 학습입니다.
 
-<!-- check: skip -->
+<!-- lab: skip reason="CPU 4코어 약 15분 학습" -->
 ```bash
 source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a1/train.py train --preset cpu --steps 1500
 py ai-models/cs336/labs/a1/train.py generate --prompt "Once upon a time"
 py ai-models/cs336/labs/a1/train.py generate --prompt "Once upon a time" --no-cache
 ```
+
+출력 예시:
 
 ```text
 비임베딩 파라미터 0.85M | 스텝당 4,096 토큰 | 총 6.1M 토큰

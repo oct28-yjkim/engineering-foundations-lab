@@ -82,6 +82,9 @@ source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a3/isoflops.py fit
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 실행 72개, 예산 9개: 6e+18, 1e+19, 3e+19, 6e+19, 1e+20, 3e+20, 6e+20, 1e+21, 3e+21
      예산 C |        N_opt |   D_opt=C/6N |  토큰/파라미터 | 최저 손실
@@ -100,12 +103,14 @@ py ai-models/cs336/labs/a3/isoflops.py fit
 
 01강의 TinyStories 토큰으로 2층 트랜스포머(문맥 64, 배치 16)를 폭 5가지 x 예산 2가지로 학습합니다. 예산이 작아 Chinchilla 영역은 아니지만 "예산이 커지면 최적 폭이 커지는가"를 직접 봅니다.
 
-<!-- check: skip -->
+<!-- lab: skip reason="CPU 약 20~30분 스윕" -->
 ```bash
 source ai-models/cs336/labs/env.sh
 py ai-models/cs336/labs/a3/isoflops.py sweep
 py ai-models/cs336/labs/a3/isoflops.py fit --data $CS336_WORK/my_isoflops.json
 ```
+
+출력 예시:
 
 ```text
 C=1e+12 d_model=  32 N=   23,712 스텝  6864 → 검증 손실 3.165
@@ -137,6 +142,9 @@ source ai-models/cs336/labs/env.sh
 cs336 mup
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 폭 | SP(Adam lr 고정) 출력 변화 | muP(lr ∝ 1/폭) 출력 변화
    64 |     0.0133 |     0.0131

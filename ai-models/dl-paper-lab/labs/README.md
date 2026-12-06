@@ -20,6 +20,13 @@ python3 -B -m unittest discover -s ai-models/dl-paper-lab/labs -p 'test_*.py'
 python3 -B -O -m unittest discover -s ai-models/dl-paper-lab/labs -p 'test_*.py'
 ```
 
+강의 문서의 명령 블록을 공통 러너로 한 번에 실행하고 "예상 출력"(판정 줄)과 비교합니다(규격: [LAB 표준](../../../foundations/lab-standard.md)).
+
+```bash
+python3 scripts/lab_run.py ai-models/dl-paper-lab             # 전체 강의 + lab_check(실험 전부 PASS)
+python3 scripts/lab_run.py ai-models/dl-paper-lab --mode smoke  # lab_up → lab_check → lab_down
+```
+
 각 실험은 JSON 한 줄의 `expected`, `observed`, `scope`를 출력합니다. 성공은 exit 0, 검산/수치 실패는 `ERROR` 및 exit 1, 잘못된 CLI 선택은 exit 2입니다. `assert`에 기대지 않아 `-O`에서도 검산을 생략하지 않습니다. 여러 실험 중 뒤의 실험이 실패하면 앞의 `PASS`만 보고 전체 성공으로 판단하지 말고 **최종 exit code와 네 실험 결과**를 확인합니다.
 
 seed는 `20261005`, 데이터·step 수·차원은 고정입니다. 실행 시간/처리량은 benchmark 지표로 사용하지 않습니다. JSON의 소수는 유효숫자 9자리로 표시하며 아주 작은 finite-difference 오차를 정밀도가 완벽한 0으로 반올림하지 않습니다. 운영체제·Python/libm 차이의 마지막 자릿수까지 동일하다고 보장하지 않습니다.

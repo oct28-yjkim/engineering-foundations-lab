@@ -146,7 +146,7 @@ def cmd_infer(a):
     print(f"원본 {len(before)} → 추론 후 {len(out)} (+{len(new)}), {sec:.2f}초")
     focus = [t for t in new if (a.all or str(t[0]).startswith(str(EX)))
              and (a.only is None or short(t[1], out) == a.only)]
-    focus.sort(key=lambda t: (short(t[1], out), short(t[0], out)))
+    focus.sort(key=lambda t: (short(t[1], out), short(t[0], out), short(t[2], out)))
     for s, p, o in focus[: a.show]:
         print(f"  + {short(s, out)} {short(p, out)} {short(o, out)}")
     if a.output:
@@ -163,7 +163,8 @@ def cmd_validate(a):
     print("통과" if conforms else "위반 있음")
     q = """SELECT ?focus ?path ?msg ?val WHERE {
              ?r a sh:ValidationResult ; sh:focusNode ?focus ; sh:resultMessage ?msg .
-             OPTIONAL { ?r sh:resultPath ?path } OPTIONAL { ?r sh:value ?val } } ORDER BY ?focus"""
+             OPTIONAL { ?r sh:resultPath ?path } OPTIONAL { ?r sh:value ?val } }
+             ORDER BY ?focus ?path ?msg ?val"""
     for f, p, m, v in report.query(q, initNs=PREFIXES):
         print(f"  - {short(f, data)} {'' if p is None else short(p, data)} : {m}" + ("" if v is None else f" (값 {v})"))
     sys.exit(0 if conforms else 1)

@@ -43,6 +43,18 @@ output = A V                         # [n, d_v]
 python3 ai-models/llm-paper-lab/labs/lab.py --lab attention
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect -->
+```text
+"lab": "attention",
+"status": "PASS",
+"causal prefix invariance"
+"future-leak negative control"
+"key padding"
+"normalization"
+```
+
 1. 입력·출력과 mask의 shape를 주석으로 복원하고, softmax 행 합과 causal 영역을 독립 계산한다.
 2. 미래 token의 K/V를 크게 바꾼 뒤 이전 위치 출력의 불변성을 검사한다. 비교 허용오차는 float64 작은 배열 기준 `1e-10`처럼 실행 전에 정한다.
 3. mask를 제거한 대조군에서는 같은 교란이 출력에 영향을 주는 입력을 만든다. 단순히 모든 V가 같은 fixture로 비교하면 잘못된 mask도 통과할 수 있다.

@@ -108,6 +108,9 @@ cs25 list
 cs25 halluworld
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 충돌 규칙: user (user=사용자 설정 우선, world=실세계 우선)
 사례                                참조 세계     판정

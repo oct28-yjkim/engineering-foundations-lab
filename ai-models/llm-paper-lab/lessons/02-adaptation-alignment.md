@@ -41,6 +41,17 @@ base weight 자체가 저랭크라는 주장이 아니다. 원문의 초기화�
 python3 ai-models/llm-paper-lab/labs/lab.py --lab lora
 ```
 
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect -->
+```text
+"lab": "lora",
+"status": "PASS",
+"merge algebra"
+"parameter counts"
+"initial A/B finite-difference gradients"
+```
+
 제공 검사는 작은 선형층의 merge 동치, parameter 수, B=0 초기 상태의 A/B finite-difference gradient다. optimizer step은 제공하지 않는다. [실습 문서](../labs/README.md)를 확인하고 아래 학습·양자화 비교는 학습자가 확장한다.
 
 1. base weight와 trainable 배열을 분리하고 한 step 전후 hash/값을 비교한다. adapter만 학습했는지 실제로 확인한다.
@@ -134,6 +145,18 @@ completion log-probability는 조건부 token log-probability의 **합**이다. 
 
 ```bash
 python3 ai-models/llm-paper-lab/labs/lab.py --lab dpo
+```
+
+예상 출력(판정 줄만 비교):
+
+<!-- lab: expect -->
+```text
+"lab": "dpo",
+"status": "PASS",
+"reference-relative margin"
+"log(2) baseline"
+"gradient direction"
+"extreme-margin stability"
 ```
 
 제공 모형은 scalar 목적함수 검사다. 실제 LLM forward/backward나 인간 선호 개선을 실행하지 않는다. 아래는 독립 검산·확장 과제다.

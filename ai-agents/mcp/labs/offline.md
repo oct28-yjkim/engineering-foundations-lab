@@ -17,6 +17,31 @@ python3 -B -m unittest discover -s ai-agents/mcp/labs -p test_offline_lab.py -v
 python3 -B -O -m unittest discover -s ai-agents/mcp/labs -p test_offline_lab.py
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
+```text
+revision-gate
+tool-contract
+request-ledger
+principal-cache
+...
+"same_principal_hit": true
+...
+"business_effects": 1,
+"first_request_state": "unknown",
+...
+"modern_prior_session_required": false,
+...
+"unknown_tool": "protocol-error",
+"valid": "success",
+"zero_divisor": "tool-error"
+...
+OK
+...
+OK
+```
+
 기본 호출은 도움말만 출력한다. `--lab revision-gate`처럼 하나만 실행해도 된다. 실제 실행 시간은 성능 지표가 아니다. 출력의 핵심 oracle은 다음과 같다.
 
 | 실험 | 관찰값 | 무엇을 의미하는가 |
@@ -91,9 +116,22 @@ Modern 연결 소실 뒤 재발행은 새 RPC ID를 사용한다. 이 실험은 
 
 `BusinessStore`는 별도의 합성 counter다. `(principal, tenant, business key)`와 업무 인자 fingerprint를 원자적으로 저장한다고 **가정**한다. 같은 key·같은 의도는 같은 receipt, 같은 key·다른 의도는 오류다. RPC ID는 이 저장소의 key가 아니다.
 
-```text
-rpc-1 전송 → 업무 counter 증가 → 응답 stream 소실 → 결과 unknown
-rpc-2 전송 → 동일 business key 확인 → 기존 receipt 반환 → counter는 1
+**그림 L1-1. 동작 흐름: 응답 소실 뒤 재발행과 receipt**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant S as 서버
+    participant BS as BusinessStore
+    C->>S: rpc-1 (business key K)
+    S->>BS: K 저장, counter 증가 → 1
+    S--xC: 응답 stream 소실
+    Note over C: 결과 unknown
+    C->>S: rpc-2 (새 RPC ID, 같은 business key K)
+    S->>BS: K 확인
+    BS-->>S: 기존 receipt
+    S-->>C: 기존 receipt 반환 (counter는 1 유지)
 ```
 
 ### 반례를 만들어 볼 것
