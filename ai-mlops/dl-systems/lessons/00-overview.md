@@ -1,0 +1,168 @@
+# 00. 개요: 딥러닝 프레임워크를 직접 만든다는 것
+
+[학습 순서](../learning-path.md) · [다음: 01 ML 복습과 소프트맥스 회귀 →](01-ml-refresher.md)
+
+[용어 사전](../glossary.md#00-개요) · 원 강의 [Lecture 1 - Introduction](https://www.youtube.com/watch?v=ftP5HeOvsI0) (57분, Zico Kolter·Tianqi Chen)
+
+**한 줄 요약:** PyTorch 같은 딥러닝 라이브러리는 "자동미분 + 경사 기반 최적화 + 효율적인 선형대수"라는 세 부품이 전부입니다. 이 코스는 그 세 부품을 numpy 위에 직접 쌓은 작은 라이브러리 **needle-mini**로 하나씩 확인합니다.
+
+이 강의를 마치면:
+
+- 딥러닝 시스템을 배워야 하는 이유 세 가지를 말합니다.
+- needle(원 과제)과 이 코스의 needle-mini가 어떤 층으로 이루어지는지 그림으로 설명합니다.
+- LAB 환경을 켜고 첫 명령과 기울기 검사 스크립트를 실행합니다.
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 딥러닝 시스템 | 자동차 엔진 | 모델을 정의·학습·실행하게 해 주는 라이브러리(PyTorch, TensorFlow, JAX) |
+| needle | 교육용 조립 키트 | CMU 10-414 과제에서 학생이 직접 만드는 PyTorch 비슷한 라이브러리(NEcessary Elements of Deep LEarning) |
+| needle-mini | 이 코스의 축소판 키트 | 이 저장소의 `labs/needle/`. numpy만 써서 약 1,100줄 |
+| 자동미분 | 계산 과정을 녹화해 거꾸로 재생 | 계산 그래프를 기록했다가 역순으로 기울기를 구하는 기법 |
+| 경사하강 | 안개 속에서 발밑 경사만 보고 내려가기 | θ ← θ − α∇f(θ). 딥러닝 학습의 99%를 움직이는 한 줄 |
+| 하드웨어 가속 | 고속도로 | 같은 계산을 CPU 벡터 명령·GPU 수천 개 코어로 빠르게 |
+
+## 2. 구조: 라이브러리의 층
+
+```mermaid
+flowchart TB
+    subgraph User["사용자 코드"]
+        T["학습 루프<br/>reset_grad → forward → loss → backward → step"]
+    end
+    subgraph NN["nn · optim · data (06강)"]
+        M["Module: Linear, Conv, LSTM, Attention"]
+        O["Optimizer: SGD, Adam"]
+        D["DataLoader"]
+    end
+    subgraph AG["autograd (03·04강)"]
+        TS["Tensor: cached_data, op, inputs, grad"]
+        OP["Op: compute + gradient"]
+    end
+    subgraph ARR["배열 백엔드 (07강)"]
+        NP["numpy (이 코스 기본)"]
+        ND["NDArray: shape, strides, offset<br/>CPU·CUDA 커널(원 과제 HW3)"]
+    end
+    T --> M & O & D
+    M --> TS
+    O --> TS
+    TS --> OP --> NP
+    OP -.원 과제.-> ND
+```
+
+원 과제(HW0~HW4)와 이 코스의 대응은 이렇습니다.
+
+| 원 과제 | 내용 | 이 코스 |
+| --- | --- | --- |
+| HW0 | 소프트맥스 회귀, 손 역전파, C++ 백엔드 | 01·02강 `dls softmax`, `dls backprop` |
+| HW1 | 자동미분(Value·Tensor·Op, 역방향 모드) | 03·04강, `needle/autograd.py`, `needle/ops.py` |
+| HW2 | nn 모듈, 옵티마이저, 데이터 로더 | 05·06강, `needle/nn.py`, `needle/optim.py` |
+| HW3 | NDArray(strides), CPU·CUDA 백엔드 | 07강, `needle/ndarray.py`(파이썬 축소판), `dls matmul` |
+| HW4 | CNN, RNN·LSTM, 트랜스포머 | 08~10강, `nn.Conv`, `nn.LSTMCell`, `nn.SelfAttention` |
+
+## 3. 동작 흐름: 학습 한 스텝
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 학습 루프
+    participant M as Module
+    participant G as 계산 그래프
+    participant O as Optimizer
+    U->>O: reset_grad() (지난 기울기 지우기)
+    U->>M: model(x)
+    M->>G: 연산마다 Tensor 노드 생성 + numpy로 즉시 계산(eager)
+    U->>G: loss.backward()
+    G->>G: 역위상 순서로 adjoint 계산, 잎(파라미터)에 grad 저장
+    U->>O: step()
+    O->>M: w.data = w.data − lr·g (그래프 밖에서 제자리 갱신)
+```
+
+## 4. 기능 한눈에: 왜 배우나
+
+Kolter가 1강에서 든 이유는 세 가지입니다.
+
+| 이유 | 설명 | 강의 속 근거 |
+| --- | --- | --- |
+| 1. 시스템을 만들려면 | 프레임워크 판도는 아직 유동적(JAX의 등장) | Torch(Lua) → TensorFlow·PyTorch → JAX |
+| 2. 내부를 알면 더 잘 쓴다 | 가장 강조한 이유. 메모리 누수, 느린 코드, 이상한 기울기를 스스로 진단 | Kolter가 PyTorch CUDA 커널의 stride 가정 버그를 찾은 일화 |
+| 3. 재미 | 핵심 알고리즘은 단순. 2,000줄 미만으로 GPU·CNN·RNN·트랜스포머가 되는 라이브러리 가능 | Tianqi가 2012년에 ImageNet CNN GPU 구현에 44,000줄·6개월, 지금은 약 100줄 |
+
+Kolter의 관찰: Google Trends에서 딥러닝 관심이 급증한 시점은 AlexNet(2012)보다 Keras·TensorFlow·PyTorch가 나온 2015~16년과 겹칩니다. "쓰기 쉬운 자동미분 라이브러리"가 확산의 가장 큰 동력이었다는 주장입니다.
+
+## 5. LAB (복사해 실행)
+
+준비물은 `python3`와 `numpy`뿐입니다. GPU, 인터넷 다운로드, API 키가 필요 없고 **비용은 0원**입니다. 저장소 루트에서 실행합니다.
+
+```bash
+source ai-mlops/dl-systems/labs/env.sh
+python3 -c "import numpy; print('numpy', numpy.__version__)"
+dls list
+```
+
+`dls list`가 강의 번호별 명령 25개를 보여 주면 준비 끝입니다.
+
+### LAB 0-1. needle-mini 첫 텐서
+
+```bash
+python3 - <<'EOF'
+import sys; sys.path.insert(0, "ai-mlops/dl-systems/labs")
+import needle as ndl
+x = ndl.Tensor([1.0, 2.0, 3.0])
+y = (x * x + 1).sum()
+print("y =", y.numpy(), "| y.op =", type(y.op).__name__, "| 입력 수 =", len(y.inputs))
+y.backward()
+print("dy/dx =", x.grad.numpy(), "(식: 2x)")
+EOF
+```
+
+```text
+y = 17.0 | y.op = Summation | 입력 수 = 1
+dy/dx = [2. 4. 6.] (식: 2x)
+```
+
+### LAB 0-2. 모든 연산의 기울기 검사
+
+needle-mini의 연산·모듈 20개를 float64 중앙 차분과 비교합니다(04강에서 원리를 다룹니다).
+
+```bash
+python3 ai-mlops/dl-systems/labs/gradcheck.py | tail -4
+```
+
+```text
+OK   LSTMCell               최대 오차 1.3e-10
+OK   SelfAttention causal   최대 오차 6.4e-10
+OK   log                    최대 오차 1.1e-10
+통과 20/20
+```
+
+## 6. 제약사항
+
+| 대상 | 제약 | 결과·대응 |
+| --- | --- | --- |
+| needle-mini 백엔드 | numpy만 사용, GPU 없음 | 속도는 PyTorch보다 훨씬 느림. 데이터는 작은 합성 데이터(나선, 막대 이미지, 비트열) |
+| NDArray | 파이썬 축소판, 연산은 numpy가 수행 | strides·compact 개념 확인용. 원 과제의 C++·CUDA 커널은 07강 설명과 원 과제 저장소로 |
+| 원 과제 자동채점 | CMU 수강생·공개 과정 등록자용 | 이 코스는 채점 대신 `gradcheck.py`와 LAB 출력으로 확인 |
+| 강의 영상 | 2022년 공개판(dlsyscourse.org) | 22강(사전학습 모델 맞춤)은 영상 없이 슬라이드만 공개 |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 해결 |
+| --- | --- | --- |
+| `dls: command not found` | env.sh를 source하지 않음 | `source ai-mlops/dl-systems/labs/env.sh` |
+| `numpy가 필요합니다` | numpy 미설치 | Ubuntu 24.04: `sudo apt-get install -y python3-numpy`, AL2023: `python3 -m pip install --user numpy` |
+| `ModuleNotFoundError: needle` | 저장소 루트가 아닌 곳에서 실행 | 저장소 루트로 이동하거나 `sys.path`에 labs 경로 추가 |
+
+## 8. 확인 문제
+
+1. needle-mini의 네 층(사용자 코드, nn, autograd, 배열 백엔드) 중 "기울기를 어떻게 구하는지"를 아는 층은?
+2. 학습 한 스텝에서 `reset_grad()`를 빼먹으면 무슨 일이 생길까요?
+3. Kolter가 꼽은 "딥러닝 확산의 가장 큰 동력"은 무엇이었나요?
+
+<details><summary>정답 보기</summary>
+
+1. autograd. Op마다 `gradient`를 정의하고 Tensor 그래프를 역순으로 돕니다. nn 모듈은 순방향만 정의합니다.
+2. 이 코스의 needle-mini는 backward 때 grad를 새로 대입하므로 값이 누적되지는 않지만, PyTorch는 `.grad`에 더하기 때문에 이전 스텝 기울기가 쌓입니다. 습관적으로 매 스텝 지웁니다.
+3. 쓰기 쉬운 자동미분 라이브러리(TensorFlow·PyTorch·Keras)의 등장.
+
+</details>
