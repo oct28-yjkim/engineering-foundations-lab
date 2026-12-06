@@ -72,7 +72,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | Cilium Gateway API | [순서·역할·실습 범위](networking/cilium-gateway/README.md) | 8주: Gateway API → TLS·참조·정책·Hubble·복구; 환경 별도 준비 |
 | Istio | [순서·책·실습 범위](networking/istio/README.md) | 10주: Istio in Action 주제 → sidecar·보안·ambient/waypoint; 실행 미검증 |
 | PostgreSQL | [순서·기능·실습·지원 범위](databases/postgresql/learning-path.md) | SQL·세션: 요청마다 결과의 의미와 실행 주체가 있다 → 운영/평가 또는 다음 학습 |
-| ClickHouse | [순서·기능·실습·지원 범위](databases/clickhouse/learning-path.md) | 타입·SQL 의미: NULL·중복·시간대가 집계 정답을 바꾼다 → 운영/평가 또는 다음 학습 |
+| ClickHouse | [순서·기능·실습](databases/clickhouse/learning-path.md) | 00 구조·첫 쿼리 → 열 저장·MergeTree·쿼리 실행·쓰기 경로·엔진/MV·JOIN 딥다이브 → 07 운영·장애 훈련 |
 | MySQL | [순서·기능·실습·지원 범위](databases/mysql/learning-path.md) | SQL·clustered index: PK와 secondary index의 접근 비용이 다르다 → 운영/평가 또는 다음 학습 |
 | DuckDB | [순서·기능·실습](databases/duckdb/learning-path.md) | 00 구조·첫 쿼리 → 저장·실행·트랜잭션·외부 파일·메모리 딥다이브 → 06 Python·장애 훈련 |
 | Neo4j | [순서·기능·실습](databases/neo4j/learning-path.md) | 00 그래프 모델 → Cypher·저장 구조·인덱스/실행 계획·경로 딥다이브 → 05 트랜잭션·운영 |
