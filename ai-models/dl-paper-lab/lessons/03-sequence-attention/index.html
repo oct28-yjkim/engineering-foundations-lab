@@ -1,0 +1,3530 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/ai-models/dl-paper-lab/lessons/03-sequence-attention/">
+      
+      
+        <link rel="prev" href="../02-convolution-regularization/">
+      
+      
+        <link rel="next" href="../04-language-model-bridge/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>03. 시퀀스와 어텐션 딥다이브 — 같은 가중치를 시간에 나눠 쓰기 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#03-시퀀스와-어텐션-딥다이브--같은-가중치를-시간에-나눠-쓰기" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              03. 시퀀스와 어텐션 딥다이브 — 같은 가중치를 시간에 나눠 쓰기
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_16" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_16" id="__nav_16_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_16_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_16">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AI 모델 원리
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/environment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    논문 실험 공통
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../math/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    수학 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ai-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 전체 지도 — 4개 카테고리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../cme295/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CME295 트랜스포머·LLM
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../cs25/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS25 트랜스포머 연구 강연
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../cs336/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS336 LLM 밑바닥부터
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_16_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DL 논문 실험
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_16_8" id="__nav_16_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_16_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_16_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    DL 논문 실험
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DL 논문 실험 — 학습 순서
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DL 커리큘럼: 내부 계산을 검증하고 LLM으로 연결하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_16_8_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_16_8_4" id="__nav_16_8_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_16_8_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_16_8_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-backprop-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 역전파와 최적화 딥다이브 — 기울기는 어떻게 계산되고 어디에 쌓이나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-convolution-regularization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 합성곱과 일반화 딥다이브 — 필터 하나를 모든 위치에 나눠 쓰기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 시퀀스와 어텐션 딥다이브 — 같은 가중치를 시간에 나눠 쓰기
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 시퀀스와 어텐션 딥다이브 — 같은 가중치를 시간에 나눠 쓰기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 구조">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2-1-물리-구조-bptt가-붙잡는-메모리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-1. 물리 구조: BPTT가 붙잡는 메모리
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-2-논리-구조-펼친-rnn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-2. 논리 구조: 펼친 RNN
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-3-논리-구조-인코더-디코더와-어텐션" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-3. 논리 구조: 인코더-디코더와 어텐션
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-순전파와-bptt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 순전파와 BPTT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-teacher-forcing과-생성" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. teacher forcing과 생성
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-rnn-학습-teacher-forcing-생성-인과성" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. RNN 학습, teacher forcing, 생성, 인과성
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-기울기-소실과-폭발을-시점별로-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. 기울기 소실과 폭발을 시점별로 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-판정-실행" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. 판정 실행
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-language-model-bridge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 언어 모델에서 LLM으로 딥다이브 — 다음 토큰 확률과 인과 마스크
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DL 논문 실험 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../papers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DL 논문 지도: 계산 그래프에서 언어모델까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../llm-paper-lab/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LLM 논문 실험
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ml-paper-lab/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ML 논문 실험
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ML에서 DL과 LLM으로 이어지는 논문 학습 경로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 구조">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2-1-물리-구조-bptt가-붙잡는-메모리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-1. 물리 구조: BPTT가 붙잡는 메모리
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-2-논리-구조-펼친-rnn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-2. 논리 구조: 펼친 RNN
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-3-논리-구조-인코더-디코더와-어텐션" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-3. 논리 구조: 인코더-디코더와 어텐션
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-순전파와-bptt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 순전파와 BPTT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-teacher-forcing과-생성" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. teacher forcing과 생성
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-rnn-학습-teacher-forcing-생성-인과성" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. RNN 학습, teacher forcing, 생성, 인과성
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-기울기-소실과-폭발을-시점별로-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. 기울기 소실과 폭발을 시점별로 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-판정-실행" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. 판정 실행
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/ai-models/dl-paper-lab/lessons/03-sequence-attention.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="03-시퀀스와-어텐션-딥다이브--같은-가중치를-시간에-나눠-쓰기">03. 시퀀스와 어텐션 딥다이브 — 같은 가중치를 시간에 나눠 쓰기<a class="headerlink" href="#03-시퀀스와-어텐션-딥다이브--같은-가중치를-시간에-나눠-쓰기" title="Permanent link">&para;</a></h1>
+<p><a href="../02-convolution-regularization/">← 02 합성곱과 일반화</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../04-language-model-bridge/">다음: 04 언어 모델에서 LLM으로 →</a></p>
+<p><a href="../../glossary/#03-시퀀스와-어텐션">용어 사전</a> · 원전: <a href="https://www.bioinf.jku.at/publications/older/2604.pdf">DL03 LSTM(1997)</a> · <a href="https://arxiv.org/abs/1409.3215">DL05 Seq2Seq(2014)</a> · <a href="https://arxiv.org/abs/1409.0473">DL06 Bahdanau 어텐션(2014)</a> · <a href="../../papers/">논문 지도</a></p>
+<p><strong>한 줄 요약:</strong> 순환 신경망(RNN)은 <strong>같은 가중치를 매 시점 다시 쓰면서</strong> 이전 시점의 은닉 상태를 다음 시점으로 넘깁니다. 펼쳐 보면 시간 길이만큼 깊은 신경망이고, 역전파(BPTT)는 모든 시점의 기여를 같은 가중치에 더합니다. 시점을 거슬러 올라갈수록 기울기가 곱해져 사라지거나 커지는 문제를 LSTM의 게이트가, 고정 크기 상태 하나에 모든 정보를 담는 문제를 어텐션이 풀었습니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>3개 기호가 반복되는 시퀀스를 작은 RNN으로 학습하고, teacher forcing 평가와 생성 결과를 따로 읽습니다.</li>
+<li>앞부분이 같은 두 입력의 앞부분 출력이 정확히 같은지(인과성) 확인합니다.</li>
+<li>순환 가중치의 크기에 따라 기울기가 사라지거나 커지는 것을 시점별 숫자로 봅니다.</li>
+<li>LSTM 게이트와 어텐션이 각각 어떤 정보 경로를 추가하는지 그림으로 설명합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>시퀀스</td>
+<td>한 줄로 늘어선 구슬</td>
+<td>순서가 있는 토큰 목록. 이 LAB은 기호 0·1·2</td>
+</tr>
+<tr>
+<td>순환 신경망(RNN)</td>
+<td>매 페이지 요약 메모를 다음 페이지로 넘기며 읽기</td>
+<td><code>h_t = tanh(W_x·x_t + W_h·h_(t−1) + b)</code>. 같은 W를 모든 시점에 사용</td>
+</tr>
+<tr>
+<td>은닉 상태(hidden state) h</td>
+<td>넘겨주는 요약 메모</td>
+<td>지금까지 본 입력을 담은 고정 크기 벡터. 이 LAB은 4칸</td>
+</tr>
+<tr>
+<td>펼치기(unroll)</td>
+<td>메모 넘기는 과정을 한 장에 다 그리기</td>
+<td>시점 T개를 T층 신경망처럼 나열</td>
+</tr>
+<tr>
+<td>BPTT</td>
+<td>펼친 그림 위의 역전파</td>
+<td>시점 T에서 1로 내려가며 같은 W에 기울기를 더함</td>
+</tr>
+<tr>
+<td>기울기 소실·폭발</td>
+<td>귓속말 전달이 끝에 가면 사라지거나 부풀기</td>
+<td>시점마다 <code>W_h</code>와 <code>tanh</code> 미분이 곱해져 0이나 무한대로</td>
+</tr>
+<tr>
+<td>teacher forcing</td>
+<td>받아쓰기 연습 때 정답 앞부분을 보여 주기</td>
+<td>학습·평가 때 이전 시점 <strong>정답</strong> 토큰을 입력</td>
+</tr>
+<tr>
+<td>생성(rollout)</td>
+<td>혼자 이어서 쓰기</td>
+<td>모델이 낸 토큰을 다음 입력으로 다시 넣음</td>
+</tr>
+<tr>
+<td>인과성(causality)</td>
+<td>미래 페이지를 미리 보지 않기</td>
+<td>시점 t 출력은 t까지의 입력에만 의존</td>
+</tr>
+<tr>
+<td>LSTM</td>
+<td>메모 옆에 지우개·연필 달린 노트</td>
+<td>셀 상태와 입력·출력(이후 망각) 게이트로 정보를 오래 유지</td>
+</tr>
+<tr>
+<td>인코더-디코더</td>
+<td>통역사가 다 듣고 나서 말하기</td>
+<td>입력 시퀀스를 상태로 요약(인코더) → 출력 시퀀스 생성(디코더)</td>
+</tr>
+<tr>
+<td>어텐션(attention)</td>
+<td>말하면서 원문의 필요한 부분을 다시 보기</td>
+<td>디코더 시점마다 인코더 상태들의 가중 평균을 새로 계산</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<h3 id="2-1-물리-구조-bptt가-붙잡는-메모리">2-1. 물리 구조: BPTT가 붙잡는 메모리<a class="headerlink" href="#2-1-물리-구조-bptt가-붙잡는-메모리" title="Permanent link">&para;</a></h3>
+<p><strong>그림 3-1. 물리 구조: RNN 학습 중 python3 프로세스의 메모리</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    USER["학습자 셸&lt;br/&gt;python3 -B lab.py --lab sequence"]
+    subgraph HOST["호스트 (CPU)"]
+        subgraph PROC["python3 프로세스"]
+            LOOP["학습 루프&lt;br/&gt;Adam 100 step"]
+            P[("파라미터 47개&lt;br/&gt;W_x 12 · W_h 16 · W_y 12 · b 7&lt;br/&gt;모든 시점이 공유")]
+            ACT[("시점별 은닉 상태·logit&lt;br/&gt;T개, 길이에 비례")]
+            G[("기울기 47개&lt;br/&gt;시점별 기여 합산")]
+            S[("Adam 상태 m·v&lt;br/&gt;94개")]
+        end
+    end
+    USER --&gt;|"실행"| LOOP
+    LOOP --&gt;|"순전파 t=1..T: 저장"| ACT
+    P --&gt;|"매 시점 같은 값 읽기"| ACT
+    ACT --&gt;|"역전파 t=T..1: += 누적"| G
+    G --&gt;|"step"| S
+    S --&gt;|"갱신"| P
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class LOOP proc
+    class P,ACT,G,S store
+    class USER ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>메모리</th>
+<th>시퀀스 길이 T에 따라</th>
+<th>줄이는 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>파라미터·기울기·옵티마이저 상태</td>
+<td>그대로(47 + 47 + 94개)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>시점별 은닉 상태·logit</td>
+<td>T에 비례. 역전파가 끝날 때까지 모두 보관</td>
+<td>truncated BPTT(k 시점마다 그래프를 끊음), 체크포인팅(일부만 저장하고 다시 계산)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-2-논리-구조-펼친-rnn">2-2. 논리 구조: 펼친 RNN<a class="headerlink" href="#2-2-논리-구조-펼친-rnn" title="Permanent link">&para;</a></h3>
+<p><strong>그림 3-2. 논리 구조: 3시점으로 펼친 Elman RNN</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    X1["x₁"] --&gt;|"W_x"| H1["h₁"]
+    X2["x₂"] --&gt;|"W_x"| H2["h₂"]
+    X3["x₃"] --&gt;|"W_x"| H3["h₃"]
+    H0["h₀ = 0&lt;br/&gt;시퀀스마다 초기화"] --&gt;|"W_h"| H1
+    H1 --&gt;|"W_h (같은 값)"| H2
+    H2 --&gt;|"W_h (같은 값)"| H3
+    H1 --&gt;|"W_y"| Y1["logit₁ → x₂ 예측"]
+    H2 --&gt;|"W_y"| Y2["logit₂ → x₃ 예측"]
+    H3 --&gt;|"W_y"| Y3["logit₃ → x₄ 예측"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class H1,H2,H3 proc
+    class X1,X2,X3 ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+<th>이 LAB 크기</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>입력 가중치 <code>W_x</code></td>
+<td>원-핫 토큰을 은닉 공간으로</td>
+<td>4×3</td>
+</tr>
+<tr>
+<td>순환 가중치 <code>W_h</code></td>
+<td>이전 상태를 다음 상태로 전달. <strong>모든 시점이 공유</strong></td>
+<td>4×4</td>
+</tr>
+<tr>
+<td>출력 가중치 <code>W_y</code></td>
+<td>은닉 상태 → 다음 토큰 logit</td>
+<td>3×4</td>
+</tr>
+<tr>
+<td>초기 상태 <code>h₀</code></td>
+<td>시퀀스마다 0으로 초기화</td>
+<td>4칸</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-3-논리-구조-인코더-디코더와-어텐션">2-3. 논리 구조: 인코더-디코더와 어텐션<a class="headerlink" href="#2-3-논리-구조-인코더-디코더와-어텐션" title="Permanent link">&para;</a></h3>
+<p><strong>그림 3-3. 논리 구조: 어텐션을 쓰는 인코더-디코더</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    SRC["입력 시퀀스"] --&gt;|"인코딩"| E1["인코더 상태 e₁"]
+    SRC --&gt;|"인코딩"| E2["인코더 상태 e₂"]
+    SRC --&gt;|"인코딩"| E3["인코더 상태 e₃"]
+    D["디코더 상태 s_t"] --&gt;|"점수 score(s_t, e_i)"| W["가중치 α_t&lt;br/&gt;softmax, 합 1"]
+    E1 --&gt;|"비교 대상"| W
+    E2 --&gt;|"비교 대상"| W
+    E3 --&gt;|"비교 대상"| W
+    W --&gt;|"Σ α_i·e_i"| C["문맥 벡터 c_t"]
+    C --&gt;|"다음 토큰 생성"| OUT["출력 토큰 y_t"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class E1,E2,E3,D,W,C proc
+    class SRC,OUT ext</code></pre>
+<p><a href="https://arxiv.org/abs/1409.3215">Seq2Seq</a>는 인코더의 마지막 상태 하나만 디코더에 넘겨 긴 문장에서 정보가 병목에 걸렸습니다. <a href="https://arxiv.org/abs/1409.0473">Bahdanau 어텐션</a>은 디코더 시점마다 모든 인코더 상태를 다시 보게 해 이 병목을 없앴고, 04 강의의 Transformer는 순환 없이 어텐션만으로 시퀀스를 처리합니다.</p>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<h3 id="3-1-순전파와-bptt">3-1. 순전파와 BPTT<a class="headerlink" href="#3-1-순전파와-bptt" title="Permanent link">&para;</a></h3>
+<p><strong>그림 3-4. 동작 흐름: 시퀀스 하나의 학습 step</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant T as 학습 루프
+    participant R as RNN (W_x, W_h, W_y)
+    participant M as 은닉 상태 메모리
+    participant G as 기울기
+    T-&gt;&gt;R: h₀ = 0, 시퀀스 [0,1,2,0,…]
+    loop t = 1 … T
+        R-&gt;&gt;M: h_t = tanh(W_x·x_t + W_h·h_(t−1) + b) 저장
+        R-&gt;&gt;T: logit_t, 다음 토큰과 교차 엔트로피
+    end
+    T-&gt;&gt;G: 평균 손실 backward
+    loop t = T … 1
+        M-&gt;&gt;G: dL/dh_t = (t 시점 손실 몫) + (t+1에서 W_h로 돌아온 몫)
+        G-&gt;&gt;G: dL/dW_h += dL/dh_t · tanh' · h_(t−1)ᵀ
+    end
+    Note over G: 같은 W_h에 T개 시점의 기여가 모두 더해짐</code></pre>
+<p><code>dL/dh_t</code>가 한 시점 거슬러 갈 때마다 <code>W_hᵀ · diag(tanh')</code>가 곱해집니다. 이 곱의 크기가 1보다 작으면 먼 시점의 기울기가 지수적으로 사라지고, 크면 커집니다(<a href="https://arxiv.org/abs/1211.5063">Pascanu 등, 2013</a>).</p>
+<h3 id="3-2-teacher-forcing과-생성">3-2. teacher forcing과 생성<a class="headerlink" href="#3-2-teacher-forcing과-생성" title="Permanent link">&para;</a></h3>
+<p><strong>그림 3-5. 동작 흐름: 같은 모델의 두 가지 입력 방식</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant D as 데이터 (정답 시퀀스)
+    participant R as RNN
+    participant O as 출력
+    alt teacher forcing (학습·평가)
+        D-&gt;&gt;R: 시점 t의 정답 토큰
+        R-&gt;&gt;O: 다음 토큰 예측
+        Note over R,O: 틀려도 다음 입력은 다시 정답
+    else 생성 (rollout)
+        D-&gt;&gt;R: 시작 토큰 하나
+        loop 12번
+            R-&gt;&gt;O: 다음 토큰 예측
+            O-&gt;&gt;R: 예측을 다음 입력으로
+        end
+        Note over R,O: 한 번 틀리면 오류가 다음 입력으로 이어짐
+    end</code></pre>
+<p>teacher forcing 정확도가 높아도 생성은 실패할 수 있습니다. 두 결과는 따로 기록합니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>이 LAB(lab.py)</th>
+<th>PyTorch 대응</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Elman RNN</td>
+<td><code>RNN(vocabulary=3, hidden=4)</code></td>
+<td><code>torch.nn.RNN(nonlinearity="tanh")</code></td>
+</tr>
+<tr>
+<td>다음 토큰 손실</td>
+<td><code>RNN.loss(tokens)</code> 입력 <code>tokens[:-1]</code>, 정답 <code>tokens[1:]</code></td>
+<td><code>torch.nn.CrossEntropyLoss</code></td>
+</tr>
+<tr>
+<td>안정한 교차 엔트로피</td>
+<td><code>cross_entropy</code> 최댓값을 빼고 log-sum-exp</td>
+<td><code>CrossEntropyLoss</code>가 내부 처리</td>
+</tr>
+<tr>
+<td>BPTT</td>
+<td>시퀀스 전체 그래프에 <code>backward()</code></td>
+<td>같음. truncated는 <code>h = h.detach()</code></td>
+</tr>
+<tr>
+<td>기울기 자르기</td>
+<td>없음</td>
+<td><code>torch.nn.utils.clip_grad_norm_</code> (기본 2-노름)</td>
+</tr>
+<tr>
+<td>LSTM · GRU</td>
+<td>없음</td>
+<td><code>torch.nn.LSTM</code>, <code>torch.nn.GRU</code></td>
+</tr>
+<tr>
+<td>단계별 보기</td>
+<td><code>lab.py --show rnn·vanish</code></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>저장소 루트에서 실행합니다. python3만 쓰고 비용은 0원입니다.</p>
+<h3 id="lab-3-1-rnn-학습-teacher-forcing-생성-인과성">LAB 3-1. RNN 학습, teacher forcing, 생성, 인과성<a class="headerlink" href="#lab-3-1-rnn-학습-teacher-forcing-생성-인과성" title="Permanent link">&para;</a></h3>
+<p>학습 시퀀스 <code>0,1,2,0,1,2,…</code>(길이 10)로 학습하고, 위상과 길이가 다른 보류 시퀀스로 평가합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python3<span class="w"> </span>-B<span class="w"> </span>ai-models/dl-paper-lab/labs/lab.py<span class="w"> </span>--show<span class="w"> </span>rnn
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Elman RNN: 어휘 3, 은닉 4, 파라미터 47개, Adam lr=0.04
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>학습 시퀀스 [0, 1, 2, 0, 1, 2, 0, 1, 2, 0]
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>step  교차 엔트로피
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>   0  1.0965
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>  20  0.0652
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  40  0.0097
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  60  0.0053
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>  80  0.0040
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a> 100  0.0032
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>[teacher forcing] 매 시점 정답 토큰을 입력
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>  보류 시퀀스 [1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1]
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>  다음 토큰 예측 [2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1]
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>  맞힘 12/12
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>[생성] 자기 예측을 다음 입력으로
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>  [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0]
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>[인과성] [0,1,2,0]과 [0,1,1,1]은 앞 2개가 같음
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>  앞 2개 시점 출력 차이 = 0.0
+</code></pre></div>
+<ul>
+<li>교차 엔트로피가 1.0965(= 균등 추측 ln 3 ≈ 1.0986 근처)에서 0.0032로 줄었습니다.</li>
+<li>teacher forcing으로 12개 중 12개를 맞히고, 혼자 생성한 13개도 <code>0,1,2</code> 반복을 지킵니다.</li>
+<li><code>[0,1,2,0]</code>과 <code>[0,1,1,1]</code>은 앞 2개가 같으므로 앞 2개 시점 출력 차이가 정확히 0입니다. 미래 입력이 섞이는 구현이면 0이 아닙니다.</li>
+<li>이 규칙은 직전 토큰 하나만 보면 풀리므로 <strong>긴 기억을 증명하지는 않습니다.</strong> 긴 기억을 시험하려면 "먼 과거 토큰에 따라 정답이 달라지는" 지연 복사 같은 과제가 필요합니다.</li>
+</ul>
+<h3 id="lab-3-2-기울기-소실과-폭발을-시점별로-보기">LAB 3-2. 기울기 소실과 폭발을 시점별로 보기<a class="headerlink" href="#lab-3-2-기울기-소실과-폭발을-시점별로-보기" title="Permanent link">&para;</a></h3>
+<p>마지막 시점 손실이 각 시점 은닉 상태에 주는 기울기 크기를 <code>W_h</code> 배율을 바꿔 가며 잽니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python3<span class="w"> </span>-B<span class="w"> </span>ai-models/dl-paper-lab/labs/lab.py<span class="w"> </span>--show<span class="w"> </span>vanish
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>마지막 시점 손실이 각 시점 은닉 상태 h_t에 주는 기울기 크기 |dL/dh_t|
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>길이 12 시퀀스, 초기화 직후 RNN, W_h에 배율 s를 곱함
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>[s=0.5] t=12 -&gt; t=1
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  1.8e-01 3.0e-02 9.3e-03 3.2e-03 9.5e-04 2.9e-04 8.8e-05 2.5e-05 7.4e-06 2.3e-06 6.4e-07 1.9e-07
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>[s=1] t=12 -&gt; t=1
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>  1.8e-01 6.0e-02 3.8e-02 2.6e-02 1.6e-02 9.7e-03 5.9e-03 3.4e-03 2.0e-03 1.2e-03 7.0e-04 4.2e-04
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>[s=2] t=12 -&gt; t=1
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>  1.8e-01 1.3e-01 1.6e-01 2.2e-01 2.7e-01 3.3e-01 4.0e-01 4.5e-01 5.4e-01 6.7e-01 7.6e-01 9.2e-01
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>[s=8] t=12 -&gt; t=1
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>  2.0e-01 2.9e-04 4.0e-07 1.9e-09 1.0e-11 3.8e-14 8.3e-17 1.6e-19 4.4e-22 3.4e-24 3.6e-24 8.7e-24
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>배율 s</th>
+<th>12시점 거슬러 간 기울기</th>
+<th>해석</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.5</td>
+<td>0.18 → 1.9e-07</td>
+<td><code>W_h</code>가 작아 매 시점 줄어듦(소실)</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0.18 → 4.2e-04</td>
+<td>기본 초기화도 천천히 소실</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0.18 → 0.92</td>
+<td>매 시점 조금씩 커짐(폭발 방향)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>0.20 → 8.7e-24</td>
+<td><code>W_h</code>가 너무 커서 <code>tanh</code>가 ±1에 붙고(포화) 미분이 0에 가까워져 오히려 소실</td>
+</tr>
+</tbody>
+</table>
+<p>가중치를 키운다고 소실이 해결되지 않습니다. LSTM은 셀 상태를 더하기로 넘기는 경로(그림 2-2의 잔차 연결과 같은 원리)를 추가해 이 곱의 사슬을 피합니다.</p>
+<h3 id="lab-3-3-판정-실행">LAB 3-3. 판정 실행<a class="headerlink" href="#lab-3-3-판정-실행" title="Permanent link">&para;</a></h3>
+<p>47개 파라미터 전부의 중앙차분(BPTT 검산), 보류 시퀀스 12/12, 인과성, 생성 결과를 한 번에 검산합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python3<span class="w"> </span>-B<span class="w"> </span>ai-models/dl-paper-lab/labs/lab.py<span class="w"> </span>--lab<span class="w"> </span>sequence
+</code></pre></div>
+<!-- lab: expect match=regex -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>"lab": "sequence".*"status": "PASS"
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BPTT 메모리는 시퀀스 길이에 비례</td>
+<td>모든 시점의 은닉 상태를 역전파까지 보관</td>
+<td>truncated BPTT(<code>detach</code>), 체크포인팅</td>
+</tr>
+<tr>
+<td>truncated BPTT는 끊긴 지점 너머 기울기를 못 봄</td>
+<td>그래프를 끊었으므로</td>
+<td>k를 가장 긴 의존 거리보다 길게, 또는 LSTM·어텐션</td>
+</tr>
+<tr>
+<td>시퀀스 사이에 은닉 상태가 남으면 안 됨</td>
+<td>독립 시퀀스끼리 정보가 새고 평가가 실행 순서에 의존</td>
+<td>시퀀스마다 <code>h₀ = 0</code>. 이어지는 긴 문서만 상태를 넘기되 <code>detach</code></td>
+</tr>
+<tr>
+<td>기울기 자르기는 폭발만 막음</td>
+<td>노름 상한일 뿐, 소실·잘못된 정답 정렬은 못 고침</td>
+<td>자르기 전후 노름을 기록하고 정답 위치를 따로 검사</td>
+</tr>
+<tr>
+<td>teacher forcing과 생성은 다른 지표</td>
+<td>생성은 자기 오류가 다음 입력이 됨</td>
+<td>두 결과를 따로 보고. 생성 길이·정지 조건·샘플링 방식 고정</td>
+</tr>
+<tr>
+<td>1997년 LSTM과 지금의 LSTM은 다름</td>
+<td>원문에는 망각 게이트가 없음(이후 추가)</td>
+<td>구현할 변형과 게이트 식을 먼저 고정</td>
+</tr>
+<tr>
+<td>어텐션 가중치는 "근거 설명"이 아님</td>
+<td>정보 접근 비율일 뿐 인과 기여를 보장하지 않음</td>
+<td>설명 목적이면 입력을 바꿔 출력 변화를 측정</td>
+</tr>
+<tr>
+<td>이 LAB은 어휘 3·은닉 4·한 규칙</td>
+<td>원리 확인용</td>
+<td>LSTM·긴 의존 과제는 <a href="../../../../ai-mlops/dl-systems/lessons/09-rnn-lstm/">CMU 10-414 RNN 강의</a>나 PyTorch로</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령·방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>손실이 ln(어휘 수)에서 안 내려감</td>
+<td>입력·정답 한 칸 밀기 오류, 기울기 누락</td>
+<td>입력·정답 표를 출력해 대조, <code>gradient_check</code></td>
+</tr>
+<tr>
+<td>길이가 길면 발산</td>
+<td>기울기 폭발</td>
+<td>시점별 기울기 노름 출력(<code>--show vanish</code> 방식), <code>clip_grad_norm_</code></td>
+</tr>
+<tr>
+<td>먼 과거를 전혀 못 씀</td>
+<td>기울기 소실, truncated 길이 부족</td>
+<td>지연 복사 과제로 거리별 정확도, LSTM·어텐션 비교</td>
+</tr>
+<tr>
+<td>teacher forcing은 좋은데 생성이 엉망</td>
+<td>노출 편향(학습 때 자기 오류를 본 적 없음)</td>
+<td>생성 첫 오류 위치 확인, 샘플링·정지 조건 고정</td>
+</tr>
+<tr>
+<td>미래 토큰을 바꿨더니 과거 출력이 바뀜</td>
+<td>양방향 처리·패딩·패킹으로 미래가 섞임</td>
+<td><code>--show rnn</code>의 인과성 검사처럼 접두사 같은 두 입력 비교</td>
+</tr>
+<tr>
+<td>평가 결과가 실행 순서에 따라 다름</td>
+<td>시퀀스 사이 은닉 상태 미초기화</td>
+<td>시퀀스 순서를 섞어 두 번 평가해 비교</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>길이 10 시퀀스로 RNN을 펼치면 <code>W_h</code>는 몇 번 쓰이고, <code>dL/dW_h</code>는 어떻게 계산됩니까?</li>
+<li>LAB 3-1의 RNN이 12/12를 맞혔는데도 "긴 기억을 학습했다"고 할 수 없는 이유는 무엇입니까?</li>
+<li><code>W_h</code> 배율을 8로 키웠더니 기울기가 오히려 더 빨리 사라졌습니다. 왜입니까?</li>
+<li>truncated BPTT(k=20)로 학습하면 50 시점 전 토큰에 의존하는 규칙을 배울 수 있습니까?</li>
+<li>Seq2Seq의 어떤 한계를 어텐션이 풀었습니까?</li>
+</ol>
+<details>
+<summary>답</summary>
+
+1. 시점마다 한 번씩 10번(h₀→h₁ 포함) 쓰입니다. 각 시점에서 계산한 기여를 모두 더한 값이 `dL/dW_h`입니다.
+2. `0→1→2→0` 규칙은 직전 토큰 하나로 결정되어 기억이 필요 없습니다. 먼 과거에 따라 정답이 바뀌는 과제로 시험해야 합니다.
+3. 은닉 상태가 `tanh`의 포화 구간(±1)에 들어가 미분이 0에 가까워지고, 그 작은 값이 시점마다 곱해지기 때문입니다.
+4. 기울기로는 배울 수 없습니다. 20 시점 너머로 기울기가 전달되지 않습니다(순전파 상태는 넘어가므로 우연히 쓸 수는 있음).
+5. 입력 전체를 고정 크기 상태 하나에 담아야 하는 병목. 어텐션은 디코더 시점마다 모든 인코더 상태를 가중 평균으로 다시 봅니다.
+
+</details>
+
+<hr />
+<p><a href="../02-convolution-regularization/">← 02 합성곱과 일반화</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../04-language-model-bridge/">다음: 04 언어 모델에서 LLM으로 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../02-convolution-regularization/" class="md-footer__link md-footer__link--prev" aria-label="이전: 02. 합성곱과 일반화 딥다이브 — 필터 하나를 모든 위치에 나눠 쓰기">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                02. 합성곱과 일반화 딥다이브 — 필터 하나를 모든 위치에 나눠 쓰기
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../04-language-model-bridge/" class="md-footer__link md-footer__link--next" aria-label="다음: 04. 언어 모델에서 LLM으로 딥다이브 — 다음 토큰 확률과 인과 마스크">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                04. 언어 모델에서 LLM으로 딥다이브 — 다음 토큰 확률과 인과 마스크
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

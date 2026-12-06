@@ -1,0 +1,3423 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/search/opensearch/lessons/05-operations-snapshot/">
+      
+      
+        <link rel="prev" href="../04-shards-replicas/">
+      
+      
+        <link rel="next" href="../06-vector-hybrid/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>05. 운영·관측·스냅샷 딥다이브 — 무엇을 보고, 어떻게 막히고, 어떻게 되돌리나 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#05-운영관측스냅샷-딥다이브--무엇을-보고-어떻게-막히고-어떻게-되돌리나" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              05. 운영·관측·스냅샷 딥다이브 — 무엇을 보고, 어떻게 막히고, 어떻게 되돌리나
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    검색
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OpenSearch
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7_2_4" id="__nav_7_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_2_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. OpenSearch 개요 딥다이브 — 문서 하나가 검색되기까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-analysis-mapping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 분석기·매핑 딥다이브 — 문자열이 검색 가능한 텀이 되는 과정
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-write-refresh-durability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 쓰기·새로 고침·내구성 딥다이브 — 성공 응답, 검색 가시성, 디스크 안전은 다른 시점이다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-query-scoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 쿼리·점수·페이지 딥다이브 — 무엇이 걸리고, 왜 이 순서이고, 끝까지 어떻게 넘기나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-shards-replicas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 샤드·복제본·분산 검색 딥다이브 — 샤드가 여러 개면 무엇이 달라지나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 운영·관측·스냅샷 딥다이브 — 무엇을 보고, 어떻게 막히고, 어떻게 되돌리나
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 운영·관측·스냅샷 딥다이브 — 무엇을 보고, 어떻게 막히고, 어떻게 되돌리나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-스냅샷과-복원" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 스냅샷과 복원
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-클러스터-건강의-변화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 클러스터 건강의 변화
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-건강과-노드-자원" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. 건강과 노드 자원
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-숫자가-어디서-나오나-힙브레이커스레드-풀" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. 숫자가 어디서 나오나: 힙·브레이커·스레드 풀
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-쓰기-차단-읽기는-되고-쓰기만-막힌다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. 쓰기 차단: 읽기는 되고 쓰기만 막힌다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-느린-쿼리-찾기-query-insights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 느린 쿼리 찾기: Query Insights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-스냅샷과-복원" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. 스냅샷과 복원
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-vector-hybrid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 벡터·하이브리드 검색 딥다이브 — 의미가 가까운 문서를 찾고 키워드 검색과 섞기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-incident-drills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 장애 훈련 딥다이브 — 증상에서 원인까지 좁히고, 고치고, 확인하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 운영 실습: 요청 실패·검색 가시성·shard·자원 압력
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../qdrant/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-스냅샷과-복원" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 스냅샷과 복원
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-클러스터-건강의-변화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 클러스터 건강의 변화
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-건강과-노드-자원" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. 건강과 노드 자원
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-숫자가-어디서-나오나-힙브레이커스레드-풀" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. 숫자가 어디서 나오나: 힙·브레이커·스레드 풀
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-쓰기-차단-읽기는-되고-쓰기만-막힌다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. 쓰기 차단: 읽기는 되고 쓰기만 막힌다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-느린-쿼리-찾기-query-insights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 느린 쿼리 찾기: Query Insights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-스냅샷과-복원" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. 스냅샷과 복원
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/search/opensearch/lessons/05-operations-snapshot.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="05-운영관측스냅샷-딥다이브--무엇을-보고-어떻게-막히고-어떻게-되돌리나">05. 운영·관측·스냅샷 딥다이브 — 무엇을 보고, 어떻게 막히고, 어떻게 되돌리나<a class="headerlink" href="#05-운영관측스냅샷-딥다이브--무엇을-보고-어떻게-막히고-어떻게-되돌리나" title="Permanent link">&para;</a></h1>
+<p><a href="../04-shards-replicas/">← 04 샤드·복제본·분산 검색</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-vector-hybrid/">다음: 06 벡터·하이브리드 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://docs.opensearch.org/latest/api-reference/cat/index/">공식 문서: CAT API</a> · <a href="https://docs.opensearch.org/latest/api-reference/nodes-apis/nodes-stats/">Nodes stats</a> · <a href="https://docs.opensearch.org/latest/tuning-your-cluster/availability-and-recovery/snapshots/snapshot-restore/">Snapshots</a> · <a href="https://docs.opensearch.org/latest/observing-your-data/query-insights/index/">Query Insights</a> · <a href="https://docs.aws.amazon.com/ko_kr/opensearch-service/latest/developerguide/bp.html">AWS: 운영 모범 사례</a></p>
+<p><strong>한 줄 요약:</strong> 운영 지표는 <strong>클러스터 → 노드 → 인덱스 → 쿼리</strong> 네 층으로 봅니다. 노드는 <strong>JVM 힙</strong>(서킷 브레이커가 지킴), <strong>스레드 풀 대기열</strong>(넘치면 429), <strong>디스크 워터마크</strong>(넘치면 쓰기 차단)로 막힙니다. 복제본은 노드 장애를 막지만 실수로 지운 인덱스는 못 살리므로, 되돌리기는 <strong>스냅샷</strong>(리포지토리로 증분 복사)과 <strong>복원</strong>으로 합니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>건강 상태·노드 자원·스레드 풀·서킷 브레이커 한도를 API로 읽고 각 숫자가 어디서 나오는지 설명합니다.</li>
+<li>인덱스 쓰기 차단을 걸었다 풀며 읽기와 쓰기가 다르게 반응하는 것을 봅니다.</li>
+<li>Query Insights로 느린 쿼리 상위 목록을 봅니다.</li>
+<li>fs 리포지토리에 스냅샷을 두 번 찍어 증분 복사를 확인하고, 이름을 바꿔 복원합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>클러스터 건강(health)</td>
+<td>신호등</td>
+<td>green·yellow·red. 샤드 배치 상태만 말함(성능·데이터 정확성 아님)</td>
+</tr>
+<tr>
+<td>JVM 힙(heap)</td>
+<td>작업대</td>
+<td>자바 객체 메모리. 이 LAB 512MB. 컨테이너 메모리의 절반 이하 권장</td>
+</tr>
+<tr>
+<td>OS 페이지 캐시</td>
+<td>작업대 옆 선반</td>
+<td>힙 밖 메모리. 세그먼트 파일을 캐시해 검색을 빠르게 함</td>
+</tr>
+<tr>
+<td>서킷 브레이커(circuit breaker)</td>
+<td>과부하 차단기</td>
+<td>요청이 힙을 너무 쓸 것 같으면 미리 거절(429)</td>
+</tr>
+<tr>
+<td>스레드 풀(thread pool)</td>
+<td>창구 직원 수와 대기 줄</td>
+<td>작업 종류별 스레드 수·대기열. 대기열이 차면 <code>rejected</code> 증가, 429</td>
+</tr>
+<tr>
+<td>디스크 워터마크(watermark)</td>
+<td>창고 경고선</td>
+<td>85% 새 샤드 배치 중단, 90% 샤드 밖으로 이동, 95% 쓰기 차단</td>
+</tr>
+<tr>
+<td>인덱스 차단(block)</td>
+<td>출입 통제</td>
+<td><code>index.blocks.write</code>·<code>read_only</code>·<code>read_only_allow_delete</code></td>
+</tr>
+<tr>
+<td>스냅샷(snapshot)</td>
+<td>창고 밖 사본</td>
+<td>인덱스의 세그먼트 파일을 리포지토리에 복사한 것. 증분</td>
+</tr>
+<tr>
+<td>리포지토리(repository)</td>
+<td>사본 보관 창고</td>
+<td>스냅샷을 두는 곳(fs, Amazon S3 등). <code>path.repo</code> 아래만 허용</td>
+</tr>
+<tr>
+<td>Query Insights</td>
+<td>느린 손님 명부</td>
+<td>지연 시간·CPU·메모리 기준 상위 N개 쿼리를 모으는 플러그인</td>
+</tr>
+<tr>
+<td>ISM(Index State Management)</td>
+<td>자동 정리 규칙</td>
+<td>나이·크기에 따라 롤오버·병합·스냅샷·삭제를 자동 실행</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-1. 물리 구조: 노드 하나의 자원과 막히는 지점</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    CLI["클라이언트"]
+    subgraph CT["컨테이너 opensearch-lab (메모리 2GB, CPU 2)"]
+        subgraph JVM["JVM 힙 512MB"]
+            TP["스레드 풀&lt;br/&gt;write 2·대기 10000&lt;br/&gt;search 4·대기 1000"]
+            BR["서킷 브레이커&lt;br/&gt;parent 95% · request 60%&lt;br/&gt;fielddata 40%"]
+            CA["캐시&lt;br/&gt;쿼리 · 요청 · fielddata"]
+        end
+        PC["OS 페이지 캐시&lt;br/&gt;(힙 밖 나머지 메모리)"]
+    end
+    DATA[("data 볼륨&lt;br/&gt;디스크 워터마크 85·90·95%")]
+    REPO[("snapshots 볼륨&lt;br/&gt;path.repo")]
+    CLI --&gt;|"요청"| TP
+    TP --&gt;|"메모리 예약"| BR
+    TP --&gt;|"세그먼트 읽기"| PC
+    PC --&gt;|"mmap"| DATA
+    DATA -.-&gt;|"스냅샷 복사"| REPO
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class TP,CA,PC proc
+    class BR ctrl
+    class DATA,REPO store
+    class CLI ext</code></pre>
+<p><strong>그림 5-2. 논리 구조: 관측 API 지도</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    CL["클러스터"] --&gt;|"_cluster/health · allocation/explain"| H["샤드 배치·건강"]
+    ND["노드"] --&gt;|"_nodes/stats · _cat/nodes"| NS["힙·GC·CPU·디스크&lt;br/&gt;스레드 풀·브레이커"]
+    IX["인덱스"] --&gt;|"_stats · _cat/indices · _cat/segments"| IS["문서·용량·새로 고침&lt;br/&gt;병합·검색 횟수"]
+    QY["쿼리"] --&gt;|"profile · _insights/top_queries · 느린 로그"| QS["단계별 시간&lt;br/&gt;상위 N개"]
+    TK["작업"] --&gt;|"_tasks · _cat/pending_tasks"| TS["오래 걸리는 작업&lt;br/&gt;밀린 상태 변경"]</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+<th>대표 지표</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JVM 힙</td>
+<td>매핑·클러스터 상태·쿼리 중간 결과·캐시</td>
+<td><code>jvm.mem.heap_used_percent</code>(75% 넘게 지속되면 위험), GC 시간</td>
+</tr>
+<tr>
+<td>서킷 브레이커</td>
+<td>요청 하나·필드 데이터·전송 중 요청이 힙을 넘지 않게</td>
+<td><code>breakers.*.tripped</code>(차단 횟수)</td>
+</tr>
+<tr>
+<td>스레드 풀</td>
+<td>write·search·get 등 종류별 동시 실행 수와 대기열</td>
+<td><code>active</code>·<code>queue</code>·<code>rejected</code></td>
+</tr>
+<tr>
+<td>디스크 결정자</td>
+<td>워터마크에 따라 배치 중단·이동·쓰기 차단</td>
+<td><code>_cat/allocation</code>의 <code>disk.percent</code></td>
+</tr>
+<tr>
+<td>스냅샷</td>
+<td>클러스터 관리자가 지휘, 데이터 노드가 세그먼트를 리포지토리로 복사</td>
+<td>스냅샷 <code>state</code>, 실패 샤드</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<h3 id="3-1-스냅샷과-복원">3-1. 스냅샷과 복원<a class="headerlink" href="#3-1-스냅샷과-복원" title="Permanent link">&para;</a></h3>
+<p><strong>그림 5-3. 동작 흐름: 증분 스냅샷과 이름 바꿔 복원</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant M as 클러스터 관리자
+    participant D as 데이터 노드 (샤드)
+    participant R as 리포지토리 (fs)
+    C-&gt;&gt;M: PUT /_snapshot/repo/s1
+    M-&gt;&gt;D: 샤드 스냅샷 시작
+    D-&gt;&gt;D: 현재 커밋의 세그먼트 목록 고정
+    D-&gt;&gt;R: 리포지토리에 없는 파일만 복사
+    D--&gt;&gt;M: 샤드 완료
+    M-&gt;&gt;R: 스냅샷 메타데이터 기록
+    M--&gt;&gt;C: state SUCCESS
+    C-&gt;&gt;M: POST /_snapshot/repo/s1/_restore (rename)
+    M-&gt;&gt;D: 새 인덱스 샤드를 리포지토리에서 복구
+    R--&gt;&gt;D: 세그먼트 파일
+    D--&gt;&gt;C: 복원된 인덱스 green</code></pre>
+<ul>
+<li>세그먼트 파일은 불변이라, 두 번째 스냅샷은 <strong>새로 생긴 파일만</strong> 복사합니다(LAB 5-4).</li>
+<li>스냅샷은 샤드마다 시점이 조금씩 다를 수 있습니다. 여러 인덱스를 한 업무 트랜잭션 시점으로 묶어 주지는 않습니다.</li>
+<li>복원은 열려 있는 같은 이름 인덱스를 덮어쓰지 못하므로 이름을 바꾸거나 닫은 뒤 복원합니다.</li>
+</ul>
+<h3 id="3-2-클러스터-건강의-변화">3-2. 클러스터 건강의 변화<a class="headerlink" href="#3-2-클러스터-건강의-변화" title="Permanent link">&para;</a></h3>
+<p><strong>그림 5-4. 상태 변화: 클러스터 건강</strong></p>
+<pre class="mermaid"><code>stateDiagram-v2
+    state "green (모든 샤드 배치)" as GREEN
+    state "yellow (복제본 일부 미배치)" as YELLOW
+    state "red (기본 샤드 일부 미배치)" as RED
+    [*] --&gt; GREEN: 정상 기동
+    GREEN --&gt; YELLOW: 노드 이탈 · 복제본 수 증가
+    YELLOW --&gt; GREEN: 복제본 복구 완료
+    YELLOW --&gt; RED: 기본 샤드를 가진 노드도 이탈
+    GREEN --&gt; RED: 새 인덱스 기본 샤드 배치 실패
+    RED --&gt; YELLOW: 기본 샤드 복구 · 복제본 승격
+    RED --&gt; GREEN: 원인 제거 후 전체 배치</code></pre>
+<p>green은 "샤드가 다 배치됐다"는 뜻일 뿐입니다. 느린 검색, 쓰기 차단, 잘못된 결과, 백업 없음은 green에서도 일어납니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>건강·미배치 샤드</td>
+<td><code>GET /_cluster/health</code>, <code>GET /_cat/shards?h=index,shard,prirep,state,unassigned.reason</code></td>
+</tr>
+<tr>
+<td>노드 자원 한 줄씩</td>
+<td><code>GET /_cat/nodes?v&amp;h=name,heap.percent,ram.percent,cpu,load_1m,disk.used_percent</code></td>
+</tr>
+<tr>
+<td>노드 상세 통계</td>
+<td><code>GET /_nodes/stats/jvm,os,fs,thread_pool,breaker,indices</code></td>
+</tr>
+<tr>
+<td>스레드 풀 거절</td>
+<td><code>GET /_cat/thread_pool?v&amp;h=node_name,name,active,queue,rejected</code></td>
+</tr>
+<tr>
+<td>디스크 사용과 샤드 수</td>
+<td><code>GET /_cat/allocation?v</code></td>
+</tr>
+<tr>
+<td>쓰기 차단·해제</td>
+<td><code>PUT /인덱스/_settings {"index.blocks.write": true}</code> / <code>null</code></td>
+</tr>
+<tr>
+<td>느린 쿼리</td>
+<td><code>index.search.slowlog.threshold.query.warn</code>, <code>GET /_insights/top_queries?type=latency</code></td>
+</tr>
+<tr>
+<td>쿼리 단계별 시간</td>
+<td>검색 요청에 <code>"profile": true</code></td>
+</tr>
+<tr>
+<td>오래 걸리는 작업</td>
+<td><code>GET /_tasks?detailed&amp;actions=*search*</code>, <code>POST /_tasks/ID/_cancel</code></td>
+</tr>
+<tr>
+<td>스냅샷</td>
+<td><code>PUT /_snapshot/리포</code>, <code>PUT /_snapshot/리포/이름</code>, <code>POST .../_restore</code>, <code>GET .../_status</code></td>
+</tr>
+<tr>
+<td>수명 주기 자동화</td>
+<td>ISM 정책 <code>PUT /_plugins/_ism/policies/이름</code>, 스냅샷 관리 <code>/_plugins/_sm/policies</code></td>
+</tr>
+<tr>
+<td>권한</td>
+<td>보안 플러그인: 역할·역할 매핑·문서 수준 보안(DLS)·필드 수준 보안(FLS), 감사 로그</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p><a href="../00-overview-first-search/#lab-0-1-단일-노드-띄우기">00 강의 LAB 0-1</a>처럼 <code>env.sh</code>를 불러온 터미널에서 진행합니다.</p>
+<h3 id="lab-5-1-건강과-노드-자원">LAB 5-1. 건강과 노드 자원<a class="headerlink" href="#lab-5-1-건강과-노드-자원" title="Permanent link">&para;</a></h3>
+<p>먼저 실습 인덱스를 하나 만듭니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>os_reset<span class="w"> </span>l05-logs
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>os_api<span class="w"> </span>PUT<span class="w"> </span>/l05-logs<span class="w"> </span><span class="s1">'{"settings": {"number_of_shards": 1, "number_of_replicas": 0},</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="s1">  "mappings": {"properties": {"level": {"type": "keyword"}, "msg": {"type": "text"}}}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.acknowledged
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>os_bulk<span class="w"> </span><span class="s1">'/l05-logs/_bulk?refresh=true'</span><span class="w"> </span><span class="s">&lt;&lt;'EOF' | jq -c .errors</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s">{"index": {"_id": "1"}}</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s">{"level": "INFO", "msg": "service started"}</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="s">{"index": {"_id": "2"}}</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="s">{"level": "WARN", "msg": "slow response from payment"}</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="s">{"index": {"_id": "3"}}</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="s">{"level": "ERROR", "msg": "payment timeout"}</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="s">EOF</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>os_api<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_cluster/health/l05-logs'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{status, number_of_nodes, number_of_data_nodes, active_primary_shards}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>true
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>false
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>{"status":"green","number_of_nodes":1,"number_of_data_nodes":1,"active_primary_shards":1}
+</code></pre></div>
+<p>노드 자원은 값이 매번 다르므로 칸 이름과 뜻을 확인합니다. 아래 명령의 출력은 실행할 때마다 다릅니다.</p>
+<!-- lab: allow-fail -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>os_api<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_cat/nodes?v&amp;h=name,heap.percent,ram.percent,cpu,load_1m,disk.used_percent'</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>os_api<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_cat/allocation?v&amp;h=shards,disk.indices,disk.used,disk.avail,disk.percent'</span>
+</code></pre></div>
+<p><code>heap.percent</code>는 JVM 힙 사용률, <code>ram.percent</code>는 컨테이너 메모리 사용률(페이지 캐시 포함이라 높게 보이는 것이 정상), <code>disk.percent</code>가 워터마크와 비교되는 값입니다.</p>
+<h3 id="lab-5-2-숫자가-어디서-나오나-힙브레이커스레드-풀">LAB 5-2. 숫자가 어디서 나오나: 힙·브레이커·스레드 풀<a class="headerlink" href="#lab-5-2-숫자가-어디서-나오나-힙브레이커스레드-풀" title="Permanent link">&para;</a></h3>
+<p>한도는 설정과 CPU 수로 정해지므로 같은 환경이면 항상 같습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>os_api<span class="w"> </span>GET<span class="w"> </span>/_nodes/stats/jvm<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.nodes[] | {heap_max_mb: (.jvm.mem.heap_max_in_bytes / 1048576)}'</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>os_api<span class="w"> </span>GET<span class="w"> </span>/_nodes/stats/breaker<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.nodes[].breakers | with_entries(.value |= .limit_size)'</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>os_api<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_cat/thread_pool/write,search,get?v&amp;h=name,size,queue_size&amp;s=name'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>{"heap_max_mb":512}
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>{"request":"307.1mb","fielddata":"204.7mb","in_flight_requests":"512mb","neural_search":"51.1mb","parent":"486.3mb"}
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>name   size queue_size
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>get       2       1000
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>search    4       1000
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>write     2      10000
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>값</th>
+<th>계산</th>
+<th>넘으면</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>parent 486.3mb</td>
+<td>힙의 95%(실제 사용량 기준)</td>
+<td>모든 요청 <code>circuit_breaking_exception</code> 429</td>
+</tr>
+<tr>
+<td>request 307.1mb</td>
+<td>힙의 60%</td>
+<td>집계 같은 요청 하나가 거절됨</td>
+</tr>
+<tr>
+<td>fielddata 204.7mb</td>
+<td>힙의 40%</td>
+<td>text 필드 fielddata 적재 거절</td>
+</tr>
+<tr>
+<td>write 스레드 2</td>
+<td>CPU 수(compose <code>cpus: 2</code>)</td>
+<td>대기열 10000까지 쌓이다 429</td>
+</tr>
+<tr>
+<td>search 스레드 4</td>
+<td>CPU × 3 / 2 + 1</td>
+<td>대기열 1000까지 쌓이다 429</td>
+</tr>
+</tbody>
+</table>
+<p>429는 "지금 바쁘니 나중에"라는 뜻입니다. 클라이언트는 지수 백오프로 재시도하고, 대기열 크기를 무작정 늘리면 메모리 압박과 지연만 커집니다.</p>
+<h3 id="lab-5-3-쓰기-차단-읽기는-되고-쓰기만-막힌다">LAB 5-3. 쓰기 차단: 읽기는 되고 쓰기만 막힌다<a class="headerlink" href="#lab-5-3-쓰기-차단-읽기는-되고-쓰기만-막힌다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>os_api<span class="w"> </span>PUT<span class="w"> </span>/l05-logs/_settings<span class="w"> </span><span class="s1">'{"index.blocks.write": true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'쓰기 → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>PUT<span class="w"> </span>/l05-logs/_doc/4<span class="w"> </span><span class="s1">'{"level": "INFO", "msg": "after block"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{status, type: .error.type}'</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'읽기 → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>GET<span class="w"> </span>/l05-logs/_count<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{count}'</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>os_api<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/l05-logs/_settings?filter_path=*.settings.index.blocks'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>os_api<span class="w"> </span>PUT<span class="w"> </span>/l05-logs/_settings<span class="w"> </span><span class="s1">'{"index.blocks.write": null}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'해제 후 쓰기 → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>PUT<span class="w"> </span><span class="s1">'/l05-logs/_doc/4?refresh=true'</span><span class="w"> </span><span class="s1">'{"level": "INFO", "msg": "after unblock"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{result}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>{"acknowledged":true}
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>쓰기 → {"status":403,"type":"cluster_block_exception"}
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>읽기 → {"count":3}
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>{"l05-logs":{"settings":{"index":{"blocks":{"write":"true"}}}}}
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>{"acknowledged":true}
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>해제 후 쓰기 → {"result":"created"}
+</code></pre></div>
+<p>디스크 사용률이 95%(flood stage)를 넘으면 OpenSearch가 비슷한 차단(<code>index.blocks.read_only_allow_delete</code>)을 자동으로 겁니다. 그때 오류는 429 <code>cluster_block_exception</code>이고 사유에 <code>flood-stage watermark</code>가 적힙니다. 디스크 기본 워터마크를 확인합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>os_api<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_cluster/settings?include_defaults=true&amp;flat_settings=true'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.defaults | with_entries(select(.key | test("disk.watermark.(low|high|flood_stage)$")))'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>{"cluster.routing.allocation.disk.watermark.flood_stage":"95%","cluster.routing.allocation.disk.watermark.high":"90%","cluster.routing.allocation.disk.watermark.low":"85%"}
+</code></pre></div>
+<p>디스크가 차서 쓰기가 막히는 장애는 <a href="../07-incident-drills/">07 장애 훈련</a>에서 재현합니다.</p>
+<h3 id="lab-5-4-느린-쿼리-찾기-query-insights">LAB 5-4. 느린 쿼리 찾기: Query Insights<a class="headerlink" href="#lab-5-4-느린-쿼리-찾기-query-insights" title="Permanent link">&para;</a></h3>
+<p>Query Insights 플러그인에 지연 시간 기준 상위 쿼리 수집을 켜고 검색을 몇 번 보냅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>os_api<span class="w"> </span>PUT<span class="w"> </span>/_cluster/settings<span class="w"> </span><span class="s1">'{"persistent": {"search.insights.top_queries.latency.enabled": true,</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="s1">  "search.insights.top_queries.latency.top_n_size": 100}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.acknowledged
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">30</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w">   </span><span class="c1"># 기록은 비동기로 쌓이므로 보일 때까지 검색을 보내며 기다림(최대 약 60초)</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span>os_api<span class="w"> </span>POST<span class="w"> </span>/l05-logs/_search<span class="w"> </span><span class="s1">'{"query": {"match": {"msg": "payment"}}}'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span><span class="nv">R</span><span class="o">=</span><span class="k">$(</span>os_api<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_insights/top_queries?type=latency'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.top_queries[] | select((.indices | index("l05-logs")) and (.source | contains("payment")))]'</span><span class="k">)</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">  </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$R</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span><span class="s2">"[]"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="k">done</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$R</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{found: (length &gt; 0), match: (.[0].source | fromjson | .query.match.msg | {query, operator}),</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="s1">                    measurements: (.[0].measurements | keys)}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>true
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>{"found":true,"match":{"query":"payment","operator":"OR"},"measurements":["cpu","latency","memory"]}
+</code></pre></div>
+<p><code>source</code>에는 엔진이 기본값까지 채워 넣은 쿼리 전체가 문자열로 들어 있고(<code>operator: OR</code>가 <code>match</code>의 기본값), <code>measurements</code>에는 지연 시간(ms)·CPU(ns)·메모리(byte)가 들어 있습니다. 기본값은 1분 창마다 상위 10개만 유지하므로, 앞선 실습의 무거운 쿼리가 같은 창에 있으면 가벼운 쿼리가 밀려납니다. 그래서 위에서 <code>top_n_size</code>를 100으로 올렸습니다. 같은 모양의 쿼리를 묶어 보려면 <code>search.insights.top_queries.grouping.group_by: similarity</code>를 씁니다. 수집 자체에도 비용이 있으므로 조사할 때 켜고 끝나면 끕니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>os_api<span class="w"> </span>PUT<span class="w"> </span>/_cluster/settings<span class="w"> </span><span class="s1">'{"persistent": {"search.insights.top_queries.latency.enabled": null,</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="s1">  "search.insights.top_queries.latency.top_n_size": null}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.acknowledged
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>true
+</code></pre></div>
+<h3 id="lab-5-5-스냅샷과-복원">LAB 5-5. 스냅샷과 복원<a class="headerlink" href="#lab-5-5-스냅샷과-복원" title="Permanent link">&para;</a></h3>
+<p><code>compose.yaml</code>이 <code>path.repo</code>로 허용한 경로에 fs 리포지토리를 등록합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>os_api<span class="w"> </span>DELETE<span class="w"> </span>/_snapshot/l05-repo/*<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>DELETE<span class="w"> </span>/_snapshot/l05-repo<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>os_api<span class="w"> </span>PUT<span class="w"> </span>/_snapshot/l05-repo<span class="w"> </span><span class="s1">'{"type": "fs", "settings": {"location": "l05-repo"}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>os_api<span class="w"> </span>PUT<span class="w"> </span><span class="s1">'/_snapshot/l05-repo/s1?wait_for_completion=true'</span><span class="w"> </span><span class="s1">'{"indices": "l05-logs", "include_global_state": false}'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.snapshot | {snapshot, state, indices, shards}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>{"acknowledged":true}
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>{"snapshot":"s1","state":"SUCCESS","indices":["l05-logs"],"shards":{"total":1,"failed":0,"successful":1}}
+</code></pre></div>
+<p>문서를 하나 더 넣고 두 번째 스냅샷을 찍은 뒤, 각 스냅샷이 새로 복사한 파일 수를 비교합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>os_api<span class="w"> </span>PUT<span class="w"> </span><span class="s1">'/l05-logs/_doc/5?refresh=true'</span><span class="w"> </span><span class="s1">'{"level": "ERROR", "msg": "disk almost full"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>os_api<span class="w"> </span>POST<span class="w"> </span>/l05-logs/_flush<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>os_api<span class="w"> </span>PUT<span class="w"> </span><span class="s1">'/_snapshot/l05-repo/s2?wait_for_completion=true'</span><span class="w"> </span><span class="s1">'{"indices": "l05-logs", "include_global_state": false}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.snapshot.state
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="k">for</span><span class="w"> </span>s<span class="w"> </span><span class="k">in</span><span class="w"> </span>s1<span class="w"> </span>s2<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">  </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s → '</span><span class="w"> </span><span class="s2">"</span><span class="nv">$s</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_snapshot/l05-repo/</span><span class="nv">$s</span><span class="s2">/_status"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.snapshots[0].stats | {"새로_복사": .incremental.file_count, "전체_참조": .total.file_count}'</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="k">done</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>created
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>SUCCESS
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>s1 → {"새로_복사":7,"전체_참조":7}
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>s2 → {"새로_복사":4,"전체_참조":10}
+</code></pre></div>
+<p>s2는 s1의 세그먼트 파일을 다시 복사하지 않고 참조만 합니다. 그래서 매일 찍어도 리포지토리는 바뀐 만큼만 커지고, 스냅샷 하나를 지워도 다른 스냅샷이 쓰는 파일은 남습니다.</p>
+<p>실수로 인덱스를 지웠다고 가정하고 이름을 바꿔 복원합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>os_reset<span class="w"> </span>l05-logs
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'삭제 후 → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>GET<span class="w"> </span>/l05-logs/_count<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{status}'</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>os_api<span class="w"> </span>POST<span class="w"> </span><span class="s1">'/_snapshot/l05-repo/s2/_restore?wait_for_completion=true'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="w">  </span><span class="s1">'{"indices": "l05-logs", "rename_pattern": "(.+)", "rename_replacement": "restored-$1"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.snapshot | {indices, shards}'</span>
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'복원본 → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>GET<span class="w"> </span>/restored-l05-logs/_count<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{count}'</span>
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>os_api<span class="w"> </span>POST<span class="w"> </span>/restored-l05-logs/_search<span class="w"> </span><span class="s1">'{"query": {"term": {"level": "ERROR"}}, "sort": [{"_id": "asc"}]}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.hits.hits[]._source.msg]'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>삭제 후 → {"status":404}
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>{"indices":["restored-l05-logs"],"shards":{"total":1,"failed":0,"successful":1}}
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>복원본 → {"count":5}
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>["payment timeout","disk almost full"]
+</code></pre></div>
+<p>리포지토리 안은 OpenSearch가 관리하는 파일입니다. <code>index-N</code>은 리포지토리 목록의 세대 번호로 스냅샷을 만들거나 지울 때마다 올라가고, <code>snap-*</code>·<code>meta-*</code>는 스냅샷마다 하나씩, <code>indices/</code> 아래에 세그먼트 파일이 있습니다. 손으로 지우거나 고치면 스냅샷이 깨집니다. 리포지토리 등록을 지워도(<code>DELETE /_snapshot/리포</code>) 파일은 남습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nv">$OSC</span><span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>opensearch<span class="w"> </span>ls<span class="w"> </span>/usr/share/opensearch/snapshots/l05-repo<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-E<span class="w"> </span><span class="s1">'s/-[A-Za-z0-9_-]{22}\.dat$/-&lt;UUID&gt;.dat/; s/^index-[0-9]+$/index-&lt;세대&gt;/'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $2" x"$1}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>index-&lt;세대&gt; x1
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>index.latest x1
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>indices x1
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>meta-&lt;UUID&gt;.dat x2
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>snap-&lt;UUID&gt;.dat x2
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>snapshot_shard_paths x1
+</code></pre></div>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>os_api<span class="w"> </span>DELETE<span class="w"> </span>/_snapshot/l05-repo/s1<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>os_api<span class="w"> </span>DELETE<span class="w"> </span>/_snapshot/l05-repo/s2<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>os_api<span class="w"> </span>DELETE<span class="w"> </span>/_snapshot/l05-repo<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>os_reset<span class="w"> </span>restored-l05-logs<span class="w"> </span>l05-logs<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>정리됨
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>{"acknowledged":true}
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>{"acknowledged":true}
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>{"acknowledged":true}
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>정리됨
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>힙은 컨테이너·VM 메모리의 50% 이하, 최대 약 31GB</td>
+<td>나머지는 페이지 캐시가 써야 검색이 빠름. 32GB부터 압축 포인터가 꺼짐</td>
+<td><code>-Xms</code>=<code>-Xmx</code>로 고정, 메모리 잠금(<code>bootstrap.memory_lock</code>)</td>
+</tr>
+<tr>
+<td>디스크 워터마크 85/90/95%</td>
+<td>디스크가 꽉 차면 샤드 손상 위험</td>
+<td>85% 전에 경보. 95%에서는 인덱스에 <code>read_only_allow_delete</code> 자동 설정(90% 아래로 내려가면 자동 해제)</td>
+</tr>
+<tr>
+<td>단일 데이터 노드는 워터마크에 따른 샤드 배치·이동 규칙이 기본 미적용</td>
+<td><code>enable_for_single_data_node</code> 기본 false(옮길 노드가 없음)</td>
+<td>flood stage 쓰기 차단은 단일 노드에서도 동작(<a href="../07-incident-drills/">07</a>)</td>
+</tr>
+<tr>
+<td>복제본은 백업이 아님</td>
+<td>삭제·잘못된 업데이트도 즉시 복제됨</td>
+<td>정기 스냅샷 + 복원 리허설</td>
+</tr>
+<tr>
+<td>스냅샷은 같은 메이저 또는 한 단계 위 버전에만 복원</td>
+<td>세그먼트 형식 호환</td>
+<td>업그레이드 전 스냅샷, 버전 기록</td>
+</tr>
+<tr>
+<td><code>path.repo</code> 밖의 fs 경로는 등록 거부</td>
+<td>임의 경로 쓰기 방지</td>
+<td>노드 설정에 경로 추가 후 재시작. 클라우드는 S3 등 리포지토리 플러그인</td>
+</tr>
+<tr>
+<td>보안 플러그인 없이 운영 금지(이 LAB은 끔)</td>
+<td>인증·TLS·권한 없음</td>
+<td>운영은 TLS·내부 사용자 또는 SAML/OIDC·역할·DLS/FLS·감사 로그</td>
+</tr>
+<tr>
+<td>관측 API 호출도 비용</td>
+<td><code>_nodes/stats</code>·<code>_cat</code>을 매초 부르면 부하</td>
+<td>수집 주기 10~60초, 지표 수집기 한 곳에서만</td>
+</tr>
+<tr>
+<td>서킷 브레이커 한도 상향은 원인 해결이 아님</td>
+<td>힙 부족을 숨기고 OOM 위험을 키움</td>
+<td>쿼리·집계 크기 줄이기, 노드 증설</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>429 <code>es_rejected_execution_exception</code></td>
+<td>스레드 풀 대기열 가득</td>
+<td><code>_cat/thread_pool?v&amp;h=node_name,name,active,queue,rejected</code></td>
+</tr>
+<tr>
+<td>429 <code>circuit_breaking_exception</code></td>
+<td>힙 부족 추정</td>
+<td><code>_nodes/stats/breaker</code>의 <code>tripped</code>, <code>_cat/nodes</code>의 <code>heap.percent</code></td>
+</tr>
+<tr>
+<td>429 <code>cluster_block_exception</code> (flood-stage, read_only_allow_delete)</td>
+<td>디스크 flood stage</td>
+<td><code>_cat/allocation?v</code>, 디스크 확보 후 자동 해제 확인(<a href="../07-incident-drills/">07</a>)</td>
+</tr>
+<tr>
+<td>검색이 갑자기 느림</td>
+<td>무거운 쿼리, 병합, GC</td>
+<td><code>_insights/top_queries</code>, <code>_nodes/hot_threads</code>, <code>_cat/segments</code></td>
+</tr>
+<tr>
+<td>스냅샷 <code>PARTIAL</code>·<code>FAILED</code></td>
+<td>샤드 미배치, 리포지토리 권한</td>
+<td><code>GET /_snapshot/리포/이름/_status</code>, <code>POST /_snapshot/리포/_verify</code></td>
+</tr>
+<tr>
+<td>복원 시 <code>cannot restore index ... because an open index with same name already exists</code></td>
+<td>같은 이름 인덱스가 열려 있음</td>
+<td><code>rename_pattern</code>·<code>rename_replacement</code> 또는 인덱스 닫기</td>
+</tr>
+<tr>
+<td>노드 메모리가 계속 높음</td>
+<td>페이지 캐시(정상) vs 힙(위험) 구분 필요</td>
+<td><code>_nodes/stats/jvm,os</code>에서 힙과 OS 메모리를 따로 봄</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>ram.percent</code>가 95%인데 <code>heap.percent</code>는 40%입니다. 위험한가요?</li>
+<li>복제본 2개를 둔 인덱스에서 누군가 <code>DELETE /orders</code>를 실행했습니다. 무엇으로 되살리나요? 복제본은 왜 도움이 안 되나요?</li>
+<li>LAB 5-5에서 s2의 <code>새로_복사</code>가 <code>전체_참조</code>보다 작은 이유는 무엇인가요?</li>
+<li>쓰기 요청이 429를 받기 시작했습니다. 대기열 크기를 늘리는 대신 먼저 할 일은 무엇인가요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 대부분 정상입니다. `ram.percent`는 OS 페이지 캐시를 포함하므로 높게 보이는 것이 보통입니다. 위험 신호는 힙 사용률이 75% 이상으로 계속 유지되거나 GC가 길어지는 것입니다.
+2. 스냅샷에서 복원합니다. 삭제는 복제본에도 즉시 적용되므로 복제본은 노드 장애에만 도움이 됩니다.
+3. 세그먼트 파일은 불변이라 s1이 이미 복사한 파일은 그대로 참조하고, 새 문서로 생긴 세그먼트 파일과 커밋 파일만 새로 복사했기 때문입니다.
+4. `_cat/thread_pool`로 어느 노드·풀에서 거절되는지, 대량 요청 크기와 동시성이 적절한지, 특정 샤드·노드에 쓰기가 몰리는지 확인하고 클라이언트에 지수 백오프를 넣습니다.
+
+</details>
+
+<hr />
+<p><a href="../04-shards-replicas/">← 04 샤드·복제본·분산 검색</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-vector-hybrid/">다음: 06 벡터·하이브리드 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../04-shards-replicas/" class="md-footer__link md-footer__link--prev" aria-label="이전: 04. 샤드·복제본·분산 검색 딥다이브 — 샤드가 여러 개면 무엇이 달라지나">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                04. 샤드·복제본·분산 검색 딥다이브 — 샤드가 여러 개면 무엇이 달라지나
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../06-vector-hybrid/" class="md-footer__link md-footer__link--next" aria-label="다음: 06. 벡터·하이브리드 검색 딥다이브 — 의미가 가까운 문서를 찾고 키워드 검색과 섞기">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                06. 벡터·하이브리드 검색 딥다이브 — 의미가 가까운 문서를 찾고 키워드 검색과 섞기
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

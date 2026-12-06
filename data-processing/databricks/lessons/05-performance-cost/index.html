@@ -1,0 +1,3144 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/data-processing/databricks/lessons/05-performance-cost/">
+      
+      
+        <link rel="prev" href="../04-ingestion-streaming/">
+      
+      
+        <link rel="next" href="../06-delivery-recovery/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>05. 성능과 비용 딥다이브 — 덜 읽으면 빠르고, 빨라도 싸다는 보장은 없다 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#05-성능과-비용-딥다이브--덜-읽으면-빠르고-빨라도-싸다는-보장은-없다" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              05. 성능과 비용 딥다이브 — 덜 읽으면 빠르고, 빨라도 싸다는 보장은 없다
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터 처리·Lakehouse
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8_2" id="__nav_8_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Databricks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks 모듈별 심화 과제 — 강의 위에 한 걸음 더
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_2_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8_2_4" id="__nav_8_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_2_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-table/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. Databricks 한눈에 — 컨트롤 플레인·컴퓨트·스토리지와 첫 Delta 테이블
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-lakehouse-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 런타임과 실행 계층 딥다이브 — 같은 SQL이 어디서 어떻게 실행되나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-delta-transactions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. Delta 트랜잭션 딥다이브 — 파일이 있어도 커밋되지 않으면 테이블이 아니다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-unity-catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. Unity Catalog 딥다이브 — 이름·권한·저장 위치를 한곳에서 관리한다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-ingestion-streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 수집과 스트리밍 딥다이브 — 파일 한 번, 이벤트 한 번, 업무 결과 한 번은 다르다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 성능과 비용 딥다이브 — 덜 읽으면 빠르고, 빨라도 싸다는 보장은 없다
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 성능과 비용 딥다이브 — 덜 읽으면 빠르고, 빨라도 싸다는 보장은 없다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-작은-파일-문제-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. 작은 파일 문제 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-파일별-통계-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. 파일별 통계 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-리퀴드-클러스터링으로-8개--1개" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. 리퀴드 클러스터링으로 8개 → 1개
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-업무-단위당-비용-계산" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 업무 단위당 비용 계산
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-선택-databricks에서-실제-사용량-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. (선택) Databricks에서 실제 사용량 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-delivery-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 배포와 복구 딥다이브 — 재시도해도 한 번만 쓰고, 되돌릴 수 있는 범위를 안다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-research-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 운영과 장애 훈련 — 증상에서 원인까지 같은 순서로 따라간다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks 평가 — 강의별 완료 기준과 미니 캡스톤
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks 운영 런북 — 증상별 진단 순서와 관측 위치
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks 소스·논문 지도: 공개 구현과 관리형 계약을 분리한다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../spark/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spark
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-작은-파일-문제-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. 작은 파일 문제 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-파일별-통계-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. 파일별 통계 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-리퀴드-클러스터링으로-8개--1개" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. 리퀴드 클러스터링으로 8개 → 1개
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-업무-단위당-비용-계산" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 업무 단위당 비용 계산
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-선택-databricks에서-실제-사용량-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. (선택) Databricks에서 실제 사용량 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/data-processing/databricks/lessons/05-performance-cost.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="05-성능과-비용-딥다이브--덜-읽으면-빠르고-빨라도-싸다는-보장은-없다">05. 성능과 비용 딥다이브 — 덜 읽으면 빠르고, 빨라도 싸다는 보장은 없다<a class="headerlink" href="#05-성능과-비용-딥다이브--덜-읽으면-빠르고-빨라도-싸다는-보장은-없다" title="Permanent link">&para;</a></h1>
+<p><a href="../04-ingestion-streaming/">← 04 수집과 스트리밍</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-delivery-recovery/">다음: 06 배포와 복구 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://docs.databricks.com/aws/en/tables/clustering">공식 문서: 리퀴드 클러스터링</a> · <a href="https://docs.databricks.com/aws/en/compute/photon">Photon</a> · <a href="https://learn.microsoft.com/en-us/azure/databricks/resources/pricing">서버리스 DBU 사용량</a></p>
+<p><a id="d09"></a><a id="d10"></a></p>
+<p><strong>한 줄 요약:</strong> 레이크하우스 쿼리 속도는 대부분 <strong>얼마나 적은 파일·바이트를 읽느냐</strong>로 정해집니다. Delta는 파일마다 열의 최솟값·최댓값을 커밋 기록에 적어 두고, 조건에 맞을 수 없는 파일을 건너뜁니다(데이터 건너뛰기). 그래서 작은 파일을 합치고(OPTIMIZE), 자주 거르는 열 기준으로 행을 모아 두면(Z-order·리퀴드 클러스터링) 읽는 양이 줄어듭니다. 비용은 <strong>DBU/시간 × 단가 × 켜져 있던 시간</strong>이므로, 빠른 큰 웨어하우스가 느린 작은 것보다 쌀 수도 비쌀 수도 있습니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>작은 파일 문제를 만들고, OPTIMIZE 전후로 읽은 파일 수를 비교합니다.</li>
+<li>커밋 기록의 열 통계(최솟값·최댓값)로 어떤 파일이 건너뛰어지는지 설명합니다.</li>
+<li>리퀴드 클러스터링으로 같은 쿼리의 읽은 파일 수를 8개 → 1개로 줄입니다.</li>
+<li>"성공한 업무 단위당 비용"으로 두 웨어하우스 설정을 비교합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>데이터 건너뛰기(data skipping)</td>
+<td>상자 겉면 라벨 보고 안 열기</td>
+<td>파일별 열 최솟값·최댓값으로 조건에 안 맞는 파일을 읽지 않음. 처음 32개 열 기본</td>
+</tr>
+<tr>
+<td>작은 파일 문제</td>
+<td>편지 1만 통을 하나씩 열기</td>
+<td>파일이 많으면 목록·열기·메타데이터 비용이 데이터 읽기보다 커짐</td>
+</tr>
+<tr>
+<td>OPTIMIZE</td>
+<td>작은 상자를 큰 상자로 합치기</td>
+<td>작은 파일을 목표 크기(Databricks 기본 자동 조정, OSS 1GB)로 다시 씀</td>
+</tr>
+<tr>
+<td>Z-order</td>
+<td>비슷한 물건끼리 같은 상자에</td>
+<td>여러 열 값을 섞은 순서로 행을 정렬해 파일별 범위를 좁힘. OPTIMIZE 때 1회성</td>
+</tr>
+<tr>
+<td>리퀴드 클러스터링(liquid clustering)</td>
+<td>정리 규칙을 상자에 붙여 둠</td>
+<td><code>CLUSTER BY (열)</code>을 테이블에 저장. OPTIMIZE가 점진적으로 그 열 기준으로 모음. 키 변경 가능</td>
+</tr>
+<tr>
+<td>파티셔닝(partitioning)</td>
+<td>서랍을 날짜별로 나눔</td>
+<td>열 값마다 폴더를 나눔. 값 종류가 많으면 작은 파일 폭증 → 새 테이블은 리퀴드 권장</td>
+</tr>
+<tr>
+<td>예측 최적화(predictive optimization)</td>
+<td>알아서 정리하는 관리인</td>
+<td>Databricks가 UC 관리형 테이블에 OPTIMIZE·VACUUM을 자동 실행</td>
+</tr>
+<tr>
+<td>디스크 캐시</td>
+<td>자주 쓰는 책을 책상 위에</td>
+<td>워커 로컬 SSD에 원격 파일 사본. 두 번째 쿼리가 빨라지는 이유</td>
+</tr>
+<tr>
+<td>DBU(Databricks Unit)</td>
+<td>전기 계량기 단위</td>
+<td>컴퓨트 사용량 단위. 서버리스 SQL 2X-Small = 4 DBU/시간, Small = 12</td>
+</tr>
+<tr>
+<td>업무 단위당 비용</td>
+<td>개당 원가</td>
+<td>총비용 ÷ 검증을 통과한 결과 수(주문 수, 리포트 수)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>구성</th>
+<th>성능에 주는 영향</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>커밋 기록의 <code>add.stats</code></td>
+<td>파일별 <code>numRecords</code>, <code>minValues</code>, <code>maxValues</code>, <code>nullCount</code>. 데이터 건너뛰기의 재료</td>
+</tr>
+<tr>
+<td>파일 크기·개수</td>
+<td>개수가 많으면 계획(드라이버)·열기 비용, 너무 크면 병렬성 부족</td>
+</tr>
+<tr>
+<td>행 배치(정렬·클러스터링)</td>
+<td>같은 값이 한 파일에 모일수록 건너뛰는 파일이 많아짐</td>
+</tr>
+<tr>
+<td>컴퓨트 크기·Photon</td>
+<td>같은 바이트를 얼마나 빨리 처리하나. 읽는 양 자체는 못 줄임</td>
+</tr>
+<tr>
+<td>캐시</td>
+<td>반복 쿼리의 원격 읽기를 줄임. 실험 때는 통제 변수</td>
+</tr>
+</tbody>
+</table>
+<p><strong>그림 5-1. 물리 구조: 클러스터링 전후의 파일 배치</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    Q["쿼리&lt;br/&gt;WHERE cust = 42"]
+    subgraph BEFORE["클러스터링 전 (8개 파일, 모든 파일에 cust 0~999)"]
+        B1[("파일 1&lt;br/&gt;cust 0~999")]
+        B2[("파일 2&lt;br/&gt;cust 0~999")]
+        B8[("… 파일 8&lt;br/&gt;cust 0~999")]
+    end
+    subgraph AFTER["OPTIMIZE 후 (7개 안팎, cust 범위가 나뉨)"]
+        A1[("파일 1&lt;br/&gt;cust 0~123")]
+        A2[("파일 2&lt;br/&gt;cust 123~269")]
+        A8[("… 마지막 파일&lt;br/&gt;cust 842~999")]
+    end
+    Q --&gt;|"8개 모두 읽음"| B1
+    Q --&gt;|"읽음"| B2
+    Q --&gt;|"읽음"| B8
+    Q --&gt;|"통계로 1개만 읽음"| A1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class B1,B2,B8,A1,A2,A8 store
+    class Q ext</code></pre>
+<p><strong>그림 5-2. 논리 구조: 쿼리 시간과 비용을 이루는 것</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    COST["업무 단위당 비용"] --&gt;|"분자"| TOTAL["총비용"]
+    COST --&gt;|"분모"| OK["검증 통과 결과 수"]
+    TOTAL --&gt;|"="| DBU["DBU/시간 × 단가 × 켜진 시간"]
+    DBU --&gt;|"켜진 시간 ="| TIME["시작 + 대기 + 실행 + 유휴"]
+    TIME --&gt;|"실행 시간 ∝"| BYTES["읽은 바이트·파일 수"]
+    BYTES --&gt;|"줄이는 방법"| LAYOUT["OPTIMIZE · 클러스터링 · 열 줄이기"]
+    TIME --&gt;|"유휴 줄이기"| STOP["자동 중지"]</code></pre>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-3. 동작 흐름: 데이터 건너뛰기가 일어나는 곳</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant D as 드라이버
+    participant L as _delta_log
+    participant E as 실행기
+    participant F as 데이터 파일
+    D-&gt;&gt;L: 스냅샷의 add 목록과 stats 읽기
+    D-&gt;&gt;D: WHERE cust = 42와 각 파일의 min·max 비교
+    Note over D: min ≤ 42 ≤ max인 파일만 남김 (8개 → 1개)
+    D-&gt;&gt;E: 남은 파일만 태스크로
+    E-&gt;&gt;F: 1개 파일 읽기
+    E--&gt;&gt;D: 결과</code></pre>
+<ul>
+<li>2~3단계는 파일을 열지 않고 로그의 통계만 봅니다. 파일 안 행이 정렬돼 있지 않으면 모든 파일의 범위가 0~999라 하나도 건너뛰지 못합니다.</li>
+<li><strong>상태 변화가 핵심인 부분</strong>: 리퀴드 클러스터링 테이블은 새로 쓴 파일이 "아직 안 모인" 상태로 들어오고, OPTIMIZE가 모아 줍니다.</li>
+</ul>
+<p><strong>그림 5-4. 상태 변화: 리퀴드 클러스터링 테이블의 파일</strong></p>
+<pre class="mermaid"><code>stateDiagram-v2
+    state "새로 씀 (클러스터링 안 됨)" as NEW
+    state "클러스터링됨" as CLUSTERED
+    state "옛 파일 (remove됨)" as REMOVED
+    [*] --&gt; NEW: INSERT·MERGE
+    NEW --&gt; CLUSTERED: OPTIMIZE (새 파일로 다시 씀)
+    NEW --&gt; REMOVED: OPTIMIZE가 대체
+    CLUSTERED --&gt; REMOVED: 다음 OPTIMIZE·UPDATE
+    REMOVED --&gt; [*]: VACUUM (보존 기간 후)</code></pre>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>파일 수·크기</td>
+<td><code>DESCRIBE DETAIL t</code> (<code>numFiles</code>, <code>sizeInBytes</code>)</td>
+</tr>
+<tr>
+<td>작은 파일 합치기</td>
+<td><code>OPTIMIZE t</code></td>
+</tr>
+<tr>
+<td>Z-order(1회성)</td>
+<td><code>OPTIMIZE t ZORDER BY (c1, c2)</code></td>
+</tr>
+<tr>
+<td>리퀴드 클러스터링</td>
+<td><code>CREATE TABLE … CLUSTER BY (c)</code>, <code>ALTER TABLE t CLUSTER BY (c)</code>, 이후 <code>OPTIMIZE t</code></td>
+</tr>
+<tr>
+<td>자동 키 선택(Databricks)</td>
+<td><code>ALTER TABLE t CLUSTER BY AUTO</code></td>
+</tr>
+<tr>
+<td>통계 다시 모으기</td>
+<td><code>ANALYZE TABLE t COMPUTE DELTA STATISTICS</code></td>
+</tr>
+<tr>
+<td>읽은 파일 수</td>
+<td>Databricks 쿼리 프로필 "files read", LAB <code>dprof</code></td>
+</tr>
+<tr>
+<td>비용 원장(Databricks)</td>
+<td><code>system.billing.usage</code> × <code>system.billing.list_prices</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p><a href="../00-overview-first-table/#lab-0-1-세-층-띄우기">00 강의 LAB 0-1</a>처럼 <code>source data-processing/databricks/labs/env.sh</code>와 <code>lab_up</code>을 실행한 터미널에서 진행합니다. 시간은 PC마다 다르므로 <strong>읽은 파일 수</strong>로 비교합니다.</p>
+<h3 id="lab-5-1-작은-파일-문제-만들기">LAB 5-1. 작은 파일 문제 만들기<a class="headerlink" href="#lab-5-1-작은-파일-문제-만들기" title="Permanent link">&para;</a></h3>
+<p>1행짜리 INSERT를 20번 합니다. 스트리밍이나 잦은 작은 배치가 이런 테이블을 만듭니다. <code>count(*)</code>는 Delta가 로그의 파일별 행 수 통계만으로 답하므로(파일을 열지 않음) 일부러 <code>WHERE v &lt;&gt; ''</code> 조건을 붙여 파일을 읽게 합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>dsql<span class="w"> </span><span class="s2">"DROP SCHEMA IF EXISTS perf CASCADE; CREATE SCHEMA perf; CREATE TABLE perf.small (id BIGINT, v STRING) USING DELTA"</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">20</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>dsql<span class="w"> </span><span class="s2">"INSERT INTO perf.small VALUES (</span><span class="nv">$i</span><span class="s2">, 'v</span><span class="nv">$i</span><span class="s2">')"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>dsql<span class="w"> </span>--cols<span class="w"> </span>numFiles,sizeInBytes<span class="w"> </span><span class="s2">"DESCRIBE DETAIL perf.small"</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>dsql<span class="w"> </span><span class="s2">"SELECT count(*) AS n FROM perf.small WHERE v &lt;&gt; ''"</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>dprof
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>numFiles | sizeInBytes
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>20 | 14035
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>n
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>20
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>scan spark_catalog.perf.small: files_read=20 size_of_files_read=13.7 KiB output_rows=20 metadata_time=0 ms
+</code></pre></div>
+<p>20행을 읽으려고 파일 20개를 열었습니다. 파일마다 목록 조회·열기·Parquet 푸터 읽기가 따로 들어가므로 행보다 파일 수가 비용을 정합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>dsql<span class="w"> </span><span class="s2">"OPTIMIZE perf.small"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>dsql<span class="w"> </span>--cols<span class="w"> </span>numFiles,sizeInBytes<span class="w"> </span><span class="s2">"DESCRIBE DETAIL perf.small"</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>dsql<span class="w"> </span><span class="s2">"SELECT count(*) AS n FROM perf.small WHERE v &lt;&gt; ''"</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>dprof
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>dlog<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>dbx_tbl<span class="w"> </span>perf.small<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="m">21</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span><span class="s1">';'</span><span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^ *//; s/ *$//'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect match=regex -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>numFiles \| sizeInBytes
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>^1 \| 8\d\d$
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>^20$
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>files_read=1 size_of_files_read=8\d\d\.0 B output_rows=20
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>1 add part-00000 rows=20
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>20 remove part-00000
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>1 v21: op=OPTIMIZE
+</code></pre></div>
+<p>크기(<code>8\d\d</code>, 800바이트대)는 OPTIMIZE가 행을 합치는 순서에 따라 압축률이 조금씩 달라 실행마다 몇 바이트 다릅니다. 그래서 이 블록은 줄마다 정규식으로 비교합니다.</p>
+<p>OPTIMIZE도 커밋 하나(버전 21)입니다. 파일 20개를 <code>remove</code>하고 1개를 <code>add</code>했으므로 데이터 내용은 같고, 옛 파일은 시간 여행을 위해 VACUUM 전까지 디스크에 남습니다.</p>
+<h3 id="lab-5-2-파일별-통계-보기">LAB 5-2. 파일별 통계 보기<a class="headerlink" href="#lab-5-2-파일별-통계-보기" title="Permanent link">&para;</a></h3>
+<p>20만 행을 8개 파일로 씁니다. <code>cust</code>는 <code>id % 1000</code>이라 모든 파일에 0~999가 고르게 섞입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>dsql<span class="w"> </span><span class="s2">"CREATE TABLE perf.ev (id BIGINT, cust BIGINT, amt INT) USING DELTA CLUSTER BY (cust);</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s2">INSERT INTO perf.ev SELECT id, id % 1000, CAST(id % 997 AS INT) FROM range(0, 200000, 1, 8)"</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nv">V</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>dbx_tbl<span class="w"> </span>perf.ev<span class="k">)</span><span class="s2">/_delta_log/"</span>*.json<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'select(.add) | .add.stats | fromjson | "rows=\(.numRecords) cust=\(.minValues.cust)~\(.maxValues.cust)"'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$V</span><span class="s2">"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>rows=25000 cust=0~999
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>rows=25000 cust=0~999
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>rows=25000 cust=0~999
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>rows=25000 cust=0~999
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>rows=25000 cust=0~999
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>rows=25000 cust=0~999
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>rows=25000 cust=0~999
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>rows=25000 cust=0~999
+</code></pre></div>
+<p>모든 파일의 <code>cust</code> 범위가 0~999입니다. <code>WHERE cust = 42</code>는 어느 파일도 건너뛸 수 없습니다.</p>
+<h3 id="lab-5-3-리퀴드-클러스터링으로-8개--1개">LAB 5-3. 리퀴드 클러스터링으로 8개 → 1개<a class="headerlink" href="#lab-5-3-리퀴드-클러스터링으로-8개--1개" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>dsql<span class="w"> </span><span class="s2">"SELECT count(*) AS n, sum(amt) AS total FROM perf.ev WHERE cust = 42"</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>dprof
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>n | total
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>200 | 68100
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>scan spark_catalog.perf.ev: files_read=8 size_of_files_read=992.5 KiB output_rows=200,000 metadata_time=0 ms
+</code></pre></div>
+<p>테이블을 만들 때 <code>CLUSTER BY (cust)</code>를 저장했으므로 OPTIMIZE만 하면 됩니다. 파일이 여러 개 나오게 목표 파일 크기를 128KB로 낮춥니다(실제로는 기본값을 씀).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>dsql<span class="w"> </span><span class="s2">"SET spark.databricks.delta.optimize.maxFileSize = 131072; OPTIMIZE perf.ev"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nv">V</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>dbx_tbl<span class="w"> </span>perf.ev<span class="k">)</span><span class="s2">/_delta_log/"</span>*.json<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'select(.add) | .add.stats | fromjson | "rows=\(.numRecords) cust=\(.minValues.cust)~\(.maxValues.cust)"'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$V</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-t<span class="o">=</span><span class="w"> </span>-k3<span class="w"> </span>-n
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>jq<span class="w"> </span>-rs<span class="w"> </span><span class="s1">'[.[] | select(.add) | .add.stats | fromjson | select(.minValues.cust &lt;= 42 and .maxValues.cust &gt;= 42)] | "cust=42가 들어 있을 수 있는 파일: \(length)개"'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$V</span><span class="s2">"</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>dsql<span class="w"> </span><span class="s2">"SELECT count(*) AS n, sum(amt) AS total FROM perf.ev WHERE cust = 42"</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>dprof
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect match=regex -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>^rows=\d+ cust=0~1\d\d$
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>...
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>^rows=\d+ cust=\d+~999$
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>cust=42가 들어 있을 수 있는 파일: 1개
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>^200 \| 68100$
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>files_read=1 size_of_files_read=1\d\d\.\d KiB
+</code></pre></div>
+<p>리퀴드 클러스터링이 고르는 파일 경계는 실행마다 조금씩 달라서(예: 0~123, 0~144) 파일 수·경계·바이트는 정규식으로 비교합니다. 실제 출력 예:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>rows=24706 cust=0~123
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>rows=29229 cust=123~269
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>rows=31701 cust=269~428
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>rows=28451 cust=428~570
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>rows=26389 cust=570~702
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>rows=28108 cust=702~842
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>rows=31416 cust=842~999
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>cust=42가 들어 있을 수 있는 파일: 1개
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>n | total
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>200 | 68100
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>scan spark_catalog.perf.ev: files_read=1 size_of_files_read=112.9 KiB output_rows=24,706 metadata_time=0 ms
+</code></pre></div>
+<ul>
+<li>정답(<code>n=200</code>, 합계)이 OPTIMIZE 전과 같은지 <strong>먼저</strong> 봅니다.</li>
+<li>파일 8개가 <code>cust</code> 범위별로 다시 쓰였고(예시 실행에서는 7개), 범위는 경계값 하나만 겹칩니다. <code>cust = 42</code>는 범위가 0~1xx인 파일 하나만 읽었습니다. 읽은 바이트도 992.5 KiB → 110~140 KiB로 약 1/7~1/9입니다.</li>
+<li>Z-order(<code>OPTIMIZE perf.ev ZORDER BY (cust)</code>)도 같은 효과를 내지만, 클러스터링 키를 테이블에 저장하지 않아 매번 지정해야 하고, 리퀴드 테이블과 함께 쓸 수 없습니다.</li>
+</ul>
+<h3 id="lab-5-4-업무-단위당-비용-계산">LAB 5-4. 업무 단위당 비용 계산<a class="headerlink" href="#lab-5-4-업무-단위당-비용-계산" title="Permanent link">&para;</a></h3>
+<p>하루 주문 리포트 작업을 두 설정으로 돌린다고 가정합니다. 서버리스 SQL 웨어하우스 2X-Small(4 DBU/시간)과 Small(12 DBU/시간). DBU 단가는 클라우드·리전·플랜마다 다르니 <a href="https://www.databricks.com/product/pricing/databricks-sql">요금 페이지</a>에서 확인하고 <code>PRICE</code>에 넣습니다(아래 0.70은 계산용 예시).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nv">PRICE</span><span class="o">=</span><span class="m">0</span>.70
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>report<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">  </span><span class="c1"># 이름 DBU/시간 시작초 실행초 유휴초 검증통과리포트수</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span>awk<span class="w"> </span>-v<span class="w"> </span><span class="nv">n</span><span class="o">=</span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="nv">dbu</span><span class="o">=</span><span class="s2">"</span><span class="nv">$2</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="nv">s</span><span class="o">=</span><span class="s2">"</span><span class="nv">$3</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="nv">r</span><span class="o">=</span><span class="s2">"</span><span class="nv">$4</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="nv">i</span><span class="o">=</span><span class="s2">"</span><span class="nv">$5</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="nv">ok</span><span class="o">=</span><span class="s2">"</span><span class="nv">$6</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="nv">p</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PRICE</span><span class="s2">"</span><span class="w"> </span><span class="s1">'BEGIN {</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="s1">    h = (s + r + i) / 3600; cost = dbu * h * p</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="s1">    printf "%-8s 켜진시간 %5.1f분  DBU %5.2f  비용 $%.3f  리포트당 $%.4f\n", n, h*60, dbu*h, cost, cost/ok }'</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="o">}</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>report<span class="w"> </span>2XS<span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">1500</span><span class="w"> </span><span class="m">300</span><span class="w"> </span><span class="m">1000</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>report<span class="w"> </span>S<span class="w"> </span><span class="m">12</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">480</span><span class="w"> </span><span class="m">300</span><span class="w"> </span><span class="m">1000</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>report<span class="w"> </span>S-idle0<span class="w"> </span><span class="m">12</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">480</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">1000</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>2XS      켜진시간  30.1분  DBU  2.01  비용 $1.404  리포트당 $0.0014
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>S        켜진시간  13.1분  DBU  2.62  비용 $1.832  리포트당 $0.0018
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>S-idle0  켜진시간   8.1분  DBU  1.62  비용 $1.132  리포트당 $0.0011
+</code></pre></div>
+<ul>
+<li>Small은 3배 비싸지만 3배 넘게 빨라서(25분 → 8분) 실행 비용만 보면 비슷합니다.</li>
+<li>차이를 만든 것은 <strong>유휴 5분</strong>입니다. Small의 유휴 5분은 2X-Small 유휴의 3배 값입니다. 자동 중지를 짧게(서버리스 최소 1분) 하면 Small이 가장 쌉니다.</li>
+<li>같은 1,000개라도 검증에 실패한 리포트는 분모에서 뺍니다. 빠르지만 틀린 설정은 비교 대상이 아닙니다.</li>
+</ul>
+<h3 id="lab-5-5-선택-databricks에서-실제-사용량-보기">LAB 5-5. (선택) Databricks에서 실제 사용량 보기<a class="headerlink" href="#lab-5-5-선택-databricks에서-실제-사용량-보기" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1">-- 계정 관리자가 시스템 테이블 접근을 준 경우. 최근 7일 웨어하우스별 DBU와 정가 기준 금액</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="n">usage_metadata</span><span class="p">.</span><span class="n">warehouse_id</span><span class="p">,</span><span class="w"> </span><span class="k">sum</span><span class="p">(</span><span class="n">u</span><span class="p">.</span><span class="n">usage_quantity</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">dbu</span><span class="p">,</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">       </span><span class="k">sum</span><span class="p">(</span><span class="n">u</span><span class="p">.</span><span class="n">usage_quantity</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">pricing</span><span class="p">.</span><span class="k">default</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">list_cost_usd</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="k">FROM</span><span class="w"> </span><span class="k">system</span><span class="p">.</span><span class="n">billing</span><span class="p">.</span><span class="k">usage</span><span class="w"> </span><span class="n">u</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="k">JOIN</span><span class="w"> </span><span class="k">system</span><span class="p">.</span><span class="n">billing</span><span class="p">.</span><span class="n">list_prices</span><span class="w"> </span><span class="n">p</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="n">sku_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">sku_name</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="n">usage_start_time</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">price_start_time</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">price_end_time</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="n">usage_start_time</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">price_end_time</span><span class="p">)</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="k">WHERE</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="n">usage_date</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="k">current_date</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="n">usage_metadata</span><span class="p">.</span><span class="n">warehouse_id</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">dbu</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+</code></pre></div>
+<p>정가(list price)로 계산한 값은 계약 할인이 반영된 청구서와 다를 수 있고, 사용량은 몇 시간 늦게 반영됩니다. Free Edition은 계정 콘솔·계정 수준 API가 없어 시스템 테이블 권한을 직접 줄 수 없으므로, 이 쿼리가 실패하면 유료 작업 공간의 계정 관리자에게 요청합니다(<a href="https://docs.databricks.com/aws/en/getting-started/free-edition-limitations">Free Edition 제한</a>).</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>데이터 건너뛰기는 통계가 있는 열만(기본 처음 32개 열)</td>
+<td><code>delta.dataSkippingNumIndexedCols</code></td>
+<td>자주 거르는 열을 앞쪽에 두거나 <code>delta.dataSkippingStatsColumns</code> 지정</td>
+</tr>
+<tr>
+<td>함수로 감싼 조건은 건너뛰기 어려움</td>
+<td><code>WHERE substr(cust, 1, 2) = …</code>는 min·max와 비교 불가</td>
+<td>원래 열 그대로 비교하도록 쿼리 작성</td>
+</tr>
+<tr>
+<td>리퀴드 클러스터링과 파티셔닝·Z-order는 함께 못 씀</td>
+<td>배치 방식이 충돌</td>
+<td>새 테이블은 리퀴드, 기존 파티션 테이블은 이전 계획</td>
+</tr>
+<tr>
+<td>클러스터링 키는 최대 4개</td>
+<td>키가 많으면 효과 희석</td>
+<td>거르는 빈도 높은 열 1~2개</td>
+</tr>
+<tr>
+<td>OPTIMIZE는 새 파일을 쓰는 작업(비용·커밋 발생)</td>
+<td>다시 쓰기</td>
+<td>쓰기가 끝난 시간대에, 또는 예측 최적화에 맡김</td>
+</tr>
+<tr>
+<td>Photon on/off 비교는 지원 런타임에서만</td>
+<td>로컬 Spark에는 Photon 없음</td>
+<td>성능 수치는 Databricks 쿼리 프로필로. 정답이 같은지 먼저</td>
+</tr>
+<tr>
+<td>예산 알림은 지출 상한이 아님</td>
+<td>사용량 집계 지연</td>
+<td>웨어하우스 최대 크기·자동 중지·작업 시간 제한을 같이 설정</td>
+</tr>
+<tr>
+<td>1회 측정은 결론이 아님</td>
+<td>캐시·시작 시간·동시 부하</td>
+<td>같은 조건 반복 측정, 첫 실행(콜드)과 이후(웜) 분리</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>조건이 좁은데 모든 파일을 읽음</td>
+<td>행이 섞여 있어 파일별 범위가 넓음</td>
+<td>커밋 <code>add.stats</code>의 min·max(LAB 5-2), <code>dprof</code></td>
+</tr>
+<tr>
+<td>쿼리 계획 시간이 김</td>
+<td>파일 수가 수만 개</td>
+<td><code>DESCRIBE DETAIL t</code>의 <code>numFiles</code> → <code>OPTIMIZE</code></td>
+</tr>
+<tr>
+<td>OPTIMIZE 뒤에도 그대로</td>
+<td>클러스터링 키가 쿼리 조건과 다름</td>
+<td><code>DESCRIBE DETAIL t</code>의 <code>clusteringColumns</code></td>
+</tr>
+<tr>
+<td>두 번째 실행만 빠름</td>
+<td>디스크 캐시·결과 캐시</td>
+<td>쿼리 프로필의 캐시 적중 비율</td>
+</tr>
+<tr>
+<td>비용이 예상보다 큼</td>
+<td>유휴 시간, 시작 대기, 재시도</td>
+<td><code>system.billing.usage</code>의 시간대별 사용량, 웨어하우스 자동 중지 설정</td>
+</tr>
+<tr>
+<td>쿼리 프로필에 Photon 아닌 연산자</td>
+<td>Photon 미지원 함수·UDF</td>
+<td>연산자 이름 확인, 내장 함수로 바꾸기</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>LAB 5-2에서 <code>WHERE cust = 42</code>가 어떤 파일도 건너뛰지 못한 이유를 통계로 설명하세요.</li>
+<li>파티셔닝을 <code>cust</code>(값 1,000개)로 하면 어떤 문제가 생길 수 있고, 리퀴드 클러스터링은 왜 그 문제가 덜한가요?</li>
+<li>LAB 5-4에서 Small이 2X-Small보다 싸지는 조건은 무엇이었나요?</li>
+</ol>
+<details><summary>답</summary>
+
+1. 8개 파일 모두 `cust` 최솟값 0, 최댓값 999라서 42가 모든 파일의 범위 안에 들어갑니다. 통계만으로는 어느 파일에도 42가 없다고 말할 수 없습니다.
+2. 값마다 폴더가 생겨 하루 배치마다 작은 파일이 수천 개 생기고, 키를 바꾸려면 테이블을 다시 써야 합니다. 리퀴드는 폴더를 나누지 않고 OPTIMIZE 때 목표 크기의 파일로 모으며 키도 바꿀 수 있습니다.
+3. 유휴 시간을 줄였을 때입니다. 실행 시간 비용은 비슷하고, 큰 웨어하우스일수록 켜 둔 채 노는 시간의 비용이 커지므로 자동 중지가 짧으면 Small이 가장 쌉니다.
+
+</details>
+
+<hr />
+<p><a href="../04-ingestion-streaming/">← 04 수집과 스트리밍</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-delivery-recovery/">다음: 06 배포와 복구 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../04-ingestion-streaming/" class="md-footer__link md-footer__link--prev" aria-label="이전: 04. 수집과 스트리밍 딥다이브 — 파일 한 번, 이벤트 한 번, 업무 결과 한 번은 다르다">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                04. 수집과 스트리밍 딥다이브 — 파일 한 번, 이벤트 한 번, 업무 결과 한 번은 다르다
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../06-delivery-recovery/" class="md-footer__link md-footer__link--next" aria-label="다음: 06. 배포와 복구 딥다이브 — 재시도해도 한 번만 쓰고, 되돌릴 수 있는 범위를 안다">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                06. 배포와 복구 딥다이브 — 재시도해도 한 번만 쓰고, 되돌릴 수 있는 범위를 안다
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

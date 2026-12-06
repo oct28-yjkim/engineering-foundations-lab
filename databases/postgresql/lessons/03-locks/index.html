@@ -1,0 +1,3636 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/databases/postgresql/lessons/03-locks/">
+      
+      
+        <link rel="prev" href="../02-mvcc-isolation/">
+      
+      
+        <link rel="next" href="../04-planner-indexes/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>03. 잠금과 교착 딥다이브 — 누가 누구를 기다리나 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#03-잠금과-교착-딥다이브--누가-누구를-기다리나" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              03. 잠금과 교착 딥다이브 — 누가 누구를 기다리나
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터베이스
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/environment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 환경
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../benchmarks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    벤치마크
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../clickhouse/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../db-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DB 내부 구조(CMU 15-445)
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../duckdb/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DuckDB
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../mysql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../neo4j/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neo4j
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../olap-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OLAP 내부 구조(CMU 15-721)
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_10" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_10" id="__nav_5_10_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PostgreSQL
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL 심화 커리큘럼: 실행 결과에서 구현과 운영 판단까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_10_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5_10_4" id="__nav_5_10_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_10_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_10_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. PostgreSQL 한눈에 보기와 첫 쿼리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-storage-wal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 저장소와 WAL 딥다이브 — 행은 어디에, 언제 안전해지나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-mvcc-isolation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. MVCC와 격리 수준 딥다이브 — 누가 어떤 버전을 보나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 잠금과 교착 딥다이브 — 누가 누구를 기다리나
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 잠금과 교착 딥다이브 — 누가 누구를 기다리나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-잠금-줄서기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 잠금 줄서기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-행-잠금-대기와-원인-찾기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. 행 잠금 대기와 원인 찾기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-deadlock-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. deadlock 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-lock_timeout으로-오래-기다리지-않기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. lock_timeout으로 오래 기다리지 않기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-4-alter-table-잠금-줄서기-재현" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-4. ALTER TABLE 잠금 줄서기 재현
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-5-skip-locked로-작업-큐-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-5. SKIP LOCKED로 작업 큐 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-planner-indexes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 플래너와 인덱스 딥다이브 — 왜 이 계획을 골랐나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-vacuum-hot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. VACUUM과 HOT 딥다이브 — 옛 버전은 언제 치워지나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-backup-replication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 백업과 복제 딥다이브 — 살릴 수 있는 사본 만들기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 운영과 장애 대응 — 증상에서 원인까지 좁히기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/benchmark/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL 완료 기준과 전문가 수준 검증
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL 운영 실습: 관측 → 가설 → 조치 → 회복
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL 18 소스 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL 쉬운 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-잠금-줄서기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 잠금 줄서기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-행-잠금-대기와-원인-찾기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. 행 잠금 대기와 원인 찾기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-deadlock-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. deadlock 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-lock_timeout으로-오래-기다리지-않기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. lock_timeout으로 오래 기다리지 않기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-4-alter-table-잠금-줄서기-재현" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-4. ALTER TABLE 잠금 줄서기 재현
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-5-skip-locked로-작업-큐-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-5. SKIP LOCKED로 작업 큐 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/databases/postgresql/lessons/03-locks.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="03-잠금과-교착-딥다이브--누가-누구를-기다리나">03. 잠금과 교착 딥다이브 — 누가 누구를 기다리나<a class="headerlink" href="#03-잠금과-교착-딥다이브--누가-누구를-기다리나" title="Permanent link">&para;</a></h1>
+<p><a href="../02-mvcc-isolation/">← 02 MVCC와 격리 수준</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../04-planner-indexes/">다음: 04 플래너와 인덱스 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://www.postgresql.org/docs/18/explicit-locking.html">공식 문서: 명시적 잠금</a> · <a href="https://www.postgresql.org/docs/18/view-pg-locks.html">pg_locks</a> · <a href="https://www.postgresql.org/docs/18/runtime-config-locks.html">잠금 관련 설정</a></p>
+<p><strong>한 줄 요약:</strong> MVCC 덕분에 읽기와 쓰기는 서로 안 기다리지만, <strong>같은 행을 동시에 고치는 쓰기끼리</strong>와 <strong>테이블 구조를 바꾸는 DDL</strong>은 기다립니다. 기다림은 <code>pg_stat_activity</code>의 <code>wait_event</code>와 <code>pg_blocking_pids()</code>로 보이고, 서로 기다리는 순환이 생기면 PostgreSQL이 한쪽을 강제로 실패시킵니다(deadlock).</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>대기 중인 세션과 그 원인 세션을 SQL 두 줄로 찾습니다.</li>
+<li>deadlock을 일부러 만들고 오류 메시지를 읽습니다.</li>
+<li><code>ALTER TABLE</code> 하나가 뒤따르는 모든 SELECT까지 멈추게 하는 "잠금 줄서기"를 재현하고 <code>lock_timeout</code>으로 막습니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>행 잠금</td>
+<td>책상 위 서류에 붙인 "작업 중" 메모</td>
+<td>UPDATE·DELETE·<code>FOR UPDATE</code>가 행에 표시. 행의 xmax에 기록되고 pg_locks에 행마다 보이지 않음</td>
+</tr>
+<tr>
+<td>transactionid 잠금</td>
+<td>"그 사람 일 끝날 때까지 대기"</td>
+<td>행이 잠겨 있으면 그 행을 잠근 <strong>트랜잭션이 끝나기를</strong> 기다림</td>
+</tr>
+<tr>
+<td>테이블 잠금</td>
+<td>방 출입 규칙</td>
+<td>8단계 모드. SELECT도 가장 약한 <code>AccessShareLock</code>을 잡음</td>
+</tr>
+<tr>
+<td><code>AccessExclusiveLock</code></td>
+<td>방 전체 폐쇄</td>
+<td><code>ALTER TABLE</code>, <code>DROP</code>, <code>TRUNCATE</code>가 잡음. SELECT까지 막음</td>
+</tr>
+<tr>
+<td>잠금 대기열</td>
+<td>줄서기</td>
+<td>먼저 줄 선 강한 잠금 요청이 있으면, 뒤에 온 약한 요청도 그 뒤에 섬</td>
+</tr>
+<tr>
+<td>deadlock</td>
+<td>좁은 길에서 마주 선 두 차</td>
+<td>A는 B를, B는 A를 기다리는 순환. <code>deadlock_timeout</code>(1초) 후 검사해 한쪽을 취소</td>
+</tr>
+<tr>
+<td><code>lock_timeout</code></td>
+<td>대기 한도</td>
+<td>잠금을 이 시간 안에 못 얻으면 포기(<code>55P03</code>)</td>
+</tr>
+<tr>
+<td>advisory lock</td>
+<td>이름표 자물쇠</td>
+<td>앱이 숫자 키로 직접 거는 잠금. 테이블과 무관</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 3-1. 논리 구조: 세션·잠금 대상·대기 줄</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph SHM["공유 메모리 잠금 테이블"]
+        RL["relation 잠금&lt;br/&gt;dd.acct: AccessShare(A) 허용"]
+        XL["transactionid 잠금&lt;br/&gt;XID 805: A가 보유"]
+    end
+    A["세션 A&lt;br/&gt;UPDATE id=1 (commit 전)"] --&gt;|보유| XL
+    A --&gt;|보유| RL
+    B["세션 B&lt;br/&gt;UPDATE id=1"] --&gt;|"행 xmax=805 확인&lt;br/&gt;→ 805 끝나길 대기"| XL
+    C["세션 C&lt;br/&gt;ALTER TABLE"] --&gt;|"AccessExclusive 요청&lt;br/&gt;대기"| RL
+    D["세션 D&lt;br/&gt;SELECT"] --&gt;|"C 뒤에 줄섬"| RL</code></pre>
+<p><strong>그림 3-2. 물리 구조: 잠금이 기록되는 곳</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph SHM["공유 메모리"]
+        FP["backend별 fast-path 칸&lt;br/&gt;약한 테이블 잠금(AccessShare 등)"]
+        LT[("주 잠금 테이블 · 16개 파티션&lt;br/&gt;칸 수 = max_locks_per_transaction ×&lt;br/&gt;(max_connections + max_prepared_transactions)")]
+        PP["PGPROC&lt;br/&gt;backend별 대기 상태"]
+    end
+    subgraph PAGE["heap 페이지"]
+        TU["tuple xmax = 805&lt;br/&gt;행 잠금은 여기에 표시"]
+    end
+    BA["backend A"] --&gt; FP
+    BA -- "XID 805 잠금 보유" --&gt; LT
+    BB["backend B"] -- "xmax 확인" --&gt; TU
+    BB -- "XID 805 잠금 대기" --&gt; LT
+    LT --- PP
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class BA,BB,PP proc
+    class LT,TU store
+    class FP ctrl</code></pre>
+<table>
+<thead>
+<tr>
+<th>테이블 잠금 모드 (약 → 강)</th>
+<th>누가 잡나</th>
+<th>대표적으로 충돌하는 상대</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AccessShare</td>
+<td>SELECT</td>
+<td>AccessExclusive만</td>
+</tr>
+<tr>
+<td>RowShare</td>
+<td>SELECT FOR UPDATE/SHARE</td>
+<td>Exclusive, AccessExclusive</td>
+</tr>
+<tr>
+<td>RowExclusive</td>
+<td>INSERT, UPDATE, DELETE</td>
+<td>Share 이상 (예: <code>CREATE INDEX</code>)</td>
+</tr>
+<tr>
+<td>ShareUpdateExclusive</td>
+<td>VACUUM, ANALYZE, <code>CREATE INDEX CONCURRENTLY</code></td>
+<td>자기 자신, Share 이상</td>
+</tr>
+<tr>
+<td>Share</td>
+<td><code>CREATE INDEX</code> (일반)</td>
+<td>RowExclusive 이상 → <strong>쓰기를 막음</strong></td>
+</tr>
+<tr>
+<td>AccessExclusive</td>
+<td>ALTER TABLE 대부분, DROP, TRUNCATE, VACUUM FULL</td>
+<td><strong>모두</strong> (SELECT 포함)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름-잠금-줄서기">3. 동작 흐름: 잠금 줄서기<a class="headerlink" href="#3-동작-흐름-잠금-줄서기" title="Permanent link">&para;</a></h2>
+<p><strong>그림 3-3. 동작 흐름: 잠금 줄서기</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant A as 세션 A (긴 SELECT 트랜잭션)
+    participant L as dd.acct 잠금
+    participant C as 세션 C (ALTER TABLE)
+    participant D as 세션 D (짧은 SELECT)
+    A-&gt;&gt;L: AccessShareLock 획득
+    C-&gt;&gt;L: AccessExclusiveLock 요청 → A와 충돌, 대기
+    D-&gt;&gt;L: AccessShareLock 요청
+    Note over L,D: A와는 충돌 안 하지만&lt;br/&gt;C가 먼저 줄 서 있어서 C 뒤에서 대기
+    A-&gt;&gt;L: COMMIT (해제)
+    L--&gt;&gt;C: 획득 → ALTER 실행 → 해제
+    L--&gt;&gt;D: 획득 → SELECT 실행</code></pre>
+<p>운영에서 "열 하나 추가했을 뿐인데 서비스 전체가 멈췄다"는 사고의 대부분이 이 흐름입니다. ALTER 자체는 0.01초 걸리는 작업이어도, 앞의 긴 트랜잭션이 끝날 때까지 뒤의 <strong>모든</strong> 요청이 쌓입니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>대표 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>누가 막고 있나</td>
+<td><code>SELECT pid, wait_event_type, wait_event, pg_blocking_pids(pid) FROM pg_stat_activity;</code></td>
+</tr>
+<tr>
+<td>못 얻은 잠금</td>
+<td><code>SELECT * FROM pg_locks WHERE NOT granted;</code></td>
+</tr>
+<tr>
+<td>행 먼저 잠그기</td>
+<td><code>SELECT ... FOR UPDATE</code>, 기다리기 싫으면 <code>FOR UPDATE NOWAIT</code>, 잠긴 행 건너뛰기 <code>SKIP LOCKED</code></td>
+</tr>
+<tr>
+<td>대기 한도</td>
+<td><code>SET lock_timeout = '2s';</code>, <code>SET statement_timeout = '30s';</code></td>
+</tr>
+<tr>
+<td>원인 세션 정리</td>
+<td><code>SELECT pg_cancel_backend(pid);</code>(현재 쿼리만 취소), <code>pg_terminate_backend(pid)</code>(접속 끊기)</td>
+</tr>
+<tr>
+<td>앱 수준 잠금</td>
+<td><code>SELECT pg_advisory_lock(42);</code> … <code>pg_advisory_unlock(42);</code></td>
+</tr>
+<tr>
+<td>대기 로그 남기기</td>
+<td><code>ALTER SYSTEM SET log_lock_waits = on;</code> (<code>deadlock_timeout</code>보다 오래 기다리면 로그)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>databases/postgresql/labs/env.sh<span class="w">   </span><span class="c1"># 저장소 루트에서</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>lab_up<span class="w">                                   </span><span class="c1"># 기동 + Healthy 대기 + 실험 스키마 dd</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pg<span class="w"> </span>-q<span class="w"> </span>-c<span class="w"> </span><span class="s2">"DROP TABLE IF EXISTS dd.acct"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span>-c<span class="w"> </span><span class="s2">"CREATE TABLE dd.acct (id int PRIMARY KEY, balance int NOT NULL)"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">      </span>-c<span class="w"> </span><span class="s2">"INSERT INTO dd.acct VALUES (1, 100), (2, 100)"</span>
+</code></pre></div>
+<h3 id="lab-3-1-행-잠금-대기와-원인-찾기">LAB 3-1. 행 잠금 대기와 원인 찾기<a class="headerlink" href="#lab-3-1-행-잠금-대기와-원인-찾기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># 세션 A: id=1을 고치고 3초간 commit 안 함</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"BEGIN; UPDATE dd.acct SET balance = balance - 10 WHERE id = 1; SELECT pg_sleep(3); COMMIT;"</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># 세션 B: 같은 행 수정 → 대기</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SET application_name = 'B'; UPDATE dd.acct SET balance = balance + 10 WHERE id = 1;"</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># 관찰</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT pid, application_name AS app, wait_event_type, wait_event,</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="s2">              pg_blocking_pids(pid) AS blocked_by, left(query, 45) AS query</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="s2">       FROM pg_stat_activity</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="s2">       WHERE datname = 'lab' AND backend_type = 'client backend' AND pid &lt;&gt; pg_backend_pid()</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="s2">       ORDER BY backend_start;"</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT locktype, mode, granted FROM pg_locks WHERE NOT granted;"</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nb">wait</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>pg<span class="w"> </span>-At<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT id, balance FROM dd.acct ORDER BY id"</span>
+</code></pre></div>
+<p>예상 출력(PID는 환경마다 다름):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a> pid | app  | wait_event_type |  wait_event   | blocked_by |                     query
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>-----+------+-----------------+---------------+------------+-----------------------------------------------
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a> 290 | psql | Timeout         | PgSleep       | {}         | BEGIN; UPDATE dd.acct SET balance = balance -
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a> 297 | B    | Lock            | transactionid | {290}      | SET application_name = 'B'; UPDATE dd.acct SE
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>(2 rows)
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>   locktype    |   mode    | granted
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>---------------+-----------+---------
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a> transactionid | ShareLock | f
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>(1 row)
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>1|100
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>2|100
+</code></pre></div>
+<p>B는 <code>Lock / transactionid</code>로 기다리고 있고 <code>blocked_by</code>가 A의 PID(215)입니다. 행 잠금은 "그 행을 고친 트랜잭션(XID)이 끝나길 기다리는" 형태로 보입니다. A가 commit한 뒤 B가 실행되어 최종 잔액은 -10 + 10 = 100입니다.</p>
+<h3 id="lab-3-2-deadlock-만들기">LAB 3-2. deadlock 만들기<a class="headerlink" href="#lab-3-2-deadlock-만들기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># A: 1번 → (1초 후) 2번,  B: 2번 → (1초 후) 1번</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"BEGIN; UPDATE dd.acct SET balance = balance - 10 WHERE id = 1; SELECT pg_sleep(1);</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="s2">            UPDATE dd.acct SET balance = balance + 10 WHERE id = 2; COMMIT; SELECT 'A 완료';"</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"BEGIN; UPDATE dd.acct SET balance = balance - 10 WHERE id = 2; SELECT pg_sleep(1);</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="s2">            UPDATE dd.acct SET balance = balance + 10 WHERE id = 1; COMMIT; SELECT 'B 완료';"</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nb">wait</span>
+</code></pre></div>
+<p>예상 출력(어느 쪽이 실패할지는 매번 다름):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ERROR:  deadlock detected
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>DETAIL:  Process 332 waits for ShareLock on transaction 796; blocked by process 331.
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Process 331 waits for ShareLock on transaction 795; blocked by process 332.
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>HINT:  See server log for query details.
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>...
+</code></pre></div>
+<p>서로 상대의 행을 기다리는 순환이 생겼고, 약 1초(<code>deadlock_timeout</code>) 뒤 PostgreSQL이 한쪽을 <code>40P01</code>로 취소했습니다. 취소된 트랜잭션의 변경은 모두 롤백됩니다. <strong>해결책은 모든 트랜잭션이 같은 순서(예: id 오름차순)로 행을 잠그는 것</strong>입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"UPDATE dd.acct SET balance = balance WHERE id IN (1, 2)"</span><span class="w">   </span><span class="c1"># 순서는 플래너 마음대로</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT id FROM dd.acct WHERE id IN (1, 2) ORDER BY id FOR UPDATE"</span><span class="w">  </span><span class="c1"># 순서를 고정해 잠금</span>
+</code></pre></div>
+<h3 id="lab-3-3-lock_timeout으로-오래-기다리지-않기">LAB 3-3. <code>lock_timeout</code>으로 오래 기다리지 않기<a class="headerlink" href="#lab-3-3-lock_timeout으로-오래-기다리지-않기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"BEGIN; UPDATE dd.acct SET balance = balance WHERE id = 1; SELECT pg_sleep(3); COMMIT;"</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SET lock_timeout = '1s'; UPDATE dd.acct SET balance = 0 WHERE id = 1;"</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nb">wait</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ERROR:  canceling statement due to lock timeout
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>CONTEXT:  while updating tuple (0,8) in relation "acct"
+</code></pre></div>
+<h3 id="lab-3-4-alter-table-잠금-줄서기-재현">LAB 3-4. ALTER TABLE 잠금 줄서기 재현<a class="headerlink" href="#lab-3-4-alter-table-잠금-줄서기-재현" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"BEGIN; SELECT count(*) FROM dd.acct; SELECT pg_sleep(4); COMMIT;"</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="p">&amp;</span><span class="w">   </span><span class="c1"># A: 긴 읽기 트랜잭션</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"ALTER TABLE dd.acct ADD COLUMN memo text;"</span><span class="w"> </span><span class="p">&amp;</span><span class="w">                                      </span><span class="c1"># C: DDL</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT balance FROM dd.acct WHERE id = 1;"</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="p">&amp;</span><span class="w">                           </span><span class="c1"># D: 짧은 SELECT</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT pid, wait_event_type AS wait, pg_blocking_pids(pid) AS blocked_by, left(query, 40) AS query</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="s2">       FROM pg_stat_activity</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="s2">       WHERE datname = 'lab' AND backend_type = 'client backend' AND pid &lt;&gt; pg_backend_pid()</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="s2">       ORDER BY backend_start;"</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT pid, mode, granted FROM pg_locks WHERE relation = 'dd.acct'::regclass ORDER BY granted DESC, pid;"</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="nb">wait</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a> pid |  wait   | blocked_by |                  query
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>-----+---------+------------+------------------------------------------
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a> 383 | Timeout | {}         | BEGIN; SELECT count(*) FROM dd.acct; SEL
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a> 390 | Lock    | {383}      | ALTER TABLE dd.acct ADD COLUMN memo text
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a> 397 | Lock    | {390}      | SELECT balance FROM dd.acct WHERE id = 1
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>(3 rows)
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a> pid |        mode         | granted
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>-----+---------------------+---------
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a> 383 | AccessShareLock     | t
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a> 390 | AccessExclusiveLock | f
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a> 397 | AccessShareLock     | f
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>(3 rows)
+</code></pre></div>
+<p>D의 SELECT는 A와는 충돌하지 않는데도 <code>blocked_by = {317}</code>, 즉 <strong>ALTER 뒤에 줄 서서</strong> 기다립니다. 운영에서 DDL을 할 때는 항상 <code>lock_timeout</code>을 짧게 걸고, 실패하면 잠시 후 재시도합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"BEGIN; SELECT count(*) FROM dd.acct; SELECT pg_sleep(4); COMMIT;"</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SET lock_timeout = '500ms'; ALTER TABLE dd.acct ADD COLUMN memo2 text;"</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nb">wait</span>
+</code></pre></div>
+<p>예상 출력: <code>ERROR:  canceling statement due to lock timeout</code>. ALTER가 0.5초 만에 포기하므로 뒤따르는 SELECT들은 거의 영향을 받지 않습니다.</p>
+<h3 id="lab-3-5-skip-locked로-작업-큐-만들기">LAB 3-5. SKIP LOCKED로 작업 큐 만들기<a class="headerlink" href="#lab-3-5-skip-locked로-작업-큐-만들기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pg<span class="w"> </span>-q<span class="w"> </span>-c<span class="w"> </span><span class="s2">"DROP TABLE IF EXISTS dd.jobs"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">      </span>-c<span class="w"> </span><span class="s2">"CREATE TABLE dd.jobs (id int PRIMARY KEY, done bool DEFAULT false)"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">      </span>-c<span class="w"> </span><span class="s2">"INSERT INTO dd.jobs SELECT g FROM generate_series(1, 6) g"</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="k">for</span><span class="w"> </span>W<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">  </span>pg<span class="w"> </span>-qAt<span class="w"> </span>-c<span class="w"> </span><span class="s2">"BEGIN;</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="s2">    SELECT 'worker</span><span class="nv">$W</span><span class="s2"> 가져감: ' || string_agg(id::text, ',') FROM</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="s2">      (SELECT id FROM dd.jobs WHERE NOT done ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) j;</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="s2">    SELECT pg_sleep(1); COMMIT;"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>worker<span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="k">done</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="nb">wait</span>
+</code></pre></div>
+<p>예상 출력(누가 어느 작업을 가져갈지와 순서는 매번 다름, <code>.</code> 자리는 번호):</p>
+<!-- lab: expect match=regex -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>worker. 가져감: .,.
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>worker. 가져감: .,.
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>worker. 가져감: .,.
+</code></pre></div>
+<p>세 워커가 서로 기다리지 않고 <strong>겹치지 않는</strong> 작업을 가져갑니다. <code>SKIP LOCKED</code>는 잠긴 행을 건너뛰므로 "전체 데이터를 정확히 세는" 용도로는 쓰지 않습니다.</p>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"DROP TABLE IF EXISTS dd.acct, dd.jobs"</span>
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>대부분의 <code>ALTER TABLE</code>은 AccessExclusive</td>
+<td>긴 트랜잭션 뒤에서 대기하며 모든 요청을 막음</td>
+<td><code>SET lock_timeout = '2s'</code> + 재시도, 트래픽 적은 시간</td>
+</tr>
+<tr>
+<td>일반 <code>CREATE INDEX</code>는 쓰기를 막음</td>
+<td>인덱스 만드는 동안 INSERT/UPDATE 대기</td>
+<td><code>CREATE INDEX CONCURRENTLY</code> (트랜잭션 블록 안에서는 불가, 실패 시 INVALID 인덱스 남음)</td>
+</tr>
+<tr>
+<td>행 잠금은 pg_locks에 행마다 안 보임</td>
+<td>어떤 행이 잠겼는지 직접 목록으로 못 봄</td>
+<td><code>pg_blocking_pids()</code>와 <code>transactionid</code> 대기로 추적</td>
+</tr>
+<tr>
+<td>deadlock 검사는 <code>deadlock_timeout</code> 후</td>
+<td>최소 1초는 멈춘 뒤에야 풀림</td>
+<td>잠금 순서 통일, 트랜잭션 짧게</td>
+</tr>
+<tr>
+<td><code>pg_terminate_backend</code>는 접속을 끊음</td>
+<td>롤백 자체는 바로 끝나지만(옛 버전이 그대로 남아 있음) 앱은 접속 오류를 받음</td>
+<td>먼저 <code>pg_cancel_backend</code>, 안 풀리면 terminate</td>
+</tr>
+<tr>
+<td><code>statement_timeout</code>을 전역으로 짧게</td>
+<td>배치·백업·인덱스 생성까지 끊김</td>
+<td>역할(role)별로: <code>ALTER ROLE app SET statement_timeout = '5s'</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>갑자기 모든 쿼리가 멈춤</td>
+<td><code>pg_stat_activity</code>에서 <code>wait_event_type = 'Lock'</code>인 세션들의 <code>pg_blocking_pids</code> → 맨 앞 원인 세션(대개 <code>idle in transaction</code> 또는 DDL)</td>
+</tr>
+<tr>
+<td><code>ERROR: deadlock detected</code> (40P01)</td>
+<td>서버 로그의 두 쿼리. 같은 행들을 서로 다른 순서로 고치는 코드 경로 찾기</td>
+</tr>
+<tr>
+<td><code>canceling statement due to lock timeout</code> (55P03)</td>
+<td>원인 세션이 누구였는지 <code>log_lock_waits = on</code>으로 로그 남기기</td>
+</tr>
+<tr>
+<td>원인 세션이 <code>idle in transaction</code></td>
+<td>앱이 BEGIN 후 commit을 잊었거나 트랜잭션 안에서 외부 API 호출. <code>idle_in_transaction_session_timeout</code> 설정(<a href="../07-operations/">07강</a>)</td>
+</tr>
+<tr>
+<td><code>CREATE INDEX CONCURRENTLY</code> 후 인덱스가 안 쓰임</td>
+<td><code>SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid;</code> → INVALID면 DROP 후 재생성</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>LAB 3-4에서 D의 SELECT는 A와 충돌하지 않는데 왜 기다렸나요?</li>
+<li>송금 코드가 "보내는 계좌 잠금 → 받는 계좌 잠금" 순서입니다. A→B, B→A 송금이 동시에 오면? 어떻게 고치나요?</li>
+<li><code>pg_cancel_backend</code>와 <code>pg_terminate_backend</code>의 차이는?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 잠금 대기열은 먼저 온 순서대로 처리됩니다. ALTER의 AccessExclusive 요청이 먼저 줄 서 있었고, D의 AccessShare는 그 요청과 충돌하므로 ALTER 뒤에서 기다립니다.
+2. deadlock이 납니다. 두 계좌 중 **id가 작은 쪽부터** 잠그도록 순서를 고정합니다(`SELECT ... WHERE id IN (a, b) ORDER BY id FOR UPDATE`).
+3. cancel은 지금 실행 중인 쿼리만 취소하고 접속은 유지합니다. terminate는 접속 자체를 끊고 열린 트랜잭션을 롤백합니다. `idle in transaction` 세션은 실행 중인 쿼리가 없으므로 terminate해야 잠금이 풀립니다.
+
+</details>
+
+<hr />
+<p><a href="../02-mvcc-isolation/">← 02 MVCC와 격리 수준</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../04-planner-indexes/">다음: 04 플래너와 인덱스 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../02-mvcc-isolation/" class="md-footer__link md-footer__link--prev" aria-label="이전: 02. MVCC와 격리 수준 딥다이브 — 누가 어떤 버전을 보나">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                02. MVCC와 격리 수준 딥다이브 — 누가 어떤 버전을 보나
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../04-planner-indexes/" class="md-footer__link md-footer__link--next" aria-label="다음: 04. 플래너와 인덱스 딥다이브 — 왜 이 계획을 골랐나">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                04. 플래너와 인덱스 딥다이브 — 왜 이 계획을 골랐나
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

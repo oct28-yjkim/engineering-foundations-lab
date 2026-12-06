@@ -1,0 +1,3358 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/provisioning/terragrunt/lessons/03-cache-backend/">
+      
+      
+        <link rel="prev" href="../02-dependency-queue/">
+      
+      
+        <link rel="next" href="../04-stacks-blast-radius/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>03. cache와 backend 딥다이브 — Terraform은 사실 다른 폴더에서 실행된다 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#03-cache와-backend-딥다이브--terraform은-사실-다른-폴더에서-실행된다" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              03. cache와 backend 딥다이브 — Terraform은 사실 다른 폴더에서 실행된다
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_13" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_13" id="__nav_13_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_13_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_13">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    프로비저닝
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/environment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 환경·모듈
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../openstack/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenStack
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../terraform/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terraform
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_13_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terragrunt
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_13_5" id="__nav_13_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_13_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_13_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Terragrunt
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terragrunt — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terragrunt 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_13_5_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_13_5_4" id="__nav_13_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_13_5_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_13_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-evaluation-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. unit·include·inputs 딥다이브 — 설정 파일 여러 개가 하나의 실행값이 되기까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-dependency-queue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. dependency와 실행 큐 딥다이브 — unit 여러 개를 어떤 순서로 돌리나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. cache와 backend 딥다이브 — Terraform은 사실 다른 폴더에서 실행된다
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. cache와 backend 딥다이브 — Terraform은 사실 다른 폴더에서 실행된다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-terragrunt-plan-한-번에-일어나는-일" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: terragrunt plan 한 번에 일어나는 일
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-state-위치만-다른-unit-두-개" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. state 위치만 다른 unit 두 개
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-작업-폴더-안을-들여다보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. 작업 폴더 안을 들여다보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-cache를-지우면" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. cache를 지우면
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-4-로컬-모듈을-고치면-바로-반영된다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-4. 로컬 모듈을 고치면 바로 반영된다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-5-generate의-if_exists-규칙" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-5. generate의 if_exists 규칙
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-6-cache-위치-옮기기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-6. cache 위치 옮기기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-소스공식-문서로-더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 소스·공식 문서로 더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-stacks-blast-radius/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. stack과 실행 범위 딥다이브 — 찍어 내는 설계도, 좁게 쏘는 실행
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-effects-security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. Hook·run_cmd·errors 딥다이브 — 설정 파일이 명령을 실행하는 순간들
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-delivery-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 배포 흐름과 부분 실패 복구 딥다이브 — 여러 unit 중 하나가 깨졌을 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-research-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. Terragrunt 내부 구조 딥다이브 — 소스와 debug 로그로 실행 경로 따라가기, 그리고 미니 캡스톤
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terragrunt 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terragrunt 운영 실습: 실패한 unit과 실행되지 않은 unit을 구분하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terragrunt 고정 소스와 공식 자료 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terragrunt 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-terragrunt-plan-한-번에-일어나는-일" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: terragrunt plan 한 번에 일어나는 일
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-state-위치만-다른-unit-두-개" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. state 위치만 다른 unit 두 개
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-작업-폴더-안을-들여다보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. 작업 폴더 안을 들여다보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-cache를-지우면" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. cache를 지우면
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-4-로컬-모듈을-고치면-바로-반영된다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-4. 로컬 모듈을 고치면 바로 반영된다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-5-generate의-if_exists-규칙" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-5. generate의 if_exists 규칙
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-6-cache-위치-옮기기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-6. cache 위치 옮기기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-소스공식-문서로-더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 소스·공식 문서로 더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/provisioning/terragrunt/lessons/03-cache-backend.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="03-cache와-backend-딥다이브--terraform은-사실-다른-폴더에서-실행된다">03. cache와 backend 딥다이브 — Terraform은 사실 다른 폴더에서 실행된다<a class="headerlink" href="#03-cache와-backend-딥다이브--terraform은-사실-다른-폴더에서-실행된다" title="Permanent link">&para;</a></h1>
+<p><a href="../02-dependency-queue/">← 02 dependency와 실행 큐</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../04-stacks-blast-radius/">다음: 04 stack과 실행 범위 →</a></p>
+<p><a href="../../">과정</a> · <a href="../../labs/">로컬 실습</a> · <a href="https://docs.terragrunt.com/features/units/terragrunt-cache/">공식 문서: .terragrunt-cache</a> · <a href="https://docs.terragrunt.com/features/units/state-backend/">state backend</a></p>
+<p><strong>한 줄 요약:</strong> <code>terraform.source</code>가 있으면 Terragrunt는 모듈을 <strong><code>.terragrunt-cache</code> 안의 작업 폴더로 복사</strong>하고, <code>backend.tf</code> 같은 파일을 그 자리에 <strong>만들어 넣은 뒤</strong> Terraform을 그 폴더에서 실행합니다. 그래서 state를 어디에 두는지가 매우 중요합니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li><code>.terragrunt-cache</code> 폴더 구조와 그 안에 무엇이 복사·생성되는지 설명합니다.</li>
+<li><code>generate</code>와 <code>remote_state</code>가 파일을 만드는 방식과 <code>if_exists</code> 규칙을 구분합니다.</li>
+<li>state를 cache 안에 두면 cache 삭제와 함께 state가 사라지는 것을 직접 확인합니다.</li>
+<li>모듈 소스가 바뀌었을 때 cache가 어떻게 갱신되는지, provider cache가 무엇을 아끼는지 설명합니다.</li>
+</ul>
+<p><a id="tg05"></a></p>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terraform.source</code></td>
+<td>설계도 원본 위치</td>
+<td>모듈을 가져올 곳. 로컬 경로, Git URL(<code>git::https://...//modules/vpc?ref=v1.2.0</code>), 레지스트리 등</td>
+</tr>
+<tr>
+<td><code>.terragrunt-cache</code></td>
+<td>작업대</td>
+<td>unit 폴더 아래 생기는 임시 작업 폴더. 모듈 사본 + 생성 파일 + <code>.terraform</code></td>
+</tr>
+<tr>
+<td>작업 폴더 (working dir)</td>
+<td>실제로 공사하는 자리</td>
+<td><code>.terragrunt-cache/&lt;해시1&gt;/&lt;해시2&gt;/</code>. Terraform이 여기서 실행됨</td>
+</tr>
+<tr>
+<td><code>generate</code> 블록</td>
+<td>현장에서 쪽지 써 붙이기</td>
+<td>작업 폴더에 임의의 <code>.tf</code> 파일을 만들어 넣음 (provider·버전 설정 등)</td>
+</tr>
+<tr>
+<td><code>remote_state</code> 블록</td>
+<td>장부 보관소 지정</td>
+<td>backend 설정. <code>generate</code>를 쓰면 <code>backend.tf</code>를 만들어 넣음</td>
+</tr>
+<tr>
+<td><code>if_exists</code></td>
+<td>같은 이름 파일이 있으면?</td>
+<td><code>overwrite_terragrunt</code>(Terragrunt가 만든 파일만 덮어씀) / <code>overwrite</code> / <code>skip</code> / <code>error</code></td>
+</tr>
+<tr>
+<td>state</td>
+<td>장부</td>
+<td>관리 중인 리소스 목록. <strong>backend가 가리키는 곳</strong>에 저장</td>
+</tr>
+<tr>
+<td>provider cache</td>
+<td>공구 창고 공유</td>
+<td>여러 unit이 같은 provider 바이너리를 한 번만 받아 공유 (<code>--provider-cache</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 3-1. 물리 구조: unit 폴더와 캐시 작업 폴더의 파일</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph unit["with-state/ (unit 폴더)"]
+        H["terragrunt.hcl"]
+        ST[("terraform.tfstate&lt;br/&gt;진짜 state")]
+        subgraph cache[".terragrunt-cache/해시1/해시2/ (작업 폴더)"]
+            MT["main.tf&lt;br/&gt;(모듈 사본)"]
+            BT["backend.tf&lt;br/&gt;(remote_state가 생성)"]
+            VT["versions_override.tf&lt;br/&gt;(generate가 생성)"]
+            HC["terragrunt.hcl 등&lt;br/&gt;(unit 폴더 파일도 복사)"]
+            DT[".terraform/&lt;br/&gt;(init 결과)"]
+        end
+    end
+    SRC["modules/contract&lt;br/&gt;(source)"] -- 복사 --&gt; MT
+    H -- 생성 --&gt; BT
+    H -- 생성 --&gt; VT
+    BT -- "path = .../terraform.tfstate" --&gt; ST</code></pre>
+<p><strong>그림 3-2. 논리 구조: 설정 블록과 생성 결과</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    HCL["terragrunt.hcl"]
+    HCL --&gt;|"terraform.source"| SRC["모듈 복사&lt;br/&gt;main.tf"]
+    HCL --&gt;|"remote_state"| BE["backend.tf&lt;br/&gt;state 위치"]
+    HCL --&gt;|"generate"| GEN["*.tf 생성&lt;br/&gt;versions_override.tf"]
+    HCL --&gt;|"inputs"| VARS["TF_VAR_* 환경 변수"]
+    SRC --&gt;|"함께 실행"| RUN["terraform init · plan"]
+    BE --&gt;|"함께 실행"| RUN
+    GEN --&gt;|"함께 실행"| RUN
+    VARS --&gt;|"함께 실행"| RUN
+    RUN --&gt;|"backend가 가리키는 곳에"| STATE[("state")]
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class STATE store</code></pre>
+<table>
+<thead>
+<tr>
+<th>위치</th>
+<th>들어 있는 것</th>
+<th>지워도 되나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>unit 폴더</td>
+<td><code>terragrunt.hcl</code>, (설정했다면) <code>terraform.tfstate</code></td>
+<td>아니요. 설정의 원본</td>
+</tr>
+<tr>
+<td><code>.terragrunt-cache/해시1/해시2/</code></td>
+<td>모듈 사본, 생성 파일, unit 폴더 파일 사본, <code>.terraform</code></td>
+<td><strong>state가 여기 없다면</strong> 예. 다음 실행 때 다시 만들어짐</td>
+</tr>
+<tr>
+<td><code>.terragrunt-source-version</code> 등 manifest</td>
+<td>어떤 소스를 복사했는지 기록</td>
+<td>cache와 함께 지워짐</td>
+</tr>
+<tr>
+<td>backend 위치 (local 경로, S3 버킷 등)</td>
+<td>진짜 state</td>
+<td>아니요</td>
+</tr>
+</tbody>
+</table>
+<p>해시 두 단계는 각각 <strong>unit 위치</strong>와 <strong>source 주소</strong>로 정해집니다. 같은 모듈을 쓰는 두 unit의 두 번째 해시가 같은 이유입니다(LAB 3-1).</p>
+<p><a id="tg06"></a></p>
+<h2 id="3-동작-흐름-terragrunt-plan-한-번에-일어나는-일">3. 동작 흐름: terragrunt plan 한 번에 일어나는 일<a class="headerlink" href="#3-동작-흐름-terragrunt-plan-한-번에-일어나는-일" title="Permanent link">&para;</a></h2>
+<p><strong>그림 3-3. 동작 흐름: terragrunt plan 한 번이 캐시를 만드는 순서</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant TG as Terragrunt
+    participant S as source (모듈)
+    participant C as 작업 폴더 (cache)
+    participant TF as Terraform
+    participant B as backend (state 위치)
+    U-&gt;&gt;TG: terragrunt run -- plan
+    TG-&gt;&gt;TG: 설정 파싱, source 주소로 작업 폴더 경로 계산
+    TG-&gt;&gt;S: 모듈 파일 가져오기 (로컬은 매번 복사, 원격은 버전이 바뀔 때만)
+    S--&gt;&gt;C: main.tf 등 복사
+    TG-&gt;&gt;C: unit 폴더의 파일도 복사 (숨김 파일 제외)
+    TG-&gt;&gt;C: generate → versions_override.tf, remote_state → backend.tf
+    TG-&gt;&gt;TF: (필요하면) terraform init 자동 실행
+    TF-&gt;&gt;B: backend.tf가 가리키는 곳에서 state 읽기·잠금
+    TG-&gt;&gt;TF: terraform plan (작업 폴더에서, TF_VAR_* 와 함께)
+    TF--&gt;&gt;U: 결과</code></pre>
+<ul>
+<li><strong>Terraform 입장에서는 작업 폴더가 root module입니다.</strong> 그래서 <code>remote_state</code>를 설정하지 않으면 local backend 기본값에 따라 state가 <strong>작업 폴더 안</strong>(<code>terraform.tfstate</code>)에 생깁니다. cache를 지우면 state도 사라집니다(LAB 3-3).</li>
+<li><strong>unit 폴더의 파일도 작업 폴더로 복사됩니다.</strong> unit 폴더에 state를 둔 경우 cache 안에 <code>terraform.tfstate</code> <strong>사본</strong>이 보일 수 있습니다. 진짜는 <code>backend.tf</code>의 <code>path</code>가 가리키는 파일입니다.</li>
+<li><strong>로컬 경로 source는 실행할 때마다 다시 복사</strong>되므로 모듈을 고치면 바로 반영됩니다. 원격 source(Git 태그 등)는 주소가 같으면 다시 받지 않으므로 강제로 받으려면 <code>--source-update</code>를 씁니다.</li>
+<li><strong>자동 init</strong>: 작업 폴더가 새로 생겼거나 backend 설정이 바뀌면 Terragrunt가 <code>init</code>을 먼저 실행합니다(끄려면 <code>--no-auto-init</code>).</li>
+</ul>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>명령·문법 예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>작업 폴더에서 명령 실행</td>
+<td><code>terragrunt exec --in-download-dir -- ls -A</code></td>
+</tr>
+<tr>
+<td>cache 위치 바꾸기</td>
+<td><code>terragrunt run --download-dir /tmp/tg -- plan</code> (<code>TG_DOWNLOAD_DIR</code>)</td>
+</tr>
+<tr>
+<td>원격 소스 강제 재다운로드</td>
+<td><code>terragrunt run --source-update -- plan</code></td>
+</tr>
+<tr>
+<td>소스를 로컬 사본으로 바꿔 시험</td>
+<td><code>terragrunt run --source ../my-module-fork -- plan</code></td>
+</tr>
+<tr>
+<td>여러 unit의 소스 주소 일괄 치환</td>
+<td><code>--source-map git::https://github.com/org/modules.git=../modules</code></td>
+</tr>
+<tr>
+<td>파일 생성</td>
+<td><code>generate "provider" { path = "provider.tf", if_exists = "overwrite_terragrunt", contents = "..." }</code></td>
+</tr>
+<tr>
+<td>backend 설정 생성</td>
+<td><code>remote_state { backend = "s3", generate = { path = "backend.tf", if_exists = "overwrite_terragrunt" }, config = {...} }</code></td>
+</tr>
+<tr>
+<td>backend 저장소 만들기 (S3 버킷 등)</td>
+<td><code>terragrunt backend bootstrap</code> 또는 <code>run --backend-bootstrap</code></td>
+</tr>
+<tr>
+<td>state 위치 옮기기</td>
+<td><code>terragrunt backend migrate &lt;from-unit&gt; &lt;to-unit&gt;</code></td>
+</tr>
+<tr>
+<td>provider 공유 캐시</td>
+<td><code>terragrunt run --all --provider-cache -- plan</code></td>
+</tr>
+</tbody>
+</table>
+<p>S3 backend는 아래처럼 씁니다. <strong>이 강의 LAB에서는 실행하지 않습니다</strong>(클라우드 계정 필요). <code>key</code>에 <code>path_relative_to_include()</code>를 넣어 unit마다 다른 state 파일이 되게 하는 것이 핵심입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># root.hcl (예시)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">remote_state</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="na">backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"s3"</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nb">generate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="na">path</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="s2">"backend.tf"</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="na">if_exists</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"overwrite_terragrunt"</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="nb">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="na">bucket</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">"my-company-tfstate"</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="na">key</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="s2">"${path_relative_to_include()}/terraform.tfstate"</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="na">region</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">"ap-northeast-2"</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="na">encrypt</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="na">use_lockfile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">true</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">}</span>
+</code></pre></div>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p><a href="../../../shared/environment/">환경 준비</a>의 새 실습 사본 터미널에서 진행합니다. 모듈 원본을 건드리지 않도록 <code>tg-lab/cache/modules</code>에 사본을 만들어 씁니다.</p>
+<h3 id="lab-3-1-state-위치만-다른-unit-두-개">LAB 3-1. state 위치만 다른 unit 두 개<a class="headerlink" href="#lab-3-1-state-위치만-다른-unit-두-개" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">C</span><span class="o">=</span><span class="nv">$IAC_RUN</span>/tg-lab/cache
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">/modules"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">/no-state"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">/with-state"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>cp<span class="w"> </span>-r<span class="w"> </span><span class="s2">"</span><span class="nv">$IAC_RUN</span><span class="s2">/provisioning/shared/modules/contract"</span><span class="w"> </span>modules/
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>no-state/terragrunt.hcl<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="s">terraform {</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="s">  source = "../modules/contract"</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="s">}</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="s">inputs = { unit_name = "no-state" }</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="s">EOF</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>with-state/terragrunt.hcl<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="s">terraform {</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="s">  source = "../modules/contract"</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="s">}</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="s">remote_state {</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="s">  backend = "local"</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="s">  generate = {</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="s">    path      = "backend.tf"</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="s">    if_exists = "overwrite_terragrunt"</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="s">  }</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="s">  config = {</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="s">    path = "${get_terragrunt_dir()}/terraform.tfstate"</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="s">  }</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="s">}</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="s">generate "versions" {</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="s">  path      = "versions_override.tf"</span>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="s">  if_exists = "overwrite_terragrunt"</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="s">  contents  = &lt;&lt;-HCL</span>
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="s">    terraform {</span>
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="s">      required_version = "&gt;= 1.16.0"</span>
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="s">    }</span>
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="s">  HCL</span>
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="s">}</span>
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="s">inputs = { unit_name = "with-state" }</span>
+<a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="s">EOF</span>
+<a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>
+<a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="nv">TG_RUN</span><span class="o">=</span><span class="s2">"--tf-path </span><span class="nv">$TERRAFORM</span><span class="s2"> --no-auto-provider-cache-dir"</span>
+<a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="k">for</span><span class="w"> </span>u<span class="w"> </span><span class="k">in</span><span class="w"> </span>no-state<span class="w"> </span>with-state<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a><span class="w">  </span><span class="o">(</span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$u</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$TERRAGRUNT</span><span class="s2">"</span><span class="w"> </span>--log-format<span class="w"> </span>bare<span class="w"> </span>run<span class="w"> </span><span class="nv">$TG_RUN</span><span class="w"> </span>--<span class="w"> </span>apply<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-auto-approve<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">'Apply complete'</span><span class="o">)</span>
+<a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a><span class="k">done</span>
+<a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>find<span class="w"> </span>no-state<span class="w"> </span>with-state<span class="w"> </span>-name<span class="w"> </span><span class="s1">'.terraform'</span><span class="w"> </span>-prune<span class="w"> </span>-o<span class="w"> </span>-type<span class="w"> </span>f<span class="w"> </span>-print<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort
+</code></pre></div>
+<p>예상 출력(해시는 실행 위치마다 다름):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>no-state/.terragrunt-cache/rLzm-24LhGszzdgR2vBPprAEWeI/6SigMt_JAztyXKHR3CD9ySUIcHU/.terragrunt-module-manifest
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>no-state/.terragrunt-cache/rLzm-24LhGszzdgR2vBPprAEWeI/6SigMt_JAztyXKHR3CD9ySUIcHU/.terragrunt-source-manifest
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>no-state/.terragrunt-cache/rLzm-24LhGszzdgR2vBPprAEWeI/6SigMt_JAztyXKHR3CD9ySUIcHU/.terragrunt-source-version
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>no-state/.terragrunt-cache/rLzm-24LhGszzdgR2vBPprAEWeI/6SigMt_JAztyXKHR3CD9ySUIcHU/main.tf
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>no-state/.terragrunt-cache/rLzm-24LhGszzdgR2vBPprAEWeI/6SigMt_JAztyXKHR3CD9ySUIcHU/terraform.tfstate
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>no-state/.terragrunt-cache/rLzm-24LhGszzdgR2vBPprAEWeI/6SigMt_JAztyXKHR3CD9ySUIcHU/terragrunt.hcl
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>no-state/terragrunt.hcl
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>with-state/.terragrunt-cache/ZtTO5j0GUD865d4vYS0Dx_krlfQ/6SigMt_JAztyXKHR3CD9ySUIcHU/.terragrunt-module-manifest
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>with-state/.terragrunt-cache/ZtTO5j0GUD865d4vYS0Dx_krlfQ/6SigMt_JAztyXKHR3CD9ySUIcHU/.terragrunt-source-manifest
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>with-state/.terragrunt-cache/ZtTO5j0GUD865d4vYS0Dx_krlfQ/6SigMt_JAztyXKHR3CD9ySUIcHU/.terragrunt-source-version
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>with-state/.terragrunt-cache/ZtTO5j0GUD865d4vYS0Dx_krlfQ/6SigMt_JAztyXKHR3CD9ySUIcHU/backend.tf
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>with-state/.terragrunt-cache/ZtTO5j0GUD865d4vYS0Dx_krlfQ/6SigMt_JAztyXKHR3CD9ySUIcHU/main.tf
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>with-state/.terragrunt-cache/ZtTO5j0GUD865d4vYS0Dx_krlfQ/6SigMt_JAztyXKHR3CD9ySUIcHU/terragrunt.hcl
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>with-state/.terragrunt-cache/ZtTO5j0GUD865d4vYS0Dx_krlfQ/6SigMt_JAztyXKHR3CD9ySUIcHU/versions_override.tf
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>with-state/terraform.tfstate
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>with-state/terragrunt.hcl
+</code></pre></div>
+<ul>
+<li>no-state의 state는 <strong>cache 안</strong>에 있습니다. with-state의 state는 unit 폴더에 있습니다.</li>
+<li>두 unit의 두 번째 해시(<code>ZpvD7...</code>)가 같습니다. 같은 source 주소이기 때문입니다.</li>
+<li><code>terragrunt.hcl</code>도 작업 폴더로 복사되어 있습니다.</li>
+</ul>
+<h3 id="lab-3-2-작업-폴더-안을-들여다보기">LAB 3-2. 작업 폴더 안을 들여다보기<a class="headerlink" href="#lab-3-2-작업-폴더-안을-들여다보기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">/with-state"</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="s2">"</span><span class="nv">$TERRAGRUNT</span><span class="s2">"</span><span class="w"> </span>--log-format<span class="w"> </span>bare<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>--in-download-dir<span class="w"> </span>--tf-path<span class="w"> </span><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>--<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'pwd; ls -A; cat backend.tf versions_override.tf'</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$IAC_RUN/tg-lab/cache/with-state/.terragrunt-cache/ZtTO5j0GUD865d4vYS0Dx_krlfQ/6SigMt_JAztyXKHR3CD9ySUIcHU
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>.terraform
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>.terragrunt-module-manifest
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>.terragrunt-source-manifest
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>.terragrunt-source-version
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>backend.tf
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>main.tf
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>terraform.tfstate
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>terragrunt.hcl
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>versions_override.tf
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a># Generated by Terragrunt. Sig: nIlQXj57tbuaRZEa
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>terraform {
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>  backend "local" {
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    path = "$IAC_RUN/tg-lab/cache/with-state/terraform.tfstate"
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>  }
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>}
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a># Generated by Terragrunt. Sig: nIlQXj57tbuaRZEa
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>terraform {
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>  required_version = "&gt;= 1.16.0"
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>}
+</code></pre></div>
+<ul>
+<li>생성된 파일 첫 줄의 <code>Generated by Terragrunt. Sig:</code>가 표시입니다. <code>overwrite_terragrunt</code>는 이 표시가 있는 파일만 덮어씁니다.</li>
+<li>이번에는 <code>terraform.tfstate</code>가 작업 폴더에도 보입니다. 3-1 이후 unit 폴더에 생긴 state가 <strong>복사된 사본</strong>입니다. Terraform은 <code>backend.tf</code>의 <code>path</code>(unit 폴더)를 씁니다.</li>
+</ul>
+<h3 id="lab-3-3-cache를-지우면">LAB 3-3. cache를 지우면<a class="headerlink" href="#lab-3-3-cache를-지우면" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">"</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">for</span><span class="w"> </span>u<span class="w"> </span><span class="k">in</span><span class="w"> </span>no-state<span class="w"> </span>with-state<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>rm<span class="w"> </span>-rf<span class="w"> </span><span class="s2">"</span><span class="nv">$u</span><span class="s2">/.terragrunt-cache"</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="o">(</span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$u</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="s2">"</span><span class="nv">$TERRAGRUNT</span><span class="s2">"</span><span class="w"> </span>--log-format<span class="w"> </span>bare<span class="w"> </span>run<span class="w"> </span><span class="nv">$TG_RUN</span><span class="w"> </span>--<span class="w"> </span>plan<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-detailed-exitcode<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">     </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^Plan:|^No changes'</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$u</span><span class="s2"> exit=</span><span class="si">${</span><span class="nv">PIPESTATUS</span><span class="p">[0]</span><span class="si">}</span><span class="s2">"</span><span class="o">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">done</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Plan: 3 to add, 0 to change, 0 to destroy.
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>no-state exit=2
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>No changes. Your infrastructure matches the configuration.
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>with-state exit=0
+</code></pre></div>
+<p>no-state는 장부를 잃어버려서 "이미 만든 3개"를 모르고 <strong>다시 만들겠다</strong>고 합니다. 실제 클라우드라면 같은 리소스가 중복 생성되거나 이름 충돌로 실패합니다. with-state는 그대로입니다. <strong>state는 항상 cache 밖(remote_state)에 둡니다.</strong></p>
+<h3 id="lab-3-4-로컬-모듈을-고치면-바로-반영된다">LAB 3-4. 로컬 모듈을 고치면 바로 반영된다<a class="headerlink" href="#lab-3-4-로컬-모듈을-고치면-바로-반영된다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'\noutput "lab_marker" {\n  value = "v2"\n}\n'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">/modules/contract/main.tf"</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">/with-state"</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="s2">"</span><span class="nv">$TERRAGRUNT</span><span class="s2">"</span><span class="w"> </span>--log-format<span class="w"> </span>bare<span class="w"> </span>run<span class="w"> </span><span class="nv">$TG_RUN</span><span class="w"> </span>--<span class="w"> </span>plan<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'lab_marker'</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>ls<span class="w"> </span>.terragrunt-cache/*/
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>  + lab_marker = "v2"
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>6SigMt_JAztyXKHR3CD9ySUIcHU
+</code></pre></div>
+<p>로컬 경로 source는 매번 다시 복사되므로 <code>--source-update</code> 없이 새 output이 보입니다. 작업 폴더는 같은 해시 그대로 하나입니다.</p>
+<h3 id="lab-3-5-generate의-if_exists-규칙">LAB 3-5. generate의 if_exists 규칙<a class="headerlink" href="#lab-3-5-generate의-if_exists-규칙" title="Permanent link">&para;</a></h3>
+<p>모듈에 같은 이름 파일이 이미 있는 상황을 만들고 <code>if_exists = "error"</code>로 바꿉니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'terraform {\n}\n'</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">/modules/contract/versions_override.tf"</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'/generate "versions"/,/contents/ s/overwrite_terragrunt/error/'</span><span class="w"> </span>terragrunt.hcl
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>grep<span class="w"> </span>-A2<span class="w"> </span><span class="s1">'generate "versions"'</span><span class="w"> </span>terragrunt.hcl
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="s2">"</span><span class="nv">$TERRAGRUNT</span><span class="s2">"</span><span class="w"> </span>--log-format<span class="w"> </span>bare<span class="w"> </span>run<span class="w"> </span><span class="nv">$TG_RUN</span><span class="w"> </span>--<span class="w"> </span>plan<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-m1<span class="w"> </span><span class="s1">'already exists'</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'/generate "versions"/,/contents/ s/"error"/"skip"/'</span><span class="w"> </span>terragrunt.hcl
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="s2">"</span><span class="nv">$TERRAGRUNT</span><span class="s2">"</span><span class="w"> </span>--log-format<span class="w"> </span>bare<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>--in-download-dir<span class="w"> </span>--tf-path<span class="w"> </span><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>--<span class="w"> </span>cat<span class="w"> </span>versions_override.tf<span class="w"> </span><span class="m">2</span>&gt;/dev/null
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>generate "versions" {
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  path      = "versions_override.tf"
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>  if_exists = "error"
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>ERRO[0000] Can not generate terraform file: $IAC_RUN/tg-lab/cache/with-state/.terragrunt-cache/ZtTO5j0GUD865d4vYS0Dx_krlfQ/6SigMt_JAztyXKHR3CD9ySUIcHU/versions_override.tf already exists
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>terraform {
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>}
+</code></pre></div>
+<p><code>error</code>는 충돌 시 멈추고, <code>skip</code>은 모듈 파일을 그대로 둡니다(생성 안 함). <code>overwrite_terragrunt</code>는 Terragrunt 표시가 없는 이 파일을 만나면 덮어쓰지 않고 오류를 냅니다. 모듈 작성자의 파일을 몰래 덮어쓰지 않도록 기본값으로 이것을 씁니다.</p>
+<h3 id="lab-3-6-cache-위치-옮기기">LAB 3-6. cache 위치 옮기기<a class="headerlink" href="#lab-3-6-cache-위치-옮기기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="s2">"</span><span class="nv">$TERRAGRUNT</span><span class="s2">"</span><span class="w"> </span>--log-format<span class="w"> </span>bare<span class="w"> </span>run<span class="w"> </span>--download-dir<span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">/.tg-download"</span><span class="w"> </span><span class="nv">$TG_RUN</span><span class="w"> </span>--<span class="w"> </span>plan<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"exit=</span><span class="nv">$?</span><span class="s2">"</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>find<span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">/.tg-download"</span><span class="w"> </span>-maxdepth<span class="w"> </span><span class="m">2</span><span class="w"> </span>-type<span class="w"> </span>d<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s2">"s|</span><span class="nv">$C</span><span class="s2">/||"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>exit=0
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>.tg-download
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>.tg-download/ZtTO5j0GUD865d4vYS0Dx_krlfQ
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>.tg-download/ZtTO5j0GUD865d4vYS0Dx_krlfQ/6SigMt_JAztyXKHR3CD9ySUIcHU
+</code></pre></div>
+<p>CI에서 cache를 빠른 디스크나 정리하기 쉬운 곳에 둘 때 씁니다. 위치가 바뀌어도 해시 구조는 같습니다.</p>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$IAC_RUN</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>rm<span class="w"> </span>-rf<span class="w"> </span><span class="s2">"</span><span class="nv">$C</span><span class="s2">"</span>
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>remote_state</code> 없으면 state가 cache 안</td>
+<td>cache 삭제·CI 새 작업대에서 state 유실 → 중복 생성</td>
+<td>모든 unit에 <code>remote_state</code> (보통 root.hcl에 한 번)</td>
+</tr>
+<tr>
+<td>unit 폴더 파일도 복사됨</td>
+<td>큰 파일·비밀 파일이 cache로 복사, state 사본이 헷갈림</td>
+<td>unit 폴더에는 설정만, 진짜 state 위치는 <code>backend.tf</code>로 확인</td>
+</tr>
+<tr>
+<td>원격 source는 같은 주소면 재다운로드 안 함</td>
+<td>브랜치(<code>ref=main</code>)를 쓰면 예전 코드가 계속 쓰일 수 있음</td>
+<td>태그로 고정(<code>ref=v1.2.0</code>), 필요하면 <code>--source-update</code></td>
+</tr>
+<tr>
+<td><code>key</code>가 겹치면 state 공유</td>
+<td>서로 다른 unit이 같은 state를 덮어씀</td>
+<td><code>key = "${path_relative_to_include()}/terraform.tfstate"</code></td>
+</tr>
+<tr>
+<td><code>generate</code> 파일과 모듈 파일 이름 충돌</td>
+<td><code>already exists</code> 오류 또는 의도치 않은 skip</td>
+<td><code>_override.tf</code> 접미사나 고유한 파일 이름 사용</td>
+</tr>
+<tr>
+<td>cache가 계속 쌓임</td>
+<td>unit마다 <code>.terraform</code> 포함 수십 MB</td>
+<td><code>find . -type d -name .terragrunt-cache -prune -exec rm -rf {} +</code> (state가 밖에 있을 때만)</td>
+</tr>
+<tr>
+<td>provider cache 서버는 레지스트리 provider용</td>
+<td>built-in provider만 쓰는 이 LAB에서는 효과 없음</td>
+<td>실제 provider를 여러 unit이 쓸 때 <code>--provider-cache</code></td>
+</tr>
+<tr>
+<td>backend 버킷 자동 생성</td>
+<td><code>--backend-bootstrap</code>은 실제 S3 버킷·DynamoDB 등을 만들 수 있음</td>
+<td>권한·태그·암호화 정책 확인 후 사용</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cache를 지웠더니 전부 새로 만든다고 함</td>
+<td><code>exec --in-download-dir -- cat backend.tf</code>. backend가 없거나 cache 안을 가리킴</td>
+</tr>
+<tr>
+<td>모듈을 고쳤는데 반영 안 됨</td>
+<td>원격 source인가 → <code>--source-update</code>. 로컬이면 source 경로가 맞는가</td>
+</tr>
+<tr>
+<td><code>Can not generate terraform file ... already exists</code></td>
+<td>모듈에 같은 이름 파일이 있음. <code>if_exists</code> 값이나 파일 이름 변경</td>
+</tr>
+<tr>
+<td><code>already exists and was not generated by terragrunt</code></td>
+<td><code>overwrite_terragrunt</code>가 Terragrunt 표시 없는 모듈 파일을 보호한 것. 파일 이름을 바꾸기</td>
+</tr>
+<tr>
+<td><code>Backend initialization required</code></td>
+<td>backend 설정이 바뀜. <code>terragrunt run -- init -reconfigure</code> 또는 <code>-migrate-state</code></td>
+</tr>
+<tr>
+<td>디스크가 가득 참</td>
+<td><code>du -sh $(find . -type d -name .terragrunt-cache)</code>, <code>--download-dir</code>로 한곳에 모으기</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-소스공식-문서로-더-보기">8. 소스·공식 문서로 더 보기<a class="headerlink" href="#8-소스공식-문서로-더-보기" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://docs.terragrunt.com/features/units/terragrunt-cache/">.terragrunt-cache 동작</a> · <a href="https://docs.terragrunt.com/features/units/state-backend/">state backend 설정</a></li>
+<li><a href="https://docs.terragrunt.com/reference/hcl/blocks/">HCL 블록: terraform·remote_state·generate</a> · <a href="https://docs.terragrunt.com/reference/cli/commands/backend/bootstrap/">backend bootstrap</a></li>
+<li><a href="https://docs.terragrunt.com/features/units/lock-files/">lock 파일 처리</a> · <a href="https://developer.hashicorp.com/terraform/language/backend/local">Terraform local backend</a></li>
+<li>소스: <a href="https://github.com/gruntwork-io/terragrunt/tree/v1.1.6">Terragrunt v1.1.6</a>의 소스 다운로드·<code>codegen</code> 부분, 이 코스의 <a href="../../source-reading/">소스 지도</a></li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>remote_state</code>가 없는 unit에서 CI가 매번 새 컨테이너로 <code>terragrunt apply</code>를 하면 두 번째 실행에서 무슨 일이 생기나요?</li>
+<li>작업 폴더에 <code>terraform.tfstate</code>가 보이는데 이게 진짜 state인지 어떻게 확인하나요?</li>
+<li><code>source = "git::https://...//vpc?ref=main"</code>으로 쓰면 어떤 문제가 생길 수 있나요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 새 컨테이너에는 이전 cache(=state)가 없으니 Terraform은 리소스가 하나도 없다고 보고 모두 다시 만들려 합니다. 중복 생성이나 이름 충돌이 납니다.
+2. 같은 폴더의 `backend.tf`를 봅니다. backend의 `path`(또는 S3 `key`)가 가리키는 곳이 진짜 state입니다. unit 폴더에서 복사된 사본일 수 있습니다.
+3. 주소가 같으면 다시 받지 않으므로 main 브랜치가 바뀌어도 예전 코드가 쓰이거나, 반대로 사람마다 다른 시점의 코드를 쓰게 됩니다. 태그로 고정합니다.
+
+</details>
+
+<hr />
+<p><a href="../02-dependency-queue/">← 02 dependency와 실행 큐</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../04-stacks-blast-radius/">다음: 04 stack과 실행 범위 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../02-dependency-queue/" class="md-footer__link md-footer__link--prev" aria-label="이전: 02. dependency와 실행 큐 딥다이브 — unit 여러 개를 어떤 순서로 돌리나">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                02. dependency와 실행 큐 딥다이브 — unit 여러 개를 어떤 순서로 돌리나
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../04-stacks-blast-radius/" class="md-footer__link md-footer__link--next" aria-label="다음: 04. stack과 실행 범위 딥다이브 — 찍어 내는 설계도, 좁게 쏘는 실행">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                04. stack과 실행 범위 딥다이브 — 찍어 내는 설계도, 좁게 쏘는 실행
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

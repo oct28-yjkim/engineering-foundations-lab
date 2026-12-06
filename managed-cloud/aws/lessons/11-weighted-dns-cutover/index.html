@@ -1,0 +1,3487 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/managed-cloud/aws/lessons/11-weighted-dns-cutover/">
+      
+      
+        <link rel="prev" href="../10-nlb-alb/">
+      
+      
+        <link rel="next" href="../12-flowlogs-reachability/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>AWS 11. 가중치 DNS 단계 전환 — 옛 경로(NLB→ALB)에서 새 경로(ALB 직결)로 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#aws-11-가중치-dns-단계-전환--옛-경로nlbalb에서-새-경로alb-직결로" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              AWS 11. 가중치 DNS 단계 전환 — 옛 경로(NLB→ALB)에서 새 경로(ALB 직결)로
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14" id="__nav_14_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_14_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_14">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    매니지드 클라우드 운영
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 강의
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    업무 기반 학습 경로 — 많이 쓰는 서비스부터
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4" id="__nav_14_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_14_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_14_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AWS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 환경 준비 — CLI·eksctl·kubectl·로그인
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_14_4_3" id="__nav_14_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_14_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-account-guardrails/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 00. 계정 확인·예산 알림·태그 — 실습 전 가드레일
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-iam/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 01. IAM — 역할 위임(AssumeRole)과 거부 원인 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 02. 네트워크 — VPC·서브넷·보안 그룹·NAT·Flow Logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-eks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 03. EKS — 클러스터 생성·노드 그룹·업그레이드·Pod Identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-rds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 04. RDS for PostgreSQL — 생성·스냅샷·시점 복구(PITR)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-cloudwatch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 05. CloudWatch·CloudTrail — 지표 경보, 로그 쿼리, 감사 기록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-cost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 06. 비용 — Cost Explorer·태그 활성화·고아 리소스·요금 조회
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-incident-drills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 07. 장애 훈련 — 노드 강제 종료·DB 재시작·권한 회수·할당량·범인 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-multi-account-iam/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 08. 멀티 계정 IAM — Organizations·SCP·교차 계정 역할·EKS 액세스 항목
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09-transit-gateway/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 09. Transit Gateway — 허브로 VPC 3개 연결하고 구역 나누기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10-nlb-alb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 10. internal ALB·NLB — NLB가 ALB를 대상으로, NodePort 대상과 비교
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 11. 가중치 DNS 단계 전환 — 옛 경로(NLB→ALB)에서 새 경로(ALB 직결)로
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 11. 가중치 DNS 단계 전환 — 옛 경로(NLB→ALB)에서 새 경로(ALB 직결)로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말-표" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말 표
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-실습-비용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 실습 비용
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-1-새-경로-alb-green" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-1. 새 경로: ALB green
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-2-사설-호스팅-영역" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-2. 사설 호스팅 영역
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-3-가중치-레코드와-전환-함수" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-3. 가중치 레코드와 전환 함수
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-4-단계별-전환" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-4. 단계별 전환
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-5-롤백" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-5. 롤백
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#운영-변형-별칭-레코드와-대상-헬스" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        운영 변형: 별칭 레코드와 대상 헬스
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-gcpazure에서-같은-일" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. GCP·Azure에서 같은 일
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 정리
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-제약함정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 제약·함정
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../12-flowlogs-reachability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 12. Flow Logs·Reachability Analyzer로 "통신이 안 돼요" 원인 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../13-cloudtrail-investigation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 13. CloudTrail 조사 — 누가 언제 무엇을 바꿨나, S3·Athena·GuardDuty
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../14-ecs-fargate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 14. ECS Fargate — ECR 풀스루 캐시 · Secrets Manager · SSM · KMS · ALB · 오토스케일
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../15-glue-athena/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 15. Glue 카탈로그·크롤러·ETL + Athena — S3 로그를 표로 읽고 Parquet로 바꾸기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../16-route53-resolver/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 16. Route 53 Resolver — DNS Firewall · 쿼리 로그 · 전달 규칙 · 규칙 공유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../17-cloudformation-stacksets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 17. CloudFormation StackSet — 여러 리전·계정에 같은 기본 구성 배포, 드리프트·변경 세트
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../18-codepipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 18. CodeBuild · CodePipeline · ECS 배포 — 소스 → 이미지 → 롤링 배포, 블루/그린 비교
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../19-events-messaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 19. 이벤트·메시징 — API Gateway → Lambda → SNS → SQS → Lambda, DLQ·재처리, EventBridge·Scheduler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../20-bedrock-sagemaker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 20. Bedrock · SageMaker — 관리형 LLM 호출과 내 모델 학습·서버리스 추론
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../21-cloudfront-waf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 21. CloudFront OAC + S3 + WAF — 비공개 버킷을 CDN으로만 공개하고 엣지에서 막기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../22-control-tower-landing-zone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 22. Control Tower 랜딩 존 — 조직·로그/감사 계정·Controls·Account Factory·RCP·Identity Center·위임 관리자
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../azure/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../gcp/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말-표" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말 표
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-실습-비용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 실습 비용
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-1-새-경로-alb-green" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-1. 새 경로: ALB green
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-2-사설-호스팅-영역" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-2. 사설 호스팅 영역
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-3-가중치-레코드와-전환-함수" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-3. 가중치 레코드와 전환 함수
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-4-단계별-전환" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-4. 단계별 전환
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-5-롤백" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-5. 롤백
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#운영-변형-별칭-레코드와-대상-헬스" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        운영 변형: 별칭 레코드와 대상 헬스
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-gcpazure에서-같은-일" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. GCP·Azure에서 같은 일
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 정리
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-제약함정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 제약·함정
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/managed-cloud/aws/lessons/11-weighted-dns-cutover.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="aws-11-가중치-dns-단계-전환--옛-경로nlbalb에서-새-경로alb-직결로">AWS 11. 가중치 DNS 단계 전환 — 옛 경로(NLB→ALB)에서 새 경로(ALB 직결)로<a class="headerlink" href="#aws-11-가중치-dns-단계-전환--옛-경로nlbalb에서-새-경로alb-직결로" title="Permanent link">&para;</a></h1>
+<p><a href="../10-nlb-alb/">← AWS 10</a> · <a href="../../">AWS 코스</a> · <a href="../../../shared/service-map/02-traffic-dns/#weighted-dns">대응표: 가중치 DNS</a> · <a href="../12-flowlogs-reachability/">다음: AWS 12 Flow Logs·Reachability →</a></p>
+<p><strong>한 줄 요약:</strong> Route 53 사설 호스팅 영역에 <code>app.lab.internal</code> 가중치 레코드 두 개를 만들고, 옛 경로(10의 NLB → ALB blue)에서 새 경로(ALB green 직결)로 <strong>100/0 → 90/10 → 50/50 → 0/100</strong>으로 옮긴 뒤 한 번 되돌립니다. 단계마다 spoke-a의 테스트 Lambda가 실제 응답 비율을 셉니다.</p>
+<h2 id="1-쉬운-말-표">1. 쉬운 말 표<a class="headerlink" href="#1-쉬운-말-표" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>쉬운 말</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>사설 호스팅 영역</td>
+<td>연결한 VPC 안에서만 보이는 DNS 영역</td>
+</tr>
+<tr>
+<td>가중치 레코드</td>
+<td>같은 이름에 답을 여러 개 두고, 숫자 비율로 골라 주는 레코드</td>
+</tr>
+<tr>
+<td><code>SetIdentifier</code></td>
+<td>같은 이름 레코드들을 구분하는 이름표(old, new)</td>
+</tr>
+<tr>
+<td>TTL</td>
+<td>리졸버가 답을 기억하는 시간. 바꾼 가중치는 <strong>TTL이 지나야</strong> 반영</td>
+</tr>
+<tr>
+<td>VPC 리졸버</td>
+<td>VPC 안에서 DNS를 물어보는 곳(VPC CIDR +2 주소). 답을 TTL 동안 캐시</td>
+</tr>
+<tr>
+<td>별칭(alias) 레코드</td>
+<td>AWS 리소스(ALB·NLB)를 가리키는 Route 53 전용 레코드. 대상 헬스를 볼 수 있음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 11-1. 논리 구조: 사설 영역의 가중치 레코드</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    P["probe Lambda (spoke-a)"] --&gt; R["VPC 리졸버"]
+    R --&gt; Z["사설 영역 lab.internal&lt;br/&gt;(spoke-a VPC에 연결)"]
+    Z -- "app → old (가중치 W1)" --&gt; NLB["NLB → ALB blue"]
+    Z -- "app → new (가중치 W2)" --&gt; G["ALB green"]</code></pre>
+<p><strong>그림 11-2. 물리 구조: 쿼리가 오가는 위치</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph REGION["리전 us-east-1"]
+        subgraph SPA["spoke-a VPC 10.31/16"]
+            PROBE["probe Lambda ENI"]
+            RES["VPC 리졸버&lt;br/&gt;10.31.0.2 (VPC+2)"]
+        end
+        subgraph SHV["shared VPC 10.30/16"]
+            NLB["NLB → ALB blue&lt;br/&gt;AZ별 IP"]
+            ALBG["ALB green"]
+        end
+    end
+    R53["Route 53 사설 호스팅 영역&lt;br/&gt;lab.internal (전역 서비스)"]
+    PROBE --&gt;|"DNS 쿼리 UDP 53"| RES
+    RES --&gt;|"연결된 영역 조회"| R53
+    PROBE --&gt;|"TGW로 HTTP (W1)"| NLB
+    PROBE --&gt;|"TGW로 HTTP (W2)"| ALBG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class PROBE,RES,NLB,ALBG proc
+    class R53 ctrl</code></pre>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 11-3. 동작 흐름: 가중치를 옮기며 전환하기</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant P as probe Lambda
+    participant R as VPC 리졸버(캐시)
+    participant Z as Route 53 사설 영역
+    P-&gt;&gt;R: app.lab.internal ?
+    alt 캐시에 있음(TTL 안)
+        R--&gt;&gt;P: 기억해 둔 답 그대로
+    else 캐시 없음
+        R-&gt;&gt;Z: 질의
+        Z-&gt;&gt;Z: old W1, new W2 → 확률 W/(W1+W2)로 하나 선택
+        Z--&gt;&gt;R: CNAME → NLB 또는 ALB green (TTL 5초)
+        R--&gt;&gt;P: 답
+    end
+    P-&gt;&gt;P: 받은 이름으로 HTTP 호출 → blue 또는 green</code></pre>
+<p>같은 리졸버를 쓰는 클라이언트는 TTL 동안 같은 답을 받습니다. 그래서 이 LAB은 TTL을 5초로 짧게 하고 1초 간격으로 여러 번 호출해 비율을 봅니다. 실제 서비스는 클라이언트(파드·노드)가 많아 비율이 더 고르게 나옵니다.</p>
+<h2 id="4-실습-비용">4. 실습 비용<a class="headerlink" href="#4-실습-비용" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>리소스</th>
+<th>요금(us-east-1)</th>
+<th>공식 요금</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>사설 호스팅 영역</td>
+<td><strong>월 $0.50</strong> (만들고 12시간 안에 지우면 청구 안 됨)</td>
+<td><a href="https://aws.amazon.com/route53/pricing/">Route 53 요금</a></td>
+</tr>
+<tr>
+<td>DNS 쿼리</td>
+<td>백만 건당 $0.40(실습 수백 건 → 0원에 가까움)</td>
+<td>같은 페이지</td>
+</tr>
+<tr>
+<td>ALB green</td>
+<td>$0.0225/시간 + LCU</td>
+<td><a href="https://aws.amazon.com/elasticloadbalancing/pricing/">ELB 요금</a></td>
+</tr>
+<tr>
+<td>09·10 리소스</td>
+<td>TGW $0.15/시간 + ALB·NLB $0.045/시간 (계속)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>managed-cloud/aws/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">source</span><span class="w"> </span>managed-cloud/aws/labs/net.sh
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"NLB=</span><span class="nv">$NLB_DNS</span><span class="s2">"</span><span class="w">         </span><span class="c1"># 10에서 저장</span>
+</code></pre></div>
+<h3 id="lab-11-1-새-경로-alb-green">LAB 11-1. 새 경로: ALB green<a class="headerlink" href="#lab-11-1-새-경로-alb-green" title="Permanent link">&para;</a></h3>
+<p><code>mk_backend</code>·<code>mk_alb</code>는 10에서 본 함수로, <code>net.sh</code>에 들어 있습니다.</p>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mk_backend<span class="w"> </span>green
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>mk_alb<span class="w"> </span>green
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>probe<span class="w"> </span><span class="s2">"http://</span><span class="nv">$ALB_GREEN_DNS</span><span class="s2">/"</span><span class="w"> </span><span class="m">5</span><span class="w">      </span><span class="c1"># {"counts": {"green": 5}}</span>
+</code></pre></div>
+<h3 id="lab-11-2-사설-호스팅-영역">LAB 11-2. 사설 호스팅 영역<a class="headerlink" href="#lab-11-2-사설-호스팅-영역" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">ZONE_ID</span><span class="o">=</span><span class="k">$(</span>aws<span class="w"> </span>route53<span class="w"> </span>create-hosted-zone<span class="w"> </span>--name<span class="w"> </span>lab.internal<span class="w"> </span>--caller-reference<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-</span><span class="k">$(</span>date<span class="w"> </span>+%s<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>--vpc<span class="w"> </span><span class="s2">"VPCRegion=</span><span class="nv">$AWS_REGION</span><span class="s2">,VPCId=</span><span class="nv">$VPC_A</span><span class="s2">"</span><span class="w"> </span>--hosted-zone-config<span class="w"> </span><span class="s2">"Comment=efl lab,PrivateZone=true"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>--query<span class="w"> </span>HostedZone.Id<span class="w"> </span>--output<span class="w"> </span>text<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s#/hostedzone/##'</span><span class="k">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>lab_save<span class="w"> </span>ZONE_ID<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE_ID</span><span class="s2">"</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>aws<span class="w"> </span>route53<span class="w"> </span>get-hosted-zone<span class="w"> </span>--id<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE_ID</span><span class="s2">"</span><span class="w"> </span>--query<span class="w"> </span><span class="s1">'VPCs[].VPCId'</span><span class="w"> </span>--output<span class="w"> </span>text
+</code></pre></div>
+<p>다른 VPC(spoke-b, shared)에서도 이 이름을 써야 하면 <code>aws route53 associate-vpc-with-hosted-zone --hosted-zone-id "$ZONE_ID" --vpc VPCRegion=$AWS_REGION,VPCId=$VPC_B</code>로 연결합니다. 다른 계정 VPC는 <code>create-vpc-association-authorization</code> → 상대 계정에서 연결.</p>
+<h3 id="lab-11-3-가중치-레코드와-전환-함수">LAB 11-3. 가중치 레코드와 전환 함수<a class="headerlink" href="#lab-11-3-가중치-레코드와-전환-함수" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>set_weights<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">  </span><span class="c1"># set_weights 옛경로가중치 새경로가중치</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>cat<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB_DIR</span><span class="s2">/weights.json"</span><span class="w"> </span><span class="s">&lt;&lt;EOF</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="s">{ "Comment": "efl cutover old=$1 new=$2",</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="s">  "Changes": [</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="s">    { "Action": "UPSERT", "ResourceRecordSet": { "Name": "app.lab.internal", "Type": "CNAME",</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="s">        "SetIdentifier": "old", "Weight": $1, "TTL": 5, "ResourceRecords": [{ "Value": "$NLB_DNS" }] } },</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="s">    { "Action": "UPSERT", "ResourceRecordSet": { "Name": "app.lab.internal", "Type": "CNAME",</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="s">        "SetIdentifier": "new", "Weight": $2, "TTL": 5, "ResourceRecords": [{ "Value": "$ALB_GREEN_DNS" }] } } ] }</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="s">EOF</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span>cid
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span><span class="nv">cid</span><span class="o">=</span><span class="k">$(</span>aws<span class="w"> </span>route53<span class="w"> </span>change-resource-record-sets<span class="w"> </span>--hosted-zone-id<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE_ID</span><span class="s2">"</span><span class="w"> </span>--change-batch<span class="w"> </span><span class="s2">"file://</span><span class="nv">$LAB_DIR</span><span class="s2">/weights.json"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span>--query<span class="w"> </span>ChangeInfo.Id<span class="w"> </span>--output<span class="w"> </span>text<span class="k">)</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">  </span>aws<span class="w"> </span>route53<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>resource-record-sets-changed<span class="w"> </span>--id<span class="w"> </span><span class="s2">"</span><span class="nv">$cid</span><span class="s2">"</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"가중치 old=</span><span class="nv">$1</span><span class="s2"> new=</span><span class="nv">$2</span><span class="s2"> 반영(INSYNC). TTL 5초 기다림"</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">6</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="o">}</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>show_records<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">  </span>aws<span class="w"> </span>route53<span class="w"> </span>list-resource-record-sets<span class="w"> </span>--hosted-zone-id<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">    </span>--query<span class="w"> </span><span class="s2">"ResourceRecordSets[?Name=='app.lab.internal.'].[SetIdentifier,Weight,TTL,ResourceRecords[0].Value]"</span><span class="w"> </span>--output<span class="w"> </span>table
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="o">}</span>
+</code></pre></div>
+<h3 id="lab-11-4-단계별-전환">LAB 11-4. 단계별 전환<a class="headerlink" href="#lab-11-4-단계별-전환" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># 0단계: 새 경로를 가중치 0으로 미리 만들어 둠 → 아무 변화 없음</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>set_weights<span class="w"> </span><span class="m">100</span><span class="w"> </span><span class="m">0</span><span class="p">;</span><span class="w"> </span>show_records
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>probe<span class="w"> </span><span class="s2">"http://app.lab.internal/"</span><span class="w"> </span><span class="m">20</span><span class="w"> </span><span class="m">1</span><span class="w">        </span><span class="c1"># blue 20</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="c1"># 1단계: 10%</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>set_weights<span class="w"> </span><span class="m">90</span><span class="w"> </span><span class="m">10</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>probe<span class="w"> </span><span class="s2">"http://app.lab.internal/"</span><span class="w"> </span><span class="m">60</span><span class="w"> </span><span class="m">1</span><span class="w">        </span><span class="c1"># 대략 blue 50~58, green 2~10 (TTL 5초라 답이 약 12번만 바뀜)</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="c1"># 2단계: 50%</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>set_weights<span class="w"> </span><span class="m">50</span><span class="w"> </span><span class="m">50</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>probe<span class="w"> </span><span class="s2">"http://app.lab.internal/"</span><span class="w"> </span><span class="m">60</span><span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="c1"># 3단계: 전부 새 경로</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>set_weights<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">100</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>probe<span class="w"> </span><span class="s2">"http://app.lab.internal/"</span><span class="w"> </span><span class="m">20</span><span class="w"> </span><span class="m">1</span><span class="w">        </span><span class="c1"># green 20</span>
+</code></pre></div>
+<p>단계 사이에 운영에서 보는 지표: 새 ALB의 <code>HTTPCode_Target_5XX_Count</code>·<code>TargetResponseTime</code>, 옛 NLB의 <code>ActiveFlowCount</code>가 줄어드는지.</p>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>aws<span class="w"> </span>cloudwatch<span class="w"> </span>get-metric-statistics<span class="w"> </span>--namespace<span class="w"> </span>AWS/ApplicationELB<span class="w"> </span>--metric-name<span class="w"> </span>RequestCount<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>--dimensions<span class="w"> </span><span class="s2">"Name=LoadBalancer,Value=</span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$ALB_GREEN_ARN</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d/<span class="w"> </span>-f2-4<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>--start-time<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>-u<span class="w"> </span>-d<span class="w"> </span><span class="s1">'-15 min'</span><span class="w"> </span>+%Y-%m-%dT%H:%M:%SZ<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--end-time<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>-u<span class="w"> </span>+%Y-%m-%dT%H:%M:%SZ<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span>--period<span class="w"> </span><span class="m">60</span><span class="w"> </span>--statistics<span class="w"> </span>Sum<span class="w"> </span>--query<span class="w"> </span><span class="s1">'sort_by(Datapoints,&amp;Timestamp)[].[Timestamp,Sum]'</span><span class="w"> </span>--output<span class="w"> </span>text
+</code></pre></div>
+<h3 id="lab-11-5-롤백">LAB 11-5. 롤백<a class="headerlink" href="#lab-11-5-롤백" title="Permanent link">&para;</a></h3>
+<p>새 경로에서 오류가 났다고 가정하고 되돌립니다. 롤백도 <strong>TTL만큼</strong> 걸린다는 점이 중요합니다. 운영에서 TTL이 300초였다면 롤백에 최대 5분이 걸립니다.</p>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>set_weights<span class="w"> </span><span class="m">100</span><span class="w"> </span><span class="m">0</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>probe<span class="w"> </span><span class="s2">"http://app.lab.internal/"</span><span class="w"> </span><span class="m">20</span><span class="w"> </span><span class="m">1</span><span class="w">        </span><span class="c1"># blue 20</span>
+</code></pre></div>
+<h3 id="운영-변형-별칭-레코드와-대상-헬스">운영 변형: 별칭 레코드와 대상 헬스<a class="headerlink" href="#운영-변형-별칭-레코드와-대상-헬스" title="Permanent link">&para;</a></h3>
+<p>CNAME 대신 <strong>별칭(alias) A 레코드</strong>를 쓰면 쿼리 요금이 없고, <code>EvaluateTargetHealth</code>로 대상이 모두 비정상인 ALB·NLB를 자동으로 답에서 뺍니다. 대신 TTL은 대상(ALB·NLB)의 60초로 고정됩니다. Route 53 헬스 체커는 인터넷에서 오기 때문에 사설 IP는 직접 검사할 수 없어서, 사설 영역에서는 이 대상 헬스나 CloudWatch 경보 기반 헬스 체크를 씁니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"UPSERT"</span><span class="p">,</span><span class="w"> </span><span class="nt">"ResourceRecordSet"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"Name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"app.lab.internal"</span><span class="p">,</span><span class="w"> </span><span class="nt">"Type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"A"</span><span class="p">,</span><span class="w"> </span><span class="nt">"SetIdentifier"</span><span class="p">:</span><span class="w"> </span><span class="s2">"new"</span><span class="p">,</span><span class="w"> </span><span class="nt">"Weight"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="nt">"AliasTarget"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"HostedZoneId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;ALB의 CanonicalHostedZoneId&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nt">"DNSName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;ALB DNS 이름&gt;"</span><span class="p">,</span><span class="w"> </span><span class="nt">"EvaluateTargetHealth"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<h2 id="6-gcpazure에서-같은-일">6. GCP·Azure에서 같은 일<a class="headerlink" href="#6-gcpazure에서-같은-일" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하는 일</th>
+<th>GCP Cloud DNS</th>
+<th>Azure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>사설 영역 가중치</td>
+<td>WRR 정책(가중치 0~1000), 사설 영역 지원</td>
+<td><strong>사설 DNS는 가중치 없음</strong></td>
+</tr>
+<tr>
+<td>헬스 연동</td>
+<td>사설 영역에서 내부 LB 헬스 체크</td>
+<td>—</td>
+</tr>
+<tr>
+<td>대안</td>
+<td>—</td>
+<td>공개 엔드포인트는 Traffic Manager 가중치, 내부는 Application Gateway·서비스 메시 가중치</td>
+</tr>
+</tbody>
+</table>
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># GCP: 사설 영역 + WRR 레코드 (A 레코드에 내부 LB IP)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>gcloud<span class="w"> </span>dns<span class="w"> </span>managed-zones<span class="w"> </span>create<span class="w"> </span>lab-internal<span class="w"> </span>--dns-name<span class="w"> </span>lab.internal.<span class="w"> </span>--visibility<span class="w"> </span>private<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span>--networks<span class="w"> </span>spoke-a<span class="w"> </span>--description<span class="w"> </span><span class="s2">"efl lab"</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>gcloud<span class="w"> </span>dns<span class="w"> </span>record-sets<span class="w"> </span>create<span class="w"> </span>app.lab.internal.<span class="w"> </span>--zone<span class="w"> </span>lab-internal<span class="w"> </span>--type<span class="w"> </span>A<span class="w"> </span>--ttl<span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span>--routing-policy-type<span class="w"> </span>WRR<span class="w"> </span>--routing-policy-data<span class="w"> </span><span class="s2">"90=10.30.0.50;10=10.30.0.60"</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>gcloud<span class="w"> </span>dns<span class="w"> </span>record-sets<span class="w"> </span>update<span class="w"> </span>app.lab.internal.<span class="w"> </span>--zone<span class="w"> </span>lab-internal<span class="w"> </span>--type<span class="w"> </span>A<span class="w"> </span>--ttl<span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span>--routing-policy-type<span class="w"> </span>WRR<span class="w"> </span>--routing-policy-data<span class="w"> </span><span class="s2">"50=10.30.0.50;50=10.30.0.60"</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>gcloud<span class="w"> </span>dns<span class="w"> </span>record-sets<span class="w"> </span>describe<span class="w"> </span>app.lab.internal.<span class="w"> </span>--zone<span class="w"> </span>lab-internal<span class="w"> </span>--type<span class="w"> </span>A
+</code></pre></div>
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Azure: 공개 서비스의 가중치 전환은 Traffic Manager (사설 IP 대상 불가)</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>az<span class="w"> </span>network<span class="w"> </span>traffic-manager<span class="w"> </span>profile<span class="w"> </span>create<span class="w"> </span>-g<span class="w"> </span>efl-lab<span class="w"> </span>-n<span class="w"> </span>efl-tm<span class="w"> </span>--routing-method<span class="w"> </span>Weighted<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span>--unique-dns-name<span class="w"> </span><span class="s2">"efl-</span><span class="nv">$RANDOM</span><span class="s2">"</span><span class="w"> </span>--ttl<span class="w"> </span><span class="m">30</span><span class="w"> </span>--protocol<span class="w"> </span>HTTP<span class="w"> </span>--port<span class="w"> </span><span class="m">80</span><span class="w"> </span>--path<span class="w"> </span>/
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>az<span class="w"> </span>network<span class="w"> </span>traffic-manager<span class="w"> </span>endpoint<span class="w"> </span>create<span class="w"> </span>-g<span class="w"> </span>efl-lab<span class="w"> </span>--profile-name<span class="w"> </span>efl-tm<span class="w"> </span>-n<span class="w"> </span>old<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span>--type<span class="w"> </span>externalEndpoints<span class="w"> </span>--target<span class="w"> </span>old.example.com<span class="w"> </span>--weight<span class="w"> </span><span class="m">90</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>az<span class="w"> </span>network<span class="w"> </span>traffic-manager<span class="w"> </span>endpoint<span class="w"> </span>create<span class="w"> </span>-g<span class="w"> </span>efl-lab<span class="w"> </span>--profile-name<span class="w"> </span>efl-tm<span class="w"> </span>-n<span class="w"> </span>new<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">  </span>--type<span class="w"> </span>externalEndpoints<span class="w"> </span>--target<span class="w"> </span>new.example.com<span class="w"> </span>--weight<span class="w"> </span><span class="m">10</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>az<span class="w"> </span>network<span class="w"> </span>traffic-manager<span class="w"> </span>endpoint<span class="w"> </span>update<span class="w"> </span>-g<span class="w"> </span>efl-lab<span class="w"> </span>--profile-name<span class="w"> </span>efl-tm<span class="w"> </span>-n<span class="w"> </span>new<span class="w"> </span>--type<span class="w"> </span>externalEndpoints<span class="w"> </span>--weight<span class="w"> </span><span class="m">50</span>
+</code></pre></div>
+<h2 id="7-정리">7. 정리<a class="headerlink" href="#7-정리" title="Permanent link">&para;</a></h2>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># 레코드를 지워야 영역을 지울 수 있음 (DELETE는 현재 값과 정확히 같아야 함)</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>sed<span class="w"> </span><span class="s1">'s/"UPSERT"/"DELETE"/g'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LAB_DIR</span><span class="s2">/weights.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB_DIR</span><span class="s2">/weights-del.json"</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>aws<span class="w"> </span>route53<span class="w"> </span>change-resource-record-sets<span class="w"> </span>--hosted-zone-id<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE_ID</span><span class="s2">"</span><span class="w"> </span>--change-batch<span class="w"> </span><span class="s2">"file://</span><span class="nv">$LAB_DIR</span><span class="s2">/weights-del.json"</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>aws<span class="w"> </span>route53<span class="w"> </span>delete-hosted-zone<span class="w"> </span>--id<span class="w"> </span><span class="s2">"</span><span class="nv">$ZONE_ID</span><span class="s2">"</span>
+</code></pre></div>
+<p>ALB green·Lambda는 12를 이어서 하면 남겨 두고, 그만하면 <code>bash managed-cloud/aws/labs/cleanup-scenarios.sh</code>.</p>
+<h2 id="8-제약함정">8. 제약·함정<a class="headerlink" href="#8-제약함정" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>함정</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TTL만큼 늦음</td>
+<td>전환·롤백 모두. 전환 전날 TTL을 낮추고 기존 TTL만큼 기다리기</td>
+</tr>
+<tr>
+<td>오래 붙어 있는 연결</td>
+<td>HTTP keep-alive·gRPC·DB 연결은 DNS를 다시 안 봄 → 옛 경로에 계속 남음. 옛 경로 지표가 0이 될 때까지 유지</td>
+</tr>
+<tr>
+<td>JVM 등 자체 DNS 캐시</td>
+<td>애플리케이션 런타임이 TTL을 무시하고 오래 캐시할 수 있음</td>
+</tr>
+<tr>
+<td>가중치 0</td>
+<td>모든 레코드가 0이면 균등 분배. 하나만 0이면 그 레코드는 안 나감</td>
+</tr>
+<tr>
+<td>사설 영역 헬스 체크</td>
+<td>Route 53 헬스 체커는 사설 IP에 못 닿음 → 별칭 대상 헬스·경보 기반</td>
+</tr>
+<tr>
+<td>레코드 유형 섞기</td>
+<td>같은 이름에 가중치 CNAME과 단순 A를 함께 둘 수 없음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-문제-해결">9. 문제 해결<a class="headerlink" href="#9-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>probe가 <code>ERROR gaierror</code></td>
+<td>영역이 spoke-a VPC에 연결됐나, VPC DNS 지원·호스트 이름 속성</td>
+</tr>
+<tr>
+<td>가중치를 바꿨는데 비율이 그대로</td>
+<td><code>wait resource-record-sets-changed</code>, TTL, 호출 간격이 TTL보다 짧은지</td>
+</tr>
+<tr>
+<td>green만 <code>ERROR timeout</code></td>
+<td>ALB green SG(PL internal), TGW 경로</td>
+</tr>
+</tbody>
+</table>
+<h2 id="10-확인-문제">10. 확인 문제<a class="headerlink" href="#10-확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>TTL 60초인 레코드를 10%로 바꾼 직후 1분 동안 새 경로 요청이 0건입니다. 정상인가요?</li>
+<li>별칭 레코드 + <code>EvaluateTargetHealth</code>가 CNAME 방식보다 롤백에 유리한 상황은?</li>
+<li>Azure로 같은 내부 서비스를 옮긴다면 단계적 전환을 어디에서 하겠습니까?</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../10-nlb-alb/" class="md-footer__link md-footer__link--prev" aria-label="이전: AWS 10. internal ALB·NLB — NLB가 ALB를 대상으로, NodePort 대상과 비교">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                AWS 10. internal ALB·NLB — NLB가 ALB를 대상으로, NodePort 대상과 비교
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../12-flowlogs-reachability/" class="md-footer__link md-footer__link--next" aria-label="다음: AWS 12. Flow Logs·Reachability Analyzer로 &#34;통신이 안 돼요&#34; 원인 찾기">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                AWS 12. Flow Logs·Reachability Analyzer로 "통신이 안 돼요" 원인 찾기
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

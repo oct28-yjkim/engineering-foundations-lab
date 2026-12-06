@@ -1,0 +1,3041 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/ai-mlops/distributed-training/lessons/02-collectives/">
+      
+      
+        <link rel="prev" href="../01-slurm/">
+      
+      
+        <link rel="next" href="../03-kuberay-lora/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>02. 집합 통신 — all-reduce를 직접 만들고 nccl-tests 읽기 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#02-집합-통신--all-reduce를-직접-만들고-nccl-tests-읽기" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              02. 집합 통신 — all-reduce를 직접 만들고 nccl-tests 읽기
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_17" id="__nav_17_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_17">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MLOps
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 학습 인프라
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_17_2" id="__nav_17_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_17_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_17_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    분산 학습 인프라
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    환경 준비
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17_2_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_17_2_3" id="__nav_17_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_17_2_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_17_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. 개요 — GPU 여러 장으로 학습한다는 것
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-slurm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Slurm — GPU 노드를 잡에 나눠 주는 스케줄러
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 집합 통신 — all-reduce를 직접 만들고 nccl-tests 읽기
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 집합 통신 — all-reduce를 직접 만들고 nccl-tests 읽기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조--ring-all-reduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조 — ring all-reduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름--rendezvous부터-결과까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름 — rendezvous부터 결과까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능--nccl-tests-결과-읽는-순서" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 — nccl-tests 결과 읽는 순서
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab--ring-all-reduce와-straggler-로컬-docker-0" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB — ring all-reduce와 straggler (로컬 Docker, $0)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB — ring all-reduce와 straggler (로컬 Docker, $0)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#5-1-코드-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5-1. 코드 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-2-rank-수를-바꿔-측정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5-2. rank 수를 바꿔 측정
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-3-느린-노드-하나-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5-3. 느린 노드 하나 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-4-선택-유료-gpu에서-nccl-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5-4. (선택, 유료) GPU에서 nccl-tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-5-정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5-5. 정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-kuberay-lora/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. KubeRay 위 LoRA 미세 조정 — 잡이 GPU 노드를 띄우고 사라지기까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-large-scale-stack/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 대규모 학습 스택 — EFA·Pyxis·GDS·MoE (읽기 전용)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/validation/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../dl-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DL 시스템(CMU 10-414)
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../gpu-capacity-planning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU 용량 계획
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../kubeflow/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubeflow
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ml-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ML 시스템
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조--ring-all-reduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조 — ring all-reduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름--rendezvous부터-결과까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름 — rendezvous부터 결과까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능--nccl-tests-결과-읽는-순서" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 — nccl-tests 결과 읽는 순서
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab--ring-all-reduce와-straggler-로컬-docker-0" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB — ring all-reduce와 straggler (로컬 Docker, $0)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB — ring all-reduce와 straggler (로컬 Docker, $0)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#5-1-코드-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5-1. 코드 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-2-rank-수를-바꿔-측정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5-2. rank 수를 바꿔 측정
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-3-느린-노드-하나-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5-3. 느린 노드 하나 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-4-선택-유료-gpu에서-nccl-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5-4. (선택, 유료) GPU에서 nccl-tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-5-정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5-5. 정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/ai-mlops/distributed-training/lessons/02-collectives.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="02-집합-통신--all-reduce를-직접-만들고-nccl-tests-읽기">02. 집합 통신 — all-reduce를 직접 만들고 nccl-tests 읽기<a class="headerlink" href="#02-집합-통신--all-reduce를-직접-만들고-nccl-tests-읽기" title="Permanent link">&para;</a></h1>
+<p><a href="../01-slurm/">← 01 Slurm</a> · <a href="../../">코스 홈</a> · <a href="../03-kuberay-lora/">다음: 03 KubeRay LoRA →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/environment/slurm-pyxis-enroot/#distributed-training-validation">튜토리얼: 분산 학습 검증 (nccl-tests)</a> · <a href="https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md">nccl-tests PERFORMANCE.md</a></p>
+<p><strong>한 줄 요약:</strong> 분산 학습의 스텝마다 GPU들은 <strong>all-reduce</strong>로 gradient를 합칩니다. NCCL은 이것을 ring(또는 tree)으로 나눠 보내고, nccl-tests는 그 속도를 <strong>algbw(겉보기)·busbw(하드웨어와 비교 가능한 값)</strong>로 보여 줍니다. 학습을 돌리기 전에 이 숫자를 기준선으로 남기는 것이 튜토리얼의 "go/no-go 게이트"입니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>ring all-reduce가 reduce-scatter와 all-gather 두 단계로 동작하는 과정을 코드로 따라갑니다.</li>
+<li>busbw = algbw × 2(N−1)/N 보정식이 왜 필요한지 설명합니다.</li>
+<li>느린 노드 하나가 전체 통신을 끌어내리는 현상(straggler)을 재현합니다.</li>
+<li>nccl-tests 출력에서 정확성(<code>#wrong</code>), 경로(<code>Using network Libfabric</code>/<code>Socket</code>), 성능(큰 메시지의 busbw)을 순서대로 읽습니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all-reduce</td>
+<td>모두 자기 점수를 내고 합계를 모두가 받음</td>
+<td>각 rank의 배열을 원소별로 더해 모든 rank에 돌려줌</td>
+</tr>
+<tr>
+<td>reduce-scatter</td>
+<td>합계를 조각별로 나눠 맡음</td>
+<td>rank r이 전체 합계의 r번째 조각만 갖게 됨</td>
+</tr>
+<tr>
+<td>all-gather</td>
+<td>각자 맡은 조각을 돌려 봄</td>
+<td>모든 rank가 모든 조각을 갖게 됨</td>
+</tr>
+<tr>
+<td>all-to-all</td>
+<td>편지 교환</td>
+<td>rank마다 다른 데이터를 다른 rank에게 보냄 (MoE)</td>
+</tr>
+<tr>
+<td>ring</td>
+<td>원탁</td>
+<td>각 rank가 오른쪽에 보내고 왼쪽에서 받는 원형 연결</td>
+</tr>
+<tr>
+<td>algbw</td>
+<td>겉보기 속도</td>
+<td>메시지 크기 ÷ 걸린 시간</td>
+</tr>
+<tr>
+<td>busbw</td>
+<td>링크 실속도</td>
+<td>algbw를 통신 패턴으로 보정. 링크 대역폭과 직접 비교</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조--ring-all-reduce">2. 구조 — ring all-reduce<a class="headerlink" href="#2-구조--ring-all-reduce" title="Permanent link">&para;</a></h2>
+<p><strong>그림 2-1. 논리 구조: ring all-reduce의 조각 전달</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    R0["rank 0&lt;br/&gt;[a0 a1 a2]"] --&gt;|"조각 하나씩"| R1["rank 1&lt;br/&gt;[b0 b1 b2]"]
+    R1 --&gt; R2["rank 2&lt;br/&gt;[c0 c1 c2]"]
+    R2 --&gt; R0</code></pre>
+<p><strong>그림 2-2. 물리 구조: LAB의 rank 프로세스와 실제 GPU 클러스터의 통신 경로</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph LAB["LAB: Docker Slurm"]
+        R0["node1 컨테이너&lt;br/&gt;ring_allreduce.py rank 0"]
+        R1["node2 컨테이너&lt;br/&gt;rank 1"]
+        R2["node3 컨테이너&lt;br/&gt;rank 2"]
+        R0 -- "TCP 소켓" --&gt; R1
+        R1 -- "TCP" --&gt; R2
+        R2 -- "TCP" --&gt; R0
+    end
+    subgraph REAL["실제: p5 노드 2대"]
+        GA["노드 A GPU 8장&lt;br/&gt;노드 안은 NVLink"]
+        GB["노드 B GPU 8장"]
+        GA &lt;== "노드 사이는 EFA (NCCL)" ==&gt; GB
+    end
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class R0,R1,R2,GA,GB proc</code></pre>
+<p>배열을 rank 수(N)만큼 조각으로 나눕니다. 각 단계에서 모두가 <strong>동시에</strong> 조각 하나를 오른쪽으로 보내고 왼쪽에서 받습니다.</p>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>하는 일</th>
+<th>끝나면</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reduce-scatter (N−1번)</td>
+<td>받은 조각을 내 조각에 더해서 다음에 넘김</td>
+<td>rank마다 조각 하나의 <strong>완성된 합계</strong></td>
+</tr>
+<tr>
+<td>all-gather (N−1번)</td>
+<td>완성된 조각을 그대로 넘김</td>
+<td>모든 rank가 <strong>전체 합계</strong></td>
+</tr>
+</tbody>
+</table>
+<p>rank 하나가 보내는 총량은 2(N−1)/N × 메시지 크기입니다. N이 커져도 2배를 넘지 않아서, ring은 rank가 많아도 대역폭을 효율적으로 씁니다. 대신 단계 수가 2(N−1)이라 작은 메시지에서는 지연이 쌓입니다. NCCL은 그래서 크기·토폴로지에 따라 ring과 tree를 골라 씁니다.</p>
+<h2 id="3-동작-흐름--rendezvous부터-결과까지">3. 동작 흐름 — rendezvous부터 결과까지<a class="headerlink" href="#3-동작-흐름--rendezvous부터-결과까지" title="Permanent link">&para;</a></h2>
+<p><strong>그림 2-3. 동작 흐름: rendezvous부터 결과까지</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant S as srun
+    participant R0 as rank 0 (MASTER_ADDR)
+    participant R1 as rank 1
+    participant R2 as rank 2
+    S-&gt;&gt;R0: SLURM_PROCID=0, SLURM_NTASKS=3
+    S-&gt;&gt;R1: SLURM_PROCID=1
+    S-&gt;&gt;R2: SLURM_PROCID=2
+    R1-&gt;&gt;R0: 내 주소는 이것 (rendezvous)
+    R2-&gt;&gt;R0: 내 주소는 이것
+    R0--&gt;&gt;R1: 전체 주소록
+    R0--&gt;&gt;R2: 전체 주소록
+    Note over R0,R2: 오른쪽 이웃에 연결 → ring 완성
+    loop reduce-scatter 2단계 + all-gather 2단계
+        R0-&gt;&gt;R1: 조각
+        R1-&gt;&gt;R2: 조각
+        R2-&gt;&gt;R0: 조각
+    end
+    Note over R0,R2: 모두 같은 합계 → 검사 (1+2+3=6)</code></pre>
+<p>NCCL도 같은 순서입니다. PyTorch의 <code>init_process_group</code>이 MASTER_ADDR에서 주소록(NCCL unique id)을 나누고, 그다음 NCCL이 GPU 사이 연결(NVLink, PCIe, 네트워크)을 직접 맺습니다.</p>
+<h2 id="4-기능--nccl-tests-결과-읽는-순서">4. 기능 — nccl-tests 결과 읽는 순서<a class="headerlink" href="#4-기능--nccl-tests-결과-읽는-순서" title="Permanent link">&para;</a></h2>
+<p>튜토리얼이 정한 순서를 그대로 따릅니다. 앞 단계가 실패하면 뒤는 볼 필요가 없습니다.</p>
+<table>
+<thead>
+<tr>
+<th>순서</th>
+<th>볼 곳</th>
+<th>정상</th>
+<th>비정상이면</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 정확성</td>
+<td><code># Out of bounds values : 0 OK</code>, 표의 <code>#wrong</code> 열</td>
+<td>모두 0</td>
+<td>성능과 무관하게 실패 (GPU·메모리 불량 의심)</td>
+</tr>
+<tr>
+<td>② 경로</td>
+<td><code>NCCL_DEBUG=INFO</code> 로그 앞부분</td>
+<td><code>Using network Libfabric</code>, <code>provider is efa</code>, <code>found 8 nics</code></td>
+<td><code>Using network Socket</code> = TCP로 떨어짐</td>
+</tr>
+<tr>
+<td>③ 성능</td>
+<td>큰 메시지(수백 MiB~GiB) 줄의 <code>busbw</code></td>
+<td>기준값의 90% 이상</td>
+<td><code>--cpus-per-task</code>, 노드 배치, 문제 노드 찾기</td>
+</tr>
+<tr>
+<td>④ 기록</td>
+<td>측정값과 환경(드라이버·NCCL·EFA 버전)</td>
+<td>기준선으로 저장</td>
+<td>운영 중 비교 불가</td>
+</tr>
+</tbody>
+</table>
+<p>튜토리얼의 참고값(p6-b200 2노드, 16 GiB): 호스트 all-reduce algbw 374 GB/s · busbw 702 GB/s, all-to-all algbw 95 GB/s, <code>fi_pingpong</code> 64B 10.85 µs. 노드당 EFA 약 400 GB/s의 94%입니다.</p>
+<!-- lab: paid tier=gpu -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 튜토리얼의 호스트 2노드 측정 명령 (p5·p6 노드에서, 참고용)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">TESTDIR</span><span class="o">=</span>/usr/local/cuda-13.2/efa/test-cuda-13.2
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nv">LIBS</span><span class="o">=</span>/usr/local/cuda-13.2/lib:/usr/local/cuda-13.2/lib64:/opt/amazon/efa/lib:/opt/amazon/ofi-nccl/lib:/opt/amazon/openmpi/lib
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>srun<span class="w"> </span>-N2<span class="w"> </span>--ntasks-per-node<span class="o">=</span><span class="m">8</span><span class="w"> </span>--cpus-per-task<span class="o">=</span><span class="m">24</span><span class="w"> </span>--gres<span class="o">=</span>gpu:8<span class="w"> </span>--mpi<span class="o">=</span>pmix<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span>--export<span class="o">=</span>ALL,LD_LIBRARY_PATH<span class="o">=</span><span class="nv">$LIBS</span>,NCCL_DEBUG<span class="o">=</span>INFO<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nv">$TESTDIR</span>/all_reduce_perf<span class="w"> </span>-b<span class="w"> </span><span class="m">8</span><span class="w"> </span>-e<span class="w"> </span>16G<span class="w"> </span>-f<span class="w"> </span><span class="m">2</span><span class="w"> </span>-g<span class="w"> </span><span class="m">1</span><span class="w"> </span>-c<span class="w"> </span><span class="m">1</span><span class="w"> </span>-n<span class="w"> </span><span class="m">50</span>
+</code></pre></div>
+<p><code>-b 8 -e 16G -f 2</code>는 8바이트부터 16 GiB까지 2배씩, <code>-g 1</code>은 rank당 GPU 1장, <code>-c 1</code>은 정확성 검사, <code>-n 50</code>은 크기당 50회입니다.</p>
+<h2 id="5-lab--ring-all-reduce와-straggler-로컬-docker-0">5. LAB — ring all-reduce와 straggler (로컬 Docker, $0)<a class="headerlink" href="#5-lab--ring-all-reduce와-straggler-로컬-docker-0" title="Permanent link">&para;</a></h2>
+<p><a href="../01-slurm/">01 강의</a>의 클러스터를 씁니다. 꺼져 있으면 <code>docker compose up -d</code>로 켭니다.</p>
+<h3 id="5-1-코드-읽기">5-1. 코드 읽기<a class="headerlink" href="#5-1-코드-읽기" title="Permanent link">&para;</a></h3>
+<p><a href="../../labs/slurm/jobs/ring_allreduce.py">ring_allreduce.py</a>에서 세 함수를 봅니다.</p>
+<table>
+<thead>
+<tr>
+<th>함수</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rendezvous</code></td>
+<td>rank 0이 MASTER_ADDR:PORT에서 모두의 주소를 모아 돌려줌</td>
+</tr>
+<tr>
+<td><code>exchange</code></td>
+<td>오른쪽으로 보내면서 왼쪽에서 받기. 둘 다 먼저 보내기만 하면 소켓 버퍼가 차서 서로 기다리다 멈추기 때문에 보내기를 스레드로 분리</td>
+</tr>
+<tr>
+<td><code>ring_allreduce</code></td>
+<td>reduce-scatter N−1단계 + all-gather N−1단계</td>
+</tr>
+</tbody>
+</table>
+<h3 id="5-2-rank-수를-바꿔-측정">5-2. rank 수를 바꿔 측정<a class="headerlink" href="#5-2-rank-수를-바꿔-측정" title="Permanent link">&para;</a></h3>
+<p>01 강의의 3노드 클러스터를 씁니다. 저장소 루트에서 시작하며, 클러스터를 이미 지웠다면 <code>docker compose up</code>이 다시 띄웁니다(떠 있으면 그대로 둠).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">source</span><span class="w"> </span>ai-mlops/distributed-training/labs/env.sh
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">cd</span><span class="w"> </span>ai-mlops/distributed-training/labs/slurm
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--build
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">60</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>node1<span class="w"> </span>sinfo<span class="w"> </span>-h<span class="w"> </span>-t<span class="w"> </span>idle<span class="w"> </span>-o<span class="w"> </span>%D<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-qx<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>n1<span class="w"> </span><span class="s">&lt;&lt;'SH'</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="s">srun -N2 --ntasks-per-node=1 bash -c 'MASTER_ADDR=node1 MASTER_PORT=29511 python3 ring_allreduce.py --sizes 64K,4M,16M'</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="s">srun -N3 --ntasks-per-node=2 bash -c 'MASTER_ADDR=node1 MASTER_PORT=29512 python3 ring_allreduce.py --sizes 64K,4M,16M'</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="s">SH</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>world=2 ring: r0@172.19.0.2 -&gt; r1@172.19.0.3 -&gt; r0
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>   size(B)   time(ms)  algbw(MB/s)  busbw(MB/s)  check
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>     65536       5.50         11.9         11.9     OK
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>   4194304      33.53        125.1        125.1     OK
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  16777216     121.02        138.6        138.6     OK
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>world=6 ring: r0@172.19.0.2 -&gt; r1@172.19.0.2 -&gt; r2@172.19.0.3 -&gt; r3@172.19.0.3 -&gt; r4@172.19.0.4 -&gt; r5@172.19.0.4 -&gt; r0
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>   size(B)   time(ms)  algbw(MB/s)  busbw(MB/s)  check
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>     65536       3.87         16.9         28.2     OK
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>   4194304     142.78         29.4         49.0     OK
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>  16777216     493.28         34.0         56.7     OK
+</code></pre></div>
+<p>읽는 법:</p>
+<ul>
+<li>rank 2개에서는 보정 계수가 2×1/2=1이라 algbw와 busbw가 같습니다. 6개에서는 2×5/6=1.67배입니다.</li>
+<li>ring 순서를 보면 같은 노드의 rank가 이웃(r0→r1)입니다. NCCL도 노드 안 연결을 먼저 묶도록 ring을 만듭니다.</li>
+<li>이 LAB의 병목은 네트워크가 아니라 <strong>파이썬의 덧셈 루프</strong>입니다. 그래서 MB/s 단위입니다. NCCL은 GPU 커널이 더하고 NVLink·EFA로 보내서 GB/s 단위가 나옵니다. 숫자보다 "보정식과 경향"을 보는 LAB입니다.</li>
+</ul>
+<h3 id="5-3-느린-노드-하나-만들기">5-3. 느린 노드 하나 만들기<a class="headerlink" href="#5-3-느린-노드-하나-만들기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>node3<span class="w"> </span>tc<span class="w"> </span>qdisc<span class="w"> </span>add<span class="w"> </span>dev<span class="w"> </span>eth0<span class="w"> </span>root<span class="w"> </span>tbf<span class="w"> </span>rate<span class="w"> </span>50mbit<span class="w"> </span>burst<span class="w"> </span>32kbit<span class="w"> </span>latency<span class="w"> </span>400ms
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>node1<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'cd /shared/jobs; srun -N3 --ntasks-per-node=1 bash -c "MASTER_ADDR=node1 MASTER_PORT=29531 python3 ring_allreduce.py --sizes 64K,4M,16M --iters 2"'</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>node3<span class="w"> </span>tc<span class="w"> </span>qdisc<span class="w"> </span>del<span class="w"> </span>dev<span class="w"> </span>eth0<span class="w"> </span>root
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>world=3 ring: r0@172.19.0.2 -&gt; r1@172.19.0.3 -&gt; r2@172.19.0.4 -&gt; r0
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>   size(B)   time(ms)  algbw(MB/s)  busbw(MB/s)  check
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>     65536      16.43          4.0          5.3     OK
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>   4194304     953.58          4.4          5.9     OK
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  16777216    3827.56          4.4          5.8     OK
+</code></pre></div>
+<p>node3 하나만 50 Mbit/s(약 6 MB/s)로 묶었는데 <strong>전체 busbw가 약 6 MB/s로 떨어집니다.</strong> ring은 가장 느린 링크 속도로 돈다는 뜻입니다. 튜토리얼의 판정 지침 "노드를 늘렸을 때 값이 크게 떨어지면 노드를 절반씩 나눠 다시 측정해 문제 노드를 좁힌다"가 이 때문입니다.</p>
+<h3 id="5-4-선택-유료-gpu에서-nccl-tests">5-4. (선택, 유료) GPU에서 nccl-tests<a class="headerlink" href="#5-4-선택-유료-gpu에서-nccl-tests" title="Permanent link">&para;</a></h3>
+<p>실제 NCCL을 보고 싶다면 GPU 4장이 있는 단일 노드 하나면 충분합니다. 노드 안 PCIe 경로만 보지만 ①~③ 읽는 순서를 연습할 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>인스턴스</th>
+<th>GPU</th>
+<th>us-east-2 시간당</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>g4dn.12xlarge</td>
+<td>T4 16GB × 4</td>
+<td>$3.91</td>
+<td>PCIe, 가장 저렴한 4-GPU</td>
+</tr>
+<tr>
+<td>g6e.12xlarge</td>
+<td>L40S 48GB × 4</td>
+<td>$10.49</td>
+<td>03 강의와 같은 노드</td>
+</tr>
+</tbody>
+</table>
+<p>Deep Learning Base OSS Nvidia Driver GPU AMI(Ubuntu 24.04)로 띄우면 nccl-tests가 들어 있습니다. 경로는 AMI 버전마다 다르니 먼저 찾습니다.</p>
+<!-- lab: paid tier=gpu -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># GPU 인스턴스 안에서</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ls<span class="w"> </span>-d<span class="w"> </span>/usr/local/cuda-*/efa/test-cuda-*/<span class="w"> </span><span class="m">2</span>&gt;/dev/null
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nv">TESTDIR</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span>-d<span class="w"> </span>/usr/local/cuda-*/efa/test-cuda-*/<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>nvidia-smi<span class="w"> </span>topo<span class="w"> </span>-m<span class="w">                                   </span><span class="c1"># GPU 사이가 PIX/PHB/SYS 인지 (NV# 가 없으면 NVLink 없음)</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>/opt/amazon/openmpi/bin/mpirun<span class="w"> </span>-n<span class="w"> </span><span class="m">4</span><span class="w"> </span>--bind-to<span class="w"> </span>none<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span>-x<span class="w"> </span><span class="nv">LD_LIBRARY_PATH</span><span class="o">=</span>/usr/local/cuda/lib64:/opt/amazon/efa/lib:/opt/amazon/ofi-nccl/lib:<span class="nv">$LD_LIBRARY_PATH</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span>-x<span class="w"> </span><span class="nv">NCCL_DEBUG</span><span class="o">=</span>INFO<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="si">${</span><span class="nv">TESTDIR</span><span class="si">}</span>all_reduce_perf<span class="w"> </span>-b<span class="w"> </span><span class="m">8</span><span class="w"> </span>-e<span class="w"> </span>1G<span class="w"> </span>-f<span class="w"> </span><span class="m">2</span><span class="w"> </span>-g<span class="w"> </span><span class="m">1</span><span class="w"> </span>-c<span class="w"> </span><span class="m">1</span><span class="w"> </span>-n<span class="w"> </span><span class="m">20</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span>nccl-allreduce.log
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"Out of bounds|Avg bus bandwidth"</span><span class="w"> </span>nccl-allreduce.log
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"via (P2P|SHM)"</span><span class="w"> </span>nccl-allreduce.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-4
+</code></pre></div>
+<p>끝나면 인스턴스를 종료하고 <code>gpu_left</code>(<a href="../../labs/aws-lab.sh">aws-lab.sh</a>)로 확인합니다.</p>
+<h3 id="5-5-정리">5-5. 정리<a class="headerlink" href="#5-5-정리" title="Permanent link">&para;</a></h3>
+<p>로컬 클러스터를 지웁니다(<code>labs/slurm</code> 폴더에서).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>down<span class="w"> </span>-v
+</code></pre></div>
+<h2 id="6-제약사항">6. 제약사항<a class="headerlink" href="#6-제약사항" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>영향</th>
+<th>대응</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAB 구현은 ring만, 파이썬 연산</td>
+<td>절대 속도는 NCCL과 비교 불가</td>
+<td>보정식·straggler 경향만 학습</td>
+</tr>
+<tr>
+<td><code>tc</code>는 privileged 컨테이너와 sch_tbf 커널 모듈 필요</td>
+<td>WSL2 커널에 따라 <code>tc</code>가 실패할 수 있음</td>
+<td>실패하면 5-3은 읽기만</td>
+</tr>
+<tr>
+<td>컨테이너 안에서 nccl-tests를 MPI로 돌리면 이미지의 Open MPI와 충돌</td>
+<td>실행 실패·잘못된 결과</td>
+<td>튜토리얼처럼 컨테이너 안은 PyTorch 측정 스크립트 사용</td>
+</tr>
+<tr>
+<td>단일 노드 측정은 네트워크(EFA)를 안 탐</td>
+<td>노드 간 문제는 못 찾음</td>
+<td>2노드 측정은 04 강의 범위 (p5급, 실습 비권장)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인·조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAB이 <code>cannot reach MASTER_ADDR</code>로 끝남</td>
+<td>이전 실행이 포트를 잡고 있음</td>
+<td><code>MASTER_PORT</code>를 바꾸거나 <code>scancel -u root</code></td>
+</tr>
+<tr>
+<td>LAB이 큰 크기에서 멈춤</td>
+<td>송수신을 동시에 안 하면 교착</td>
+<td><code>exchange</code> 함수가 스레드를 쓰는지 확인</td>
+</tr>
+<tr>
+<td>nccl-tests <code>#wrong</code>이 0이 아님</td>
+<td>GPU·메모리 오류</td>
+<td>그 노드를 빼고 DCGM 진단 (GPU 관측 코스)</td>
+</tr>
+<tr>
+<td><code>Using network Socket</code></td>
+<td>EFA 플러그인 미로드, IB용 <code>NCCL_*</code> 잔존</td>
+<td><code>NCCL_NET_PLUGIN</code>(ofi) 유지, <code>NCCL_IB_*</code> 제거</td>
+</tr>
+<tr>
+<td>busbw가 기준의 1/4~1/10</td>
+<td>rank당 CPU 1개</td>
+<td><code>--cpus-per-task</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-확인-문제">8. 확인 문제<a class="headerlink" href="#8-확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>rank 8개 all-reduce에서 algbw가 100 GB/s면 busbw는 얼마인가요?</li>
+<li>ring all-reduce에서 rank 하나가 보내는 양이 N이 커져도 메시지 크기의 2배를 넘지 않는 이유는?</li>
+<li>5-3에서 node3 대신 node1(MASTER_ADDR)을 느리게 하면 결과가 달라질까요? 직접 해 보고 설명하세요.</li>
+<li>nccl-tests에서 작은 메시지(8B~64KB)의 busbw가 낮은 것은 문제인가요?</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../01-slurm/" class="md-footer__link md-footer__link--prev" aria-label="이전: 01. Slurm — GPU 노드를 잡에 나눠 주는 스케줄러">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                01. Slurm — GPU 노드를 잡에 나눠 주는 스케줄러
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../03-kuberay-lora/" class="md-footer__link md-footer__link--next" aria-label="다음: 03. KubeRay 위 LoRA 미세 조정 — 잡이 GPU 노드를 띄우고 사라지기까지">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                03. KubeRay 위 LoRA 미세 조정 — 잡이 GPU 노드를 띄우고 사라지기까지
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

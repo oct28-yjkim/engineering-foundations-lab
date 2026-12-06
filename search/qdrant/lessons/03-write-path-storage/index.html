@@ -1,0 +1,3382 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/search/qdrant/lessons/03-write-path-storage/">
+      
+      
+        <link rel="prev" href="../02-payload-filter/">
+      
+      
+        <link rel="next" href="../04-hnsw-quantization/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>03. 쓰기 경로·저장 구조 딥다이브 — WAL·세그먼트·옵티마이저 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#03-쓰기-경로저장-구조-딥다이브--wal세그먼트옵티마이저" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              03. 쓰기 경로·저장 구조 딥다이브 — WAL·세그먼트·옵티마이저
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    검색
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../opensearch/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Qdrant
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant — 14모듈 심화 커리큘럼과 연구 과제
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 실습 환경
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7_3_5" id="__nav_7_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_3_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. Qdrant 전체 구조와 첫 검색 — 포인트 6개로 한 바퀴
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-vectors-distance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 벡터·거리 함수 딥다이브 — 무엇을 "가깝다"고 부르나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-payload-filter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 페이로드·필터·페이로드 인덱스 딥다이브 — 후보 자격을 정하는 조건
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 쓰기 경로·저장 구조 딥다이브 — WAL·세그먼트·옵티마이저
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 쓰기 경로·저장 구조 딥다이브 — WAL·세그먼트·옵티마이저
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 구조">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2-1-물리-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-1. 물리 구조
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-2-논리-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-2. 논리 구조
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-waitfalse와-waittrue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. wait=false와 wait=true
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-컬렉션-상태-변화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 컬렉션 상태 변화
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-waitfalse와-waittrue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. wait=false와 wait=true
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-조건부-쓰기--오래된-쓰기가-최신-값을-덮지-않게" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. 조건부 쓰기 — 오래된 쓰기가 최신 값을 덮지 않게
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-페이로드만-고치기와-삭제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. 페이로드만 고치기와 삭제
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-4-저장-디렉터리-열어-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-4. 저장 디렉터리 열어 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-5-강제-종료-뒤-wal-재생" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-5. 강제 종료 뒤 WAL 재생
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-hnsw-quantization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. HNSW 인덱스·양자화 딥다이브 — 얼마나 빨리, 얼마나 정확히
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-query-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. Query API 딥다이브 — prefetch·하이브리드·재순위·그룹·추천
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-operations-features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 운영 기능 딥다이브 — strict mode·별칭·스냅샷·API 키
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-distributed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 분산 딥다이브 — 피어·샤드·복제본·일관성, 노드 하나가 꺼지면
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 평가 — 구현 범위와 운영 증거를 함께 평가하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 정상 관측과 문제 진단
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 고정 소스·공식 문서·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-map/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 기능 지도 — 언제 쓰고 언제 쓰지 않나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 구조">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2-1-물리-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-1. 물리 구조
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-2-논리-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-2. 논리 구조
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-waitfalse와-waittrue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. wait=false와 wait=true
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-컬렉션-상태-변화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 컬렉션 상태 변화
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-waitfalse와-waittrue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. wait=false와 wait=true
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-조건부-쓰기--오래된-쓰기가-최신-값을-덮지-않게" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. 조건부 쓰기 — 오래된 쓰기가 최신 값을 덮지 않게
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-페이로드만-고치기와-삭제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. 페이로드만 고치기와 삭제
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-4-저장-디렉터리-열어-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-4. 저장 디렉터리 열어 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-5-강제-종료-뒤-wal-재생" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-5. 강제 종료 뒤 WAL 재생
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/search/qdrant/lessons/03-write-path-storage.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="03-쓰기-경로저장-구조-딥다이브--wal세그먼트옵티마이저">03. 쓰기 경로·저장 구조 딥다이브 — WAL·세그먼트·옵티마이저<a class="headerlink" href="#03-쓰기-경로저장-구조-딥다이브--wal세그먼트옵티마이저" title="Permanent link">&para;</a></h1>
+<p><a href="../02-payload-filter/">← 02 페이로드·필터</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../04-hnsw-quantization/">다음: 04 HNSW·양자화 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://qdrant.tech/documentation/manage-data/storage/">공식 문서: Storage</a> · <a href="https://qdrant.tech/documentation/ops-optimization/optimizer/">Optimizer</a> · <a href="https://qdrant.tech/documentation/manage-data/points/">Points</a></p>
+<p><strong>한 줄 요약:</strong> 쓰기 요청은 샤드의 <strong>WAL</strong>에 먼저 기록되고, 그다음 <strong>변경 가능한 세그먼트</strong>에 적용됩니다. 뒤에서 <strong>옵티마이저</strong>가 작은 세그먼트를 합치고 삭제된 포인트를 치우며 HNSW 인덱스를 만듭니다. 그래서 "응답을 받았다", "검색에 보인다", "인덱스가 다 만들어졌다", "프로세스가 죽어도 남는다"는 서로 다른 시점입니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li><code>wait=false</code>(<code>acknowledged</code>)와 <code>wait=true</code>(<code>completed</code>)의 차이를 응답으로 확인합니다.</li>
+<li><code>insert_only</code>·<code>update_only</code>·<code>update_filter</code>로 덮어쓰기를 막는 조건부 쓰기를 실행합니다.</li>
+<li>컨테이너 안 저장 디렉터리에서 WAL·세그먼트·설정 파일을 찾습니다.</li>
+<li>프로세스를 강제 종료한 뒤 WAL 재생으로 포인트가 그대로 돌아오는 것과 컬렉션 상태(<code>grey</code>→<code>yellow</code>→<code>green</code>)를 봅니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>upsert</td>
+<td>있으면 고치고 없으면 넣기</td>
+<td>같은 ID가 있으면 통째로 교체, 없으면 추가. <code>PUT /points</code></td>
+</tr>
+<tr>
+<td>WAL(Write-Ahead Log)</td>
+<td>일단 장부에 적기</td>
+<td>샤드마다 있는 작업 기록. 세그먼트에 반영하기 전에 먼저 씀. 재시작 때 다시 실행(재생)</td>
+</tr>
+<tr>
+<td>operation_id</td>
+<td>장부 줄 번호</td>
+<td>WAL에 기록된 작업 순번. 응답에 들어 있음</td>
+</tr>
+<tr>
+<td><code>wait</code></td>
+<td>끝날 때까지 기다리기</td>
+<td><code>true</code>면 세그먼트 적용 후 <code>completed</code>, <code>false</code>면 WAL 기록 후 바로 <code>acknowledged</code></td>
+</tr>
+<tr>
+<td>세그먼트(segment)</td>
+<td>서랍</td>
+<td>포인트를 실제로 담는 파일 묶음. 변경 가능(appendable)한 것과 인덱스가 다 만들어진 읽기 전용이 있음</td>
+</tr>
+<tr>
+<td>옵티마이저(optimizer)</td>
+<td>서랍 정리 담당</td>
+<td>뒤에서 세그먼트를 합치고(merge), 삭제 표시를 치우고(vacuum), 인덱스를 만듦(indexing)</td>
+</tr>
+<tr>
+<td><code>indexing_threshold</code></td>
+<td>이 크기부터 인덱스</td>
+<td>세그먼트가 이 크기(KB, 기본 10,000)를 넘으면 HNSW를 만듦</td>
+</tr>
+<tr>
+<td>flush</td>
+<td>메모리 → 디스크</td>
+<td>세그먼트 변경을 주기적으로(기본 5초) 디스크 파일에 확정</td>
+</tr>
+<tr>
+<td>컬렉션 상태(status)</td>
+<td>신호등</td>
+<td><code>green</code> 할 일 없음 · <code>yellow</code> 최적화 중 · <code>grey</code> 최적화 대기(재시작 후) · <code>red</code> 오류</td>
+</tr>
+<tr>
+<td>조건부 쓰기</td>
+<td>바뀌지 않았을 때만 고치기</td>
+<td><code>update_mode</code>(<code>insert_only</code>/<code>update_only</code>)와 <code>update_filter</code>(페이로드 조건)로 덮어쓰기 제한</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<h3 id="2-1-물리-구조">2-1. 물리 구조<a class="headerlink" href="#2-1-물리-구조" title="Permanent link">&para;</a></h3>
+<p><strong>그림 3-1. 물리 구조: 컬렉션 하나의 저장 디렉터리</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph CT["컨테이너 qdrant"]
+        P["qdrant 프로세스&lt;br/&gt;업데이트 작업자 · 옵티마이저 스레드"]
+        subgraph COL["/qdrant/storage/collections/C"]
+            CJ[("config.json&lt;br/&gt;컬렉션 설정")]
+            subgraph SH["0 (샤드 번호)"]
+                WAL[("wal/&lt;br/&gt;open-1 · open-2 · first-index")]
+                SC[("shard_config.json&lt;br/&gt;replica_state.json")]
+                subgraph SEGS["segments/"]
+                    S1[("UUID-a&lt;br/&gt;인덱스된 세그먼트&lt;br/&gt;vector_index · id_tracker")]
+                    S2[("UUID-b&lt;br/&gt;변경 가능한 세그먼트")]
+                end
+            end
+        end
+    end
+    P --&gt;|"① 작업 기록"| WAL
+    P --&gt;|"② 적용"| S2
+    P -.-&gt;|"③ 합치기·인덱스(백그라운드)"| S1
+    P --&gt;|"시작 시 읽기"| CJ
+    P --&gt;|"시작 시 읽기"| SC
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class P proc
+    class CJ,WAL,SC,S1,S2 store</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wal/</code></td>
+<td>32MB(<code>wal_capacity_mb</code>) 단위 파일에 작업을 순서대로 기록. 세그먼트에 확정된 앞부분은 잘라냄</td>
+</tr>
+<tr>
+<td><code>segments/&lt;UUID&gt;/</code></td>
+<td>세그먼트 하나. <code>segment.json</code>, 벡터·페이로드 저장, 인덱스된 세그먼트에는 <code>vector_index</code>·<code>id_tracker.*</code></td>
+</tr>
+<tr>
+<td><code>config.json</code></td>
+<td>컬렉션 생성 때의 설정(벡터·HNSW·옵티마이저)</td>
+</tr>
+<tr>
+<td><code>replica_state.json</code></td>
+<td>이 노드가 가진 샤드 복제본 상태(분산 모드에서 의미, 07강)</td>
+</tr>
+<tr>
+<td>옵티마이저 스레드</td>
+<td>쓰기와 별도로 돌며 새 세그먼트를 만들어 교체. 교체 동안에도 검색은 계속됨</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-2-논리-구조">2-2. 논리 구조<a class="headerlink" href="#2-2-논리-구조" title="Permanent link">&para;</a></h3>
+<p><strong>그림 3-2. 논리 구조: 쓰기 작업에서 세그먼트까지</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    OP["업데이트 작업&lt;br/&gt;upsert · delete · set_payload"] --&gt;|"순번 부여"| WL["WAL 항목&lt;br/&gt;operation_id"]
+    WL --&gt;|"적용"| AP["변경 가능한 세그먼트"]
+    AP --&gt;|"크기 초과·삭제 비율 초과"| OPT["옵티마이저 계획&lt;br/&gt;merge · vacuum · indexing"]
+    OPT --&gt;|"새로 만듦"| IX["인덱스된 세그먼트&lt;br/&gt;HNSW · 압축"]
+    IX --&gt;|"검색 대상"| QRY["쿼리"]
+    AP --&gt;|"검색 대상"| QRY</code></pre>
+<ul>
+<li>쿼리는 <strong>변경 가능한 세그먼트와 인덱스된 세그먼트 모두</strong>를 봅니다. 그래서 인덱스가 다 만들어지기 전에도 쓴 데이터는 검색됩니다.</li>
+<li>같은 ID를 다시 upsert하면 이전 버전은 삭제 표시가 되고 새 버전이 변경 가능한 세그먼트에 들어갑니다. 삭제 표시가 많아지면 vacuum이 정리합니다.</li>
+</ul>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<h3 id="3-1-waitfalse와-waittrue">3-1. wait=false와 wait=true<a class="headerlink" href="#3-1-waitfalse와-waittrue" title="Permanent link">&para;</a></h3>
+<p><strong>그림 3-3. 동작 흐름: 쓰기 응답 시점</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant U as 업데이트 작업자
+    participant W as WAL
+    participant G as 변경 가능한 세그먼트
+    participant O as 옵티마이저
+    C-&gt;&gt;U: upsert?wait=false
+    U-&gt;&gt;W: 작업 기록 (operation_id=N)
+    U--&gt;&gt;C: acknowledged
+    U-&gt;&gt;G: 나중에 적용
+    C-&gt;&gt;U: upsert?wait=true
+    U-&gt;&gt;W: 작업 기록 (N+1)
+    U-&gt;&gt;G: 적용
+    U--&gt;&gt;C: completed
+    Note over O: 세그먼트가 indexing_threshold를 넘으면
+    O-&gt;&gt;G: 읽어서 새 세그먼트에 HNSW 생성
+    O-&gt;&gt;O: 새 세그먼트로 교체, 옛 세그먼트 삭제</code></pre>
+<ol>
+<li><code>acknowledged</code>는 "WAL에 적었다"까지입니다. 바로 다음 검색에 안 보일 수 있습니다.</li>
+<li><code>completed</code>는 세그먼트 적용까지 끝났다는 뜻입니다. 이것도 <strong>HNSW 인덱스 완료</strong>나 <strong>복제본 전체 반영</strong>(07강)을 뜻하지는 않습니다.</li>
+<li>옵티마이저는 쓰기 응답과 상관없이 돕니다. 진행 중이면 컬렉션 상태가 <code>yellow</code>입니다.</li>
+</ol>
+<h3 id="3-2-컬렉션-상태-변화">3-2. 컬렉션 상태 변화<a class="headerlink" href="#3-2-컬렉션-상태-변화" title="Permanent link">&para;</a></h3>
+<p><strong>그림 3-4. 상태 변화: 컬렉션 status</strong></p>
+<pre class="mermaid"><code>stateDiagram-v2
+    state "green: 할 일 없음" as GREEN
+    state "yellow: 최적화 중" as YELLOW
+    state "grey: 최적화 대기" as GREY
+    state "red: 최적화 실패" as RED
+    [*] --&gt; GREEN: 컬렉션 생성
+    GREEN --&gt; YELLOW: 쓰기로 세그먼트가 기준 초과
+    YELLOW --&gt; GREEN: 합치기·인덱스 완료
+    GREEN --&gt; GREY: 재시작(밀린 최적화 있음)
+    YELLOW --&gt; GREY: 재시작
+    GREY --&gt; YELLOW: 다음 업데이트 또는 설정 변경
+    YELLOW --&gt; RED: 디스크 부족 등 오류
+    RED --&gt; YELLOW: 원인 제거 후 재시작</code></pre>
+<p>재시작 직후 <code>grey</code>는 "할 일은 있지만 아직 시작하지 않았다"입니다. Qdrant는 재시작 때 옵티마이저를 바로 돌리지 않고 다음 업데이트를 기다립니다. LAB 3-5에서 컬렉션 설정 변경(<code>PATCH</code>)으로 다시 깨웁니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>요청</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>넣기·교체</td>
+<td><code>PUT /collections/C/points?wait=true</code></td>
+</tr>
+<tr>
+<td>새 ID만 넣기</td>
+<td>본문에 <code>"update_mode":"insert_only"</code></td>
+</tr>
+<tr>
+<td>있는 ID만 고치기</td>
+<td><code>"update_mode":"update_only"</code></td>
+</tr>
+<tr>
+<td>조건이 맞을 때만 고치기</td>
+<td><code>"update_filter":{"must":[{"key":"rev","range":{"lt":3}}]}</code></td>
+</tr>
+<tr>
+<td>벡터만 바꾸기</td>
+<td><code>PUT /collections/C/points/vectors</code></td>
+</tr>
+<tr>
+<td>페이로드 합치기·덮기·키 삭제</td>
+<td><code>POST</code>·<code>PUT /collections/C/points/payload</code>, <code>POST .../payload/delete</code></td>
+</tr>
+<tr>
+<td>삭제</td>
+<td><code>POST /collections/C/points/delete</code> (<code>points</code> 또는 <code>filter</code>)</td>
+</tr>
+<tr>
+<td>여러 작업 한 번에</td>
+<td><code>POST /collections/C/points/batch</code></td>
+</tr>
+<tr>
+<td>쓰기 순서 보장(분산)</td>
+<td><code>?ordering=weak</code>(기본)·<code>medium</code>·<code>strong</code> (07강)</td>
+</tr>
+<tr>
+<td>옵티마이저 설정</td>
+<td><code>PATCH /collections/C</code> <code>{"optimizers_config":{...}}</code></td>
+</tr>
+<tr>
+<td>상태 보기</td>
+<td><code>GET /collections/C</code> → <code>status</code>, <code>optimizer_status</code>, <code>segments_count</code>, <code>indexed_vectors_count</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>서버가 떠 있는 터미널에서 진행합니다(처음이면 <code>source search/qdrant/labs/env.sh &amp;&amp; lab_up</code>). LAB 3-5는 컨테이너를 강제 종료했다가 다시 띄웁니다. 다른 실습이 같은 서버를 쓰고 있지 않을 때 실행합니다.</p>
+<h3 id="lab-3-1-waitfalse와-waittrue">LAB 3-1. wait=false와 wait=true<a class="headerlink" href="#lab-3-1-waitfalse와-waittrue" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">C</span><span class="o">=</span><span class="k">$(</span>qd_new<span class="k">)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>qd<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{"vectors":{"size":2,"distance":"Dot"}}'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>qd<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points?wait=false"</span><span class="w"> </span><span class="s1">'{"points":[{"id":1,"vector":[1,0],"payload":{"rev":1}}]}'</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>qd<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points?wait=true"</span><span class="w"> </span><span class="s1">'{"points":[{"id":2,"vector":[0,1],"payload":{"rev":1}}]}'</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>qd<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points?wait=true&amp;ordering=strong"</span><span class="w"> </span><span class="s1">'{"points":[{"id":3,"vector":[1,1],"payload":{"rev":1}}]}'</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>qd<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points/count"</span><span class="w"> </span><span class="s1">'{"exact":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.result
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>{"result":{"operation_id":1,"status":"acknowledged"},"status":"ok"}
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>{"result":{"operation_id":2,"status":"completed"},"status":"ok"}
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>{"result":{"operation_id":3,"status":"completed"},"status":"ok"}
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>{"count":3}
+</code></pre></div>
+<ul>
+<li><code>operation_id</code>가 1, 2, 3으로 늘어납니다. WAL의 줄 번호입니다.</li>
+<li>첫 요청만 <code>acknowledged</code>입니다. 이 LAB처럼 작은 쓰기는 바로 적용되지만, 큰 배치를 <code>wait=false</code>로 연달아 보내면 응답과 적용 사이에 시간이 벌어집니다(LAB 3-5).</li>
+<li>단일 노드에서 <code>ordering=strong</code>은 받아들여지지만 차이가 없습니다. 의미는 07강의 분산 모드에서 생깁니다.</li>
+</ul>
+<h3 id="lab-3-2-조건부-쓰기--오래된-쓰기가-최신-값을-덮지-않게">LAB 3-2. 조건부 쓰기 — 오래된 쓰기가 최신 값을 덮지 않게<a class="headerlink" href="#lab-3-2-조건부-쓰기--오래된-쓰기가-최신-값을-덮지-않게" title="Permanent link">&para;</a></h3>
+<p>같은 ID에 upsert를 두 번 보내면 나중 것이 이깁니다. 네트워크에서 순서가 뒤바뀌면 <strong>오래된 값이 최신 값을 덮을 수</strong> 있습니다. 페이로드에 <code>rev</code>를 두고 "저장된 rev가 더 작을 때만" 쓰도록 막습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">echo</span><span class="w"> </span><span class="s1">'--- insert_only: 이미 있는 ID 1은 그대로'</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>qd<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points?wait=true"</span><span class="w"> </span><span class="s1">'{"points":[{"id":1,"vector":[1,0],"payload":{"rev":9}}],"update_mode":"insert_only"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.status
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>qd<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points"</span><span class="w"> </span><span class="s1">'{"ids":[1],"with_payload":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.result[0].payload'</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">echo</span><span class="w"> </span><span class="s1">'--- update_only: 없는 ID 7은 만들지 않음'</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>qd<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points?wait=true"</span><span class="w"> </span><span class="s1">'{"points":[{"id":7,"vector":[1,0]}],"update_mode":"update_only"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.status
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>qd<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points/count"</span><span class="w"> </span><span class="s1">'{"exact":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.result
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nb">echo</span><span class="w"> </span><span class="s1">'--- update_filter: rev 3 쓰기(저장된 rev 1 &lt; 3) → 적용'</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>qd<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points?wait=true"</span><span class="w"> </span><span class="s1">'{"points":[{"id":1,"vector":[1,0],"payload":{"rev":3}}],</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="s1">  "update_filter":{"must":[{"key":"rev","range":{"lt":3}}]}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.status
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="nb">echo</span><span class="w"> </span><span class="s1">'--- 늦게 도착한 rev 2 쓰기(저장된 rev 3 &lt; 2 아님) → 무시'</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>qd<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points?wait=true"</span><span class="w"> </span><span class="s1">'{"points":[{"id":1,"vector":[1,0],"payload":{"rev":2}}],</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="s1">  "update_filter":{"must":[{"key":"rev","range":{"lt":2}}]}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.status
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>qd<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points"</span><span class="w"> </span><span class="s1">'{"ids":[1],"with_payload":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.result[0].payload'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>--- insert_only: 이미 있는 ID 1은 그대로
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>completed
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>{"rev":1}
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>--- update_only: 없는 ID 7은 만들지 않음
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>completed
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>{"count":3}
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>--- update_filter: rev 3 쓰기(저장된 rev 1 &lt; 3) → 적용
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>completed
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>--- 늦게 도착한 rev 2 쓰기(저장된 rev 3 &lt; 2 아님) → 무시
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>completed
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>{"rev":3}
+</code></pre></div>
+<p>읽는 법:</p>
+<ul>
+<li>조건에 걸려 아무것도 바꾸지 않은 요청도 응답은 <code>completed</code>입니다. <strong>오류가 아닙니다.</strong> 적용됐는지는 다시 읽어서 확인합니다.</li>
+<li>마지막 값은 rev 3입니다. 늦게 온 rev 2가 덮지 못했습니다. <code>update_filter</code>는 기존 포인트에만 적용되는 조건이고, 없는 ID는 그냥 들어갑니다.</li>
+<li>재시도 때 같은 ID·같은 rev를 다시 보내면 결과가 같습니다(멱등). 재시도마다 새 ID를 만들면 같은 문서가 두 번 들어갑니다.</li>
+</ul>
+<h3 id="lab-3-3-페이로드만-고치기와-삭제">LAB 3-3. 페이로드만 고치기와 삭제<a class="headerlink" href="#lab-3-3-페이로드만-고치기와-삭제" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>qd<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points/payload?wait=true"</span><span class="w"> </span><span class="s1">'{"points":[2],"payload":{"tag":"x"}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.status
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>qd<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points/payload?wait=true"</span><span class="w"> </span><span class="s1">'{"points":[3],"payload":{"tag":"y"}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.status
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>qd<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points"</span><span class="w"> </span><span class="s1">'{"ids":[2,3],"with_payload":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-cS<span class="w"> </span><span class="s1">'[.result[] | {id, payload}]'</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>qd<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points/delete?wait=true"</span><span class="w"> </span><span class="s1">'{"filter":{"must":[{"key":"tag","match":{"value":"y"}}]}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.status
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>qd<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$C</span><span class="s2">/points/count"</span><span class="w"> </span><span class="s1">'{"exact":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.result
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>completed
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>completed
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>[{"id":2,"payload":{"rev":1,"tag":"x"}},{"id":3,"payload":{"tag":"y"}}]
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>completed
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>{"count":2}
+</code></pre></div>
+<ul>
+<li><code>POST .../payload</code>는 <strong>합치기</strong>(포인트 2는 rev가 남고 tag가 붙음), <code>PUT .../payload</code>는 <strong>덮어쓰기</strong>(포인트 3은 rev가 사라짐)입니다.</li>
+<li>필터로 지울 수 있습니다. 조건을 잘못 쓰면 한 번에 많이 지워지므로 먼저 같은 필터로 <code>count</code>를 봅니다.</li>
+</ul>
+<h3 id="lab-3-4-저장-디렉터리-열어-보기">LAB 3-4. 저장 디렉터리 열어 보기<a class="headerlink" href="#lab-3-4-저장-디렉터리-열어-보기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>qdx<span class="w"> </span><span class="s2">"cd /qdrant/storage/collections/</span><span class="nv">$C</span><span class="s2"> &amp;&amp; ls &amp;&amp; echo '--- 0/' &amp;&amp; ls 0 &amp;&amp; echo '--- 0/wal' &amp;&amp; ls 0/wal \</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="s2">  &amp;&amp; echo '--- 세그먼트 수' &amp;&amp; ls 0/segments | wc -l"</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>qdx<span class="w"> </span><span class="s2">"cat /qdrant/storage/collections/</span><span class="nv">$C</span><span class="s2">/config.json"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{params: .params.vectors, wal: .wal_config, opt: .optimizer_config.indexing_threshold}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>0
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>config.json
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>shard_key_mapping.json
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>version.info
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>--- 0/
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>replica_state.json
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>segments
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>shard_config.json
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>wal
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>--- 0/wal
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>open-1
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>open-2
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>--- 세그먼트 수
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>2
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>{"params":{"size":2,"distance":"Dot"},"wal":{"wal_capacity_mb":32,"wal_segments_ahead":0,"wal_retain_closed":1},"opt":10000}
+</code></pre></div>
+<p>그림 3-1과 맞춰 봅니다. 세그먼트 2개는 00강에서 본 것처럼 CPU 수(2)만큼 미리 만든 변경 가능한 세그먼트입니다. <code>indexing_threshold</code>가 <code>null</code>이면 노드 설정 기본값(10,000KB)을 씁니다.</p>
+<h3 id="lab-3-5-강제-종료-뒤-wal-재생">LAB 3-5. 강제 종료 뒤 WAL 재생<a class="headerlink" href="#lab-3-5-강제-종료-뒤-wal-재생" title="Permanent link">&para;</a></h3>
+<p>64차원 벡터 2만 개를 <code>wait=false</code>로 연달아 넣고, 옵티마이저가 일하는 중에 컨테이너를 <code>SIGKILL</code>로 죽입니다. 다시 띄워 포인트 수와 컬렉션 상태를 봅니다. <code>indexing_threshold: 100</code>(KB)으로 낮춰 작은 데이터에서도 인덱스를 만들게 하고, <code>m: 32</code>·<code>ef_construct: 400</code>으로 인덱스 생성을 일부러 느리게(이 환경에서 약 8초) 만들어 적재 직후에는 아직 최적화가 끝나지 않게 합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">W</span><span class="o">=</span><span class="k">$(</span>qd_new<span class="w"> </span>wal<span class="k">)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>qd<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$W</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{"vectors":{"size":64,"distance":"Euclid"},"hnsw_config":{"m":32,"ef_construct":400},</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="s1">  "optimizers_config":{"indexing_threshold":100}}'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>python3<span class="w"> </span>search/qdrant/labs/qd_index.py<span class="w"> </span>load<span class="w"> </span><span class="s2">"</span><span class="nv">$W</span><span class="s2">"</span><span class="w"> </span>--no-wait
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="nv">$QDC</span><span class="w"> </span><span class="nb">kill</span><span class="w"> </span>qdrant<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="nv">$QDC</span><span class="w"> </span>start<span class="w"> </span>qdrant<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>_qd_wait<span class="w"> </span><span class="s2">"</span><span class="nv">$QD</span><span class="s2">"</span><span class="w"> </span><span class="m">60</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'재시작 완료'</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>qd<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$W</span><span class="s2">/points/count"</span><span class="w"> </span><span class="s1">'{"exact":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.result
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="nv">$QDC</span><span class="w"> </span>logs<span class="w"> </span>qdrant<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s2">"Recover.*</span><span class="nv">$W</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-2<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^.*INFO //'</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>qd<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$W</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.result.status'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>적재 20000개 dim=64 요청 20번, 마지막 응답 status=acknowledged
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>재시작 완료
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>{"count":20000}
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>collection::shards::local_shard: Recovering shard ./storage/collections/efl_qdrant_74c8b195b357360f06a1dab0c4e688a3_wal/0: 0/21 (0%)
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>collection::shards::local_shard: Recovered collection efl_qdrant_74c8b195b357360f06a1dab0c4e688a3_wal: 21/21 (100%)
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>grey
+</code></pre></div>
+<p>읽는 법:</p>
+<ul>
+<li>응답 20번이 모두 <code>acknowledged</code>였지만 강제 종료 뒤에도 2만 개가 그대로입니다. WAL에 적힌 작업을 재시작 때 다시 실행했기 때문입니다.</li>
+<li>로그의 <code>0/21 → 21/21</code>은 WAL 재생 진행률입니다. 업서트 요청 20번이 재시작 때 다시 실행됐습니다.</li>
+<li>상태는 <code>grey</code>입니다. 그림 3-4처럼 밀린 최적화가 있지만 아직 시작하지 않았습니다.</li>
+</ul>
+<p>설정을 건드려 옵티마이저를 깨우고 끝날 때까지 기다립니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>qd<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$W</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{"optimizers_config":{}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.result
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>python3<span class="w"> </span>search/qdrant/labs/qd_index.py<span class="w"> </span><span class="nb">wait</span><span class="w"> </span><span class="s2">"</span><span class="nv">$W</span><span class="s2">"</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>qd<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$W</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.result | {status, optimizer_status, points_count, indexed_vectors_count}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>true
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>status=green points=20000 indexed=20000
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>{"status":"green","optimizer_status":"ok","points_count":20000,"indexed_vectors_count":20000}
+</code></pre></div>
+<p><code>indexed_vectors_count</code>가 2만이 되면 모든 벡터가 HNSW 그래프에 들어간 것입니다. 이 숫자는 04강에서 "인덱스가 실제로 만들어졌나"를 판단하는 첫 증거입니다.</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>acknowledged</code>는 적용 완료가 아님</td>
+<td>WAL 기록 직후 응답</td>
+<td>바로 읽어야 하면 <code>wait=true</code>. 대량 적재는 <code>wait=false</code>로 보내고 마지막에 상태 확인</td>
+</tr>
+<tr>
+<td><code>completed</code>도 인덱스 완료가 아님</td>
+<td>인덱스는 옵티마이저가 뒤에서 만듦</td>
+<td><code>status: green</code>과 <code>indexed_vectors_count</code>로 판단</td>
+</tr>
+<tr>
+<td>upsert는 마지막 도착이 이김</td>
+<td>같은 ID는 통째로 교체</td>
+<td><code>update_filter</code>로 버전 비교, 재시도는 같은 ID·같은 값</td>
+</tr>
+<tr>
+<td>조건에 걸려 무시돼도 <code>completed</code></td>
+<td>조건 불일치는 오류가 아님</td>
+<td>적용 여부는 다시 읽어 확인</td>
+</tr>
+<tr>
+<td>프로세스 강제 종료 ≠ 전원 손실</td>
+<td>WAL 파일은 OS 페이지 캐시에 남아 있어 프로세스만 죽으면 살아남음. 전원이 꺼지면 아직 디스크에 안 내려간 부분은 보장 없음</td>
+<td>내구성 요구가 크면 복제본(07강)·스냅샷(06강)·디스크 설정을 함께</td>
+</tr>
+<tr>
+<td>재시작 후 <code>grey</code>는 저절로 풀리지 않음</td>
+<td>다음 업데이트 때 옵티마이저가 시작</td>
+<td>쓰기가 없는 컬렉션이면 <code>PATCH</code>로 깨움</td>
+</tr>
+<tr>
+<td>세그먼트가 많으면 검색이 느려짐</td>
+<td>세그먼트마다 따로 검색 후 병합</td>
+<td>옵티마이저가 끝나기를 기다리거나 <code>default_segment_number</code> 조정</td>
+</tr>
+<tr>
+<td>대량 삭제는 공간을 바로 돌려주지 않음</td>
+<td>삭제 표시 후 vacuum(<code>deleted_threshold</code> 기본 0.2)에서 정리</td>
+<td><code>points_count</code>와 디스크 사용량을 따로 봄</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>방금 쓴 포인트가 검색에 없음</td>
+<td><code>wait=false</code>라 아직 적용 전</td>
+<td>같은 요청을 <code>wait=true</code>로, 또는 <code>count</code> 재확인</td>
+</tr>
+<tr>
+<td>컬렉션이 계속 <code>yellow</code></td>
+<td>큰 적재 직후 인덱스 생성 중, CPU 부족</td>
+<td><code>GET /collections/C</code>의 <code>indexed_vectors_count</code> 변화, <code>$QDC stats --no-stream</code></td>
+</tr>
+<tr>
+<td>재시작 후 계속 <code>grey</code></td>
+<td>업데이트가 없어 최적화가 시작되지 않음</td>
+<td><code>PATCH /collections/C '{"optimizers_config":{}}'</code></td>
+</tr>
+<tr>
+<td><code>red</code> 상태</td>
+<td>디스크 부족·권한 오류로 최적화 실패</td>
+<td><code>$QDC logs --tail 100 qdrant</code>, <code>df -h</code></td>
+</tr>
+<tr>
+<td>재시작이 오래 걸림</td>
+<td>WAL 재생할 작업이 많음</td>
+<td>로그의 <code>Recovering shard ... N/M</code> 진행률</td>
+</tr>
+<tr>
+<td>같은 문서가 두 번 검색됨</td>
+<td>재시도 때 새 ID 생성</td>
+<td>ID를 문서 키에서 결정적으로 만듦(UUID v5 등)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>wait=true</code>로 <code>completed</code>를 받았습니다. 이 포인트가 HNSW 그래프에 들어갔다고 말할 수 있습니까?</li>
+</ol>
+<details><summary>답</summary>
+
+아니요. `completed`는 세그먼트 적용까지입니다. HNSW는 옵티마이저가 뒤에서 만들며, `status: green`과 `indexed_vectors_count`로 확인합니다.
+
+</details>
+
+<ol>
+<li>LAB 3-5에서 응답이 모두 <code>acknowledged</code>였는데 강제 종료 뒤에도 데이터가 남은 이유는?</li>
+</ol>
+<details><summary>답</summary>
+
+응답 전에 WAL에 기록됐고, 재시작 때 WAL을 재생해 세그먼트에 다시 적용했기 때문입니다.
+
+</details>
+
+<ol>
+<li>늦게 도착한 오래된 쓰기가 최신 값을 덮지 못하게 하려면 어떻게 합니까?</li>
+</ol>
+<details><summary>답</summary>
+
+페이로드에 버전(rev)을 두고 `update_filter`로 "저장된 rev가 보내는 rev보다 작을 때만" 쓰게 합니다. 조건에 걸리면 무시되고 응답은 `completed`라 다시 읽어 확인합니다.
+
+</details>
+
+<ol>
+<li>재시작 후 컬렉션이 <code>grey</code>입니다. 장애입니까?</li>
+</ol>
+<details><summary>답</summary>
+
+아닙니다. 밀린 최적화가 아직 시작되지 않은 상태입니다. 다음 업데이트나 설정 변경 때 시작되어 `yellow`를 거쳐 `green`이 됩니다. 검색은 그동안에도 됩니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../02-payload-filter/" class="md-footer__link md-footer__link--prev" aria-label="이전: 02. 페이로드·필터·페이로드 인덱스 딥다이브 — 후보 자격을 정하는 조건">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                02. 페이로드·필터·페이로드 인덱스 딥다이브 — 후보 자격을 정하는 조건
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../04-hnsw-quantization/" class="md-footer__link md-footer__link--next" aria-label="다음: 04. HNSW 인덱스·양자화 딥다이브 — 얼마나 빨리, 얼마나 정확히">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                04. HNSW 인덱스·양자화 딥다이브 — 얼마나 빨리, 얼마나 정확히
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

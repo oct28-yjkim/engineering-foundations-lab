@@ -1,0 +1,3543 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/managed-cloud/aws/lessons/15-glue-athena/">
+      
+      
+        <link rel="prev" href="../14-ecs-fargate/">
+      
+      
+        <link rel="next" href="../16-route53-resolver/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>AWS 15. Glue 카탈로그·크롤러·ETL + Athena — S3 로그를 표로 읽고 Parquet로 바꾸기 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#aws-15-glue-카탈로그크롤러etl--athena--s3-로그를-표로-읽고-parquet로-바꾸기" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              AWS 15. Glue 카탈로그·크롤러·ETL + Athena — S3 로그를 표로 읽고 Parquet로 바꾸기
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14" id="__nav_14_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_14_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_14">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    매니지드 클라우드 운영
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 강의
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    업무 기반 학습 경로 — 많이 쓰는 서비스부터
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4" id="__nav_14_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_14_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_14_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AWS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 환경 준비 — CLI·eksctl·kubectl·로그인
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_14_4_3" id="__nav_14_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_14_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-account-guardrails/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 00. 계정 확인·예산 알림·태그 — 실습 전 가드레일
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-iam/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 01. IAM — 역할 위임(AssumeRole)과 거부 원인 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 02. 네트워크 — VPC·서브넷·보안 그룹·NAT·Flow Logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-eks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 03. EKS — 클러스터 생성·노드 그룹·업그레이드·Pod Identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-rds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 04. RDS for PostgreSQL — 생성·스냅샷·시점 복구(PITR)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-cloudwatch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 05. CloudWatch·CloudTrail — 지표 경보, 로그 쿼리, 감사 기록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-cost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 06. 비용 — Cost Explorer·태그 활성화·고아 리소스·요금 조회
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-incident-drills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 07. 장애 훈련 — 노드 강제 종료·DB 재시작·권한 회수·할당량·범인 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-multi-account-iam/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 08. 멀티 계정 IAM — Organizations·SCP·교차 계정 역할·EKS 액세스 항목
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09-transit-gateway/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 09. Transit Gateway — 허브로 VPC 3개 연결하고 구역 나누기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10-nlb-alb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 10. internal ALB·NLB — NLB가 ALB를 대상으로, NodePort 대상과 비교
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../11-weighted-dns-cutover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 11. 가중치 DNS 단계 전환 — 옛 경로(NLB→ALB)에서 새 경로(ALB 직결)로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../12-flowlogs-reachability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 12. Flow Logs·Reachability Analyzer로 "통신이 안 돼요" 원인 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../13-cloudtrail-investigation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 13. CloudTrail 조사 — 누가 언제 무엇을 바꿨나, S3·Athena·GuardDuty
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../14-ecs-fargate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 14. ECS Fargate — ECR 풀스루 캐시 · Secrets Manager · SSM · KMS · ALB · 오토스케일
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 15. Glue 카탈로그·크롤러·ETL + Athena — S3 로그를 표로 읽고 Parquet로 바꾸기
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 15. Glue 카탈로그·크롤러·ETL + Athena — S3 로그를 표로 읽고 Parquet로 바꾸기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말-표" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말 표
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-실습-비용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 실습 비용
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-15-1-샘플-접근-로그를-날짜-폴더로-올리기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 15-1. 샘플 접근 로그를 날짜 폴더로 올리기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-15-2-glue-역할--데이터베이스--크롤러" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 15-2. Glue 역할 · 데이터베이스 · 크롤러
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-15-3-athena로-json-표-쿼리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 15-3. Athena로 JSON 표 쿼리
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-15-4-glue-etl-잡-json--parquet-카탈로그-자동-갱신" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 15-4. Glue ETL 잡: JSON → Parquet (카탈로그 자동 갱신)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-15-5-스캔-바이트-비교와-새-파티션" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 15-5. 스캔 바이트 비교와 새 파티션
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-gcpazure에서-같은-일" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. GCP·Azure에서 같은 일
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 정리
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-제약함정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 제약·함정
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../16-route53-resolver/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 16. Route 53 Resolver — DNS Firewall · 쿼리 로그 · 전달 규칙 · 규칙 공유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../17-cloudformation-stacksets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 17. CloudFormation StackSet — 여러 리전·계정에 같은 기본 구성 배포, 드리프트·변경 세트
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../18-codepipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 18. CodeBuild · CodePipeline · ECS 배포 — 소스 → 이미지 → 롤링 배포, 블루/그린 비교
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../19-events-messaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 19. 이벤트·메시징 — API Gateway → Lambda → SNS → SQS → Lambda, DLQ·재처리, EventBridge·Scheduler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../20-bedrock-sagemaker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 20. Bedrock · SageMaker — 관리형 LLM 호출과 내 모델 학습·서버리스 추론
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../21-cloudfront-waf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 21. CloudFront OAC + S3 + WAF — 비공개 버킷을 CDN으로만 공개하고 엣지에서 막기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../22-control-tower-landing-zone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 22. Control Tower 랜딩 존 — 조직·로그/감사 계정·Controls·Account Factory·RCP·Identity Center·위임 관리자
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../azure/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../gcp/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말-표" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말 표
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-실습-비용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 실습 비용
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-15-1-샘플-접근-로그를-날짜-폴더로-올리기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 15-1. 샘플 접근 로그를 날짜 폴더로 올리기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-15-2-glue-역할--데이터베이스--크롤러" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 15-2. Glue 역할 · 데이터베이스 · 크롤러
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-15-3-athena로-json-표-쿼리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 15-3. Athena로 JSON 표 쿼리
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-15-4-glue-etl-잡-json--parquet-카탈로그-자동-갱신" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 15-4. Glue ETL 잡: JSON → Parquet (카탈로그 자동 갱신)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-15-5-스캔-바이트-비교와-새-파티션" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 15-5. 스캔 바이트 비교와 새 파티션
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-gcpazure에서-같은-일" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. GCP·Azure에서 같은 일
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 정리
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-제약함정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 제약·함정
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/managed-cloud/aws/lessons/15-glue-athena.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="aws-15-glue-카탈로그크롤러etl--athena--s3-로그를-표로-읽고-parquet로-바꾸기">AWS 15. Glue 카탈로그·크롤러·ETL + Athena — S3 로그를 표로 읽고 Parquet로 바꾸기<a class="headerlink" href="#aws-15-glue-카탈로그크롤러etl--athena--s3-로그를-표로-읽고-parquet로-바꾸기" title="Permanent link">&para;</a></h1>
+<p><a href="../14-ecs-fargate/">← AWS 14</a> · <a href="../../">AWS 코스</a> · <a href="../../../shared/service-map/08-analytics/#glue-catalog">대응표: 분석</a> · <a href="../16-route53-resolver/">다음: AWS 16 Route 53 Resolver →</a></p>
+<p><strong>한 줄 요약:</strong> S3에 날짜 폴더(<code>dt=</code>)로 쌓인 JSON 접근 로그를 크롤러로 Glue Data Catalog 표로 등록하고, Athena로 SQL을 실행합니다. 그다음 Glue ETL 잡(Spark)으로 Parquet로 바꿔 같은 쿼리의 <strong>스캔 바이트(=요금)</strong>가 얼마나 줄어드는지 비교합니다.</p>
+<h2 id="1-쉬운-말-표">1. 쉬운 말 표<a class="headerlink" href="#1-쉬운-말-표" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>쉬운 말</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data Catalog</td>
+<td>"S3 어느 폴더가 어떤 열을 가진 표인지" 적어 둔 메타데이터 저장소. Athena·EMR·Redshift Spectrum이 같이 씀</td>
+</tr>
+<tr>
+<td>데이터베이스·테이블</td>
+<td>카탈로그 안의 이름 묶음과 표 정의(위치·형식·열·파티션)</td>
+</tr>
+<tr>
+<td>크롤러</td>
+<td>S3를 훑어 형식·열·파티션을 추측해 테이블을 만들거나 고치는 작업</td>
+</tr>
+<tr>
+<td>파티션</td>
+<td><code>dt=2026-12-01</code> 같은 폴더. 쿼리에서 조건을 주면 그 폴더만 읽음</td>
+</tr>
+<tr>
+<td>Glue ETL 잡</td>
+<td>서버 없이 도는 Spark 작업. DPU(4 vCPU·16GB) 시간으로 과금</td>
+</tr>
+<tr>
+<td>Athena</td>
+<td>S3 파일에 바로 SQL. <strong>읽은 바이트</strong>로 과금(TB당 $5)</td>
+</tr>
+<tr>
+<td>Parquet</td>
+<td>열 단위로 압축해 저장하는 형식. 필요한 열만 읽음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 15-1. 논리 구조: 원본 → 카탈로그 → 변환 → 쿼리</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    RAW["S3 raw/access/dt=YYYY-MM-DD/*.json"] --&gt; CR["크롤러"]
+    CR --&gt; CAT["Glue Data Catalog&lt;br/&gt;db.access (JSON)"]
+    CAT --&gt; ATH["Athena 쿼리"]
+    CAT --&gt; JOB["Glue ETL 잡 (Spark)&lt;br/&gt;JSON → Parquet"]
+    JOB --&gt; CUR["S3 curated/access/dt=…/*.parquet"]
+    JOB --&gt; CAT2["db.access_parquet&lt;br/&gt;(잡이 카탈로그 갱신)"]
+    CAT2 --&gt; ATH
+    ATH --&gt; OUT["S3 athena/ (결과)"]</code></pre>
+<p><strong>그림 15-2. 물리 구조: 데이터와 실행 엔진의 위치</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph REG["리전 us-east-1"]
+        subgraph BKT["S3 버킷 (내 계정)"]
+            RAW[("raw/access/dt=…/*.json")]
+            CUR[("curated/access/dt=…/*.parquet")]
+            OUT[("athena/ 결과")]
+        end
+        subgraph MANAGED["AWS 관리 영역 (VPC 밖, 서버 안 보임)"]
+            CRAWL["크롤러 실행"]
+            SPARK["Glue Spark 작업자&lt;br/&gt;DPU 단위 과금"]
+            ENGINE["Athena 엔진&lt;br/&gt;스캔량 과금"]
+        end
+        CAT[("Glue Data Catalog&lt;br/&gt;계정·리전 단위")]
+    end
+    CRAWL --&gt;|"샘플 읽기"| RAW
+    CRAWL --&gt;|"테이블 등록"| CAT
+    SPARK --&gt;|"읽기"| RAW
+    SPARK --&gt;|"Parquet 쓰기"| CUR
+    ENGINE --&gt;|"스키마 조회"| CAT
+    ENGINE --&gt;|"스캔"| CUR
+    ENGINE --&gt;|"결과 쓰기"| OUT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CRAWL,SPARK,ENGINE proc
+    class RAW,CUR,OUT,CAT store</code></pre>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 15-3. 동작 흐름: Athena 쿼리 한 번과 파티션 가지치기</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant U as 나
+    participant A as Athena
+    participant C as Glue Catalog
+    participant S as S3
+    U-&gt;&gt;A: SELECT status, count(*) ... WHERE dt='2026-12-03'
+    A-&gt;&gt;C: 테이블 위치·형식·파티션 목록 조회
+    C--&gt;&gt;A: s3://…/raw/access/, JSON, 파티션 dt=…
+    A-&gt;&gt;S: dt=2026-12-03 폴더만 읽기 (파티션 가지치기)
+    S--&gt;&gt;A: JSON 전체 열 → 스캔 바이트 큼
+    A--&gt;&gt;U: 결과 + DataScannedInBytes
+    Note over U,S: Parquet 표에서는 status 열만 읽어 스캔 바이트가 몇 분의 1로 줄어듦</code></pre>
+<h2 id="4-실습-비용">4. 실습 비용<a class="headerlink" href="#4-실습-비용" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>리소스</th>
+<th>요금(us-east-1)</th>
+<th>공식 요금</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>크롤러</td>
+<td><strong>DPU-시간당 $0.44</strong>, 초 단위·최소 10분 → 실행 1번 약 $0.07~0.15</td>
+<td><a href="https://aws.amazon.com/glue/pricing/">Glue 요금</a></td>
+</tr>
+<tr>
+<td>ETL 잡 Glue 5.0, G.1X 2개</td>
+<td><strong>DPU-시간당 $0.44</strong>, 최소 1분 → 약 3분이면 $0.04 (요금표상 Glue 6.0 이상은 $0.308, Flex는 더 쌈)</td>
+<td>같은 페이지</td>
+</tr>
+<tr>
+<td>Data Catalog</td>
+<td>객체 100만 개·요청 100만 건까지 무료</td>
+<td>같은 페이지</td>
+</tr>
+<tr>
+<td>Athena</td>
+<td><strong>TB당 $5</strong>, 쿼리당 최소 10MB → 쿼리 10번에 1센트 미만</td>
+<td><a href="https://aws.amazon.com/athena/pricing/">Athena 요금</a></td>
+</tr>
+<tr>
+<td>S3</td>
+<td>실습 데이터 수 MB → 0원에 가까움</td>
+<td><a href="https://aws.amazon.com/s3/pricing/">S3 요금</a></td>
+</tr>
+</tbody>
+</table>
+<p>전체 약 <strong>$0.15~0.30</strong>. 크롤러를 일정(schedule)으로 돌려 두면 실행마다 최소 10분이 과금되니 실습 뒤 일정을 걸지 마세요.</p>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>managed-cloud/aws/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">source</span><span class="w"> </span>managed-cloud/aws/labs/net.sh
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>lab_save<span class="w"> </span>LAKE_BUCKET<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-lake-</span><span class="nv">$ACCOUNT_ID</span><span class="s2">"</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>lab_save<span class="w"> </span>GLUE_DB<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">PREFIX</span><span class="si">}</span><span class="s2">_lake"</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ATHENA_OUT</span><span class="o">=</span><span class="s2">"s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">/athena/"</span>
+</code></pre></div>
+<h3 id="lab-15-1-샘플-접근-로그를-날짜-폴더로-올리기">LAB 15-1. 샘플 접근 로그를 날짜 폴더로 올리기<a class="headerlink" href="#lab-15-1-샘플-접근-로그를-날짜-폴더로-올리기" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>aws<span class="w"> </span>s3<span class="w"> </span>mb<span class="w"> </span><span class="s2">"s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>aws<span class="w"> </span>s3api<span class="w"> </span>put-bucket-tagging<span class="w"> </span>--bucket<span class="w"> </span><span class="s2">"</span><span class="nv">$LAKE_BUCKET</span><span class="s2">"</span><span class="w"> </span>--tagging<span class="w"> </span><span class="s2">"TagSet=[{Key=LabId,Value=</span><span class="nv">$LAB_ID</span><span class="s2">}]"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>aws<span class="w"> </span>s3api<span class="w"> </span>put-public-access-block<span class="w"> </span>--bucket<span class="w"> </span><span class="s2">"</span><span class="nv">$LAKE_BUCKET</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span>--public-access-block-configuration<span class="w"> </span><span class="nv">BlockPublicAcls</span><span class="o">=</span>true,IgnorePublicAcls<span class="o">=</span>true,BlockPublicPolicy<span class="o">=</span>true,RestrictPublicBuckets<span class="o">=</span><span class="nb">true</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>python3<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB_DIR</span><span class="s2">/raw"</span><span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="s">import json, os, random, sys</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="s">from datetime import datetime, timedelta</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="s">random.seed(7)</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="s">root = sys.argv[1]</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="s">paths = ["/", "/login", "/api/orders", "/api/items", "/health"]</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="s">for d in range(3):</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="s">    day = datetime(2026, 12, 1) + timedelta(days=d)</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="s">    folder = os.path.join(root, f"dt={day:%Y-%m-%d}")</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="s">    os.makedirs(folder, exist_ok=True)</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="s">    with open(os.path.join(folder, "part-0.json"), "w") as f:</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="s">        for i in range(20000):</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="s">            ts = day + timedelta(seconds=i * 4)</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="s">            st = random.choices([200, 301, 404, 500, 503], [85, 4, 6, 3, 2])[0]</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="s">            f.write(json.dumps({"ts": ts.isoformat() + "Z", "method": random.choice(["GET", "POST"]),</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="s">                "path": random.choice(paths), "status": st, "bytes": random.randint(200, 50000),</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="s">                "latency_ms": random.randint(2, 900), "user_agent": "efl-lab/1.0 (synthetic)",</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="s">                "request_id": f"{d}-{i:06d}"}) + "\n")</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="s">print("생성 완료:", root)</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="s">EOF</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>aws<span class="w"> </span>s3<span class="w"> </span>sync<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB_DIR</span><span class="s2">/raw"</span><span class="w"> </span><span class="s2">"s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">/raw/access/"</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>aws<span class="w"> </span>s3<span class="w"> </span>ls<span class="w"> </span><span class="s2">"s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">/raw/access/"</span><span class="w"> </span>--recursive<span class="w"> </span>--human-readable<span class="w"> </span>--summarize<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-3
+</code></pre></div>
+<h3 id="lab-15-2-glue-역할--데이터베이스--크롤러">LAB 15-2. Glue 역할 · 데이터베이스 · 크롤러<a class="headerlink" href="#lab-15-2-glue-역할--데이터베이스--크롤러" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cat<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB_DIR</span><span class="s2">/glue-trust.json"</span><span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="s">{ "Version": "2012-10-17",</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s">  "Statement": [{ "Effect": "Allow", "Principal": { "Service": "glue.amazonaws.com" }, "Action": "sts:AssumeRole" }] }</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s">EOF</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>lab_save<span class="w"> </span>GLUE_ROLE_ARN<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>aws<span class="w"> </span>iam<span class="w"> </span>create-role<span class="w"> </span>--role-name<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-glue"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span>--assume-role-policy-document<span class="w"> </span><span class="s2">"file://</span><span class="nv">$LAB_DIR</span><span class="s2">/glue-trust.json"</span><span class="w"> </span>--tags<span class="w"> </span><span class="s2">"Key=LabId,Value=</span><span class="nv">$LAB_ID</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span>--query<span class="w"> </span>Role.Arn<span class="w"> </span>--output<span class="w"> </span>text<span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>aws<span class="w"> </span>iam<span class="w"> </span>attach-role-policy<span class="w"> </span>--role-name<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-glue"</span><span class="w"> </span>--policy-arn<span class="w"> </span>arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>cat<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB_DIR</span><span class="s2">/glue-s3.json"</span><span class="w"> </span><span class="s">&lt;&lt;EOF</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="s">{ "Version": "2012-10-17", "Statement": [</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="s">  { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "Resource": "arn:aws:s3:::$LAKE_BUCKET/*" },</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="s">  { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::$LAKE_BUCKET" } ] }</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="s">EOF</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>aws<span class="w"> </span>iam<span class="w"> </span>put-role-policy<span class="w"> </span>--role-name<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-glue"</span><span class="w"> </span>--policy-name<span class="w"> </span>lake-bucket<span class="w"> </span>--policy-document<span class="w"> </span><span class="s2">"file://</span><span class="nv">$LAB_DIR</span><span class="s2">/glue-s3.json"</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>sleep<span class="w"> </span><span class="m">10</span><span class="w">    </span><span class="c1"># 새 역할이 전파될 시간</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>aws<span class="w"> </span>glue<span class="w"> </span>create-database<span class="w"> </span>--database-input<span class="w"> </span><span class="s2">"Name=</span><span class="nv">$GLUE_DB</span><span class="s2">,Description=efl lab"</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>aws<span class="w"> </span>glue<span class="w"> </span>create-crawler<span class="w"> </span>--name<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-raw"</span><span class="w"> </span>--role<span class="w"> </span><span class="s2">"</span><span class="nv">$GLUE_ROLE_ARN</span><span class="s2">"</span><span class="w"> </span>--database-name<span class="w"> </span><span class="s2">"</span><span class="nv">$GLUE_DB</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">  </span>--targets<span class="w"> </span><span class="s2">"{\"S3Targets\":[{\"Path\":\"s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">/raw/access/\"}]}"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">  </span>--schema-change-policy<span class="w"> </span><span class="nv">UpdateBehavior</span><span class="o">=</span>UPDATE_IN_DATABASE,DeleteBehavior<span class="o">=</span>LOG<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">  </span>--recrawl-policy<span class="w"> </span><span class="nv">RecrawlBehavior</span><span class="o">=</span>CRAWL_EVERYTHING<span class="w"> </span>--tags<span class="w"> </span><span class="s2">"LabId=</span><span class="nv">$LAB_ID</span><span class="s2">"</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>aws<span class="w"> </span>glue<span class="w"> </span>start-crawler<span class="w"> </span>--name<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-raw"</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>crawler_state<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>aws<span class="w"> </span>glue<span class="w"> </span>get-crawler<span class="w"> </span>--name<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span>--query<span class="w"> </span>Crawler.State<span class="w"> </span>--output<span class="w"> </span>text<span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>sleep<span class="w"> </span><span class="m">30</span><span class="p">;</span><span class="w"> </span>wait_for<span class="w"> </span><span class="s2">"크롤러"</span><span class="w"> </span>READY<span class="w"> </span>crawler_state<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-raw"</span><span class="w">      </span><span class="c1"># 보통 1~3분</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>aws<span class="w"> </span>glue<span class="w"> </span>get-crawler<span class="w"> </span>--name<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-raw"</span><span class="w"> </span>--query<span class="w"> </span><span class="s1">'Crawler.LastCrawl.[Status,ErrorMessage]'</span><span class="w"> </span>--output<span class="w"> </span>text
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>aws<span class="w"> </span>glue<span class="w"> </span>get-tables<span class="w"> </span>--database-name<span class="w"> </span><span class="s2">"</span><span class="nv">$GLUE_DB</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="w">  </span>--query<span class="w"> </span><span class="s1">'TableList[].[Name,StorageDescriptor.Location,length(PartitionKeys)]'</span><span class="w"> </span>--output<span class="w"> </span>table
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>aws<span class="w"> </span>glue<span class="w"> </span>get-partitions<span class="w"> </span>--database-name<span class="w"> </span><span class="s2">"</span><span class="nv">$GLUE_DB</span><span class="s2">"</span><span class="w"> </span>--table-name<span class="w"> </span>access<span class="w"> </span>--query<span class="w"> </span><span class="s1">'Partitions[].Values'</span><span class="w"> </span>--output<span class="w"> </span>text
+</code></pre></div>
+<p>크롤러는 마지막 폴더 이름(<code>access</code>)을 테이블 이름으로, <code>dt=</code> 폴더를 파티션 열로 잡습니다.</p>
+<h3 id="lab-15-3-athena로-json-표-쿼리">LAB 15-3. Athena로 JSON 표 쿼리<a class="headerlink" href="#lab-15-3-athena로-json-표-쿼리" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>athena<span class="w"> </span><span class="s2">"SELECT dt, status, count(*) AS n FROM </span><span class="nv">$GLUE_DB</span><span class="s2">.access WHERE dt = '2026-12-03' GROUP BY dt, status ORDER BY n DESC"</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>athena<span class="w"> </span><span class="s2">"SELECT path, approx_percentile(latency_ms, 0.95) AS p95 FROM </span><span class="nv">$GLUE_DB</span><span class="s2">.access GROUP BY path ORDER BY p95 DESC"</span>
+</code></pre></div>
+<p>첫 쿼리는 하루 폴더만(약 3분의 1), 두 번째는 전체를 읽습니다. 출력 첫 줄의 <code>스캔:</code> 바이트를 적어 두세요.</p>
+<h3 id="lab-15-4-glue-etl-잡-json--parquet-카탈로그-자동-갱신">LAB 15-4. Glue ETL 잡: JSON → Parquet (카탈로그 자동 갱신)<a class="headerlink" href="#lab-15-4-glue-etl-잡-json--parquet-카탈로그-자동-갱신" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>cat<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB_DIR</span><span class="s2">/to_parquet.py"</span><span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s">import sys</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s">from awsglue.context import GlueContext</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="s">from awsglue.job import Job</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="s">from awsglue.utils import getResolvedOptions</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="s">from pyspark.context import SparkContext</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="s">args = getResolvedOptions(sys.argv, ["JOB_NAME", "db", "bucket"])</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="s">glue = GlueContext(SparkContext.getOrCreate())</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="s">job = Job(glue); job.init(args["JOB_NAME"], args)</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="s">src = glue.create_dynamic_frame.from_catalog(database=args["db"], table_name="access",</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="s">                                             transformation_ctx="src")   # 북마크 기준</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="s">src = src.drop_fields(["user_agent"])                                     # 쓰지 않는 열 버리기</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="s">sink = glue.getSink(connection_type="s3", path=f"s3://{args['bucket']}/curated/access/",</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="s">                    enableUpdateCatalog=True, updateBehavior="UPDATE_IN_DATABASE",</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="s">                    partitionKeys=["dt"], transformation_ctx="sink")</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="s">sink.setFormat("glueparquet", compression="snappy")</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="s">sink.setCatalogInfo(catalogDatabase=args["db"], catalogTableName="access_parquet")</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="s">sink.writeFrame(src)</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="s">job.commit()</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="s">EOF</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>aws<span class="w"> </span>s3<span class="w"> </span>cp<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB_DIR</span><span class="s2">/to_parquet.py"</span><span class="w"> </span><span class="s2">"s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">/scripts/to_parquet.py"</span>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>aws<span class="w"> </span>glue<span class="w"> </span>create-job<span class="w"> </span>--name<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-to-parquet"</span><span class="w"> </span>--role<span class="w"> </span><span class="s2">"</span><span class="nv">$GLUE_ROLE_ARN</span><span class="s2">"</span><span class="w"> </span>--glue-version<span class="w"> </span><span class="m">5</span>.0<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="w">  </span>--command<span class="w"> </span><span class="s2">"Name=glueetl,ScriptLocation=s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">/scripts/to_parquet.py,PythonVersion=3"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="w">  </span>--worker-type<span class="w"> </span>G.1X<span class="w"> </span>--number-of-workers<span class="w"> </span><span class="m">2</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">15</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="w">  </span>--default-arguments<span class="w"> </span><span class="s2">"{\"--db\":\"</span><span class="nv">$GLUE_DB</span><span class="s2">\",\"--bucket\":\"</span><span class="nv">$LAKE_BUCKET</span><span class="s2">\",\"--job-bookmark-option\":\"job-bookmark-enable\",\"--TempDir\":\"s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">/tmp/\"}"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="w">  </span>--tags<span class="w"> </span><span class="s2">"LabId=</span><span class="nv">$LAB_ID</span><span class="s2">"</span>
+<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a><span class="nv">RUN</span><span class="o">=</span><span class="k">$(</span>aws<span class="w"> </span>glue<span class="w"> </span>start-job-run<span class="w"> </span>--job-name<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-to-parquet"</span><span class="w"> </span>--query<span class="w"> </span>JobRunId<span class="w"> </span>--output<span class="w"> </span>text<span class="k">)</span>
+<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>job_state<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>aws<span class="w"> </span>glue<span class="w"> </span>get-job-run<span class="w"> </span>--job-name<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-to-parquet"</span><span class="w"> </span>--run-id<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">"</span><span class="w"> </span>--query<span class="w"> </span>JobRun.JobRunState<span class="w"> </span>--output<span class="w"> </span>text<span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>wait_for<span class="w"> </span><span class="s2">"ETL 잡"</span><span class="w"> </span>SUCCEEDED<span class="w"> </span>job_state<span class="w">      </span><span class="c1"># 시작 대기 포함 2~5분</span>
+<a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>aws<span class="w"> </span>glue<span class="w"> </span>get-job-run<span class="w"> </span>--job-name<span class="w"> </span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-to-parquet"</span><span class="w"> </span>--run-id<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="w">  </span>--query<span class="w"> </span><span class="s1">'JobRun.[JobRunState,ExecutionTime,DPUSeconds,ErrorMessage]'</span><span class="w"> </span>--output<span class="w"> </span>text
+<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>aws<span class="w"> </span>s3<span class="w"> </span>ls<span class="w"> </span><span class="s2">"s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">/curated/access/"</span><span class="w"> </span>--recursive<span class="w"> </span>--human-readable<span class="w"> </span>--summarize<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-3
+</code></pre></div>
+<p><code>DPUSeconds</code>(또는 <code>ExecutionTime × 작업자 수</code>)가 과금 기준입니다. 같은 잡을 한 번 더 돌리면 <strong>잡 북마크</strong> 덕분에 새 파일이 없어서 거의 바로 끝납니다.</p>
+<h3 id="lab-15-5-스캔-바이트-비교와-새-파티션">LAB 15-5. 스캔 바이트 비교와 새 파티션<a class="headerlink" href="#lab-15-5-스캔-바이트-비교와-새-파티션" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>athena<span class="w"> </span><span class="s2">"SELECT status, count(*) FROM </span><span class="nv">$GLUE_DB</span><span class="s2">.access         WHERE dt = '2026-12-03' GROUP BY status"</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>athena<span class="w"> </span><span class="s2">"SELECT status, count(*) FROM </span><span class="nv">$GLUE_DB</span><span class="s2">.access_parquet WHERE dt = '2026-12-03' GROUP BY status"</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># 새 날짜 폴더가 생기면? 카탈로그에 파티션이 없어서 Athena는 못 봄</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>aws<span class="w"> </span>s3<span class="w"> </span>cp<span class="w"> </span><span class="s2">"s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">/raw/access/dt=2026-12-03/part-0.json"</span><span class="w"> </span><span class="s2">"s3://</span><span class="nv">$LAKE_BUCKET</span><span class="s2">/raw/access/dt=2026-12-04/part-0.json"</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>athena<span class="w"> </span><span class="s2">"SELECT count(*) FROM </span><span class="nv">$GLUE_DB</span><span class="s2">.access WHERE dt = '2026-12-04'"</span><span class="w">      </span><span class="c1"># 0</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>athena<span class="w"> </span><span class="s2">"MSCK REPAIR TABLE </span><span class="nv">$GLUE_DB</span><span class="s2">.access"</span><span class="w">                                   </span><span class="c1"># 또는 크롤러 재실행·파티션 프로젝션</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>athena<span class="w"> </span><span class="s2">"SELECT count(*) FROM </span><span class="nv">$GLUE_DB</span><span class="s2">.access WHERE dt = '2026-12-04'"</span><span class="w">      </span><span class="c1"># 20000</span>
+</code></pre></div>
+<p>Parquet 쪽 스캔 바이트가 몇 분의 1 이하로 나오면 성공입니다. 매일 폴더가 생기는 로그는 13에서 쓴 <strong>파티션 프로젝션</strong>이 크롤러·MSCK보다 싸고 확실합니다.</p>
+<h2 id="6-gcpazure에서-같은-일">6. GCP·Azure에서 같은 일<a class="headerlink" href="#6-gcpazure에서-같은-일" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>할 일</th>
+<th>GCP</th>
+<th>Azure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>카탈로그</td>
+<td>BigQuery 데이터셋 + BigLake 외부 테이블, Dataplex 카탈로그</td>
+<td>Microsoft Purview, Fabric OneLake 카탈로그</td>
+</tr>
+<tr>
+<td>자동 스키마 탐지</td>
+<td>외부 테이블 <code>--autodetect</code>, Dataplex discovery</td>
+<td>Synapse·Fabric 자동 추론</td>
+</tr>
+<tr>
+<td>서버리스 SQL</td>
+<td>BigQuery (스캔 TB당 과금 또는 슬롯)</td>
+<td>Synapse 서버리스 SQL 풀(처리 TB당), Fabric SQL 엔드포인트</td>
+</tr>
+<tr>
+<td>서버리스 Spark ETL</td>
+<td>Dataproc Serverless, Dataflow</td>
+<td>Synapse Spark, Fabric 데이터 엔지니어링</td>
+</tr>
+<tr>
+<td>파티션</td>
+<td>Hive 파티션 <code>--hive_partitioning_mode=AUTO</code></td>
+<td><code>filepath()</code> 함수, Delta 파티션</td>
+</tr>
+</tbody>
+</table>
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># GCP: GCS의 dt= 폴더를 BigQuery 외부 테이블로 (Hive 파티션 자동 인식)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>bq<span class="w"> </span>mk<span class="w"> </span>--dataset<span class="w"> </span>--location<span class="o">=</span>asia-northeast3<span class="w"> </span>lake
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>bq<span class="w"> </span>mkdef<span class="w"> </span>--source_format<span class="o">=</span>NEWLINE_DELIMITED_JSON<span class="w"> </span>--autodetect<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span>--hive_partitioning_mode<span class="o">=</span>AUTO<span class="w"> </span>--hive_partitioning_source_uri_prefix<span class="o">=</span>gs://BUCKET/raw/access<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="s2">"gs://BUCKET/raw/access/*"</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/access_def.json
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>bq<span class="w"> </span>mk<span class="w"> </span>--external_table_definition<span class="o">=</span>/tmp/access_def.json<span class="w"> </span>lake.access
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>bq<span class="w"> </span>query<span class="w"> </span>--use_legacy_sql<span class="o">=</span><span class="nb">false</span><span class="w"> </span>--dry_run<span class="w"> </span><span class="s1">'SELECT status, COUNT(*) FROM lake.access WHERE dt = "2026-12-03" GROUP BY status'</span>
+</code></pre></div>
+<!-- lab: skip reason="GCP·Azure 대응 예시(이 코스 계정으로는 실행하지 않음)" -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Azure: Synapse 작업 영역(서버리스 SQL 풀 기본 포함)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>az<span class="w"> </span>synapse<span class="w"> </span>workspace<span class="w"> </span>create<span class="w"> </span>-g<span class="w"> </span>efl-lab<span class="w"> </span>-n<span class="w"> </span>efl-syn<span class="w"> </span>--storage-account<span class="w"> </span>efllake<span class="w"> </span>--file-system<span class="w"> </span>lake<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span>--sql-admin-login-user<span class="w"> </span>sqladmin<span class="w"> </span>--sql-admin-login-password<span class="w"> </span><span class="s1">'ChangeMe-12345!'</span><span class="w"> </span>-l<span class="w"> </span>koreacentral
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># 서버리스 SQL: SELECT ... FROM OPENROWSET(BULK 'https://efllake.dfs.core.windows.net/lake/raw/access/dt=*/*.json', FORMAT='CSV', ...)</span>
+</code></pre></div>
+<p>BigQuery는 <code>--dry_run</code>으로 <strong>실행 전에</strong> 스캔 바이트를 알려 줍니다. Athena에는 이 기능이 없어서 작업 그룹의 "쿼리당 스캔 한도"로 사고를 막습니다.</p>
+<h2 id="7-정리">7. 정리<a class="headerlink" href="#7-정리" title="Permanent link">&para;</a></h2>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>bash<span class="w"> </span>managed-cloud/aws/labs/cleanup-services.sh<span class="w">   </span><span class="c1"># 14~21 전체. 이 강의만: 아래</span>
+</code></pre></div>
+<p>수동: 잡·크롤러 삭제 → <code>aws glue delete-database --name "$GLUE_DB"</code>(테이블 함께 삭제) → <code>aws s3 rb "s3://$LAKE_BUCKET" --force</code> → 역할 정책 분리·삭제.</p>
+<h2 id="8-제약함정">8. 제약·함정<a class="headerlink" href="#8-제약함정" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>함정</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>크롤러 최소 10분 과금</td>
+<td>자주 돌리면 비쌈. 형식이 고정이면 DDL로 표를 직접 만들고 파티션 프로젝션</td>
+</tr>
+<tr>
+<td>크롤러의 표 쪼개기</td>
+<td>폴더마다 스키마가 조금씩 다르면 표가 여러 개 생김 → <code>Grouping</code> 설정, 테이블 수준 지정</td>
+</tr>
+<tr>
+<td>새 파티션은 자동 아님</td>
+<td>크롤러·MSCK·<code>ALTER TABLE ADD PARTITION</code>·프로젝션 중 하나 필요</td>
+</tr>
+<tr>
+<td>작은 파일 대량</td>
+<td>Firehose·Lambda가 만든 수 KB 파일 수만 개 → Athena·Glue 모두 느려짐. ETL에서 합치기</td>
+</tr>
+<tr>
+<td>JSON 열 이름 대소문자</td>
+<td>Athena(Hive)는 소문자로 다룸. 대소문자만 다른 키가 있으면 SerDe 오류</td>
+</tr>
+<tr>
+<td>Lake Formation</td>
+<td>켜져 있으면 IAM 권한만으로는 표 접근 불가. Lake Formation 권한 추가 필요</td>
+</tr>
+<tr>
+<td>잡 북마크</td>
+<td>소스 파일 수정 시각 기준. 같은 파일을 덮어쓰면 다시 읽지 않을 수 있음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-문제-해결">9. 문제 해결<a class="headerlink" href="#9-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>크롤러 성공인데 표 없음</td>
+<td><code>LastCrawl</code> 로그(CloudWatch <code>/aws-glue/crawlers</code>), 역할의 S3 권한, 경로 끝 <code>/</code></td>
+</tr>
+<tr>
+<td>Athena <code>HIVE_PARTITION_SCHEMA_MISMATCH</code></td>
+<td>파티션마다 열 형식이 다름 → 크롤러 "파티션은 테이블 스키마 상속" 설정</td>
+</tr>
+<tr>
+<td>Athena <code>Access Denied</code></td>
+<td>결과 위치(<code>ATHENA_OUT</code>) 쓰기 권한, KMS 암호화 버킷이면 키 권한</td>
+</tr>
+<tr>
+<td>ETL 잡 <code>FAILED</code></td>
+<td><code>ErrorMessage</code>, CloudWatch <code>/aws-glue/jobs/error</code>, 스크립트 S3 경로</td>
+</tr>
+<tr>
+<td>Parquet 표가 안 생김</td>
+<td><code>enableUpdateCatalog</code>·<code>setCatalogInfo</code>, 역할의 <code>glue:CreateTable</code> (AWSGlueServiceRole에 포함)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="10-확인-문제">10. 확인 문제<a class="headerlink" href="#10-확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>같은 쿼리를 JSON 표와 Parquet 표에 실행했을 때 스캔 바이트가 다른 이유 두 가지는?</li>
+<li>매시간 폴더가 생기는 로그에 크롤러를 매시간 돌리면 한 달 크롤러 비용은 최소 얼마인가요? 대안은?</li>
+<li>Athena 작업 그룹에서 "쿼리당 스캔 한도"를 걸면 어떤 사고를 막을 수 있나요?</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../14-ecs-fargate/" class="md-footer__link md-footer__link--prev" aria-label="이전: AWS 14. ECS Fargate — ECR 풀스루 캐시 · Secrets Manager · SSM · KMS · ALB · 오토스케일">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                AWS 14. ECS Fargate — ECR 풀스루 캐시 · Secrets Manager · SSM · KMS · ALB · 오토스케일
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../16-route53-resolver/" class="md-footer__link md-footer__link--next" aria-label="다음: AWS 16. Route 53 Resolver — DNS Firewall · 쿼리 로그 · 전달 규칙 · 규칙 공유">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                AWS 16. Route 53 Resolver — DNS Firewall · 쿼리 로그 · 전달 규칙 · 규칙 공유
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

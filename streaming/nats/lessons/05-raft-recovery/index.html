@@ -1,0 +1,3362 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/streaming/nats/lessons/05-raft-recovery/">
+      
+      
+        <link rel="prev" href="../04-consumers-ack/">
+      
+      
+        <link rel="next" href="../06-security-operations/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>05. 클러스터·Raft·복구 딥다이브 — 서버 셋 중 몇 대가 살아야 쓸 수 있나 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#05-클러스터raft복구-딥다이브--서버-셋-중-몇-대가-살아야-쓸-수-있나" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              05. 클러스터·Raft·복구 딥다이브 — 서버 셋 중 몇 대가 살아야 쓸 수 있나
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    이벤트 스트리밍
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../kafka/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    NATS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 환경과 증거 경계
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_3_5" id="__nav_6_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_3_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-message/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. NATS 한눈에 보기와 첫 메시지 — 서버 한 대로 Core와 JetStream 맛보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-architecture-subjects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Core 서버·프로토콜·서브젝트 딥다이브 — 이름이 곧 라우팅 규칙
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-delivery-clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 전달 패턴·클라이언트 딥다이브 — 팬아웃·큐 그룹·요청 응답과 느린 구독자
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-streams-publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 스트림·발행 딥다이브 — 저장, 보존 한도, PubAck와 중복 제거
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-consumers-ack/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 소비자(consumer)·ACK 딥다이브 — 어디까지 줬고, 무엇을 확인받았나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 클러스터·Raft·복구 딥다이브 — 서버 셋 중 몇 대가 살아야 쓸 수 있나
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 클러스터·Raft·복구 딥다이브 — 서버 셋 중 몇 대가 살아야 쓸 수 있나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-클러스터-띄우고-연결-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. 클러스터 띄우고 연결 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-r3-스트림과-디스크의-raft-그룹" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. R3 스트림과 디스크의 Raft 그룹
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-리더-넘기기stepdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. 리더 넘기기(stepdown)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-리더-노드-장애--새-리더와-클라이언트-재연결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 리더 노드 장애 — 새 리더와 클라이언트 재연결
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-과반을-잃으면--쓰기-정지와-복구" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. 과반을 잃으면 — 쓰기 정지와 복구
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-6-백업과-복원--실수로-지운-스트림-되살리기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-6. 백업과 복원 — 실수로 지운 스트림 되살리기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-security-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 보안·운영 딥다이브 — 계정 격리, 서브젝트 권한, 한도와 모니터링
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-source-research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. KV·Object Store 딥다이브와 소스 읽기 — 스트림 위에 얹은 저장소
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 운영 실습: pending·ACK·재전달·저장·quorum 진단
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 고정 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-클러스터-띄우고-연결-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. 클러스터 띄우고 연결 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-r3-스트림과-디스크의-raft-그룹" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. R3 스트림과 디스크의 Raft 그룹
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-리더-넘기기stepdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. 리더 넘기기(stepdown)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-리더-노드-장애--새-리더와-클라이언트-재연결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 리더 노드 장애 — 새 리더와 클라이언트 재연결
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-과반을-잃으면--쓰기-정지와-복구" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. 과반을 잃으면 — 쓰기 정지와 복구
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-6-백업과-복원--실수로-지운-스트림-되살리기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-6. 백업과 복원 — 실수로 지운 스트림 되살리기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/streaming/nats/lessons/05-raft-recovery.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="05-클러스터raft복구-딥다이브--서버-셋-중-몇-대가-살아야-쓸-수-있나">05. 클러스터·Raft·복구 딥다이브 — 서버 셋 중 몇 대가 살아야 쓸 수 있나<a class="headerlink" href="#05-클러스터raft복구-딥다이브--서버-셋-중-몇-대가-살아야-쓸-수-있나" title="Permanent link">&para;</a></h1>
+<p><a href="../04-consumers-ack/">← 04 소비자·ACK</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-security-operations/">다음: 06 보안·운영 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://docs.nats.io/running-a-nats-service/configuration/clustering/jetstream_clustering">공식 문서: JetStream Clustering</a> · <a href="https://docs.nats.io/learn/clustering/">Clustering &amp; Replication</a> · <a href="https://docs.nats.io/learn/backup-recovery/">Backup &amp; Recovery</a></p>
+<p><strong>한 줄 요약:</strong> NATS 서버 여러 대는 <strong>라우트(route)로 서로 연결돼 Core 메시지를 어디서든 주고받게</strong> 하고, JetStream은 그 위에 <strong>Raft 합의 그룹</strong>을 여러 개 만듭니다. 클러스터 전체 설정을 관리하는 메타 그룹 하나, 스트림마다 하나, 소비자(consumer)마다 하나입니다. 복제본 3개(R3) 스트림은 3대 중 <strong>과반(2대)</strong>이 살아 있어야 쓰기가 됩니다. 복제는 실수로 지운 것도 복제하므로 별도 백업(스냅샷)이 필요합니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>3노드 클러스터를 내 컴퓨터에 띄우고 라우트 연결과 메타 그룹 리더를 확인합니다.</li>
+<li>R3 스트림의 리더·팔로워와, 각 노드 디스크에 생긴 Raft 그룹 디렉터리를 봅니다.</li>
+<li>리더를 내리면 새 리더가 뽑히고 쓰기가 계속되는 것, 두 대를 내리면 쓰기가 멈추는 것을 실측합니다.</li>
+<li>클라이언트가 다른 노드로 자동 재연결하는 것을 봅니다.</li>
+<li>스트림을 백업(스냅샷)하고, 지운 뒤 소비자 상태까지 복원합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>클러스터(cluster)</td>
+<td>같은 지역 우체국 연합</td>
+<td>라우트로 서로 연결된 서버 묶음. 이름(<code>cluster.name</code>)이 같아야 함</td>
+</tr>
+<tr>
+<td>라우트(route)</td>
+<td>우체국 사이 직통 전화선</td>
+<td>클러스터 서버끼리의 TCP 연결(기본 6222). 2.10부터 피어마다 여러 개를 묶어 씀(pool, 기본 3개)</td>
+</tr>
+<tr>
+<td>Raft</td>
+<td>다수결로 장부 맞추기</td>
+<td>리더 한 명이 기록을 정하고 과반이 받아 적으면 확정되는 합의 알고리즘</td>
+</tr>
+<tr>
+<td>메타 그룹(meta group)</td>
+<td>연합 본부</td>
+<td>클러스터 전체의 스트림·소비자 목록과 배치를 정하는 Raft 그룹. 모든 JetStream 서버가 참여</td>
+</tr>
+<tr>
+<td>스트림 그룹 · 소비자 그룹(consumer group)</td>
+<td>지점별 장부</td>
+<td>스트림·소비자마다 따로 있는 Raft 그룹. 복제본 수만큼의 서버가 참여</td>
+</tr>
+<tr>
+<td>복제본 수(replicas, R)</td>
+<td>사본 개수</td>
+<td>R1·R3·R5. 홀수로 둠</td>
+</tr>
+<tr>
+<td>쿼럼(quorum)</td>
+<td>의결 정족수</td>
+<td>과반. R3이면 2, R5이면 3</td>
+</tr>
+<tr>
+<td>리더 · 팔로워</td>
+<td>기록 담당 · 받아 적는 사람</td>
+<td>리더가 쓰기를 받고 팔로워에게 복제. 리더가 사라지면 남은 과반이 새 리더를 뽑음</td>
+</tr>
+<tr>
+<td>stepdown</td>
+<td>자리 넘기기</td>
+<td>리더가 스스로 물러나 다른 복제본이 리더가 되게 하는 운영 명령</td>
+</tr>
+<tr>
+<td>스냅샷(snapshot) · 백업</td>
+<td>장부 사진</td>
+<td>스트림 메시지와 소비자 상태를 한 파일로 떠 둔 것. 다른 곳에 복원 가능</td>
+</tr>
+<tr>
+<td><code>$SYS</code> 계정</td>
+<td>본부 전용 회선</td>
+<td>서버끼리 내부 메시지·Raft 통신에 쓰는 시스템 계정</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-1. 물리 구조: 한 컴퓨터 안의 3노드 클러스터</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph HOST["내 컴퓨터 127.0.0.1 (운영에서는 서버 3대·가용 영역 3개)"]
+        subgraph N1["n1 프로세스"]
+            N1P["클라이언트 :4222&lt;br/&gt;모니터링 :8222&lt;br/&gt;라우트 :6222"]
+            N1D[("n1/jetstream")]
+        end
+        subgraph N2["n2 프로세스"]
+            N2P["클라이언트 :4223&lt;br/&gt;모니터링 :8223&lt;br/&gt;라우트 :6223"]
+            N2D[("n2/jetstream")]
+        end
+        subgraph N3["n3 프로세스"]
+            N3P["클라이언트 :4224&lt;br/&gt;모니터링 :8224&lt;br/&gt;라우트 :6224"]
+            N3D[("n3/jetstream")]
+        end
+        CLI["클라이언트&lt;br/&gt;NATS_URL=4222,4223,4224"]
+    end
+    CLI --&gt;|"하나에 접속"| N1P
+    N1P -.-&gt;|"라우트 pool 3 + $SYS 1"| N2P
+    N2P -.-&gt;|"라우트"| N3P
+    N1P -.-&gt;|"라우트"| N3P
+    N1P --&gt;|"쓰기"| N1D
+    N2P --&gt;|"쓰기"| N2D
+    N3P --&gt;|"쓰기"| N3D
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class N1P,N2P,N3P proc
+    class N1D,N2D,N3D store
+    class CLI ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+<th>이 LAB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>라우트</td>
+<td>서버끼리 구독 관심(interest)과 메시지를 전달. 어느 서버에 붙어도 전체 구독자에게 배달됨</td>
+<td>설정 <code>cluster.routes</code>에 세 주소를 모두 적음</td>
+</tr>
+<tr>
+<td>서버별 저장 디렉터리</td>
+<td>그 서버가 맡은 복제본의 메시지와 Raft 로그</td>
+<td><code>lab-workspaces/nats-run/n1</code>~<code>n3</code></td>
+</tr>
+<tr>
+<td><code>$SYS/_js_/_meta_</code></td>
+<td>메타 그룹 Raft 로그</td>
+<td>모든 노드</td>
+</tr>
+<tr>
+<td><code>$SYS/_js_/S-R3F-…</code> · <code>C-R3F-…</code></td>
+<td>스트림 그룹·소비자 그룹 Raft 로그(R3, File)</td>
+<td>복제본을 가진 노드</td>
+</tr>
+</tbody>
+</table>
+<p><strong>그림 5-2. 논리 구조: 합의 그룹은 서버 수가 아니라 객체 수만큼</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    META["메타 그룹&lt;br/&gt;n1·n2·n3 (리더 1)"] --&gt;|"배치 결정"| SG["스트림 그룹 PAY&lt;br/&gt;R3: 리더 + 팔로워 2"]
+    META --&gt;|"배치 결정"| CG["소비자 그룹 PAY/settle&lt;br/&gt;R3"]
+    META --&gt;|"배치 결정"| SG1["스트림 그룹 LOGS&lt;br/&gt;R1: 서버 하나"]
+    SG --&gt;|"쓰기 확정 = 2/3 저장"| Q["쿼럼 2"]
+    CG -.-&gt;|"ACK 상태 복제"| Q
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class META ctrl
+    class SG,CG,SG1 store</code></pre>
+<p><strong>핵심 규칙:</strong> "서버 3대 중 2대가 살아 있다"는 말로는 부족합니다. <strong>어느 그룹의 복제본 중 과반이 살아 있나</strong>를 그룹마다 따져야 합니다. R1 스트림은 그 서버 하나만 죽어도 멈추고, 메타 그룹이 과반을 잃으면 기존 스트림 쓰기는 되더라도 새 스트림 생성 같은 관리 작업이 멈춥니다.</p>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-3. 동작 흐름: R3 스트림 쓰기와 리더 장애</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant P as 발행자
+    participant L as n1 (PAY 리더)
+    participant F2 as n2 (팔로워)
+    participant F3 as n3 (팔로워)
+    P-&gt;&gt;L: PUB pay.card (JetStream)
+    L-&gt;&gt;F2: Raft 추가 요청
+    L-&gt;&gt;F3: Raft 추가 요청
+    F2--&gt;&gt;L: 저장함
+    Note over L: 자신 + n2 = 2/3 과반 → 확정
+    L--&gt;&gt;P: PubAck seq=5
+    Note over L: n1 종료
+    F2-&gt;&gt;F3: 투표 요청 (임기 +1)
+    F3--&gt;&gt;F2: 찬성
+    Note over F2: n2가 새 리더 (2/3)
+    P-&gt;&gt;F2: PUB pay.card
+    F2--&gt;&gt;P: PubAck seq=6</code></pre>
+<ol>
+<li>쓰기는 항상 그 스트림 그룹의 리더가 받습니다. 리더가 그 스트림의 서브젝트를 구독(interest)해 두기 때문입니다. 클라이언트가 다른 서버에 붙어 있어도 라우트로 리더에게 전달됩니다.</li>
+<li>리더는 Raft 로그에 추가하고 팔로워에게 복제합니다. <strong>자신을 포함한 과반이 저장하면</strong> 확정하고 PubAck를 돌려줍니다.</li>
+<li>리더가 응답하지 않으면 팔로워가 선거를 시작합니다. 과반의 표를 얻은 쪽이 새 리더가 되고, 확정된 기록은 새 리더도 갖고 있으므로 PubAck를 받은 메시지는 잃지 않습니다.</li>
+<li>과반이 없으면 리더를 뽑을 수 없습니다. 서브젝트를 받아 줄 리더가 없으므로 쓰기는 no responders로 바로 실패하고(LAB 5-5), 다시 과반이 모이면 뒤처진 노드가 리더에게서 따라잡습니다.</li>
+</ol>
+<p><strong>그림 5-4. 상태 변화: Raft 그룹 구성원의 역할</strong></p>
+<pre class="mermaid"><code>stateDiagram-v2
+    state "팔로워" as FOLLOWER
+    state "후보" as CANDIDATE
+    state "리더" as LEADER
+    state "중지" as OFFLINE
+    [*] --&gt; FOLLOWER: 시작
+    FOLLOWER --&gt; CANDIDATE: 리더 신호 끊김(선거 시간 초과)
+    CANDIDATE --&gt; LEADER: 과반 득표
+    CANDIDATE --&gt; FOLLOWER: 다른 리더 발견
+    LEADER --&gt; FOLLOWER: stepdown 또는 더 높은 임기 발견
+    FOLLOWER --&gt; OFFLINE: 프로세스 종료
+    LEADER --&gt; OFFLINE: 프로세스 종료
+    OFFLINE --&gt; FOLLOWER: 재시작 후 리더에게서 따라잡기</code></pre>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>무엇을 하나</th>
+<th>이 코스 명령 · 설정</th>
+<th>공식 <code>nats</code> CLI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>클러스터 구성</td>
+<td>라우트로 서버 연결</td>
+<td>설정 <code>cluster { name, listen, routes }</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>복제본 수</td>
+<td>스트림 사본 개수</td>
+<td><code>nt stream add --replicas 3</code></td>
+<td><code>nats stream add --replicas 3</code></td>
+</tr>
+<tr>
+<td>리더·팔로워 보기</td>
+<td>그룹 상태</td>
+<td><code>nt stream info 이름</code>의 <code>cluster:</code> 줄</td>
+<td><code>nats stream info</code></td>
+</tr>
+<tr>
+<td>메타 그룹 보기</td>
+<td>클러스터 크기·리더</td>
+<td><code>mon /jsz '.meta_cluster'</code></td>
+<td><code>nats server report jetstream</code></td>
+</tr>
+<tr>
+<td>리더 넘기기</td>
+<td>계획된 점검 전</td>
+<td><code>nt stream stepdown 이름</code></td>
+<td><code>nats stream cluster step-down</code></td>
+</tr>
+<tr>
+<td>클라이언트 장애 조치</td>
+<td>서버 목록을 돌며 재연결</td>
+<td><code>NATS_URL</code>에 여러 주소, <code>nt sub --reconnect</code></td>
+<td><code>--server a,b,c</code></td>
+</tr>
+<tr>
+<td>헬스 체크</td>
+<td>JetStream 준비 여부</td>
+<td><code>mon /healthz</code> (503이면 아님)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>백업·복원</td>
+<td>메시지 + 소비자 상태 파일로</td>
+<td><code>nt stream backup 이름 파일</code>, <code>nt stream restore 파일</code></td>
+<td><code>nats stream backup/restore</code></td>
+</tr>
+<tr>
+<td>배치 지정</td>
+<td>특정 태그 서버에만 복제본</td>
+<td>서버 <code>server_tags</code>, 스트림 <code>placement</code></td>
+<td><code>--tag</code></td>
+</tr>
+<tr>
+<td>다른 클러스터 연결</td>
+<td>지역 간 연결</td>
+<td>gateway(7222), leaf node(7422)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>이 강의는 단일 서버 대신 3노드 클러스터를 씁니다. <code>cluster_up</code>은 단일 서버를 멈추고 n1~n3을 띄웁니다. 각 노드는 메모리 약 20~40MB를 씁니다.</p>
+<h3 id="lab-5-1-클러스터-띄우고-연결-보기">LAB 5-1. 클러스터 띄우고 연결 보기<a class="headerlink" href="#lab-5-1-클러스터-띄우고-연결-보기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>streaming/nats/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>lab_up<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cluster_down<span class="p">;</span><span class="w"> </span>nats_down
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>cluster_up
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">NATS_URL</span><span class="o">=</span>nats://127.0.0.1:4222,nats://127.0.0.1:4223,nats://127.0.0.1:4224
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">for</span><span class="w"> </span>p<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">8222</span><span class="w"> </span><span class="m">8223</span><span class="w"> </span><span class="m">8224</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nv">MON_PORT</span><span class="o">=</span><span class="nv">$p</span><span class="w"> </span>mon<span class="w"> </span>/varz<span class="w"> </span><span class="s1">'"\(.server_name): routes=\(.routes)"'</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>mon<span class="w"> </span>/routez<span class="w"> </span><span class="s1">'[.routes[] | {to: .remote_name, account: (.account // "pool")}] | group_by(.to)[] | "\(.[0].to): \(map(.account) | join(","))"'</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>mon<span class="w"> </span>/jsz<span class="w"> </span><span class="s1">'"메타 그룹: 크기=\(.meta_cluster.cluster_size) 리더=\(.meta_cluster.leader)"'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>클러스터 lab: n1 n2 n3 준비
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>n1: routes=8
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>n2: routes=8
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>n3: routes=8
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>n2: pool,pool,pool,$SYS
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>n3: pool,pool,pool,$SYS
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>메타 그룹: 크기=3 리더=n1
+</code></pre></div>
+<p>노드마다 라우트가 8개입니다. 피어 2대 × (일반 메시지용 pool 3개 + <code>$SYS</code> 계정 전용 1개)입니다. 한 연결이 막혀도 다른 메시지가 함께 막히지 않도록 2.10부터 라우트를 여러 개 씁니다(소스 <code>DEFAULT_ROUTE_POOL_SIZE = 3</code>). 메타 그룹 리더는 실행마다 다를 수 있습니다.</p>
+<h3 id="lab-5-2-r3-스트림과-디스크의-raft-그룹">LAB 5-2. R3 스트림과 디스크의 Raft 그룹<a class="headerlink" href="#lab-5-2-r3-스트림과-디스크의-raft-그룹" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>nt<span class="w"> </span>stream<span class="w"> </span>add<span class="w"> </span>PAY<span class="w"> </span>--subjects<span class="w"> </span><span class="s1">'pay.&gt;'</span><span class="w"> </span>--replicas<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>nt<span class="w"> </span>consumer<span class="w"> </span>add<span class="w"> </span>PAY<span class="w"> </span>settle<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-1
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>nt<span class="w"> </span>js<span class="w"> </span>pub<span class="w"> </span>pay.card<span class="w"> </span><span class="s1">'p-{i}'</span><span class="w"> </span>--count<span class="w"> </span><span class="m">3</span><span class="w"> </span>--quiet
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>sleep<span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span>nt<span class="w"> </span>stream<span class="w"> </span>info<span class="w"> </span>PAY<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-2
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="k">for</span><span class="w"> </span>n<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"n</span><span class="nv">$n</span><span class="s2">: </span><span class="k">$(</span>ls<span class="w"> </span><span class="s2">"lab-workspaces/nats-run/n</span><span class="nv">$n</span><span class="s2">/jetstream/\$G/streams/PAY/msgs"</span><span class="k">)</span><span class="s2"> / </span><span class="k">$(</span>ls<span class="w"> </span><span class="s2">"lab-workspaces/nats-run/n</span><span class="nv">$n</span><span class="s2">/jetstream/\$SYS/_js_"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>paste<span class="w"> </span>-sd<span class="s1">' '</span><span class="k">)</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>  cluster: leader=n1 followers=n2(current) n3(current)
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>consumer settle: ack=explicit ack_wait=30s max_deliver=-1 filter=- deliver=all
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>저장 요청 3건 완료 → pay.card
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  state: messages=3 bytes=123 first_seq=1 last_seq=3 consumers=1
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  cluster: leader=n1 followers=n2(current) n3(current)
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>n1: 1.blk / C-R3F-AHd8oCw9 S-R3F-V6O4bn5u _meta_
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>n2: 1.blk / C-R3F-AHd8oCw9 S-R3F-V6O4bn5u _meta_
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>n3: 1.blk / C-R3F-AHd8oCw9 S-R3F-V6O4bn5u _meta_
+</code></pre></div>
+<p>세 노드 모두 PAY의 블록 파일을 갖고 있습니다(복제본 3개). <code>$SYS/_js_</code> 아래 <code>_meta_</code>는 메타 그룹, <code>S-R3F-…</code>는 스트림 PAY 그룹, <code>C-R3F-…</code>는 소비자 settle 그룹의 Raft 로그입니다(R3F = 복제본 3, File 저장). <strong>스트림 하나와 소비자 하나를 만들었더니 합의 그룹이 3개</strong>가 된 것입니다.</p>
+<h3 id="lab-5-3-리더-넘기기stepdown">LAB 5-3. 리더 넘기기(stepdown)<a class="headerlink" href="#lab-5-3-리더-넘기기stepdown" title="Permanent link">&para;</a></h3>
+<p>점검 전에 리더를 다른 노드로 옮기는 운영 명령입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>nt<span class="w"> </span>stream<span class="w"> </span>stepdown<span class="w"> </span>PAY
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>nt<span class="w"> </span>js<span class="w"> </span>pub<span class="w"> </span>pay.card<span class="w"> </span><span class="s1">'after-stepdown'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>리더 변경: n1 → n3
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>PubAck stream=PAY seq=4
+</code></pre></div>
+<h3 id="lab-5-4-리더-노드-장애--새-리더와-클라이언트-재연결">LAB 5-4. 리더 노드 장애 — 새 리더와 클라이언트 재연결<a class="headerlink" href="#lab-5-4-리더-노드-장애--새-리더와-클라이언트-재연결" title="Permanent link">&para;</a></h3>
+<p>먼저 n1에만 붙은 재연결 구독자를 띄웁니다. 그다음 스트림 리더 노드를 멈춥니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>bgrun<span class="w"> </span>rc<span class="w"> </span>nt<span class="w"> </span>--server<span class="w"> </span>nats://127.0.0.1:4222<span class="w"> </span>sub<span class="w"> </span><span class="s1">'pay.live'</span><span class="w"> </span>--reconnect<span class="w"> </span>--count<span class="w"> </span><span class="m">1</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">15</span><span class="w"> </span>--tag<span class="w"> </span>rc
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nv">LEADER</span><span class="o">=</span><span class="k">$(</span>nt<span class="w"> </span>stream<span class="w"> </span>info<span class="w"> </span>PAY<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'s/.*leader=n\([0-9]\).*/\1/p'</span><span class="k">)</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>node_stop<span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LEADER</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>node_stop<span class="w"> </span><span class="s2">"</span><span class="nv">$LEADER</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LEADER</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>node_start<span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>wait_leader<span class="w"> </span>PAY
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>sleep<span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>nt<span class="w"> </span>pub<span class="w"> </span>pay.live<span class="w"> </span><span class="s1">'core-after-failover'</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>bgwait<span class="w"> </span>rc
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>nt<span class="w"> </span>js<span class="w"> </span>pub<span class="w"> </span>pay.card<span class="w"> </span><span class="s1">'after-leader-down'</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>nt<span class="w"> </span>stream<span class="w"> </span>info<span class="w"> </span>PAY<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-2
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>보냄 1건 → pay.live
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>연결 끊김
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>다시 연결: 127.0.0.1:4223
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>[rc] pay.live: core-after-failover
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>[rc] 받음 1건
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>PubAck stream=PAY seq=6
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>  state: messages=6 bytes=287 first_seq=1 last_seq=6 consumers=1
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  cluster: leader=n2
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>확인할 점</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>연결 끊김</code> → <code>다시 연결: 127.0.0.1:422x</code></td>
+<td>클라이언트는 접속할 때 받은 <code>INFO</code>의 다른 서버 주소로 자동 재연결하고 구독을 다시 등록함</td>
+</tr>
+<tr>
+<td>재연결 뒤 Core 메시지 수신</td>
+<td>재연결 <strong>뒤에</strong> 보낸 것만 받음. 끊긴 동안 보낸 Core 메시지는 복구되지 않음</td>
+</tr>
+<tr>
+<td><code>PubAck seq=6</code></td>
+<td>리더 노드가 없어도 남은 2/3이 새 리더를 뽑아 쓰기가 계속됨. 순번 5는 앞의 Core 메시지 <code>pay.live</code>(스트림 서브젝트 <code>pay.&gt;</code>에 맞아 저장됨)</td>
+</tr>
+<tr>
+<td><code>(offline)</code> 팔로워</td>
+<td>멈춘 노드는 복제본 목록에 남아 있고 돌아오면 따라잡음</td>
+</tr>
+</tbody>
+</table>
+<p>(1번 노드가 리더가 아니었으면 1번은 재연결 구독자를 끊기 위해 내렸다가 바로 다시 켜고, 실제 리더를 멈춥니다.)</p>
+<h3 id="lab-5-5-과반을-잃으면--쓰기-정지와-복구">LAB 5-5. 과반을 잃으면 — 쓰기 정지와 복구<a class="headerlink" href="#lab-5-5-과반을-잃으면--쓰기-정지와-복구" title="Permanent link">&para;</a></h3>
+<p>남은 두 노드 중 하나를 더 멈춰 1/3만 남깁니다.</p>
+<!-- lab: expect-fail -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">DOWN</span><span class="o">=</span><span class="k">$(</span>nt<span class="w"> </span>stream<span class="w"> </span>info<span class="w"> </span>PAY<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'s/.*leader=n\([0-9]\).*/\1/p'</span><span class="k">)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>node_stop<span class="w"> </span><span class="s2">"</span><span class="nv">$DOWN</span><span class="s2">"</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nv">LAST</span><span class="o">=</span><span class="k">$(for</span><span class="w"> </span>n<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$NATS_RUN</span><span class="s2">/n</span><span class="nv">$n</span><span class="s2">.pid"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$n</span><span class="p">;</span><span class="w"> </span><span class="k">done)</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>wait_health<span class="w"> </span><span class="s2">"</span><span class="nv">$LAST</span><span class="s2">"</span><span class="w"> </span>unavailable
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>nt<span class="w"> </span>js<span class="w"> </span>pub<span class="w"> </span>pay.card<span class="w"> </span><span class="s1">'no-quorum'</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">2</span>
+</code></pre></div>
+<p>예상 출력(마지막 명령이 실패하므로 종료 코드는 1):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>{"status":"unavailable","error":"JetStream has not established contact with a meta leader"}
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>오류: no responders — pay.card를 받아 줄 스트림(리더)이 없음(서버가 즉시 503으로 알림)
+</code></pre></div>
+<p>리더를 뽑을 수 없으니 이 스트림의 서브젝트를 받아 줄 곳이 없어, 서버가 즉시 no responders(503)를 돌려줬습니다. 이 경우는 확실히 저장되지 않은 것입니다. 반면 리더가 PubAck를 보내기 직전에 사라지면 <strong>시간 초과</strong>가 나고, 이때는 저장됐는지 알 수 없으므로 같은 메시지 ID로 재시도합니다(03강). 스트림 정보 조회는 남은 노드가 아는 마지막 상태로 응답하므로 <code>leader=없음</code>이 보입니다. 남은 노드의 <code>/healthz</code>도 메타 리더를 잃었다는 이유로 503(<code>unavailable</code>)을 돌려주므로 로드 밸런서·쿠버네티스 준비 상태 검사(readiness probe)에 쓰기 좋습니다. 이제 멈춘 노드를 모두 다시 켭니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">for</span><span class="w"> </span>n<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>node_start<span class="w"> </span><span class="nv">$n</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>wait_leader<span class="w"> </span>PAY
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>nt<span class="w"> </span>stream<span class="w"> </span>info<span class="w"> </span>PAY<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-2
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>nt<span class="w"> </span>js<span class="w"> </span>pub<span class="w"> </span>pay.card<span class="w"> </span><span class="s1">'recovered'</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>cluster_msgs
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>  state: messages=6 bytes=287 first_seq=1 last_seq=6 consumers=1
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  cluster: leader=n1 followers=n2(current) n3(current)
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>PubAck stream=PAY seq=7
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>n1: messages=7
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>n2: messages=7
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>n3: messages=7
+</code></pre></div>
+<p>과반이 돌아오자 새 리더가 뽑히고, 꺼져 있던 노드들도 리더에게서 빠진 기록을 받아 세 노드의 메시지 수가 같아졌습니다.</p>
+<h3 id="lab-5-6-백업과-복원--실수로-지운-스트림-되살리기">LAB 5-6. 백업과 복원 — 실수로 지운 스트림 되살리기<a class="headerlink" href="#lab-5-6-백업과-복원--실수로-지운-스트림-되살리기" title="Permanent link">&para;</a></h3>
+<p>복제는 삭제도 복제합니다. 스트림을 지우면 세 노드에서 모두 사라집니다. 지우기 전에 스냅샷을 떠 둡니다. 소비자 settle은 먼저 두 건을 처리해 둡니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>PAY<span class="w"> </span>settle<span class="w"> </span>--count<span class="w"> </span><span class="m">2</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>nt<span class="w"> </span>consumer<span class="w"> </span>info<span class="w"> </span>PAY<span class="w"> </span>settle<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span>3p
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>nt<span class="w"> </span>stream<span class="w"> </span>backup<span class="w"> </span>PAY<span class="w"> </span>lab-workspaces/nats-run/pay.snap
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>nt<span class="w"> </span>stream<span class="w"> </span>rm<span class="w"> </span>PAY
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>nt<span class="w"> </span>stream<span class="w"> </span>ls
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>nt<span class="w"> </span>stream<span class="w"> </span>restore<span class="w"> </span>lab-workspaces/nats-run/pay.snap
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>sleep<span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>nt<span class="w"> </span>stream<span class="w"> </span>info<span class="w"> </span>PAY<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span>3p
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>nt<span class="w"> </span>consumer<span class="w"> </span>info<span class="w"> </span>PAY<span class="w"> </span>settle<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span>3p
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>  ack_floor: stream_seq=2 consumer_seq=2
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>백업: stream PAY → pay.snap (조각 1개, 메시지 7건)
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>삭제: stream PAY
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>stream 0개
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>복원: stream PAY 메시지 7건 last_seq=7
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>  state: messages=7 bytes=334 first_seq=1 last_seq=7 consumers=1
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>  ack_floor: stream_seq=2 consumer_seq=2
+</code></pre></div>
+<p>백업은 <code>$JS.API.STREAM.SNAPSHOT</code>으로 서버가 보내는 조각을 받아 파일에 쓰고, 복원은 <code>$JS.API.STREAM.RESTORE</code>로 조각을 돌려보냅니다. 메시지뿐 아니라 <strong>소비자 settle의 처리 위치까지</strong> 돌아왔습니다. 복원한 시점 이후 원래 스트림에 들어왔던 메시지는 백업에 없으므로, 복구 목표 시점(RPO)은 백업 주기로 정해집니다.</p>
+<p>정리합니다. 다음 강의는 다시 단일 서버를 씁니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>cluster_down
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nb">unset</span><span class="w"> </span>NATS_URL<span class="p">;</span><span class="w"> </span><span class="nb">export</span><span class="w"> </span><span class="nv">NATS_URL</span><span class="o">=</span>nats://127.0.0.1:4222
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R3 쓰기는 2대 이상 필요</td>
+<td>Raft 과반</td>
+<td>서버를 가용 영역 3곳에 하나씩. 점검은 한 번에 한 대</td>
+</tr>
+<tr>
+<td>복제본 수는 클러스터 서버 수 이하, 최대 5</td>
+<td>같은 서버에 사본 둘을 두지 않음</td>
+<td>3대면 R3까지. R5는 5대 이상</td>
+</tr>
+<tr>
+<td>R1 스트림은 그 서버가 죽으면 멈춤</td>
+<td>사본이 없음</td>
+<td>중요한 스트림은 R3</td>
+</tr>
+<tr>
+<td>메타 그룹 과반 상실 시 관리 작업 정지</td>
+<td>배치 결정 불가</td>
+<td>JetStream 서버를 홀수(3·5)로</td>
+</tr>
+<tr>
+<td>복제는 삭제·잘못된 쓰기도 복제</td>
+<td>같은 기록을 맞추는 것이 목적</td>
+<td>정기 백업(스냅샷)을 다른 저장소에</td>
+</tr>
+<tr>
+<td>짝수 클러스터(2·4대)는 이득이 적음</td>
+<td>4대 과반은 3대</td>
+<td>홀수로</td>
+</tr>
+<tr>
+<td>스트림·소비자마다 Raft 그룹</td>
+<td>그룹 수만큼 타이머·통신</td>
+<td>수만 개의 R3 소비자는 부담. 일회성 읽기는 ephemeral·R1 소비자</td>
+</tr>
+<tr>
+<td>한 컴퓨터 3노드는 장애 연습용</td>
+<td>디스크·전원이 하나</td>
+<td>운영은 서버 3대, 가능하면 가용 영역 3곳</td>
+</tr>
+<tr>
+<td>PubAck 시간 초과 = 저장 여부 모름</td>
+<td>응답이 오기 전에 리더를 잃었을 수 있음</td>
+<td>메시지 ID로 재시도</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JetStream system temporarily unavailable</code></td>
+<td>메타 그룹 리더가 아직 없음(기동 직후·과반 상실)</td>
+<td><code>mon /jsz '.meta_cluster'</code></td>
+</tr>
+<tr>
+<td>스트림 정보에 <code>leader=없음</code></td>
+<td>그 스트림 그룹 과반 상실</td>
+<td><code>nt stream info 이름</code>의 팔로워 <code>offline</code> 개수</td>
+</tr>
+<tr>
+<td>쓰기는 되는데 특정 노드에서 읽으면 옛 값</td>
+<td>그 노드가 뒤처짐(<code>behind</code>)</td>
+<td><code>nt stream info</code>, 노드별 <code>mon /jsz '.messages'</code></td>
+</tr>
+<tr>
+<td>라우트 수가 기대보다 적음</td>
+<td>설정 <code>routes</code> 오타·방화벽 6222</td>
+<td><code>mon /routez</code>, 서버 로그 <code>lab-workspaces/nats-run/n1.log</code></td>
+</tr>
+<tr>
+<td><code>/healthz</code> 503</td>
+<td>JetStream이 준비되지 않음</td>
+<td><code>mon /healthz</code>의 <code>error</code></td>
+</tr>
+<tr>
+<td>복원 실패 <code>subjects overlap</code></td>
+<td>같은 서브젝트의 스트림이 이미 있음</td>
+<td><code>nt stream ls</code>. 다른 이름으로 복원하려면 서브젝트도 바꿔야 함</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>LAB 5-2에서 서버는 3대인데 Raft 그룹이 3개였습니다. 각각 무엇이고, 소비자를 하나 더 만들면 몇 개가 되나요?</li>
+<li>R3 스트림 리더가 PubAck를 보내기 직전에 죽었습니다. 발행자는 무엇을 해야 하나요?</li>
+<li>서버 5대 클러스터에 R3 스트림이 있습니다. 서버 2대가 죽으면 그 스트림은 항상 쓸 수 있나요?</li>
+<li>복제본이 3개인데 왜 백업이 따로 필요한가요?</li>
+</ol>
+<details>
+<summary>답 보기</summary>
+
+1. 메타 그룹(`_meta_`), 스트림 PAY 그룹(`S-R3F-…`), 소비자 settle 그룹(`C-R3F-…`)입니다. R3 소비자를 하나 더 만들면 그룹이 하나 늘어 4개입니다.
+2. 저장 여부를 모르므로 같은 `Nats-Msg-Id`로 재시도합니다. 이미 확정됐다면 중복 제거로 같은 순번과 `duplicate`를 받고, 아니면 새로 저장됩니다.
+3. 아닙니다. 죽은 2대가 마침 그 스트림의 복제본 3개 중 2개라면 과반을 잃어 멈춥니다. 복제본이 없는 서버 2대가 죽었다면 계속 씁니다.
+4. 복제는 모든 변경(삭제·잘못된 쓰기 포함)을 그대로 따라 하기 때문입니다. 사람의 실수나 애플리케이션 버그에서 되돌릴 지점은 백업에만 있습니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../04-consumers-ack/" class="md-footer__link md-footer__link--prev" aria-label="이전: 04. 소비자(consumer)·ACK 딥다이브 — 어디까지 줬고, 무엇을 확인받았나">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                04. 소비자(consumer)·ACK 딥다이브 — 어디까지 줬고, 무엇을 확인받았나
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../06-security-operations/" class="md-footer__link md-footer__link--next" aria-label="다음: 06. 보안·운영 딥다이브 — 계정 격리, 서브젝트 권한, 한도와 모니터링">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                06. 보안·운영 딥다이브 — 계정 격리, 서브젝트 권한, 한도와 모니터링
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

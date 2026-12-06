@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""GitHub Pages 사이트 빌드용 원본 디렉터리(.site-src/)를 준비합니다.
+
+MkDocs는 저장소 루트를 docs_dir로 직접 쓸 수 없으므로(mkdocs.yml이 docs_dir 안에 있으면 안 됨),
+문서와 링크 대상 파일(SQL·YAML·스크립트 등)을 .site-src/로 복사한 뒤 사이드바 순서를 정하는
+.pages 파일(mkdocs-awesome-pages-plugin)을 생성합니다. 저장소 원본 파일은 수정하지 않습니다.
+
+사용법: python3 scripts/prepare_site.py && mkdocs build --strict
+"""
+import os
+import re
+import shutil
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, ".site-src")
+
+# 사이트 원본에서 제외할 경로(저장소 루트 기준 첫 구성 요소)와 이름
+SKIP_TOP = {".git", ".github", ".site-src", "site", ".venv", "venv", "lab-workspaces", ".lab-status"}
+SKIP_NAMES = {"__pycache__", ".terraform", ".terragrunt-cache", ".DS_Store", "mkdocs.yml"}
+
+# 코스 디렉터리 안에서 앞쪽에 둘 항목. 나머지는 이름순.
+# 카테고리 안: README → shared(공통) → 코스(이름순)
+# 코스 안: README → 순서·계획·환경 → 강의 → 실습 → 평가·운영·소스 → 용어 → 심화
+PRIORITY = [
+    "README.md", "shared", "common", "math", "learning-path.md", "curriculum.md", "environment.md",
+    # 서비스 네트워킹: 공통 기초 → 제품 순서 → 확장 → 마무리
+    "basics", "envoy", "cilium-gateway", "istio", "extensions",
+    "lessons", "labs", "assessment.md", "operations.md", "source-reading.md",
+    "project", "reference", "glossary.md", "advanced",
+]
+
+# 폴더 이름 대신 사이드바에 보일 제목.
+# DIR_TITLES는 경로 전체로, NAME_TITLES는 폴더 이름(경로 마지막 부분)으로 찾습니다.
+# 없으면 MkDocs가 폴더 이름을 그대로 써서 "Clickhouse", "Llm d"처럼 보이므로 코스마다 등록합니다.
+DIR_TITLES = {
+    "secrets-management/shared": "Vault·OpenBao 공통 강의",
+    "databases/shared": "공통 환경",
+    "provisioning/shared": "공통 환경·모듈",
+    "managed-cloud/shared": "공통 강의",
+    "managed-cloud/shared/service-map": "리소스 대응표",
+    "service-network/basics": "공통 기초",
+    "service-network/envoy/lessons": "딥다이브 강의",
+    "service-network/cilium-gateway/lessons": "딥다이브 강의",
+    "service-network/istio/lessons": "딥다이브 강의",
+    "service-network/extensions": "프록시 확장",
+    "service-network/project": "운영·평가·프로젝트",
+    "service-network/reference": "참고 자료",
+    "ai-models/math": "수학 기초",
+    "ai-models/shared": "논문 실험 공통",
+    "ai-inference/common": "추론 공통",
+}
+NAME_TITLES = {
+    # 코스
+    "clickhouse": "ClickHouse", "duckdb": "DuckDB", "mysql": "MySQL", "neo4j": "Neo4j",
+    "postgresql": "PostgreSQL", "kafka": "Kafka", "nats": "NATS", "opensearch": "OpenSearch",
+    "qdrant": "Qdrant", "databricks": "Databricks", "spark": "Spark", "supabase": "Supabase",
+    "ebpf": "eBPF", "onprem-monitoring": "온프레미스 모니터링", "sentry": "Sentry", "amplitude": "Amplitude", "openbao": "OpenBao",
+    "vault": "Vault", "openstack": "OpenStack", "terraform": "Terraform",
+    "terragrunt": "Terragrunt", "envoy": "Envoy", "cilium-gateway": "Cilium Gateway API",
+    "istio": "Istio", "mcp": "MCP", "ontology": "온톨로지", "cme295": "CME295 트랜스포머·LLM", "cs336": "CS336 LLM 밑바닥부터", "cs25": "CS25 트랜스포머 연구 강연", "db-internals": "DB 내부 구조(CMU 15-445)", "olap-internals": "OLAP 내부 구조(CMU 15-721)", "gpu-observability": "GPU 관측", "llm-d": "llm-d",
+    "vllm": "vLLM", "kubeflow": "Kubeflow", "ml-systems": "ML 시스템",
+    "dl-paper-lab": "DL 논문 실험", "llm-paper-lab": "LLM 논문 실험",
+    "ml-paper-lab": "ML 논문 실험", "gpu-capacity-planning": "GPU 용량 계획",
+    "distributed-training": "분산 학습 인프라", "cloud-gpu-serving": "클라우드 GPU 서빙",
+    "aws": "AWS", "gcp": "GCP", "azure": "Azure",
+    "litellm": "LiteLLM", "benchmarks": "벤치마크", "dl-systems": "DL 시스템(CMU 10-414)",
+    "efficient-ai": "효율적 AI (MIT 6.5940)",
+    # 코스 안의 공통 폴더
+    "lessons": "강의", "labs": "실습", "advanced": "심화", "shared": "공통",
+    "common": "공통", "templates": "양식", "examples": "예제", "references": "참고 자료",
+    "validation": "검증 기록", "gpt2": "GPT-2", "llm": "LLM 파이프라인",
+}
+
+# README.md의 '시작할 곳' 표에서 [이름](dir/README.md) 형식의 카테고리를 읽습니다.
+CATEGORY_ROW = re.compile(r"^\|\s*\[([^\]]+)\]\(([\w.-]+)/README\.md\)")
+
+
+def copy_tree():
+    if os.path.exists(OUT):
+        shutil.rmtree(OUT)
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        rel = os.path.relpath(dirpath, ROOT)
+        if rel == ".":
+            dirnames[:] = [d for d in dirnames if d not in SKIP_TOP and d not in SKIP_NAMES]
+        else:
+            dirnames[:] = [d for d in dirnames if d not in SKIP_NAMES]
+        target = os.path.join(OUT, rel)
+        os.makedirs(target, exist_ok=True)
+        for name in filenames:
+            if name in SKIP_NAMES or name.endswith(".pyc"):
+                continue
+            shutil.copy2(os.path.join(dirpath, name), os.path.join(target, name))
+
+
+def categories():
+    cats = []
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+        for line in fh:
+            m = CATEGORY_ROW.match(line)
+            if m and os.path.isdir(os.path.join(ROOT, m.group(2))):
+                cats.append((m.group(1), m.group(2)))
+    return cats
+
+
+def write_pages(directory, lines):
+    with open(os.path.join(directory, ".pages"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+def order_key(name):
+    return (PRIORITY.index(name) if name in PRIORITY else len(PRIORITY), name)
+
+
+def has_markdown(directory):
+    return any(f.endswith(".md") for _, _, files in os.walk(directory) for f in files)
+
+
+def write_order_files(cats):
+    # 루트: 홈 → 전체 학습 지도 → README 표의 카테고리 순서
+    root_nav = ["nav:", "  - 홈: README.md", "  - 전체 학습 지도: STUDY_GUIDE.md", "  - LAB 목록: labs.md"]
+    root_nav += [f"  - {d}" for _, d in cats]
+    root_nav.append("  - ...")
+    write_pages(OUT, root_nav)
+    titles = {d: t for t, d in cats}
+    for dirpath, dirnames, filenames in os.walk(OUT):
+        if dirpath == OUT:
+            continue
+        rel = os.path.relpath(dirpath, OUT)
+        dirs = [d for d in dirnames if has_markdown(os.path.join(dirpath, d))]
+        entries = sorted(dirs + [f for f in filenames if f.endswith(".md")], key=order_key)
+        if not entries:
+            continue
+        lines = []
+        if rel in titles:
+            lines.append(f"title: {titles[rel]}")
+        elif rel in DIR_TITLES:
+            lines.append(f"title: {DIR_TITLES[rel]}")
+        elif os.path.basename(rel) in NAME_TITLES:
+            lines.append(f"title: {NAME_TITLES[os.path.basename(rel)]}")
+        lines.append("nav:")
+        lines += [f"  - {e}" for e in entries]
+        write_pages(dirpath, lines)
+
+
+def main():
+    copy_tree()
+    cats = categories()
+    if not cats:
+        sys.exit("README.md에서 카테고리 표를 찾지 못했습니다.")
+    write_order_files(cats)
+    from lab.site import write_labs_page  # PyYAML 필요(mkdocs와 함께 설치됨)
+    totals = write_labs_page(__import__("pathlib").Path(OUT), cats)
+    os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
+    shutil.copy2(os.path.join(ROOT, "scripts", "site", "labs.css"), os.path.join(OUT, "assets", "labs.css"))
+    print(f"{OUT} 준비 완료: 카테고리 {len(cats)}개, LAB {totals['courses']}개")
+
+
+if __name__ == "__main__":
+    main()

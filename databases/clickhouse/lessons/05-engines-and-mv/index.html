@@ -1,0 +1,3796 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/databases/clickhouse/lessons/05-engines-and-mv/">
+      
+      
+        <link rel="prev" href="../04-insert-merge-mutation/">
+      
+      
+        <link rel="next" href="../06-joins-and-aggregation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>05. MergeTree 계열 엔진과 Materialized View 딥다이브 — merge가 대신 해 주는 일과 해 주지 않는 일 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#05-mergetree-계열-엔진과-materialized-view-딥다이브--merge가-대신-해-주는-일과-해-주지-않는-일" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              05. MergeTree 계열 엔진과 Materialized View 딥다이브 — merge가 대신 해 주는 일과 해 주지 않는 일
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터베이스
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/environment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 환경
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../benchmarks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    벤치마크
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    ClickHouse
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5_4_4" id="__nav_5_4_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. ClickHouse 한눈에 보기 — 구성 요소와 첫 쿼리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-columns-and-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 열 저장과 자료형 딥다이브 — 읽는 열만 읽고, 작게 저장하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-mergetree-parts-index/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. MergeTree 딥다이브 — part·granule·정렬 키로 읽을 범위 줄이기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-query-execution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 쿼리 실행 딥다이브 — SQL 한 줄이 여러 스레드의 작업이 되기까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-insert-merge-mutation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. INSERT·merge·mutation 딥다이브 — 쓰기는 새 part, 고치기는 다시 쓰기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. MergeTree 계열 엔진과 Materialized View 딥다이브 — merge가 대신 해 주는 일과 해 주지 않는 일
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. MergeTree 계열 엔진과 Materialized View 딥다이브 — merge가 대신 해 주는 일과 해 주지 않는 일
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-insert-하나가-집계-테이블에-반영되기까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: INSERT 하나가 집계 테이블에 반영되기까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-replacingmergetree에-버전이-다른-행-넣기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. ReplacingMergeTree에 버전이 다른 행 넣기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-지금-정확한-최신값-만들기-final과-argmax" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. 지금 정확한 최신값 만들기: FINAL과 argMax
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-aggregatingmergetree--materialized-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. AggregatingMergeTree + Materialized View
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-backfill과-원본-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. backfill과 원본 DELETE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-refreshable-mv-주기마다-전체를-다시-계산" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. Refreshable MV: 주기마다 전체를 다시 계산
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-6-projection-다른-정렬-순서의-숨은-사본" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-6. Projection: 다른 정렬 순서의 숨은 사본
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-joins-and-aggregation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. JOIN·집계·근사 딥다이브 — 오른쪽 테이블은 메모리로, 고유 수는 요약으로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 운영·장애 훈련 딥다이브 — system 테이블로 원인 좁히고 되돌리기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse 실력 검증과 종합 프로젝트
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse 운영 실습: query·part·merge·replica로 원인 좁히기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실행 바이너리와 연결하는 ClickHouse 소스 읽기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/01-foundations-and-types/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../db-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DB 내부 구조(CMU 15-445)
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../duckdb/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DuckDB
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../mysql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../neo4j/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neo4j
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../olap-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OLAP 내부 구조(CMU 15-721)
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../postgresql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-insert-하나가-집계-테이블에-반영되기까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: INSERT 하나가 집계 테이블에 반영되기까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-replacingmergetree에-버전이-다른-행-넣기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. ReplacingMergeTree에 버전이 다른 행 넣기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-지금-정확한-최신값-만들기-final과-argmax" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. 지금 정확한 최신값 만들기: FINAL과 argMax
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-aggregatingmergetree--materialized-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. AggregatingMergeTree + Materialized View
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-backfill과-원본-delete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. backfill과 원본 DELETE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-refreshable-mv-주기마다-전체를-다시-계산" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. Refreshable MV: 주기마다 전체를 다시 계산
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-6-projection-다른-정렬-순서의-숨은-사본" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-6. Projection: 다른 정렬 순서의 숨은 사본
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/databases/clickhouse/lessons/05-engines-and-mv.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="05-mergetree-계열-엔진과-materialized-view-딥다이브--merge가-대신-해-주는-일과-해-주지-않는-일">05. MergeTree 계열 엔진과 Materialized View 딥다이브 — merge가 대신 해 주는 일과 해 주지 않는 일<a class="headerlink" href="#05-mergetree-계열-엔진과-materialized-view-딥다이브--merge가-대신-해-주는-일과-해-주지-않는-일" title="Permanent link">&para;</a></h1>
+<p><a href="../04-insert-merge-mutation/">← 04 INSERT·merge·mutation</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-joins-and-aggregation/">다음: 06 JOIN·집계 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://clickhouse.com/docs/engines/table-engines/mergetree-family">공식 문서</a></p>
+<p><strong>한 줄 요약:</strong> Replacing·Aggregating 같은 엔진은 <strong>merge할 때 행을 합치는 규칙</strong>을 더한 MergeTree입니다. Materialized View는 <strong>INSERT가 들어올 때마다 실행되는 트리거</strong>입니다. 둘 다 "언젠가 정리된다"는 약속이라서, 지금 정확한 답이 필요하면 쿼리에서 한 번 더 합쳐야 합니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>엔진 다섯 가지를 "merge 때 무엇을 합치는가"로 구분합니다.</li>
+<li>ReplacingMergeTree에서 merge 전 중복이 보이는 것을 확인하고, <code>FINAL</code>과 <code>argMax</code>로 최신값을 만듭니다.</li>
+<li>AggregatingMergeTree + Materialized View로 일별 집계를 만들고, backfill과 원본 삭제가 집계에 어떻게 반영되는지(또는 안 되는지) 실측합니다.</li>
+<li>Refreshable MV와 projection을 언제 쓰는지 설명합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>엔진</td>
+<td>테이블의 정리 규칙</td>
+<td><code>ENGINE = ...</code>. MergeTree 계열은 모두 part를 쓰고 merge하며, merge할 때 하는 일만 다름</td>
+</tr>
+<tr>
+<td>ReplacingMergeTree</td>
+<td>같은 이름표의 옛 쪽지를 버리는 서랍</td>
+<td>정렬 키가 같은 행 중 <code>version</code>이 가장 큰 행만 merge 후 남김</td>
+</tr>
+<tr>
+<td><code>is_deleted</code></td>
+<td>"삭제됨" 도장</td>
+<td>Replacing에서 최신 행에 1이 찍혀 있으면 <code>FINAL</code> 결과에서 빠짐</td>
+</tr>
+<tr>
+<td><code>FINAL</code></td>
+<td>지금 바로 정리한 척 보기</td>
+<td>읽는 순간 merge 규칙을 적용해서 결과를 냄. 테이블 파일은 바꾸지 않음</td>
+</tr>
+<tr>
+<td>AggregatingMergeTree</td>
+<td>반쯤 계산한 메모를 합치는 서랍</td>
+<td>정렬 키가 같은 행의 집계 상태(<code>-State</code>)를 merge 때 합침</td>
+</tr>
+<tr>
+<td><code>-State</code> / <code>-Merge</code></td>
+<td>중간 계산 메모 / 메모 합쳐 답 내기</td>
+<td><code>uniqState(x)</code>는 중간 상태(바이너리), <code>uniqMerge(s)</code>는 상태를 합쳐 최종 숫자로</td>
+</tr>
+<tr>
+<td>Materialized View(MV)</td>
+<td>우편함에 붙은 자동 복사기</td>
+<td>원본에 INSERT된 <strong>그 블록만</strong> SELECT해서 대상 테이블에 넣는 트리거</td>
+</tr>
+<tr>
+<td>backfill</td>
+<td>복사기 설치 전 편지 다시 넣기</td>
+<td>MV 생성 전부터 있던 데이터를 <code>INSERT ... SELECT</code>로 직접 넣는 작업</td>
+</tr>
+<tr>
+<td>Refreshable MV</td>
+<td>정해진 시각에 다시 찍는 사진</td>
+<td><code>REFRESH EVERY</code>마다 SELECT 전체를 다시 실행해 결과를 통째로 바꿈</td>
+</tr>
+<tr>
+<td>Projection</td>
+<td>같은 책을 다른 순서로 엮은 찾아보기</td>
+<td>테이블 안에 다른 정렬 순서(또는 미리 집계)의 사본을 숨겨 두고 옵티마이저가 골라 씀</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-1. 논리 구조: INSERT 블록·MV 트리거·대상 테이블</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    I["INSERT 블록"] --&gt; S[("원본 테이블&lt;br/&gt;MergeTree")]
+    I --&gt;|같은 블록을 SELECT| MV{{"Materialized View&lt;br/&gt;트리거"}}
+    MV --&gt; T[("대상 테이블&lt;br/&gt;AggregatingMergeTree")]
+    S -. 백그라운드 merge .-&gt; S
+    T -. merge 때 상태 합치기 .-&gt; T
+    Q["조회 쿼리&lt;br/&gt;countMerge, uniqMerge"] --&gt; T
+    R["Refreshable MV&lt;br/&gt;REFRESH EVERY"] --&gt;|주기마다 전체 SELECT| S
+    R --&gt; RT[("스냅샷 테이블")]</code></pre>
+<p><strong>그림 5-2. 물리 구조: 원본과 대상 테이블이 각자 part를 쓰는 모습</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    INS["INSERT 블록 (클라이언트)"] --&gt; W1
+    subgraph SRV["clickhouse-server"]
+        W1["원본 테이블에 쓰기"]
+        MVQ["MV의 SELECT 실행&lt;br/&gt;방금 들어온 블록만"]
+        W2["대상 테이블에 쓰기"]
+        W1 --&gt; MVQ --&gt; W2
+        RF["Refreshable MV 스케줄러&lt;br/&gt;REFRESH EVERY"]
+    end
+    W1 --&gt; SP[("원본 디렉터리&lt;br/&gt;새 part")]
+    W2 --&gt; TP[("대상 디렉터리&lt;br/&gt;집계 상태 part")]
+    RF --&gt; SNAP[("스냅샷 테이블&lt;br/&gt;통째로 교체")]
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class INS ext
+    class W1,MVQ,W2,RF proc
+    class SP,TP,SNAP store</code></pre>
+<table>
+<thead>
+<tr>
+<th>엔진</th>
+<th>merge할 때 정렬 키가 같은 행을</th>
+<th>주 용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MergeTree</td>
+<td>그대로 둠 (합치지 않음)</td>
+<td>기본. 이벤트·로그 원본</td>
+</tr>
+<tr>
+<td>ReplacingMergeTree(ver, is_deleted)</td>
+<td><code>ver</code>가 가장 큰 1행만 남김</td>
+<td>최신 상태 테이블(사용자 정보, CDC 결과)</td>
+</tr>
+<tr>
+<td>SummingMergeTree</td>
+<td>숫자 열을 더해 1행으로</td>
+<td>단순 합계 카운터</td>
+</tr>
+<tr>
+<td>AggregatingMergeTree</td>
+<td><code>AggregateFunction</code> 상태를 합쳐 1행으로</td>
+<td>uniq·quantile 같은 복잡한 집계를 미리 계산</td>
+</tr>
+<tr>
+<td>CollapsingMergeTree(sign)</td>
+<td><code>sign=1</code>과 <code>sign=-1</code> 짝을 지워 없앰</td>
+<td>이전 행을 취소하고 새 행을 넣는 방식의 변경 기록</td>
+</tr>
+</tbody>
+</table>
+<p>모든 엔진의 공통점: <strong>합치기는 merge 때만, 같은 파티션 안에서만</strong> 일어납니다. merge가 언제 끝날지는 정해져 있지 않습니다.</p>
+<h2 id="3-동작-흐름-insert-하나가-집계-테이블에-반영되기까지">3. 동작 흐름: INSERT 하나가 집계 테이블에 반영되기까지<a class="headerlink" href="#3-동작-흐름-insert-하나가-집계-테이블에-반영되기까지" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-3. 동작 흐름: INSERT 하나가 집계 테이블에 반영되기까지</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant S as 원본 events
+    participant MV as daily_mv
+    participant T as daily_agg
+    participant M as 백그라운드 merge
+    C-&gt;&gt;S: INSERT 블록 (1월 데이터)
+    Note over MV: 아직 MV 없음 → 집계 테이블은 비어 있음
+    C-&gt;&gt;MV: CREATE MATERIALIZED VIEW ... TO daily_agg
+    C-&gt;&gt;S: INSERT 블록 (2월 데이터)
+    S-&gt;&gt;MV: 방금 들어온 블록 전달
+    MV-&gt;&gt;T: GROUP BY 결과(상태값)를 새 part로 INSERT
+    S--&gt;&gt;C: INSERT 완료 응답 (MV까지 끝난 뒤)
+    M-&gt;&gt;T: 같은 (날짜, 국가) 행의 상태를 합침
+    C-&gt;&gt;T: SELECT countMerge(...) GROUP BY ...
+    Note over C,T: merge 전이라도 쿼리의 GROUP BY + -Merge가 정답을 보장
+    C-&gt;&gt;S: DELETE FROM events WHERE ...
+    Note over MV,T: DELETE는 INSERT가 아니므로 MV가 실행되지 않음</code></pre>
+<ul>
+<li><strong>MV는 원본 테이블을 읽지 않습니다.</strong> 방금 INSERT된 블록만 봅니다. 그래서 MV 생성 전 데이터, 원본의 UPDATE·DELETE, 원본의 merge 결과는 집계에 반영되지 않습니다.</li>
+<li><strong>대상 테이블 merge는 정답과 무관하게 공간만 줄여 줍니다.</strong> 정답은 항상 쿼리에서 <code>GROUP BY</code> + <code>-Merge</code>(또는 <code>FINAL</code>)로 만듭니다.</li>
+</ul>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>명령 예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>최신 행만 남기는 테이블</td>
+<td><code>ENGINE = ReplacingMergeTree(ver, is_deleted) ORDER BY id</code></td>
+</tr>
+<tr>
+<td>읽을 때 merge 규칙 적용</td>
+<td><code>SELECT ... FROM t FINAL</code></td>
+</tr>
+<tr>
+<td>merge 없이 최신값 계산</td>
+<td><code>argMax(col, ver) ... GROUP BY id</code></td>
+</tr>
+<tr>
+<td>강제 merge (실습용)</td>
+<td><code>OPTIMIZE TABLE t FINAL</code></td>
+</tr>
+<tr>
+<td>집계 상태 열</td>
+<td><code>AggregateFunction(uniq, UInt32)</code>, 단순 합은 <code>SimpleAggregateFunction(sum, T)</code></td>
+</tr>
+<tr>
+<td>상태 만들기 / 합치기</td>
+<td><code>uniqState(x)</code> / <code>uniqMerge(state)</code></td>
+</tr>
+<tr>
+<td>증분 MV</td>
+<td><code>CREATE MATERIALIZED VIEW mv TO target AS SELECT ... FROM src GROUP BY ...</code></td>
+</tr>
+<tr>
+<td>backfill</td>
+<td><code>INSERT INTO target SELECT ...State(...) FROM src WHERE &lt;MV 이전 범위&gt; GROUP BY ...</code></td>
+</tr>
+<tr>
+<td>주기 재계산 MV</td>
+<td><code>CREATE MATERIALIZED VIEW v REFRESH EVERY 1 MINUTE ENGINE = MergeTree ORDER BY k AS SELECT ...</code></td>
+</tr>
+<tr>
+<td>즉시 재계산 / 완료 대기</td>
+<td><code>SYSTEM REFRESH VIEW db.v</code>, <code>SYSTEM WAIT VIEW db.v</code></td>
+</tr>
+<tr>
+<td>다른 정렬 사본</td>
+<td><code>ALTER TABLE t ADD PROJECTION p (SELECT * ORDER BY col)</code> → <code>MATERIALIZE PROJECTION p</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>저장소 루트에서 시작합니다. 서버는 <a href="../00-overview-first-query/">00 강의</a>의 Compose로 떠 있어야 합니다. 이 강의는 <code>l05</code> 데이터베이스만 만들고 <code>lab.events</code>는 읽기만 합니다. 아래 예상 출력은 실측값입니다(실측: ClickHouse 26.8.56.12, 4 vCPU). <code>ms</code>·<code>memory</code>는 매번 조금씩 다릅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>databases/clickhouse/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>chq<span class="w"> </span><span class="s2">"CREATE DATABASE IF NOT EXISTS l05"</span>
+</code></pre></div>
+<h3 id="lab-5-1-replacingmergetree에-버전이-다른-행-넣기">LAB 5-1. ReplacingMergeTree에 버전이 다른 행 넣기<a class="headerlink" href="#lab-5-1-replacingmergetree에-버전이-다른-행-넣기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>chq<span class="w"> </span><span class="s2">"CREATE TABLE l05.users</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="s2">     (user_id UInt32, name String, plan LowCardinality(String),</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="s2">      ver UInt32, is_deleted UInt8 DEFAULT 0)</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="s2">     ENGINE = ReplacingMergeTree(ver, is_deleted)</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="s2">     ORDER BY user_id"</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l05.users (user_id, name, plan, ver) VALUES (1,'kim','free',1),(2,'lee','free',1),(3,'park','free',1)"</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l05.users (user_id, name, plan, ver) VALUES (1,'kim','pro',2),(2,'lee','team',3)"</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l05.users (user_id, name, plan, ver) VALUES (2,'lee','pro',2)"</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l05.users (user_id, name, plan, ver, is_deleted) VALUES (3,'park','free',2,1)"</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>chq<span class="w"> </span><span class="s2">"SELECT count() AS active_parts FROM system.parts WHERE database='l05' AND table='users' AND active"</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>chq<span class="w"> </span><span class="s2">"SELECT user_id, plan, ver, is_deleted FROM l05.users ORDER BY user_id, ver"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>4
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>1   free    1   0
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>1   pro 2   0
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>2   free    1   0
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>2   pro 2   0
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>2   team    3   0
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>3   free    1   0
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>3   free    2   1
+</code></pre></div>
+<p>INSERT 4번 = part 4개. 아직 merge 전이라 <strong>옛 버전이 모두 보입니다.</strong> user 2는 <code>ver=3</code>(team)이 <code>ver=2</code>(pro)보다 먼저 들어왔습니다. 도착 순서가 아니라 <code>ver</code> 값이 최신을 결정합니다.</p>
+<h3 id="lab-5-2-지금-정확한-최신값-만들기-final과-argmax">LAB 5-2. 지금 정확한 최신값 만들기: FINAL과 argMax<a class="headerlink" href="#lab-5-2-지금-정확한-최신값-만들기-final과-argmax" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>chq<span class="w"> </span><span class="s2">"SELECT user_id, plan, ver FROM l05.users FINAL ORDER BY user_id"</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>chq<span class="w"> </span><span class="s2">"SELECT user_id, argMax(plan, ver) AS last_plan, max(ver) AS last_ver</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="s2">     FROM l05.users</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="s2">     GROUP BY user_id</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="s2">     HAVING argMax(is_deleted, ver) = 0</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="s2">     ORDER BY user_id"</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>chq<span class="w"> </span><span class="s2">"OPTIMIZE TABLE l05.users FINAL"</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>chq<span class="w"> </span><span class="s2">"SELECT user_id, plan, ver, is_deleted FROM l05.users ORDER BY user_id"</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>chq<span class="w"> </span><span class="s2">"SELECT count() AS active_parts FROM system.parts WHERE database='l05' AND table='users' AND active"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>1   pro 2
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>2   team    3
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>1   pro 2
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>2   team    3
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>1   pro 2   0
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>2   team    3   0
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>3   free    2   1
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>1
+</code></pre></div>
+<ul>
+<li><code>FINAL</code>과 <code>argMax</code> 모두 같은 정답(1=pro, 2=team, 3은 삭제)을 냅니다.</li>
+<li><code>OPTIMIZE ... FINAL</code>로 강제 merge하면 part가 1개로 줄고 옛 버전이 사라집니다. 하지만 <strong><code>is_deleted=1</code> 행 자체는 남습니다.</strong> 이 행을 물리적으로 지우는 <code>OPTIMIZE ... FINAL CLEANUP</code>은 26.8에서 <code>allow_experimental_replacing_merge_with_cleanup</code> 설정을 켜야 합니다. 그래서 일반 SELECT에도 <code>FINAL</code>(또는 <code>WHERE is_deleted = 0</code>)이 계속 필요합니다.</li>
+</ul>
+<h3 id="lab-5-3-aggregatingmergetree--materialized-view">LAB 5-3. AggregatingMergeTree + Materialized View<a class="headerlink" href="#lab-5-3-aggregatingmergetree--materialized-view" title="Permanent link">&para;</a></h3>
+<p>1월 데이터를 먼저 넣고, 그다음 MV를 만들고, 2월 데이터를 넣습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>chq<span class="w"> </span><span class="s2">"CREATE TABLE l05.events AS lab.events</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="s2">     ENGINE = MergeTree PARTITION BY toYYYYMM(event_time)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="s2">     ORDER BY (event_type, event_date, user_id, event_time)"</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l05.events SELECT * FROM lab.events WHERE event_date &lt; '2026-02-01'"</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>chq<span class="w"> </span><span class="s2">"CREATE TABLE l05.daily_agg</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="s2">     (event_date Date, country LowCardinality(String),</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="s2">      events  AggregateFunction(count),</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="s2">      users   AggregateFunction(uniq, UInt32),</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="s2">      revenue SimpleAggregateFunction(sum, Decimal(38, 2)))</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="s2">     ENGINE = AggregatingMergeTree ORDER BY (event_date, country)"</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>chq<span class="w"> </span><span class="s2">"CREATE MATERIALIZED VIEW l05.daily_mv TO l05.daily_agg AS</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="s2">     SELECT event_date, country,</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="s2">            countState() AS events, uniqState(user_id) AS users,</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="s2">            sum(toDecimal128(revenue, 2)) AS revenue</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="s2">     FROM l05.events GROUP BY event_date, country"</span>
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>chq<span class="w"> </span><span class="s2">"SELECT count() AS rows_in_agg FROM l05.daily_agg"</span>
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>
+<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l05.events SELECT * FROM lab.events WHERE event_date &gt;= '2026-02-01' AND event_date &lt; '2026-03-01'"</span>
+<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="c1"># 집계 테이블에서 월별 결과</span>
+<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>chq<span class="w"> </span><span class="s2">"SELECT toStartOfMonth(event_date) AS m, countMerge(events) AS ev, uniqMerge(users) AS u, sum(revenue) AS rev</span>
+<a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="s2">     FROM l05.daily_agg GROUP BY m ORDER BY m"</span>
+<a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="c1"># 원본에서 직접 계산한 정답</span>
+<a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>chq<span class="w"> </span><span class="s2">"SELECT toStartOfMonth(event_date) AS m, count() AS ev, uniq(user_id) AS u, sum(revenue) AS rev</span>
+<a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a><span class="s2">     FROM l05.events GROUP BY m ORDER BY m"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>0
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>2026-02-01  77835   14350   309684.54
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>2026-01-01  86545   15796   344949.82
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>2026-02-01  77835   14350   309684.54
+</code></pre></div>
+<p>MV를 만든 직후 집계 테이블은 <strong>0행</strong>입니다. 2월은 원본과 정확히 같지만 <strong>1월은 통째로 빠졌습니다.</strong> MV는 생성 이후의 INSERT만 봅니다.</p>
+<blockquote>
+<p>일별 행의 <code>uniq</code> 상태를 월로 합쳐도 사용자가 중복으로 세어지지 않습니다. 숫자가 아니라 "본 사용자 집합의 요약"을 합치기 때문입니다. 일별 고유 사용자 수를 그냥 더하면 이 값이 나오지 않습니다.</p>
+</blockquote>
+<h3 id="lab-5-4-backfill과-원본-delete">LAB 5-4. backfill과 원본 DELETE<a class="headerlink" href="#lab-5-4-backfill과-원본-delete" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># MV 이전 범위만 직접 넣기 (2월을 다시 넣으면 2배가 됨)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l05.daily_agg</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="s2">     SELECT event_date, country, countState(), uniqState(user_id), sum(toDecimal128(revenue, 2))</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="s2">     FROM l05.events WHERE event_date &lt; '2026-02-01'</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="s2">     GROUP BY event_date, country"</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>chq<span class="w"> </span><span class="s2">"SELECT toStartOfMonth(event_date) AS m, countMerge(events) AS ev, uniqMerge(users) AS u, sum(revenue) AS rev</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="s2">     FROM l05.daily_agg GROUP BY m ORDER BY m"</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="c1"># 원본에서 KR 삭제</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>chq<span class="w"> </span><span class="s2">"DELETE FROM l05.events WHERE country = 'KR'"</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>chq<span class="w"> </span><span class="s2">"SELECT count() AS kr_in_source FROM l05.events WHERE country = 'KR'"</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>chq<span class="w"> </span><span class="s2">"SELECT countMerge(events) AS kr_in_agg FROM l05.daily_agg WHERE country = 'KR'"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>2026-01-01  86545   15796   344949.82
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>2026-02-01  77835   14350   309684.54
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>0
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>32800
+</code></pre></div>
+<p>backfill 후 1월이 원본과 일치합니다. 원본의 KR은 0행이 됐지만 <strong>집계에는 32,800건이 그대로 남습니다.</strong> 원본 삭제·수정을 집계에 반영하려면 해당 범위(예: 해당 날짜 파티션)를 집계 테이블에서 지우고 다시 backfill하거나, 아래 Refreshable MV를 씁니다.</p>
+<h3 id="lab-5-5-refreshable-mv-주기마다-전체를-다시-계산">LAB 5-5. Refreshable MV: 주기마다 전체를 다시 계산<a class="headerlink" href="#lab-5-5-refreshable-mv-주기마다-전체를-다시-계산" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>chq<span class="w"> </span><span class="s2">"CREATE MATERIALIZED VIEW l05.country_snapshot</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="s2">     REFRESH EVERY 1 MINUTE</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s2">     ENGINE = MergeTree ORDER BY country AS</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="s2">     SELECT country, count() AS events FROM l05.events GROUP BY country"</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>chq<span class="w"> </span><span class="s2">"SYSTEM WAIT VIEW l05.country_snapshot"</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>chq<span class="w"> </span><span class="s2">"SELECT * FROM l05.country_snapshot ORDER BY country"</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l05.events SELECT * FROM lab.events WHERE event_date = '2026-03-01' AND country = 'KR'"</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>chq<span class="w"> </span><span class="s2">"SELECT count() AS kr_rows FROM l05.country_snapshot WHERE country = 'KR'"</span><span class="w">   </span><span class="c1"># 아직 반영 전</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>chq<span class="w"> </span><span class="s2">"SYSTEM REFRESH VIEW l05.country_snapshot"</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>chq<span class="w"> </span><span class="s2">"SYSTEM WAIT VIEW l05.country_snapshot"</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>chq<span class="w"> </span><span class="s2">"SELECT * FROM l05.country_snapshot ORDER BY country"</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>chq<span class="w"> </span><span class="s2">"SELECT view, status, last_success_time, next_refresh_time FROM system.view_refreshes WHERE database = 'l05'"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>DE  33090
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>JP  32920
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>SG  32860
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>US  32710
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>0
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>DE  33090
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>JP  32920
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>KR  525
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>SG  32860
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>US  32710
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>country_snapshot    Scheduled   2026-12-06 08:36:51 2026-12-06 08:37:00
+</code></pre></div>
+<ul>
+<li>생성 즉시 한 번 계산됩니다. 삭제된 KR은 없고, 원본 상태 그대로입니다(증분 MV와 다른 점).</li>
+<li>새 INSERT는 <strong>다음 refresh까지 보이지 않습니다.</strong> <code>next_refresh_time</code>이 정각 분(<code>02:51:00</code>)인 것처럼 <code>EVERY</code>는 시계 단위에 맞춰 실행됩니다.</li>
+<li>매번 원본 전체를 읽으므로 원본이 크면 비쌉니다. 작은 결과를 주기적으로 갱신할 때 씁니다.</li>
+</ul>
+<h3 id="lab-5-6-projection-다른-정렬-순서의-숨은-사본">LAB 5-6. Projection: 다른 정렬 순서의 숨은 사본<a class="headerlink" href="#lab-5-6-projection-다른-정렬-순서의-숨은-사본" title="Permanent link">&para;</a></h3>
+<p><code>l05.events</code>의 정렬 키는 <code>(event_type, event_date, user_id, ...)</code>라서 <code>user_id</code>만으로 찾으면 거의 다 읽습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nv">Q</span><span class="o">=</span><span class="s2">"SELECT count() FROM l05.events WHERE user_id = 4241"</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nv">ID</span><span class="o">=</span><span class="k">$(</span>newid<span class="k">)</span><span class="p">;</span><span class="w"> </span>chq<span class="w"> </span><span class="s2">"</span><span class="nv">$Q</span><span class="s2">"</span><span class="w"> </span><span class="nv">query_id</span><span class="o">=</span><span class="nv">$ID</span><span class="p">;</span><span class="w"> </span>qlog<span class="w"> </span><span class="nv">$ID</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>chq<span class="w"> </span><span class="s2">"ALTER TABLE l05.events ADD PROJECTION by_user (SELECT * ORDER BY user_id)"</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>chq<span class="w"> </span><span class="s2">"ALTER TABLE l05.events MATERIALIZE PROJECTION by_user"</span><span class="w"> </span><span class="nv">mutations_sync</span><span class="o">=</span><span class="m">1</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="nv">ID</span><span class="o">=</span><span class="k">$(</span>newid<span class="k">)</span><span class="p">;</span><span class="w"> </span>chq<span class="w"> </span><span class="s2">"</span><span class="nv">$Q</span><span class="s2">"</span><span class="w"> </span><span class="nv">query_id</span><span class="o">=</span><span class="nv">$ID</span><span class="p">;</span><span class="w"> </span>qlog<span class="w"> </span><span class="nv">$ID</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>chq<span class="w"> </span><span class="s2">"SELECT projections FROM system.query_log WHERE query_id = '</span><span class="nv">$ID</span><span class="s2">' AND type = 'QueryFinish'"</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="c1"># projection이 있는 테이블에 DELETE를 하면</span>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>chq<span class="w"> </span><span class="s2">"DELETE FROM l05.events WHERE user_id = 4241"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>10
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>{"read_rows":164905,"read_bytes":"804.69 KiB","result_rows":1,"ms":3,"memory":"5.19 MiB"}
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>10
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>{"read_rows":16909,"read_bytes":"66.05 KiB","result_rows":1,"ms":3,"memory":"5.21 MiB"}
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>['l05.events.by_user']
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>Code: 344. DB::Exception: DELETE query is not allowed for table l05.events because as it has projections and setting lightweight_mutation_projection_mode is set to THROW. User should change lightweight_mutation_projection_mode OR drop all the projections manually before running the query. (SUPPORT_IS_DISABLED) (version 26.8.56.12 (official build))
+</code></pre></div>
+<ul>
+<li>같은 답(10건)인데 읽은 행이 약 1/10로 줄었습니다. <code>query_log.projections</code>에 사용된 projection 이름이 남습니다.</li>
+<li>대가: 디스크를 더 쓰고(이 실습에서는 <code>SELECT *</code> 사본이라 원본의 약 40%), <strong>lightweight DELETE가 기본값에서 거부됩니다.</strong></li>
+</ul>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>chq<span class="w"> </span><span class="s2">"DROP DATABASE IF EXISTS l05"</span>
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Replacing·Summing·Aggregating의 합치기는 merge 때만</td>
+<td>merge 전에는 중복·부분 집계가 그대로 보임</td>
+<td>정답이 필요한 쿼리는 <code>FINAL</code>, <code>argMax</code>, <code>GROUP BY</code> + <code>-Merge</code></td>
+</tr>
+<tr>
+<td>합치기는 같은 파티션 안에서만</td>
+<td>파티션 키가 다른 같은 정렬 키 행은 영원히 따로 남음</td>
+<td>파티션 키를 바뀌지 않는 값(생성일 등)으로</td>
+</tr>
+<tr>
+<td><code>OPTIMIZE ... FINAL</code>은 무거움</td>
+<td>파티션 전체를 다시 씀. 운영에서 자주 돌리면 디스크 I/O 폭증</td>
+<td>실습·점검용으로만. 정답은 쿼리에서</td>
+</tr>
+<tr>
+<td><code>is_deleted=1</code> 행은 merge 후에도 남음</td>
+<td>디스크에 삭제 표시 행이 쌓임</td>
+<td><code>CLEANUP</code>은 26.8에서 실험 설정 필요. 파티션 단위 교체나 TTL 고려</td>
+</tr>
+<tr>
+<td>증분 MV는 INSERT 블록만 봄</td>
+<td>생성 전 데이터, 원본 UPDATE·DELETE, 원본 merge는 반영 안 됨</td>
+<td>생성 후 경계 이전 범위만 backfill, 수정이 잦으면 Refreshable MV</td>
+</tr>
+<tr>
+<td>MV가 실패하면 INSERT도 실패</td>
+<td>MV 대상 테이블 오류가 원본 INSERT를 막음. 일부 MV만 적용된 상태가 될 수 있음</td>
+<td>MV 쿼리를 단순하게, 대상 테이블 스키마 변경 시 MV도 함께</td>
+</tr>
+<tr>
+<td>backfill 범위 겹침</td>
+<td>MV가 이미 넣은 범위를 다시 넣으면 2배</td>
+<td>MV 생성 시각 이후 데이터와 겹치지 않는 조건(날짜·파티션)을 명시</td>
+</tr>
+<tr>
+<td>Refreshable MV는 매번 전체 재계산</td>
+<td>원본이 크면 refresh마다 큰 읽기</td>
+<td>결과가 작은 리포트·스냅샷에만. 새 데이터는 다음 주기까지 안 보임</td>
+</tr>
+<tr>
+<td>Projection이 있으면 lightweight DELETE 거부</td>
+<td><code>lightweight_mutation_projection_mode = THROW</code>(기본)</td>
+<td>설정을 <code>drop</code> 또는 <code>rebuild</code>로 바꾸거나 projection 제거 후 DELETE</td>
+</tr>
+<tr>
+<td>Projection은 디스크와 INSERT 비용 증가</td>
+<td>모든 INSERT가 사본도 씀</td>
+<td>자주 쓰는 다른 조회 패턴 1~2개에만</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Replacing 테이블에 같은 키가 여러 번 나옴</td>
+<td>정상(merge 전). <code>system.parts</code>의 active part 수, 쿼리에 <code>FINAL</code>이 있는지</td>
+</tr>
+<tr>
+<td><code>FINAL</code> 결과가 예상과 다른 행을 고름</td>
+<td><code>ver</code> 값이 같은 행끼리는 마지막에 들어간 행이 이김. 버전 열이 단조 증가하는지</td>
+</tr>
+<tr>
+<td>집계 테이블 숫자가 원본보다 작음</td>
+<td>MV 생성 시각 이전 데이터를 backfill했는지</td>
+</tr>
+<tr>
+<td>집계 테이블 숫자가 원본보다 큼</td>
+<td>backfill 범위가 MV 이후와 겹쳤는지, 원본에서 DELETE했는지</td>
+</tr>
+<tr>
+<td>MV에 데이터가 안 들어감</td>
+<td><code>system.tables</code>에서 MV의 <code>TO</code> 대상 확인, MV의 <code>FROM</code>이 실제 INSERT 대상 테이블인지</td>
+</tr>
+<tr>
+<td>Refreshable MV가 갱신 안 됨</td>
+<td><code>system.view_refreshes</code>의 <code>status</code>, <code>exception</code>, <code>next_refresh_time</code></td>
+</tr>
+<tr>
+<td>projection을 안 씀</td>
+<td><code>system.query_log.projections</code>가 비었는지, 기존 part에 <code>MATERIALIZE PROJECTION</code>을 했는지</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-더-보기">8. 더 보기<a class="headerlink" href="#8-더-보기" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://clickhouse.com/docs/engines/table-engines/mergetree-family/replacingmergetree">ReplacingMergeTree</a></li>
+<li><a href="https://clickhouse.com/docs/engines/table-engines/mergetree-family/aggregatingmergetree">AggregatingMergeTree</a></li>
+<li><a href="https://clickhouse.com/docs/materialized-view/incremental-materialized-view">Incremental Materialized View</a></li>
+<li><a href="https://clickhouse.com/docs/materialized-view/refreshable-materialized-view">Refreshable Materialized View</a></li>
+<li><a href="https://clickhouse.com/docs/sql-reference/statements/alter/projection">Projection 문법</a></li>
+<li>원리를 더 깊이: <a href="../../advanced/06-materialization-and-lifecycle/">심화 06 집계 상태·MV·backfill·TTL</a>, <a href="../../advanced/05-ingestion-and-correctness/">심화 05 적재·Replacing 정확성</a></li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>ReplacingMergeTree 테이블에서 <code>SELECT count()</code>가 실제 사용자 수보다 큰 이유는? 정확한 수를 얻는 방법 두 가지는?</li>
+<li>어제 만든 증분 MV의 집계가 원본보다 작습니다. 가장 먼저 의심할 원인과 해결 방법은?</li>
+<li>원본에서 잘못 들어간 하루치 데이터를 지웠습니다. 증분 MV 집계 테이블은 자동으로 고쳐질까요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. merge 전에는 옛 버전 행이 남아 있기 때문입니다. `SELECT count() FROM t FINAL`, 또는 `SELECT uniqExact(user_id)`/`argMax` + `GROUP BY`로 키마다 최신 행만 세면 됩니다.
+2. MV 생성 이전 데이터가 없는 것입니다. MV는 생성 후 INSERT만 봅니다. MV 생성 시점 이전 범위만 골라 `INSERT INTO 대상 SELECT ...State(...) ... GROUP BY ...`로 backfill합니다.
+3. 아닙니다. DELETE는 INSERT가 아니라서 MV가 실행되지 않습니다. 집계 테이블에서 그 날짜 범위를 지우고 원본에서 다시 backfill해야 합니다.
+
+</details>
+
+<hr />
+<p><a href="../04-insert-merge-mutation/">← 04 INSERT·merge·mutation</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-joins-and-aggregation/">다음: 06 JOIN·집계 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../04-insert-merge-mutation/" class="md-footer__link md-footer__link--prev" aria-label="이전: 04. INSERT·merge·mutation 딥다이브 — 쓰기는 새 part, 고치기는 다시 쓰기">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                04. INSERT·merge·mutation 딥다이브 — 쓰기는 새 part, 고치기는 다시 쓰기
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../06-joins-and-aggregation/" class="md-footer__link md-footer__link--next" aria-label="다음: 06. JOIN·집계·근사 딥다이브 — 오른쪽 테이블은 메모리로, 고유 수는 요약으로">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                06. JOIN·집계·근사 딥다이브 — 오른쪽 테이블은 메모리로, 고유 수는 요약으로
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,3625 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/databases/olap-internals/lessons/13-duckdb-yellowbrick-redshift/">
+      
+      
+        <link rel="prev" href="../12-cloud-warehouses/">
+      
+      
+        <link rel="next" href="../../labs/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>13. DuckDB, Yellowbrick, Redshift — 임베디드, OS 우회, 컴파일 캐시 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#13-duckdb-yellowbrick-redshift--임베디드-os-우회-컴파일-캐시" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              13. DuckDB, Yellowbrick, Redshift — 임베디드, OS 우회, 컴파일 캐시
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터베이스
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/environment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 환경
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../benchmarks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    벤치마크
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../clickhouse/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../db-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DB 내부 구조(CMU 15-445)
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../duckdb/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DuckDB
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../mysql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../neo4j/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neo4j
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_9" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OLAP 내부 구조(CMU 15-721)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_9" id="__nav_5_9_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OLAP 내부 구조(CMU 15-721)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15-721 OLAP 내부 구조 — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_9_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5_9_3" id="__nav_5_9_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_9_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_9_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. 현대 OLAP 시스템 — 쿼리 하나가 지나가는 길
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-storage-layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 저장 레이아웃 — 행·열·PAX와 Parquet 파일 속
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-encoding-compression/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 인코딩·압축 — 덜 저장하고, 압축된 채로 계산하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-execution-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 실행 모델 — 튜플 하나씩, 전부 한 번에, 벡터 단위로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-vectorization-simd/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 벡터화와 SIMD — 명령 하나로 값 여러 개
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-compilation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 쿼리 컴파일과 코드 생성 — 쿼리마다 전용 프로그램 만들기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-scheduling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 스케줄링 — 코어 여러 개에 일을 나누는 법
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-hash-joins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 병렬 해시 조인 — 가장 비싼 연산을 코어 여러 개로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-multiway-joins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08. 다중 조인(WCOJ)과 프로파일링 — 중간 결과가 폭발할 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09-udf-networking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    09. UDF 최적화와 네트워크 프로토콜 — 엔진 바깥과 만나는 두 경계
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10-optimizer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. 쿼리 옵티마이저 — 같은 답을 내는 계획 중 가장 싼 것 고르기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../11-cost-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. 비용 모델과 카디널리티 추정 — 옵티마이저는 왜 틀리나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../12-cloud-warehouses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. 클라우드 웨어하우스 — BigQuery, Databricks Photon, Snowflake
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. DuckDB, Yellowbrick, Redshift — 임베디드, OS 우회, 컴파일 캐시
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. DuckDB, Yellowbrick, Redshift — 임베디드, OS 우회, 컴파일 캐시
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-세-시스템의-위치" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 세 시스템의 위치
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-duckdb가-pull에서-push로-바꾼-이유" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: DuckDB가 pull에서 push로 바꾼 이유
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-1-dataframe을-적재-없이-쿼리하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-1. DataFrame을 적재 없이 쿼리하기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-2-dictionary-vector-사전-값에만-함수-적용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-2. dictionary vector: 사전 값에만 함수 적용
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-3-내-시스템의-transparent-huge-pages-설정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-3. 내 시스템의 Transparent Huge Pages 설정
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-4-정렬-키로-건너뛰기-redshift-sortkey와-같은-원리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-4. 정렬 키로 건너뛰기 (Redshift SORTKEY와 같은 원리)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-5-타입을-아는-압축-az64와-같은-계열" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-5. 타입을 아는 압축 (AZ64와 같은 계열)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-6-컴파일-캐시-다시-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-6. 컴파일 캐시 다시 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15-721 OLAP 내부 구조 쉬운 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../postgresql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-세-시스템의-위치" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 세 시스템의 위치
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-duckdb가-pull에서-push로-바꾼-이유" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: DuckDB가 pull에서 push로 바꾼 이유
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-1-dataframe을-적재-없이-쿼리하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-1. DataFrame을 적재 없이 쿼리하기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-2-dictionary-vector-사전-값에만-함수-적용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-2. dictionary vector: 사전 값에만 함수 적용
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-3-내-시스템의-transparent-huge-pages-설정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-3. 내 시스템의 Transparent Huge Pages 설정
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-4-정렬-키로-건너뛰기-redshift-sortkey와-같은-원리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-4. 정렬 키로 건너뛰기 (Redshift SORTKEY와 같은 원리)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-5-타입을-아는-압축-az64와-같은-계열" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-5. 타입을 아는 압축 (AZ64와 같은 계열)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-13-6-컴파일-캐시-다시-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 13-6. 컴파일 캐시 다시 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/databases/olap-internals/lessons/13-duckdb-yellowbrick-redshift.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="13-duckdb-yellowbrick-redshift--임베디드-os-우회-컴파일-캐시">13. DuckDB, Yellowbrick, Redshift — 임베디드, OS 우회, 컴파일 캐시<a class="headerlink" href="#13-duckdb-yellowbrick-redshift--임베디드-os-우회-컴파일-캐시" title="Permanent link">&para;</a></h1>
+<p><a href="../../learning-path/">학습 순서</a> · <a href="../12-cloud-warehouses/">← 12 클라우드 웨어하우스</a> · <a href="../../">코스 처음으로</a></p>
+<p><a href="../../glossary/#13-duckdbyellowbrickredshift">용어 사전</a> · 원 강의 <a href="https://www.youtube.com/watch?v=4iD4h4sGLz4">#20 DuckDB</a>, <a href="https://www.youtube.com/watch?v=hkTK6Auh5vE">#21 Yellowbrick</a>, <a href="https://www.youtube.com/watch?v=T9-MM8oHzsM">#22 Amazon Redshift</a> · 필수 논문 <a href="https://15721.courses.cs.cmu.edu/spring2024/papers/20-duckdb/2019-duckdbdemo.pdf">DuckDB (SIGMOD 2019 데모)</a>, <a href="https://15721.courses.cs.cmu.edu/spring2024/papers/21-yellowbrick/p2-cusack.pdf">Yellowbrick (CIDR 2024)</a>, <a href="https://15721.courses.cs.cmu.edu/spring2024/papers/22-redshift/redshift-sigmod2022.pdf">Amazon Redshift Re-invented (SIGMOD 2022)</a></p>
+<p><strong>한 줄 요약:</strong> 마지막 세 시스템은 방향이 완전히 다르다. DuckDB는 서버 없이 <strong>애플리케이션 프로세스 안에서</strong> 도는 분석 엔진(분석용 SQLite)으로, 같은 메모리의 DataFrame을 그대로 쿼리한다. Yellowbrick은 고빈도 매매 시스템처럼 <strong>OS를 최대한 피한다</strong>(자체 메모리 할당자, huge page, 사용자 공간 스케줄러·네트워크). Redshift는 쿼리 조각을 C++로 만들어 컴파일하되 <strong>전 세계 클러스터가 공유하는 캐시</strong>로 컴파일 시간을 거의 없앴다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>DuckDB의 push 기반 전환 이유, unified vector format(flat·constant·dictionary·sequence), DataFrame 직접 쿼리를 설명하고 측정합니다.</li>
+<li>Yellowbrick의 "OS 피하기" 설계(huge page, THP 끄기, rendezvous hashing)를 말하고 내 시스템 설정을 확인합니다.</li>
+<li>Redshift의 컴파일 캐시, 정렬·분배 키, 타입별 인코딩(AZ64)을 ClickHouse의 비슷한 기능으로 실습합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>임베디드 DB</td>
+<td>앱 안에 들어간 계산기</td>
+<td>별도 서버 없이 라이브러리로 링크되어 같은 프로세스에서 실행</td>
+</tr>
+<tr>
+<td>Unified vector format</td>
+<td>벡터를 담는 네 가지 상자</td>
+<td>flat(그냥 배열), constant(값 하나 반복), dictionary(사전 + 번호), sequence(시작값 + 증가량)</td>
+</tr>
+<tr>
+<td>Zero-copy 스캔</td>
+<td>남의 책상 자료를 그 자리에서 읽기</td>
+<td>pandas·Arrow 메모리를 복사하지 않고 포인터로 읽음</td>
+</tr>
+<tr>
+<td>Extension</td>
+<td>앱스토어</td>
+<td>httpfs, iceberg, spatial처럼 필요할 때만 불러오는 기능 묶음</td>
+</tr>
+<tr>
+<td>Huge page</td>
+<td>큰 쪽지 묶음</td>
+<td>4KB 대신 2MB 페이지. TLB 미스 감소</td>
+</tr>
+<tr>
+<td>THP</td>
+<td>OS가 알아서 묶어 주는 huge page</td>
+<td>Transparent Huge Pages. 백그라운드 병합 때문에 DB에는 예측 불가한 지연</td>
+</tr>
+<tr>
+<td>Rendezvous hashing</td>
+<td>파일마다 워커 순위표</td>
+<td>hash(파일, 워커)가 가장 큰 워커에 배정. 워커 변화 시 그 워커 몫만 이동</td>
+</tr>
+<tr>
+<td>컴파일 캐시</td>
+<td>만들어 둔 부품 창고</td>
+<td>같은 모양 쿼리 조각의 컴파일 결과를 재사용</td>
+</tr>
+<tr>
+<td>정렬 키 / 분배 키</td>
+<td>서랍 정리 순서 / 어느 서랍장에 넣을지</td>
+<td>Redshift <code>SORTKEY</code>(zone map 건너뛰기), <code>DISTKEY</code>(노드 배치)</td>
+</tr>
+<tr>
+<td>AZ64</td>
+<td>숫자·날짜 전용 압축</td>
+<td>Redshift 독자 인코딩. 타입을 알고 압축하는 경량 코덱</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조-세-시스템의-위치">2. 구조: 세 시스템의 위치<a class="headerlink" href="#2-구조-세-시스템의-위치" title="Permanent link">&para;</a></h2>
+<p><strong>그림 13-1. 물리 구조: DuckDB·Yellowbrick·Redshift의 배치</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph DK["DuckDB (프로세스 안)"]
+        app["Python·R·앱"] -- "같은 메모리" --&gt; dk["DuckDB 라이브러리&lt;br/&gt;push 벡터화 + morsel"]
+        dk --&gt; f1["단일 파일 DB / Parquet / S3"]
+        app -. "DataFrame 포인터" .-&gt; dk
+    end
+    subgraph YB["Yellowbrick (클러스터)"]
+        pg["PostgreSQL 포크&lt;br/&gt;파싱·계획"] --&gt; sch["중앙 스케줄러&lt;br/&gt;(100ms 동기화)"]
+        pg --&gt; cs["컴파일 서비스&lt;br/&gt;C++ → LLVM"]
+        sch --&gt; wk["워커: 코루틴,&lt;br/&gt;자체 메모리·네트워크"]
+        wk --&gt; obj["객체 저장소 + 로컬 캐시"]
+    end
+    subgraph RS["Redshift (클러스터)"]
+        ld["리더 노드&lt;br/&gt;계획·C++ 생성"] --&gt; gc["전역 컴파일 캐시&lt;br/&gt;(플릿 공유)"]
+        ld --&gt; cn["컴퓨트 노드(슬라이스)"]
+        cn --&gt; rms["RMS: 로컬 SSD + S3"]
+        cn --&gt; aq["AQUA: 저장 옆 필터 가속"]
+    end</code></pre>
+<p><strong>그림 13-2. 논리 구조: 세 시스템의 실행 방식 비교</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    Q["같은 물리 계획"] --&gt; D["DuckDB&lt;br/&gt;push 기반 벡터화 + morsel"]
+    Q --&gt; Y["Yellowbrick&lt;br/&gt;C++ 생성 → LLVM 컴파일&lt;br/&gt;+ 코루틴 워커"]
+    Q --&gt; R["Redshift&lt;br/&gt;C++ 생성 컴파일&lt;br/&gt;+ 전역 컴파일 캐시"]
+    D --&gt; X1["컴파일 없음&lt;br/&gt;해석 비용을 벡터로 나눔"]
+    Y --&gt; X2["컴파일 비용 vs 실행 속도"]
+    R --&gt; X3["캐시로 컴파일 비용 숨김"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class D,Y,R proc</code></pre>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>DuckDB</th>
+<th>Yellowbrick</th>
+<th>Redshift</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>배포</td>
+<td>라이브러리(서버 없음), WASM으로 브라우저도</td>
+<td>Kubernetes, 클라우드·온프레미스</td>
+<td>AWS 관리형, 서버리스</td>
+</tr>
+<tr>
+<td>실행</td>
+<td>push 벡터화 + morsel</td>
+<td>코드 생성(LLVM) + 코루틴</td>
+<td>코드 생성(C++) + 벡터화 primitive 혼합</td>
+</tr>
+<tr>
+<td>옵티마이저</td>
+<td>unnesting(Neumann), DP 조인 순서</td>
+<td>PostgreSQL식 단계형 + DP</td>
+<td>PostgreSQL 기원</td>
+</tr>
+<tr>
+<td>특이점</td>
+<td>DataFrame 직접 쿼리, extension</td>
+<td>OS 우회(HFT식)</td>
+<td>전역 컴파일 캐시, 자동 튜닝</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름-duckdb가-pull에서-push로-바꾼-이유">3. 동작 흐름: DuckDB가 pull에서 push로 바꾼 이유<a class="headerlink" href="#3-동작-흐름-duckdb가-pull에서-push로-바꾼-이유" title="Permanent link">&para;</a></h2>
+<p><strong>그림 13-3. 동작 흐름: DuckDB가 pull에서 push로 바꾼 이유</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant S as 중앙 스케줄러
+    participant P1 as 파이프라인 1 태스크
+    participant IO as S3 HTTP 읽기
+    participant P2 as 파이프라인 2 태스크
+    S-&gt;&gt;P1: morsel 하나 처리
+    P1-&gt;&gt;IO: 다음 row group 요청 (수십 ms 대기)
+    P1--&gt;&gt;S: 대기 상태로 반환 (스택에 상태 없음)
+    S-&gt;&gt;P2: 그동안 다른 파이프라인 실행
+    IO--&gt;&gt;S: 데이터 도착
+    S-&gt;&gt;P1: 이어서 처리
+    Note over P1,S: pull(Volcano)은 호출 스택 자체가 실행 상태라&lt;br/&gt;중간에 멈추고 다른 일을 하기 어려움</code></pre>
+<p>강의에서 강조한 DuckDB의 성공 요인은 기술보다 <strong>시기와 사용 편의성</strong>입니다. <code>pip install</code> 한 줄, 서버 설정 없음, 데이터 과학자가 이미 쓰는 DataFrame을 그대로 쿼리. 시간대·날짜 처리처럼 직접 만들기 싫은 기능은 ICU 같은 extension으로 빼서 코어를 작게 유지했습니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>시스템</th>
+<th>기법</th>
+<th>강의 포인트</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DuckDB</td>
+<td>Unified vector format</td>
+<td>Velox와 함께 설계해 호환. 문자열은 16바이트 German-style(<a href="../02-encoding-compression/">02강</a>)</td>
+</tr>
+<tr>
+<td>DuckDB</td>
+<td>MotherDuck 하이브리드 실행</td>
+<td>쿼리 일부는 로컬, 일부는 클라우드</td>
+</tr>
+<tr>
+<td>Yellowbrick</td>
+<td>시작 시 메모리 전부 확보, NUMA 인지 락 프리 할당자</td>
+<td>malloc 경합 제거</td>
+</tr>
+<tr>
+<td>Yellowbrick</td>
+<td>2MB huge page, 파일 페이지도 2MB</td>
+<td>L3 캐시 크기에 맞춤. <strong>THP는 끄라</strong>(Pavlo 강조)</td>
+</tr>
+<tr>
+<td>Yellowbrick</td>
+<td>사용자 공간 스레드 스케줄러</td>
+<td>리눅스 스케줄러보다 500배 빠르다고 주장(쿼리가 500배 빨라진다는 뜻은 아님)</td>
+</tr>
+<tr>
+<td>Yellowbrick</td>
+<td>rendezvous(HRW) hashing</td>
+<td>전역 라우팅 표 없이 파일 → 워커 배정</td>
+</tr>
+<tr>
+<td>Redshift</td>
+<td>전역 컴파일 캐시</td>
+<td>논문 기준 적중률 99.95%, 로컬 미스 중 87%가 전역에서 적중</td>
+</tr>
+<tr>
+<td>Redshift</td>
+<td>AQUA</td>
+<td>저장 계층 옆 전용 칩으로 필터·집계 pushdown</td>
+</tr>
+<tr>
+<td>Redshift</td>
+<td>자동 튜닝(ATO)</td>
+<td>정렬·분배 키를 사용 패턴으로 자동 추천·적용</td>
+</tr>
+<tr>
+<td>Redshift</td>
+<td>열별 인코딩</td>
+<td>AZ64, delta, runlength, bytedict, zstd 등 열마다 지정</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>databases/olap-internals/labs/env.sh
+</code></pre></div>
+<h3 id="lab-13-1-dataframe을-적재-없이-쿼리하기">LAB 13-1. DataFrame을 적재 없이 쿼리하기<a class="headerlink" href="#lab-13-1-dataframe을-적재-없이-쿼리하기" title="Permanent link">&para;</a></h3>
+<p><code>pip install duckdb pandas numpy</code>가 필요합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>-I<span class="w"> </span><span class="s2">"</span><span class="nv">$OLAP_LABS</span><span class="s2">/pandas_scan.py"</span>
+</code></pre></div>
+<p>예상 출력(실행마다 수십 ms 정도 오차):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pandas groupby                      0.074초  12784457.09
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>DuckDB가 df를 바로 쿼리(복사 없음)            0.040초  12784457.09
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>DuckDB 테이블로 복사(적재)                  0.037초  (5000000,)
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>복사한 테이블에서 쿼리                        0.012초  12784457.09
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>결과를 다시 DataFrame으로                  0.012초  (200, 2)
+</code></pre></div>
+<ul>
+<li>파이썬 변수 <code>df</code>를 SQL에서 테이블 이름처럼 썼습니다. DuckDB가 같은 프로세스의 메모리를 포인터로 읽기 때문에 적재 단계가 없습니다. 서버형 DB라면 이 500만 행을 네트워크로 보내야 합니다(<a href="../09-udf-networking/">09강</a>).</li>
+<li>자기 형식으로 적재한 뒤에는 5배 빠릅니다. 자주 쓰는 데이터는 적재하고, 한 번 보는 데이터는 바로 쿼리하는 식으로 고르면 됩니다.</li>
+</ul>
+<h3 id="lab-13-2-dictionary-vector-사전-값에만-함수-적용">LAB 13-2. dictionary vector: 사전 값에만 함수 적용<a class="headerlink" href="#lab-13-2-dictionary-vector-사전-값에만-함수-적용" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>dq<span class="w"> </span><span class="s2">"CREATE OR REPLACE TABLE strs2 AS</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="s2">    SELECT 'product_name_' || i AS uniq_s, 'product_name_' || (i % 1000) AS dict_s</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="s2">    FROM range(5000000) t(i)"</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">for</span><span class="w"> </span>c<span class="w"> </span><span class="k">in</span><span class="w"> </span>uniq_s<span class="w"> </span>dict_s<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$c</span><span class="s2">: "</span><span class="p">;</span><span class="w"> </span>dqt<span class="w"> </span><span class="s2">"SET threads = 1; SELECT sum(length(upper(</span><span class="nv">$c</span><span class="s2">))) FROM strs2"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="k">done</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uniq_s: Run Time (s): real 0.273 user 0.228540 sys 0.042309
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>dict_s: Run Time (s): real 0.023 user 0.022222 sys 0.000448
+</code></pre></div>
+<p>행 수도 함수도 같은데 7~15배 차이입니다. <code>dict_s</code>는 서로 다른 값이 1,000개뿐이라 DuckDB가 사전 압축으로 저장하고, 스캔 결과를 <strong>dictionary vector</strong>(사전 + 번호)로 넘깁니다. <code>upper</code>는 사전 값 1,000개에만 적용되고 번호는 그대로 둡니다. unified vector format이 "압축된 상태로 계산하기"를 가능하게 하는 예입니다.</p>
+<h3 id="lab-13-3-내-시스템의-transparent-huge-pages-설정">LAB 13-3. 내 시스템의 Transparent Huge Pages 설정<a class="headerlink" href="#lab-13-3-내-시스템의-transparent-huge-pages-설정" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>cat<span class="w"> </span>/sys/kernel/mm/transparent_hugepage/enabled
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cat<span class="w"> </span>/sys/kernel/mm/transparent_hugepage/defrag
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>grep<span class="w"> </span>-i<span class="w"> </span>hugepages<span class="w"> </span>/proc/meminfo<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-3
+</code></pre></div>
+<p>출력 예시(검증 머신):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>always [madvise] never
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>always defer defer+madvise [madvise] never
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>AnonHugePages:         0 kB
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>ShmemHugePages:        0 kB
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>FileHugePages:     10240 kB
+</code></pre></div>
+<p>대괄호가 현재 값입니다. <code>madvise</code>는 프로그램이 요청한 메모리에만 THP를 쓰는 설정이라 비교적 안전합니다. <code>[always]</code>면 커널이 모든 메모리를 백그라운드에서 2MB로 합치느라 DB에 예측 불가한 지연을 줄 수 있습니다. 그래서 Yellowbrick·Redis·MongoDB 등 여러 DB 문서가 THP를 끄거나 <code>madvise</code>로 두라고 권합니다. 바꾸려면 <code>echo madvise | sudo tee /sys/kernel/mm/transparent_hugepage/enabled</code>(재부팅 시 원래대로)입니다. 운영 서버에서는 영향 범위를 확인한 뒤에 바꾸세요.</p>
+<h3 id="lab-13-4-정렬-키로-건너뛰기-redshift-sortkey와-같은-원리">LAB 13-4. 정렬 키로 건너뛰기 (Redshift SORTKEY와 같은 원리)<a class="headerlink" href="#lab-13-4-정렬-키로-건너뛰기-redshift-sortkey와-같은-원리" title="Permanent link">&para;</a></h3>
+<p>ClickHouse의 <code>sales</code>는 <code>ORDER BY (sale_date, store_id)</code>로 만들었습니다(<code>olap_ch_load</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>chq<span class="w"> </span><span class="s2">"EXPLAIN indexes = 1 SELECT count() FROM sales</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="s2">     WHERE sale_date BETWEEN '2025-03-01' AND '2025-03-07'"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'Parts|Granules'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>│        Parts: 1 | Granules: 7
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>│            Parts: 1/1
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>│            Granules: 7/611
+</code></pre></div>
+<p>첫 단계(part의 min/max)에서 612개 granule 중 약 130개(part 하나, 백그라운드 병합 상태에 따라 다름)로, 두 번째 단계(정렬 키 인덱스)에서 7개로 줄었습니다. 전체의 1%만 읽습니다. Redshift의 정렬 키 + zone map, Snowflake의 micro-partition pruning(<a href="../12-cloud-warehouses/">12강</a> LAB 12-4)과 같은 생각입니다.</p>
+<h3 id="lab-13-5-타입을-아는-압축-az64와-같은-계열">LAB 13-5. 타입을 아는 압축 (AZ64와 같은 계열)<a class="headerlink" href="#lab-13-5-타입을-아는-압축-az64와-같은-계열" title="Permanent link">&para;</a></h3>
+<p>같은 열을 범용 압축(LZ4)과 타입 전용 코덱으로 저장해 크기를 비교합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>chq<span class="w"> </span><span class="s2">"DROP TABLE IF EXISTS codec_test"</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>chq<span class="w"> </span><span class="s2">"CREATE TABLE codec_test (</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s2">  id_lz4 Int64 CODEC(LZ4), id_delta Int64 CODEC(Delta, ZSTD), id_t64 Int64 CODEC(T64, LZ4),</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="s2">  qty_lz4 Int32 CODEC(LZ4), qty_t64 Int32 CODEC(T64, LZ4),</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="s2">  d_lz4 Date32 CODEC(LZ4), d_dd Date32 CODEC(DoubleDelta, LZ4)</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="s2">) ENGINE = MergeTree ORDER BY tuple()"</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO codec_test</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="s2">     SELECT sale_id, sale_id, sale_id, qty, qty, sale_date, sale_date FROM sales ORDER BY sale_id"</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>chq<span class="w"> </span><span class="s2">"OPTIMIZE TABLE codec_test FINAL"</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>chq<span class="w"> </span><span class="s2">"SELECT name, formatReadableSize(data_uncompressed_bytes) AS raw,</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="s2">            formatReadableSize(data_compressed_bytes) AS comp,</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="s2">            round(data_uncompressed_bytes / data_compressed_bytes, 1) AS ratio</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="s2">     FROM system.columns WHERE database = 'lab' AND table = 'codec_test'</span>
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="s2">     FORMAT PrettyCompactNoEscapes"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>   ┌─name─────┬─raw───────┬─comp──────┬─ratio─┐
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>1. │ id_lz4   │ 38.15 MiB │ 19.10 MiB │     2 │
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>2. │ id_delta │ 38.15 MiB │ 1.85 MiB  │  20.6 │
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>3. │ id_t64   │ 38.15 MiB │ 1.25 MiB  │  30.6 │
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>4. │ qty_lz4  │ 19.07 MiB │ 11.46 MiB │   1.7 │
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>5. │ qty_t64  │ 19.07 MiB │ 1.81 MiB  │  10.5 │
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>6. │ d_lz4    │ 19.07 MiB │ 91.37 KiB │ 213.8 │
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>7. │ d_dd     │ 19.07 MiB │ 26.56 KiB │ 735.5 │
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>   └──────────┴───────────┴───────────┴───────┘
+</code></pre></div>
+<ul>
+<li>1~10 값인 <code>qty</code>는 32비트 중 4비트만 쓰므로, 비트 폭을 줄이는 T64가 LZ4보다 6배 작습니다(<a href="../02-encoding-compression/">02강</a>의 bit packing).</li>
+<li>거의 1씩 증가하는 <code>sale_id</code>는 Delta(차이 저장)나 T64가 LZ4보다 10~15배 작습니다.</li>
+<li>정렬된 날짜는 원래도 잘 압축되지만, DoubleDelta(차이의 차이)는 3배 더 줄입니다.</li>
+</ul>
+<p>Redshift의 AZ64도 이런 "숫자·날짜 타입을 아는 경량 인코딩"입니다. 열마다 인코딩을 고르는 것은 Redshift·ClickHouse 모두 사용자에게 열려 있고, Redshift는 자동 추천(ATO)까지 합니다.</p>
+<h3 id="lab-13-6-컴파일-캐시-다시-보기">LAB 13-6. 컴파일 캐시 다시 보기<a class="headerlink" href="#lab-13-6-컴파일-캐시-다시-보기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>olap<span class="w"> </span>compilecache
+</code></pre></div>
+<p><a href="../05-compilation/">05강</a> LAB 5-3의 시뮬레이션입니다. 쿼리 조각이 Zipf 분포(소수 조각이 대부분 반복)로 나온다고 가정하면, 로컬 미스 중 전역 캐시에서 찾는 비율이 85.2%로 Redshift 논문 수치(87%)와 비슷하게 나옵니다. 클러스터가 많을수록 전역 캐시는 더 빨리 채워집니다(<code>olap compilecache --clusters 500</code>으로 확인). 컴파일 결과가 "이 타입의 열에 이 필터" 수준의 코드라 고객 데이터가 들어 있지 않으므로, 다른 고객과 공유해도 보안 문제가 없다는 점이 이 설계의 전제입니다.</p>
+<h2 id="6-제약사항">6. 제약사항<a class="headerlink" href="#6-제약사항" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>왜</th>
+<th>대응</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DuckDB 단일 노드</td>
+<td>수평 확장(여러 서버) 없음</td>
+<td>한 머신 메모리·디스크 안의 데이터에 적합. 더 크면 MotherDuck·분산 엔진</td>
+</tr>
+<tr>
+<td>DuckDB 동시 쓰기</td>
+<td>한 파일을 여러 프로세스가 쓰기 모드로 못 엶</td>
+<td>쓰는 프로세스 하나, 나머지는 읽기 전용</td>
+</tr>
+<tr>
+<td>OS 우회 비용</td>
+<td>자체 할당자·스케줄러·드라이버는 개발·디버깅이 어려움</td>
+<td>대부분 시스템은 huge page·THP 설정 정도만</td>
+</tr>
+<tr>
+<td>컴파일 캐시 콜드 스타트</td>
+<td>새 버전 배포 시 캐시가 비어 있음</td>
+<td>Redshift는 업그레이드 전 백그라운드 재컴파일</td>
+</tr>
+<tr>
+<td>벤더 수치</td>
+<td>Yellowbrick 논문만 실수치를 공개</td>
+<td>벤치마크 조건(데이터 적재 포함 여부 등)을 비판적으로 읽기</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>확인</th>
+<th>해결</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pandas_scan.py</code>에서 <code>ModuleNotFoundError</code></td>
+<td><code>python3 -c "import duckdb, pandas, numpy"</code></td>
+<td><code>pip install duckdb pandas numpy</code></td>
+</tr>
+<tr>
+<td><code>fetchone</code> 관련 AttributeError</td>
+<td>DuckDB 2.0부터 relation에 <code>fetchone()</code> 없음</td>
+<td><code>fetchall()[0][0]</code> 사용(스크립트는 이미 반영)</td>
+</tr>
+<tr>
+<td>LAB 13-4에서 Granules가 612/612</td>
+<td><code>chq "SHOW CREATE TABLE sales"</code>의 ORDER BY</td>
+<td><code>olap_ch_load</code>로 다시 적재</td>
+</tr>
+<tr>
+<td>THP 파일이 없음</td>
+<td>컨테이너·macOS</td>
+<td>리눅스 호스트에서만 확인 가능</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>DuckDB가 pull에서 push 기반으로 바꾼 엔지니어링상의 이유는?</li>
+<li>LAB 13-2에서 <code>dict_s</code>가 훨씬 빠른 이유를 unified vector format으로 설명하세요.</li>
+<li>Yellowbrick이 THP를 끄고 직접 huge page를 관리하는 이유는?</li>
+<li>rendezvous hashing이 consistent hashing과 비교해 갖는 장점은? (<a href="../12-cloud-warehouses/">12강</a> LAB 12-2 숫자 참고)</li>
+<li>Redshift가 컴파일 결과를 다른 고객과 공유해도 되는 이유는?</li>
+</ol>
+<details><summary>답</summary>
+
+1. pull 방식은 호출 스택이 곧 실행 상태라, S3 같은 원격 I/O를 기다리는 동안 멈추고 다른 파이프라인을 실행하기 어렵습니다. push 방식은 중앙 스케줄러가 파이프라인 태스크를 관리하므로 대기 중인 태스크를 내려놓고 다른 일을 할 수 있습니다.
+2. 서로 다른 값이 1,000개뿐인 열은 사전 압축되고, 스캔이 dictionary vector(사전 + 번호)를 그대로 넘깁니다. `upper`는 사전의 1,000개 값에만 적용되고 500만 개의 번호는 바뀌지 않습니다.
+3. THP는 커널이 백그라운드에서 페이지를 합치고(compaction) 쪼개면서 예측할 수 없는 지연을 만듭니다. DB가 시작할 때 huge page를 직접 확보해 관리하면 TLB 이점은 얻고 지연은 피할 수 있습니다.
+4. 가상 노드 없이도 부하가 고르게 나뉩니다(LAB 12-2에서 최대/최소 2029/1932 vs consistent hashing 2468/1693). 파일마다 워커 순위를 계산만 하면 되므로 전역 라우팅 상태도 필요 없습니다.
+5. 공유되는 것은 "이런 타입의 열에 이런 연산을 하는" 생성 코드 조각일 뿐이고 데이터나 상수 값은 들어 있지 않기 때문입니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../12-cloud-warehouses/" class="md-footer__link md-footer__link--prev" aria-label="이전: 12. 클라우드 웨어하우스 — BigQuery, Databricks Photon, Snowflake">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                12. 클라우드 웨어하우스 — BigQuery, Databricks Photon, Snowflake
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../labs/" class="md-footer__link md-footer__link--next" aria-label="다음: 15-721 OLAP 내부 구조 LAB 환경 준비 (Ubuntu · Amazon Linux)">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                15-721 OLAP 내부 구조 LAB 환경 준비 (Ubuntu · Amazon Linux)
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

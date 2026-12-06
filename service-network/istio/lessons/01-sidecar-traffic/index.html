@@ -1,0 +1,3495 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/service-network/istio/lessons/01-sidecar-traffic/">
+      
+      
+        <link rel="prev" href="../../curriculum/">
+      
+      
+        <link rel="next" href="../02-traffic-policy/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>I-01. Istio Sidecar 딥다이브 — 내 파드 옆에 Envoy가 붙는 순간 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#i-01-istio-sidecar-딥다이브--내-파드-옆에-envoy가-붙는-순간" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              I-01. Istio Sidecar 딥다이브 — 내 파드 옆에 Envoy가 붙는 순간
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_15" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_15" id="__nav_15_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_15_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_15">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    서비스 네트워킹
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    오늘 시작하는 순서
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    28주 통합 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습 환경 준비
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../basics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../envoy/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Envoy
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../cilium-gateway/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cilium Gateway API
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_15_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Istio
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_15_8" id="__nav_15_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_15_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_15_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Istio
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Istio 10주 계획
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_15_8_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_15_8_3" id="__nav_15_8_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    딥다이브 강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_15_8_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_15_8_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    딥다이브 강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    I-01. Istio Sidecar 딥다이브 — 내 파드 옆에 Envoy가 붙는 순간
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    I-01. Istio Sidecar 딥다이브 — 내 파드 옆에 Envoy가 붙는 순간
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-curl-파드가-helloworld를-부를-때" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: curl 파드가 helloworld를 부를 때
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-0-도구-설치와-클러스터" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-0. 도구 설치와 클러스터
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-1-istio-설치와-구성-요소-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-1. Istio 설치와 구성 요소 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-2-주입-전후-비교" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-2. 주입 전후 비교
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-3-mesh-안-호출과-v1v2-분배-세기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-3. mesh 안 호출과 v1/v2 분배 세기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-4-istiod가-내려준-설정-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-4. istiod가 내려준 설정 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-5-gateway-api로-밖에서-들어오기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-5. Gateway API로 밖에서 들어오기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-6-사건-sidecar-없는-파드가-섞이면" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-6. 사건: sidecar 없는 파드가 섞이면
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리-다음-강의로-이어서-할-경우-건너뜀" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리 (다음 강의로 이어서 할 경우 건너뜀)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-traffic-policy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    I-02. Istio 트래픽 정책 딥다이브 — 가중치·timeout·retry·장애 주입
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-security-mtls-authz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    I-03. Istio 보안 딥다이브 — mTLS로 "누가" 부르는지 알고, 인가로 "허용할지" 정한다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-ambient-ztunnel-waypoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    I-04. Istio Ambient 딥다이브 — sidecar 없이 노드의 ztunnel과 waypoint로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Istio 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../istio-in-action/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    《Istio in Action》 읽기와 현재 실습 연결
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../extensions/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프록시 확장
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../project/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영·평가·프로젝트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../reference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    참고 자료
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-curl-파드가-helloworld를-부를-때" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: curl 파드가 helloworld를 부를 때
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-0-도구-설치와-클러스터" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-0. 도구 설치와 클러스터
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-1-istio-설치와-구성-요소-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-1. Istio 설치와 구성 요소 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-2-주입-전후-비교" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-2. 주입 전후 비교
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-3-mesh-안-호출과-v1v2-분배-세기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-3. mesh 안 호출과 v1/v2 분배 세기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-4-istiod가-내려준-설정-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-4. istiod가 내려준 설정 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-5-gateway-api로-밖에서-들어오기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-5. Gateway API로 밖에서 들어오기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-6-사건-sidecar-없는-파드가-섞이면" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-6. 사건: sidecar 없는 파드가 섞이면
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리-다음-강의로-이어서-할-경우-건너뜀" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리 (다음 강의로 이어서 할 경우 건너뜀)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/service-network/istio/lessons/01-sidecar-traffic.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="i-01-istio-sidecar-딥다이브--내-파드-옆에-envoy가-붙는-순간">I-01. Istio Sidecar 딥다이브 — 내 파드 옆에 Envoy가 붙는 순간<a class="headerlink" href="#i-01-istio-sidecar-딥다이브--내-파드-옆에-envoy가-붙는-순간" title="Permanent link">&para;</a></h1>
+<p><a href="../../../cilium-gateway/lessons/03-policy-hubble-troubleshooting/">← Cilium C-03 정책·Hubble</a> · <a href="../../">Istio 시작</a> · <a href="../02-traffic-policy/">다음: I-02 트래픽 정책 →</a></p>
+<p><a href="https://istio.io/latest/docs/setup/install/istioctl/">공식 문서: Sidecar 설치</a> · <a href="https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/">Gateway API로 진입</a> · <a href="https://istio.io/latest/docs/reference/commands/istioctl/#istioctl-proxy-config">istioctl proxy-config</a></p>
+<p><strong>한 줄 요약:</strong> Istio sidecar 모드는 <strong>앱 파드마다 Envoy 컨테이너를 하나 더 넣고</strong>, 앱이 주고받는 모든 요청을 그 Envoy로 돌린 뒤, <strong>istiod가 모든 Envoy에 설정을 실시간으로 내려보내는</strong> 구조입니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>istiod, sidecar(istio-proxy), istio-init, Gateway가 각각 무엇을 하는지 설명합니다.</li>
+<li>namespace label 하나로 sidecar가 자동 주입되는 과정을 파드의 컨테이너 수(1/1 → 2/2)로 확인합니다.</li>
+<li><code>istioctl proxy-status</code>, <code>proxy-config</code>로 istiod가 내려준 실제 Envoy 설정(listener·route·cluster·endpoint)을 읽습니다.</li>
+<li>Gateway API(Gateway + HTTPRoute)로 클러스터 밖 요청을 mesh 안 서비스에 연결합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Service mesh</td>
+<td>모든 서비스 사이에 깔린 전용 우편망</td>
+<td>서비스 간 요청을 프록시가 대신 주고받으며 보안·라우팅·관측을 붙이는 구조</td>
+</tr>
+<tr>
+<td>istiod</td>
+<td>우편망 본부</td>
+<td>Kubernetes의 Service·파드·정책을 읽어 각 Envoy에 xDS로 설정을 보내고, 인증서(신원)도 발급</td>
+</tr>
+<tr>
+<td>Sidecar (istio-proxy)</td>
+<td>집집마다 붙은 개인 비서</td>
+<td>앱 파드 안에 추가되는 Envoy 컨테이너. 들어오고 나가는 요청을 모두 대신 처리</td>
+</tr>
+<tr>
+<td>istio-init / istio-cni</td>
+<td>비서에게 우편물이 가도록 배선 공사</td>
+<td>파드의 iptables 규칙을 바꿔 앱 트래픽을 15001(나가는)·15006(들어오는) 포트로 돌림</td>
+</tr>
+<tr>
+<td>Injection</td>
+<td>비서 자동 배치</td>
+<td>namespace에 <code>istio-injection=enabled</code>가 있으면 새 파드에 sidecar를 자동 추가</td>
+</tr>
+<tr>
+<td>Gateway (Gateway API)</td>
+<td>건물 정문</td>
+<td>클러스터 밖 요청을 받는 Envoy. <code>gatewayClassName: istio</code>면 Istio가 Deployment·Service를 자동 생성</td>
+</tr>
+<tr>
+<td>HTTPRoute</td>
+<td>정문 안내 데스크 규칙</td>
+<td>"<code>/hello</code>로 오면 helloworld Service로" 같은 연결 규칙</td>
+</tr>
+<tr>
+<td>xDS</td>
+<td>본부가 보내는 업무 지시서</td>
+<td>LDS(listener)·RDS(route)·CDS(cluster)·EDS(endpoint) 설정을 gRPC 스트림으로 전달</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 1-1. 물리 구조: 파드마다 붙은 istio-proxy와 istiod</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    U["클러스터 밖 curl"] --&gt; GW["Gateway 파드&lt;br/&gt;Envoy"]
+    subgraph CP["control plane: istio-system"]
+        ISTIOD["istiod&lt;br/&gt;xDS + CA"]
+    end
+    subgraph NS["namespace netlab · istio-injection=enabled"]
+        subgraph P1["curl 파드"]
+            C["curl 컨테이너"] --&gt; S1["istio-proxy"]
+        end
+        subgraph P2["helloworld-v1 파드"]
+            S2["istio-proxy"] --&gt; A2["앱 :5000"]
+        end
+        subgraph P3["helloworld-v2 파드"]
+            S3["istio-proxy"] --&gt; A3["앱 :5000"]
+        end
+    end
+    GW --&gt;|mTLS| S2
+    GW --&gt;|mTLS| S3
+    S1 --&gt;|mTLS| S2
+    S1 --&gt;|mTLS| S3
+    ISTIOD -. xDS 설정·인증서 .-&gt; GW
+    ISTIOD -. xDS .-&gt; S1
+    ISTIOD -. xDS .-&gt; S2
+    ISTIOD -. xDS .-&gt; S3</code></pre>
+<p><strong>그림 1-2. 논리 구조: Service가 Envoy 설정이 되는 방식</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    SVC["Service helloworld :5000"] --&gt;|"selector"| EPS["EndpointSlice&lt;br/&gt;v1 · v2 파드 IP"]
+    SVC --&gt;|"istiod가 번역"| CL["Envoy cluster&lt;br/&gt;outbound|5000||helloworld"]
+    EPS --&gt;|"EDS"| CL
+    OUT["outbound listener :15001&lt;br/&gt;iptables로 가로챔"] --&gt;|"route"| CL
+    IN["inbound listener :15006"] --&gt;|"로컬 앱"| APP["앱 :5000"]
+    INJ["istio-injection=enabled"] -.-&gt;|"파드 생성 시 sidecar 추가"| OUT
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class INJ ctrl</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성</th>
+<th>하는 일</th>
+<th>어디서 확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>istiod</td>
+<td>Service·Endpoint·VirtualService·정책을 Envoy 설정으로 번역, 워크로드 인증서 발급</td>
+<td><code>kubectl -n istio-system get deploy istiod</code></td>
+</tr>
+<tr>
+<td>istio-proxy</td>
+<td>파드 안 Envoy. 15001 outbound, 15006 inbound, 15000 admin, 15021 health</td>
+<td><code>kubectl get pod &lt;pod&gt; -o jsonpath='{.spec.containers[*].name}'</code></td>
+</tr>
+<tr>
+<td>istio-init</td>
+<td>파드 시작 시 iptables로 트래픽을 sidecar에 돌리는 init 컨테이너</td>
+<td><code>kubectl get pod &lt;pod&gt; -o jsonpath='{.spec.initContainers[*].name}'</code></td>
+</tr>
+<tr>
+<td>주입 webhook</td>
+<td>파드 생성 요청을 가로채 sidecar를 추가</td>
+<td><code>kubectl get mutatingwebhookconfiguration</code></td>
+</tr>
+<tr>
+<td>Gateway Deployment</td>
+<td>Gateway 리소스마다 Istio가 만든 Envoy 파드와 Service</td>
+<td><code>kubectl -n netlab get deploy,svc -l gateway.networking.k8s.io/gateway-name=hello-gw</code></td>
+</tr>
+</tbody>
+</table>
+<p>포트 번호는 고정입니다. 장애 때 "어느 포트에서 끊겼나"를 바로 읽을 수 있도록 외워 둡니다.</p>
+<table>
+<thead>
+<tr>
+<th>포트</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15001</td>
+<td>앱이 밖으로 보내는 요청을 받는 outbound listener</td>
+</tr>
+<tr>
+<td>15006</td>
+<td>밖에서 앱으로 오는 요청을 받는 inbound listener</td>
+</tr>
+<tr>
+<td>15000</td>
+<td>Envoy admin (파드 안 localhost)</td>
+</tr>
+<tr>
+<td>15020 / 15021</td>
+<td>병합 metrics / health(readiness)</td>
+</tr>
+<tr>
+<td>15012</td>
+<td>istiod xDS(mTLS)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름-curl-파드가-helloworld를-부를-때">3. 동작 흐름: curl 파드가 helloworld를 부를 때<a class="headerlink" href="#3-동작-흐름-curl-파드가-helloworld를-부를-때" title="Permanent link">&para;</a></h2>
+<p><strong>그림 1-3. 동작 흐름: curl 파드가 helloworld를 부를 때</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant K as kubectl
+    participant W as 주입 webhook(istiod)
+    participant C as curl 컨테이너
+    participant O as curl Pod의 istio-proxy
+    participant I as istiod
+    participant H as helloworld Pod의 istio-proxy
+    participant A as helloworld 앱
+    K-&gt;&gt;W: Pod 생성 요청
+    W--&gt;&gt;K: istio-init + istio-proxy 컨테이너를 추가한 Pod
+    O-&gt;&gt;I: xDS 연결 (내 신원 증명, 인증서 요청)
+    I--&gt;&gt;O: listener/route/cluster/endpoint + SPIFFE 인증서
+    C-&gt;&gt;O: GET http://helloworld:5000/hello (iptables가 15001로 돌림)
+    O-&gt;&gt;O: Host로 route 찾기 → cluster outbound|5000||helloworld → endpoint 선택
+    O-&gt;&gt;H: mTLS로 요청 (서로 인증서 확인)
+    H-&gt;&gt;A: 15006에서 받아 localhost:5000으로 전달
+    A--&gt;&gt;H: Hello version: v1
+    H--&gt;&gt;O: 응답
+    O--&gt;&gt;C: 200 + 응답 본문</code></pre>
+<ul>
+<li>앱은 <strong>평문 HTTP로 <code>helloworld:5000</code>만 부릅니다.</strong> 암호화·endpoint 선택·재시도는 양쪽 sidecar가 처리합니다.</li>
+<li>5~6단계가 끝나야 파드가 Ready가 됩니다. istiod가 죽어도 <strong>이미 받은 설정으로는 계속 동작</strong>하지만, 새 파드·새 정책은 반영되지 않습니다.</li>
+</ul>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>명령 예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>설치(sidecar)</td>
+<td><code>istioctl install --set profile=default -y</code></td>
+</tr>
+<tr>
+<td>자동 주입 켜기</td>
+<td><code>kubectl label ns netlab istio-injection=enabled</code></td>
+</tr>
+<tr>
+<td>특정 파드 주입 제외</td>
+<td>파드 label <code>sidecar.istio.io/inject: "false"</code></td>
+</tr>
+<tr>
+<td>설정 동기화 상태</td>
+<td><code>istioctl proxy-status</code></td>
+</tr>
+<tr>
+<td>실제 Envoy 설정 보기</td>
+<td><code>istioctl proxy-config listeners|routes|clusters|endpoints &lt;pod&gt;.&lt;ns&gt;</code></td>
+</tr>
+<tr>
+<td>설정 오류 미리 찾기</td>
+<td><code>istioctl analyze -n netlab</code> / 파일만: <code>istioctl analyze --use-kube=false x.yaml</code></td>
+</tr>
+<tr>
+<td>진입 Gateway</td>
+<td><code>Gateway(gatewayClassName: istio)</code> + <code>HTTPRoute</code></td>
+</tr>
+<tr>
+<td>sidecar 로그 수준 변경</td>
+<td><code>istioctl proxy-config log &lt;pod&gt; --level debug</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>준비물: Docker가 동작하는 Linux(Ubuntu·Amazon Linux, Windows는 WSL2 Ubuntu), 4 CPU·8GiB, <code>curl</code>, <code>jq</code>. 아래는 kind 단일 노드 클러스터를 씁니다.</p>
+<h3 id="lab-1-0-도구-설치와-클러스터">LAB 1-0. 도구 설치와 클러스터<a class="headerlink" href="#lab-1-0-도구-설치와-클러스터" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/netlab/bin<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>~/netlab
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span><span class="nv">$HOME</span>/netlab/bin:<span class="nv">$PATH</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># kubectl, kind</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>curl<span class="w"> </span>-sLo<span class="w"> </span>bin/kubectl<span class="w"> </span>https://dl.k8s.io/release/v1.35.0/bin/linux/amd64/kubectl
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>curl<span class="w"> </span>-sLo<span class="w"> </span>bin/kind<span class="w"> </span>https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-amd64
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>chmod<span class="w"> </span>+x<span class="w"> </span>bin/kubectl<span class="w"> </span>bin/kind
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="c1"># Istio 1.32.1 (istioctl + samples 폴더)</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>curl<span class="w"> </span>-sL<span class="w"> </span>https://istio.io/downloadIstio<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="nv">ISTIO_VERSION</span><span class="o">=</span><span class="m">1</span>.32.1<span class="w"> </span>sh<span class="w"> </span>-
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span><span class="nv">$HOME</span>/netlab/istio-1.32.1/bin:<span class="nv">$PATH</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>istioctl<span class="w"> </span>version<span class="w"> </span>--remote<span class="o">=</span><span class="nb">false</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>kind-istio.yaml<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="s">kind: Cluster</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="s">apiVersion: kind.x-k8s.io/v1alpha4</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="s">name: istio-lab</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="s">EOF</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>kind<span class="w"> </span>create<span class="w"> </span>cluster<span class="w"> </span>--config<span class="w"> </span>kind-istio.yaml<span class="w"> </span>--image<span class="w"> </span>kindest/node:v1.35.0
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>kubectl<span class="w"> </span>get<span class="w"> </span>nodes
+</code></pre></div>
+<p>출력 예시:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>client version: 1.32.1
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>...
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>NAME                      STATUS   ROLES           AGE   VERSION
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>istio-lab-control-plane   Ready    control-plane   40s   v1.35.0
+</code></pre></div></p>
+<blockquote>
+<p>cgroup v1 호스트(오래된 커널·일부 VM)에서는 kubelet이 시작하지 않습니다. 7절 문제 해결의 <code>failCgroupV1: false</code> 설정을 넣고 다시 만듭니다.</p>
+</blockquote>
+<h3 id="lab-1-1-istio-설치와-구성-요소-확인">LAB 1-1. Istio 설치와 구성 요소 확인<a class="headerlink" href="#lab-1-1-istio-설치와-구성-요소-확인" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Gateway API CRD (Istio 1.32 문서 기준 v1.6.1)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>kubectl<span class="w"> </span>get<span class="w"> </span>crd<span class="w"> </span>gateways.gateway.networking.k8s.io<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>kubectl<span class="w"> </span>apply<span class="w"> </span>--server-side<span class="w"> </span>-f<span class="w"> </span>https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.1/standard-install.yaml
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>istioctl<span class="w"> </span>install<span class="w"> </span>--set<span class="w"> </span><span class="nv">profile</span><span class="o">=</span>default<span class="w"> </span>-y
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>istio-system<span class="w"> </span>get<span class="w"> </span>pods
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>kubectl<span class="w"> </span>get<span class="w"> </span>crd<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-c<span class="w"> </span>istio.io
+</code></pre></div>
+<p>출력 예시:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>✔ Istio core installed ⛵️
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>✔ Istiod installed 🧠
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>✔ Ingress gateways installed 🛬
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>✔ Installation complete
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>NAME                                    READY   STATUS    RESTARTS   AGE
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>istio-ingressgateway-6c8f7b8d6b-x2k9p   1/1     Running   0          30s
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>istiod-5d9c8d7b9f-q8m2l                 1/1     Running   0          45s
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>15
+</code></pre></div></p>
+<p><code>default</code> profile은 istiod와 예전 방식 ingress gateway를 설치합니다. 이 강의는 Gateway API로 별도 Gateway를 만듭니다. CRD 15개는 이 리포에서 <code>istioctl manifest generate --set profile=default</code>로 실제로 센 값입니다.</p>
+<h3 id="lab-1-2-주입-전후-비교">LAB 1-2. 주입 전후 비교<a class="headerlink" href="#lab-1-2-주입-전후-비교" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>kubectl<span class="w"> </span>create<span class="w"> </span>ns<span class="w"> </span>netlab
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>istio-1.32.1/samples/helloworld/helloworld.yaml
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>istio-1.32.1/samples/curl/curl.yaml
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>--for<span class="o">=</span><span class="nv">condition</span><span class="o">=</span>Ready<span class="w"> </span>pod<span class="w"> </span>--all<span class="w"> </span>--timeout<span class="o">=</span>180s
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>get<span class="w"> </span>pods
+</code></pre></div>
+<p>출력 예시 (아직 label 없음 → 컨테이너 1개):
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>NAME                             READY   STATUS    RESTARTS   AGE
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>curl-6b9c8d7f8d-abcde            1/1     Running   0          20s
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>helloworld-v1-7d9f6b8b4c-fghij   1/1     Running   0          20s
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>helloworld-v2-6c8d7b9f5d-klmno   1/1     Running   0          20s
+</code></pre></div></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>kubectl<span class="w"> </span>label<span class="w"> </span>ns<span class="w"> </span>netlab<span class="w"> </span>istio-injection<span class="o">=</span>enabled
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>rollout<span class="w"> </span>restart<span class="w"> </span>deploy
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deploy/helloworld-v1
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>get<span class="w"> </span>pods
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="nv">POD</span><span class="o">=</span><span class="k">$(</span>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>get<span class="w"> </span>pod<span class="w"> </span>-l<span class="w"> </span><span class="nv">app</span><span class="o">=</span>helloworld,version<span class="o">=</span>v1<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.items[0].metadata.name}'</span><span class="k">)</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>get<span class="w"> </span>pod<span class="w"> </span><span class="s2">"</span><span class="nv">$POD</span><span class="s2">"</span><span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.spec.initContainers[*].name}{"\n"}{.spec.containers[*].name}{"\n"}'</span>
+</code></pre></div>
+<p>출력 예시:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>NAME                             READY   STATUS    RESTARTS   AGE
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>curl-7f9d6c8b5f-pqrst            2/2     Running   0          15s
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>helloworld-v1-5b8c9d7f6c-uvwxy   2/2     Running   0          15s
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>helloworld-v2-7c9d8b6f4d-zabcd   2/2     Running   0          15s
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>istio-init
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>helloworld istio-proxy
+</code></pre></div></p>
+<p>label은 <strong>이미 떠 있는 파드를 바꾸지 않습니다.</strong> 재시작해서 새로 만들어진 파드에만 sidecar가 들어갑니다. (Istio 1.32에서 istio-proxy는 native sidecar로 initContainers에 들어갈 수 있습니다. 그때는 initContainers 줄에 <code>istio-init istio-proxy</code>가 함께 보입니다.)</p>
+<h3 id="lab-1-3-mesh-안-호출과-v1v2-분배-세기">LAB 1-3. mesh 안 호출과 v1/v2 분배 세기<a class="headerlink" href="#lab-1-3-mesh-안-호출과-v1v2-분배-세기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">CURL</span><span class="o">=</span><span class="k">$(</span>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>get<span class="w"> </span>pod<span class="w"> </span>-l<span class="w"> </span><span class="nv">app</span><span class="o">=</span>curl<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.items[0].metadata.name}'</span><span class="k">)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span><span class="nb">exec</span><span class="w"> </span><span class="s2">"</span><span class="nv">$CURL</span><span class="s2">"</span><span class="w"> </span>-c<span class="w"> </span>curl<span class="w"> </span>--<span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>helloworld:5000/hello
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">20</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span><span class="nb">exec</span><span class="w"> </span><span class="s2">"</span><span class="nv">$CURL</span><span class="s2">"</span><span class="w"> </span>-c<span class="w"> </span>curl<span class="w"> </span>--<span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>helloworld:5000/hello
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="k">done</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $3}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c
+</code></pre></div>
+<p>출력 예시:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Hello version: v1, instance: helloworld-v1-5b8c9d7f6c-uvwxy
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>     10 v1,
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>      9 v2,
+</code></pre></div></p>
+<p>정책이 없으면 Service의 endpoint 두 개에 고르게(round robin 계열) 나눕니다. 20건이라 정확히 10:10이 아닐 수 있습니다.</p>
+<p>응답 header에서 sidecar를 거쳤다는 흔적을 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span><span class="nb">exec</span><span class="w"> </span><span class="s2">"</span><span class="nv">$CURL</span><span class="s2">"</span><span class="w"> </span>-c<span class="w"> </span>curl<span class="w"> </span>--<span class="w"> </span>curl<span class="w"> </span>-sI<span class="w"> </span>helloworld:5000/hello<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-iE<span class="w"> </span><span class="s1">'server|x-envoy'</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>server: envoy
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>x-envoy-upstream-service-time: 3
+</code></pre></div>
+<h3 id="lab-1-4-istiod가-내려준-설정-읽기">LAB 1-4. istiod가 내려준 설정 읽기<a class="headerlink" href="#lab-1-4-istiod가-내려준-설정-읽기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>istioctl<span class="w"> </span>proxy-status
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>istioctl<span class="w"> </span>proxy-config<span class="w"> </span>listeners<span class="w"> </span><span class="s2">"</span><span class="nv">$CURL</span><span class="s2">.netlab"</span><span class="w"> </span>--port<span class="w"> </span><span class="m">5000</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>istioctl<span class="w"> </span>proxy-config<span class="w"> </span>routes<span class="w"> </span><span class="s2">"</span><span class="nv">$CURL</span><span class="s2">.netlab"</span><span class="w"> </span>--name<span class="w"> </span><span class="m">5000</span><span class="w"> </span>-o<span class="w"> </span>json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.[0].virtualHosts[].name'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-3
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>istioctl<span class="w"> </span>proxy-config<span class="w"> </span>clusters<span class="w"> </span><span class="s2">"</span><span class="nv">$CURL</span><span class="s2">.netlab"</span><span class="w"> </span>--fqdn<span class="w"> </span>helloworld.netlab.svc.cluster.local
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>istioctl<span class="w"> </span>proxy-config<span class="w"> </span>endpoints<span class="w"> </span><span class="s2">"</span><span class="nv">$CURL</span><span class="s2">.netlab"</span><span class="w"> </span>--cluster<span class="w"> </span><span class="s2">"outbound|5000||helloworld.netlab.svc.cluster.local"</span>
+</code></pre></div>
+<p>출력 예시:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>NAME                              CLUSTER      ISTIOD                    VERSION   SUBSCRIBED TYPES
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>curl-7f9d6c8b5f-pqrst.netlab      Kubernetes   istiod-5d9c8d7b9f-q8m2l   1.32.1    4 (CDS,LDS,EDS,RDS)
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>helloworld-v1-...netlab           Kubernetes   istiod-5d9c8d7b9f-q8m2l   1.32.1    4 (CDS,LDS,EDS,RDS)
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>...
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>ADDRESSES PORT MATCH                                DESTINATION
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>0.0.0.0   5000 Trans: raw_buffer; App: http/1.1,h2c Route: 5000
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>0.0.0.0   5000 ALL                                  PassthroughCluster
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>helloworld.netlab.svc.cluster.local:5000
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>...
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>SERVICE FQDN                          PORT SUBSET DIRECTION TYPE DESTINATION RULE
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>helloworld.netlab.svc.cluster.local   5000 -      outbound  EDS
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>ENDPOINT          STATUS    OUTLIER CHECK CLUSTER
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>10.244.0.12:5000  HEALTHY   OK            outbound|5000||helloworld.netlab.svc.cluster.local
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>10.244.0.13:5000  HEALTHY   OK            outbound|5000||helloworld.netlab.svc.cluster.local
+</code></pre></div></p>
+<p>이 표는 Envoy 강의의 listener → route → cluster → endpoint와 <strong>같은 구조</strong>입니다. 차이는 사람이 파일로 쓰지 않고 istiod가 Kubernetes Service를 보고 만들었다는 점입니다. cluster 이름 <code>outbound|포트|subset|FQDN</code> 형식은 다음 강의(subset)에서 다시 씁니다.</p>
+<h3 id="lab-1-5-gateway-api로-밖에서-들어오기">LAB 1-5. Gateway API로 밖에서 들어오기<a class="headerlink" href="#lab-1-5-gateway-api로-밖에서-들어오기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>cat<span class="w"> </span><span class="s">&lt;&lt;'EOF' | kubectl apply -f -</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="s">apiVersion: gateway.networking.k8s.io/v1</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="s">kind: Gateway</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="s">metadata:</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="s">  name: hello-gw</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="s">  namespace: netlab</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="s">spec:</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="s">  gatewayClassName: istio</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="s">  listeners:</span>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="s">  - name: http</span>
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a><span class="s">    port: 80</span>
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a><span class="s">    protocol: HTTP</span>
+<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a><span class="s">    allowedRoutes:</span>
+<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a><span class="s">      namespaces:</span>
+<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a><span class="s">        from: Same</span>
+<a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a><span class="s">---</span>
+<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a><span class="s">apiVersion: gateway.networking.k8s.io/v1</span>
+<a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a><span class="s">kind: HTTPRoute</span>
+<a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a><span class="s">metadata:</span>
+<a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a><span class="s">  name: hello</span>
+<a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a><span class="s">  namespace: netlab</span>
+<a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a><span class="s">spec:</span>
+<a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a><span class="s">  parentRefs:</span>
+<a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a><span class="s">  - name: hello-gw</span>
+<a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a><span class="s">  rules:</span>
+<a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a><span class="s">  - matches:</span>
+<a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a><span class="s">    - path:</span>
+<a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a><span class="s">        type: PathPrefix</span>
+<a id="__codelineno-14-29" name="__codelineno-14-29" href="#__codelineno-14-29"></a><span class="s">        value: /hello</span>
+<a id="__codelineno-14-30" name="__codelineno-14-30" href="#__codelineno-14-30"></a><span class="s">    backendRefs:</span>
+<a id="__codelineno-14-31" name="__codelineno-14-31" href="#__codelineno-14-31"></a><span class="s">    - name: helloworld</span>
+<a id="__codelineno-14-32" name="__codelineno-14-32" href="#__codelineno-14-32"></a><span class="s">      port: 5000</span>
+<a id="__codelineno-14-33" name="__codelineno-14-33" href="#__codelineno-14-33"></a><span class="s">EOF</span>
+<a id="__codelineno-14-34" name="__codelineno-14-34" href="#__codelineno-14-34"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>--for<span class="o">=</span><span class="nv">condition</span><span class="o">=</span>programmed<span class="w"> </span>gateway/hello-gw<span class="w"> </span>--timeout<span class="o">=</span>120s
+<a id="__codelineno-14-35" name="__codelineno-14-35" href="#__codelineno-14-35"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>get<span class="w"> </span>gateway,httproute
+<a id="__codelineno-14-36" name="__codelineno-14-36" href="#__codelineno-14-36"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>get<span class="w"> </span>httproute<span class="w"> </span>hello<span class="w"> </span>-o<span class="w"> </span>json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.status.parents[0].conditions[] | {type,status,reason}'</span>
+</code></pre></div>
+<p>출력 예시:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>gateway.gateway.networking.k8s.io/hello-gw programmed
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>NAME                                         CLASS   ADDRESS   PROGRAMMED   AGE
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>gateway.gateway.networking.k8s.io/hello-gw   istio             True         20s
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>NAME                                        HOSTNAMES   AGE
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>httproute.gateway.networking.k8s.io/hello               20s
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>{ "type": "Accepted", "status": "True", "reason": "Accepted" }
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>{ "type": "ResolvedRefs", "status": "True", "reason": "ResolvedRefs" }
+</code></pre></div></p>
+<p>kind에는 LoadBalancer IP를 줄 장치가 없어 ADDRESS가 비어 있습니다. port-forward로 Gateway Service에 붙습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>port-forward<span class="w"> </span>svc/hello-gw-istio<span class="w"> </span><span class="m">8080</span>:80<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>sleep<span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>curl<span class="w"> </span>-s<span class="w"> </span>localhost:8080/hello
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>localhost:8080/other
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="nb">kill</span><span class="w"> </span>%1
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>Hello version: v2, instance: helloworld-v2-7c9d8b6f4d-zabcd
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>404
+</code></pre></div>
+<p><code>/other</code>의 404는 앱이 아니라 <strong>Gateway Envoy가 route를 못 찾아서</strong> 낸 응답입니다(helloworld 로그에 기록이 없음).</p>
+<h3 id="lab-1-6-사건-sidecar-없는-파드가-섞이면">LAB 1-6. 사건: sidecar 없는 파드가 섞이면<a class="headerlink" href="#lab-1-6-사건-sidecar-없는-파드가-섞이면" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>run<span class="w"> </span>nomesh<span class="w"> </span>--image<span class="o">=</span>curlimages/curl:8.23.0<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span>--labels<span class="o">=</span>sidecar.istio.io/inject<span class="o">=</span><span class="nb">false</span><span class="w"> </span>--restart<span class="o">=</span>Never<span class="w"> </span>--command<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">3600</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>--for<span class="o">=</span><span class="nv">condition</span><span class="o">=</span>Ready<span class="w"> </span>pod/nomesh<span class="w"> </span>--timeout<span class="o">=</span>60s
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span>get<span class="w"> </span>pod<span class="w"> </span>nomesh
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>kubectl<span class="w"> </span>-n<span class="w"> </span>netlab<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>nomesh<span class="w"> </span>--<span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>helloworld:5000/hello
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>NAME     READY   STATUS    RESTARTS   AGE
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>nomesh   1/1     Running   0          10s
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>Hello version: v1, instance: helloworld-v1-5b8c9d7f6c-uvwxy
+</code></pre></div>
+<p>기본(PERMISSIVE) 모드에서는 mesh 밖 평문 요청도 받아 줍니다. I-03에서 STRICT로 바꾸면 이 요청이 끊깁니다. 이 파드는 I-03까지 남겨 둡니다.</p>
+<h3 id="정리-다음-강의로-이어서-할-경우-건너뜀">정리 (다음 강의로 이어서 할 경우 건너뜀)<a class="headerlink" href="#정리-다음-강의로-이어서-할-경우-건너뜀" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>kind<span class="w"> </span>delete<span class="w"> </span>cluster<span class="w"> </span>--name<span class="w"> </span>istio-lab
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>label은 새 파드에만 적용</td>
+<td>label 붙인 뒤에도 기존 파드는 1/1</td>
+<td><code>kubectl rollout restart</code></td>
+</tr>
+<tr>
+<td>파드마다 Envoy 1개</td>
+<td>파드 수만큼 CPU·메모리(대략 수십 MiB씩)와 지연(왕복 두 번 프록시) 증가</td>
+<td>리소스 request 지정, 규모가 크면 ambient(I-04) 검토</td>
+</tr>
+<tr>
+<td>앱이 sidecar보다 먼저 네트워크 사용</td>
+<td>시작 직후 요청 실패</td>
+<td>native sidecar(K8s 1.29+) 사용 또는 <code>holdApplicationUntilProxyStarts</code></td>
+</tr>
+<tr>
+<td>Job/CronJob 종료</td>
+<td>앱이 끝나도 sidecar가 남아 Job이 완료되지 않음</td>
+<td>native sidecar 모드면 해결, 아니면 종료 시 <code>curl -XPOST localhost:15020/quitquitquit</code></td>
+</tr>
+<tr>
+<td>iptables 권한</td>
+<td>istio-init은 NET_ADMIN 권한 필요</td>
+<td>권한 제한 클러스터는 istio-cni 사용</td>
+</tr>
+<tr>
+<td>포트 이름·appProtocol</td>
+<td>프로토콜을 잘못 추측하면 HTTP 기능(route, retry)이 안 붙음</td>
+<td>Service port name을 <code>http-*</code>, <code>grpc-*</code>로 하거나 <code>appProtocol</code> 지정</td>
+</tr>
+<tr>
+<td>kind에는 LoadBalancer 없음</td>
+<td>Gateway ADDRESS가 비어 있음</td>
+<td>port-forward, NodePort, 또는 MetalLB/cloud-provider-kind</td>
+</tr>
+<tr>
+<td>istiod 장애</td>
+<td>기존 트래픽은 유지, 새 파드·설정 변경·인증서 갱신이 멈춤</td>
+<td>istiod 2개 이상, PDB</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>파드가 1/1 (sidecar 없음)</td>
+<td>namespace label, 파드의 <code>sidecar.istio.io/inject</code>, <code>kubectl get mutatingwebhookconfiguration</code>, 재시작 여부</td>
+</tr>
+<tr>
+<td>파드가 1/2에서 멈춤</td>
+<td><code>kubectl logs &lt;pod&gt; -c istio-proxy</code>의 xDS 연결 오류, istiod 상태</td>
+</tr>
+<tr>
+<td><code>proxy-status</code>에 STALE 또는 목록에 없음</td>
+<td>istiod 로그, 15012 연결, NetworkPolicy가 istio-system을 막는지</td>
+</tr>
+<tr>
+<td>Gateway가 PROGRAMMED False</td>
+<td><code>kubectl describe gateway</code>의 reason, GatewayClass <code>istio</code> 존재 여부</td>
+</tr>
+<tr>
+<td>HTTPRoute Accepted False</td>
+<td>parentRefs 이름·namespace, Gateway <code>allowedRoutes</code></td>
+</tr>
+<tr>
+<td>HTTPRoute ResolvedRefs False</td>
+<td>backendRefs Service 이름·포트, 다른 namespace면 ReferenceGrant</td>
+</tr>
+<tr>
+<td>404 + <code>server: istio-envoy</code></td>
+<td>Gateway route 불일치. <code>istioctl proxy-config routes deploy/hello-gw-istio -n netlab</code></td>
+</tr>
+<tr>
+<td>kind 생성 시 kubelet unhealthy, 로그에 <code>cgroup v1 ... unsupported</code></td>
+<td>kind 설정에 아래 패치 추가 후 재생성</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nt">kubeadmConfigPatches</span><span class="p">:</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">  </span><span class="no">kind: KubeletConfiguration</span>
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="w">  </span><span class="no">failCgroupV1: false</span>
+</code></pre></div>
+<p>cgroup v1 VM에서는 실제로 이 오류가 납니다. 패치 후에도 중첩 컨테이너 실행(<code>runc ... can't get final child's PID</code>)이 막혀 있으면 그 호스트에서는 kind를 쓸 수 없으니 일반 Ubuntu VM·WSL2로 옮깁니다.</p>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>namespace에 <code>istio-injection=enabled</code>를 붙였는데 <code>kubectl get pods</code>가 계속 1/1입니다. 이유와 해결책은?</li>
+<li>curl 파드 안의 앱은 평문 HTTP로 요청했습니다. 실제 네트워크에서 암호화는 어디서 시작하고 어디서 끝날까요?</li>
+<li><code>/other</code> 요청의 404를 helloworld 앱이 냈는지 Gateway가 냈는지 어떻게 구별하나요?</li>
+<li>istiod 파드를 지우면 지금 오가는 요청은 끊길까요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. label은 파드 생성 시점에만 적용됩니다. `kubectl -n netlab rollout restart deploy`로 파드를 새로 만들면 2/2가 됩니다.
+2. curl 파드의 istio-proxy가 mTLS를 시작하고, helloworld 파드의 istio-proxy가 풀어 localhost로 앱에 넘깁니다. 파드 밖 네트워크 구간만 암호화됩니다.
+3. helloworld 로그에 요청이 없고, 응답이 `server: istio-envoy`이며 Gateway access log의 response flag가 `NR`(no route)입니다.
+4. 끊기지 않습니다. 각 Envoy는 받은 설정을 메모리에 유지합니다. 다만 새 파드 주입, 설정 변경, 인증서 갱신이 멈춥니다.
+
+</details>
+
+<hr />
+<p><a href="../../../cilium-gateway/lessons/03-policy-hubble-troubleshooting/">← Cilium C-03 정책·Hubble</a> · <a href="../../">Istio 시작</a> · <a href="../02-traffic-policy/">다음: I-02 트래픽 정책 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../../curriculum/" class="md-footer__link md-footer__link--prev" aria-label="이전: Istio 10주 계획">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                Istio 10주 계획
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../02-traffic-policy/" class="md-footer__link md-footer__link--next" aria-label="다음: I-02. Istio 트래픽 정책 딥다이브 — 가중치·timeout·retry·장애 주입">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                I-02. Istio 트래픽 정책 딥다이브 — 가중치·timeout·retry·장애 주입
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

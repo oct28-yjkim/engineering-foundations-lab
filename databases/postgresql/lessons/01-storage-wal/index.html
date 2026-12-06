@@ -1,0 +1,3693 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="데이터·AI 시스템 엔지니어링 한국어 학습 과정 (Zero to Hero)">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/databases/postgresql/lessons/01-storage-wal/">
+      
+      
+        <link rel="prev" href="../00-overview-first-query/">
+      
+      
+        <link rel="next" href="../02-mvcc-isolation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>01. 저장소와 WAL 딥다이브 — 행은 어디에, 언제 안전해지나 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#01-저장소와-wal-딥다이브--행은-어디에-언제-안전해지나" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              01. 저장소와 WAL 딥다이브 — 행은 어디에, 언제 안전해지나
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../labs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 목록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 기초
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터베이스
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/environment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 환경
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../benchmarks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    벤치마크
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../clickhouse/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../db-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DB 내부 구조(CMU 15-445)
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../duckdb/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DuckDB
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../mysql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../neo4j/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neo4j
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../olap-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OLAP 내부 구조(CMU 15-721)
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_10" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_10" id="__nav_5_10_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PostgreSQL
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL 심화 커리큘럼: 실행 결과에서 구현과 운영 판단까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_10_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5_10_4" id="__nav_5_10_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_10_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_10_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. PostgreSQL 한눈에 보기와 첫 쿼리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 저장소와 WAL 딥다이브 — 행은 어디에, 언제 안전해지나
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 저장소와 WAL 딥다이브 — 행은 어디에, 언제 안전해지나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-update-한-번과-commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: UPDATE 한 번과 commit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-1-테이블-파일과-ctid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-1. 테이블 파일과 ctid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-2-update는-새-버전을-추가한다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-2. UPDATE는 새 버전을 추가한다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-3-wal이-얼마나-생기나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-3. WAL이 얼마나 생기나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-4-dirty-page와-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-4. dirty page와 checkpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-5-강제-종료-후-복구-crash-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-5. 강제 종료 후 복구 (crash recovery)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-mvcc-isolation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. MVCC와 격리 수준 딥다이브 — 누가 어떤 버전을 보나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-locks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 잠금과 교착 딥다이브 — 누가 누구를 기다리나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-planner-indexes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 플래너와 인덱스 딥다이브 — 왜 이 계획을 골랐나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-vacuum-hot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. VACUUM과 HOT 딥다이브 — 옛 버전은 언제 치워지나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-backup-replication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 백업과 복제 딥다이브 — 살릴 수 있는 사본 만들기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 운영과 장애 대응 — 증상에서 원인까지 좁히기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/benchmark/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL 완료 기준과 전문가 수준 검증
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL 운영 실습: 관측 → 가설 → 조치 → 회복
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL 18 소스 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL 쉬운 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../operations/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../capstones/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    통합 연구
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-update-한-번과-commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: UPDATE 한 번과 commit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-1-테이블-파일과-ctid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-1. 테이블 파일과 ctid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-2-update는-새-버전을-추가한다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-2. UPDATE는 새 버전을 추가한다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-3-wal이-얼마나-생기나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-3. WAL이 얼마나 생기나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-4-dirty-page와-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-4. dirty page와 checkpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-5-강제-종료-후-복구-crash-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-5. 강제 종료 후 복구 (crash recovery)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/databases/postgresql/lessons/01-storage-wal.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="01-저장소와-wal-딥다이브--행은-어디에-언제-안전해지나">01. 저장소와 WAL 딥다이브 — 행은 어디에, 언제 안전해지나<a class="headerlink" href="#01-저장소와-wal-딥다이브--행은-어디에-언제-안전해지나" title="Permanent link">&para;</a></h1>
+<p><a href="../00-overview-first-query/">← 00 한눈에 보기</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../02-mvcc-isolation/">다음: 02 MVCC와 격리 수준 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://www.postgresql.org/docs/18/storage-page-layout.html">공식 문서: 페이지 구조</a> · <a href="https://www.postgresql.org/docs/18/wal-intro.html">WAL 소개</a> · <a href="https://www.postgresql.org/docs/18/wal-configuration.html">WAL 설정</a></p>
+<p><strong>한 줄 요약:</strong> 테이블은 <strong>8KB 페이지가 이어진 파일</strong>이고, 행은 페이지 안의 칸(ctid)에 들어갑니다. 행을 바꾸면 먼저 메모리 페이지와 WAL에 기록하고, commit 순간에는 <strong>WAL만</strong> 디스크에 확실히 씁니다. 데이터 파일은 나중에 checkpoint가 내려씁니다. 서버가 갑자기 죽어도 WAL을 다시 적용해 commit된 내용을 살립니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>테이블 파일 경로와 페이지 수, 행의 물리 위치(ctid)를 직접 확인합니다.</li>
+<li>UPDATE가 행을 "고치는" 것이 아니라 <strong>새 버전을 추가</strong>한다는 것을 페이지 안에서 봅니다.</li>
+<li>서버를 강제 종료(SIGKILL)한 뒤 WAL 재적용으로 commit된 행이 살아나는 것을 봅니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>page (block)</td>
+<td>공책 한 장</td>
+<td>8KB 고정 크기. 테이블·인덱스 파일은 페이지의 연속</td>
+</tr>
+<tr>
+<td>heap</td>
+<td>순서 없는 공책</td>
+<td>테이블 본체. 행이 빈자리에 들어감 (정렬 안 됨)</td>
+</tr>
+<tr>
+<td>tuple</td>
+<td>공책에 적은 한 줄</td>
+<td>행의 한 버전. UPDATE하면 tuple이 하나 더 생김</td>
+</tr>
+<tr>
+<td>ctid</td>
+<td>(쪽 번호, 줄 번호)</td>
+<td>tuple의 물리 위치. <code>(0,3)</code> = 0번 페이지 3번 칸</td>
+</tr>
+<tr>
+<td>line pointer</td>
+<td>목차</td>
+<td>페이지 앞쪽의 칸 목록. 실제 tuple 위치를 가리킴</td>
+</tr>
+<tr>
+<td>LSN</td>
+<td>영수증 일련번호</td>
+<td>WAL 안의 위치(바이트 오프셋). <code>0/8648740</code> 형태</td>
+</tr>
+<tr>
+<td>dirty page</td>
+<td>고쳤지만 아직 원본에 안 옮긴 장</td>
+<td>메모리에서는 바뀌었지만 데이터 파일엔 아직 옛 내용</td>
+</tr>
+<tr>
+<td>checkpoint</td>
+<td>"여기까지 원본 반영" 도장</td>
+<td>dirty page를 모두 내려쓰고, 복구 시작점을 기록</td>
+</tr>
+<tr>
+<td>crash recovery</td>
+<td>영수증 보고 장부 다시 맞추기</td>
+<td>마지막 checkpoint 이후 WAL을 다시 적용</td>
+</tr>
+<tr>
+<td>TOAST</td>
+<td>별책 부록</td>
+<td>약 2KB가 넘는 큰 값은 압축하거나 별도 테이블로 분리</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 1-1. 물리 구조: 테이블 파일·8KB 페이지·보조 파일</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph FILE["테이블 파일 base/16384/16526"]
+        P0["page 0"] --- P1["page 1"] --- PN["... page 17"]
+    end
+    subgraph PAGE["page 0 내부 (8KB)"]
+        H["페이지 헤더&lt;br/&gt;(LSN 포함)"]
+        LP["line pointer&lt;br/&gt;1 2 3 ..."]
+        FREE["빈 공간"]
+        T["tuple들&lt;br/&gt;(뒤에서부터 채움)"]
+        H --- LP --- FREE --- T
+    end
+    P0 -.-&gt; PAGE
+    subgraph SIDE["보조 파일"]
+        FSM["_fsm&lt;br/&gt;페이지별 빈 공간"]
+        VM["_vm&lt;br/&gt;모두 보이는 페이지 표시"]
+    end
+    FILE --- SIDE</code></pre>
+<p><strong>그림 1-2. 논리 구조: 논리 행·tuple 버전·WAL 레코드의 관계</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    ROW["논리 행&lt;br/&gt;dd.acct id=1"] --&gt; V1["tuple 버전 1&lt;br/&gt;ctid (0,1)"]
+    ROW --&gt; V2["tuple 버전 2&lt;br/&gt;UPDATE 뒤 ctid (0,2)"]
+    V1 -. "t_ctid로 새 버전을 가리킴" .-&gt; V2
+    UPD["UPDATE 한 번"] --&gt; REC["WAL 레코드&lt;br/&gt;LSN = WAL 안 위치"]
+    REC -. "페이지 헤더 pd_lsn에 기록" .-&gt; PG["page 0"]
+    V1 --- PG
+    V2 --- PG
+    CK["checkpoint"] -. "장애 복구 시 redo 시작점" .-&gt; REC
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class ROW,V1,V2 store
+    class UPD,REC proc
+    class CK ctrl</code></pre>
+<table>
+<thead>
+<tr>
+<th>위치</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$PGDATA/base/&lt;DB OID&gt;/&lt;파일 번호&gt;</code></td>
+<td>테이블·인덱스 본체. 1GB마다 <code>.1</code>, <code>.2</code> 파일로 나뉨</td>
+</tr>
+<tr>
+<td><code>..._fsm</code></td>
+<td>Free Space Map. INSERT가 빈자리 있는 페이지를 빨리 찾게 함</td>
+</tr>
+<tr>
+<td><code>..._vm</code></td>
+<td>Visibility Map. "이 페이지는 모두에게 보임" 표시. Index Only Scan과 VACUUM이 사용</td>
+</tr>
+<tr>
+<td><code>$PGDATA/pg_wal/</code></td>
+<td>WAL 파일. 기본 16MB 단위, 이름 <code>000000010000000000000008</code> = 타임라인 1, 8번째 세그먼트</td>
+</tr>
+<tr>
+<td><code>$PGDATA/global/pg_control</code></td>
+<td>마지막 checkpoint 위치 등 클러스터 상태</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름-update-한-번과-commit">3. 동작 흐름: UPDATE 한 번과 commit<a class="headerlink" href="#3-동작-흐름-update-한-번과-commit" title="Permanent link">&para;</a></h2>
+<p><strong>그림 1-3. 동작 흐름: UPDATE 한 번과 commit</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant B as backend
+    participant SB as shared buffers
+    participant WB as WAL buffers
+    participant WAL as pg_wal (디스크)
+    participant CP as checkpointer
+    participant D as 데이터 파일
+    B-&gt;&gt;SB: 대상 페이지 찾기 (없으면 디스크에서 읽기)
+    B-&gt;&gt;SB: 옛 tuple의 xmax 표시 + 새 tuple 추가 (페이지 dirty)
+    B-&gt;&gt;WB: "page 0에 이런 변경" WAL 레코드 기록
+    B-&gt;&gt;WB: COMMIT 레코드
+    B-&gt;&gt;WAL: WAL을 COMMIT 레코드까지 fsync
+    B--&gt;&gt;B: 클라이언트에 COMMIT 응답
+    Note over SB,D: 데이터 파일은 아직 옛 내용
+    CP-&gt;&gt;SB: (주기적으로) dirty page 수집
+    CP-&gt;&gt;D: 내려쓰기 + fsync
+    CP-&gt;&gt;WAL: checkpoint 레코드, 이전 WAL 재활용 가능</code></pre>
+<p><strong>WAL 먼저 규칙(Write-Ahead):</strong> 데이터 페이지를 디스크에 쓰기 전에, 그 페이지를 바꾼 WAL이 먼저 디스크에 있어야 합니다. 그래서 commit은 WAL 순차 쓰기 한 번이면 끝나고, 무작위 위치의 데이터 파일 쓰기는 나중에 모아서 합니다.</p>
+<p>checkpoint 직후 페이지를 처음 바꿀 때는 페이지 전체를 WAL에 한 번 통째로 적습니다(full page image). 쓰기 도중 정전으로 페이지가 반쯤 쓰인 경우를 복구하기 위해서입니다. 그래서 checkpoint가 잦으면 WAL 양이 늘어납니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>대표 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>파일 위치·크기</td>
+<td><code>pg_relation_filepath('t')</code>, <code>pg_relation_size('t')</code>, <code>pg_total_relation_size('t')</code></td>
+</tr>
+<tr>
+<td>행의 물리 위치</td>
+<td><code>SELECT ctid, xmin, xmax, * FROM t;</code></td>
+</tr>
+<tr>
+<td>페이지 내부</td>
+<td><code>CREATE EXTENSION pageinspect;</code> → <code>heap_page_items(get_raw_page('t', 0))</code></td>
+</tr>
+<tr>
+<td>메모리에 올라온 페이지</td>
+<td><code>CREATE EXTENSION pg_buffercache;</code> → <code>SELECT count(*) FILTER (WHERE isdirty) FROM pg_buffercache;</code></td>
+</tr>
+<tr>
+<td>WAL 위치</td>
+<td><code>pg_current_wal_lsn()</code>, <code>pg_wal_lsn_diff(a, b)</code>, <code>pg_walfile_name(lsn)</code></td>
+</tr>
+<tr>
+<td>checkpoint</td>
+<td><code>CHECKPOINT;</code>, <code>SELECT * FROM pg_stat_checkpointer;</code></td>
+</tr>
+<tr>
+<td>WAL 통계</td>
+<td><code>SELECT wal_records, wal_fpi, wal_bytes FROM pg_stat_wal;</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>databases/postgresql/labs/env.sh<span class="w">   </span><span class="c1"># 저장소 루트에서</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>lab_up<span class="w">                                   </span><span class="c1"># 기동 + Healthy 대기 + 실험 스키마 dd</span>
+</code></pre></div>
+<h3 id="lab-1-1-테이블-파일과-ctid">LAB 1-1. 테이블 파일과 ctid<a class="headerlink" href="#lab-1-1-테이블-파일과-ctid" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pg<span class="w"> </span><span class="s">&lt;&lt;'SQL'</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="s">DROP TABLE IF EXISTS dd.s01;</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="s">CREATE TABLE dd.s01 (id int PRIMARY KEY, note text);</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="s">INSERT INTO dd.s01 SELECT g, repeat('x', 100) FROM generate_series(1, 1000) g;</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="s">SELECT pg_relation_filepath('dd.s01') AS file, pg_relation_size('dd.s01') AS bytes,</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="s">       pg_relation_size('dd.s01') / current_setting('block_size')::int AS pages;</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="s">SELECT ctid, id FROM dd.s01 WHERE id IN (1, 2, 60, 61, 1000) ORDER BY id;</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="s">SQL</span>
+</code></pre></div>
+<p>예상 출력(파일 번호는 환경마다 다름):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>DROP TABLE
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>CREATE TABLE
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>INSERT 0 1000
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>       file       | bytes  | pages
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>------------------+--------+-------
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a> base/16384/16526 | 147456 |    18
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>(1 row)
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>  ctid   |  id
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>---------+------
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a> (0,1)   |    1
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a> (0,2)   |    2
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a> (1,2)   |   60
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a> (1,3)   |   61
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a> (17,14) | 1000
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>(5 rows)
+</code></pre></div>
+<p>100바이트짜리 행이 한 페이지에 약 59개 들어가서 1,000행이 18페이지가 됐습니다. 실제 파일도 확인합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">F</span><span class="o">=</span><span class="k">$(</span>pg<span class="w"> </span>-Atc<span class="w"> </span><span class="s2">"SELECT pg_relation_filepath('dd.s01')"</span><span class="k">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pgsh<span class="w"> </span><span class="s2">"ls -l \$PGDATA/</span><span class="nv">$F</span><span class="s2">*"</span>
+</code></pre></div>
+<p><code>16526</code>(본체) 파일이 147456바이트입니다. <code>_fsm</code>, <code>_vm</code>은 VACUUM 후에 생깁니다.</p>
+<h3 id="lab-1-2-update는-새-버전을-추가한다">LAB 1-2. UPDATE는 새 버전을 추가한다<a class="headerlink" href="#lab-1-2-update는-새-버전을-추가한다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pg<span class="w"> </span><span class="s">&lt;&lt;'SQL'</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s">CREATE EXTENSION IF NOT EXISTS pageinspect;</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s">DROP TABLE IF EXISTS dd.s01b;</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="s">CREATE TABLE dd.s01b (id int PRIMARY KEY, note text);</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="s">INSERT INTO dd.s01b VALUES (1, 'v1'), (2, 'v1');</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="s">UPDATE dd.s01b SET note = 'v2' WHERE id = 1;</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="s">SELECT lp, lp_flags, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('dd.s01b', 0));</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="s">SELECT ctid, xmin, xmax, * FROM dd.s01b ORDER BY id;</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="s">SQL</span>
+</code></pre></div>
+<p>예상 출력(XID 숫자는 환경마다 다름):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>CREATE EXTENSION
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>DROP TABLE
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>CREATE TABLE
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>INSERT 0 2
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>UPDATE 1
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a> lp | lp_flags | t_xmin | t_xmax | t_ctid
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>----+----------+--------+--------+--------
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>  1 |        1 |    760 |    761 | (0,3)
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>  2 |        1 |    760 |      0 | (0,2)
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>  3 |        1 |    761 |      0 | (0,3)
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>(3 rows)
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a> ctid  | xmin | xmax | id | note
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>-------+------+------+----+------
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a> (0,3) |  761 |    0 |  1 | v2
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a> (0,2) |  760 |    0 |  2 | v1
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>(2 rows)
+</code></pre></div>
+<p>첫 줄의 옛 버전은 <code>t_xmax</code>에 적힌 트랜잭션(UPDATE)이 지웠고, <code>t_ctid</code>가 새 버전 <code>(0,3)</code>을 가리킵니다. 셋째 줄이 그 새 버전입니다.</p>
+<p>페이지에는 tuple이 3개 있지만 SELECT에는 2행만 보입니다. 옛 버전(lp 1)은 <code>t_xmax=773</code>으로 "삭제됨" 표시가 되어 있고, 773 트랜잭션이 commit됐으니 더 이상 보이지 않습니다. 이 옛 버전을 치우는 것이 VACUUM입니다(<a href="../05-vacuum-hot/">05강</a>). 누가 어떤 버전을 보는지는 <a href="../02-mvcc-isolation/">02강</a>에서 다룹니다.</p>
+<h3 id="lab-1-3-wal이-얼마나-생기나">LAB 1-3. WAL이 얼마나 생기나<a class="headerlink" href="#lab-1-3-wal이-얼마나-생기나" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pg<span class="w"> </span><span class="s">&lt;&lt;'SQL'</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="s">SELECT pg_current_wal_lsn() AS before \gset</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="s">INSERT INTO dd.s01 SELECT g, repeat('y', 100) FROM generate_series(1001, 11000) g;</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="s">SELECT pg_current_wal_lsn() AS after,</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="s">       pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), :'before')) AS wal_written,</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="s">       pg_size_pretty(pg_relation_size('dd.s01')) AS table_size;</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="s">SELECT pg_walfile_name(pg_current_wal_lsn());</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="s">SQL</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>INSERT 0 10000
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>   after   | wal_written | table_size
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>-----------+-------------+------------
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a> 0/86033E0 | 2214 kB     | 1520 kB
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>(1 row)
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>     pg_walfile_name
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>--------------------------
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a> 000000010000000000000008
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>(1 row)
+</code></pre></div>
+<p>1만 행을 넣었더니 테이블은 1.5MB인데 WAL은 2.2MB가 생겼습니다. WAL에는 테이블 행뿐 아니라 <strong>기본 키 인덱스 변경</strong>과 레코드 헤더도 들어가기 때문입니다. 인덱스가 많을수록 쓰기 비용(WAL)이 커집니다.</p>
+<h3 id="lab-1-4-dirty-page와-checkpoint">LAB 1-4. dirty page와 checkpoint<a class="headerlink" href="#lab-1-4-dirty-page와-checkpoint" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pg<span class="w"> </span>-qc<span class="w"> </span><span class="s2">"CREATE EXTENSION IF NOT EXISTS pg_buffercache"</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>pg<span class="w"> </span>-qc<span class="w"> </span><span class="s2">"UPDATE dd.s01 SET note = 'z' WHERE id &lt;= 5000"</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT count(*) FILTER (WHERE isdirty) AS dirty FROM pg_buffercache"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">   </span>-c<span class="w"> </span><span class="s2">"SELECT num_timed, num_requested, buffers_written FROM pg_stat_checkpointer"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">   </span>-c<span class="w"> </span><span class="s2">"CHECKPOINT"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">   </span>-c<span class="w"> </span><span class="s2">"SELECT count(*) FILTER (WHERE isdirty) AS dirty FROM pg_buffercache"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">   </span>-c<span class="w"> </span><span class="s2">"SELECT num_timed, num_requested, buffers_written FROM pg_stat_checkpointer"</span>
+</code></pre></div>
+<p>예상 출력(숫자는 실행 시점마다 다름):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a> dirty
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>-------
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>   369
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>(1 row)
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a> num_timed | num_requested | buffers_written
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>-----------+---------------+-----------------
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>         0 |             2 |            7572
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>(1 row)
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>CHECKPOINT
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a> dirty
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>-------
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>     0
+<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>(1 row)
+<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>
+<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a> num_timed | num_requested | buffers_written
+<a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>-----------+---------------+-----------------
+<a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>         0 |             3 |            7941
+<a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>(1 row)
+</code></pre></div>
+<p>UPDATE 직후 메모리에 dirty page 292개가 있었고, <code>CHECKPOINT</code>가 이를 모두 내려써서 0이 됐습니다. <code>buffers_written</code>이 정확히 292만큼 늘었습니다. 평소에는 <code>checkpoint_timeout</code>(기본 5분) 또는 WAL이 <code>max_wal_size</code>(기본 1GB)만큼 쌓이면 자동으로 일어납니다.</p>
+<h3 id="lab-1-5-강제-종료-후-복구-crash-recovery">LAB 1-5. 강제 종료 후 복구 (crash recovery)<a class="headerlink" href="#lab-1-5-강제-종료-후-복구-crash-recovery" title="Permanent link">&para;</a></h3>
+<p>commit 직후 서버를 <code>SIGKILL</code>로 죽입니다. 정상 종료가 아니므로 checkpoint 없이 끝납니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"CREATE TABLE IF NOT EXISTS dd.crash (id int, at timestamptz DEFAULT now())"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">   </span>-c<span class="w"> </span><span class="s2">"INSERT INTO dd.crash(id) VALUES (1)"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">   </span>-c<span class="w"> </span><span class="s2">"SELECT pg_current_wal_lsn()"</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$PG_COMPOSE_FILE</span><span class="s2">"</span><span class="w"> </span><span class="nb">kill</span><span class="w"> </span>-s<span class="w"> </span>SIGKILL<span class="w"> </span>postgres
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$PG_COMPOSE_FILE</span><span class="s2">"</span><span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--wait<span class="w"> </span>postgres
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$PG_COMPOSE_FILE</span><span class="s2">"</span><span class="w"> </span>logs<span class="w"> </span>--since<span class="w"> </span>30s<span class="w"> </span>postgres<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'interrupted|not properly|redo|ready'</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SELECT id FROM dd.crash"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>CREATE TABLE
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>INSERT 0 1
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a> pg_current_wal_lsn
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>--------------------
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a> 0/8747F08
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>(1 row)
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a> Container engineering-foundations-postgresql-lab-postgres-1 Killing
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a> Container engineering-foundations-postgresql-lab-postgres-1 Killed
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a> Container engineering-foundations-postgresql-lab-postgres-1 Starting
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a> Container engineering-foundations-postgresql-lab-postgres-1 Started
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a> Container engineering-foundations-postgresql-lab-postgres-1 Waiting
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a> Container engineering-foundations-postgresql-lab-postgres-1 Healthy
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>postgres-1  | 2026-12-06 08:22:01.891 UTC [55] LOG:  database system is ready to accept connections
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>postgres-1  | 2026-12-06 08:22:10.418 UTC [59] LOG:  checkpoint complete: wrote 6595 buffers (40.3%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 6 recycled; write=0.058 s, sync=0.059 s, total=0.121 s; sync files=327, longest=0.039 s, average=0.001 s; distance=102389 kB, estimate=102389 kB; lsn=0/7B71410, redo lsn=0/7B71410
+<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>postgres-1  | PostgreSQL init process complete; ready for start up.
+<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>postgres-1  | 2026-12-06 08:22:10.529 UTC [1] LOG:  database system is ready to accept connections
+<a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a>postgres-1  | 2026-12-06 08:22:14.533 UTC [85] LOG:  checkpoint complete: wrote 977 buffers (6.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 1 removed, 0 recycled; write=0.006 s, sync=0.008 s, total=0.023 s; sync files=15, longest=0.006 s, average=0.001 s; distance=7810 kB, estimate=7810 kB; lsn=0/8311EA8, redo lsn=0/8311EA8
+<a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>postgres-1  | 2026-12-06 08:22:14.937 UTC [1] LOG:  database system is ready to accept connections
+<a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>postgres-1  | 2026-12-06 08:22:22.056 UTC [30] LOG:  checkpoint complete: wrote 369 buffers (2.3%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.009 s, total=0.016 s; sync files=55, longest=0.003 s, average=0.001 s; distance=4216 kB, estimate=4216 kB; lsn=0/8730248, redo lsn=0/87301F0
+<a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>postgres-1  | 2026-12-06 08:22:22.895 UTC [32] LOG:  database system was interrupted; last known up at 2026-12-06 08:22:22 UTC
+<a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a>postgres-1  | 2026-12-06 08:22:22.962 UTC [32] LOG:  database system was not properly shut down; automatic recovery in progress
+<a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a>postgres-1  | 2026-12-06 08:22:22.963 UTC [32] LOG:  redo starts at 0/87301F0
+<a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a>postgres-1  | 2026-12-06 08:22:22.964 UTC [32] LOG:  redo done at 0/8747EE0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+<a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a>postgres-1  | 2026-12-06 08:22:22.973 UTC [30] LOG:  checkpoint complete: wrote 20 buffers (0.1%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.004 s, total=0.007 s; sync files=20, longest=0.001 s, average=0.001 s; distance=95 kB, estimate=95 kB; lsn=0/8747F08, redo lsn=0/8747F08
+<a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a>postgres-1  | 2026-12-06 08:22:22.975 UTC [1] LOG:  database system is ready to accept connections
+<a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a> id
+<a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a>----
+<a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a>  1
+<a id="__codelineno-11-30" name="__codelineno-11-30" href="#__codelineno-11-30"></a>(1 row)
+</code></pre></div>
+<p><code>redo starts at 0/8931A58</code>는 마지막 checkpoint의 위치이고, <code>redo done at 0/8949798</code>은 INSERT 직후 LSN(<code>0/89497C0</code>) 바로 앞입니다. 그 사이의 WAL(약 95KB)만 다시 적용해서 commit된 행이 살아났습니다.</p>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pg<span class="w"> </span>-c<span class="w"> </span><span class="s2">"DROP TABLE IF EXISTS dd.s01, dd.s01b"</span>
+</code></pre></div>
+<p><code>dd.crash</code>는 <a href="../06-backup-replication/">06강</a>에서 다시 씁니다.</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UPDATE = 새 버전 추가</td>
+<td>자주 바뀌는 테이블이 부풀고 인덱스도 커짐</td>
+<td>autovacuum 관찰, HOT update 유도(<a href="../05-vacuum-hot/">05강</a>)</td>
+</tr>
+<tr>
+<td>페이지 크기 8KB 고정</td>
+<td>한 행은 페이지 하나를 넘을 수 없음</td>
+<td>큰 값은 TOAST가 자동 분리. 바꾸려면 소스 빌드 옵션</td>
+</tr>
+<tr>
+<td>열 최대 1,600개</td>
+<td>넓은 테이블 생성 실패</td>
+<td>정규화 또는 <code>jsonb</code></td>
+</tr>
+<tr>
+<td>commit 때마다 WAL fsync</td>
+<td>작은 트랜잭션을 많이 하면 디스크 fsync가 병목</td>
+<td>여러 행을 한 트랜잭션으로 묶기. 잃어도 되는 데이터만 <code>synchronous_commit=off</code></td>
+</tr>
+<tr>
+<td><code>fsync=off</code>는 위험</td>
+<td>정전 시 데이터 파일이 깨져 복구 불가</td>
+<td>학습 컨테이너에서도 쓰지 않음</td>
+</tr>
+<tr>
+<td>checkpoint가 잦으면</td>
+<td>full page image로 WAL이 급증, I/O 몰림</td>
+<td>로그의 <code>checkpoints are occurring too frequently</code> 경고 확인 후 <code>max_wal_size</code> 상향</td>
+</tr>
+<tr>
+<td><code>pg_wal</code> 디스크가 가득 차면</td>
+<td>서버가 PANIC으로 멈춤</td>
+<td>원인(복제 슬롯·archive 실패·긴 checkpoint) 제거. WAL 파일을 손으로 지우지 않음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pg_wal</code> 디렉터리가 계속 커짐</td>
+<td><code>SELECT slot_name, active, restart_lsn FROM pg_replication_slots;</code>(버려진 슬롯), <code>pg_stat_archiver</code>의 <code>failed_count</code>, <code>SHOW max_wal_size</code></td>
+</tr>
+<tr>
+<td>쓰기가 주기적으로 느려짐</td>
+<td>서버 로그의 <code>checkpoint complete: ... write=... sync=...</code>, <code>pg_stat_checkpointer.num_requested</code>가 빨리 느는지</td>
+</tr>
+<tr>
+<td>테이블 크기가 행 수에 비해 큼</td>
+<td><code>pg_stat_user_tables.n_dead_tup</code>, <a href="../05-vacuum-hot/">05강</a></td>
+</tr>
+<tr>
+<td>기동 시 <code>redo starts at</code>가 오래 걸림</td>
+<td>마지막 checkpoint 이후 WAL 양. <code>checkpoint_timeout</code>이 너무 길지 않은지</td>
+</tr>
+<tr>
+<td><code>invalid page in block</code></td>
+<td>디스크·파일 손상. <code>data_checksums=on</code>(PG18 기본)이면 손상 위치가 로그에 나옴. 백업에서 복구(<a href="../06-backup-replication/">06강</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>UPDATE t SET x = x + 1</code>을 1만 행에 실행하면 테이블 tuple 수는 어떻게 되나요?</li>
+<li>commit 응답을 받은 직후 정전이 났습니다. 데이터 파일에는 아직 변경이 없습니다. 데이터는 사라지나요?</li>
+<li>checkpoint를 1분마다 하면 장애 복구는 빨라지는데, 무엇이 나빠지나요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 옛 버전 1만 개가 남은 채 새 버전 1만 개가 추가되어 2만 개가 됩니다. VACUUM 전까지 옛 버전이 공간을 차지합니다.
+2. 사라지지 않습니다. commit 전에 WAL이 디스크에 fsync됐으므로, 재기동 시 crash recovery가 WAL을 다시 적용합니다.
+3. checkpoint 직후 첫 변경마다 full page image를 WAL에 쓰므로 WAL 양과 I/O가 늘어납니다. dirty page를 자주 내려쓰는 비용도 커집니다.
+
+</details>
+
+<hr />
+<p><a href="../00-overview-first-query/">← 00 한눈에 보기</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../02-mvcc-isolation/">다음: 02 MVCC와 격리 수준 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../00-overview-first-query/" class="md-footer__link md-footer__link--prev" aria-label="이전: 00. PostgreSQL 한눈에 보기와 첫 쿼리">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                00. PostgreSQL 한눈에 보기와 첫 쿼리
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../02-mvcc-isolation/" class="md-footer__link md-footer__link--next" aria-label="다음: 02. MVCC와 격리 수준 딥다이브 — 누가 어떤 버전을 보나">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                02. MVCC와 격리 수준 딥다이브 — 누가 어떤 버전을 보나
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

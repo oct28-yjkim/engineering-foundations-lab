@@ -1,0 +1,38 @@
+# 알림 라우팅 트리. 실제 운영에서는 webhook 자리에 Slack·PagerDuty·메일·문자 게이트웨이가 옵니다.
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: chat
+  group_by: [alertname, dc, rack]   # 같은 랙의 같은 알림은 한 통으로 묶음
+  group_wait: 10s                    # 첫 알림 후 10초 동안 같은 묶음을 더 모았다가 발송
+  group_interval: 1m                 # 묶음에 새 알림이 생기면 1분 간격으로 갱신 발송
+  repeat_interval: 4h                # 계속 울리는 알림의 재발송 간격
+  routes:
+  - matchers: [alertname = Watchdog]
+    receiver: deadman
+    group_wait: 0s
+    group_interval: 30s
+    repeat_interval: 1m              # 외부 dead man's switch 서비스가 1분마다 '살아 있음'을 받도록
+  - matchers: [severity = critical]
+    receiver: pager
+  - matchers: [severity = warning]
+    receiver: chat
+
+inhibit_rules:
+# 랙 스위치가 죽으면 그 뒤의 서버·검사·포트 알림은 원인이 아니라 결과이므로 보내지 않음
+- source_matchers: [alertname = SwitchDown]
+  target_matchers: [alertname =~ "InstanceDown|ProbeFailed|InterfaceDown|SlowHTTPProbe"]
+  equal: [rack]
+# 같은 대상에 critical 이 울리고 있으면 같은 이름의 warning 은 생략
+- source_matchers: [severity = critical]
+  target_matchers: [severity = warning]
+  equal: [alertname, instance]
+
+receivers:
+- name: pager
+  webhook_configs: [{url: 'http://notify:9099/pager', send_resolved: true}]
+- name: chat
+  webhook_configs: [{url: 'http://notify:9099/chat', send_resolved: true}]
+- name: deadman
+  webhook_configs: [{url: 'http://notify:9099/deadman', send_resolved: false}]
