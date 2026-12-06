@@ -96,6 +96,9 @@ source databases/db-internals/labs/env.sh
 dbi buffer --frames 3
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 프레임 3개, 접근 순서: A B C A B D A B E A B C
 
@@ -121,6 +124,9 @@ source databases/db-internals/labs/env.sh
 dbi flood --frames 6 --hot 3 --scan 20
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 작업: 핫 페이지 3개 x3회 -> 순차 스캔 20페이지 -> 핫 페이지 x3회, 프레임 6개
 정책         적중   실패  스캔 뒤 핫 페이지 적중
@@ -140,6 +146,9 @@ source databases/db-internals/labs/env.sh
 dbi buffer --frames 4 --seq "1 2 3 4 1 2 5 1 2 3 4 5" --policy lru,clock
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 프레임 4개, 접근 순서: 1 2 3 4 1 2 5 1 2 3 4 5
 

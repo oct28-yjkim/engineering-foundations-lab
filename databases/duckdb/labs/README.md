@@ -21,15 +21,15 @@ sudo apt update && sudo apt install -y curl unzip git python3-venv
 # 공통 도구 (Amazon Linux 2023) — 기본 Python 3.9는 DuckDB 2.0 Python 패키지에 너무 낮음
 sudo dnf install -y unzip git python3.11 python3.11-pip
 
-# DuckDB CLI (공식 설치 스크립트: ~/.duckdb/cli/latest/duckdb 에 설치)
-curl https://install.duckdb.org | bash
+# DuckDB CLI 2.0.1 (공식 설치 스크립트: ~/.duckdb/cli/latest/duckdb 에 설치)
+curl https://install.duckdb.org | DUCKDB_VERSION=2.0.1 bash
 echo 'export PATH="$HOME/.duckdb/cli/latest:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 
-duckdb -c "SELECT version()"     # v2.0.1 이상
+duckdb -c "SELECT version()"     # v2.0.1
 ```
 
-특정 버전으로 고정하려면 `curl https://install.duckdb.org | DUCKDB_VERSION=2.0.1 bash`. ([설치 스크립트 문서](https://duckdb.org/docs/2.0/operations_manual/installing_duckdb/install_script.html))
+pip로 받아도 같은 CLI입니다: `pip install duckdb-cli==2.0.1`(저장소 CI가 쓰는 방법). ([설치 스크립트 문서](https://duckdb.org/docs/2.0/operations_manual/installing_duckdb/install_script.html))
 
 ## 2. Python 패키지 (선택)
 
@@ -43,7 +43,7 @@ python3.11 -m venv ~/duckdb-venv
 
 source ~/duckdb-venv/bin/activate
 pip install --upgrade pip
-pip install duckdb pandas pyarrow
+pip install duckdb==2.0.1 pandas==3.0.5 pyarrow==26.0.1
 python3 -c "import duckdb; print(duckdb.__version__)"
 ```
 
@@ -53,17 +53,18 @@ python3 -c "import duckdb; print(duckdb.__version__)"
 
 ```bash
 git clone https://github.com/oct28-yjkim/engineering-foundations-lab.git ~/engineering-foundations-lab
-mkdir -p ~/duckdb-lab && cd ~/duckdb-lab
-cp ~/engineering-foundations-lab/databases/duckdb/labs/*.sql ~/engineering-foundations-lab/databases/duckdb/labs/*.py .
-duckdb shop.duckdb < setup.sql
+cd ~/engineering-foundations-lab
+source databases/duckdb/labs/env.sh   # DUCKDB_LAB=~/duckdb-lab (다른 곳을 쓰려면 먼저 export DUCKDB_LAB=경로)
+lab_up                                # 폴더 생성, setup.sql·*.py 복사, shop.duckdb 생성
+lab_check                             # OK: orders 1000000행
 ```
 
-마지막 줄에 `orders 1000000 | customers 1000`이 나오면 준비 끝입니다. 강의에서 `<저장소 경로>`는 `~/engineering-foundations-lab`입니다.
+`OK: orders 1000000행`이 나오면 준비 끝입니다. 강의의 bash 블록은 이 셸(`$DUCKDB_LAB` 변수가 있는 셸)에서 실행합니다.
 
 처음부터 다시 하고 싶으면:
 
 ```bash
-cd ~/duckdb-lab && rm -rf shop.duckdb* *.csv *.parquet *.json orders_by_city backup_* && duckdb shop.duckdb < setup.sql
+lab_down && lab_up     # 작업 폴더를 지우고 처음 상태로
 ```
 
 ## 4. 파일 목록
@@ -74,17 +75,22 @@ cd ~/duckdb-lab && rm -rf shop.duckdb* *.csv *.parquet *.json orders_by_city bac
 | [conflict.py](conflict.py) | 03강 LAB 3-3: 스냅샷과 쓰기 충돌 |
 | [crash.py](crash.py) | 03강 LAB 3-4: 강제 종료 후 WAL 복구 |
 | [pandas_arrow.py](pandas_arrow.py) | 06강 LAB 6-1: pandas·Arrow 연동, 2.0 API 변경 |
-| [check_lessons.py](check_lessons.py) | 강의 속 SQL 블록을 실제 CLI로 실행해 검증 |
+| [env.sh](env.sh) | `lab_up`·`lab_check`·`lab_down`, 작업 폴더 변수 `DUCKDB_LAB` |
+| [lab.yaml](lab.yaml) | LAB 메타데이터(버전·검증 상태·CI) |
 
 ## 5. 검증 범위
 
-`python3 check_lessons.py`는 강의마다 새 임시 폴더에서 `setup.sql`을 실행한 뒤 강의의 모든 ```` ```sql ```` 블록을 순서대로 DuckDB CLI로 실행합니다. 일부러 실패시키는 블록은 오류가 나야 통과합니다.
+저장소 루트에서 공통 러너로 강의의 모든 `sql`·`bash` 블록을 실행하고 **예상 출력** 블록과 비교합니다. 강의마다 새 임시 폴더를 `DUCKDB_LAB`으로 잡고 `lab_up`부터 다시 하므로 학습자의 `~/duckdb-lab`은 건드리지 않습니다. 규격은 [LAB 표준](../../../foundations/lab-standard.md)입니다.
+
+```bash
+python3 scripts/lab_run.py databases/duckdb            # 전체 강의
+python3 scripts/lab_run.py databases/duckdb 03         # 03 강의만
+python3 scripts/lab_run.py databases/duckdb --list     # 실행 계획(건너뛰는 블록과 사유)
+```
 
 | 항목 | 결과 (2026-12-06, DuckDB 2.0.1 CLI, Linux x86_64) |
 | --- | --- |
-| 00~06강 SQL 블록 | 전체 통과 |
-| conflict.py · crash.py · pandas_arrow.py | 실행해 강의의 예상 출력과 일치 확인 |
-| 03강 터미널 두 개 잠금 실습, 06강 bash 블록 | 수동 실행해 확인 |
-| 03강 Quack 서버, 04강 원격 파일 | 확장·인터넷 다운로드가 필요해 미실행 |
+| 00~06강 SQL·bash 블록 | 러너로 전체 통과(conflict.py·crash.py·pandas_arrow.py, 06강 잠금·백업 사건 포함) |
+| 대화형 CLI 진입, 03강 터미널 두 개 잠금, Quack 서버, 04강 원격 파일 | `skip` 마커(사유는 `--list`로 확인) |
 
 시간·크기 숫자(실행 시간, spill 양)는 CPU·디스크에 따라 달라집니다. 강의의 값은 4코어 환경의 예시입니다.

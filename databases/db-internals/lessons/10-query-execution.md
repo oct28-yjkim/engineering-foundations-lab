@@ -101,6 +101,9 @@ source databases/db-internals/labs/env.sh
 dbi model --rows 100000 --batch 1024
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 SELECT SUM(v) FROM t WHERE v % 10 = 0, 행 100,000개
   반복자(Volcano) 모델: 연산자 next() 호출 210,000회, 결과 499950000
@@ -128,6 +131,9 @@ print(f"결과 {hits}행. 나머지 {10 - len(read)}개 블록은 열지도 않�
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 WHERE val > 600: 블록 10개 중 zone map(max > 600)을 통과한 블록 4개만 읽음 -> [6, 7, 8, 9]
 결과 3989행. 나머지 6개 블록은 열지도 않음
@@ -155,6 +161,9 @@ print("결과:", salaries, " <- 한 번씩만 +100 되어야 하는데 여러 �
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 순진한 갱신 횟수: ['a', 'a', 'b', 'c']
 결과: {'a': 1100, 'b': 1100, 'c': 1150}  <- 한 번씩만 +100 되어야 하는데 여러 번 올라감

@@ -93,8 +93,9 @@ sequenceDiagram
 
 ## 5. LAB
 
+<!-- lab: skip reason="대화형 CLI" -->
 ```bash
-cd ~/duckdb-lab && duckdb shop.duckdb
+cd "$DUCKDB_LAB" && duckdb shop.duckdb
 ```
 
 ### LAB 2-1. 실행 계획을 아래에서 위로 읽기
@@ -172,7 +173,7 @@ RESET enable_profiling;
 ```
 
 ```bash
-python3 -m json.tool ~/duckdb-lab/profile.json | head -40
+python3 -m json.tool "$DUCKDB_LAB/profile.json" | head -40
 ```
 
 JSON에 연산자 트리(`operator`), 연산자별 `timing`과 행 수, 옵티마이저 단계별 시간(`optimizer`)이 들어 있습니다. 느린 쿼리를 보고서로 남기거나 바뀌기 전후를 비교할 때 씁니다.

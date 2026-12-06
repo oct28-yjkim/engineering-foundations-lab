@@ -105,6 +105,9 @@ source databases/db-internals/labs/env.sh
 dbi page --size 128
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [1] 가변 길이 튜플을 페이지(128B)가 찰 때까지 삽입
   삽입 'GZA'                  -> record ID (page 0, slot 0), 남은 공간 113B
@@ -175,6 +178,9 @@ source databases/db-internals/labs/env.sh
 dbi tuple
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 행 (1, 21, 'GZA', 3.9)
   헤더: txn=0xABCD0001, NULL 비트맵=0000 (1=NULL, 오른쪽이 첫 컬럼)
@@ -203,6 +209,9 @@ source databases/db-internals/labs/env.sh
 dbi lsm --memtable 4 --fanout 3
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [1] 쓰기: MemTable 4개가 차면 정렬해 SSTable로 내림, 한 레벨에 3개 모이면 병합
     flush -> L0 SSTable ['k01', 'k02', 'k07', 'k08']
@@ -216,7 +225,7 @@ dbi lsm --memtable 4 --fanout 3
 
 [2] 현재 구조
   MemTable: ['k05', 'k99']
-  L0: 
+  L0:
   L1: ['k00', 'k01', 'k02', 'k03', 'k04', 'k05', 'k06', 'k07', 'k08', 'k09', 'k10', 'k11', 'k12']
 
 [3] 읽기 경로: MemTable -> L0(최신부터) -> L1 ... 처음 찾은 값이 최신

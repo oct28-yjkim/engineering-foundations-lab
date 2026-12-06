@@ -86,6 +86,9 @@ source databases/db-internals/labs/env.sh
 dbi btree --order 4 --keys "10 20 30 40 50 60 70 80 25 35" --find 35 --range 20 55
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 차수 4(노드당 키 최대 3개), 삽입 순서 [10, 20, 30, 40, 50, 60, 70, 80, 25, 35]
   40 삽입: 리프 N1 분할 -> [10, 20] | [30, 40], 30 복사해 위로
@@ -110,6 +113,9 @@ source databases/db-internals/labs/env.sh
 dbi fanout --page 8192 --entry 16
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 페이지 8192B / 항목 16B = 팬아웃 약 512
   높이 1: 최대 512개 키 -> 검색에 페이지 1번(루트·내부는 보통 버퍼 풀에 상주)
@@ -137,6 +143,9 @@ print("이론값 (1-e^(-kn/m))^k =", round((1 - 2.718281828 ** (-3 * 10 / 64)) *
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 넣은 키는 모두 '아마 있음': True
 넣지 않은 키 1000개 중 거짓 양성 66개 (6.6%)

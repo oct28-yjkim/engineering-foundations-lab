@@ -109,8 +109,7 @@ DuckDB는 잠금을 걸고 **기다리지 않습니다.** 충돌을 발견하면
 ## 5. LAB
 
 ```bash
-cd ~/duckdb-lab
-cp <저장소 경로>/databases/duckdb/labs/{conflict,crash}.py .
+cd "$DUCKDB_LAB" && ls conflict.py crash.py    # lab_up이 복사해 둔 스크립트
 ```
 
 LAB 3-3, 3-4는 Python 패키지가 필요합니다([환경 준비 2단계](../labs/README.md#2-python-패키지-선택)).
@@ -133,7 +132,7 @@ SELECT * FROM acct ORDER BY id;     -- 되돌아감: 100 / 100
 
 이제 트랜잭션 중간에 오류를 냅니다.
 
-<!-- check: error -->
+<!-- lab: expect-fail -->
 ```sql
 BEGIN TRANSACTION;
 INSERT INTO acct VALUES (3, 'park', 50);
@@ -141,7 +140,7 @@ INSERT INTO acct VALUES (1, 'dup', 0);     -- 기본 키 중복 → Constraint E
 SELECT * FROM acct;                         -- Current transaction is aborted (please ROLLBACK)
 ```
 
-<!-- check: skip -->
+<!-- lab: skip reason="앞 블록과 같은 CLI 세션이 전제(러너는 블록마다 새 세션)" -->
 ```sql
 ROLLBACK;
 SELECT * FROM acct ORDER BY id;     -- park도 없음: 트랜잭션 전체가 취소됨
@@ -153,16 +152,16 @@ SELECT * FROM acct ORDER BY id;     -- park도 없음: 트랜잭션 전체가 �
 
 `duckdb` 프롬프트는 닫고 bash로 돌아옵니다.
 
-<!-- check: skip -->
+<!-- lab: skip reason="다른 터미널" -->
 ```bash
 # 터미널 1: 쓰기 모드로 열어 둠 (프롬프트를 그대로 둠)
-duckdb ~/duckdb-lab/shop.duckdb
+duckdb "$DUCKDB_LAB/shop.duckdb"
 ```
 
-<!-- check: skip -->
+<!-- lab: skip reason="다른 터미널" -->
 ```bash
 # 터미널 2
-cd ~/duckdb-lab
+cd "$DUCKDB_LAB"
 duckdb shop.duckdb -c "SELECT 1"              # 쓰기 모드: 잠금 실패
 duckdb -readonly shop.duckdb -c "SELECT 1"    # 읽기 전용도 실패
 ps aux | grep '[d]uckdb'                       # 잠금을 쥔 프로세스(PID) 확인
@@ -172,9 +171,8 @@ ps aux | grep '[d]uckdb'                       # 잠금을 쥔 프로세스(PID)
 
 터미널 1을 `.exit`로 닫고, 이번에는 읽기 전용 두 개 + 쓰기 하나를 시도합니다.
 
-<!-- check: skip -->
 ```bash
-cd ~/duckdb-lab
+cd "$DUCKDB_LAB"
 (sleep 30 | duckdb -readonly shop.duckdb > /dev/null) &   # 읽기 전용 1 (30초 유지)
 (sleep 30 | duckdb -readonly shop.duckdb > /dev/null) &   # 읽기 전용 2
 sleep 1
@@ -187,29 +185,32 @@ wait
 
 ### LAB 3-3. 스냅샷과 쓰기 충돌 (Python 연결 두 개)
 
-<!-- check: skip -->
 ```bash
-cd ~/duckdb-lab && python3 conflict.py
+cd "$DUCKDB_LAB" && python3 conflict.py
 ```
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 A 시작 시 잔액: (100,)
-B 변경 후 A가 본 잔액: (100,)        ← B가 0으로 바꿨지만 A의 스냅샷은 그대로
-A 커밋 후 다시 읽기: (0,)            ← 새 트랜잭션은 최신 값
+B 변경 후 A가 본 잔액: (100,)
+A 커밋 후 다시 읽기: (0,)
 B 실패: TransactionContext Error: Conflict on update!
 최종: [(1, 'kim', 90), (2, 'lee', 100)]
-서로 다른 행: [(1, 'kim', 91), (2, 'lee', 101)]   ← 다른 행은 동시에 수정 가능
+서로 다른 행: [(1, 'kim', 91), (2, 'lee', 101)]
 ```
+
+- 둘째 줄: B가 0으로 바꿨지만 A의 스냅샷은 그대로 100입니다.
+- 셋째 줄: 커밋 뒤 새 트랜잭션은 최신 값 0을 봅니다.
+- 마지막 줄: 서로 다른 행은 두 연결이 동시에 고칠 수 있습니다.
 
 [conflict.py](../labs/conflict.py)를 열어 각 출력이 어느 줄에서 나왔는지 대조합니다.
 
 ### LAB 3-4. 강제 종료와 WAL 복구
 
-<!-- check: skip -->
 ```bash
-cd ~/duckdb-lab
+cd "$DUCKDB_LAB"
 python3 crash.py                     # WAL에 기록만 하고 강제 종료
 ls -l shop.duckdb*                   # shop.duckdb.wal 파일이 남아 있음
 duckdb shop.duckdb -c "SELECT count(*), max(i) FROM crash_test"
@@ -238,19 +239,19 @@ RESET wal_autocheckpoint;
 
 ### LAB 3-6. 여러 프로세스가 써야 할 때: Quack 서버 (2.0)
 
-<!-- check: skip -->
+<!-- lab: skip reason="다른 터미널(서버), quack 확장 다운로드" -->
 ```bash
 # 터미널 1: 서버 (이 프로세스가 파일을 잡음, localhost만 열림)
-cd ~/duckdb-lab && duckdb -serve shop.duckdb
+cd "$DUCKDB_LAB" && duckdb -serve shop.duckdb
 ```
 
-<!-- check: skip -->
+<!-- lab: skip reason="다른 터미널(클라이언트)" -->
 ```bash
 # 터미널 2, 3: 클라이언트 여러 개가 동시에 접속
 duckdb -connect
 ```
 
-처음 실행하면 `quack` 확장을 인터넷에서 내려받습니다. 서버는 기본으로 localhost에서만 받으므로, 다른 서버에서 붙어야 하면 TLS 리버스 프록시를 앞에 둡니다. 옵션과 토큰 설정은 [DuckDB 2.0 발표의 Quack 절](https://duckdb.org/2026/10/21/announcing-duckdb-200)을 봅니다. 이 LAB은 확장 다운로드가 필요해서 저장소 검증 스크립트로는 실행하지 않았습니다.
+처음 실행하면 `quack` 확장을 인터넷에서 내려받습니다. 서버는 기본으로 localhost에서만 받으므로, 다른 서버에서 붙어야 하면 TLS 리버스 프록시를 앞에 둡니다. 옵션과 토큰 설정은 [DuckDB 2.0 발표의 Quack 절](https://duckdb.org/2026/10/21/announcing-duckdb-200)을 봅니다.
 
 ## 6. 제약사항과 주의점
 

@@ -83,6 +83,9 @@ source databases/db-internals/labs/env.sh
 dbi hist --lo 10 --hi 30
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 age 컬럼 10000행(앞쪽에 몰린 분포), 조건 10 <= age <= 30, 실제 3500행
   균등 가정(최소0·최대99만 앎): 2100행
@@ -101,6 +104,9 @@ source databases/db-internals/labs/env.sh
 dbi indep
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 차량 10000대. sel(make=Honda)=0.10, sel(model=Accord)=0.030
   독립 가정: 10000 x 0.10 x 0.030 = 30대
@@ -115,6 +121,9 @@ source databases/db-internals/labs/env.sh
 dbi selinger
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
   AB    최선 (A ⋈ B)                      누적 비용        1,000  (후보 2개)
   AD    최선 (A ⋈ D)                      누적 비용        2,500  (후보 2개)
@@ -145,6 +154,9 @@ for q in ["SELECT * FROM xxx ORDER BY val LIMIT 20", "SELECT * FROM xxx ORDER BY
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 SELECT * FROM xxx ORDER BY val LIMIT 20 -> ['SCAN xxx USING COVERING INDEX idx_val']
 SELECT * FROM xxx ORDER BY val + 0 LIMIT 20 -> ['SCAN xxx', 'USE TEMP B-TREE FOR ORDER BY']

@@ -83,6 +83,9 @@ source databases/db-internals/labs/env.sh
 dbi joincost
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 R: 1000페이지·100,000행, S: 500페이지·40,000행, 버퍼 100페이지, I/O 1회 0.1ms
   단순 중첩 루프(행 단위)                 50,001,000 I/O  1.4시간
@@ -100,6 +103,9 @@ source databases/db-internals/labs/env.sh
 dbi joincost --B 3
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 R: 1000페이지·100,000행, S: 500페이지·40,000행, 버퍼 3페이지, I/O 1회 0.1ms
   단순 중첩 루프(행 단위)                 50,001,000 I/O  1.4시간
@@ -117,6 +123,9 @@ source databases/db-internals/labs/env.sh
 dbi join --r 300 --s 1000
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 R 300행 x S 1000행, 조건 R.id = S.rid
   중첩 루프    결과 1000행, 비교·탐사 300,000회
@@ -144,6 +153,9 @@ print([row[3] for row in db.execute("EXPLAIN QUERY PLAN " + q2)])
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 ['SCAN s', 'SEARCH r USING INTEGER PRIMARY KEY (rowid=?)']
 ['SCAN s', 'SEARCH r USING AUTOMATIC COVERING INDEX (x=?)']

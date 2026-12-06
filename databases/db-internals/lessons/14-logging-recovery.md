@@ -104,6 +104,9 @@ source databases/db-internals/labs/env.sh
 dbi aries
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 로그(크래시 직전까지 flush됨):
   LSN  10 T1  BEGIN            ->      prevLSN=None
@@ -153,6 +156,9 @@ source databases/db-internals/labs/env.sh
 dbi policy
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 버퍼 풀 정책과 필요한 로그
   | 정책 | 미커밋 페이지를 디스크에 써도 되나(steal) | 커밋 시 페이지를 꼭 내려야 하나(force) | 필요 |
@@ -180,6 +186,9 @@ print("체크포인트(busy, WAL 프레임 수, 옮긴 프레임 수):", db.exec
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 기본 저널 모드: delete
 WAL로 전환: wal
