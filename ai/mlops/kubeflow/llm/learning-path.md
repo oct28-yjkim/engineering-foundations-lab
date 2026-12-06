@@ -20,7 +20,7 @@
 | 순서 | 기능과 동작 설명 | 읽을 문서 | 이어서 할 실습 | 완료 증거 | 제공 수준 |
 | --- | --- | --- | --- | --- | --- |
 | 01 | L00 실행 경로: 같은 코드/config를 Job으로 실행한다 | [설명 1](README.md) |고정 원본 Lab 00 smoke를 Workspace/Job에서 비교 — [실습으로 이동](README.md) | 같은 config fingerprint와 Job 로그 | 제공 smoke + 별도 환경 |
-| 02 | L01–03 모델·학습: token shift와 causal 계산으로 loss를 줄인다 | [설명 2](curriculum.md) |원 과정 구현 또는 [GPT-2 구현 코스](../../../serving/vllm/gpt2/README.md)의 tiny 학습 경로 수행 — [실습으로 이동](curriculum.md) | split·mask·finite gradient·실제 checkpoint | 직접 구현 / 제공 tiny 코드 |
+| 02 | L01–03 모델·학습: token shift와 causal 계산으로 loss를 줄인다 | [설명 2](curriculum.md) |원 과정 구현 또는 [GPT-2 구현 코스](../../../inference/vllm/gpt2/README.md)의 tiny 학습 경로 수행 — [실습으로 이동](curriculum.md) | split·mask·finite gradient·실제 checkpoint | 직접 구현 / 제공 tiny 코드 |
 | 03 | L04 구조 호환: 작은 GPT와 124M GPT-2는 다르다 | [설명 3](curriculum.md) |parameter 수·BPE·weight mapping 검산 — [실습으로 이동](curriculum.md) | 124,439,808 계산·logits parity·초기화 provenance | 직접 구현 |
 | 04 | L05–06 학습·pipeline: resume와 artifact 계약을 고정한다 | [설명 4](training-contract.md) |trainer CLI 구현→image→Job→KFP 순서 — [실습으로 이동](training-contract.md) | 다음 update 동치·입출력 hash·pipeline 재실행 | 직접 구현 + 별도 환경 |
 | 05 | L07 이후 GPU·서빙·운영: 학습과 추론의 자원 계약이 다르다 | [설명 5](curriculum.md) |선택 GPU/DDP와 서빙 단계, 실패 후 복구 — [실습으로 이동](curriculum.md) | rank별 상태·재개 근거·동일 모델 예측 | 직접 구현 + GPU/cluster |

@@ -22,11 +22,12 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [검색](search/README.md) | 색인·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
 | [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
 | [앱 백엔드 플랫폼](platforms/README.md) | 인증·권한·API·Realtime·Storage | Supabase |
-| [관측·제품 분석](observability/README.md) | 오류·trace·행동 이벤트 분석·리눅스 커널 관측 | Sentry · Amplitude · eBPF |
-| [비밀·신원 보안](security/README.md) | 비밀 수명·workload 인증·암호 서비스 | OpenBao · Vault |
-| [인프라](infrastructure/README.md) | IaC·state·사설 클라우드 | Terraform · Terragrunt · OpenStack |
+| [관측](observability/README.md) | 오류·trace·리눅스 커널·GPU 지표 관측 | Sentry · eBPF · GPU 관측 |
+| [제품 분석](product-analytics/README.md) | 행동 이벤트·사용자 식별·전환·유지 분석 | Amplitude |
+| [비밀 관리](secrets-management/README.md) | 비밀 수명·workload 인증·암호 서비스(CNCF Key Management) | OpenBao · Vault |
+| [프로비저닝](provisioning/README.md) | IaC·state·사설 클라우드(CNCF Provisioning) | Terraform · Terragrunt · OpenStack |
 | [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
-| [AI](ai/README.md) | 선수 기초 · 모델 원리 · MLOps · 추론 서빙 · AI 애플리케이션 | 논문 실험 · ML 시스템 · Kubeflow · vLLM · llm-d · GPU 관측 · MCP |
+| [AI](ai/README.md) | 수학 기초(math) · 모델 원리(models) · MLOps · 추론(inference) · 에이전트(agents) | 논문 실험 · ML 시스템 · Kubeflow · vLLM · llm-d · GPU 관측 · MCP |
 | [운영 지도](operations/README.md) | 제품별 관측·진단·복구 시작점 | 24개 제품·도구 |
 | [통합 연구](capstones/README.md) | 여러 코스를 묶는 선택 8주 연구 | 캡스톤 9개 |
 
@@ -52,8 +53,8 @@ OpenSearch에는 **선택 [3→4노드 Compose](search/opensearch/compose.cluste
 | Kafka | [streaming/kafka/compose.yaml](streaming/kafka/compose.yaml) | 단일 broker/controller KRaft, 전용 volume; HA 아님 |
 | OpenSearch | [search/opensearch/compose.yaml](search/opensearch/compose.yaml) | 단일 노드, loopback HTTP, 보안 플러그인 off인 합성 데이터 전용 환경 |
 | Qdrant | [search/qdrant/compose.yaml](search/qdrant/compose.yaml) | 단일 노드, loopback REST, 전용 data/snapshot volume; 합성 벡터·무인증 학습 환경 |
-| OpenBao | [security/openbao/compose.yaml](security/openbao/compose.yaml) | 비영속 dev, network none, Docker exec로 접근; TLS·Raft 없음 |
-| Vault | [security/vault/compose.yaml](security/vault/compose.yaml) | 비영속 dev, network none, Docker exec로 접근; TLS·Raft 없음 |
+| OpenBao | [secrets-management/openbao/compose.yaml](secrets-management/openbao/compose.yaml) | 비영속 dev, network none, Docker exec로 접근; TLS·Raft 없음 |
+| Vault | [secrets-management/vault/compose.yaml](secrets-management/vault/compose.yaml) | 비영속 dev, network none, Docker exec로 접근; TLS·Raft 없음 |
 
 ### 실행할 파일을 명시하기
 
@@ -73,21 +74,21 @@ docker compose -f streaming/kafka/compose.yaml config --services
 
 ### Compose가 없는 트랙과 추가 준비
 
-- **OpenStack:** [DevStack 설치](infrastructure/openstack/devstack-setup.md)(Windows Hyper-V VM) 후 [00 강의](infrastructure/openstack/lessons/00-overview-first-vm.md)부터 컴포넌트별 LAB을 진행합니다. 서버·계정·HA·모니터링 스택은 미제공이며, 강의 명령은 저장소에서 실제 클라우드로 실행 검증하지 않았습니다.
+- **OpenStack:** [DevStack 설치](provisioning/openstack/devstack-setup.md)(Windows Hyper-V VM) 후 [00 강의](provisioning/openstack/lessons/00-overview-first-vm.md)부터 컴포넌트별 LAB을 진행합니다. 서버·계정·HA·모니터링 스택은 미제공이며, 강의 명령은 저장소에서 실제 클라우드로 실행 검증하지 않았습니다.
 
 - **Kubeflow:** [WSL2 + kind 권장 환경](ai/mlops/kubeflow/wsl2.md)과 [Vagrant 대안](ai/mlops/kubeflow/environment.md)을 제공합니다. x86_64 호스트 RAM 32GB 이상·Docker engine 8 CPU/24GiB를 기준으로 하며 [선택 이유](ai/mlops/kubeflow/environment-choice.md)와 [검증 범위](ai/mlops/kubeflow/validation.md)를 확인합니다. [GPT-2 확장](ai/mlops/kubeflow/llm/README.md)은 기존 구현 코스와 연결하고 본격 GPU 사전학습은 별도 환경입니다.
-- **vLLM·llm-d:** [vLLM 환경](ai/serving/vllm/environment.md)은 WSL2/Linux GPU에서 고정 Docker image를 실행합니다. [llm-d 환경](ai/serving/llm-d/environment.md)은 별도 kind의 실제 router+공식 simulator로 시작하고 [GPT-2 GPU Deployment](ai/serving/llm-d/gpt2.md)로 확장합니다. 제품별 Compose 개수에는 합산하지 않습니다. [제공 코드와 검증 범위](ai/serving/common/validation.md)를 확인합니다.
+- **vLLM·llm-d:** [vLLM 환경](ai/inference/vllm/environment.md)은 WSL2/Linux GPU에서 고정 Docker image를 실행합니다. [llm-d 환경](ai/inference/llm-d/environment.md)은 별도 kind의 실제 router+공식 simulator로 시작하고 [GPT-2 GPU Deployment](ai/inference/llm-d/gpt2.md)로 확장합니다. 제품별 Compose 개수에는 합산하지 않습니다. [제공 코드와 검증 범위](ai/inference/common/validation.md)를 확인합니다.
 - **eBPF:** [환경 준비](observability/ebpf/environment.md)에서 Ubuntu 22.04/24.04 또는 Amazon Linux 2023 VM·EC2에 bpftrace·BCC를 설치합니다(Windows는 Hyper-V VM 또는 WSL2). LAB 스크립트는 bash이며, [04 강의](observability/ebpf/lessons/04-prometheus-exporter.md)의 ebpf_exporter + Prometheus Compose는 코스 디렉터리에 별도로 있습니다. [검증 범위](observability/ebpf/labs/validation.md)를 확인합니다.
 - **NATS:** [서버 바이너리 + SDK runner](streaming/nats/labs/native.md)를 제공합니다. 자신의 서버를 잠시 실행하고 종료하는 정확성 실습이며, 지속 서버·monitoring endpoint는 별도 준비합니다.
 - **Spark:** [PySpark + JVM 로컬 runner](data-processing/spark/labs/README.md)를 제공합니다. 기본 runner는 UI를 끄므로 [UI·event log·History Server 관측](data-processing/spark/operations.md)은 추가 구성이 필요합니다.
-- **GPU 관측:** [00–08 실행 LAB](ai/serving/gpu-observability/labs/README.md)에서 CUDA·임베딩·vLLM/TEI 부하와 관측을 함께 실행합니다. [수집 스택](ai/serving/gpu-observability/labs/05-metrics.md)은 별도 Docker 명령·Prometheus/Grafana 설정을 사용하며 Compose는 필요 없습니다.
+- **GPU 관측:** [00–08 실행 LAB](ai/inference/gpu-observability/labs/README.md)에서 CUDA·임베딩·vLLM/TEI 부하와 관측을 함께 실행합니다. [수집 스택](ai/inference/gpu-observability/labs/05-metrics.md)은 별도 Docker 명령·Prometheus/Grafana 설정을 사용하며 Compose는 필요 없습니다.
 
-- **MCP / Terraform / Terragrunt:** [MCP SDK stdio](ai/applications/mcp/labs/README.md), [실제 IaC CLI·로컬 state](infrastructure/shared/environment.md)를 사용합니다. 이 기본 경로에는 Compose가 필요하지 않습니다.
+- **MCP / Terraform / Terragrunt:** [MCP SDK stdio](ai/agents/mcp/labs/README.md), [실제 IaC CLI·로컬 state](provisioning/shared/environment.md)를 사용합니다. 이 기본 경로에는 Compose가 필요하지 않습니다.
 - **Sentry / Supabase:** [Sentry 준비 지침](observability/sentry/labs/local-lab.md), [Supabase CLI local 준비 지침](platforms/supabase/labs/local-lab.md)과 일부 학습 fixture를 제공합니다. 전체 스택·완성 SDK 앱은 포함하지 않으며 다른 트랙의 DB를 두 제품의 내부 서비스로 재사용하는 구성이 아닙니다.
-- **Amplitude:** [웹 SDK 앱과 모바일 수동 LAB](observability/amplitude/labs/README.md)을 제공합니다. 로컬 웹 앱은 허가된 테스트 프로젝트를 명시적으로 선택해야 SDK를 로드합니다. Amplitude 서버·계정·native 모바일 앱은 제공하지 않으며 Compose로 SaaS를 대신하지 않습니다. HTTP V2 fixture는 SDK 경로와 비교하는 보조 도구입니다.
+- **Amplitude:** [웹 SDK 앱과 모바일 수동 LAB](product-analytics/amplitude/labs/README.md)을 제공합니다. 로컬 웹 앱은 허가된 테스트 프로젝트를 명시적으로 선택해야 SDK를 로드합니다. Amplitude 서버·계정·native 모바일 앱은 제공하지 않으며 Compose로 SaaS를 대신하지 않습니다. HTTP V2 fixture는 SDK 경로와 비교하는 보조 도구입니다.
 - **Databricks:** [허가된 관리형 환경](data-processing/databricks/labs/README.md)을 별도로 준비합니다. 계정·compute·Unity Catalog는 제공하지 않으며 로컬 Spark가 이를 대신하지 않습니다.
 - **ML·DL·LLM 논문:** [ML/DL CPU 환경](ai/models/paper-labs-environment.md)과 [LLM CPU 환경](ai/models/llm-paper-lab/environment.md)은 Python으로 실행합니다. ML/DL은 실제 작은 모델 학습을 포함하고 기존 LLM은 수학 모형입니다. GPU/API는 선택 확장이며 DB Compose와 독립적입니다.
-- **수학·ML 시스템 설계:** [수학 LAB](ai/foundations/math/labs/README.md)은 오프라인 검산, [시스템 LAB](ai/mlops/ml-systems/labs/README.md)은 명시적 `--run`에서 짧게 실행하는 loopback HTTP 서비스입니다. 외부 모델/API·cloud·별도 Compose는 필요 없습니다. 두 실험의 목적과 실행 경계는 다릅니다.
+- **수학·ML 시스템 설계:** [수학 LAB](ai/math/labs/README.md)은 오프라인 검산, [시스템 LAB](ai/mlops/ml-systems/labs/README.md)은 명시적 `--run`에서 짧게 실행하는 loopback HTTP 서비스입니다. 외부 모델/API·cloud·별도 Compose는 필요 없습니다. 두 실험의 목적과 실행 경계는 다릅니다.
 
 **운영 지침이 있다는 것과 관측 환경이 준비됐다는 것은 다릅니다.** exporter·dashboard·Prometheus/Grafana·지속 부하는 일괄 제공하지 않습니다. 다중 노드는 OpenSearch·Qdrant 선택 LAB 외에는 해당 트랙에서 추가 구성해야 합니다. 각 트랙의 실제 실행 기록과 미검증 범위를 확인하고, 별도 준비가 필요한 실습은 준비 전까지 실행 완료로 표시하지 않습니다. 특히 NATS 지속 관측과 Spark UI는 위 기본 runner 실행만으로 제공되지 않습니다.
 
@@ -107,33 +108,33 @@ LLM 논문 실험은 별도의 **28주·336시간 선택 트랙**입니다. [논
 
 처음부터 이어 배우는 [ML → DL → LLM](ai/models/roadmap.md)은 **ML 16주·192시간 + DL 20주·240시간 + LLM 28주·336시간 = 64주·768시간**입니다. 선택 기초 4주까지 포함하면 68주·816시간입니다. 기간 대신 단계별 검산/평가 관문으로 진입하며 기존 제품별 경로에 자동 가산하지 않습니다.
 
-[수학 보충](ai/foundations/math/README.md)의 4주는 빠른 진단/순환 예산입니다. 처음 배우는 영역은 추가 학습한 뒤 재검산하고 복귀합니다. [ML 시스템 설계](ai/mlops/ml-systems/curriculum.md)는 ML 기본 이후 병행할 수 있는 별도 **16주·192시간 선택 과정**이며 64주에 자동 합산하지 않습니다. 참고한 Stanford CS329S는 공개 Winter 2022 자료이며 우리 과정은 독자 설계입니다.
+[수학 보충](ai/math/README.md)의 4주는 빠른 진단/순환 예산입니다. 처음 배우는 영역은 추가 학습한 뒤 재검산하고 복귀합니다. [ML 시스템 설계](ai/mlops/ml-systems/curriculum.md)는 ML 기본 이후 병행할 수 있는 별도 **16주·192시간 선택 과정**이며 64주에 자동 합산하지 않습니다. 참고한 Stanford CS329S는 공개 Winter 2022 자료이며 우리 과정은 독자 설계입니다.
 
 Spark와 Databricks도 각각 **28주·14모듈·336시간**의 선택 트랙입니다. [분산 처리 경로](data-processing/README.md)는 Spark 원리 → Databricks 플랫폼 순서를 권장하며, 두 트랙만 순차로 56주입니다. 공통 기초·선택 8주 통합 연구는 별도이고 기존 경로에 자동 가산하지 않습니다. Spark 4.0.4 로컬 실습과 Databricks Runtime의 관리형 기능을 동일 환경으로 취급하지 않습니다.
 
 기술 한 개의 심화 과정에 집중하는 경우 공통 기반 8주와 해당 트랙 28주를 선택합니다. 소스 빌드, 별도 복제 환경 구성, 실제 업무 경험을 더하면 기간이 늘어날 수 있습니다. 숙련도는 자료를 읽은 횟수보다 재현 가능한 결과물로 평가합니다.
 
-Terraform과 Terragrunt는 각각 **28주·14모듈·336시간**의 선택 과정입니다. [인프라 경로](infrastructure/README.md)는 Terraform 실행·state 원리 → Terragrunt의 여러 unit 운영 순서이며 순차 56주입니다. 다른 제품 경로나 캡스톤 기간에 자동 합산하지 않습니다.
+Terraform과 Terragrunt는 각각 **28주·14모듈·336시간**의 선택 과정입니다. [인프라 경로](provisioning/README.md)는 Terraform 실행·state 원리 → Terragrunt의 여러 unit 운영 순서이며 순차 56주입니다. 다른 제품 경로나 캡스톤 기간에 자동 합산하지 않습니다.
 
 OpenSearch도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [검색 경로](search/README.md)는 Lucene 색인/reader → relevance → 분산 실행/복구 → 벡터·하이브리드 평가를 연결합니다. 기본 트랙 마지막 2주 미니 캡스톤과 별도 선택 연구 8주는 다른 과정이며 기존 전체 기간에 자동 가산하지 않습니다.
 
 MySQL도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. InnoDB의 저장·동시성·실행·복구를 깊이 있게 다루며 MySQL 8.4 LTS를 기준으로 합니다. 기존 72주 경로에 자동 추가하지 않고, PostgreSQL과 같은 isolation 이름도 실제 보장과 내부 구현을 따로 비교합니다.
 
-OpenBao와 HashiCorp Vault는 API·개념이 거의 같아 **하나의 통합 딥다이브(공통 강의 00~08, 약 40시간)**로 배우고, 제품 차이는 [실측 비교표](security/shared/comparison.md)와 제품별 안내에 따로 정리합니다. LAB은 `PRODUCT=openbao|vault` 하나로 두 제품에서 같은 명령을 실행합니다.
+OpenBao와 HashiCorp Vault는 API·개념이 거의 같아 **하나의 통합 딥다이브(공통 강의 00~08, 약 40시간)**로 배우고, 제품 차이는 [실측 비교표](secrets-management/shared/comparison.md)와 제품별 안내에 따로 정리합니다. LAB은 `PRODUCT=openbao|vault` 하나로 두 제품에서 같은 명령을 실행합니다.
 
 MCP도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. protocol 2026-07-28의 stateless core와 2025-11-25 classic 방식을 비교하고, SDK 구현과 앱의 권한/승인을 분리합니다. LLM 논문 경로에 자동 가산하지 않으며 기본 실습에 모델·유료 API가 필요하지 않습니다.
 
 NATS도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. Core NATS와 JetStream의 전달·보존·복구 경계를 구분하고 Kafka와 비교합니다. 기존 100주 PG/Kafka/CH 경로에 자동 가산하지 않으며, 마지막 2주 미니 연구와 별도 8주 캡스톤은 구분합니다.
 
-Amplitude도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [웹·모바일 SDK 기본 LAB](observability/amplitude/labs/README.md)에서 합성 행동 → 수집 → identity → 분석 결과를 먼저 검산한 뒤, 공개 SDK 내부 동작과 데이터 품질·분석 정의·운영 연구로 확장합니다. 다른 트랙 기간에 자동 가산하지 않습니다.
+Amplitude도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [웹·모바일 SDK 기본 LAB](product-analytics/amplitude/labs/README.md)에서 합성 행동 → 수집 → identity → 분석 결과를 먼저 검산한 뒤, 공개 SDK 내부 동작과 데이터 품질·분석 정의·운영 연구로 확장합니다. 다른 트랙 기간에 자동 가산하지 않습니다.
 
 Qdrant도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [기능 지도](search/qdrant/feature-map.md)에서 사용 여부와 학습 필요를 구분하고, 실제 벡터 검색·필터·hybrid·복구 기본 LAB에서 고급 기능과 분산 제약으로 확장합니다. 모델 학습/embedding API는 기본 실습에 필요하지 않으며 다른 트랙 기간에 자동 가산하지 않습니다.
 
-OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심화 트랙 약 12주**의 선택 트랙입니다. [일정](infrastructure/openstack/curriculum.md)처럼 Keystone·Glance·Nova·Placement·Neutron·Cinder를 하나씩 LAB으로 익힌 뒤 운영·장애 훈련으로 묶고, Kolla·다중 노드·자동화·소스 연구는 심화에서 확장합니다. 다른 과정 기간에 자동 합산하지 않습니다.
+OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심화 트랙 약 12주**의 선택 트랙입니다. [일정](provisioning/openstack/curriculum.md)처럼 Keystone·Glance·Nova·Placement·Neutron·Cinder를 하나씩 LAB으로 익힌 뒤 운영·장애 훈련으로 묶고, Kolla·다중 노드·자동화·소스 연구는 심화에서 확장합니다. 다른 과정 기간에 자동 합산하지 않습니다.
 
-[GPU 관측 LAB](ai/serving/gpu-observability/README.md)은 **28주·14모듈·336시간**의 선택 트랙입니다. 모델 서빙·LLM·임베딩의 사용자 지연을 GPU/호스트/runtime 지표와 연결합니다. 먼저 시작하는 **12–18시간 기본 LAB**과 단일 GPU→프로파일링→Kubernetes/다중 GPU 확장 경로를 제공하며 기존 학습 시간에 자동 합산하지 않습니다. CUDA·임베딩·HTTP 부하 생성기와 관측 스크립트, 서버 실행 명령, Prometheus 설정·Grafana dashboard를 제공합니다. GPU·driver·Python/Docker는 별도 준비하며 [현재 WSL 실측과 제약](ai/serving/gpu-observability/validation.md)을 확인합니다.
+[GPU 관측 LAB](ai/inference/gpu-observability/README.md)은 **28주·14모듈·336시간**의 선택 트랙입니다. 모델 서빙·LLM·임베딩의 사용자 지연을 GPU/호스트/runtime 지표와 연결합니다. 먼저 시작하는 **12–18시간 기본 LAB**과 단일 GPU→프로파일링→Kubernetes/다중 GPU 확장 경로를 제공하며 기존 학습 시간에 자동 합산하지 않습니다. CUDA·임베딩·HTTP 부하 생성기와 관측 스크립트, 서버 실행 명령, Prometheus 설정·Grafana dashboard를 제공합니다. GPU·driver·Python/Docker는 별도 준비하며 [현재 WSL 실측과 제약](ai/inference/gpu-observability/validation.md)을 확인합니다.
 
-**GPU LAB 따라가기:** [00 환경](ai/serving/gpu-observability/labs/00-prepare.md) → [01 기준선](ai/serving/gpu-observability/labs/01-baseline.md) → [02 CUDA 부하](ai/serving/gpu-observability/labs/02-cuda-load.md) → [03 임베딩](ai/serving/gpu-observability/labs/03-embedding.md) → [04 서빙 부하](ai/serving/gpu-observability/labs/04-serving.md) → [05 모니터링](ai/serving/gpu-observability/labs/05-metrics.md) → [06 공유·분할](ai/serving/gpu-observability/labs/06-sharing.md) → [07 profiler](ai/serving/gpu-observability/labs/07-profiling.md) → [08 복구·제출](ai/serving/gpu-observability/labs/08-recovery.md). [전체 순서와 준비물](ai/serving/gpu-observability/labs/README.md), [플랫폼별 지원표](ai/serving/gpu-observability/platforms.md).
+**GPU LAB 따라가기:** [00 환경](ai/inference/gpu-observability/labs/00-prepare.md) → [01 기준선](ai/inference/gpu-observability/labs/01-baseline.md) → [02 CUDA 부하](ai/inference/gpu-observability/labs/02-cuda-load.md) → [03 임베딩](ai/inference/gpu-observability/labs/03-embedding.md) → [04 서빙 부하](ai/inference/gpu-observability/labs/04-serving.md) → [05 모니터링](ai/inference/gpu-observability/labs/05-metrics.md) → [06 공유·분할](ai/inference/gpu-observability/labs/06-sharing.md) → [07 profiler](ai/inference/gpu-observability/labs/07-profiling.md) → [08 복구·제출](ai/inference/gpu-observability/labs/08-recovery.md). [전체 순서와 준비물](ai/inference/gpu-observability/labs/README.md), [플랫폼별 지원표](ai/inference/gpu-observability/platforms.md).
 
 ## 첫 실습: 제품 관측과 트러블슈팅
 
@@ -152,13 +153,13 @@ OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심�
 | Qdrant | [고정 벡터·실제 REST](search/qdrant/labs/README.md) | [필터·hybrid·오류 복구](search/qdrant/operations.md), [고급 기능](search/qdrant/labs/advanced.md), [3노드 복제](search/qdrant/labs/cluster.md) |
 | Spark / Databricks | [실제 Spark](data-processing/spark/labs/README.md), [관리형 환경 준비](data-processing/databricks/labs/README.md) | [Spark UI·skew·spill](data-processing/spark/operations.md), [query/job·권한·비용](data-processing/databricks/operations.md) |
 | Sentry / Supabase | [Sentry 준비](observability/sentry/labs/local-lab.md), [Supabase 준비](platforms/supabase/labs/local-lab.md) | [오류·trace·ingestion](observability/sentry/operations.md), [DB/pool·Auth/RLS·서비스별 오류](platforms/supabase/operations.md) |
-| Amplitude | [웹 SDK 앱·모바일 실습](observability/amplitude/labs/README.md), [테스트 프로젝트 준비](observability/amplitude/environment.md) | [수집 누락·중복·identity·분석 수치 불일치·확장 제약](observability/amplitude/operations.md) |
-| OpenStack | [실제 CLI·cloud-init·관측 도구](infrastructure/openstack/labs/README.md) | [인증·배치·패킷 경로·볼륨 진단](infrastructure/openstack/operations.md) |
-| Terraform / Terragrunt | [격리 local CLI 환경](infrastructure/shared/environment.md) | [plan/state·lock·부분 적용](infrastructure/terraform/operations.md), [unit·dependency·실행 원장](infrastructure/terragrunt/operations.md) |
-| OpenBao / Vault | [LAB 도구 env.sh](security/shared/labs/README.md) | [seal·unseal](security/shared/lessons/01-seal-unseal.md), [감사 로그](security/shared/lessons/07-audit-agent.md), [Raft 장애·복원](security/shared/lessons/08-raft-ha-snapshot.md) |
+| Amplitude | [웹 SDK 앱·모바일 실습](product-analytics/amplitude/labs/README.md), [테스트 프로젝트 준비](product-analytics/amplitude/environment.md) | [수집 누락·중복·identity·분석 수치 불일치·확장 제약](product-analytics/amplitude/operations.md) |
+| OpenStack | [실제 CLI·cloud-init·관측 도구](provisioning/openstack/labs/README.md) | [인증·배치·패킷 경로·볼륨 진단](provisioning/openstack/operations.md) |
+| Terraform / Terragrunt | [격리 local CLI 환경](provisioning/shared/environment.md) | [plan/state·lock·부분 적용](provisioning/terraform/operations.md), [unit·dependency·실행 원장](provisioning/terragrunt/operations.md) |
+| OpenBao / Vault | [LAB 도구 env.sh](secrets-management/shared/labs/README.md) | [seal·unseal](secrets-management/shared/lessons/01-seal-unseal.md), [감사 로그](secrets-management/shared/lessons/07-audit-agent.md), [Raft 장애·복원](secrets-management/shared/lessons/08-raft-ha-snapshot.md) |
 | Kubeflow | [CPU 기본 8회 순서](ai/mlops/kubeflow/learning-path.md) | Workspace·Pipeline·Katib·KServe와 [운영](ai/mlops/kubeflow/operations.md) |
-| vLLM / llm-d | [vLLM GPU](ai/serving/vllm/learning-path.md), [llm-d CPU router](ai/serving/llm-d/learning-path.md) | API·batching·KV·요청 분배·[GPT-2 연결](ai/serving/vllm/gpt2/learning-path.md) |
-| MCP | [실제 SDK stdio](ai/applications/mcp/labs/README.md) | [요청 지연·오류 층·timeout·권한 경계](ai/applications/mcp/operations.md) |
+| vLLM / llm-d | [vLLM GPU](ai/inference/vllm/learning-path.md), [llm-d CPU router](ai/inference/llm-d/learning-path.md) | API·batching·KV·요청 분배·[GPT-2 연결](ai/inference/vllm/gpt2/learning-path.md) |
+| MCP | [실제 SDK stdio](ai/agents/mcp/labs/README.md) | [요청 지연·오류 층·timeout·권한 경계](ai/agents/mcp/operations.md) |
 
 각 트랙은 **제공된 실행 코드 / 직접 구성할 관측·장애 과제 / 실제 검증 이력**을 구분합니다. 이 표가 모든 제품의 exporter·dashboard·다중 노드·cloud 환경을 자동 제공한다는 뜻은 아닙니다. 실제 계정·비용·권한이 필요한 단계는 사용자가 선택한 허가된 환경에서만 진행하며, 기본 재편 작업이 환경을 자동 실행하거나 자원을 만들지 않습니다.
 
@@ -195,7 +196,7 @@ python3 -B -m unittest discover -s ai/models/llm-paper-lab/labs -p test_lab.py -
 - 기초 SQL 문제/답안, 읽기 전용 내부 상태 관찰 SQL
 - 실험 기록 양식과 통합 연구 프로젝트 요구사항
 
-DB·메시징 트랙에서 OpenSearch·Qdrant 선택 복제 LAB 외의 복제 클러스터, Keeper, 다중 controller KRaft, CDC connector, Streams 애플리케이션, 지속 부하 생성기, 디버그 빌드, 모니터링 스택은 심화 단계에서 학습자가 구성할 과제입니다. 제품별 기본 Compose만으로 이 구성들이 만들어지지는 않습니다. DB와 Kafka Compose 사이에도 네트워크·connector가 자동 연결되지는 않습니다. GPU 관측 트랙은 별도로 [제한된 부하 생성기·모니터링 설정](ai/serving/gpu-observability/labs/README.md)을 제공합니다. 문서에 기재한 기대 관찰값과 실행 계획은 실측 결과와 구분합니다.
+DB·메시징 트랙에서 OpenSearch·Qdrant 선택 복제 LAB 외의 복제 클러스터, Keeper, 다중 controller KRaft, CDC connector, Streams 애플리케이션, 지속 부하 생성기, 디버그 빌드, 모니터링 스택은 심화 단계에서 학습자가 구성할 과제입니다. 제품별 기본 Compose만으로 이 구성들이 만들어지지는 않습니다. DB와 Kafka Compose 사이에도 네트워크·connector가 자동 연결되지는 않습니다. GPU 관측 트랙은 별도로 [제한된 부하 생성기·모니터링 설정](ai/inference/gpu-observability/labs/README.md)을 제공합니다. 문서에 기재한 기대 관찰값과 실행 계획은 실측 결과와 구분합니다.
 
 Sentry/Supabase의 hosted와 self-hosted 기능·버전·운영 책임은 동일하지 않습니다. 소스 읽기 snapshot과 실제 실행 이미지·SDK·CLI 버전을 분리해 기록합니다. 클라우드 계정·프로젝트 생성, 외부 telemetry 전송, 원격 migration·배포는 자동 수행하지 않습니다. 합성 데이터만 사용하고 실제 토큰·사용자 payload·실습에서 생성한 secret은 커밋하지 않습니다. Compose의 공개 dummy 자격 증명은 폐기 가능한 로컬 fixture용이며 실제 인증 정보로 재사용하지 않습니다.
 

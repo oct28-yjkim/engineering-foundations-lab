@@ -16,6 +16,6 @@ ML 시스템 설계는 ML 기초 이후 병행합니다. Kubeflow는 환경 선�
 
 ## 다른 카테고리와의 연결
 
-- 학습된 모델의 서빙은 [추론 서빙](../serving/README.md)
-- 작업 실행 인프라는 [인프라](../../infrastructure/README.md)의 Terraform·OpenStack
+- 학습된 모델의 서빙은 [추론 서빙](../inference/README.md)
+- 작업 실행 인프라는 [프로비저닝](../../provisioning/README.md)의 Terraform·OpenStack
 - 데이터 파이프라인은 [데이터 처리·Lakehouse](../../data-processing/README.md)

@@ -1,6 +1,6 @@
 # eBPF — 커널 안에서 직접 보는 리눅스 모니터링
 
-[전체 지도](../../STUDY_GUIDE.md) › [관측·제품 분석](../README.md) › eBPF
+[전체 지도](../../STUDY_GUIDE.md) › [관측](../README.md) › eBPF
 
 > **처음이라면 [환경 준비](environment.md) → [00 개요와 첫 프로그램](lessons/00-overview.md) 순서로 시작하세요.**
 

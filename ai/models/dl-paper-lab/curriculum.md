@@ -4,7 +4,7 @@
 
 [시작](README.md) · [원전 12편](papers.md) · [전체 경로](../roadmap.md) · [환경](../paper-labs-environment.md) · [평가](../paper-labs-assessment.md)
 
-**10모듈 × 2주 × 주 12시간 = 20주·240시간**의 계획 예산입니다. 모듈별 원문/수학 6h, 구현/실험 10h, 코드/반례 4h, 기록/리뷰 4h입니다. [ML 관문](../ml-paper-lab/curriculum.md)을 먼저 통과하고, 벡터·chain rule·조건부 확률이 불안하면 [기초 과정](../../foundations/README.md)을 보충합니다. 시간 이수보다 독립 검산·진단·재현 증거가 진입 조건입니다.
+**10모듈 × 2주 × 주 12시간 = 20주·240시간**의 계획 예산입니다. 모듈별 원문/수학 6h, 구현/실험 10h, 코드/반례 4h, 기록/리뷰 4h입니다. [ML 관문](../ml-paper-lab/curriculum.md)을 먼저 통과하고, 벡터·chain rule·조건부 확률이 불안하면 [기초 과정](../../math/four-week-plan.md)을 보충합니다. 시간 이수보다 독립 검산·진단·재현 증거가 진입 조건입니다.
 
 `P` 제공 CPU 코드, `M` 수기/설계, `E` 별도 구현/환경 확장입니다. 명령은 저장소 루트에서 `python -B ai/models/dl-paper-lab/labs/lab.py --lab <ID>`이며, 이 과정은 대규모 tensor engine이나 완전한 논문 학습기 모음이 아닙니다.
 

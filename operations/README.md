@@ -10,7 +10,7 @@
 
 모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai/mlops/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 분리하는 방법론 트랙이며 아래 24개 제품 목록에 새 제품으로 합산하지 않습니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다. Kubeflow·vLLM·llm-d는 별도 제품 LAB으로 포함합니다.
 
-모델 실행 자원의 관측은 [GPU 관측·서빙/임베딩 LAB](../ai/serving/gpu-observability/README.md)으로 연결합니다. 사용자 지연→queue/tokenizer→runtime/KV→GPU/호스트를 따라 [지표](../ai/serving/gpu-observability/metrics.md), [PromQL/알림](../ai/serving/gpu-observability/dashboards.md), [증상별 진단](../ai/serving/gpu-observability/operations.md)을 다룹니다. [00–08 실행 LAB](../ai/serving/gpu-observability/labs/README.md)은 실제 부하 생성 → 동시 관측 → 제한/사건 → 복구 명령을 제공합니다. 위 24개 제품 수에 합산하지 않는 방법론 트랙이며 [실제 GPU 실행과 미검증 범위](../ai/serving/gpu-observability/validation.md)를 구분합니다.
+모델 실행 자원의 관측은 [GPU 관측·서빙/임베딩 LAB](../ai/inference/gpu-observability/README.md)으로 연결합니다. 사용자 지연→queue/tokenizer→runtime/KV→GPU/호스트를 따라 [지표](../ai/inference/gpu-observability/metrics.md), [PromQL/알림](../ai/inference/gpu-observability/dashboards.md), [증상별 진단](../ai/inference/gpu-observability/operations.md)을 다룹니다. [00–08 실행 LAB](../ai/inference/gpu-observability/labs/README.md)은 실제 부하 생성 → 동시 관측 → 제한/사건 → 복구 명령을 제공합니다. 위 24개 제품 수에 합산하지 않는 방법론 트랙이며 [실제 GPU 실행과 미검증 범위](../ai/inference/gpu-observability/validation.md)를 구분합니다.
 
 ## 왜 학습 경로를 바꾸는가
 
@@ -27,9 +27,9 @@
 
 기존 `offline_lab.py`·테스트·과거 `validation.md`는 삭제하지 않습니다. 코드 경로와 기록을 보존하되 **선택 원리 보조자료/회귀 테스트**로 재분류합니다. 테스트 수가 많다는 사실로 관측·운영·트러블슈팅 과제를 대체하지 않습니다.
 
-이전 운영 문서 개편의 검사 결과는 [기존 검증 기록](validation.md)에 보존합니다. 기본 LAB 규격·제품별 카드·OpenSearch 실행형 추가의 검사는 [OpenSearch 검증 기록](../search/opensearch/labs/incident-validation.md)에, 웹·모바일 SDK 중심 제품 분석 트랙의 검사는 [Amplitude 검증 기록](../observability/amplitude/labs/validation.md)에 분리합니다. 벡터 검색·복제·복구 트랙의 코드/구성과 실제 엔진 검증 경계는 [Qdrant 검증 기록](../search/qdrant/labs/validation.md)에서 확인합니다.
+이전 운영 문서 개편의 검사 결과는 [기존 검증 기록](validation.md)에 보존합니다. 기본 LAB 규격·제품별 카드·OpenSearch 실행형 추가의 검사는 [OpenSearch 검증 기록](../search/opensearch/labs/incident-validation.md)에, 웹·모바일 SDK 중심 제품 분석 트랙의 검사는 [Amplitude 검증 기록](../product-analytics/amplitude/labs/validation.md)에 분리합니다. 벡터 검색·복제·복구 트랙의 코드/구성과 실제 엔진 검증 경계는 [Qdrant 검증 기록](../search/qdrant/labs/validation.md)에서 확인합니다.
 
-OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 범위는 [OpenStack 검증 기록](../infrastructure/openstack/labs/validation.md)에 별도로 기록합니다.
+OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 범위는 [OpenStack 검증 기록](../provisioning/openstack/labs/validation.md)에 별도로 기록합니다.
 
 ## 제품별 시작점
 
@@ -50,17 +50,17 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 | [Spark](../data-processing/spark/operations.md) | SQL/DAG/Stage·task skew·shuffle/spill·GC·streaming backlog |
 | [Databricks](../data-processing/databricks/operations.md) | query profile·job timeline·권한·compute·freshness·비용 |
 | [Sentry](../observability/sentry/operations.md) | 사용자 영향·오류·trace·release·ingestion/drop·sampling |
-| [Amplitude](../observability/amplitude/operations.md) | 앱 행동 원장·SDK queue/전송·수집 오류·identity·funnel/retention·schema/volume |
+| [Amplitude](../product-analytics/amplitude/operations.md) | 앱 행동 원장·SDK queue/전송·수집 오류·identity·funnel/retention·schema/volume |
 | [Supabase](../platforms/supabase/operations.md) | DB/pool·Auth·RLS·Realtime·Storage별 실패 층 |
-| [OpenBao](../security/openbao/operations.md) | seal/health·auth·lease·audit·storage/Raft |
-| [Vault](../security/vault/operations.md) | seal/standby·policy·lease·audit·storage/Raft·edition |
-| [OpenStack](../infrastructure/openstack/operations.md) | project scope·배치/포트·SG/FIP·guest readiness·volume attachment·데이터 검산 |
-| [Terraform](../infrastructure/terraform/operations.md) | plan 결과·lock 대기·provider 지연·drift·부분 적용 |
-| [Terragrunt](../infrastructure/terragrunt/operations.md) | 선택 unit·dependency·실행 시간·실패/조기 종료·서로 다른 state |
-| [MCP](../ai/applications/mcp/operations.md) | transport/RPC/tool/business 오류·timeout·종료·권한/부작용 |
+| [OpenBao](../secrets-management/openbao/operations.md) | seal/health·auth·lease·audit·storage/Raft |
+| [Vault](../secrets-management/vault/operations.md) | seal/standby·policy·lease·audit·storage/Raft·edition |
+| [OpenStack](../provisioning/openstack/operations.md) | project scope·배치/포트·SG/FIP·guest readiness·volume attachment·데이터 검산 |
+| [Terraform](../provisioning/terraform/operations.md) | plan 결과·lock 대기·provider 지연·drift·부분 적용 |
+| [Terragrunt](../provisioning/terragrunt/operations.md) | 선택 unit·dependency·실행 시간·실패/조기 종료·서로 다른 state |
+| [MCP](../ai/agents/mcp/operations.md) | transport/RPC/tool/business 오류·timeout·종료·권한/부작용 |
 | [Kubeflow](../ai/mlops/kubeflow/operations.md) | Pod/PVC·인증/권한·Pipeline task·artifact·Katib Trial·KServe 응답/모델 버전 |
-| [vLLM](../ai/serving/vllm/operations.md) | completion/stream·TTFT·queue·KV·VRAM·모델 계약·취소/재시작 |
-| [llm-d](../ai/serving/llm-d/operations.md) | InferencePool·backend readiness·EPP/proxy·prefix/load·rollout/복구 |
+| [vLLM](../ai/inference/vllm/operations.md) | completion/stream·TTFT·queue·KV·VRAM·모델 계약·취소/재시작 |
+| [llm-d](../ai/inference/llm-d/operations.md) | InferencePool·backend readiness·EPP/proxy·prefix/load·rollout/복구 |
 
 서비스 네트워킹의 새 문서와 실제 제품 미실행 범위는 [별도 검증 기록](../service-network/reference/validation.md)에 있습니다. 완성 manifest·자동 runner·dashboard는 제공하지 않으며 공식 예제 수정과 직접 구현 과제로 진행합니다.
 

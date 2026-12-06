@@ -24,7 +24,7 @@ account import/export, service reply 권한, inbox namespace, wildcard allow/den
 3. NKey/JWT 확장은 잘못된 서명, 만료, 잘못된 account 연결, revocation·갱신 시점의 재연결을 시험합니다. unsigned claim을 읽는 CPU predicate와 실제 verifier 결과를 구별합니다.
 4. TLS 확장에서는 올바른 CA/이름·잘못된 CA/이름·만료 인증서의 기대 결과를 먼저 고정합니다. 실패를 없애기 위해 verification을 끄지 않습니다. 로컬 공개 예제 credential은 운영 credential로 재사용하지 않습니다.
 5. account 간 import/export를 최소 한 방향으로 구성하고 반대 방향·다른 subject를 거부하는지 확인합니다. 원래 publish subject와 mapping 이후 subject 중 어느 지점에서 어떤 권한이 평가되는지 소스와 실제 결과로 답합니다.
-6. 설정·로그·trace·진단 artifact에서 seed, password, credential 파일 내용이 노출되는지 검사합니다. 보관하는 증거는 alias와 공개 fingerprint 수준으로 제한합니다. 실제 secret 발급/회전 연구는 [OpenBao](../../../security/openbao/README.md) 또는 [Vault](../../../security/vault/README.md)와 별도 통합합니다.
+6. 설정·로그·trace·진단 artifact에서 seed, password, credential 파일 내용이 노출되는지 검사합니다. 보관하는 증거는 alias와 공개 fingerprint 수준으로 제한합니다. 실제 secret 발급/회전 연구는 [OpenBao](../../../secrets-management/openbao/README.md) 또는 [Vault](../../../secrets-management/vault/README.md)와 별도 통합합니다.
 
 독립 oracle: 연결 성공 여부가 아니라 각 주체의 명시적 접근 행렬입니다. 권한 거부 시 business handler가 실행되지 않았는지, 다른 account consumer가 데이터 payload를 받지 않았는지 독립 원장으로 확인합니다. “응답이 없었다” 하나만으로 권한 거부라고 판정하지 않습니다.
 

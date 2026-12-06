@@ -8,7 +8,7 @@ eBPF는 **리눅스 커널 기능**입니다. 그래서 LAB은 리눅스 머신 
 
 | 내 환경 | 권장 경로 | 메모 |
 | --- | --- | --- |
-| Windows PC | **Hyper-V(또는 VirtualBox) Ubuntu 24.04 VM** | 가장 무난합니다. OpenStack 코스의 [Windows PC에서 Hyper-V VM](../../infrastructure/openstack/devstack-setup.md#2-c-windows-pc에서-hyper-v-vm) 절로 VM만 만든 뒤(DevStack 설치는 하지 않음) 이 문서로 돌아옵니다. vCPU 2, RAM 4GB, 디스크 20GB면 충분합니다 |
+| Windows PC | **Hyper-V(또는 VirtualBox) Ubuntu 24.04 VM** | 가장 무난합니다. OpenStack 코스의 [Windows PC에서 Hyper-V VM](../../provisioning/openstack/devstack-setup.md#2-c-windows-pc에서-hyper-v-vm) 절로 VM만 만든 뒤(DevStack 설치는 하지 않음) 이 문서로 돌아옵니다. vCPU 2, RAM 4GB, 디스크 20GB면 충분합니다 |
 | Windows PC + AWS 계정 | **EC2 Ubuntu 24.04 또는 Amazon Linux 2023** (t3.small 이상) | 배포판 기본 커널을 그대로 쓰므로 헤더 패키지가 항상 있습니다 |
 | Windows PC + WSL2 | 가능하지만 제약이 있음 | WSL2 커널은 Microsoft가 빌드한 커널이라 `linux-headers-$(uname -r)` 패키지가 없습니다. bpftrace와 libbpf-tools(BTF만 필요)는 동작할 수 있지만 BCC 파이썬 도구는 헤더가 없어 실패할 수 있습니다. 먼저 `ls /sys/kernel/btf/vmlinux`로 BTF가 있는지 확인합니다 |
 | macOS | Linux VM (UTM, Lima, Multipass 등) | 호스트 macOS 커널에는 eBPF가 없습니다 |

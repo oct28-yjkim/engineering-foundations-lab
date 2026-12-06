@@ -1,6 +1,6 @@
 # Sentry: Zero to Hero, 텔레메트리 계약에서 운영 증명까지
 
-[전체 지도](../../STUDY_GUIDE.md) › [관측·제품 분석](../README.md) › Sentry
+[전체 지도](../../STUDY_GUIDE.md) › [관측](../README.md) › Sentry
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 

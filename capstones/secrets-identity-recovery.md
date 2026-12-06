@@ -1,6 +1,6 @@
 # 비밀·신원·회수·복구 연구 — 선택 8주
 
-[OpenBao](../security/openbao/README.md) · [Vault](../security/vault/README.md) · [제품 차이](../security/shared/comparison.md)
+[OpenBao](../secrets-management/openbao/README.md) · [Vault](../secrets-management/vault/README.md) · [제품 차이](../secrets-management/shared/comparison.md)
 
 트랙의 27–28주 미니 연구를 통과한 뒤 선택하는 **추가 8주·96시간** 프로젝트입니다. 두 제품을 모두 배포할 의무는 없습니다. 하나를 선택해 정확히 검증하며 비교는 동일 fixture를 각기 독립된 환경에서 수행합니다.
 

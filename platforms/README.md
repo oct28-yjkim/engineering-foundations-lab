@@ -35,8 +35,8 @@
 | 카테고리 | 연결되는 주제 |
 | --- | --- |
 | [데이터베이스](../databases/README.md) | PostgreSQL의 RLS·WAL·동시성 |
-| [관측·제품 분석](../observability/README.md) | Sentry와 결합한 보안·관측 앱 |
-| [비밀·신원 보안](../security/README.md) | service key와 credential 경계 |
+| [관측](../observability/README.md) | Sentry와 결합한 보안·관측 앱 |
+| [비밀 관리](../secrets-management/README.md) | service key와 credential 경계 |
 | [통합 연구](../capstones/README.md) | 보안·관측 앱 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

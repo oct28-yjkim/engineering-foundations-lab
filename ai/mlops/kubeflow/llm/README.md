@@ -12,7 +12,7 @@
 
 ## 목표를 세 단계로 나누기
 
-직접 구현한 모델의 **실제 tiny 학습 예제·HF weight 변환/logits 검산·vLLM 서빙**은 [GPT-2 추론 연결 코스](../../../serving/vllm/gpt2/README.md)에서 이어갑니다. [llm-d 배포](../../../serving/llm-d/gpt2.md)는 같은 export를 GPU Kubernetes에 올려 요청 라우팅·교체·복구를 실습합니다. 이 문서의 기존 smoke Job은 여전히 학습 코드가 아닙니다.
+직접 구현한 모델의 **실제 tiny 학습 예제·HF weight 변환/logits 검산·vLLM 서빙**은 [GPT-2 추론 연결 코스](../../../inference/vllm/gpt2/README.md)에서 이어갑니다. [llm-d 배포](../../../inference/llm-d/gpt2.md)는 같은 export를 GPU Kubernetes에 올려 요청 라우팅·교체·복구를 실습합니다. 이 문서의 기존 smoke Job은 여전히 학습 코드가 아닙니다.
 
 | 수준 | 만드는 것 | 환경과 완료 범위 |
 | --- | --- | --- |

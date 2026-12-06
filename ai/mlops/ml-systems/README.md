@@ -4,7 +4,7 @@
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
-[AI 학습 경로](../../models/roadmap.md) · [수학 보충](../../foundations/math/README.md) · [커리큘럼](curriculum.md)
+[AI 학습 경로](../../models/roadmap.md) · [수학 보충](../../math/README.md) · [커리큘럼](curriculum.md)
 
 모델이 예측을 잘하는 것과 그 예측을 업무에서 안전하게 계속 사용하는 것은 다른 문제입니다. 이 트랙은 **문제 정의 → 데이터/특징 계약 → 평가 → 서빙 → 관측 → 진단·복구**를 하나의 수명주기로 다룹니다. 먼저 정상 동작과 그 증거를 확인하고, 잘못된 입력·늦은 데이터·배포 회귀를 일부러 만든 뒤 원인에 맞는 복구를 연습합니다.
 
@@ -12,7 +12,7 @@ Stanford CS329S의 **Winter 2022 공개 자료**를 참고한 독자적 학습 �
 
 ## 언제 시작하나요?
 
-[ML 기초 과정](../../models/ml-paper-lab/README.md)의 train/validation/test, logistic probability, loss/metric, baseline을 이해하면 시작할 수 있습니다. **DL·LLM을 모두 마칠 때까지 기다릴 필요가 없습니다.** [수학 보충](../../foundations/math/README.md)의 확률·통계·평가 내용을 필요한 모듈과 병행합니다.
+[ML 기초 과정](../../models/ml-paper-lab/README.md)의 train/validation/test, logistic probability, loss/metric, baseline을 이해하면 시작할 수 있습니다. **DL·LLM을 모두 마칠 때까지 기다릴 필요가 없습니다.** [수학 보충](../../math/README.md)의 확률·통계·평가 내용을 필요한 모듈과 병행합니다.
 
 독립적인 **8모듈·16주·주 12시간, 192시간** 선택 트랙입니다. 기존 ML→DL→LLM의 64주·768시간 합계는 그대로이며 이 트랙은 그 합계에 포함하지 않습니다. 병행할 때는 주간 학습량을 나누어 일정을 조정합니다. 기간 이수나 toy LAB 통과가 production-ready 인증은 아닙니다.
 
