@@ -30,6 +30,8 @@
 
 핵심은 **권한은 토큰이 아니라 정책에 있다**는 점입니다. 토큰은 "어떤 정책 묶음을 들고 있는가"만 알고, 판단은 매 요청마다 정책으로 다시 합니다.
 
+**그림 2-1. 논리 구조: 로그인 방법·토큰·정책·경로**
+
 ```mermaid
 flowchart LR
     U["사용자 alice"] -- "아이디·비밀번호" --> UP["auth/userpass"]
@@ -41,6 +43,33 @@ flowchart LR
     T2 --> P
     P --> S1["secret/data/team-a/* : read"]
     P --> S2["secret/data/team-a/admin : deny"]
+```
+
+**그림 2-2. 물리 구조: 자격 증명이 놓이는 곳**
+
+```mermaid
+flowchart TB
+    subgraph PC["사용자 PC"]
+        CLI["CLI"]
+        TF[("~/.vault-token 등<br/>토큰 파일")]
+    end
+    subgraph CI["CI 러너"]
+        JOB["작업"]
+        RID[("role_id (설정) · secret_id (주입)")]
+    end
+    subgraph CT["서버 컨테이너 :8200"]
+        SRV["서버 프로세스<br/>auth/ · 정책 검사"]
+        ST[("저장소<br/>토큰 해시 · 정책 · userpass 해시")]
+    end
+    CLI -->|"userpass 로그인"| SRV
+    SRV -->|"토큰 반환"| TF
+    JOB -->|"approle 로그인"| SRV
+    JOB -->|"읽기"| RID
+    SRV -->|"읽기·쓰기"| ST
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CLI,JOB,SRV proc
+    class TF,RID,ST store
 ```
 
 ## 2. 구조: 요청 하나가 거치는 부품
@@ -66,6 +95,8 @@ flowchart LR
 여러 경로 규칙이 겹치면 **가장 구체적인 경로 하나**가 적용되고, 같은 경로가 여러 정책에 있으면 capability를 **합칩니다**(deny는 항상 이김). KV v2는 데이터가 `secret/data/…`, 목록·버전 정보가 `secret/metadata/…`에 있으므로 정책에 둘을 따로 적습니다.
 
 ## 3. 동작 흐름: 로그인부터 허용·거부까지
+
+**그림 2-3. 동작 흐름: 로그인부터 허용·거부까지**
 
 ```mermaid
 sequenceDiagram

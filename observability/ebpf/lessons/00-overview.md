@@ -32,6 +32,8 @@
 
 ## 2. 구조: 무엇이 어디에 있나
 
+**그림 0-1. 물리 구조: 사용자 공간 도구와 커널 안 eBPF**
+
 ```mermaid
 flowchart TB
     subgraph US["사용자 공간"]
@@ -59,6 +61,20 @@ flowchart TB
     BT -.-> SYS
 ```
 
+**그림 0-2. 논리 구조: 훅 종류 → 프로그램 → 결과 형태**
+
+```mermaid
+flowchart LR
+    TP["tracepoint<br/>커널이 약속한 지점, 안정적"] -->|"실행"| PROG["eBPF 프로그램"]
+    KP["kprobe · fentry<br/>커널 함수, 버전마다 다를 수 있음"] -->|"실행"| PROG
+    UP["uprobe<br/>사용자 프로그램 함수"] -->|"실행"| PROG
+    PE["perf 이벤트<br/>99Hz 샘플링"] -->|"실행"| PROG
+    PROG -->|"커널 안 집계"| AGG["map: 카운트 · 히스토그램"]
+    PROG -->|"한 건씩"| EVT["ring buffer: 이벤트 흐름"]
+    AGG -->|"주기적으로 읽음"| OUT["요약 표 · 지표"]
+    EVT -->|"즉시 읽음"| LOG["한 줄 로그"]
+```
+
 | 도구 | 언제 쓰나 | 이 코스에서 |
 | --- | --- | --- |
 | **bpftrace** | "지금 이게 궁금하다"를 한 줄로 바로 확인. awk 같은 짧은 언어 | 01·03 강의 |
@@ -70,6 +86,8 @@ flowchart TB
 ## 3. 동작 흐름: 한 줄 명령이 결과를 내기까지
 
 `bt -e 'tracepoint:syscalls:sys_enter_openat { @[comm] = count(); }'`를 실행하면:
+
+**그림 0-3. 동작 흐름: 한 줄 명령이 결과를 내기까지**
 
 ```mermaid
 sequenceDiagram

@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 2-1. 논리 구조: VirtualService·DestinationRule이 Envoy 설정이 되는 곳**
+
 ```mermaid
 flowchart LR
     C["curl 앱"] --> CP["curl Pod의 istio-proxy"]
@@ -40,6 +42,35 @@ flowchart LR
     CP -->|10%| V2["helloworld v2 Pod"]
 ```
 
+**그림 2-2. 물리 구조: 설정이 밀려가는 곳과 트래픽이 흐르는 곳**
+
+```mermaid
+flowchart TB
+    KCTL["kubectl apply"]
+    subgraph KIND["kind 클러스터 istio-lab (노드 1대)"]
+        API["kube-apiserver"]
+        subgraph ISYS["istio-system"]
+            ISTIOD["istiod Pod"]
+        end
+        subgraph NS["netlab"]
+            CP["curl Pod<br/>istio-proxy가 정책 실행"]
+            V1["helloworld-v1 Pod"]
+            V2["helloworld-v2 Pod"]
+        end
+    end
+    KCTL -->|"VirtualService · DestinationRule"| API
+    ISTIOD -.->|"watch"| API
+    ISTIOD -.->|"xDS 푸시 (gRPC)"| CP
+    CP -->|"90%"| V1
+    CP -->|"10%"| V2
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class API,ISTIOD ctrl
+    class CP,V1,V2 proc
+    class KCTL ext
+```
+
 | 설정 | Envoy에서 바뀌는 곳 | 확인 명령 |
 | --- | --- | --- |
 | VirtualService `http[].route[].weight` | route의 `weighted_clusters` | `istioctl pc routes <pod> --name 5000 -o json` |
@@ -51,6 +82,8 @@ flowchart LR
 **규칙이 적용되는 곳은 "부르는 쪽" sidecar**입니다. helloworld Pod에 sidecar가 없어도 curl Pod에 sidecar가 있으면 분배·timeout·retry는 동작합니다. 반대로 부르는 쪽에 sidecar가 없으면 아무것도 적용되지 않습니다.
 
 ## 3. 동작 흐름: timeout 1초 + retry 2회가 걸린 요청
+
+**그림 2-3. 동작 흐름: timeout 1초 + retry**
 
 ```mermaid
 sequenceDiagram

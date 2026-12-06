@@ -33,6 +33,8 @@
 
 ## 2. 구조: 신뢰 사슬과 마운트
 
+**그림 6-1. 논리 구조: 루트·중간 CA 신뢰 사슬과 마운트**
+
 ```mermaid
 flowchart TB
     subgraph M1["마운트 pki/ (루트, max 10년)"]
@@ -50,6 +52,36 @@ flowchart TB
     C["클라이언트<br/>루트 CA만 신뢰"] -. "leaf → 중간 → 루트 확인" .-> L
 ```
 
+**그림 6-2. 물리 구조: 인증서와 키 파일이 놓이는 곳**
+
+```mermaid
+flowchart TB
+    subgraph SRVH["서버 컨테이너"]
+        PKI["pki/ · pki_int/ 엔진"]
+        CAKEY[("CA 개인 키<br/>저장소 안, 밖으로 안 나감")]
+        CRL[("CRL · 발급 기록")]
+    end
+    subgraph WEB["웹 서버 api.lab.internal"]
+        LEAF[("leaf 인증서 + 개인 키<br/>1h~72h")]
+        TLS["TLS 리스너 :443"]
+    end
+    subgraph CLIH["클라이언트 호스트"]
+        TRUST[("신뢰 저장소<br/>Lab Root CA만")]
+        CLIENT["curl"]
+    end
+    WEB -->|"issue 요청"| PKI
+    PKI -->|"서명"| CAKEY
+    PKI -->|"발급 기록"| CRL
+    PKI -->|"인증서 반환"| LEAF
+    TLS -->|"읽기"| LEAF
+    CLIENT -->|"TLS 연결"| TLS
+    CLIENT -->|"사슬 검증"| TRUST
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PKI,TLS,CLIENT proc
+    class CAKEY,CRL,LEAF,TRUST store
+```
+
 | 구성 | 하는 일 | 확인 방법 |
 | --- | --- | --- |
 | PKI 마운트 | CA 하나 이상을 담는 엔진. 루트와 중간을 다른 마운트에 둠 | `api GET sys/mounts/pki_int` |
@@ -60,6 +92,8 @@ flowchart TB
 | 인증서 저장소 | 발급 기록(일련번호). tidy로 정리 | `api LIST pki_int/certs` |
 
 ## 3. 동작 흐름: 발급부터 폐기까지
+
+**그림 6-3. 동작 흐름: 발급부터 폐기까지**
 
 ```mermaid
 sequenceDiagram

@@ -20,6 +20,8 @@
 
 ## 2. 구조
 
+**그림 0-1. 물리 구조: 노드 안 cilium-envoy와 eBPF 데이터 경로**
+
 ```mermaid
 flowchart LR
     U["밖의 curl<br/>localhost:8080"] --> N["노드 포트<br/>hostNetwork listener"]

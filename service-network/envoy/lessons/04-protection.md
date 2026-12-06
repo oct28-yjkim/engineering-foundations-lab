@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 논리 구조: circuit breaker와 outlier detection이 놓이는 곳**
+
 ```mermaid
 flowchart LR
     C["client"] --> E["Envoy"]
@@ -37,6 +39,32 @@ flowchart LR
     E -->|그 외| OD["app_pool<br/>outlier detection<br/>연속 5xx 3번 → 30초 제외<br/>최대 50%"]
     OD --> V1b["v1 :18081"]
     OD --> V2["v2 :18082"]
+```
+
+**그림 4-2. 물리 구조: 클러스터별 연결 풀과 backend**
+
+```mermaid
+flowchart TB
+    LOAD["부하 도구<br/>동시 요청 여러 개"]
+    subgraph HOST["LAB 호스트"]
+        subgraph CT["컨테이너 envoy-lab"]
+            ENV["envoy listener :10000"]
+            P1["연결 풀 app_limited<br/>conn 1 · pending 1"]
+            P2["연결 풀 app_pool<br/>호스트별 상태"]
+        end
+        V1["backend.py v1 :18081"]
+        V2["backend.py v2 :18082<br/>/fail 이면 503"]
+    end
+    LOAD -->|"HTTP"| ENV
+    ENV -->|"/limited/*"| P1
+    ENV -->|"그 외"| P2
+    P1 -->|"HTTP"| V1
+    P2 -->|"HTTP"| V1
+    P2 -->|"HTTP (5xx 3번이면 30초 제외)"| V2
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class ENV,P1,P2,V1,V2 proc
+    class LOAD ext
 ```
 
 | 구분 | Circuit breaker | Outlier detection |
@@ -63,6 +91,8 @@ flowchart LR
 ```
 
 ## 3. 동작 흐름
+
+**그림 4-3. 동작 흐름: outlier detection이 v2를 빼는 과정**
 
 ```mermaid
 sequenceDiagram

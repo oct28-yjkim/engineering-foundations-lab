@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 논리 구조: 전체 예산 안의 재시도**
+
 ```mermaid
 flowchart LR
     C["client 요청 1번"] --> R["router filter"]
@@ -40,6 +42,31 @@ flowchart LR
     T1 & T2 & T3 --> B[("backend")]
     R -->|예산 소진| X["504 UT"]
     R -->|횟수 소진| Y["마지막 응답 + URX"]
+```
+
+**그림 3-2. 물리 구조: 재시도가 오가는 연결**
+
+```mermaid
+flowchart TB
+    CURL["curl"]
+    subgraph HOST["LAB 호스트"]
+        subgraph CT["컨테이너 envoy-lab"]
+            ENV["envoy<br/>router filter · 타이머"]
+            POOL["upstream 연결 풀<br/>app_v1"]
+        end
+        V1["backend.py v1 :18081<br/>/delay/ms · /fail 로 일부러 느림·오류"]
+        LOG[("access log<br/>%RESPONSE_FLAGS% UT · URX")]
+    end
+    CURL -->|"요청 1번"| ENV
+    ENV -->|"시도마다 연결 사용"| POOL
+    POOL -->|"HTTP 시도 1·2·3"| V1
+    ENV -.->|"200ms마다 기록"| LOG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class ENV,POOL,V1 proc
+    class LOG store
+    class CURL ext
 ```
 
 `03-timeout-retry.yaml`의 route 4개:
@@ -67,6 +94,8 @@ flowchart LR
 ```
 
 ## 3. 동작 흐름
+
+**그림 3-3. 동작 흐름: /fail 요청의 재시도 3번**
 
 ```mermaid
 sequenceDiagram

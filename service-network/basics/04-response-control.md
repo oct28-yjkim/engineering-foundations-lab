@@ -6,6 +6,8 @@ backend가 만든 응답은 proxy를 거쳐 client로 돌아옵니다. 이때 **
 
 ## 1. 요청과 응답의 방향
 
+**그림 4-1. 논리 구조: 요청과 응답의 방향**
+
 ```mermaid
 flowchart LR
     C["Client"] -->|Request| P["Proxy"]

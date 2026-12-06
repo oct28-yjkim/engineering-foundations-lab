@@ -20,6 +20,8 @@
 
 ## 2. 구조
 
+**그림 0-1. 논리 구조: sidecar 모드와 ambient 모드의 데이터 경로**
+
 ```mermaid
 flowchart LR
     subgraph CP["control plane"]

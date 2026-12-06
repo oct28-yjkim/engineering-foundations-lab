@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 물리 구조: 노드별 ztunnel과 waypoint Pod**
+
 ```mermaid
 flowchart LR
     subgraph N1["노드 A"]
@@ -42,6 +44,17 @@ flowchart LR
     ISTIOD["istiod"] -. 워크로드 정보·인증서 .-> Z1
     ISTIOD -. 워크로드 정보·인증서 .-> Z2
     ISTIOD -. xDS .-> W
+```
+
+**그림 4-2. 논리 구조: ambient 표식과 L4·L7 정책 위치**
+
+```mermaid
+flowchart LR
+    NSL["namespace 라벨<br/>istio.io/dataplane-mode=ambient"] -->|"트래픽 가로채기"| ZT["ztunnel<br/>L4: mTLS · 신원 · 포트"]
+    WPL["라벨 istio.io/use-waypoint"] -->|"이 서비스는 waypoint 경유"| WP["waypoint (Gateway 리소스)<br/>L7: 경로 · 메서드 · retry"]
+    L4P["AuthorizationPolicy<br/>L4 조건만"] -->|"집행"| ZT
+    L7P["AuthorizationPolicy<br/>targetRefs: waypoint"] -->|"집행"| WP
+    ZT -->|"HBONE"| WP
 ```
 
 | 구성 | 배치 | 하는 일 | 못 하는 일 |
@@ -64,6 +77,8 @@ sidecar와 비교:
 | L7 홉 | 클라이언트·서버 양쪽 Envoy | 없음 | waypoint 1번 |
 
 ## 3. 동작 흐름: curl → httpbin (waypoint 있음)
+
+**그림 4-3. 동작 흐름: curl → httpbin, waypoint 전후**
 
 ```mermaid
 sequenceDiagram

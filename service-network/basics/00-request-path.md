@@ -26,6 +26,8 @@
 
 ## 2. 구조
 
+**그림 0-1. 논리 구조: 요청이 거치는 단계**
+
 ```mermaid
 flowchart LR
     C["curl"] -->|1 이름 조회| D[("DNS / hosts / --resolve")]
@@ -47,6 +49,8 @@ flowchart LR
 핵심: **HTTP 상태 코드가 찍혔다면 1~3단계는 통과한 것**입니다. 반대로 상태 코드가 없다면 앱 로그를 봐도 소용없습니다.
 
 ## 3. 동작 흐름
+
+**그림 0-2. 동작 흐름: DNS → TCP → TLS → HTTP 순서**
 
 ```mermaid
 sequenceDiagram

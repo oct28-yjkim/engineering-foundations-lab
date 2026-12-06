@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 1-1. 물리 구조: kind 노드의 데이터 경로와 선언 객체**
+
 ```mermaid
 flowchart LR
     U["curl<br/>localhost:8080"] --> N["kind 노드 :8080"]
@@ -44,6 +46,20 @@ flowchart LR
     OP["cilium-operator"] -. Gateway/HTTPRoute 읽기 .-> K8S
     OP -. CiliumEnvoyConfig 생성 .-> AG["cilium-agent"]
     AG -. 설정 전달 .-> E
+```
+
+**그림 1-2. 논리 구조: Gateway API 객체와 상태**
+
+```mermaid
+flowchart LR
+    GC["GatewayClass cilium<br/>controllerName"] -->|"구현 지정"| GW["Gateway web-gw<br/>listener http :8080"]
+    HR["HTTPRoute web"] -->|"parentRefs"| GW
+    HR -->|"backendRefs"| SVC["Service echo-v1"]
+    SVC -->|"selector"| POD["echo-v1 Pod"]
+    GW -.->|"status: Accepted · Programmed"| ST1["Gateway 상태"]
+    HR -.->|"status: Accepted · ResolvedRefs"| ST2["HTTPRoute 상태"]
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class ST1,ST2 ctrl
 ```
 
 | 구성 | 하는 일 | 확인 명령 |
@@ -63,6 +79,8 @@ flowchart LR
 | HTTPRoute | 앱 팀 | 자기 경로만 |
 
 ## 3. 동작 흐름: 선언부터 첫 요청까지
+
+**그림 1-3. 동작 흐름: 선언부터 첫 요청까지**
 
 ```mermaid
 sequenceDiagram

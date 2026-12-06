@@ -28,6 +28,8 @@
 
 핵심 두 가지입니다. **감사 로그는 "기록 못 하면 처리도 안 한다"**가 기본 규칙이고, **앱은 토큰을 직접 다루지 않고 Agent가 만든 파일만 읽게** 하는 것이 일반적인 배치입니다.
 
+**그림 7-1. 물리 구조: 앱 서버의 Agent와 서버의 audit 파일**
+
 ```mermaid
 flowchart LR
     subgraph Host["앱 서버(또는 Pod)"]
@@ -38,6 +40,20 @@ flowchart LR
     AG -- "AppRole 로그인·비밀 조회" --> S["OpenBao / Vault 서버"]
     S -- "모든 요청·응답" --> AU["Audit device (file)"]
     AU --> L["/tmp/audit.log (HMAC 처리)"]
+```
+
+**그림 7-2. 논리 구조: Agent 설정 블록과 audit 기록**
+
+```mermaid
+flowchart LR
+    AA["auto_auth<br/>method approle"] -->|"토큰"| SINK["sink<br/>토큰 파일"]
+    AA -->|"토큰 사용"| TPL["template<br/>source → destination"]
+    TPL -->|"렌더링"| OUT["app.env"]
+    AA -.->|"만료 전 갱신"| AA2["토큰 갱신"]
+    REQ["모든 요청·응답"] -->|"기록"| AUD["audit device file"]
+    AUD -->|"비밀 값은 HMAC"| ENTRY["로그 한 줄 JSON"]
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class AA2 ctrl
 ```
 
 ## 2. 구조
@@ -65,6 +81,8 @@ flowchart LR
 | `.error` | 실패 사유(예: `permission denied`) |
 
 ## 3. 동작 흐름
+
+**그림 7-3. 동작 흐름: Agent 로그인과 audit 기록**
 
 ```mermaid
 sequenceDiagram

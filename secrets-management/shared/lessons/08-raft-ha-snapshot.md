@@ -28,6 +28,8 @@
 | Autopilot | 자동 관리인 | 노드 건강 확인, 새 노드를 안정되면 voter로 승격, 죽은 노드 정리 |
 | Snapshot | 통째 사진 | 그 순간의 전체 데이터(암호문)를 파일 하나로 저장 |
 
+**그림 8-1. 물리 구조: Raft 3노드와 노드별 raft.db**
+
 ```mermaid
 flowchart LR
     C["클라이언트"] -- "쓰기" --> L
@@ -44,6 +46,21 @@ flowchart LR
     F3 --> D3[("raft.db")]
 ```
 
+**그림 8-2. 논리 구조: Raft 로그·확정·스냅샷**
+
+```mermaid
+flowchart LR
+    TERM["term (임기 번호)"] -->|"선거마다 증가"| LEADER["리더 1명"]
+    LEADER -->|"append"| LOG["Raft 로그<br/>index · term · 명령"]
+    LOG -->|"과반(2/3) 복제되면"| COMMIT["commit index"]
+    COMMIT -->|"적용"| FSM["FSM = 키·값 저장소"]
+    FSM -->|"주기적"| SNAP["내부 스냅샷<br/>로그 앞부분 삭제"]
+    FSM -->|"operator raft snapshot save"| BACKUP["백업 스냅샷 파일"]
+    VOTER["voter 3 · non-voter"] -.->|"과반 계산"| COMMIT
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class VOTER ctrl
+```
+
 ## 2. 구조: 노드 하나 안에는 무엇이 있나
 
 | 구성 | 하는 일 | 설정·위치 |
@@ -58,6 +75,8 @@ flowchart LR
 알아 둘 점: Raft는 **데이터 복제** 장치이고, 금고 문(seal)은 노드마다 따로 있습니다. 노드가 재시작되면 그 노드만 다시 sealed가 되므로, Shamir 방식에서는 재시작된 노드마다 조각을 넣어야 합니다.
 
 ## 3. 동작 흐름: 쓰기 확정과 리더 교체
+
+**그림 8-3. 동작 흐름: 쓰기 확정과 리더 교체**
 
 ```mermaid
 sequenceDiagram

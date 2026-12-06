@@ -26,6 +26,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 물리 구조: 커널 map에서 Prometheus까지**
+
 ```mermaid
 flowchart LR
     subgraph HOST["리눅스 호스트"]
@@ -43,6 +45,17 @@ flowchart LR
     EX -- "/metrics" --> PROM --> GRAF
 ```
 
+**그림 4-2. 논리 구조: 설정 YAML과 지표의 대응**
+
+```mermaid
+flowchart LR
+    CFG["config YAML<br/>biolatency.yaml"] -->|"programs"| OBJ["eBPF 객체<br/>biolatency.bpf.o"]
+    OBJ -->|"정의"| MAP["map<br/>키: 장치 · 동작 · 구간"]
+    CFG -->|"metrics.histograms"| MET["지표 ebpf_exporter_bio_latency_seconds<br/>라벨 device · operation"]
+    MAP -->|"구간 카운트 → _bucket"| MET
+    MET -->|"rate 후"| PQ["histogram_quantile(0.99, ...)"]
+```
+
 | 구성 | 이 LAB에서 | 파일 |
 | --- | --- | --- |
 | ebpf_exporter | 공식 이미지 `ghcr.io/cloudflare/ebpf_exporter:v2.5.1`, 내장 예제 `biolatency`·`timers` | [compose.yaml](../labs/prometheus/compose.yaml) |
@@ -50,6 +63,8 @@ flowchart LR
 | 알림 규칙 | p99 디스크 지연 기록 규칙 + 경고 | [alerts.yml](../labs/prometheus/alerts.yml) |
 
 ## 3. 동작 흐름: I/O 한 건이 p99 그래프가 되기까지
+
+**그림 4-3. 동작 흐름: I/O 한 건이 p99 그래프가 되기까지**
 
 ```mermaid
 sequenceDiagram
