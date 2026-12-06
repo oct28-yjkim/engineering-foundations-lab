@@ -103,6 +103,9 @@ source ai-models/cs25/labs/env.sh
 cs25 collapse
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 인코더                             예측 손실(MSE)     SIGReg 점수
 좋은 인코더(상태 그대로)                      0.0000          0.37

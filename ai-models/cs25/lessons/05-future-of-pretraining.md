@@ -99,6 +99,9 @@ source ai-models/cs25/labs/env.sh
 cs25 blend --budget 1000
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 학습 예산 1000.0B 토큰. 소스 크기·품질·반복 한도는 예시값
 소스                   보유     자연 분포     1단계     2단계    반복

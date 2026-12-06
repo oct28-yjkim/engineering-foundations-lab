@@ -101,6 +101,9 @@ source ai-models/cs25/labs/env.sh
 cs25 tournament --hypotheses 12 --matches 300
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 가설 12개, 판정 노이즈 25%
     경기 수      상위3 일치       순위 상관

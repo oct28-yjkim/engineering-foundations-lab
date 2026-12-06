@@ -123,6 +123,9 @@ source ai-models/cs25/labs/env.sh
 cs25 bench --requests 32 --out 256
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 가정: decode 스텝 12.0ms + 시퀀스당 0.25ms, prefill 30.0ms, 출력 256토큰
 방식                요청당 지연      전체 시간       처리량(토큰/초)     TPOT

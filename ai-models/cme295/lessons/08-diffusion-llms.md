@@ -106,6 +106,9 @@ LAB의 "모델"은 학습된 신경망이 아니라 **정답 토큰을 확률 ac
 cme diffusion
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 정방향(마스킹): 선형 스케줄, 시각 t에서 각 토큰이 가려질 확률 = t, 한 번 가려지면 계속 가려짐
   t=0.0: A cute teddy bear is reading a short poem tonight
@@ -135,6 +138,9 @@ cme diffusion --acc 0.7
 cme parallel
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 "The teddy ___ ___ reading": 두 자리를 각자의 주변분포에서 독립으로 뽑으면
   The teddy bear is reading   0.257  문법 OK
