@@ -2,9 +2,9 @@
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
 
-## 기본 LAB에서 심화로
+## 기본 트랙에서 심화로
 
-28주 이수 전에 [정상 기능·원리·관측·제약](labs/README.md)을 배우고 [대표 사건](labs/incidents.md)을 직접 경험할 수 있습니다. 기본 LAB 완료와 아래 심화 완료는 다릅니다. refresh/bulk는 OS03–04, query 관측은 OS05/09, pagination/routing은 OS07, replica·노드 확장은 OS08로 이어집니다. [제공 3→4노드 카드](labs/scaling-incidents.md)가 다루지 않는 network partition·AZ/DR·보안은 추가 환경 과제로 남깁니다.
+이 커리큘럼은 [기본 트랙 강의 00~07](lessons/00-overview-first-search.md)을 마친 뒤 깊이를 더하는 심화 과정입니다. 모듈 본문은 [심화 강의](advanced/README.md)(OS01~OS14)에 있습니다. 28주 이수 전에 [정상 기능·원리·관측·제약](labs/README.md)을 배우고 [대표 사건](labs/incidents.md)을 직접 경험할 수 있습니다. 기본 LAB 완료와 아래 심화 완료는 다릅니다. refresh/bulk는 OS03–04, query 관측은 OS05/09, pagination/routing은 OS07, replica·노드 확장은 OS08로 이어집니다. [제공 3→4노드 카드](labs/scaling-incidents.md)가 다루지 않는 network partition·AZ/DR·보안은 추가 환경 과제로 남깁니다.
 
 ## 운영 중심 진행과 모듈별 진단 증거
 
@@ -36,20 +36,20 @@
 
 | 모듈 / 주 | 선수 조건 | 핵심 질문 | 제출·최소 통과 |
 | --- | --- | --- | --- |
-| OS01 / 1–2 | HTTP·문자열·집합 | [분석·token graph](lessons/01-lucene-schema.md#os01) | char/token/position/offset 원장; term와 match의 반례 |
-| OS02 / 3–4 | OS01, 자료구조 | [postings·doc values·BKD·mapping](lessons/01-lucene-schema.md#os02) | field→자료구조→query 계약, object/nested 거짓 일치 반례 |
-| OS03 / 5–6 | OS02, OS I/O | [segment·refresh·flush·translog](lessons/02-write-state.md#os03) | ACK·GET·search·fsync·commit 시간선; 가시성과 내구성 분리 |
-| OS04 / 7–8 | OS03, transaction | [OCC·bulk·재전송](lessons/02-write-state.md#os04) | stale write 409·부분 성공 원장·업무 version/삭제 불변식 |
-| OS05 / 9–10 | OS01–OS04 | [bool·phrase·BM25](lessons/03-query-ranking.md#os05) | 후보 선정과 점수 분리, explain·수식·NULL/미존재 계약 |
-| OS06 / 11–12 | OS05, 기초 통계 | [검색 품질·평가 설계](lessons/03-query-ranking.md#os06) | judgment·누수 없는 split·slice별 nDCG/MRR·오답 분류 |
-| OS07 / 13–14 | OS05, hashing | [routing·query/fetch·집계·PIT](lessons/04-distributed-search.md#os07) | 후보 누락·shard 통계·terms 오차·pagination 중복/누락 원장 |
-| OS08 / 15–16 | OS03–OS04, OS07 | [replication·coordination·recovery](lessons/04-distributed-search.md#os08) | write ACK와 voting quorum 구분·승격/재합류 실패 모델 |
-| OS09 / 17–18 | OS07–OS08, JVM | [memory·merge·backpressure](lessons/05-operations-security.md#os09) | heap/native/page cache·queue·I/O 경쟁 가설 및 부하 상한 |
-| OS10 / 19–20 | OS04, OS08–OS09 | [권한·lifecycle·snapshot/DR](lessons/05-operations-security.md#os10) | 두 주체 권한 matrix·reindex cutover·독립 복원 검산 |
-| OS11 / 21–22 | OS06–OS07, 선형대수 | [exact·ANN·HNSW·filter](lessons/06-vectors-evaluation.md#os11) | 고정 벡터 exact oracle·filtered recall·메모리/지연 frontier |
-| OS12 / 23–24 | OS06, OS11 | [hybrid·RRF·RAG 평가](lessons/06-vectors-evaluation.md#os12) | 후보 손실과 fusion 분리·holdout·권한/삭제/RAG 계약 |
-| OS13 / 25–26 | OS01–OS12, Java | [소스·논문 반증](lessons/07-research-capstone.md#os13) | 5symbol·2자료구조·1회귀 테스트·논문과 구현 가정 차이 |
-| OS14 / 27–28 | OS13 | [2주 최소 연구](lessons/07-research-capstone.md#os14) | 한 검색 경로·두 실패 조건·독립 oracle·한계 보고서 |
+| OS01 / 1–2 | HTTP·문자열·집합 | [분석·token graph](advanced/01-lucene-schema.md#os01) | char/token/position/offset 원장; term와 match의 반례 |
+| OS02 / 3–4 | OS01, 자료구조 | [postings·doc values·BKD·mapping](advanced/01-lucene-schema.md#os02) | field→자료구조→query 계약, object/nested 거짓 일치 반례 |
+| OS03 / 5–6 | OS02, OS I/O | [segment·refresh·flush·translog](advanced/02-write-state.md#os03) | ACK·GET·search·fsync·commit 시간선; 가시성과 내구성 분리 |
+| OS04 / 7–8 | OS03, transaction | [OCC·bulk·재전송](advanced/02-write-state.md#os04) | stale write 409·부분 성공 원장·업무 version/삭제 불변식 |
+| OS05 / 9–10 | OS01–OS04 | [bool·phrase·BM25](advanced/03-query-ranking.md#os05) | 후보 선정과 점수 분리, explain·수식·NULL/미존재 계약 |
+| OS06 / 11–12 | OS05, 기초 통계 | [검색 품질·평가 설계](advanced/03-query-ranking.md#os06) | judgment·누수 없는 split·slice별 nDCG/MRR·오답 분류 |
+| OS07 / 13–14 | OS05, hashing | [routing·query/fetch·집계·PIT](advanced/04-distributed-search.md#os07) | 후보 누락·shard 통계·terms 오차·pagination 중복/누락 원장 |
+| OS08 / 15–16 | OS03–OS04, OS07 | [replication·coordination·recovery](advanced/04-distributed-search.md#os08) | write ACK와 voting quorum 구분·승격/재합류 실패 모델 |
+| OS09 / 17–18 | OS07–OS08, JVM | [memory·merge·backpressure](advanced/05-operations-security.md#os09) | heap/native/page cache·queue·I/O 경쟁 가설 및 부하 상한 |
+| OS10 / 19–20 | OS04, OS08–OS09 | [권한·lifecycle·snapshot/DR](advanced/05-operations-security.md#os10) | 두 주체 권한 matrix·reindex cutover·독립 복원 검산 |
+| OS11 / 21–22 | OS06–OS07, 선형대수 | [exact·ANN·HNSW·filter](advanced/06-vectors-evaluation.md#os11) | 고정 벡터 exact oracle·filtered recall·메모리/지연 frontier |
+| OS12 / 23–24 | OS06, OS11 | [hybrid·RRF·RAG 평가](advanced/06-vectors-evaluation.md#os12) | 후보 손실과 fusion 분리·holdout·권한/삭제/RAG 계약 |
+| OS13 / 25–26 | OS01–OS12, Java | [소스·논문 반증](advanced/07-research-capstone.md#os13) | 5symbol·2자료구조·1회귀 테스트·논문과 구현 가정 차이 |
+| OS14 / 27–28 | OS13 | [2주 최소 연구](advanced/07-research-capstone.md#os14) | 한 검색 경로·두 실패 조건·독립 oracle·한계 보고서 |
 
 ## 실험 원칙
 

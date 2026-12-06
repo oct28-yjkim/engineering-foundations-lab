@@ -1,6 +1,9 @@
-# 04. 분산 검색·복제 — shard 경계에서 달라지는 의미
+# 심화 OS07–OS08 · 분산 검색·복제 — shard 경계에서 달라지는 의미
 
 [← 이전 강의](03-query-ranking.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-operations-security.md)
+
+> 기본 트랙 [04 샤드·복제본·분산 검색](../lessons/04-shards-replicas.md) 강의와 LAB을 먼저 마친 뒤 읽는 심화 과제입니다. 심화 목록: [심화 강의](README.md) · [28주 커리큘럼](../curriculum.md)
+
 
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 

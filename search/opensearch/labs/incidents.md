@@ -4,6 +4,13 @@
 
 [실습 입구](README.md) · [관측 실습](observation.md) · [확장 문제 실습](scaling-incidents.md) · [운영 runbook](../operations.md)
 
+| 칸 | 내용 |
+| --- | --- |
+| 목적 | 흔한 장애 5건(새로 고침·대량 요청 오류·쓰기 차단·복제본 미배치·깊은 페이지)을 준비 → 관측 → 복구 → 검증 단계로 실행 |
+| 관련 강의 | [02](../lessons/02-write-refresh-durability.md), [03](../lessons/03-query-scoring.md), [05](../lessons/05-operations-snapshot.md), [07 장애 훈련](../lessons/07-incident-drills.md) |
+| 구조 | [그림 0-1 단일 노드 LAB 환경](../lessons/00-overview-first-search.md#2-구조) |
+| 제약 | 단일 노드라 복제본 장애는 배치 실패만 재현. 사건마다 새 인덱스를 남김. 비용 없음, 약 3분 |
+
 이 실습의 목표는 장애를 많이 만드는 것이 아니라 **정상 기능 확인 → 동작 원리 이해 → 정상 상태 관측 → 제약 확인 → 증상 진단 → 조치·복구 검증**을 한 번 경험하는 것입니다. 작은 합성 데이터로 실제 OpenSearch REST API를 사용합니다. Python에서 엔진 동작을 흉내 내는 CPU 모형이나 처리량 벤치마크가 아닙니다.
 
 아래 다섯 사건은 2026-12-06 OpenSearch 3.9.0 단일 노드에서 공통 러너로 실제 실행해 모두 `PREPARED → OBSERVED → RECOVERED → VERIFIED`를 확인했습니다(`python3 scripts/lab_run.py search/opensearch incidents`). HTTP double 테스트는 요청 범위·단계 순서·검산 로직만 검증합니다. 자신의 실행 JSON 출력과 환경 정보는 따로 기록합니다.
@@ -103,7 +110,7 @@ pagination: PREPARED → OBSERVED → RECOVERED → VERIFIED
 | --- | --- | --- |
 | `prepare` | `PREPARED` | 해당 기대 증상이 실제 응답에서 확인됨; 아직 복구 안 됨 |
 | `observe` | `OBSERVED` | 복구 전 증상의 설정·문서·지표 또는 오류를 읽음; 쓰기·refresh하지 않음 |
-| `recover` | `RECOVERED` | 해당 fixture의 설정·실패 문서 또는 질의 방식을 조치함; 최종 검산은 별도 |
+| `recover` | `RECOVERED` | 해당 fixture의 설정·실패 문서 또는 쿼리 방식을 조치함; 최종 검산은 별도 |
 | `verify` | `VERIFIED` | 정확한 문서 ID/값과 사건별 회복 조건이 맞음 |
 | 어느 단계든 실패 | `ERROR`, 종료 코드 1 | 예상과 다른 상태. stage·run_id·index를 보존하고 진단하며 자동 삭제·재시도하지 않음 |
 
@@ -113,11 +120,11 @@ pagination: PREPARED → OBSERVED → RECOVERED → VERIFIED
 
 | 시나리오 | 정상 기능 | 만나는 문제 | 첫 진단 질문 |
 | --- | --- | --- | --- |
-| `refresh` | 색인한 문서를 GET·검색으로 찾음 | GET은 되지만 검색은 0건 | 쓰기 실패인가, 검색 가시성 지연인가? |
-| `bulk-errors` | 배치 요청의 각 문서가 색인됨 | HTTP 200인데 일부 문서 누락 | 요청 상태만 봤나, item별 결과를 봤나? |
+| `refresh` | 인덱싱한 문서를 GET·검색으로 찾음 | GET은 되지만 검색은 0건 | 쓰기 실패인가, 검색 가시성 지연인가? |
+| `bulk-errors` | 배치 요청의 각 문서가 인덱싱됨 | HTTP 200인데 일부 문서 누락 | 요청 상태만 봤나, item별 결과를 봤나? |
 | `write-block` | 기존 검색과 새 쓰기가 모두 됨 | 읽기는 되지만 쓰기는 차단됨 | 압력 rejection인가, index block인가? |
 | `allocation` | primary가 정상이고 replica 요구도 충족됨 | primary는 살아 있지만 yellow | replica를 둘 자격 있는 다른 노드가 있는가? |
-| `pagination` | 작은 페이지 검색이 됨 | 뒤쪽 페이지의 `from+size`가 실패 | 결과가 없는가, 질의 방식의 한계인가? |
+| `pagination` | 작은 페이지 검색이 됨 | 뒤쪽 페이지의 `from+size`가 실패 | 결과가 없는가, 쿼리 방식의 한계인가? |
 
 ### 3.1 `refresh`: 쓰기 성공과 검색 가시성을 구분
 
@@ -137,7 +144,7 @@ pagination: PREPARED → OBSERVED → RECOVERED → VERIFIED
 
 ### 3.3 `write-block`: 읽기는 되는데 쓰기만 막힐 때
 
-- **원리:** 정상 `a1`을 색인·refresh한 뒤, 자체 index의 `index.blocks.read_only_allow_delete=true`를 설정합니다. `a2 create`가 HTTP 403 또는 429의 `cluster_block_exception`으로 실패해야 합니다.
+- **원리:** 정상 `a1`을 인덱싱·refresh한 뒤, 자체 index의 `index.blocks.read_only_allow_delete=true`를 설정합니다. `a2 create`가 HTTP 403 또는 429의 `cluster_block_exception`으로 실패해야 합니다.
 - **관측:** 기존 `a1`은 검색되고 `a2`는 없습니다. `observe`는 block 설정·검색·GET·stats만 읽습니다. HTTP 429라는 숫자만으로 thread-pool 포화라고 결론 내리지 않고 오류 type과 설정을 함께 봅니다.
 - **조치:** 해당 fixture의 block만 false로 되돌리고 `a2=2` 쓰기를 재시도한 후 refresh합니다.
 - **복구 검산:** block=false, 검색과 GET에 정확히 두 문서가 존재해야 합니다.
@@ -151,13 +158,13 @@ pagination: PREPARED → OBSERVED → RECOVERED → VERIFIED
 - **복구 검산:** 해당 index green·unassigned=0, 정확한 `a1=1`, `a2=2`가 유지되어야 합니다. stats에서 할당되지 않은 replica 때문에 successful shard 수가 total보다 작을 수 있어 실패 shard와 구별합니다.
 - **제약:** **replica=0은 운영 HA 해법이 아닙니다.** green만 만들고 복제본을 없애면 장애 허용성은 회복되지 않습니다. 실제 운영에서는 노드/장애 도메인·disk·filter·awareness·복구 제약을 검토해야 합니다. 다른 노드가 추가되어 이 조건이 사라지면 랩은 예상 증상 재현에 실패합니다. [Allocation Explain API](https://docs.opensearch.org/latest/api-reference/cluster-api/cluster-allocation/)
 
-### 3.5 `pagination`: 결과 창을 키우지 않고 질의 방식을 바꾸기
+### 3.5 `pagination`: 결과 창을 키우지 않고 쿼리 방식을 바꾸기
 
 - **원리:** `p00`~`p19` 20건을 만들고 fixture의 `max_result_window=5`로 제한합니다. `from=5,size=5`는 창을 초과하므로 HTTP 400·`search_phase_execution_exception`과 root cause `illegal_argument_exception`이어야 합니다.
-- **관측:** 설정과 실패 질의를 함께 확인합니다. 데이터 손실이나 인덱싱 실패로 오인하지 않습니다. 작은 제한은 오류를 적은 데이터로 재현하려는 것이며 OpenSearch의 기본값이라는 뜻이 아닙니다.
+- **관측:** 설정과 실패 쿼리를 함께 확인합니다. 데이터 손실이나 인덱싱 실패로 오인하지 않습니다. 작은 제한은 오류를 적은 데이터로 재현하려는 것이며 OpenSearch의 기본값이라는 뜻이 아닙니다.
 - **조치:** 유일한 keyword `doc_id` 오름차순으로 5개씩 읽고, 응답의 sort 값을 다음 `search_after`로 전달합니다. `recover`는 설정을 바꾸지 않고 이 올바른 읽기 패턴을 수행합니다.
-- **복구 검산:** 4페이지에서 20개 ID와 값이 정확히 한 번씩 나오고, 마지막 후속 페이지는 비어야 합니다. `verify`는 작은 window가 그대로이고 이전 deep-offset 질의는 여전히 거부되며 search_after 경로만 성공하는지 검사합니다.
-- **제약:** fixture는 **불변 데이터**이며 PIT를 만들지 않습니다. 유일한 정렬 키가 있어도 동시 갱신 중의 snapshot 일관성을 보장하지 않습니다. `recover`가 영구 상태를 바꾸지 않아 `verify` 자체로 올바른 패턴을 검산할 수도 있지만, 학습 순서는 실패 질의·관측·대안 비교를 모두 거칩니다. [Pagination 안내](https://docs.opensearch.org/latest/search-plugins/searching-data/paginate/)
+- **복구 검산:** 4페이지에서 20개 ID와 값이 정확히 한 번씩 나오고, 마지막 후속 페이지는 비어야 합니다. `verify`는 작은 window가 그대로이고 이전 deep-offset 쿼리는 여전히 거부되며 search_after 경로만 성공하는지 검사합니다.
+- **제약:** fixture는 **불변 데이터**이며 PIT를 만들지 않습니다. 유일한 정렬 키가 있어도 동시 갱신 중의 snapshot 일관성을 보장하지 않습니다. `recover`가 영구 상태를 바꾸지 않아 `verify` 자체로 올바른 패턴을 검산할 수도 있지만, 학습 순서는 실패 쿼리·관측·대안 비교를 모두 거칩니다. [Pagination 안내](https://docs.opensearch.org/latest/search-plugins/searching-data/paginate/)
 
 ## 4. 지표를 읽을 때의 공통 규칙
 
@@ -165,7 +172,7 @@ pagination: PREPARED → OBSERVED → RECOVERED → VERIFIED
 
 | 출력 항목 | 해석 | 금지할 해석 |
 | --- | --- | --- |
-| `docs.count`, `docs.deleted` | 시점의 Lucene 문서 상태; 이 flat fixture의 검색 결과와 함께 비교 | 모든 사용자 질의의 결과 건수와 동일하다고 가정 |
+| `docs.count`, `docs.deleted` | 시점의 Lucene 문서 상태; 이 flat fixture의 검색 결과와 함께 비교 | 모든 사용자 쿼리의 결과 건수와 동일하다고 가정 |
 | `store.size_in_bytes` | 자체 index의 primary store 크기, bytes | 호스트 전체 남은 디스크나 확장 용량으로 대체 |
 | `index_total`, `index_failed`, `query_total`, `refresh.total` | 수집 범위 내 누적 작업 수; reset/범위 확인 후 차이 사용 | 값 하나를 초당 처리량으로 표기 |
 | `*_time_in_millis` | 누적 소요 시간, ms | end-to-end p95/p99 또는 한 요청 지연으로 표기 |

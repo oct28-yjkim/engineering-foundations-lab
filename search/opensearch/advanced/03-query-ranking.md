@@ -1,6 +1,9 @@
-# 03. Query·랭킹 — 일치, 점수, 업무 관련성을 분리한다
+# 심화 OS05–OS06 · Query·랭킹 — 일치, 점수, 업무 관련성을 분리한다
 
 [← 이전 강의](02-write-state.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-distributed-search.md)
+
+> 기본 트랙 [03 쿼리·점수·페이지](../lessons/03-query-scoring.md) 강의와 LAB을 먼저 마친 뒤 읽는 심화 과제입니다. 심화 목록: [심화 강의](README.md) · [28주 커리큘럼](../curriculum.md)
+
 
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
@@ -31,7 +34,7 @@ score(d,q) = sum(idf(t) * tf_part for selected query terms)
 2. `should` 단독 query에 tenant filter를 추가하고 `minimum_should_match`를 생략한 경우와 명시한 경우를 비교합니다. tenant filter가 업무 접근 조건이더라도 실제 authorization의 대체물이 아님을 표시합니다.
 3. `_explain`에서 일치 여부·term별 기여·norm 관련 값을 기록합니다. 검색 요청의 `profile: true`는 실행 경로 진단에 사용하되 계측 오버헤드가 있는 시간을 일반 사용자 latency로 보고하지 않습니다.
 4. 동일한 term 빈도라도 phrase 순서가 다른 문서, 빈 field, field가 없는 문서를 넣어 score 0과 non-match를 분리합니다.
-5. 색인 corpus에 query와 무관해 보이는 문서를 추가한 뒤 상대 점수가 바뀌는지 확인합니다. corpus 통계 변화와 새로운 관련 문서 추가 효과를 구분합니다.
+5. 인덱스 corpus에 query와 무관해 보이는 문서를 추가한 뒤 상대 점수가 바뀌는지 확인합니다. corpus 통계 변화와 새로운 관련 문서 추가 효과를 구분합니다.
 
 ### 통과 기준
 

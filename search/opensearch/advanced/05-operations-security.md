@@ -1,6 +1,9 @@
-# 05. 운영·권한·복구 — 빠른 검색보다 먼저 지킬 계약
+# 심화 OS09–OS10 · 운영·권한·복구 — 빠른 검색보다 먼저 지킬 계약
 
 [← 이전 강의](04-distributed-search.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-vectors-evaluation.md)
+
+> 기본 트랙 [05 운영·관측·스냅샷](../lessons/05-operations-snapshot.md) 강의와 LAB을 먼저 마친 뒤 읽는 심화 과제입니다. 심화 목록: [심화 강의](README.md) · [28주 커리큘럼](../curriculum.md)
+
 
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
