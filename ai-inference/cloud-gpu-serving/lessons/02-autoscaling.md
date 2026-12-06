@@ -27,11 +27,13 @@
 
 ## 2. 구조
 
+**그림 2-1. 논리 구조: 대기열 지표에서 replica 수까지 KEDA·HPA 연결**
+
 ```mermaid
 flowchart LR
     K6["k6<br/>계단식 RPS"] --> SVC["Service"]
-    SVC --> P1["vLLM Pod 1<br/>/metrics"]
-    SVC --> P2["vLLM Pod 2 (늘어난 것)"]
+    SVC --> P1["vLLM 파드 1<br/>/metrics"]
+    SVC --> P2["vLLM 파드 2 (늘어난 것)"]
     PROM["Prometheus<br/>5초마다 수집"] -. scrape .-> P1
     PROM -. scrape .-> P2
     subgraph KEDA["KEDA"]
@@ -44,12 +46,45 @@ flowchart LR
     DEP --> P2
 ```
 
-KEDA는 직접 Pod 수를 바꾸지 않습니다. ScaledObject를 보고 **HPA를 만들어 주고**, HPA가 묻는 외부 지표에 Prometheus 쿼리 결과를 대답합니다. 그래서 `kubectl get hpa`로 동작을 확인할 수 있습니다. KEDA만의 기능은 replica 0으로 줄이기(`minReplicaCount: 0`)와 `activationThreshold`입니다.
+**그림 2-2. 물리 구조: 부하 생성기·관측·GPU 파드가 놓이는 곳**
+
+```mermaid
+flowchart TB
+    K6["k6 (클러스터 밖)"] --> SVC["Service"]
+    subgraph EKS["EKS 클러스터"]
+        CP["관리형 컨트롤 플레인<br/>kube-controller-manager의 HPA"]
+        subgraph CPU["범용 노드"]
+            PROM["Prometheus"]
+            KO["KEDA operator · metrics-apiserver"]
+        end
+        subgraph G1["GPU 노드 1"]
+            P1["vLLM 파드 1"]
+        end
+        subgraph G2["GPU 노드 2 (스케일 아웃 때 추가)"]
+            P2["vLLM 파드 2"]
+        end
+    end
+    SVC --> P1
+    SVC --> P2
+    PROM -. "scrape" .-> P1
+    CP -- "외부 지표 조회" --> KO
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class K6 ext
+    class P1,P2 proc
+    class PROM,KO,CP ctrl
+```
+
+KEDA는 직접 파드 수를 바꾸지 않습니다. ScaledObject를 보고 **HPA를 만들어 주고**, HPA가 묻는 외부 지표에 Prometheus 쿼리 결과를 대답합니다. 그래서 `kubectl get hpa`로 동작을 확인할 수 있습니다. KEDA만의 기능은 replica 0으로 줄이기(`minReplicaCount: 0`)와 `activationThreshold`입니다.
 
 ## 3. 동작 흐름
 
+**그림 2-3. 동작 흐름: 부하가 포화점을 넘어 replica가 늘기까지**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant L as k6 (RPS 증가)
     participant V as vLLM Pod
     participant P as Prometheus
@@ -80,7 +115,7 @@ sequenceDiagram
 | `activationThreshold: "1"` | 1 이상일 때만 스케일 시작 | 순간 스파이크에 GPU를 띄우는 낭비 |
 | `scaleUp.stabilizationWindowSeconds: 30` | 빠르게 | 줄이 길어지는데 늦게 반응 |
 | `scaleDown.stabilizationWindowSeconds: 300` 이상 | 느리게 | 내렸다가 바로 다시 올려 모델 로딩만 반복 |
-| `scaleDown` 1개/120초 | 한 번에 하나씩 | 한꺼번에 줄여 남은 Pod가 포화 |
+| `scaleDown` 1개/120초 | 한 번에 하나씩 | 한꺼번에 줄여 남은 파드가 포화 |
 | `maxReplicaCount` | NodePool `limits`와 맞춤 | Pending만 쌓이고 노드는 못 띄움 |
 
 ## 5. LAB
@@ -163,16 +198,16 @@ down
 | 제약 | 영향 | 대응 |
 | --- | --- | --- |
 | 가짜 vLLM은 KV cache·preemption·토큰 길이 분포가 없음 | 실제보다 포화가 깔끔함 | 실제 vLLM으로 5-3 |
-| GPU Pod 기동이 2~10분 | 스케일 업이 늦어 그동안 대기열이 쌓임 | 최소 replica, 포화점보다 낮은 임계값 |
-| `maxReplicaCount` > NodePool `limits` | Pending Pod만 늘어남 | 두 값을 맞춤 |
-| `or vector(0)`이 없으면 Pod가 0개일 때 쿼리 결과가 비어 KEDA 오류 | 스케일 판단 실패 | 쿼리에 항상 `or vector(0)` |
+| GPU 파드 기동이 2~10분 | 스케일 업이 늦어 그동안 대기열이 쌓임 | 최소 replica, 포화점보다 낮은 임계값 |
+| `maxReplicaCount` > NodePool `limits` | Pending 파드만 늘어남 | 두 값을 맞춤 |
+| `or vector(0)`이 없으면 파드가 0개일 때 쿼리 결과가 비어 KEDA 오류 | 스케일 판단 실패 | 쿼리에 항상 `or vector(0)` |
 
 ## 7. 문제 해결
 
 | 증상 | 원인 | 확인·조치 |
 | --- | --- | --- |
 | ScaledObject `READY False` | Prometheus 주소 오류 | `kubectl describe scaledobject -n serving`, 서비스 이름 `prometheus-server.monitoring.svc:80` |
-| HPA `TARGETS`가 `<unknown>` | 쿼리 결과 없음 | `promq '<쿼리>'`로 직접 실행, Pod 어노테이션 확인 |
+| HPA `TARGETS`가 `<unknown>` | 쿼리 결과 없음 | `promq '<쿼리>'`로 직접 실행, 파드 어노테이션 확인 |
 | 부하가 끝났는데 안 줄어듦 | scaleDown 안정화 시간 | 정상. `behavior.scaleDown` 값 확인 |
 | 늘었다 줄었다 반복 (flapping) | 임계값이 포화점과 너무 가까움, scaleDown 창이 짧음 | 임계값 조정, 창 300초 이상 |
 | 대기열은 0인데 지연이 큼 | 긴 프롬프트·긴 출력 | 2차 트리거(p95)가 필요한 경우 |

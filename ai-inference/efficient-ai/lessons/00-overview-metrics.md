@@ -29,6 +29,8 @@
 
 ## 2. 구조: 이 코스가 다루는 세 덩어리
 
+**그림 0-1. 논리 구조: 이 코스가 다루는 세 덩어리**
+
 ```mermaid
 flowchart LR
     A["효율 추론<br/>프루닝·양자화·NAS·증류"] --> D["배포 대상<br/>클라우드(수십~수백 GB)<br/>모바일(4~10 GB)<br/>MCU(수백 KB SRAM, 1 MB 플래시)"]
@@ -37,9 +39,28 @@ flowchart LR
     E["원칙: 알고리즘 ↔ 시스템 공동 설계<br/>계산은 싸고 데이터 이동은 비싸다"] -.-> A & B & C
 ```
 
+**그림 0-2. 물리 구조: 연산 한 번과 데이터 이동 한 번의 에너지 (45nm, Horowitz)**
+
+```mermaid
+flowchart TB
+    subgraph CHIP["칩 안"]
+        ALU["연산기<br/>32bit 정수 덧셈 0.1pJ · FP 덧셈 0.9pJ · 정수 곱 3pJ"]
+        SR[("온칩 SRAM·레지스터<br/>작고 가까움")]
+    end
+    DR[("DRAM<br/>32bit 읽기 640pJ")]
+    SR -- "가까운 읽기" --> ALU
+    DR -- "먼 읽기 = 연산의 수백 배 에너지" --> SR
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class ALU proc
+    class SR,DR store
+```
+
 에너지 수치(45nm 기준, Horowitz)가 원칙의 근거입니다. 32bit 정수 덧셈 0.1pJ, FP 덧셈 0.9pJ, 정수 곱 3pJ인데 DRAM 읽기는 640pJ입니다. 두 자릿수 차이라서 "덜 계산"보다 "덜 옮기기"가 먼저입니다.
 
 ## 3. 동작 흐름: 지연은 어떻게 결정되나
+
+**그림 0-3. 동작 흐름: 지연은 어떻게 결정되나**
 
 ```mermaid
 sequenceDiagram

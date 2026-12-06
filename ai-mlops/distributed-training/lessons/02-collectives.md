@@ -27,11 +27,34 @@
 
 ## 2. 구조 — ring all-reduce
 
+**그림 2-1. 논리 구조: ring all-reduce의 조각 전달**
+
 ```mermaid
 flowchart LR
     R0["rank 0<br/>[a0 a1 a2]"] -->|"조각 하나씩"| R1["rank 1<br/>[b0 b1 b2]"]
     R1 --> R2["rank 2<br/>[c0 c1 c2]"]
     R2 --> R0
+```
+
+**그림 2-2. 물리 구조: LAB의 rank 프로세스와 실제 GPU 클러스터의 통신 경로**
+
+```mermaid
+flowchart TB
+    subgraph LAB["LAB: Docker Slurm"]
+        R0["node1 컨테이너<br/>ring_allreduce.py rank 0"]
+        R1["node2 컨테이너<br/>rank 1"]
+        R2["node3 컨테이너<br/>rank 2"]
+        R0 -- "TCP 소켓" --> R1
+        R1 -- "TCP" --> R2
+        R2 -- "TCP" --> R0
+    end
+    subgraph REAL["실제: p5 노드 2대"]
+        GA["노드 A GPU 8장<br/>노드 안은 NVLink"]
+        GB["노드 B GPU 8장"]
+        GA <== "노드 사이는 EFA (NCCL)" ==> GB
+    end
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class R0,R1,R2,GA,GB proc
 ```
 
 배열을 rank 수(N)만큼 조각으로 나눕니다. 각 단계에서 모두가 **동시에** 조각 하나를 오른쪽으로 보내고 왼쪽에서 받습니다.
@@ -45,8 +68,11 @@ rank 하나가 보내는 총량은 2(N−1)/N × 메시지 크기입니다. N이
 
 ## 3. 동작 흐름 — rendezvous부터 결과까지
 
+**그림 2-3. 동작 흐름: rendezvous부터 결과까지**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant S as srun
     participant R0 as rank 0 (MASTER_ADDR)
     participant R1 as rank 1

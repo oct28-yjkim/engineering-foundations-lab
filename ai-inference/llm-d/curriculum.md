@@ -9,7 +9,7 @@
 | D01·3h | Kubernetes·CRD·Helm·standalone | 전용 cluster 설치, 2 simulator·router Ready, API 성공 |
 | D02·2h | backend 직접 호출과 router 경유 | 같은 입력·SSE/usage 비교, 각 hop 설명 |
 | D03·2h | InferencePool selector·endpoint | label·targetPort·EPP Service 대조, metrics에서 실제 선택 관측 |
-| D04·3h | replica·request scheduling | 2→1→2 replica, 분포/오류·새 요청 회복, Pod 배치와 요청 선택 구분 |
+| D04·3h | replica·request scheduling | 2→1→2 replica, 분포/오류·새 요청 회복, 파드 배치와 요청 선택 구분 |
 | D05·3h | random vs prefix/load aware | plugin values 변경·render·rollout, 동일 입력과 모델별 한계 기록 |
 | D06·2h | 관측·오류 층 | router/backend metrics·events·log, HTTP와 model 오류 분리 |
 | D07·3h | 장애·복구 | 잘못된 selector와 backend 0개 사건, 동일 workload로 원복 검증 |

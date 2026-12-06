@@ -26,7 +26,7 @@
 - `shape=(batch,384)`·유한값·정규화 norm을 확인합니다. batch=1로 따로 계산한 벡터와 비교해 입력 순서도 검산합니다.
 - warmup 3회는 측정에서 제외합니다. 최초 모델 로드와 CPU/GPU의 wall time을 throughput에 섞지 않습니다.
 - `texts_per_second`, `input_tokens_per_second`, batch p50/p95, GPU peak allocated와 장치 VRAM/activity를 함께 봅니다.
-- 이 수치는 반복 합성 입력의 처리량이며 고유 문서 수·검색 품질·end-to-end 색인 처리량이 아닙니다.
+- 이 수치는 반복 합성 입력의 처리량이며 고유 문서 수·검색 품질·end-to-end 인덱스 처리량이 아닙니다.
 - CPU 결과와 CUDA 결과는 완전히 같은 bit를 요구하지 않습니다. dtype·수치 허용오차·검색 품질은 별도 평가 축입니다. FP16 확장은 고정 query-document 정답 세트로 품질을 먼저 검산합니다.
 
 작은 batch에서는 CPU/tokenizer·Python 비용이 커 GPU 사용률이 낮을 수 있습니다. batch 확대가 항상 지연을 개선하지는 않습니다. 길어진 문장이 throughput을 낮추면 padding·token 수·최대 길이를 함께 확인합니다.

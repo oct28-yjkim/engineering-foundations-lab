@@ -21,19 +21,19 @@ bash ai-inference/llm-d/scripts/02-check.sh
 
 | 증상 | 경쟁 원인 | 구별 관측 | 회복 기준 |
 | --- | --- | --- | --- |
-| Pod Pending | CPU/RAM/GPU 부족, selector·taint | describe events, allocatable, requests | 올바른 Node에 배치되고 실제 inference 성공 |
+| 파드 Pending | CPU/RAM/GPU 부족, selector·taint | describe events, allocatable, requests | 올바른 Node에 배치되고 실제 inference 성공 |
 | ImagePullBackOff | image typo·registry auth·network | image digest/tag, events | 정확한 image로 Ready, model hash 확인 |
 | router만 실패 | pool selector/port, EPP/plugin, proxy | 직접 backend와 경유 결과, values·EPP log | 동일 입력의 경유 completion/stream 회복 |
 | ready backend 없음 | scale 0, readiness 실패, 잘못된 label | desired/current replicas·probe·selector | 원인에 맞는 복구 후 후보와 요청 정상 |
 | prefix 효과 없음 | cache 미지원/꺼짐, 짧은 prefix, eviction, 추정 오차 | backend hit/query 증가량·block·정확한 tokenizer | hit와 latency를 각각 평가; 과장 없는 결과 |
-| hot spot | affinity 과도, 불균일 입력, metric stale | Pod별 request·queue·TTFT·scrape 나이 | cache hit뿐 아니라 tail·오류 개선 |
+| hot spot | affinity 과도, 불균일 입력, metric stale | 파드별 request·queue·TTFT·scrape 나이 | cache hit뿐 아니라 tail·오류 개선 |
 | rollout 정체 | GPU surge 부족, warm-up, EPP HA readiness | rollout/events, old/new resources | 중단/손실 범위를 기록한 교체 완료 |
 
 ## 실패 정책과 가용성
 
 기본 values는 `FailClose`와 `proxy.failOpen=false`입니다. EPP 실패 때 선택 정책을 우회해 계속 보내는 경로와 실패를 반환하는 경로의 의미를 구분하려는 선택입니다. fail-open을 켜면 응답 가용성은 나아질 수 있지만 locality·tenant 정책·관측이 우회될 수 있습니다. 운영 요구에 맞춰 별도 실험합니다.
 
-1 EPP/1 proxy Pod는 단일 실패 지점입니다. model replica가 2개라는 이유로 router HA가 성립하지 않습니다. 1.0 chart의 leader-elected standby는 Ready 상태/Helm wait 동작이 다를 수 있어 `replicas: 2`만 변경하지 말고 upstream HA 지침의 strategy와 mode를 함께 검토합니다.
+1 EPP/1 proxy 파드는 단일 실패 지점입니다. model replica가 2개라는 이유로 router HA가 성립하지 않습니다. 1.0 chart의 leader-elected standby는 Ready 상태/Helm wait 동작이 다를 수 있어 `replicas: 2`만 변경하지 말고 upstream HA 지침의 strategy와 mode를 함께 검토합니다.
 
 ## 변경·rollback·cleanup
 

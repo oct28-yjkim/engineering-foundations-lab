@@ -12,7 +12,7 @@
 | 호스트·배포 | CPU·throttling·RAM·disk/network·replica·restart·모델 로드/warmup | GPU 이전/이후 또는 배포 상태에 병목이 있는가? |
 | 수집 상태 | target up·scrape 실패·metric 부재·기대 GPU 수·최근 표본·collector 설정 | 관측 시스템이 빠뜨린 것은 없는가? |
 
-필터는 cluster/node·model/revision·workload·instance·GPU UUID·MIG entity로 구성합니다. 모델 서버의 `instance`와 exporter의 `instance`는 주소/포트가 다르므로 동일 키로 바로 join하지 않습니다. node/UUID/Pod 메타데이터 매핑을 별도 검산합니다.
+필터는 cluster/node·model/revision·workload·instance·GPU UUID·MIG entity로 구성합니다. 모델 서버의 `instance`와 exporter의 `instance`는 주소/포트가 다르므로 동일 키로 바로 join하지 않습니다. node/UUID/파드 메타데이터 매핑을 별도 검산합니다.
 
 온도·전력·지연 등 서로 단위가 다른 값을 한 축에 겹치지 않습니다. 부하 시작·설정 변경·rollout·재시작을 annotation으로 표시하고, 누락을 선으로 이어 정상처럼 보이게 하지 않습니다.
 
@@ -97,7 +97,7 @@ absent_over_time(DCGM_FI_DEV_FB_USED{job="dcgm"}[5m])
 | --- | --- | --- |
 | 대화형 LLM | client TTFT·ITL/TPOT·완료율·E2E | 입력/출력 길이 구간·streaming·timeout·취소·완료 사유 |
 | 온라인 임베딩 | client request p95·HTTP 실패율 | batch/입력 길이·vector 차원·truncation·유효 입력 |
-| 대량 임베딩 | 고유 문서/chunk 완료율·texts/s·token/s·최고 오래된 미처리 항목 | 재시도 중복 제외·색인 완료와 embedding 완료 분리·마감 시각 |
+| 대량 임베딩 | 고유 문서/chunk 완료율·texts/s·token/s·최고 오래된 미처리 항목 | 재시도 중복 제외·인덱스 완료와 embedding 완료 분리·마감 시각 |
 | GPU 플랫폼 | 할당 가능한 장치·건강 상태·수집 coverage | 물리/MIG/shared 자원 단위·planned maintenance |
 
 **Goodput = 정한 지연·성공·품질 조건을 모두 만족한 작업량 / 시간.** LLM은 완료 요청 또는 생성 token 중 분모를 선택하고, 임베딩은 고유 text/chunk 단위를 선택합니다. 해당 조건을 연결하는 client 원장/계측이 필요하며 token counter 하나에서 goodput을 만들어내지 않습니다.

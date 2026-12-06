@@ -28,6 +28,8 @@
 
 ## 2. 구조: 어디에 개입하고 어떻게 내보내나
 
+**그림 13-1. 논리 구조: 어디에 개입하고 어떻게 내보내나**
+
 ```mermaid
 flowchart LR
     subgraph C["맞춤 (22강 슬라이드)"]
@@ -44,7 +46,32 @@ flowchart LR
     C --> D
 ```
 
+**그림 13-2. 물리 구조: 배포 대상 기기와 실행 엔진**
+
+```mermaid
+flowchart TB
+    M["학습된 모델<br/>PyTorch·needle"] --> CMP["컴파일·변환<br/>ONNX · TVM · MLC"]
+    subgraph SRV["서버"]
+        G["데이터센터 GPU<br/>TensorRT"]
+    end
+    subgraph MOB["모바일"]
+        N["휴대폰 NPU·GPU<br/>Core ML · TFLite"]
+    end
+    subgraph WEB["브라우저"]
+        B["WebGPU<br/>WebLLM(MLC)"]
+    end
+    CMP --> G
+    CMP --> N
+    CMP --> B
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class M,CMP proc
+    class G,N,B ext
+```
+
 ## 3. 동작 흐름: ML 컴파일 파이프라인 (23강)
+
+**그림 13-3. 동작 흐름: ML 컴파일 파이프라인 (23강)**
 
 ```mermaid
 sequenceDiagram
@@ -74,7 +101,7 @@ sequenceDiagram
 | --- | --- | --- |
 | 정렬된 인코더 | CLIP | 텍스트·이미지 인코더를 같은 공간에 정렬 |
 | 조건부 생성 | latent diffusion ε_θ(x_t, τ(c), t) | 조건 c를 인코더 τ로 넣음 |
-| 구조 추가 | ControlNet | 원 모델 복사본 + zero conv. 시작 시 출력이 원 모델과 같아 안전 |
+| 구조 추가 | ControlNet | 원 모델 사본 + zero conv. 시작 시 출력이 원 모델과 같아 안전 |
 | 가중치 | LoRA | W 고정, 저랭크 A·B만 학습. diffusion에도 적용 |
 | 임베딩 | MiniGPT-4, LLaVA | 이미지 인코더 → visual token 임베딩으로 LLM에 입력 |
 | logits | 반복 페널티, JSON 문법 제약 | 난점: 큰 어휘, 무한한 문법 상태, CPU 마스크 생성이 GPU보다 느림. XGrammar: 99% 이상 토큰은 문맥 무관이라 미리 계산, 나머지만 런타임 검사 |

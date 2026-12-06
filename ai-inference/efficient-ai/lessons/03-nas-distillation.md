@@ -28,6 +28,8 @@
 
 ## 2. 구조: NAS 루프와 증류 구조
 
+**그림 3-1. 논리 구조: NAS 루프와 증류 구조**
+
 ```mermaid
 flowchart LR
     subgraph NAS
@@ -42,7 +44,11 @@ flowchart LR
     end
 ```
 
+**물리 구조: 해당 없음** — NAS·증류는 무엇을 학습하느냐를 바꾸는 방법이라 장치 배치가 따로 정해지지 않습니다. 메모리·장치 배치는 [04강](04-tinyml.md)(MCU), [10강](10-distributed-training.md)(GPU 여러 장)에서 다룹니다.
+
 ## 3. 동작 흐름: ProxylessNAS 한 스텝
+
+**그림 3-2. 동작 흐름: ProxylessNAS 한 스텝**
 
 ```mermaid
 sequenceDiagram

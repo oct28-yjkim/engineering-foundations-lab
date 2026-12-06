@@ -18,7 +18,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 응답 캐시 | 자주 묻는 질문 답안지 | 같은 요청이면 저장된 응답을 그대로 반환. 공급자 비용·지연 0 |
-| 캐시 키 | 답안지 색인 | 모델·messages·temperature 등으로 만든 해시. 헤더 `x-litellm-cache-key` |
+| 캐시 키 | 답안지 인덱스 | 모델·messages·temperature 등으로 만든 해시. 헤더 `x-litellm-cache-key` |
 | `ttl` | 유통기한 | 저장 후 몇 초 동안 유효한지 |
 | `local` 캐시 | 개인 수첩 | Proxy 프로세스 메모리. 인스턴스끼리 공유 안 됨 |
 | `redis` 캐시 | 공용 게시판 | 여러 Proxy가 같이 씀. 운영 기본 |
@@ -27,6 +27,8 @@
 | 공급자 프롬프트 캐시 | 공급자 쪽 할인 | Anthropic·OpenAI의 입력 토큰 캐시 할인. LiteLLM 응답 캐시와 별개 |
 
 ## 2. 구조
+
+**그림 5-1. 논리 구조: 메모리·Redis 캐시 조회 순서**
 
 ```mermaid
 flowchart LR
@@ -40,6 +42,26 @@ flowchart LR
     S --> R["응답 반환"]
 ```
 
+**그림 5-2. 물리 구조: 메모리 캐시와 Redis 컨테이너**
+
+```mermaid
+flowchart TB
+    subgraph P1["Proxy 인스턴스 1"]
+        M1[("메모리 캐시<br/>이 프로세스 안에서만")]
+    end
+    subgraph P2["Proxy 인스턴스 2"]
+        M2[("메모리 캐시")]
+    end
+    RD[("컨테이너 redis (profile cache)<br/>127.0.0.1:6379 · 인스턴스끼리 공유")]
+    M1 -- "없으면" --> RD
+    M2 -- "없으면" --> RD
+    RD -- "없으면 공급자 호출" --> UP["공급자"]
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class M1,M2,RD store
+    class UP ext
+```
+
 | 저장소 (`cache_params.type`) | 공유 | 쓰는 곳 |
 | --- | --- | --- |
 | `local` | 안 됨 (프로세스별) | 개발, 인스턴스 1대 |
@@ -50,6 +72,8 @@ flowchart LR
 LiteLLM 내부는 메모리 + Redis 2단(DualCache)입니다. 그래서 Redis가 잠깐 죽어도 이 인스턴스가 최근에 본 응답은 메모리에서 나갑니다(08강 훈련 4).
 
 ## 3. 동작 흐름
+
+**그림 5-3. 동작 흐름: 같은 질문 두 번 — 미스 뒤 적중**
 
 ```mermaid
 sequenceDiagram

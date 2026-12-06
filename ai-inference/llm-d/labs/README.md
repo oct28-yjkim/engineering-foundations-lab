@@ -24,7 +24,7 @@ python3 ai-inference/common/client.py --url http://127.0.0.1:8001 --prompt 'rout
 bash ai-inference/llm-d/scripts/02-check.sh
 ```
 
-InferencePool의 selector가 simulator Pod label과 맞고 targetPort=8000인지 확인합니다. EPP는 backend Pod 후보를 발견합니다. 단순 Service endpoints 수만으로 EPP의 후보 목록/최종 선택을 모두 알 수 있다고 가정하지 않습니다. backend별 request counter 증가량과 router log를 함께 봅니다.
+InferencePool의 selector가 simulator 파드 label과 맞고 targetPort=8000인지 확인합니다. EPP는 backend 파드 후보를 발견합니다. 단순 Service endpoints 수만으로 EPP의 후보 목록/최종 선택을 모두 알 수 있다고 가정하지 않습니다. backend별 request counter 증가량과 router log를 함께 봅니다.
 
 직접 호출과 비교하려면 `k -n llmd-lab port-forward pod/<위에서 확인한 Pod 이름> 8002:8000`을 별도 터미널에서 실행하고 client의 `--url`을 8002로 바꿉니다. 직접 경로는 성공하고 router 경로만 실패하면 model weight보다 selector·EPP·proxy를 먼저 조사합니다.
 
@@ -39,7 +39,7 @@ k -n llmd-lab scale deployment/llmd-sim --replicas=2
 k -n llmd-lab rollout status deployment/llmd-sim --timeout=180s
 ```
 
-전후 Pod 이름·request counter 분포·오류율을 기록합니다. random picker는 짧은 표본에서 정확한 50:50을 보장하지 않습니다. 새 Pod는 cache가 차갑고 counter가 새로 시작합니다. 선택 실험으로 확인한 simulator Pod 하나를 삭제하고 지속 요청 중 오류·새 요청 회복 시간을 관측합니다. 진행 중 요청은 실패할 수 있으며 retry가 무손실을 증명하지 않습니다.
+전후 파드 이름·request counter 분포·오류율을 기록합니다. random picker는 짧은 표본에서 정확한 50:50을 보장하지 않습니다. 새 파드는 cache가 차갑고 counter가 새로 시작합니다. 선택 실험으로 확인한 simulator 파드 하나를 삭제하고 지속 요청 중 오류·새 요청 회복 시간을 관측합니다. 진행 중 요청은 실패할 수 있으며 retry가 무손실을 증명하지 않습니다.
 
 ## D05: prefix/load-aware 설정 교체
 
@@ -51,7 +51,7 @@ h upgrade llmd-lab "$ROUTER_CHART" --version "$ROUTER_CHART_VERSION" -n llmd-lab
   -f ai-inference/llm-d/values/router.yaml -f ai-inference/llm-d/values/prefix.yaml --wait --timeout 5m
 ```
 
-router Pod가 바뀌면 기존 port-forward가 끊길 수 있습니다. 종료 후 `03-port-forward.sh`를 다시 실행합니다. 같은 prompt를 20회 보낸 뒤 backend별 request counter를 비교하고, 서로 다른 첫 문장도 비교합니다. 이 단계는 plugin 구성·선택의 관측이며 simulator timing에서 실제 GPU 성능 향상을 주장하지 않습니다. 기본 simulator에는 neural KV cache가 없고 prefix hit 개선의 실측은 GPT-2 2 replicas로 확장합니다.
+router 파드가 바뀌면 기존 port-forward가 끊길 수 있습니다. 종료 후 `03-port-forward.sh`를 다시 실행합니다. 같은 prompt를 20회 보낸 뒤 backend별 request counter를 비교하고, 서로 다른 첫 문장도 비교합니다. 이 단계는 plugin 구성·선택의 관측이며 simulator timing에서 실제 GPU 성능 향상을 주장하지 않습니다. 기본 simulator에는 neural KV cache가 없고 prefix hit 개선의 실측은 GPT-2 2 replicas로 확장합니다.
 
 `peakPrefillThroughput: 1000`은 실험용 placeholder입니다. 실제 장비에는 calibration 후 사용합니다. random 기준선으로 돌아가는 명령:
 
@@ -62,7 +62,7 @@ h upgrade llmd-lab "$ROUTER_CHART" --version "$ROUTER_CHART_VERSION" -n llmd-lab
 
 ## D06–07: selector 오류와 backend 부재
 
-사건 A: 대상 Pod는 살아 있지만 InferencePool이 다른 label을 선택합니다.
+사건 A: 대상 파드는 살아 있지만 InferencePool이 다른 label을 선택합니다.
 
 ```bash
 k -n llmd-lab patch inferencepool llmd-lab --type=merge \
@@ -91,7 +91,7 @@ python3 ai-inference/common/client.py --url http://127.0.0.1:8001 \
   --requests 12 --stream --out ai-inference/llm-d/runs/backend-recovery.json
 ```
 
-두 사건은 HTTP 증상이 비슷해도 조치가 다릅니다. selector를 바꾸는 대신 replica를 늘리거나 그 반대로 고치면 원인이 남습니다. Pod 종료 중 관측과 완전히 0개인 상태도 나눠 기록합니다.
+두 사건은 HTTP 증상이 비슷해도 조치가 다릅니다. selector를 바꾸는 대신 replica를 늘리거나 그 반대로 고치면 원인이 남습니다. 파드 종료 중 관측과 완전히 0개인 상태도 나눠 기록합니다.
 
 ## D08: 설정 이력·되돌림·정리
 

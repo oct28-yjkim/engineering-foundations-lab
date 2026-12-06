@@ -4,7 +4,7 @@
 
 | 관문 | 필수 증거 |
 | --- | --- |
-| 환경 | host/VM 자원, box·commit·image 버전, 노드·Pod·PVC, UI 로그인 |
+| 환경 | host/VM 자원, box·commit·image 버전, 노드·파드·PVC, UI 로그인 |
 | 개발 환경 | Workspace SA, PVC 파일 hash의 pause/resume 전후 비교 |
 | Pipeline | Run ID, parameter/artifact 구분, train 160/test 40, accuracy·model_version |
 | 캐시와 실패 | 동일 입력 cache 관측, seed 변경, quality gate 거부 후 정상 복구 |

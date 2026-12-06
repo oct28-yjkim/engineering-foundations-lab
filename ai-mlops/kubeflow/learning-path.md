@@ -24,7 +24,7 @@ Kubeflow는 모델 자체를 대신 구현하는 도구가 아니라 Kubernetes 
 | 03 | Pipeline·artifact: task 의존성과 데이터 전달을 연결한다 | [설명 3](labs/README.md) |LAB 03에서 compile/upload/run, 04에서 cache/gate 변경 — [실습으로 이동](labs/README.md) | accuracy·모델 artifact·cache 재사용/실패 복구 | 제공 코드 + 수동 절차 |
 | 04 | Katib: 같은 평가 기준으로 parameter를 비교한다 | [설명 4](labs/README.md) |LAB 05의 제한된 3 trials 실행 — [실습으로 이동](labs/README.md) | learning rate와 objective, 성공 trial 비교 | 제공 코드 + 수동 절차 |
 | 05 | KServe: 학습 artifact를 요청 처리로 연결한다 | [설명 5](labs/README.md) |LAB 06에서 model.json export·배포·예측 — [실습으로 이동](labs/README.md) | 알려진 입력의 정답과 잘못된 입력 400 | 제공 코드 + 수동 절차 |
-| 06 | 운영·재현성: Pod 정상과 모델 정답을 함께 확인한다 | [설명 6](operations.md) |LAB 07 사건 진단/복구→08 provenance/정리 — [실습으로 이동](labs/README.md) | 같은 입력 정답·image/config/artifact 지문 | 제공 코드 + 수동 절차 |
+| 06 | 운영·재현성: 파드 정상과 모델 정답을 함께 확인한다 | [설명 6](operations.md) |LAB 07 사건 진단/복구→08 provenance/정리 — [실습으로 이동](labs/README.md) | 같은 입력 정답·image/config/artifact 지문 | 제공 코드 + 수동 절차 |
 | 07 | GPT 연결: CPU 모델에서 학습 작업 관리로 확장한다 | [설명 7](llm/learning-path.md) |기본 8개 완료 후 L00부터 진행 — [실습으로 이동](llm/learning-path.md) | 직접 학습 결과와 Kubeflow 실행 증거 분리 | 제공 코드 + 직접 구현/별도 환경 |
 
 ## 4. 어디까지 제공되는가

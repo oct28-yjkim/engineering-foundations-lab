@@ -9,7 +9,7 @@
 이 강의를 마치면:
 
 - 클라우드 GPU 서빙의 층(용량 → 노드 → 서빙 엔진 → 스케일러 → 라우터)을 그립니다.
-- "Pod를 늘리는 스케일러"와 "노드를 늘리는 스케일러"가 왜 따로 있고 어떻게 맞물리는지 설명합니다.
+- "파드를 늘리는 스케일러"와 "노드를 늘리는 스케일러"가 왜 따로 있고 어떻게 맞물리는지 설명합니다.
 - 튜토리얼이 Self-managed 추론에 EKS를 권하는 이유를 압니다.
 
 ## 1. 쉬운 말로 먼저
@@ -17,12 +17,14 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | GPU 노드 | GPU가 달린 서버 한 대 | g6.xlarge(L4 1장), g6e.xlarge(L40S 1장) 같은 EC2 인스턴스 |
-| replica | 같은 가게의 지점 | 같은 모델을 띄운 vLLM Pod 하나 |
-| Pod 오토스케일러 | 직원 수 조정 | KEDA·HPA가 지표를 보고 replica 수를 바꿈 |
-| 노드 오토스케일러 | 매장 임대 | Karpenter(Auto Mode)가 자리 없는 Pod를 보고 노드를 띄움 |
+| replica | 같은 가게의 지점 | 같은 모델을 띄운 vLLM 파드 하나 |
+| 파드 오토스케일러 | 직원 수 조정 | KEDA·HPA가 지표를 보고 replica 수를 바꿈 |
+| 노드 오토스케일러 | 매장 임대 | Karpenter(Auto Mode)가 자리 없는 파드를 보고 노드를 띄움 |
 | 라우터 | 안내 데스크 | 요청을 어느 replica로 보낼지 정함 (round-robin, prefix/KV-aware) |
 
 ## 2. 구조
+
+**그림 0-1. 물리 구조: EKS 클러스터 안 라우터·GPU 노드·오토스케일러**
 
 ```mermaid
 flowchart TB
@@ -37,7 +39,7 @@ flowchart TB
         end
         PROM["Prometheus<br/>vllm:* 지표 수집"]
         KEDA["KEDA (02)<br/>대기열 깊이 → replica 수"]
-        KP["Karpenter / Auto Mode (01)<br/>Pending Pod → GPU 노드"]
+        KP["Karpenter / Auto Mode (01)<br/>Pending 파드 → GPU 노드"]
     end
     RT --> W1
     RT --> W2
@@ -48,10 +50,29 @@ flowchart TB
     KP -- "노드 기동" --> GPU2
 ```
 
+**그림 0-2. 논리 구조: 부하가 GPU 노드 수로 이어지는 2단 스케일링**
+
+```mermaid
+flowchart LR
+    REQ["요청 증가"] --> Q["replica 대기열 증가<br/>vllm:num_requests_waiting"]
+    Q --> KEDA["KEDA·HPA<br/>replica 수 결정"]
+    KEDA --> PEND["새 파드 Pending<br/>GPU 자리 없음"]
+    PEND --> KP["Karpenter·Auto Mode<br/>GPU 노드 추가"]
+    KP --> READY["모델 적재 후 Ready"]
+    READY --> RT["라우터가 새 replica에도 분산"]
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class Q,KEDA,KP ctrl
+    class REQ,PEND,READY,RT proc
+```
+
 ## 3. 동작 흐름 — 부하가 몰렸을 때 (2단 스케일)
+
+**그림 0-3. 동작 흐름: 부하가 몰렸을 때 (2단 스케일)**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 사용자 트래픽
     participant V as vLLM replica 1
     participant P as Prometheus
@@ -118,7 +139,7 @@ PY
 
 | 제약 | 영향 | 대응 |
 | --- | --- | --- |
-| GPU Pod 기동이 수 분 | 스파이크에 늦게 반응 | 최소 replica 유지, 포화 직전 임계값 |
+| GPU 파드 기동이 수 분 | 스파이크에 늦게 반응 | 최소 replica 유지, 포화 직전 임계값 |
 | GPU 노드는 비싸고 쿼터가 있음 | 신규 계정은 G·VT 한도 0일 수 있음 | `quota_check`, 미리 증설 요청 |
 | 리전마다 GPU 종류·가격이 다름 | 서울은 us-east-2보다 23~38% 비쌈 | [GPU 용량 계획](../../../ai-mlops/gpu-capacity-planning/README.md) |
 

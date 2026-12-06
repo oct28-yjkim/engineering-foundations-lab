@@ -25,6 +25,8 @@
 
 ## 2. 구조: 편향 있는 MLP와 옵티마이저 상태
 
+**그림 5-1. 논리 구조: 편향 있는 MLP와 옵티마이저 상태**
+
 ```mermaid
 flowchart LR
     Z["Z_i (m×n_i)"] --> MM["Z_i W_i"]
@@ -39,9 +41,34 @@ flowchart LR
     end
 ```
 
+**그림 5-2. 물리 구조: 파라미터 하나당 메모리에 있는 버퍼**
+
+```mermaid
+flowchart TB
+    subgraph P["파라미터 W 하나 (원소 n개)"]
+        W[("W 값<br/>n")]
+        GR[("W.grad<br/>n, 역전파 때 생김")]
+        M[("Adam m<br/>n, 1차 모멘트")]
+        V[("Adam v<br/>n, 2차 모멘트")]
+    end
+    GR --> STEP["optimizer.step"]
+    M --> STEP
+    V --> STEP
+    STEP --> W
+    SGD["SGD는 grad만, 모멘텀 SGD는 +1벌, Adam은 +2벌"] -.-> STEP
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class STEP proc
+    class W,GR,M,V store
+    class SGD ctrl
+```
+
 Kolter: numpy의 암묵적 브로드캐스팅은 규칙이 복잡하므로 needle은 `b.reshape((1, n)).broadcast_to((m, n))`처럼 명시적으로 씁니다. broadcast의 역방향은 늘어난 축으로 **합**하는 것입니다(원 과제 HW1의 함정, needle-mini `ops.BroadcastTo.gradient`).
 
 ## 3. 동작 흐름: 옵티마이저 한 스텝
+
+**그림 5-3. 동작 흐름: 옵티마이저 한 스텝**
 
 ```mermaid
 sequenceDiagram

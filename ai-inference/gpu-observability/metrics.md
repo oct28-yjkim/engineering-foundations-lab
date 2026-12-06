@@ -64,7 +64,7 @@ TTFT는 queue·prefill만으로 완전히 설명되지 않을 수 있습니다. 
 
 TEI의 counter는 이름에 `_total`이 없어도 counter일 수 있습니다. 특히 `te_request_failure / te_request_count`를 HTTP 오류율로 사용하지 않습니다. 동일 분모의 HTTP client/gateway 완료 기록을 따로 둡니다. [TEI 공식 metric 계약](https://huggingface.co/docs/text-embeddings-inference/metrics)
 
-임베딩 pipeline에서는 **원문 문서 수 → chunk 수 → text 입력 수 → token 수 → 반환 vector 수 → 색인 성공 수**를 연결합니다. 재시도/중복과 길이 제한으로 버린 입력도 기록합니다. GPU 처리 성공이 vector DB 색인 성공을 의미하지 않습니다. [Qdrant 트랙](../../search/qdrant/README.md)과 연결합니다.
+임베딩 pipeline에서는 **원문 문서 수 → chunk 수 → text 입력 수 → token 수 → 반환 vector 수 → 인덱스 성공 수**를 연결합니다. 재시도/중복과 길이 제한으로 버린 입력도 기록합니다. GPU 처리 성공이 vector DB 인덱스 성공을 의미하지 않습니다. [Qdrant 트랙](../../search/qdrant/README.md)과 연결합니다.
 
 ## 4. 일반 모델·호스트·요청 추적
 
@@ -78,7 +78,7 @@ metric label은 model/version·환경·instance·GPU UUID 등 제한된 집합�
 
 1. 0인가, series 부재인가, N/A인가, stale 표본인가?
 2. %인가 0–1인가? ms/us/s, MiB/byte가 섞이지 않았는가?
-3. 물리 GPU인가 MIG instance인가? 같은 장치가 Pod별로 중복됐는가?
+3. 물리 GPU인가 MIG instance인가? 같은 장치가 파드별로 중복됐는가?
 4. 완료·실패·timeout·취소·재시도의 분모가 같은가?
 5. workload 길이·batch·cache·모델 revision이 같은가?
 6. 계측 변경·restart·label 교체가 값의 변화를 만들었는가?

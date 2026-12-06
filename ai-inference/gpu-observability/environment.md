@@ -12,7 +12,7 @@
 | --- | --- |
 | 하드웨어 | GPU 모델/UUID/VRAM·장수·MIG·공유 여부, CPU·RAM·NUMA·PCIe/NVLink |
 | 소프트웨어 | OS/kernel·driver·CUDA runtime·PyTorch·vLLM/TEI/Triton·DCGM/exporter·Prometheus/Grafana |
-| 배포 | 설치 package 버전 또는 image digest, 실행 인자, 컨테이너 GPU 노출, 호스트/Pod |
+| 배포 | 설치 package 버전 또는 image digest, 실행 인자, 컨테이너 GPU 노출, 호스트/파드 |
 | 모델 | 모델 ID와 revision·tokenizer·dtype/quantization·최대 길이·메모리 설정 |
 | workload | 입력 fixture/hash·길이 분포·동시성/요청률·출력 상한·warmup·측정 시간·반복 |
 | 관측 계약 | 수집 간격·scrape 간격·시간대·타임스탬프·labels·누락·종료 조건 |

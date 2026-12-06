@@ -65,7 +65,7 @@ export LAB_KUBE_CONTEXT=kind-llmd-lab
 bash ai-inference/llm-d/scripts/02-check.sh
 ```
 
-echo simulator는 입력을 반사하는 응답을 기대합니다. 이는 model 품질 검사가 아니라 경로 검사입니다. 직접 simulator Pod port-forward와 router 경유를 비교해 요청이 backend에 도달하는지 확인합니다. `03-port-forward.sh`는 localhost 8001/9091을 사용하므로 vLLM 8000과 충돌하지 않습니다.
+echo simulator는 입력을 반사하는 응답을 기대합니다. 이는 model 품질 검사가 아니라 경로 검사입니다. 직접 simulator 파드 port-forward와 router 경유를 비교해 요청이 backend에 도달하는지 확인합니다. `03-port-forward.sh`는 localhost 8001/9091을 사용하므로 vLLM 8000과 충돌하지 않습니다.
 
 기본은 라우터 metrics 인증을 꺼 **전용 로컬 실습**에 한정하고 port-forward로 접근합니다. 운영 공개 endpoint로 복사하지 않습니다. Prometheus Operator는 설치하지 않으며 raw `/metrics`를 저장합니다. 지속 수집을 원하면 [GPU 관측 코스](../gpu-observability/environment.md) 또는 upstream observability guide와 연결합니다.
 

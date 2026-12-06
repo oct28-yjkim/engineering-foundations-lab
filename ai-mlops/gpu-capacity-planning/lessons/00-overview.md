@@ -23,6 +23,8 @@
 
 ## 2. 구조 — 결정 순서
 
+**그림 0-1. 논리 구조: GPU 용량 결정 순서**
+
 ```mermaid
 flowchart LR
     W["워크로드 정의<br/>학습/추론 · 모델 · 컨텍스트 · 동시성"] --> A["가속기 선택 (01)<br/>계열 · 데이터 타입"]
@@ -32,12 +34,17 @@ flowchart LR
     R -. "재고 없음" .-> A
 ```
 
+**물리 구조: 해당 없음** — 이 코스는 숫자 계산과 구매 결정을 다룹니다. 인스턴스 한 대의 물리 구성은 [01강](01-accelerator-selection.md), 클러스터 배치는 [분산 학습 코스](../../distributed-training/lessons/00-overview.md)에서 봅니다.
+
 점선은 실제로 자주 일어나는 되돌아감입니다. 원하는 리전에 p5 재고가 없으면 가속기를 바꾸거나(p5 → p5en, g6e) 리전을 바꿉니다.
 
 ## 3. 동작 흐름 — 결정 한 번 해 보기
 
+**그림 0-2. 동작 흐름: 결정 한 번 해 보기**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 나
     participant T as sizing.py (02)
     participant P as prices.py (03)

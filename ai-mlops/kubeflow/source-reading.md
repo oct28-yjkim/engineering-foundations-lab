@@ -20,6 +20,6 @@
 1. [26.10.0 Trainer 검사](https://github.com/kubeflow/community-distribution/blob/26.10.0/tests/trainer_test.py)를 읽고 `TrainerClient`, `CustomTrainer`, `num_nodes=1`, resources와 job 완료 조건을 찾습니다.
 2. cluster의 `kubectl get clustertrainingruntimes`와 `kubectl api-resources | grep -E 'trainjob|jobset'`를 확인합니다.
 3. 별도 SDK venv와 CPU PyTorch를 준비한 뒤 **공식 테스트의 필요한 의존성/버전**을 먼저 확인하고 동일한 1노드 예제를 실행합니다. 기본 requirements.txt에는 이 SDK와 torch를 설치하지 않습니다.
-4. TrainJob→JobSet→Pod, 학습 loss와 종료 상태를 연결합니다. 2노드로 늘리는 일은 코드에 process group·sampler·rank/seed 계약이 갖춰진 다음 수행합니다.
+4. TrainJob→JobSet→파드, 학습 loss와 종료 상태를 연결합니다. 2노드로 늘리는 일은 코드에 process group·sampler·rank/seed 계약이 갖춰진 다음 수행합니다.
 
 분산 GPT 학습의 단계별 확장은 [LLM 코스](llm/README.md)를 따릅니다. `PyTorchJob` v1 manifest와 Trainer v2 `TrainJob` API를 서로 바꿔 쓰지 않습니다.

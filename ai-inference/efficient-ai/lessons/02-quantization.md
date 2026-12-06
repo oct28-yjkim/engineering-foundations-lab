@@ -29,6 +29,8 @@
 
 ## 2. 구조: 숫자 형식과 양자화 3종
 
+**그림 2-1. 논리 구조: 숫자 형식과 양자화 3종**
+
 ```mermaid
 flowchart TB
     subgraph 형식
@@ -43,9 +45,26 @@ flowchart TB
     end
 ```
 
+**그림 2-2. 물리 구조: INT8 행렬곱이 하드웨어를 지나는 길**
+
+```mermaid
+flowchart TB
+    W[("INT8 가중치<br/>+ 스케일")] --> TC
+    X[("INT8 활성값<br/>+ 스케일·영점")] --> TC
+    TC["INT8 텐서코어<br/>곱셈"] --> ACC[("INT32 누산기<br/>오버플로 방지")]
+    ACC --> RQ["재양자화<br/>스케일 곱해 INT8·FP16으로"]
+    RQ --> NX["다음 층 입력"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class TC,RQ proc
+    class W,X,ACC store
+```
+
 FP4(E2M1)는 0 근처가 촘촘하고 멀수록 성겨서 정규분포 가중치와 잘 맞습니다. Blackwell은 FP4 텐서코어가 FP16의 4배(18 vs 4.5 PFLOPS)입니다.
 
 ## 3. 동작 흐름: 정수 행렬곱 한 번
+
+**그림 2-3. 동작 흐름: 정수 행렬곱 한 번**
 
 ```mermaid
 sequenceDiagram

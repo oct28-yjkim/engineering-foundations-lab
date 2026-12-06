@@ -19,7 +19,7 @@ minikube도 [Docker driver의 WSL 경로](https://minikube.sigs.k8s.io/docs/driv
 1. **모델 correctness:** WSL2의 Python/PyTorch에서 tiny GPT의 attention·loss·checkpoint·resume를 먼저 검증합니다. 처음부터 Kubernetes까지 동시에 디버깅할 필요는 없습니다.
 2. **실행 관리:** 동일 코드를 image로 만들고 Kubeflow Job/Pipeline/Trainer로 옮겨 artifact·실험·자원·복구를 배웁니다.
 
-[Docker Desktop의 NVIDIA GPU-PV 지원](https://docs.docker.com/desktop/features/gpu/)은 Windows의 WSL2 backend를 사용합니다. 그러나 **WSL에서 CUDA가 된다는 것, Docker container에 GPU가 보인다는 것, Kubernetes Pod에 GPU가 할당된다는 것은 각각 확인해야 합니다.** [minikube NVIDIA 안내](https://minikube.sigs.k8s.io/docs/tutorials/nvidia/)는 Linux·driver/runtime 조건을 요구하며 Windows/WSL 조합의 자동 성공을 약속하는 근거가 아닙니다.
+[Docker Desktop의 NVIDIA GPU-PV 지원](https://docs.docker.com/desktop/features/gpu/)은 Windows의 WSL2 backend를 사용합니다. 그러나 **WSL에서 CUDA가 된다는 것, Docker container에 GPU가 보인다는 것, Kubernetes 파드에 GPU가 할당된다는 것은 각각 확인해야 합니다.** [minikube NVIDIA 안내](https://minikube.sigs.k8s.io/docs/tutorials/nvidia/)는 Linux·driver/runtime 조건을 요구하며 Windows/WSL 조합의 자동 성공을 약속하는 근거가 아닙니다.
 
 따라서 CPU Kubeflow 기능 실습은 WSL2 + kind, 로컬 단일 GPU 모델 개발은 WSL2 PyTorch/지원 컨테이너, 본격 GPU/DDP orchestration은 검증된 별도 GPU Kubernetes를 권장합니다. GPU가 없는 PC도 tiny CPU 코스는 수행할 수 있지만 긴 124M 사전학습의 실용성은 별개입니다.
 

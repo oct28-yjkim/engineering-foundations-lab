@@ -4,7 +4,7 @@
 
 ## 1. 무엇을 배우는가
 
-llm-d는 Kubernetes에서 추론 요청을 어느 backend로 보낼지 결정하는 분산 서빙 구성입니다. Pod를 노드에 배치하는 Kubernetes scheduler와 요청의 backend를 고르는 EPP를 구분합니다. 기본은 실제 router와 공식 simulator로 라우팅을 배우고, 다음에 GPU 실모델을 연결합니다.
+llm-d는 Kubernetes에서 추론 요청을 어느 backend로 보낼지 결정하는 분산 서빙 구성입니다. 파드를 노드에 배치하는 Kubernetes scheduler와 요청의 backend를 고르는 EPP를 구분합니다. 기본은 실제 router와 공식 simulator로 라우팅을 배우고, 다음에 GPU 실모델을 연결합니다.
 
 ## 2. 첫 실행까지
 

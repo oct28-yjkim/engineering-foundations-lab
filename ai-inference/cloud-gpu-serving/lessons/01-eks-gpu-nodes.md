@@ -10,9 +10,9 @@
 
 이 강의를 마치면:
 
-- GPU Pod 하나가 `nvidia.com/gpu: 1`을 요청해서 실제 GPU에 닿기까지의 경로를 설명합니다.
+- GPU 파드 하나가 `nvidia.com/gpu: 1`을 요청해서 실제 GPU에 닿기까지의 경로를 설명합니다.
 - Auto Mode NodePool의 `requirements`·`taints`·`limits`·`disruption`이 비용과 어떤 관계인지 압니다.
-- EKS Auto Mode에 g6.xlarge NodePool을 만들고 CUDA 테스트 Pod로 GPU를 확인합니다.
+- EKS Auto Mode에 g6.xlarge NodePool을 만들고 CUDA 테스트 파드로 GPU를 확인합니다.
 - 인터넷이 없는 Private EKS에서 GPU Operator를 설치할 때 무엇을 미리 준비해야 하는지 압니다.
 
 ## 1. 쉬운 말로 먼저
@@ -23,10 +23,12 @@
 | 컨테이너 툴킷 | 컨테이너에 GPU 꽂아 주는 어댑터 | containerd가 컨테이너 안에 `/dev/nvidia*`와 드라이버 라이브러리를 넣게 함 |
 | 디바이스 플러그인 | GPU 재고 신고 | 노드의 GPU 수를 `nvidia.com/gpu` 자원으로 등록 |
 | NodePool | 노드 주문서 | "g6.xlarge만, 온디맨드만, GPU 최대 2장, 비면 5분 뒤 반납" |
-| taint `nvidia.com/gpu:NoSchedule` | GPU 노드 출입 제한 | 일반 Pod가 비싼 GPU 노드에 올라가지 못하게 막음 |
+| taint `nvidia.com/gpu:NoSchedule` | GPU 노드 출입 제한 | 일반 파드가 비싼 GPU 노드에 올라가지 못하게 막음 |
 | GPU Operator | GPU 설치 기사 | 위 세 가지 + DCGM exporter + 검증기를 DaemonSet으로 관리 |
 
 ## 2. 구조
+
+**그림 1-1. 물리 구조: Auto Mode GPU 노드와 GPU Operator 구성 요소**
 
 ```mermaid
 flowchart TB
@@ -37,7 +39,7 @@ flowchart TB
             DRV["NVIDIA 드라이버"]
             TK["컨테이너 툴킷"]
             DP["디바이스 플러그인 → nvidia.com/gpu: 1"]
-            POD["Pod (toleration + gpu 1)"]
+            POD["파드 (toleration + gpu 1)"]
         end
         NP --> NC --> NODE
     end
@@ -49,6 +51,24 @@ flowchart TB
     end
 ```
 
+**그림 1-2. 논리 구조: GPU가 스케줄러에 보이기까지**
+
+```mermaid
+flowchart LR
+    DRV["NVIDIA 드라이버<br/>+ 컨테이너 툴킷"] --> DP["디바이스 플러그인<br/>kubelet에 GPU 등록"]
+    DP --> AL["노드 allocatable<br/>nvidia.com/gpu: 1"]
+    TAINT["노드 taint<br/>nvidia.com/gpu:NoSchedule"] -. "GPU 안 쓰는 파드 차단" .-> SCH
+    POD["파드<br/>requests nvidia.com/gpu: 1<br/>+ toleration"] --> SCH["kube-scheduler"]
+    AL --> SCH
+    SCH --> BIND["GPU 노드에 배치"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class DRV,DP proc
+    class AL store
+    class TAINT,SCH ctrl
+```
+
 | 항목 | Auto Mode | 일반 EKS + GPU Operator |
 | --- | --- | --- |
 | 드라이버 | 노드 AMI에 포함 (AWS 관리) | Operator의 driver DaemonSet 또는 GPU AMI |
@@ -58,10 +78,13 @@ flowchart TB
 | 추가 요금 | 인스턴스별 Auto Mode 관리비 | 없음 (운영 노력) |
 | 인터넷 없는 클러스터 | VPC 엔드포인트 필요 | 이미지 전부 ECR로 미러링 필요 (튜토리얼) |
 
-## 3. 동작 흐름 — GPU Pod 하나가 뜨기까지
+## 3. 동작 흐름 — GPU 파드 하나가 뜨기까지
+
+**그림 1-3. 동작 흐름: GPU 파드 하나가 뜨기까지**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as kubectl apply cuda-test.yaml
     participant S as 스케줄러
     participant K as Auto Mode (Karpenter)
@@ -84,7 +107,7 @@ sequenceDiagram
 | --- | --- | --- |
 | `requirements` instance-type | `g6.xlarge` | 비싼 타입이 실수로 뜨지 않게 고정. 여러 개를 나열하면 Karpenter가 싼 것부터 |
 | `requirements` capacity-type | `on-demand` | `spot`을 추가하면 싸지만 회수될 수 있음 |
-| `taints` | `nvidia.com/gpu:NoSchedule` | 일반 Pod가 GPU 노드를 붙잡아 반납을 막는 사고 방지 |
+| `taints` | `nvidia.com/gpu:NoSchedule` | 일반 파드가 GPU 노드를 붙잡아 반납을 막는 사고 방지 |
 | `limits.nvidia.com/gpu` | `"2"` | 무엇이 GPU를 요청해도 최대 2장(=2대). **요금 상한 장치** |
 | `disruption` | `WhenEmpty`, `5m` | 빈 노드를 5분 뒤 반납. 길게 잡으면 재기동이 빠르지만 비쌈 |
 
@@ -107,14 +130,14 @@ kubectl get nodepool gpu-g6        # READY True, NODES 0 이 정상 (아직 GPU 
 kubectl get nodes                   # Auto Mode 범용 노드만 보이거나 0개
 ```
 
-### 5-2. GPU 테스트 Pod (여기부터 약 $0.91/h)
+### 5-2. GPU 테스트 파드 (여기부터 약 $0.91/h)
 
 <!-- lab: paid tier=gpu -->
 ```bash
 gpu_test
 ```
 
-`gpu_test`는 [cuda-test.yaml](../labs/eks/cuda-test.yaml)을 적용하고 Pod가 끝날 때까지 기다린 뒤 로그와 노드 라벨을 보여 줍니다. 다른 터미널에서 노드가 생기는 과정을 봅니다.
+`gpu_test`는 [cuda-test.yaml](../labs/eks/cuda-test.yaml)을 적용하고 파드가 끝날 때까지 기다린 뒤 로그와 노드 라벨을 보여 줍니다. 다른 터미널에서 노드가 생기는 과정을 봅니다.
 
 <!-- lab: paid tier=gpu skip reason="Ctrl+C로 끝내는 감시(-w) 명령" -->
 ```bash
@@ -176,15 +199,15 @@ Private 클러스터에서는 ECR(api, dkr), S3(게이트웨이), STS 등 VPC �
 
 | 증상 | 원인 | 확인·조치 |
 | --- | --- | --- |
-| Pod `Pending`, NodeClaim 없음 | 쿼터 부족, NodePool 조건 불일치, toleration 없음 | `kubectl describe pod`, `kubectl describe nodepool gpu-g6`, `quota_check` |
+| 파드 `Pending`, NodeClaim 없음 | 쿼터 부족, NodePool 조건 불일치, toleration 없음 | `kubectl describe pod`, `kubectl describe nodepool gpu-g6`, `quota_check` |
 | NodeClaim이 생겼다 사라짐 반복 | AZ에 g6.xlarge 용량 없음 | `kubectl describe nodeclaim`, `requirements`에 타입 추가 (g5.xlarge 등) |
 | `Insufficient nvidia.com/gpu` | 디바이스 플러그인 미동작 (일반 EKS) | GPU Operator validator 로그 |
-| GPU 노드에 일반 Pod가 올라가 노드가 안 사라짐 | taint 없음 | NodePool `taints` 확인 |
+| GPU 노드에 일반 파드가 올라가 노드가 안 사라짐 | taint 없음 | NodePool `taints` 확인 |
 | `ImagePullBackOff` (Private) | ECR 미러 누락, VPC 엔드포인트 없음 | 이미지 목록과 ECR 저장소 비교 |
 
 ## 8. 확인 문제
 
-1. NodePool의 `limits.nvidia.com/gpu`를 "4"로 바꾸고 GPU 1장짜리 Pod 6개를 만들면 어떻게 되나요?
+1. NodePool의 `limits.nvidia.com/gpu`를 "4"로 바꾸고 GPU 1장짜리 파드 6개를 만들면 어떻게 되나요?
 2. Auto Mode 클러스터에 GPU Operator를 설치하면 안 되는 이유는?
 3. `consolidateAfter`를 5분에서 1시간으로 바꿀 때의 장단점을 비용으로 설명하세요.
 4. Private EKS에서 GPU Operator 설치 전에 준비해야 하는 것 세 가지는?

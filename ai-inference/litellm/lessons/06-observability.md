@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 6-1. 논리 구조: 콜백에서 지표·로그·DB로 가는 길**
+
 ```mermaid
 flowchart LR
     C["클라이언트"] --> P
@@ -44,6 +46,27 @@ flowchart LR
     PR --> G["Grafana (선택)"]
 ```
 
+**그림 6-2. 물리 구조: 관측 구성 요소가 도는 컨테이너**
+
+```mermaid
+flowchart TB
+    subgraph NET["compose 네트워크"]
+        LT["litellm<br/>/metrics/ · stdout 로그"]
+        PR["prometheus (profile obs)<br/>127.0.0.1:9090"]
+        PG[("postgres<br/>LiteLLM_SpendLogs")]
+    end
+    PR -- "scrape" --> LT
+    LT -- "일괄 기록" --> PG
+    LT -- "stdout" --> DL[("docker 로그 드라이버")]
+    BR["브라우저"] --> PR
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class LT,PR proc
+    class PG,DL store
+    class BR ext
+```
+
 | 갈래 | 답하는 질문 | 보존 |
 | --- | --- | --- |
 | 로그 | 이 요청이 왜 실패했나 (스택, 공급자 메시지) | 로그 저장소 정책 |
@@ -51,6 +74,8 @@ flowchart LR
 | 지표 | 지금 실패율·지연·비용 추세가 어떤가, 경보 | Prometheus 보존 기간 |
 
 ## 3. 동작 흐름: 지표 하나가 그래프가 되기까지
+
+**그림 6-3. 동작 흐름: 지표 하나가 그래프가 되기까지**
 
 ```mermaid
 sequenceDiagram

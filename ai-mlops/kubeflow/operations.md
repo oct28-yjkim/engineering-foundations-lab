@@ -10,13 +10,13 @@
 | --- | --- | --- | --- |
 | VM 시작 실패 | 호스트 `vagrant status`, VirtualBox 오류 | provider·가상화·메모리·box architecture 구분 | SSH 후 `free -h`, `lsblk -f` |
 | Docker permission denied | `id`, `docker info` | docker group 적용 전 세션인지 확인; SSH 재접속 | `docker info` 성공 |
-| Pod Pending | `kubectl -n <ns> describe pod <name>` | FailedScheduling의 CPU/memory/taint와 PVC 미해결을 구분 | 같은 workload가 완료되고 출력도 일치 |
-| PVC Pending | `kubectl get sc`, `describe pvc` | 기본 SC, 용량, WaitForFirstConsumer, 소비 Pod 배치 확인 | 소비 Pod 정상 + PVC Bound |
-| ImagePullBackOff | Pod events의 image·registry 오류 | 태그/아키텍처·인터넷·rate limit·인증 구분 | 같은 이미지 digest로 Ready |
+| 파드 Pending | `kubectl -n <ns> describe pod <name>` | FailedScheduling의 CPU/memory/taint와 PVC 미해결을 구분 | 같은 workload가 완료되고 출력도 일치 |
+| PVC Pending | `kubectl get sc`, `describe pvc` | 기본 SC, 용량, WaitForFirstConsumer, 소비 파드 배치 확인 | 소비 파드 정상 + PVC Bound |
+| ImagePullBackOff | 파드 events의 image·registry 오류 | 태그/아키텍처·인터넷·rate limit·인증 구분 | 같은 이미지 digest로 Ready |
 | CrashLoopBackOff / OOMKilled | `logs --previous`, terminated reason | 애플리케이션 예외와 메모리 제한을 구분 | 원인 수정 후 동일 데이터 처리 |
-| Dashboard 접속 불가 | 터널 2개, `curl -I localhost:8080`, ingress Pod | 호스트/게스트 포트 혼동·8080 충돌·upstream readiness 구분 | 로그인 후 실제 사용자 namespace 표시 |
+| Dashboard 접속 불가 | 터널 2개, `curl -I localhost:8080`, ingress 파드 | 호스트/게스트 포트 혼동·8080 충돌·upstream readiness 구분 | 로그인 후 실제 사용자 namespace 표시 |
 | 로그인은 되지만 API 403 | SA/RBAC·Istio 정책·요청 경로 | 인증과 인가 구별; admin kubeconfig로 권한을 판단하지 않음 | 허용 요청 성공 + 다른 principal 거부 |
-| Pipeline 실패 | Run의 실패 task 로그·Pod events | compile 오류 / scheduling / Python 예외 / artifact 저장 실패 구분 | 수정 입력의 새 Run과 이전 실패 기록 |
+| Pipeline 실패 | Run의 실패 task 로그·파드 events | compile 오류 / scheduling / Python 예외 / artifact 저장 실패 구분 | 수정 입력의 새 Run과 이전 실패 기록 |
 | Katib Trial 멈춤 | Experiment status·Trial·Job·metrics collector 로그 | job 실패와 loss 형식/collector 주입 실패 구분 | 3개 Trial metric과 best parameter |
 | KServe 400 / 404 / 503 | 요청 path·body, predictor logs·readiness | schema 오류 / 잘못된 모델명 / 미준비 endpoint 구분 | 같은 정상 요청의 예측·model_version |
 | 디스크 부족 | `df -h /srv/kubeflow`, `docker system df`, PVC 현황 | 이미지·artifact·노드 데이터 증가량 구분 | 필요한 데이터 보존 후 여유·정상 Run 확인 |
@@ -35,7 +35,7 @@ docker stats --no-stream
 df -h /srv/kubeflow  # Vagrant 경로; WSL2는 Docker Desktop의 실제 저장소/host drive 여유 확인
 ```
 
-실제 `POD_NAME`, `CONTAINER_NAME`은 `get pods`와 `describe`에서 확인합니다. sidecar가 있는 Pod에서 기본 container 로그만 보고 결론 내리지 않습니다. 상태·event는 시점 값이며 CPU 사용률과 같지 않습니다. `docker stats`의 kind node 사용량은 내부 Pod별 사용량이 아닙니다. 원본 Secret·kubeconfig·토큰을 보고서에 붙이지 않습니다.
+실제 `POD_NAME`, `CONTAINER_NAME`은 `get pods`와 `describe`에서 확인합니다. sidecar가 있는 파드에서 기본 container 로그만 보고 결론 내리지 않습니다. 상태·event는 시점 값이며 CPU 사용률과 같지 않습니다. `docker stats`의 kind node 사용량은 내부 파드별 사용량이 아닙니다. 원본 Secret·kubeconfig·토큰을 보고서에 붙이지 않습니다.
 
 ## 제한된 Pending 사건
 
@@ -53,7 +53,7 @@ kubectl -n kubeflow-user-example-com logs lab-pending
 kubectl -n kubeflow-user-example-com delete pod lab-pending
 ```
 
-기대 로그는 `scheduled successfully`입니다. Pod resource 변경은 필드에 따라 불변성/resize 제약이 있어 이 실습은 삭제 후 새 Pod를 생성합니다. 증거를 지우기 전에 기록합니다. 이 작은 실패를 고치려고 클러스터 전체 삭제·무제한 메모리 증가·`docker system prune --volumes`를 실행하지 않습니다.
+기대 로그는 `scheduled successfully`입니다. 파드 resource 변경은 필드에 따라 불변성/resize 제약이 있어 이 실습은 삭제 후 새 파드를 생성합니다. 증거를 지우기 전에 기록합니다. 이 작은 실패를 고치려고 클러스터 전체 삭제·무제한 메모리 증가·`docker system prune --volumes`를 실행하지 않습니다.
 
 ## 저장과 복구 경계
 

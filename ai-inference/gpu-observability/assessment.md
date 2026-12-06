@@ -22,7 +22,7 @@
 | C: 진단·복구 | 서로 다른 사건 두 개, 경쟁 가설, 구별 증거, 같은 workload 회복 | 재시작 후 health green만 확인 |
 | D: 내부 분석 | CPU/copy/kernel 경로, 메모리 범위, profiler 영향, 비프로파일 재측정 | profiler 실행 시간을 production 성능으로 제출 |
 | E: 운영 설계 | SLO·goodput·capacity·알림/runbook·원복·비용 분모 | GPU 사용률 최대화만 목표 |
-| F: 분산 확장 | GPU/Pod/entity 매핑, 공유 한계, topology·rank/replica 분석 | 단일 GPU 결과를 다중 GPU 검증으로 제출 |
+| F: 분산 확장 | GPU/파드/entity 매핑, 공유 한계, topology·rank/replica 분석 | 단일 GPU 결과를 다중 GPU 검증으로 제출 |
 
 기본 LAB은 A–C, 단일 GPU 심화는 A–E입니다. F는 추가 환경 실측 또는 명시적인 설계 평가로 분리합니다. 기간 이수만으로 실제 운영 숙련도를 인증하지 않습니다.
 
@@ -30,7 +30,7 @@
 
 **선택 A: 대화형 LLM 서비스.** 입력 길이 구간별 client TTFT·완료율·생성 간격·E2E를 정하고 queue/KV/GPU/host와 연결합니다. queue 증가, 긴 입력, 수집 단절, 배포 회귀 중 사건 두 개를 선택합니다.
 
-**선택 B: 온라인+배치 임베딩.** 고정 문서/query 집합, chunk/model/차원 계약, latency·texts/s·backlog·누락/중복을 정의합니다. batch/길이 상한, CPU 공급 지연, 수집 누락, 색인 실패 중 두 사건을 선택합니다. vector DB 구성은 선택 과제입니다.
+**선택 B: 온라인+배치 임베딩.** 고정 문서/query 집합, chunk/model/차원 계약, latency·texts/s·backlog·누락/중복을 정의합니다. batch/길이 상한, CPU 공급 지연, 수집 누락, 인덱스 실패 중 두 사건을 선택합니다. vector DB 구성은 선택 과제입니다.
 
 두 선택 모두 다음 산출물을 제출합니다.
 

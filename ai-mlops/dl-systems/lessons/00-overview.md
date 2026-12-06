@@ -25,6 +25,8 @@
 
 ## 2. 구조: 라이브러리의 층
 
+**그림 0-1. 논리 구조: 라이브러리의 층**
+
 ```mermaid
 flowchart TB
     subgraph User["사용자 코드"]
@@ -50,6 +52,29 @@ flowchart TB
     OP -.원 과제.-> ND
 ```
 
+**그림 0-2. 물리 구조: Tensor와 NDArray가 놓이는 메모리**
+
+```mermaid
+flowchart TB
+    subgraph HOST["CPU 메모리 (Python 프로세스)"]
+        T["Tensor 객체<br/>op · inputs · cached_data"]
+        G["계산 그래프<br/>Tensor끼리의 참조"]
+        ND["NDArray 객체<br/>shape · strides · offset · handle"]
+        CA[("CPU 백엔드 버퍼<br/>AlignedArray")]
+    end
+    subgraph DEV["GPU 메모리"]
+        GA[("CUDA 백엔드 버퍼<br/>cudaMalloc")]
+    end
+    T --> G
+    T --> ND
+    ND -- "device=cpu" --> CA
+    ND -- "device=cuda" --> GA
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class T,G,ND proc
+    class CA,GA store
+```
+
 원 과제(HW0~HW4)와 이 코스의 대응은 이렇습니다.
 
 | 원 과제 | 내용 | 이 코스 |
@@ -61,6 +86,8 @@ flowchart TB
 | HW4 | CNN, RNN·LSTM, 트랜스포머 | 08~10강, `nn.Conv`, `nn.LSTMCell`, `nn.SelfAttention` |
 
 ## 3. 동작 흐름: 학습 한 스텝
+
+**그림 0-3. 동작 흐름: 학습 한 스텝**
 
 ```mermaid
 sequenceDiagram

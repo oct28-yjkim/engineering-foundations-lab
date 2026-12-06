@@ -43,6 +43,6 @@ G·VT 한도가 0이면 Service Quotas 콘솔에서 증설을 먼저 요청합�
 | 남기기 쉬운 자원 | 시간당 | 지우는 곳 |
 | --- | --- | --- |
 | EKS 클러스터 | $0.10 | 각 LAB의 `down`/`cleanup` |
-| GPU 노드 | $0.805(g6.xlarge)~$1.861(g6e.xlarge) | NodePool 삭제 또는 Pod 삭제 후 5분 |
+| GPU 노드 | $0.805(g6.xlarge)~$1.861(g6e.xlarge) | NodePool 삭제 또는 파드 삭제 후 5분 |
 | EFS (03) | GB당 월 약 $0.30 + 읽기·쓰기 | 03 `cleanup` (클러스터보다 먼저) |
 | NAT 게이트웨이 (eksctl 기본 VPC) | 약 $0.045 + 데이터 | 클러스터 삭제 시 함께 |

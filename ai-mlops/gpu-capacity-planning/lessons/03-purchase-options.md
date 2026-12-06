@@ -18,6 +18,8 @@
 
 ## 2. 구조 — 확실성 × 가격
 
+**그림 3-1. 논리 구조: 용량 확실성 × 가격**
+
 ```mermaid
 flowchart LR
     subgraph SURE["용량 확실"]
@@ -33,9 +35,13 @@ flowchart LR
     OD -->|"싸게"| SP -->|"더 싸게"| SPOT
 ```
 
+**물리 구조: 해당 없음** — 구매 방식은 계약 조건이라 놓이는 위치가 없습니다. 예약 용량이 실제로 쓰이는 노드 배치는 [분산 학습 04강](../../distributed-training/lessons/04-large-scale-stack.md)에서 봅니다.
+
 ODCR과 Savings Plans는 함께 쓸 수 있습니다. ODCR로 자리를 잡고, 그 사용량에 SP 할인이 적용됩니다.
 
 ## 3. 동작 흐름 — 옵션 고르기
+
+**그림 3-2. 동작 흐름: 구매 옵션 고르기**
 
 ```mermaid
 flowchart TB

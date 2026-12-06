@@ -28,6 +28,8 @@
 
 ## 2. 구조: 병렬화 4종과 3D 조합
 
+**그림 10-1. 물리 구조: 병렬화 4종에서 GPU마다 갖는 것**
+
 ```mermaid
 flowchart TB
     subgraph DP["데이터 병렬"]
@@ -45,7 +47,24 @@ flowchart TB
     DP & PP & TP --> H["3D: 예 32 GPU = DP 4 × PP 4 × TP 2<br/>TP는 노드 안(고대역), DP·PP는 노드 간<br/>분할 방식은 Alpa 같은 자동 탐색"]
 ```
 
+**그림 10-2. 논리 구조: 3D 병렬의 rank 격자와 그룹별 통신**
+
+```mermaid
+flowchart LR
+    R["rank 32개<br/>DP 4 x PP 4 x TP 2"] --> TPG["TP 그룹 (2 rank)<br/>층 안 행렬 분할<br/>층마다 all-reduce"]
+    R --> PPG["PP 그룹 (4 rank)<br/>층 구간 분할<br/>단계 사이 send/recv"]
+    R --> DPG["DP 그룹 (4 rank)<br/>같은 모델 조각의 복제본<br/>스텝마다 기울기 all-reduce"]
+    TPG -. "통신 가장 잦음 → 노드 안 NVLink" .-> PL["배치 규칙"]
+    DPG -. "통신 드묾 → 노드 간" .-> PL
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class TPG,PPG,DPG ctrl
+    class R,PL proc
+```
+
 ## 3. 동작 흐름: Ring all-reduce (4노드)
+
+**그림 10-3. 동작 흐름: Ring all-reduce (4노드)**
 
 ```mermaid
 sequenceDiagram

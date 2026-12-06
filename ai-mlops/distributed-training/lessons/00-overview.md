@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 데이터 병렬 (DP) | 같은 문제집을 여러 명이 다른 페이지로 풀고 답을 맞춤 | 모델 복사본마다 다른 배치를 계산하고 gradient를 합침 |
+| 데이터 병렬 (DP) | 같은 문제집을 여러 명이 다른 페이지로 풀고 답을 맞춤 | 모델 사본마다 다른 배치를 계산하고 gradient를 합침 |
 | 텐서 병렬 (TP) | 큰 곱셈 하나를 여럿이 나눠 계산 | 층 내부 행렬을 쪼개고 층마다 결과를 모음 |
 | 파이프라인 병렬 (PP) | 공장 조립 라인 | 층을 구간별로 나눠 GPU마다 맡기고 activation을 넘김 |
 | Expert 병렬 (EP) | 과목별 전문 강사에게 질문 보내기 | MoE expert를 나눠 두고 토큰을 담당 GPU로 보냄 |
@@ -24,6 +24,8 @@
 | 스케줄러 | 회의실 예약 시스템 | 노드·GPU를 잡에 배정하고 프로세스를 띄움 (Slurm, Kubernetes) |
 
 ## 2. 구조 — 학습 클러스터의 층
+
+**그림 0-1. 논리 구조: 학습 클러스터의 층**
 
 ```mermaid
 flowchart TB
@@ -39,12 +41,41 @@ flowchart TB
     APP <--> STO
 ```
 
+**그림 0-2. 물리 구조: GPU 노드 2대 학습 클러스터 배치**
+
+```mermaid
+flowchart TB
+    LOGIN["로그인·헤드 노드<br/>slurmctld 또는 쿠버네티스 컨트롤 플레인"]
+    subgraph N1["GPU 노드 1"]
+        G1["GPU 8장<br/>NVLink·NVSwitch"]
+        E1["EFA NIC 여러 개"]
+    end
+    subgraph N2["GPU 노드 2"]
+        G2["GPU 8장"]
+        E2["EFA NIC"]
+    end
+    LOGIN -- "잡 배정" --> N1
+    LOGIN --> N2
+    E1 <== "EFA (같은 placement group)" ==> E2
+    FSX[("FSx for Lustre<br/>데이터 · 체크포인트")] --- N1
+    FSX --- N2
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class LOGIN ctrl
+    class G1,G2,E1,E2 proc
+    class FSX store
+```
+
 튜토리얼의 [Slurm 기반 GPU 학습 클러스터](https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/architectures/large-scale-gpu-training/)는 이 층을 1단계(Capacity Block)부터 8단계(MoE)까지 순서대로 쌓습니다. 이 코스는 비싼 층(EFA·GDS·p5)은 읽기로 두고, 무료이거나 싼 층(Slurm, 통신 원리, 단일 노드 KubeRay)을 손으로 해 봅니다.
 
 ## 3. 동작 흐름 — 데이터 병렬 학습 한 스텝
 
+**그림 0-3. 동작 흐름: 데이터 병렬 학습 한 스텝**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant S as 스케줄러 (srun / RayJob)
     participant R0 as rank 0 (GPU0)
     participant R1 as rank 1 (GPU1)

@@ -12,7 +12,7 @@ git -C ai-inference/llm-d/runs/upstream rev-parse HEAD
 
 ## A. Prefix/load calibration
 
-2개 실제 model replica에서 공통 prefix·cold unique prefix·긴/짧은 prompt를 나눠 3회 반복합니다. [calibration recipe](https://github.com/llm-d/llm-d/tree/v1.0.0/guides/recipes/router/calibration)를 따라 대상 model/장치의 prefill 처리량을 측정하고 `values/prefix.yaml`의 `peakPrefillThroughput` placeholder를 교체합니다. random 설정·기본 prefix 설정·보정 설정의 tail/오류·hit/query·Pod별 부하를 비교합니다. H100/Qwen3-32B용 수치를 RTX/GPT-2에 복사하지 않습니다.
+2개 실제 model replica에서 공통 prefix·cold unique prefix·긴/짧은 prompt를 나눠 3회 반복합니다. [calibration recipe](https://github.com/llm-d/llm-d/tree/v1.0.0/guides/recipes/router/calibration)를 따라 대상 model/장치의 prefill 처리량을 측정하고 `values/prefix.yaml`의 `peakPrefillThroughput` placeholder를 교체합니다. random 설정·기본 prefix 설정·보정 설정의 tail/오류·hit/query·파드별 부하를 비교합니다. H100/Qwen3-32B용 수치를 RTX/GPT-2에 복사하지 않습니다.
 
 ## B. Gateway 모드
 
@@ -34,6 +34,6 @@ standalone의 Envoy sidecar와 외부 Gateway API 모드는 배포 경로가 다
 
 ## E. Autoscaling·flow control·HA
 
-[고정 workload autoscaling guide](https://github.com/llm-d/llm-d/tree/v1.0.0/guides/workload-autoscaling)를 사용해 queue 기반 신호와 Pod/GPU provisioning 지연을 관측합니다. 최소/최대 replica와 GPU budget을 정하고 ramp-up·burst·idle·cold-start를 순서대로 시험합니다. GPU utilization 하나로 scale 결정이 충분한지 반례를 찾습니다.
+[고정 workload autoscaling guide](https://github.com/llm-d/llm-d/tree/v1.0.0/guides/workload-autoscaling)를 사용해 queue 기반 신호와 파드/GPU provisioning 지연을 관측합니다. 최소/최대 replica와 GPU budget을 정하고 ramp-up·burst·idle·cold-start를 순서대로 시험합니다. GPU utilization 하나로 scale 결정이 충분한지 반례를 찾습니다.
 
 flow control은 admission·fairness·priority·load shedding의 계층입니다. tenant별 정상/과부하 입력에서 거부·대기·고우선순위 지연을 측정합니다. HA는 EPP/proxy/backend 각 계층의 failure domain을 따로 검증하며 replica 숫자만으로 통과하지 않습니다. 이 심화들은 별도 controller/자원·metric pipeline이 필요하고 기본 자동 설치에 포함되지 않습니다.

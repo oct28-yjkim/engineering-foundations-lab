@@ -29,6 +29,8 @@
 
 ## 2. 구조: 키·팀·사용자와 저장소
 
+**그림 4-1. 논리 구조: 키·팀·사용자와 한도 검사**
+
 ```mermaid
 flowchart TB
     ORG["조직 (Enterprise)"] -.-> T1
@@ -46,6 +48,31 @@ flowchart TB
     Q --> DB[("PostgreSQL<br/>LiteLLM_VerificationToken<br/>LiteLLM_TeamTable<br/>LiteLLM_SpendLogs")]
 ```
 
+**그림 4-2. 물리 구조: 키와 사용액이 저장·캐시되는 곳**
+
+```mermaid
+flowchart TB
+    CL["클라이언트<br/>Bearer sk-..."] --> P
+    subgraph P["컨테이너 litellm"]
+        KC[("메모리 키 캐시")]
+        SQ["사용액 큐<br/>모아서 씀"]
+    end
+    subgraph DB["컨테이너 postgres (profile db)"]
+        T1[("LiteLLM_VerificationToken")]
+        T2[("LiteLLM_TeamTable")]
+        T3[("LiteLLM_SpendLogs")]
+    end
+    KC -- "캐시에 없으면 조회" --> T1
+    KC -.-> T2
+    SQ -- "주기적으로 기록" --> T3
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CL ext
+    class SQ proc
+    class KC,T1,T2,T3 store
+```
+
 | 테이블 | 저장하는 것 |
 | --- | --- |
 | `LiteLLM_VerificationToken` | 가상 키(해시), 허용 모델, 예산, 사용액, 한도 |
@@ -54,6 +81,8 @@ flowchart TB
 | `LiteLLM_ProxyModelTable` | DB에 저장한 모델(설정 파일 대신 API로 추가한 것) |
 
 ## 3. 동작 흐름: 가상 키 요청 하나
+
+**그림 4-3. 동작 흐름: 가상 키 요청 하나**
 
 ```mermaid
 sequenceDiagram

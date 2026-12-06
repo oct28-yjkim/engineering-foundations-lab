@@ -1,4 +1,4 @@
-# 03. KubeRay 위 LoRA 파인튜닝 — 잡이 GPU 노드를 띄우고 사라지기까지
+# 03. KubeRay 위 LoRA 미세 조정 — 잡이 GPU 노드를 띄우고 사라지기까지
 
 [← 02 집합 통신](02-collectives.md) · [코스 홈](../README.md) · [다음: 04 대규모 학습 스택 →](04-large-scale-stack.md)
 
@@ -21,12 +21,14 @@
 | EKS Auto Mode | 노드 관리까지 맡기는 쿠버네티스 | AWS가 Karpenter·드라이버·디바이스 플러그인을 관리하는 EKS 모드 |
 | NodePool | 노드 주문서 | 어떤 인스턴스를, 몇 GPU까지, 언제 지울지 정한 리소스 |
 | NodeClass | 노드 사양서 | 서브넷·보안 그룹·루트 볼륨 크기 등 |
-| KubeRay operator | Ray 관리자 | RayCluster·RayJob CRD를 보고 Pod를 만들고 지움 |
+| KubeRay operator | Ray 관리자 | RayCluster·RayJob CRD를 보고 파드를 만들고 지움 |
 | RayJob | 일회용 Ray 클러스터 | 클러스터 생성 → 잡 제출 → 종료 후 삭제 |
-| Megatron Bridge | 파인튜닝용 Megatron | Megatron Core 엔진 + HF 체크포인트 변환 + 레시피 |
+| Megatron Bridge | 미세 조정용 Megatron | Megatron Core 엔진 + HF 체크포인트 변환 + 레시피 |
 | LoRA 어댑터 | 덧붙이는 작은 파일 | `adapter_config.json` + `adapter_model.safetensors` |
 
 ## 2. 구조
+
+**그림 3-1. 물리 구조: KubeRay 잡이 놓이는 NodePool·파드·PVC**
 
 ```mermaid
 flowchart TB
@@ -35,14 +37,32 @@ flowchart TB
         OP["KubeRay operator"]
     end
     subgraph GPU["gpu-g6e NodePool → g6e.12xlarge 1대 (잡 동안만)"]
-        HEAD["Ray head Pod (CPU 4, 16GiB)<br/>+ ray-job-submitter 사이드카<br/>launch_bridge_finetune.py"]
-        WK["Ray GPU worker Pod (GPU 4, CPU 40, 320GiB)<br/>① Qwen3-8B 다운로드 → /data/hf<br/>② torchrun ×4 run_recipe.py --mode lora<br/>③ 어댑터 export"]
+        HEAD["Ray head 파드 (CPU 4, 16GiB)<br/>+ ray-job-submitter 사이드카<br/>launch_bridge_finetune.py"]
+        WK["Ray GPU worker 파드 (GPU 4, CPU 40, 320GiB)<br/>① Qwen3-8B 다운로드 → /data/hf<br/>② torchrun ×4 run_recipe.py --mode lora<br/>③ 어댑터 export"]
         HEAD -- "Ray actor" --> WK
     end
     OP -- "RayCluster 생성" --> HEAD
     OP --> WK
     PVC[("EBS gp3 PVC 200Gi /data<br/>모델 캐시 · 체크포인트 · 어댑터")] --- WK
     NP["NodePool 규칙<br/>g6e.12xlarge, on-demand<br/>limits nvidia.com/gpu: 4 (=1대)<br/>taint nvidia.com/gpu:NoSchedule<br/>consolidateAfter: 10m"] -.-> GPU
+```
+
+**그림 3-2. 논리 구조: RayJob에서 LoRA 어댑터까지**
+
+```mermaid
+flowchart LR
+    RJ["RayJob<br/>finetune-rayjob.yaml"] --> RC["RayCluster<br/>잡 동안만 존재"]
+    RC --> H["head<br/>잡 제출 · 조율"]
+    RC --> W["GPU worker"]
+    W --> TR["torchrun × GPU 4<br/>LoRA 학습"]
+    TR --> AD[("어댑터 · 체크포인트<br/>PVC /data")]
+    RJ -. "잡 끝나면 RayCluster 삭제<br/>GPU 노드도 빠짐" .-> RC
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class RJ,RC ctrl
+    class H,W,TR proc
+    class AD store
 ```
 
 | 구성 요소 | 파일 (튜토리얼 원본) | 이 LAB에서 하는 일 |
@@ -57,8 +77,11 @@ flowchart TB
 
 ## 3. 동작 흐름
 
+**그림 3-3. 동작 흐름: RayJob 생성부터 GPU 노드 정리까지**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 사용자
     participant K as KubeRay operator
     participant A as Auto Mode (Karpenter)
@@ -87,7 +110,7 @@ sequenceDiagram
 | 배치 | global 32 = micro 1 × DP 4 × 누적 8 | 메모리에 맞춰 micro batch 1, 나머지는 gradient 누적 |
 | LoRA | rank 8, alpha 16, `linear_qkv`·`linear_proj` | 레시피 기본값. 학습 파라미터 약 530만 개 → all-reduce 1ms 미만 (00 강의) |
 | `NCCL_NET_PLUGIN=none` | 노드 1대 | NeMo 이미지의 InfiniBand 기본값을 끔. 노드 안은 P2P 또는 SHM |
-| `submissionMode: SidecarMode` | head Pod 안에서 제출 | 기본 K8sJobMode는 별도 Pod가 18GiB 이미지를 다시 받음 |
+| `submissionMode: SidecarMode` | head 파드 안에서 제출 | 기본 K8sJobMode는 별도 파드가 18GiB 이미지를 다시 받음 |
 | `shutdownAfterJobFinishes` + `ttlSecondsAfterFinished: 600` | 10분 뒤 삭제 | 결과를 확인·복사할 시간 |
 | `backoffLimit: 0`, `activeDeadlineSeconds: 10800` | 재시도 없음, 3시간 상한 | 실패한 잡이 몰래 GPU 요금을 쓰지 않게 |
 
@@ -173,7 +196,7 @@ cleanup             # RayJob·operator·PVC(EBS)·NodePool·클러스터·ECR �
 
 | 증상 | 원인 | 확인·조치 |
 | --- | --- | --- |
-| Pod `Pending`, NodeClaim 없음 | NodePool·NodeClass 미준비, G·VT 쿼터 부족 | `kubectl describe nodepool gpu-g6e`, 남은 `REPLACE_WITH_...`, `quota_check` |
+| 파드 `Pending`, NodeClaim 없음 | NodePool·NodeClass 미준비, G·VT 쿼터 부족 | `kubectl describe nodepool gpu-g6e`, 남은 `REPLACE_WITH_...`, `quota_check` |
 | NodeClaim이 Ready가 안 됨 | 서브넷·보안 그룹 선택자 불일치, AZ에 g6e 용량 없음 | `kubectl describe nodeclaim`, `kubectl get nodeclass default -o yaml`과 비교 |
 | `ContainerCreating`이 오래 감 | 18GiB pull | `kubectl describe pod`에 `Pulling image`면 기다림 |
 | `ephemeral-storage`·`DiskPressure`로 축출 | 루트 볼륨 부족 | NodeClass `ephemeralStorage.size: 300Gi` 확인 |

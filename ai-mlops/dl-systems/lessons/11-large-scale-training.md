@@ -26,6 +26,8 @@
 
 ## 2. 구조: 메모리는 어디서 나오나
 
+**그림 11-1. 물리 구조: GPU 메모리를 차지하는 네 가지**
+
 ```mermaid
 flowchart LR
     subgraph M["GPU 메모리"]
@@ -39,9 +41,26 @@ flowchart LR
     D -->|배치 분할| DP["데이터 병렬"]
 ```
 
+**그림 11-2. 논리 구조: 무엇이 부족한지에 따라 고르는 기법**
+
+```mermaid
+flowchart LR
+    Q{"무엇이 메모리를 넘나"} -- "활성값" --> CK["체크포인팅<br/>일부만 저장, 역전파 때 재계산"]
+    Q -- "옵티마이저 상태" --> Z1["ZeRO-1<br/>상태를 rank 수로 분할"]
+    Q -- "+ 기울기" --> Z2["ZeRO-2<br/>기울기도 분할"]
+    Q -- "+ 가중치" --> Z3["ZeRO-3·FSDP<br/>가중치도 분할, 층마다 모아 씀"]
+    Q -- "층 하나도 안 들어감" --> MP["텐서·파이프라인 병렬"]
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class Q ctrl
+    class CK,Z1,Z2,Z3,MP proc
+```
+
 Tianqi의 일화: 박사 과정 때 "ImageNet에 올릴 수 있는 최대 모델 = 8GB GPU에 들어가는 ResNet-200"이었습니다. 소비자 GPU는 8~10GB, A100은 40/80GB입니다.
 
 ## 3. 동작 흐름: 체크포인팅 역전파
+
+**그림 11-3. 동작 흐름: 체크포인팅 역전파**
 
 ```mermaid
 sequenceDiagram
