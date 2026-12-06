@@ -40,20 +40,20 @@
 
 | 모듈 / 주 | 선수 조건 | 핵심 질문과 실험 | 제출물 / 통과 조건 |
 | --- | --- | --- | --- |
-| M01 / 1–2 | 없음; SELECT 보충 | [열 지향·관계 의미·측정](lessons/01-foundations-and-types.md#m01-실행-환경과-비용-모델-local): 읽은 행과 반환 행은 왜 다른가? | 버전 명세, 5개 KPI, 3개 반례; 중복·NULL·순서·빈 날짜 의미를 구별 |
-| M02 / 3–4 | M01 | [자료형·압축·CPU](lessons/01-foundations-and-types.md#m02-자료형은-정확성과-비용의-계약-local): 표현을 바꾸면 비용과 의미가 어떻게 변하는가? | 타입별 비교표와 3개 경계값; 값 보존 확인, 저장·읽기·CPU를 분리 |
-| M03 / 5–6 | M02 | [part·mark·granule](lessons/02-storage-and-pruning.md#m03-part에서-열을-읽는-경로-local): 인덱스는 무엇을 건너뛰는가? | 1개 part의 읽기 도식, rows/marks 관찰; granule=항상 8192 오답 배제 |
-| M04 / 7–8 | M03 | [키·pruning·skip index](lessons/02-storage-and-pruning.md#m04-정렬-키와-읽기-범위-선택-local): 동일 쿼리가 어떤 키에서 덜 읽는가? | 2개 키 × 3개 워크로드의 계획·실측; 동등 결과, 효과 없는 경우 포함 |
-| M05 / 9–10 | M04, AST 기초 | [Analyzer와 Planner](lessons/03-query-engine.md#m05-텍스트에서-실행-계획까지-local-source) | 동일 쿼리의 AST/query tree/plan/pipeline 연결; 실제 소스 3곳 추적 |
-| M06 / 11–12 | M05, 스레드/메모리 | [Processor와 병렬 실행](lessons/03-query-engine.md#m06-processor-병렬성-메모리와-관측-local-source) | thread 조건 3개 × 5회; 실행 슬롯/CPU 코어 구별, 계측 한계 명시 |
-| M07 / 13–14 | M06, 해시 테이블 | [JOIN 정확성과 알고리즘](lessons/04-joins-and-aggregation.md#m07-join은-먼저-관계의-계약이다-local) | 중복·미매칭 fixture, 알고리즘 2개 비교; ALL/ANY/NULL 의미 설명 |
-| M08 / 15–16 | M07, 확률 기초 | [집계 상태와 오차](lessons/04-joins-and-aggregation.md#m08-상태-병합과-근사-오차-local-source) | exact 기준선, 10개 독립 데이터 구성, 오차 분포; 함수별 오차 가정 구별 |
-| M09 / 17–18 | M03, M06 | [적재와 ack](lessons/05-ingestion-and-correctness.md#m09-삽입-응답부터-병합-부채까지-local) | batch 크기 3개 비교, ack 상태도; 재시도·중복 제거 범위 명시 |
-| M10 / 19–20 | M09 | [Replacing·mutation](lessons/05-ingestion-and-correctness.md#m10-replacing-버전과-갱신의-정확성-local) | 역순·동률·삭제 3개 fixture; FINAL 논리 결과와 디스크 상태 구별 |
-| M11 / 21–22 | M08, M10 | [MV와 상태](lessons/06-materialization-and-lifecycle.md#m11-삽입-블록과-집계-상태-local) | raw/target 대조, 기존 데이터·추가 insert·수정 반례; exact/approx 구별 |
-| M12 / 23–24 | M11 | [backfill·TTL](lessons/06-materialization-and-lifecycle.md#m12-backfill과-수명-주기의-경계-local-ops-design) | 겹침 없는 범위 증명, late event/retry 계획; TTL 지연과 삭제 보장 구별 |
-| M13 / 25–26 | M09–M12, 합의 기초 | [shard·replica·Keeper](lessons/07-distributed-and-recovery.md#m13-분산-경계와-합의-cluster-design) | 2 shard × 2 replica + 3 Keeper 명세; 장애 4종의 실제 증거 또는 미실행 표시 |
-| M14 / 27–28 | M01–M13 | [복구·SLO·용량·보안](lessons/07-distributed-and-recovery.md#m14-복구와-워크로드-경계-ops-design): 복구한 결과가 맞음을 어떻게 아는가? | 독립 restore·혼합 부하·제한 계정 검증, [종합 평가](assessment.md) 통과 |
+| M01 / 1–2 | 없음; SELECT 보충 | [열 지향·관계 의미·측정](advanced/01-foundations-and-types.md#m01-실행-환경과-비용-모델-local): 읽은 행과 반환 행은 왜 다른가? | 버전 명세, 5개 KPI, 3개 반례; 중복·NULL·순서·빈 날짜 의미를 구별 |
+| M02 / 3–4 | M01 | [자료형·압축·CPU](advanced/01-foundations-and-types.md#m02-자료형은-정확성과-비용의-계약-local): 표현을 바꾸면 비용과 의미가 어떻게 변하는가? | 타입별 비교표와 3개 경계값; 값 보존 확인, 저장·읽기·CPU를 분리 |
+| M03 / 5–6 | M02 | [part·mark·granule](advanced/02-storage-and-pruning.md#m03-part에서-열을-읽는-경로-local): 인덱스는 무엇을 건너뛰는가? | 1개 part의 읽기 도식, rows/marks 관찰; granule=항상 8192 오답 배제 |
+| M04 / 7–8 | M03 | [키·pruning·skip index](advanced/02-storage-and-pruning.md#m04-정렬-키와-읽기-범위-선택-local): 동일 쿼리가 어떤 키에서 덜 읽는가? | 2개 키 × 3개 워크로드의 계획·실측; 동등 결과, 효과 없는 경우 포함 |
+| M05 / 9–10 | M04, AST 기초 | [Analyzer와 Planner](advanced/03-query-engine.md#m05-텍스트에서-실행-계획까지-local-source) | 동일 쿼리의 AST/query tree/plan/pipeline 연결; 실제 소스 3곳 추적 |
+| M06 / 11–12 | M05, 스레드/메모리 | [Processor와 병렬 실행](advanced/03-query-engine.md#m06-processor-병렬성-메모리와-관측-local-source) | thread 조건 3개 × 5회; 실행 슬롯/CPU 코어 구별, 계측 한계 명시 |
+| M07 / 13–14 | M06, 해시 테이블 | [JOIN 정확성과 알고리즘](advanced/04-joins-and-aggregation.md#m07-join은-먼저-관계의-계약이다-local) | 중복·미매칭 fixture, 알고리즘 2개 비교; ALL/ANY/NULL 의미 설명 |
+| M08 / 15–16 | M07, 확률 기초 | [집계 상태와 오차](advanced/04-joins-and-aggregation.md#m08-상태-병합과-근사-오차-local-source) | exact 기준선, 10개 독립 데이터 구성, 오차 분포; 함수별 오차 가정 구별 |
+| M09 / 17–18 | M03, M06 | [적재와 ack](advanced/05-ingestion-and-correctness.md#m09-삽입-응답부터-병합-부채까지-local) | batch 크기 3개 비교, ack 상태도; 재시도·중복 제거 범위 명시 |
+| M10 / 19–20 | M09 | [Replacing·mutation](advanced/05-ingestion-and-correctness.md#m10-replacing-버전과-갱신의-정확성-local) | 역순·동률·삭제 3개 fixture; FINAL 논리 결과와 디스크 상태 구별 |
+| M11 / 21–22 | M08, M10 | [MV와 상태](advanced/06-materialization-and-lifecycle.md#m11-삽입-블록과-집계-상태-local) | raw/target 대조, 기존 데이터·추가 insert·수정 반례; exact/approx 구별 |
+| M12 / 23–24 | M11 | [backfill·TTL](advanced/06-materialization-and-lifecycle.md#m12-backfill과-수명-주기의-경계-local-ops-design) | 겹침 없는 범위 증명, late event/retry 계획; TTL 지연과 삭제 보장 구별 |
+| M13 / 25–26 | M09–M12, 합의 기초 | [shard·replica·Keeper](advanced/07-distributed-and-recovery.md#m13-분산-경계와-합의-cluster-design) | 2 shard × 2 replica + 3 Keeper 명세; 장애 4종의 실제 증거 또는 미실행 표시 |
+| M14 / 27–28 | M01–M13 | [복구·SLO·용량·보안](advanced/07-distributed-and-recovery.md#m14-복구와-워크로드-경계-ops-design): 복구한 결과가 맞음을 어떻게 아는가? | 독립 restore·혼합 부하·제한 계정 검증, [종합 평가](assessment.md) 통과 |
 
 ## 실험 보고서의 최소 계약
 

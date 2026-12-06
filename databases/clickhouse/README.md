@@ -1,32 +1,57 @@
-# ClickHouse: Zero to Hero, 내부 원리부터 운영 검증까지
+# ClickHouse — 구성 요소별 딥다이브로 배우는 분석용 DB
 
 [전체 지도](../../STUDY_GUIDE.md) › [데이터베이스](../README.md) › ClickHouse
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.**
 
-목표는 SQL을 빠르게 작성하는 수준을 넘어, **결과의 정확성·처리 비용·실패 시 데이터 상태를 예측하고 코드와 실험으로 설명하는 엔지니어**가 되는 것입니다. 기존 4주 입문 과정을 14개 모듈, 명목상 28주 과정으로 확장했습니다. 주 12시간 기준 약 336시간이며, 일정이 아니라 모듈별 통과 증거로 다음 단계에 진입합니다. 수료가 전문성을 보장하지는 않습니다. 실제 장애 대응·복구·코드 리뷰까지 수행한 범위를 별도로 표시합니다.
+ClickHouse를 **구성 요소 하나씩** 열어 봅니다. 기본 트랙의 각 강의는 "쉬운 용어 → 구조 → 동작 흐름 → 기능 → 복사해서 실행하는 LAB → 제약사항 → 문제 해결" 순서이고, 모든 LAB은 Docker로 띄운 단일 노드 서버에 `curl`로 SQL을 보내 따라 합니다. LAB 예상 출력은 ClickHouse 26.8.56.12에서 실제로 실행한 값입니다.
 
-## 기본 LAB 입구
+## 시작하기
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. MergeTree에 넣은 행을 조회·집계한 뒤 읽기량, part·merge, 비동기 mutation을 관측합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
+| 순서 | 문서 | 내용 |
+| --- | --- | --- |
+| ① | [순서대로 읽고 실습하기](learning-path.md) | 기본·심화 트랙 구성과 강의 순서 |
+| ② | [00 한눈에 보기와 첫 쿼리](lessons/00-overview-first-query.md) | 서버를 띄우고 curl로 첫 쿼리, 읽은 행 수 확인 |
+| 참고 | [쉬운 용어 사전](glossary.md) | 강의를 읽다 막히는 용어 |
+| 참고 | [LAB 도구](labs/README.md) | `chq`·`chj`·`qlog` 함수, 전체 LAB 일괄 검증 스크립트 |
 
-[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
+## 기본 트랙: 구성 요소별 딥다이브
 
-## 학습 경로
+| 강의 | 구성 요소 | 한 줄 설명 |
+| --- | --- | --- |
+| [00](lessons/00-overview-first-query.md) | 전체 구조 + 첫 쿼리 | 접속 창구·쿼리 처리기·MergeTree·system 테이블의 역할 |
+| [01](lessons/01-columns-and-types.md) | 열 저장·자료형·압축 | 쓴 열만 읽고, 타입과 코덱으로 작게 저장 |
+| [02](lessons/02-mergetree-parts-index.md) | MergeTree | part·granule·정렬 키 목차로 읽을 범위 줄이기 |
+| [03](lessons/03-query-execution.md) | 쿼리 실행 | SQL → 계획 → pipeline, 스레드·메모리 관측 |
+| [04](lessons/04-insert-merge-mutation.md) | 쓰기 경로 | INSERT는 새 part, merge·mutation은 뒤에서 |
+| [05](lessons/05-engines-and-mv.md) | 엔진 계열·MV | Replacing·Aggregating, Materialized View, projection |
+| [06](lessons/06-joins-and-aggregation.md) | JOIN·집계 | hash JOIN, Dictionary, 근사 집계의 오차 |
+| [07](lessons/07-operations.md) | 운영·장애 대응 | system 테이블로 원인 좁히기, TTL·백업·UNDROP |
 
-공통 선수 과정은 [기초 원리](../../foundations/systems-foundations.md), 실험 규칙은 [측정 방법](../../foundations/experiment-method.md), 환경 범위는 [환경 안내](../shared/environment.md)를 먼저 읽습니다. 두 DB를 연결하는 후속 과제는 [8주 통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)입니다.
+## 심화 트랙
 
-1. [전체 커리큘럼과 단계별 통과 기준](curriculum.md) 및 [운영 실습](operations.md): 실제 서버 정상 기준선·query/part/merge 지표·장애 진단·회복을 중심으로 14개 모듈을 진행합니다.
-2. [기초·자료형·열 지향 처리](lessons/01-foundations-and-types.md): M01–M02.
-3. [MergeTree 저장 구조와 읽기 범위 선택](lessons/02-storage-and-pruning.md): M03–M04.
-4. [Analyzer·계획·Processor 실행](lessons/03-query-engine.md): M05–M06.
-5. [JOIN·집계·근사 알고리즘](lessons/04-joins-and-aggregation.md): M07–M08.
-6. [적재·병합·갱신·Replacing 정확성](lessons/05-ingestion-and-correctness.md): M09–M10.
-7. [집계 상태·MV·backfill·TTL](lessons/06-materialization-and-lifecycle.md): M11–M12.
-8. [분산·Keeper·복구·워크로드 관리](lessons/07-distributed-and-recovery.md): M13–M14.
-9. [버전을 고정한 소스 읽기](source-reading.md), [종합 프로젝트와 구술 평가](assessment.md).
+기본 트랙 다음에 정확성 증명·소스·분산을 다룹니다. 14개 모듈, 명목상 28주(주 12시간 기준 약 336시간) 과정이며 모듈별 통과 증거로 다음 단계에 진입합니다.
 
-실제 기준선과 운영 사건 2개·회복 검산이 단일 노드 운영의 필수 관문입니다. 원리·소스·손계산은 관측을 해석하는 수단이며 이를 대신하지 않습니다. 환경이 없으면 설계 완료와 실행 미완료를 구분합니다.
+| 강의 | 주제 |
+| --- | --- |
+| [심화 01](advanced/01-foundations-and-types.md) | M01–M02 결과의 의미, 자료 표현, 비용 모델 |
+| [심화 02](advanced/02-storage-and-pruning.md) | M03–M04 MergeTree 저장 구조와 읽기 범위 선택 |
+| [심화 03](advanced/03-query-engine.md) | M05–M06 Analyzer·계획·Processor 실행 |
+| [심화 04](advanced/04-joins-and-aggregation.md) | M07–M08 JOIN·집계·근사 알고리즘 |
+| [심화 05](advanced/05-ingestion-and-correctness.md) | M09–M10 적재·병합·갱신·Replacing 정확성 |
+| [심화 06](advanced/06-materialization-and-lifecycle.md) | M11–M12 집계 상태·MV·backfill·TTL |
+| [심화 07](advanced/07-distributed-and-recovery.md) | M13–M14 분산·Keeper·복구·워크로드 관리 |
+
+## 자료 모음
+
+| 문서 | 역할 |
+| --- | --- |
+| [일정과 모듈](curriculum.md) | 28주 심화 계획과 단계별 통과 기준 |
+| [운영 실습](operations.md) | 정상 기준선·query/part/merge 지표·사건 진단 카드 ([기본 LAB 카드](operations.md#basic-lab)) |
+| [소스 읽기](source-reading.md) | 버전을 고정한 코드 탐색 지도 |
+| [평가](assessment.md) | 종합 프로젝트와 구술 평가 |
+
+공통 선수 과정은 [기초 원리](../../foundations/systems-foundations.md), 실험 규칙은 [측정 방법](../../foundations/experiment-method.md), 환경 범위는 [환경 안내](../shared/environment.md), LAB 공통 규칙은 [공통 LAB 계약](../../foundations/lab-contract.md)입니다. 두 DB를 연결하는 후속 과제는 [8주 통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)입니다.
 
 ## 실행 범위
 
