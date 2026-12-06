@@ -15,7 +15,7 @@ cyp() { docker exec -i "$NEO4J_CONTAINER" cypher-shell -u neo4j -p "$NEO4J_PASSW
 # 컨테이너를 (다시) 만듭니다. 추가 설정은 -e 옵션으로: neo4j_run -e NEO4J_db_memory_transaction_max=20m
 neo4j_run() {
   docker rm -f "$NEO4J_CONTAINER" >/dev/null 2>&1
-  mkdir -p "$NEO4J_LAB/import" "$NEO4J_LAB/backups" && chmod 777 "$NEO4J_LAB/backups"
+  mkdir -p "$NEO4J_LAB/import" "$NEO4J_LAB/backups" && chmod 777 "$NEO4J_LAB/import" "$NEO4J_LAB/backups" 2>/dev/null   # 컨테이너가 neo4j(7474)로 chown해도 호스트 사용자가 쓸 수 있게
   touch "$NEO4J_LAB/.efl-neo4j-lab"
   docker run -d --name "$NEO4J_CONTAINER" --label efl.course=neo4j \
     -p 127.0.0.1:7474:7474 -p 127.0.0.1:7687:7687 \

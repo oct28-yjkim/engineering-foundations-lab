@@ -104,7 +104,7 @@ pg -qc "CREATE TABLE IF NOT EXISTS dd.crash (id int, at timestamptz DEFAULT now(
 ### LAB 6-1. pg_dump로 백업하고 복원 검증
 
 ```bash
-pgsh 'pg_dump -U lab -d lab -n commerce -Fc -f /tmp/commerce.dump && ls -lh /tmp/commerce.dump'
+pgsh 'pg_dump -U lab -d lab -n commerce -Fc -f /tmp/commerce.dump && du -h --apparent-size /tmp/commerce.dump'
 pgsh 'dropdb -U lab --if-exists restore_test && createdb -U lab restore_test'
 pgsh 'pg_restore -U lab -d restore_test /tmp/commerce.dump'
 echo "원본: $(pg -Atc 'SELECT count(*), sum(total_amount) FROM commerce.orders')"
@@ -115,7 +115,7 @@ echo "복원: $(pgsh "psql -X -U lab -d restore_test -Atc 'SELECT count(*), sum(
 
 <!-- lab: expect -->
 ```text
--rw-rw-rw- 1 root root 4.1M Dec  6 08:23 /tmp/commerce.dump
+4.1M	/tmp/commerce.dump
 원본: 100000|188203864.49
 복원: 100000|188203864.49
 ```
@@ -178,7 +178,7 @@ pgr -Atc "SELECT pg_is_in_recovery(), array_agg(id ORDER BY id) FROM dd.crash"
 pgr -c "INSERT INTO dd.crash(id) VALUES (99)"
 ```
 
-예상 출력(01강 LAB을 했다면 1이 이미 있음):
+예상 출력(01강 LAB을 했다면 `{1,2}`, 이 강의만 했다면 `{2}`):
 
 <!-- lab: expect -->
 ```text

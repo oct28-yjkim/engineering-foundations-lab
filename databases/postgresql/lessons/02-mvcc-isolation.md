@@ -198,12 +198,13 @@ done
 REPEATABLE READ 결과: 당직 0명
 의사. 확인: 당직 2명
 의사. 확인: 당직 2명
-의사. 휴무 처리 완료
 ERROR:  could not serialize access due to read/write dependencies among transactions
-DETAIL:  Reason code: Canceled on identification as a pivot, during write.
+DETAIL:  Reason code: Canceled on identification as a pivot, during .*
 HINT:  The transaction might succeed if retried.
 SERIALIZABLE 결과: 당직 1명
 ```
+
+SERIALIZABLE 쪽에서 성공한 의사의 `의사N 휴무 처리 완료` 줄도 나오지만, 두 세션이 동시에 끝나서 `ERROR` 앞에 올지 뒤에 올지는 실행마다 다릅니다. 그래서 비교에서는 뺐습니다.
 
 RR에서는 두 트랜잭션이 **서로 다른 행**을 고쳤으므로 충돌이 없어 둘 다 성공하고 규칙이 깨졌습니다(당직 0명). SERIALIZABLE은 "서로가 읽은 것을 상대가 바꿨다"는 의존 관계를 추적해 한쪽을 `40001`로 실패시켰습니다. 실패한 의사가 **처음부터 다시** 실행하면 "당직 1명"을 보고 휴무를 거절하게 됩니다.
 
@@ -245,11 +246,12 @@ pg -At -c "SELECT '최종 당직: ' || count(*) || '명' FROM dd.duty WHERE on_c
 
 <!-- lab: expect match=regex -->
 ```text
-의사.: 휴무 승인
 의사.: 시도 1 직렬화 실패 → 재시도
 의사.: 거절
 최종 당직: 1명
 ```
+
+다른 의사의 `의사N: 휴무 승인` 줄은 실패 줄 앞이나 뒤에 섞여 나옵니다(비교에서 뺌).
 
 재시도는 실패한 UPDATE 한 줄이 아니라 **읽기(확인)부터 전체**를 다시 합니다. 그래야 새 스냅샷으로 다시 판단합니다.
 
