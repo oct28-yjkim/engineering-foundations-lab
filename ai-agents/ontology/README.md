@@ -46,6 +46,7 @@
 | [Qdrant](../../search/qdrant/README.md) | 벡터 검색과 온톨로지 그래프를 함께 쓰는 GraphRAG 구성 |
 | [PostgreSQL](../../databases/postgresql/README.md) | 05강 매핑 계층의 원본(운영 DB). 고유 이름·닫힌 세계를 가정하는 SQL과 비교 |
 | [비밀 관리](../../secrets-management/README.md) | 에이전트 도구 실행에 쓰는 credential 경계 |
+| [LiteLLM](../../ai-inference/litellm/README.md) | 06강 에이전트의 Claude 호출을 AI 게이트웨이 뒤로 옮겨 팀 예산·fallback·사용 기록 적용 |
 
 ## 공식 자료
 

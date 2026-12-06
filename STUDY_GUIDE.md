@@ -22,7 +22,7 @@
 | [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
 | [AI 모델 원리](ai-models/README.md) | 수학 기초·ML→DL→LLM 논문 실험 ([AI 전체 지도](ai-models/ai-overview.md)) | 수학 기초 · ML·DL·LLM 논문 실험 |
 | [MLOps](ai-mlops/README.md) | ML 시스템 설계·학습 파이프라인·GPU 용량·분산 학습 | ML 시스템 · Kubeflow · GPU 용량 계획 · 분산 학습 |
-| [AI 추론](ai-inference/README.md) | 모델 서빙·GPU 관측 (CNCF Inference) | vLLM · llm-d · 클라우드 GPU 서빙 · GPU 관측 |
+| [AI 추론](ai-inference/README.md) | 모델 서빙·GPU 관측 (CNCF Inference) | vLLM · llm-d · LiteLLM · 클라우드 GPU 서빙 · GPU 관측 |
 | [AI 에이전트](ai-agents/README.md) | 앱·도구 연동 프로토콜과 권한 경계 | MCP · 온톨로지 |
 | [운영 지도](operations/README.md) | 제품별 관측·진단·복구 시작점 | 24개 제품·도구 |
 | [통합 연구](capstones/README.md) | 여러 코스를 묶는 선택 8주 연구 | 캡스톤 9개 |
@@ -105,6 +105,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | GPU 용량 계획 | [00 개요·결정표](ai-mlops/gpu-capacity-planning/lessons/00-overview.md) | 가속기 선택 → 메모리 계산(sizing.py) → 구매 옵션·요금표 → Capacity Block 가용량 확인 |
 | 분산 학습 인프라 | [00 개요·통신량 계산](ai-mlops/distributed-training/lessons/00-overview.md) | Docker Slurm 3노드 → ring all-reduce·straggler → KubeRay LoRA(AWS) → 대규모 스택 읽기 |
 | 클라우드 GPU 서빙 | [00 개요·비용 계산](ai-inference/cloud-gpu-serving/lessons/00-overview.md) | EKS GPU 노드 → vLLM 포화점·KEDA 오토스케일 → Dynamo KV-aware 라우팅 |
+| LiteLLM | [순서·기능·실습](ai-inference/litellm/learning-path.md) | SDK·Proxy 구조 → 라우팅·fallback → 가상 키·예산 → 캐시·관측 → vLLM 백엔드 → 장애 훈련 |
 | vLLM | [순서·기능·실습·지원 범위](ai-inference/vllm/learning-path.md) | 설치·artifact: driver/runtime/model/tokenizer를 맞춘다 → 운영/평가 또는 다음 학습 |
 | llm-d | [순서·기능·실습·지원 범위](ai-inference/llm-d/learning-path.md) | 설치: CRD·chart·context의 역할을 구분한다 → 운영/평가 또는 다음 학습 |
 | 수학 기초 | [순서·기능·실습·지원 범위](ai-models/math/learning-path.md) | 벡터·행렬: 내적과 행렬 곱의 크기를 먼저 정한다 → 운영/평가 또는 다음 학습 |

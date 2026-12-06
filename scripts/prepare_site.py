@@ -63,6 +63,7 @@ NAME_TITLES = {
     "ml-paper-lab": "ML 논문 실험", "gpu-capacity-planning": "GPU 용량 계획",
     "distributed-training": "분산 학습 인프라", "cloud-gpu-serving": "클라우드 GPU 서빙",
     "aws": "AWS", "gcp": "GCP", "azure": "Azure",
+    "litellm": "LiteLLM",
     # 코스 안의 공통 폴더
     "lessons": "강의", "labs": "실습", "advanced": "심화", "shared": "공통",
     "common": "공통", "templates": "양식", "examples": "예제", "references": "참고 자료",

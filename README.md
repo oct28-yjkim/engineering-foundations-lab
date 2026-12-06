@@ -1,8 +1,8 @@
 # Engineering Foundations Lab — Zero to Hero
 
-> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 43개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
+> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 44개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
 
-데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, DuckDB, Neo4j, Apache Kafka, NATS, Sentry, Amplitude, eBPF, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, AWS·GCP·Azure 관리형 서비스 운영, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), 온톨로지(RDF·OWL·SHACL 기반 AI 에이전트), Kubeflow, vLLM, llm-d, AWS GPU 인프라(용량 계획·분산 학습·클라우드 GPU 서빙)와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
+데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, DuckDB, Neo4j, Apache Kafka, NATS, Sentry, Amplitude, eBPF, Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, AWS·GCP·Azure 관리형 서비스 운영, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), 온톨로지(RDF·OWL·SHACL 기반 AI 에이전트), Kubeflow, vLLM, llm-d, LiteLLM(AI 게이트웨이), AWS GPU 인프라(용량 계획·분산 학습·클라우드 GPU 서빙)와 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
 
 SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 스트리밍, 관측, 인증·인가, 성능 측정, 소스 코드 분석을 연결합니다. 가장 높은 단계의 완료 기준은 낯선 현상을 최소 재현으로 줄이고, 원인을 코드와 측정값으로 설명하며, 수정안의 회귀를 검증하는 것입니다.
 
@@ -30,7 +30,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
 | [AI 모델 원리](ai-models/README.md) | 수학 기초·ML→DL→LLM 논문 실험 ([AI 전체 지도](ai-models/ai-overview.md)) | 수학 기초 · ML·DL·LLM 논문 실험 |
 | [MLOps](ai-mlops/README.md) | ML 시스템 설계·학습 파이프라인·GPU 용량·분산 학습 | ML 시스템 · Kubeflow · GPU 용량 계획 · 분산 학습 |
-| [AI 추론](ai-inference/README.md) | 모델 서빙·GPU 관측 (CNCF Inference) | vLLM · llm-d · 클라우드 GPU 서빙 · GPU 관측 |
+| [AI 추론](ai-inference/README.md) | 모델 서빙·GPU 관측 (CNCF Inference) | vLLM · llm-d · LiteLLM · 클라우드 GPU 서빙 · GPU 관측 |
 | [AI 에이전트](ai-agents/README.md) | 앱·도구 연동 프로토콜과 권한 경계 | MCP · 온톨로지 |
 | [운영 지도](operations/README.md) | 제품별 관측·진단·복구 시작점 | 24개 제품·도구 |
 | [통합 연구](capstones/README.md) | 여러 코스를 묶는 선택 8주 연구 | 캡스톤 9개 |
@@ -164,6 +164,7 @@ OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심�
 | Kubeflow | [CPU 기본 8회 순서](ai-mlops/kubeflow/learning-path.md) | Workspace·Pipeline·Katib·KServe와 [운영](ai-mlops/kubeflow/operations.md) |
 | AWS GPU 인프라 | [용량 계획 sizing.py](ai-mlops/gpu-capacity-planning/lessons/02-memory-sizing.md), [Docker Slurm](ai-mlops/distributed-training/lessons/01-slurm.md), [로컬 KEDA 경로](ai-inference/cloud-gpu-serving/lessons/02-autoscaling.md) | [Slurm 노드 장애](ai-mlops/distributed-training/lessons/01-slurm.md), [straggler](ai-mlops/distributed-training/lessons/02-collectives.md), [비용 정리](ai-inference/cloud-gpu-serving/lessons/00-overview.md) |
 | vLLM / llm-d | [vLLM GPU](ai-inference/vllm/learning-path.md), [llm-d CPU router](ai-inference/llm-d/learning-path.md) | API·batching·KV·요청 분배·[GPT-2 연결](ai-inference/vllm/gpt2/learning-path.md) |
+| LiteLLM | [AI 게이트웨이](ai-inference/litellm/learning-path.md) | 공급자 통일·라우팅·fallback·가상 키·예산·캐시·Prometheus·장애 훈련 (가짜 공급자, 무료) |
 | MCP | [실제 SDK stdio](ai-agents/mcp/labs/README.md) | [요청 지연·오류 층·timeout·권한 경계](ai-agents/mcp/operations.md) |
 
 각 트랙은 **제공된 실행 코드 / 직접 구성할 관측·장애 과제 / 실제 검증 이력**을 구분합니다. 이 표가 모든 제품의 exporter·dashboard·다중 노드·cloud 환경을 자동 제공한다는 뜻은 아닙니다. 실제 계정·비용·권한이 필요한 단계는 사용자가 선택한 허가된 환경에서만 진행하며, 기본 재편 작업이 환경을 자동 실행하거나 자원을 만들지 않습니다.

@@ -51,3 +51,5 @@ Model Context Protocol을 함수 연결법에서 출발하여 **프로토콜 계
 tool 설명·annotations·resource 내용·prompt template은 권한을 주는 명령이 아닙니다. roots도 OS sandbox가 아닙니다. MCP 연결 인증과 앱의 작업 승인, downstream 데이터 접근 권한은 각각 확인합니다. 실제 토큰·DB 암호·클라우드 키를 모델 prompt·tool 결과·trace에 싣지 않습니다. secret 사용 설계는 [OpenBao](../../secrets-management/openbao/README.md)와 [Vault](../../secrets-management/vault/README.md) 트랙으로 확장하되, 기본 실습에는 자격 증명을 넣지 않습니다.
 
 현재 규격에서 Roots·Sampling·Logging은 Deprecated이고 Tasks는 선택 extension입니다. 새 구현에 deprecated 기능을 추가하는 대신 이전 시스템 분석·마이그레이션 과제로 다룹니다. 모든 기능이 모든 client에 지원된다고 가정하지 않습니다. [공식 변경 사항](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+
+**LLM 호출 경계:** agent가 부르는 모델 API를 [LiteLLM](../../ai-inference/litellm/README.md) 같은 AI 게이트웨이 뒤로 모으면 공급자 키를 agent에 주지 않고 가상 키·예산·rate limit으로 통제할 수 있습니다. MCP 도구 권한과 모델 호출 권한은 별개로 설계합니다.
