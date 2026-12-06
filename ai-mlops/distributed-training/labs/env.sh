@@ -20,7 +20,9 @@ lab_up() {
     [ "$(n1 sinfo -h -t idle -o %D 2>/dev/null)" = 3 ] && { echo "Slurm 3노드 idle: $(n1 sinfo -V)"; return 0; }
     sleep 2
   done
-  echo "FAIL: 120초 안에 3노드가 idle이 되지 않음"; return 1
+  echo "FAIL: 120초 안에 3노드가 idle이 되지 않음 — 노드 로그 끝부분:"
+  _dt_dc logs --tail 8 2>&1 | grep -iE "error|fatal|cgroup" | tail -12
+  return 1
 }
 lab_down() {
   _dt_dc down -v --remove-orphans >/dev/null 2>&1

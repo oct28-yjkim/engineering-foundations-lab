@@ -116,7 +116,7 @@ srun -N2 --ntasks-per-node=8 --cpus-per-task=24 --gres=gpu:8 --mpi=pmix \
 source ai-mlops/distributed-training/labs/env.sh
 cd ai-mlops/distributed-training/labs/slurm
 docker compose up -d --build
-until docker compose exec -T node1 sinfo -h -t idle -o %D 2>/dev/null | grep -qx 3; do sleep 2; done
+for i in $(seq 60); do docker compose exec -T node1 sinfo -h -t idle -o %D 2>/dev/null | grep -qx 3 && break; sleep 2; done
 n1 <<'SH'
 srun -N2 --ntasks-per-node=1 bash -c 'MASTER_ADDR=node1 MASTER_PORT=29511 python3 ring_allreduce.py --sizes 64K,4M,16M'
 srun -N3 --ntasks-per-node=2 bash -c 'MASTER_ADDR=node1 MASTER_PORT=29512 python3 ring_allreduce.py --sizes 64K,4M,16M'

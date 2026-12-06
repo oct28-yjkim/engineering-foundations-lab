@@ -105,8 +105,8 @@ GPU 노드라면 `slurm.conf`에 `GresTypes=gpu`와 노드별 `Gres=gpu:8`을, `
 source ai-mlops/distributed-training/labs/env.sh
 cd ai-mlops/distributed-training/labs/slurm
 docker compose up -d --build
-# slurmctld가 노드 3개를 idle로 볼 때까지 대기(보통 10초 안팎)
-until docker compose exec -T node1 sinfo -h -t idle -o %D 2>/dev/null | grep -qx 3; do sleep 2; done
+# slurmctld가 노드 3개를 idle로 볼 때까지 최대 2분 대기(보통 10초 안팎)
+for i in $(seq 60); do docker compose exec -T node1 sinfo -h -t idle -o %D 2>/dev/null | grep -qx 3 && break; sleep 2; done
 docker compose exec node1 sinfo
 docker compose exec node1 bash -c 'munge -n | unmunge | grep STATUS'
 ```
