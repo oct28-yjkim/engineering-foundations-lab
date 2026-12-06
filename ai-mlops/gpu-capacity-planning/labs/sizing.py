@@ -12,7 +12,10 @@
 공식 출처: accelerated-compute-tutorials '가속기 선택 가이드' 4절(가중치·KV cache·인스턴스 수),
 ZeRO 논문(Rajbhandari et al., 2020)의 혼합 정밀도 Adam 상태 16바이트/파라미터.
 """
-import argparse, json, math
+import argparse, json, math, signal
+
+# `| head -3`처럼 파이프가 먼저 닫혀도 BrokenPipeError 대신 조용히 끝냄
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
 # 공개 config.json 값 (num_hidden_layers, num_key_value_heads, head_dim) + 파라미터 수
 PRESETS = {

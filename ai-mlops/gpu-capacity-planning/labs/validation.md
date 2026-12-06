@@ -2,7 +2,7 @@
 
 [코스 홈](../README.md)
 
-2026-12-06, 클라우드 컨테이너(Python 3.12)에서 확인했습니다.
+2026-12-06, 클라우드 컨테이너(Python 3.12)에서 확인했습니다. 같은 날 공통 러너(`python3 scripts/lab_run.py ai-mlops/gpu-capacity-planning`, Python 3.13)로 00~04 강의 블록을 다시 실행해 예상 출력을 실측값으로 채웠습니다(AWS 계정·Hugging Face 블록은 `skip`).
 
 | LAB | 상태 | 확인한 내용 |
 | --- | --- | --- |

@@ -67,12 +67,13 @@ sequenceDiagram
 가용량이 13대라고 가정하고 탐색 과정을 봅니다.
 
 ```bash
-cd engineering-foundations-lab/ai-mlops/gpu-capacity-planning/labs
+cd ai-mlops/gpu-capacity-planning/labs   # 저장소 루트에서
 python3 cb_probe.py --mock 13 --type p5.48xlarge
 ```
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
   InstanceCount=32 → 없음
   InstanceCount=16 → 없음
@@ -90,6 +91,7 @@ p5.48xlarge 24시간: 최대 13대까지 예약 가능 (조회 6회)
 
 AWS CLI v2와 위 권한이 있는 자격 증명이 필요합니다. **구매 명령은 쓰지 않습니다.**
 
+<!-- lab: skip reason="AWS 계정 자격 증명 필요" -->
 ```bash
 aws sts get-caller-identity --query Account --output text
 
@@ -106,6 +108,7 @@ python3 cb_probe.py --type p5.48xlarge --hours 24 --region us-east-2
 
 ### 5-3. Spot placement score (AWS 계정 필요, 비용 $0)
 
+<!-- lab: skip reason="AWS 계정 자격 증명 필요" -->
 ```bash
 aws ec2 get-spot-placement-scores --region us-east-1 \
   --instance-types g6e.xlarge g6.xlarge --target-capacity 2 \

@@ -52,10 +52,10 @@ python3 ai-mlops/dl-systems/labs/gradcheck.py | tail -1
 
 ## 4. 강의 LAB 일괄 검증
 
-강의 문서의 bash 블록을 모두 실행해 오류가 없는지 확인합니다(약 1분).
+강의 문서의 bash 블록을 모두 실행하고 예상 출력과 비교합니다(약 1분).
 
 ```bash
-python3 ai-mlops/dl-systems/labs/check_lessons.py
+python3 scripts/lab_run.py ai-mlops/dl-systems
 ```
 
 ## 5. 다음 단계

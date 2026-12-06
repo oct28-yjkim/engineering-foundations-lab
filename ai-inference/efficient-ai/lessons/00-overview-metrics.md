@@ -83,7 +83,7 @@ ReLU는 범위가 0~∞라 양자화가 어려워 ReLU6를 씁니다. Swish는 e
 PyTorch(CPU)가 필요합니다. 처음 한 번만 설치합니다(디스크 약 1~2GB).
 
 ```bash
-python3 -c "import torch" 2>/dev/null || python3 -m pip install torch
+python3 -c "import torch" 2>/dev/null || python3 -m pip install torch==2.15.0
 ```
 
 저장소 루트에서 환경을 불러옵니다.
@@ -95,7 +95,7 @@ eff list
 
 ### LAB 0-1. 작은 GPT 학습
 
-이 저장소의 `*.md` 약 20만 바이트(이 코스 폴더 제외)로 바이트 단위 GPT를 학습합니다. 4스레드 Xeon에서 약 3~4분, 검증 bpb 약 1.89가 나옵니다. 결과는 `lab-workspaces/efficient-ai/tiny.pt`(gitignore)에 저장되고 이후 모든 LAB이 이 모델을 씁니다.
+이 저장소의 `*.md` 약 20만 바이트(이 코스 폴더 제외)로 바이트 단위 GPT를 학습합니다. 4스레드 Xeon에서 약 3~4분, 검증 bpb 약 1.9가 나옵니다. 결과는 `lab-workspaces/efficient-ai/tiny.pt`(gitignore)에 저장되고 이후 모든 LAB이 이 모델을 씁니다.
 
 ```bash
 eff train
@@ -109,6 +109,9 @@ eff train
 eff profile
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 구성 layers=4 d=128 heads=4 ff=512 ctx=256
 파라미터 854,400개 (블록 Linear 786,432개 = 92%)
@@ -118,10 +121,10 @@ eff profile
   가중치 메모리 INT4         0.43 MB
 토큰 1개당 MAC ≈ 2·파라미터 기준 1.71 MFLOP (어텐션 제외)
 
-prefill 256토큰 한 번     8.46 ms  ->    30,260 토큰/s
-decode 배치   1          1.52 ms/스텝 ->       658 토큰/s
-decode 배치   8          2.58 ms/스텝 ->     3,101 토큰/s
-decode 배치  32          3.92 ms/스텝 ->     8,166 토큰/s
+prefill 256토큰 한 번     8.35 ms  ->    30,647 토큰/s
+decode 배치   1          1.05 ms/스텝 ->       955 토큰/s
+decode 배치   8          1.76 ms/스텝 ->     4,556 토큰/s
+decode 배치  32          2.74 ms/스텝 ->    11,669 토큰/s
 
 읽는 법: decode는 스텝마다 가중치를 전부 읽지만 토큰은 배치 수만큼만 만든다. 배치를 키우면 같은 읽기로 더 많은 토큰.
 ```
@@ -142,7 +145,7 @@ decode 배치  32          3.92 ms/스텝 ->     8,166 토큰/s
 
 | 증상 | 원인 | 처방 |
 | --- | --- | --- |
-| `PyTorch가 없습니다` 출력 | torch 미설치 | `python3 -m pip install torch`. PyTorch CPU 인덱스(download.pytorch.org)가 막힌 망이면 PyPI 기본 휠을 그대로 씀 |
+| `PyTorch가 없습니다` 출력 | torch 미설치 | `python3 -m pip install torch==2.15.0`. PyTorch CPU 인덱스(download.pytorch.org)가 막힌 망이면 PyPI 기본 휠을 그대로 씀 |
 | `externally-managed-environment` | Ubuntu 24.04의 시스템 pip 보호 | `python3 -m venv ~/venv && source ~/venv/bin/activate` 후 설치 |
 | `체크포인트가 없습니다` | `eff train`을 아직 안 함 | LAB 0-1 실행 |
 | 속도 수치가 문서와 다름 | CPU·스레드 수 차이 | `EFF_THREADS=8 eff profile`처럼 스레드 수를 바꿔 비교. 상대 비율을 볼 것 |

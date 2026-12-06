@@ -6,12 +6,14 @@
 
 모델 서버는 먼저 종료합니다. 터미널 A에서 100초 수집을 시작합니다.
 
+<!-- lab: paid tier=gpu skip reason="다른 터미널(A)에서 관측을 켜 두는 명령" -->
 ```bash
 "$PY" scripts/observe.py --seconds 100 --output "$LAB_RESULTS/06-sharing"
 ```
 
 터미널 B에서 단독 실행 후 같은 크기의 두 프로세스를 동시에 실행합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 "$PY" scripts/gpu_load.py --size 1024 --seconds 30 --fraction 0.15 > "$LAB_RESULTS/06-alone.jsonl"
 "$PY" scripts/gpu_load.py --size 1024 --seconds 30 --fraction 0.15 > "$LAB_RESULTS/06-a.jsonl" &
@@ -24,6 +26,7 @@ wait "$PID_B"
 
 실행 중 별도 터미널에서:
 
+<!-- lab: paid tier=gpu -->
 ```bash
 nvidia-smi --query-compute-apps=gpu_uuid,pid,process_name,used_gpu_memory --format=csv
 nvidia-smi mig -lgip

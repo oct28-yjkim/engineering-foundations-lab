@@ -116,6 +116,9 @@ source ai-inference/litellm/labs/env.sh
 ll_up 01-basic.yaml          # 가짜 공급자 3개 + Proxy. 처음엔 이미지 받느라 1~3분
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 LiteLLM 준비됨 (config: 01-basic.yaml)
 ```
@@ -128,6 +131,9 @@ chat fast  "안녕, LiteLLM"
 chat smart "반가워"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [mock-a #1] 안녕, LiteLLM | http://mock-a:8000/v1 | retries=0 fallbacks=0
 [mock-b #1] 반가워 | http://mock-b:8000/v1 | retries=0 fallbacks=0
@@ -145,12 +151,15 @@ curl -s --noproxy '*' -D - -o /tmp/ll-body.json "$LL_URL/v1/chat/completions" \
 jq -c '{model, content: .choices[0].message.content, usage}' /tmp/ll-body.json
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 x-litellm-model-name: openai/gpt-lab
 x-litellm-model-api-base: http://mock-a:8000/v1
 x-litellm-version: 1.112.2
-x-litellm-response-duration-ms: 14.199018478393555
-x-litellm-overhead-duration-ms: 11.8101
+x-litellm-response-duration-ms: 14.29605484008789
+x-litellm-overhead-duration-ms: 12.4199
 x-litellm-model-group: fast
 x-litellm-attempted-retries: 0
 x-litellm-attempted-fallbacks: 0
@@ -173,6 +182,9 @@ curl -s --noproxy '*' -o /dev/null -w 'no key -> HTTP %{http_code}\n' "$LL_URL/v
 llapi GET /v1/models | jq -c '[.data[].id]'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 no key -> HTTP 401
 ["fast","smart"]
@@ -197,6 +209,9 @@ print(r.choices[0].message.content, "| tokens:", r.usage.total_tokens)
 PY
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 [mock-a #3] SDK 로 직접 | tokens: 7
 ```

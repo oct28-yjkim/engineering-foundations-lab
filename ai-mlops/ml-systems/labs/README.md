@@ -22,6 +22,36 @@ python3 -B ai-mlops/ml-systems/labs/lab.py --run
 python3 -B -O ai-mlops/ml-systems/labs/lab.py --run
 ```
 
+결과는 한 줄 JSON입니다. 핵심 값만 골라 보면 다음과 같습니다.
+
+```sh
+python3 -B ai-mlops/ml-systems/labs/lab.py --run | python3 -c '
+import json, sys
+r = json.load(sys.stdin); h = r["http"]; g = h["rollout_gate"]
+print(r["status"], r["mode"], "server_closed=%s" % r["server_closed"])
+print("HTTP 요청", h["actual_loopback_http_requests"], "· 의도적 거부", h["metrics"]["error_responses"])
+for c in h["contract_cases"]:
+    print("  %-32s %d → %d" % (c["reason"], c["rejected_status"], c["repaired_status"]))
+print("candidate 전체 %.4f · edge %.1f → promote=%s %s" % (h["candidate_quality"]["accuracy"], h["candidate_quality"]["slices"]["edge"]["accuracy"], g["promote"], g["reasons"]))
+print("이력", " → ".join(h["controller_history"]), "· rollback 응답 일치", h["rollback_predictions_equal"])'
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+PASS ACTUAL_LOOPBACK_HTTP server_closed=True
+HTTP 요청 48 · 의도적 거부 6
+  schema_mismatch                  400 → 200
+  type_mismatch                    422 → 200
+  dimension_mismatch               422 → 200
+  stale_feature                    409 → 200
+  feature_version_mismatch         409 → 200
+  preprocessing_version_mismatch   409 → 200
+candidate 전체 0.9167 · edge 0.5 → promote=False ['slice_regression:edge']
+이력 baseline-v1 → candidate-v2 → baseline-v1 · rollback 응답 일치 True
+```
+
 실제 실행은 `127.0.0.1`의 OS가 선택한 임시 포트에 서버를 열고, 고정 합성 요청을 순차 처리한 뒤 context의 `finally` 경로에서 shutdown·socket close·thread 종료를 확인합니다. 사용자가 endpoint·host·port·모델 경로·API key를 지정하는 옵션은 없습니다. `http.client`가 loopback IP에 직접 연결하며 proxy 환경변수를 쓰거나 redirect를 따라가지 않습니다. 같은 호스트의 다른 사용자로부터 보호하는 보안 sandbox는 아니므로 공유 서버·원격 노출·운영 데이터에 사용하지 않습니다.
 
 정상은 exit 0, 실행/검산 오류는 `ERROR` JSON·exit 1입니다. socket 권한이나 환경 때문에 시작할 수 없으면 `loopback_environment_unavailable`로 실패하며 mock 결과로 성공을 대신하지 않습니다. core 검산은 `assert`를 사용하지 않아 `-O`에서도 유지됩니다. 통과 JSON의 `server_closed:true`를 확인합니다.
@@ -109,6 +139,22 @@ covariate fixture의 `(-2,-1,1,2)`를 `(-4,-3,3,4)`로 바꾸면 mean absolute f
 ```sh
 python3 -B -m unittest discover -s ai-mlops/ml-systems/labs -p 'test_*.py'
 python3 -B -O -m unittest discover -s ai-mlops/ml-systems/labs -p 'test_*.py'
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 1.337s
+
+OK
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 1.299s
+
+OK
 ```
 
 [test_lab.py](test_lab.py)는 literal 확률·계약 경계·PIT/label delay·slice gate·실제 HTTP 거부/수정·rollback·timeout 후 회복·budget·proxy 무시·외부 destination 차단·서버 cleanup/error path를 확인합니다. baseline 12/12 및 candidate의 전체/slice 정답은 별도 literal oracle로 검사하고, 예측을 바꿨을 때 반드시 실패하는 mutation 회귀 검사를 포함합니다. 지원하는 수치 범위를 벗어난 JSON 정수도 500이 아닌 계약 오류로 거부하고 정상 요청으로 회복하는지 확인합니다. 테스트 동안 bind는 `127.0.0.1:0`, connect는 `127.0.0.1`로 제한하고 application file I/O도 차단합니다. mock 기반 redirect/응답 상한 검사는 실제 HTTP 통합 검사와 구별합니다.

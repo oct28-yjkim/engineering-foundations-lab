@@ -98,7 +98,7 @@ flowchart TB
 ### 5-1. 두 리전 요금 뽑기
 
 ```bash
-cd engineering-foundations-lab/ai-mlops/gpu-capacity-planning/labs
+cd ai-mlops/gpu-capacity-planning/labs   # 저장소 루트에서
 python3 prices.py --region us-east-2      > /tmp/prices-use2.txt
 python3 prices.py --region ap-northeast-2 > /tmp/prices-icn.txt
 join <(awk '$1 ~ /\./ {print $1, $2}' /tmp/prices-use2.txt | sort) \
@@ -106,14 +106,31 @@ join <(awk '$1 ~ /\./ {print $1, $2}' /tmp/prices-use2.txt | sort) \
   | awk '{printf "%-18s %8.3f %8.3f  +%.0f%%\n", $1, $2, $3, ($3/$2-1)*100}' | sort -k2 -n
 ```
 
-출처 URL과 게시 시각, 리전에 없는 타입은 화면(stderr)에 바로 보이고, 마지막 표는 리전 간 차이를 보여 줍니다. 예상 출력 (일부):
+출처 URL과 게시 시각, 리전에 없는 타입은 화면(stderr)에 바로 보이고, 마지막 표는 리전 간 차이를 보여 줍니다.
 
+예상 출력:
+
+<!-- lab: expect match=lines -->
 ```text
+# source: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261203190139/us-east-2/index.csv
+# "Publication Date","2026-12-03T19:01:39Z"
+# 이 리전에 없음: trn2.48xlarge
+# source: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261203190139/ap-northeast-2/index.csv
+# "Publication Date","2026-12-03T19:01:39Z"
 # 이 리전에 없음: p6-b200.48xlarge, trn1.2xlarge, trn1.32xlarge, trn2.48xlarge
 g4dn.xlarge           0.526    0.647  +23%
+inf2.xlarge           0.758    0.910  +20%
+g6.xlarge             0.805    0.990  +23%
+g5.xlarge             1.006    1.237  +23%
+g6e.xlarge            1.861    2.288  +23%
+g4dn.12xlarge         3.912    4.812  +23%
+g6.12xlarge           4.602    5.658  +23%
+g5.12xlarge           5.672    6.974  +23%
 g6e.12xlarge         10.493   12.900  +23%
 p4d.24xlarge         21.958   30.410  +38%
+g6e.48xlarge         30.131   37.045  +23%
 p5.48xlarge          55.040   75.955  +38%
+p5en.48xlarge        63.296   87.348  +38%
 ```
 
 ### 5-2. 상시 서빙 한 달 비용
@@ -130,6 +147,7 @@ PY
 
 예상 출력:
 
+<!-- lab: expect -->
 ```text
 g6e.12xlarge (FP8)     한 달 $     7,555
 p4d.24xlarge (BF16)    한 달 $    15,810

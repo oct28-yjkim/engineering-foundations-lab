@@ -113,6 +113,9 @@ source ai-inference/efficient-ai/labs/env.sh
 eff outlier
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 X: 256토큰 x 512채널, 이상치 채널 4개(값 x60)
   |X| 채널별 최대값: 이상치 183.2  /  나머지 4.6
@@ -136,12 +139,15 @@ SmoothQuant α=0.8 + A8 텐서 하나          0.0180
 eff quant --bits 4 --method group group-asym awq --group 128
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-원본 FP32 bpb 1.891  (가중치만 양자화, 블록 Linear 대상)
+원본 FP32 bpb 1.999  (가중치만 양자화, 블록 Linear 대상)
   비트 방식                         bpb      증가
-   4 group128                 1.935  +0.044
-   4 group128-asym            1.929  +0.038
-   4 awq-group128             1.931  +0.040
+   4 group128                 2.040  +0.041
+   4 group128-asym            2.030  +0.032
+   4 awq-group128             2.046  +0.048
 ```
 
 이 작은 모델에는 뚜렷한 이상치 채널이 없어 AWQ 이득이 작거나 없습니다. 이상치가 거의 없는 모델에서는 그룹 크기가 더 큰 변수입니다. AWQ의 이득은 실제 7B급 이상 LLM(강의의 OPT-6.7B 40 → 14.5)에서 크게 나타납니다.
@@ -152,6 +158,9 @@ eff quant --bits 4 --method group group-asym awq --group 128
 eff profile
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 구성 layers=4 d=128 heads=4 ff=512 ctx=256
 파라미터 854,400개 (블록 Linear 786,432개 = 92%)
@@ -161,10 +170,10 @@ eff profile
   가중치 메모리 INT4         0.43 MB
 토큰 1개당 MAC ≈ 2·파라미터 기준 1.71 MFLOP (어텐션 제외)
 
-prefill 256토큰 한 번     8.46 ms  ->    30,260 토큰/s
-decode 배치   1          1.52 ms/스텝 ->       658 토큰/s
-decode 배치   8          2.58 ms/스텝 ->     3,101 토큰/s
-decode 배치  32          3.92 ms/스텝 ->     8,166 토큰/s
+prefill 256토큰 한 번     7.64 ms  ->    33,499 토큰/s
+decode 배치   1          1.06 ms/스텝 ->       939 토큰/s
+decode 배치   8          3.36 ms/스텝 ->     2,383 토큰/s
+decode 배치  32          3.17 ms/스텝 ->    10,087 토큰/s
 
 읽는 법: decode는 스텝마다 가중치를 전부 읽지만 토큰은 배치 수만큼만 만든다. 배치를 키우면 같은 읽기로 더 많은 토큰.
 ```

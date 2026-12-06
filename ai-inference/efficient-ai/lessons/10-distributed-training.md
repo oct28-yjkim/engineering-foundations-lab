@@ -124,6 +124,9 @@ eff zero
 eff zero --params 70 --gpus 64
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 7B 파라미터, GPU 8장. 활성값 제외
   DP(복제)                        104.3 GB/GPU
@@ -131,9 +134,6 @@ eff zero --params 70 --gpus 64
   ZeRO-2(+기울기)                   24.4 GB/GPU
   ZeRO-3/FSDP(+파라미터)             13.0 GB/GPU
 통신량(한 스텝, 파라미터 수 기준): DP all-reduce ≈ 2P, ZeRO-3 ≈ 3P (all-gather 2회 + reduce-scatter)
-```
-
-```text
 70.0B 파라미터, GPU 64장. 활성값 제외
   DP(복제)                       1043.1 GB/GPU
   ZeRO-1(옵티마이저 분할)              273.0 GB/GPU
@@ -152,12 +152,15 @@ PyTorch gloo 백엔드로 한 대의 CPU 안에서 프로세스 4개가 all-redu
 eff allreduce
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 gloo all-reduce, 프로세스 4개(한 대의 CPU 안). 값 검증: 각 원소 = 4096 이어야 함
-       0.00 MB      1.68 ms  버스 대역폭   0.00 GB/s  값 4096
-       0.26 MB      2.35 ms  버스 대역폭   0.17 GB/s  값 4096
-       4.19 MB      4.45 ms  버스 대역폭   1.41 GB/s  값 4096
-      16.78 MB     18.39 ms  버스 대역폭   1.37 GB/s  값 4096
+       0.00 MB      1.97 ms  버스 대역폭   0.00 GB/s  값 4096
+       0.26 MB      3.90 ms  버스 대역폭   0.10 GB/s  값 4096
+       4.19 MB      4.93 ms  버스 대역폭   1.28 GB/s  값 4096
+      16.78 MB     20.38 ms  버스 대역폭   1.23 GB/s  값 4096
 ```
 
 - 작은 메시지는 시간이 거의 일정합니다(지연이 지배). 큰 메시지로 갈수록 대역폭이 포화합니다.

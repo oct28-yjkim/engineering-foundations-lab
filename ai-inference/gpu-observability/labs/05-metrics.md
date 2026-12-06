@@ -10,6 +10,7 @@
 
 [00의 환경 변수](00-prepare.md)를 설정하고 다음을 실행합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 export DCGM_IMAGE=nvcr.io/nvidia/k8s/dcgm-exporter@sha256:148b0c025e5f2850256816fa33754fbf4733b7a086697a95613fc0ba3db5b003
 docker run -d --rm --name gpu-lab-dcgm --gpus all --cap-add SYS_ADMIN -p 127.0.0.1:19400:9400 -v "$PWD/monitoring/dcgm-fields.csv:/etc/dcgm-exporter/lab.csv:ro" "$DCGM_IMAGE" -f /etc/dcgm-exporter/lab.csv --collect-interval 1000
@@ -25,6 +26,7 @@ NVLink/ECC/메모리 온도의 0은 이 장치에서 실제 정상 측정이라�
 
 작은 로컬 재현용 고정 버전입니다. 운영 배포·보안 패치 최신성을 의미하지 않습니다. [Prometheus release](https://github.com/prometheus/prometheus/releases/tag/v3.2.1), [Grafana release](https://github.com/grafana/grafana/releases/tag/v11.6.0).
 
+<!-- lab: paid tier=gpu -->
 ```bash
 docker run --rm --entrypoint promtool -v "$PWD/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.2.1 check config /etc/prometheus/prometheus.yml
 docker run -d --rm --name gpu-lab-prometheus --network host -v "$PWD/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.2.1 --config.file=/etc/prometheus/prometheus.yml --web.listen-address=127.0.0.1:19090 --storage.tsdb.retention.time=2h
@@ -40,6 +42,7 @@ vLLM·TEI를 둘 다 등록했으므로 실행하지 않은 서버의 `up=0`은 
 
 터미널 B에서:
 
+<!-- lab: paid tier=gpu skip reason="다른 터미널(A)에서 관측을 켜 두는 명령" -->
 ```bash
 "$PY" scripts/observe.py --seconds 90 --metrics-url http://127.0.0.1:19400/metrics --output "$LAB_RESULTS/05-dcgm"
 ```
@@ -48,6 +51,7 @@ C에서 [02의 compute](02-cuda-load.md)를 30초 실행해 GPU activity/VRAM/�
 
 대시보드는 GPU activity, VRAM, 전력, 온도, target up, vLLM 성공률·TTFT histogram p95, TEI request counter 변화율을 제공합니다. TEI request counter는 method label을 확인하고 client 성공률로 간주하지 않습니다. 없는 metric을 0으로 채우지 않습니다. 상세 패널은 [대시보드 설계](../dashboards.md)로 확장합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 curl --fail -G http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=up'
 curl --fail -G http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=DCGM_FI_DEV_GPU_UTIL'
@@ -60,6 +64,7 @@ curl --fail -G http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=histo
 
 [08의 복구 절차](08-recovery.md)로 모델 요청은 유지한 채 exporter만 잠시 중지·재시작합니다. 완료 후 **이 LAB이 만든 이름만** 종료합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 docker stop gpu-lab-grafana gpu-lab-prometheus gpu-lab-dcgm
 ```

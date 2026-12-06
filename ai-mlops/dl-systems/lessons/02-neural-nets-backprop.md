@@ -85,11 +85,16 @@ source ai-mlops/dl-systems/labs/env.sh
 dls backprop
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 수치 미분 ∂L/∂W1[2,59] = 0.077621, 역전파 = 0.077621
 epoch    0  loss 1.126  정확도 0.33
 epoch  400  loss 0.055  정확도 1.00
-...
+epoch  800  loss 0.026  정확도 1.00
+epoch 1200  loss 0.016  정확도 1.00
+epoch 1600  loss 0.012  정확도 1.00
 epoch 2000  loss 0.009  정확도 1.00
 ```
 

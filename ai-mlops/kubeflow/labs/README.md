@@ -4,7 +4,7 @@
 
 [WSL2 설정](../wsl2.md) · [Vagrant 설정](../environment.md) · [커리큘럼](../curriculum.md) · [평가](../assessment.md)
 
-**LAB 01의 호스트 명령 외에는 선택한 Ubuntu Bash**에서 실행합니다. WSL2는 Dashboard port-forward, Vagrant는 port-forward와 SSH 터널을 유지하고 새 터미널을 엽니다. WSL2의 새 터미널은 [설정 3절](../wsl2.md#3-설치접속)의 `LAB_ROOT`, `PATH`, `KUBECONFIG`를 먼저 설정합니다. 매번 다음 대상 확인부터 시작합니다.
+**LAB 01의 호스트 명령 외에는 선택한 Ubuntu Bash**에서 실행합니다. WSL2는 Dashboard port-forward, Vagrant는 port-forward와 SSH 터널을 유지하고 새 터미널을 엽니다. WSL2의 새 터미널은 [설정 3절](../wsl2.md#3-설치접속)의 `LAB_ROOT`, `PATH`, `KUBECONFIG`를 먼저 설정합니다. 매번 다음 대상 확인부터 시작합니다. 클러스터 생성·설치·점검은 `source ai-mlops/kubeflow/labs/env.sh` 후 `lab_up`·`lab_check`, 클러스터 삭제는 `lab_down`으로도 할 수 있습니다([LAB 표준](../../../foundations/lab-standard.md)).
 
 ```bash
 export LAB_ROOT="${LAB_ROOT:-/workspace}"   # Vagrant 기본; WSL2는 앞서 설정한 checkout 경로
@@ -141,6 +141,7 @@ KServe `Standard` 모드와 replica 1을 사용합니다. Knative scale-to-zero�
 
 게스트 터미널 C에서 predictor Pod 이름을 확인한 뒤 직접 포워딩합니다.
 
+<!-- lab: skip reason="다른 터미널에서 port-forward를 유지하는 명령" -->
 ```bash
 kubectl -n "$KF_NAMESPACE" get pods -l serving.kserve.io/inferenceservice=centroid
 PREDICTOR_POD=$(kubectl -n "$KF_NAMESPACE" get pods -l serving.kserve.io/inferenceservice=centroid -o jsonpath='{.items[0].metadata.name}')
@@ -149,6 +150,7 @@ kubectl -n "$KF_NAMESPACE" port-forward --address=127.0.0.1 "pod/$PREDICTOR_POD"
 
 다른 **게스트** 터미널에서:
 
+<!-- lab: skip reason="다른 터미널의 port-forward(8081)가 떠 있어야 함" -->
 ```bash
 curl -fsS http://127.0.0.1:8081/v1/models/centroid
 curl -sS -i http://127.0.0.1:8081/v1/models/centroid:predict -H 'Content-Type: application/json' -d '{"instances":[[0,0],[3,3]]}'

@@ -8,12 +8,14 @@
 
 터미널 A에서 작은 Qwen을 실행합니다. 첫 로딩은 수 분 걸릴 수 있으며 API readiness 전에는 부하를 시작하지 않습니다.
 
+<!-- lab: paid tier=gpu skip reason="서버를 띄워 두는 터미널(A)" -->
 ```bash
 VLLM_USE_V1=1 VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1 OMP_NUM_THREADS=4 "$PY" -m vllm.entrypoints.openai.api_server --model Qwen/Qwen2.5-0.5B-Instruct --revision "$LLM_REV" --served-model-name lab-model --host 127.0.0.1 --port 18351 --dtype half --max-model-len 256 --max-num-seqs 2 --gpu-memory-utilization 0.45 --enforce-eager --disable-log-requests
 ```
 
 C에서 정상 API와 부하 전 지표를 확인합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 curl --fail http://127.0.0.1:18351/v1/models
 curl --fail http://127.0.0.1:18351/metrics > "$LAB_RESULTS/04-vllm-before.txt"
@@ -22,12 +24,14 @@ curl --fail http://127.0.0.1:18351/metrics > "$LAB_RESULTS/04-vllm-before.txt"
 
 B에서 동시 수집을 시작합니다.
 
+<!-- lab: paid tier=gpu skip reason="다른 터미널(A)에서 관측을 켜 두는 명령" -->
 ```bash
 "$PY" scripts/observe.py --seconds 150 --metrics-url http://127.0.0.1:18351/metrics --output "$LAB_RESULTS/04-vllm-observe"
 ```
 
 C에서 **동시성만** 변경합니다. 첫 오류/10초 초과로 client가 중단되면 증가를 멈춥니다. shell loop로 모든 조건을 자동 밀어붙이지 않습니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 "$PY" scripts/http_load.py --kind vllm --url http://127.0.0.1:18351 --stream --concurrency 1 --seconds 30 --output "$LAB_RESULTS/04-vllm-c1.json"
 "$PY" scripts/http_load.py --kind vllm --url http://127.0.0.1:18351 --stream --concurrency 2 --seconds 30 --output "$LAB_RESULTS/04-vllm-c2.json"
@@ -50,6 +54,7 @@ vLLM 0.8.5의 [metric 정의](https://docs.vllm.ai/en/v0.8.5/serving/metrics.htm
 
 A에서 `Ctrl+C`, `nvidia-smi`로 모델 프로세스 종료를 확인합니다. TEI는 RTX 3050 **SM86**용 이미지이며 다른 GPU에 무조건 재사용하지 않습니다.
 
+<!-- lab: paid tier=gpu skip reason="서버를 띄워 두는 터미널(A)" -->
 ```bash
 export TEI_IMAGE=ghcr.io/huggingface/text-embeddings-inference@sha256:57f80068bbdd3cf8c8899e8347b91ff30d45c3b608cefab5974bb9ac90ffe3b9
 mkdir -p "$HF_HOME/hub"
@@ -60,6 +65,7 @@ docker run --rm --name gpu-lab-tei --gpus all -p 127.0.0.1:18352:80 -v "$HF_HOME
 
 다른 터미널 C에서 health와 정상 요청을 확인합니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 curl --fail http://127.0.0.1:18352/health
 "$PY" scripts/http_load.py --kind tei --url http://127.0.0.1:18352 --batch 2 --seconds 1 --max-requests 1 --output "$LAB_RESULTS/04-tei-smoke.json"
@@ -67,12 +73,14 @@ curl --fail http://127.0.0.1:18352/health
 
 B:
 
+<!-- lab: paid tier=gpu skip reason="다른 터미널(A)에서 관측을 켜 두는 명령" -->
 ```bash
 "$PY" scripts/observe.py --seconds 120 --metrics-url http://127.0.0.1:18352/metrics --output "$LAB_RESULTS/04-tei-observe"
 ```
 
 C:
 
+<!-- lab: paid tier=gpu -->
 ```bash
 "$PY" scripts/http_load.py --kind tei --url http://127.0.0.1:18352 --batch 2 --seconds 30 --output "$LAB_RESULTS/04-tei-b2.json"
 "$PY" scripts/http_load.py --kind tei --url http://127.0.0.1:18352 --batch 8 --seconds 30 --output "$LAB_RESULTS/04-tei-b8.json"

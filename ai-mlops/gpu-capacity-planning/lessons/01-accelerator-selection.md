@@ -71,13 +71,16 @@ flowchart TB
 AWS 계정 없이 공개 요금 파일에서 사양과 요금을 함께 뽑습니다. 파일 전체(수 GB)를 받지 않고 스트리밍으로 필요한 줄만 읽습니다.
 
 ```bash
-cd engineering-foundations-lab/ai-mlops/gpu-capacity-planning/labs
+cd ai-mlops/gpu-capacity-planning/labs   # 저장소 루트에서
 python3 prices.py --region us-east-2
 ```
 
-예상 출력 (2026-12-03 게시본):
+예상 출력:
 
+<!-- lab: expect match=lines -->
 ```text
+# source: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261203190139/us-east-2/index.csv
+# "Publication Date","2026-12-03T19:01:39Z"
 instance               USD/h  GPU        GPU mem  vCPU    memory
 g4dn.xlarge            0.526    1          16 GB     4    16 GiB
 inf2.xlarge            0.758    1          32 GB     4    16 GiB
@@ -85,8 +88,15 @@ g6.xlarge              0.805    1          24 GB     4    16 GiB
 g5.xlarge              1.006    1          24 GB     4    16 GiB
 trn1.2xlarge           1.344    1          32 GB     8    32 GiB
 g6e.xlarge             1.861    1          48 GB     4    32 GiB
-...
+g4dn.12xlarge          3.912    4          64 GB    48   192 GiB
+g6.12xlarge            4.602    4          96 GB    48   192 GiB
+g5.12xlarge            5.672    4          96 GB    48   192 GiB
+g6e.12xlarge          10.493    4         192 GB    48   384 GiB
+trn1.32xlarge         21.500   16         512 GB   128   512 GiB
+p4d.24xlarge          21.958    8    320 GB HBM2    96  1152 GiB
+g6e.48xlarge          30.131    8         384 GB   192  1536 GiB
 p5.48xlarge           55.040    8    640 GB HBM3   192  2048 GiB
+p5en.48xlarge         63.296    8   141 GB HBM3e   192  2048 GiB
 p6-b200.48xlarge     113.933    8  1432 GB HBM3e   192  2048 GiB
 # 이 리전에 없음: trn2.48xlarge
 ```

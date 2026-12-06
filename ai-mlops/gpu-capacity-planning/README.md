@@ -27,7 +27,16 @@ GPU를 쓰기 전에 답해야 하는 질문 세 가지를 다룹니다. **어�
 | [labs/sizing.py](labs/sizing.py) | 추론·학습 메모리, KV cache 용량, 인스턴스별 적합 여부 |
 | [labs/prices.py](labs/prices.py) | AWS Price List(공개)에서 GPU 인스턴스 온디맨드 시간당 요금 추출 |
 | [labs/cb_probe.py](labs/cb_probe.py) | Capacity Block 가용 수량 이진 탐색 (조회만, `--mock`으로 오프라인 연습) |
+| [labs/env.sh](labs/env.sh) | `sizing`·`prices`·`cb_probe` 단축 함수, `lab_up`·`lab_check`·`lab_down` |
+| [labs/lab.yaml](labs/lab.yaml) | LAB 메타데이터(비용·검증 상태·CI) |
 | [labs/validation.md](labs/validation.md) | 실제로 실행해 본 범위 |
+
+강의의 LAB 블록은 저장소 루트에서 공통 러너로 한 번에 실행하고 예상 출력과 비교합니다([LAB 표준](../../foundations/lab-standard.md)). 요금 숫자는 AWS가 갱신할 때마다 바뀌므로 비교에서 가립니다.
+
+```bash
+python3 scripts/lab_run.py ai-mlops/gpu-capacity-planning        # 00~04 전체(약 10초, 공개 요금 파일 스트리밍)
+python3 scripts/lab_run.py ai-mlops/gpu-capacity-planning 02     # 한 강의만
+```
 
 ## 다른 코스와의 연결
 

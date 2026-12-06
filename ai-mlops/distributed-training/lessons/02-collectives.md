@@ -82,6 +82,7 @@ NCCL도 같은 순서입니다. PyTorch의 `init_process_group`이 MASTER_ADDR�
 
 튜토리얼의 참고값(p6-b200 2노드, 16 GiB): 호스트 all-reduce algbw 374 GB/s · busbw 702 GB/s, all-to-all algbw 95 GB/s, `fi_pingpong` 64B 10.85 µs. 노드당 EFA 약 400 GB/s의 94%입니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
 # 튜토리얼의 호스트 2노드 측정 명령 (p5·p6 노드에서, 참고용)
 TESTDIR=/usr/local/cuda-13.2/efa/test-cuda-13.2
@@ -109,23 +110,33 @@ srun -N2 --ntasks-per-node=8 --cpus-per-task=24 --gres=gpu:8 --mpi=pmix \
 
 ### 5-2. rank 수를 바꿔 측정
 
+01 강의의 3노드 클러스터를 씁니다. 저장소 루트에서 시작하며, 클러스터를 이미 지웠다면 `docker compose up`이 다시 띄웁니다(떠 있으면 그대로 둠).
+
 ```bash
+source ai-mlops/distributed-training/labs/env.sh
 cd ai-mlops/distributed-training/labs/slurm
-docker compose exec node1 bash
-# node1 컨테이너 안
-cd /shared/jobs
+docker compose up -d --build
+until docker compose exec -T node1 sinfo -h -t idle -o %D 2>/dev/null | grep -qx 3; do sleep 2; done
+n1 <<'SH'
 srun -N2 --ntasks-per-node=1 bash -c 'MASTER_ADDR=node1 MASTER_PORT=29511 python3 ring_allreduce.py --sizes 64K,4M,16M'
 srun -N3 --ntasks-per-node=2 bash -c 'MASTER_ADDR=node1 MASTER_PORT=29512 python3 ring_allreduce.py --sizes 64K,4M,16M'
+SH
 ```
 
-예상 결과(실측, 숫자는 PC마다 다름):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
-world=2 ring: r0@172.18.0.3 -> r1@172.18.0.4 -> r0
+world=2 ring: r0@172.19.0.2 -> r1@172.19.0.3 -> r0
    size(B)   time(ms)  algbw(MB/s)  busbw(MB/s)  check
-  16777216      99.65        168.4        168.4     OK
-world=6 ring: r0@172.18.0.3 -> r1@172.18.0.3 -> r2@172.18.0.4 -> r3@172.18.0.4 -> r4@172.18.0.2 -> r5@172.18.0.2 -> r0
-  16777216     279.78         60.0         99.9     OK
+     65536       5.50         11.9         11.9     OK
+   4194304      33.53        125.1        125.1     OK
+  16777216     121.02        138.6        138.6     OK
+world=6 ring: r0@172.19.0.2 -> r1@172.19.0.2 -> r2@172.19.0.3 -> r3@172.19.0.3 -> r4@172.19.0.4 -> r5@172.19.0.4 -> r0
+   size(B)   time(ms)  algbw(MB/s)  busbw(MB/s)  check
+     65536       3.87         16.9         28.2     OK
+   4194304     142.78         29.4         49.0     OK
+  16777216     493.28         34.0         56.7     OK
 ```
 
 읽는 법:
@@ -137,17 +148,20 @@ world=6 ring: r0@172.18.0.3 -> r1@172.18.0.3 -> r2@172.18.0.4 -> r3@172.18.0.4 -
 ### 5-3. 느린 노드 하나 만들기
 
 ```bash
-exit                                            # 컨테이너 밖으로
 docker compose exec node3 tc qdisc add dev eth0 root tbf rate 50mbit burst 32kbit latency 400ms
 docker compose exec node1 bash -c 'cd /shared/jobs; srun -N3 --ntasks-per-node=1 bash -c "MASTER_ADDR=node1 MASTER_PORT=29531 python3 ring_allreduce.py --sizes 64K,4M,16M --iters 2"'
 docker compose exec node3 tc qdisc del dev eth0 root
 ```
 
-예상 결과(실측):
+예상 출력:
 
+<!-- lab: expect -->
 ```text
+world=3 ring: r0@172.19.0.2 -> r1@172.19.0.3 -> r2@172.19.0.4 -> r0
    size(B)   time(ms)  algbw(MB/s)  busbw(MB/s)  check
-  16777216    3766.50          4.5          5.9     OK
+     65536      16.43          4.0          5.3     OK
+   4194304     953.58          4.4          5.9     OK
+  16777216    3827.56          4.4          5.8     OK
 ```
 
 node3 하나만 50 Mbit/s(약 6 MB/s)로 묶었는데 **전체 busbw가 약 6 MB/s로 떨어집니다.** ring은 가장 느린 링크 속도로 돈다는 뜻입니다. 튜토리얼의 판정 지침 "노드를 늘렸을 때 값이 크게 떨어지면 노드를 절반씩 나눠 다시 측정해 문제 노드를 좁힌다"가 이 때문입니다.
@@ -163,8 +177,9 @@ node3 하나만 50 Mbit/s(약 6 MB/s)로 묶었는데 **전체 busbw가 약 6 MB
 
 Deep Learning Base OSS Nvidia Driver GPU AMI(Ubuntu 24.04)로 띄우면 nccl-tests가 들어 있습니다. 경로는 AMI 버전마다 다르니 먼저 찾습니다.
 
+<!-- lab: paid tier=gpu -->
 ```bash
-# GPU 인스턴스 안에서 (이 저장소에서는 실행하지 못한 명령입니다)
+# GPU 인스턴스 안에서
 ls -d /usr/local/cuda-*/efa/test-cuda-*/ 2>/dev/null
 TESTDIR=$(ls -d /usr/local/cuda-*/efa/test-cuda-*/ | tail -1)
 nvidia-smi topo -m                                   # GPU 사이가 PIX/PHB/SYS 인지 (NV# 가 없으면 NVLink 없음)
@@ -177,6 +192,14 @@ grep -E "via (P2P|SHM)" nccl-allreduce.log | head -4
 ```
 
 끝나면 인스턴스를 종료하고 `gpu_left`([aws-lab.sh](../labs/aws-lab.sh))로 확인합니다.
+
+### 5-5. 정리
+
+로컬 클러스터를 지웁니다(`labs/slurm` 폴더에서).
+
+```bash
+docker compose down -v
+```
 
 ## 6. 제약사항
 

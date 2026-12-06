@@ -99,6 +99,7 @@ sequenceDiagram
 
 ### 5-1. 준비와 클러스터 (약 15분, $0.10/h)
 
+<!-- lab: paid tier=gpu -->
 ```bash
 export AWS_REGION=us-east-2
 source ai-mlops/distributed-training/labs/kuberay/run.sh
@@ -111,6 +112,7 @@ step2_nodes         # GPU NodeClass·NodePool·PVC
 
 ### 5-2. 이미지와 operator
 
+<!-- lab: paid tier=gpu -->
 ```bash
 step3_image         # NeMo 26.08 기반 빌드·ECR push (빌드 머신 디스크 100GB)
 step4_operator      # KubeRay operator 1.7.0
@@ -120,6 +122,7 @@ step4_operator      # KubeRay operator 1.7.0
 
 ### 5-3. 잡 제출과 관찰 (여기부터 $11.41/h)
 
+<!-- lab: paid tier=gpu skip reason="다른 터미널에서 watch 명령 병행" -->
 ```bash
 step5_submit
 kubectl get rayjob qwen3-lora -w          # Initializing → Running → Complete
@@ -138,6 +141,7 @@ kubectl logs -f $HEAD -c ray-job-submitter
 
 ### 5-4. 확인과 어댑터 받기 (잡 종료 후 10분 안에)
 
+<!-- lab: paid tier=gpu -->
 ```bash
 verify              # L40S 4장·드라이버 580+, ray status의 GPU 4.0, NCCL 채널 via P2P 또는 SHM, 어댑터 파일
 fetch_adapter       # lab-workspaces/aws-gpu/out/qwen3-8b-lora
@@ -147,6 +151,7 @@ NCCL 로그에서 각 rank가 `nranks 4`이고 채널이 `via P2P/...` 또는 `v
 
 ### 5-5. 정리 (꼭 끝까지)
 
+<!-- lab: paid tier=gpu -->
 ```bash
 cleanup             # RayJob·operator·PVC(EBS)·NodePool·클러스터·ECR 삭제, 요금 합계, 남은 GPU·클러스터 확인
 ```

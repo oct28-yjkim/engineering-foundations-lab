@@ -95,6 +95,9 @@ ll_up 06-obs.yaml db obs && mock_reset >/dev/null
 cat "$LL_LAB/prometheus.yml"
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 LiteLLM 준비됨 (config: 06-obs.yaml)
 # 06강: Prometheus 가 LiteLLM /metrics 를 5초마다 긁어 감
@@ -119,6 +122,8 @@ curl -s --noproxy '*' "$LL_URL/metrics/" -H "Authorization: Bearer $LITELLM_MAST
   | sed -E 's/.*model_id="([^"]{0,8})[^"]*".*requested_model="([^"]*)".*status_code="([^"]*)".* ([0-9.]+)$/deployment=\1 model=\2 status=\3 count=\4/'
 ```
 
+출력 예시(무작위 분배):
+
 ```text
 no key -> HTTP 401
 deployment=None model= status=401 count=1.0
@@ -139,22 +144,23 @@ curl -s --noproxy '*' "$LL_URL/metrics/" -H "Authorization: Bearer $LITELLM_MAST
 mock a reset
 ```
 
+출력 예시(무작위 분배):
+
 ```text
 {"backend":"mock-a","status":500,"latency_ms":0,"fail_every":1,"context":4096}
 [mock-b #8] A 장애 1 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-[mock-b #9] A 장애 2 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-[vllm-mock #1] A 장애 3 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
-[mock-b #10] A 장애 4 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-[mock-b #11] A 장애 5 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-[mock-b #12] A 장애 6 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-[mock-b #13] A 장애 7 | http://mock-b:8000/v1 | retries=0 fallbacks=0
-[mock-b #14] A 장애 8 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+[mock-b #9] A 장애 2 | http://mock-b:8000/v1 | retries=1 fallbacks=0
+[mock-b #10] A 장애 3 | http://mock-b:8000/v1 | retries=1 fallbacks=0
+[mock-b #11] A 장애 4 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+[mock-b #12] A 장애 5 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+[mock-b #13] A 장애 6 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+[mock-b #14] A 장애 7 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+[mock-b #15] A 장애 8 | http://mock-b:8000/v1 | retries=0 fallbacks=0
 litellm_deployment_state{http://mock-b:8000/v1} 0.0
 litellm_deployment_state{http://mock-a:8000/v1} 1.0
 litellm_deployment_state{http://mock-a:8000/v1} 2.0
-litellm_deployment_state{http://vllm-mock:8000/v1/chat/completions} 0.0
 litellm_deployment_cooled_down_total{http://mock-a:8000/v1} 1.0
-litellm_deployment_failure_responses_total{http://mock-a:8000/v1} 1.0
+litellm_deployment_failure_responses_total{http://mock-a:8000/v1} 2.0
 {"backend":"mock-a","status":0}
 ```
 
@@ -175,6 +181,8 @@ for q in \
 done
 ```
 
+출력 예시(무작위 분배):
+
 ```text
 {"job":"litellm","health":"up","lastError":""}
 # sum by (requested_model, status_code) (litellm_proxy_total_requests_metric_total{route="/v1/chat/completions"})
@@ -182,14 +190,11 @@ done
 # max by (api_base) (litellm_deployment_state)
 [{"api_base":"http://mock-b:8000/v1"},"0"]
 [{"api_base":"http://mock-a:8000/v1"},"2"]
-[{"api_base":"http://vllm-mock:8000/v1/chat/completions"},"0"]
 # sum by (model) (litellm_spend_metric_total)
-[{"model":"claude-lab"},"0.030600000000000023"]
+[{"model":"claude-lab"},"0.03150000000000002"]
 [{"model":"gpt-lab"},"0.0027"]
-[{"model":"lab-model"},"0"]
 # histogram_quantile(0.95, sum by (le, model_group) (rate(litellm_request_total_latency_metric_bucket[1m])))
 [{"model_group":"chat"},"0.02425"]
-[{"model_group":"backup"},"NaN"]
 ```
 
 브라우저에서 `http://127.0.0.1:9090`을 열어 같은 식을 Graph 탭에 넣어도 됩니다. 경보 규칙 예시:
@@ -211,13 +216,14 @@ docker compose -f "$LL_LAB/compose.yaml" exec -T postgres psql -U litellm -c \
      FROM "LiteLLM_SpendLogs" GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;'
 ```
 
+출력 예시(무작위 분배):
+
 ```text
- model_group |                 api_base                  | status  | n  |  usd   | avg_ms 
--------------+-------------------------------------------+---------+----+--------+--------
- backup      | http://vllm-mock:8000/v1/chat/completions | success |  1 | 0.0000 |    166
- chat        | http://mock-a:8000/v1/                    | success |  3 | 0.0027 |      7
- chat        | http://mock-b:8000/v1/                    | success | 34 | 0.0306 |      7
-(3 rows)
+ model_group |        api_base        | status  | n  |  usd   | avg_ms
+-------------+------------------------+---------+----+--------+--------
+ chat        | http://mock-a:8000/v1/ | success |  3 | 0.0027 |     16
+ chat        | http://mock-b:8000/v1/ | success | 35 | 0.0315 |     10
+(2 rows)
 ```
 
 지표는 "지금 얼마나"를, SpendLogs는 "정확히 누가·무엇을"을 답합니다. 실패 행은 재시도 끝에 성공한 요청에는 남지 않고, 클라이언트에게 최종 실패로 나간 요청에 남습니다.
@@ -228,8 +234,11 @@ docker compose -f "$LL_LAB/compose.yaml" exec -T postgres psql -U litellm -c \
 ll_logs 400 | grep -m1 'InternalServerError' | jq -c '{level, timestamp, component, message: .message[0:140]}'
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-{"level":"INFO","timestamp":"2026-12-06T05:52:34.732571","component":"LiteLLM Router","message":"litellm.acompletion(model=openai/gpt-lab) Exception litellm.InternalServerError: InternalServerError: OpenAIException - [mock-a] internal se"}
+{"level":"INFO","timestamp":"2026-12-06T08:30:58.684301","component":"LiteLLM Router","message":"litellm.acompletion(model=openai/gpt-lab) Exception litellm.InternalServerError: InternalServerError: OpenAIException - [mock-a] internal se"}
 ```
 
 ```bash

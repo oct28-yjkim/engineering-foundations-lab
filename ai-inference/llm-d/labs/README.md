@@ -5,12 +5,12 @@
 [설치](../environment.md)를 마칩니다. **저장소 루트의 Bash**에서 매 터미널마다 context를 고정합니다.
 
 ```bash
-export KUBECONFIG="$PWD/ai/llm-d/runs/kubeconfig"
+export KUBECONFIG="$PWD/ai-inference/llm-d/runs/kubeconfig"
 export LAB_KUBE_CONTEXT=kind-llmd-lab
 source ai-inference/llm-d/scripts/common.sh
 ```
 
-`k`, `h`는 명시한 context만 사용하는 helper입니다. port-forward는 별도 터미널에서 유지합니다. 다음 명령의 배포 대상은 simulator이고 실제 GPU backend로 바꾼 뒤에는 deployment 이름을 섞지 않습니다.
+`k`, `h`는 명시한 context만 사용하는 helper입니다. 클러스터 생성·설치·port-forward를 한 번에 하려면 `source ai-inference/llm-d/labs/env.sh` 후 `lab_up`, 확인은 `lab_check`, 클러스터 삭제는 `lab_down`입니다. `python3 scripts/lab_run.py ai-inference/llm-d`는 `lab_up` → 아래 블록 → `lab_check` → `lab_down`을 차례로 실행합니다([LAB 표준](../../../foundations/lab-standard.md)). port-forward는 별도 터미널에서 유지합니다. 다음 명령의 배포 대상은 simulator이고 실제 GPU backend로 바꾼 뒤에는 deployment 이름을 섞지 않습니다.
 
 ## D01–03: 정상 경로와 endpoint 선택
 

@@ -100,6 +100,9 @@ source ai-mlops/dl-systems/labs/env.sh
 dls attention
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 epoch   5  loss 0.000  토큰 정확도 1.000
 epoch  10  loss 0.000  토큰 정확도 1.000
@@ -123,6 +126,9 @@ epoch  20  loss 0.000  토큰 정확도 1.000
 dls attention --pos 0
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 epoch   5  loss 1.601  토큰 정확도 0.363
 epoch  10  loss 1.509  토큰 정확도 0.391
@@ -147,6 +153,9 @@ epoch  20  loss 1.503  토큰 정확도 0.386
 dls attention --causal 1
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 epoch   5  loss 1.412  토큰 정확도 0.567
 epoch  10  loss 1.430  토큰 정확도 0.577
@@ -172,6 +181,9 @@ epoch  20  loss 1.455  토큰 정확도 0.564
 dls mha
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 X (2, 5, 16) → K,Q,V (2, 4, 5, 4) (B, heads, T, D/heads) → A (2, 4, 5, 5) → 출력 (2, 5, 16)
 헤드·배치 이중 루프 결과와 최대 오차 0.0e+00

@@ -6,10 +6,12 @@
 
 터미널 A에서 180초 관측을 시작한 뒤 B에서 실행합니다. 모델 첫 다운로드가 길면 다운로드가 끝난 후 새 관측 창으로 다시 측정합니다.
 
+<!-- lab: paid tier=gpu skip reason="다른 터미널(A)에서 관측을 켜 두는 명령" -->
 ```bash
 "$PY" scripts/observe.py --seconds 180 --output "$LAB_RESULTS/03-embedding"
 ```
 
+<!-- lab: paid tier=gpu -->
 ```bash
 "$PY" scripts/embed_load.py --device cpu --batch 2 --repeat 1 --revision "$EMBED_REV" --seconds 30 > "$LAB_RESULTS/03-cpu.jsonl"
 "$PY" scripts/embed_load.py --device cuda --batch 2 --repeat 1 --revision "$EMBED_REV" --seconds 30 > "$LAB_RESULTS/03-gpu-b2.jsonl"

@@ -99,6 +99,9 @@ source ai-inference/efficient-ai/labs/env.sh
 eff kv-size
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 KV 캐시 = 2(K,V) x 레이어 x KV헤드 x 헤드차원 x 토큰 x 배치 x 2바이트(fp16)
 모델                 L   H  KV    토큰당 KB       8K토큰      32K토큰     128K토큰
@@ -118,6 +121,9 @@ GQA가 없는 Llama-2-7B는 같은 7~8B급인데 토큰당 4배입니다. 128K �
 eff kv-size --model llama-3.1-8b --dtype fp8 --batch 16
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
 KV 캐시 = 2(K,V) x 레이어 x KV헤드 x 헤드차원 x 토큰 x 배치 x 1바이트(fp8)
 모델                 L   H  KV    토큰당 KB       8K토큰      32K토큰     128K토큰
@@ -135,9 +141,12 @@ FP8로 절반이 돼도 배치 16 × 32K면 32GB입니다. 가중치(8B × 2바�
 eff kv-decode
 ```
 
+예상 출력:
+
+<!-- lab: expect -->
 ```text
-KV 캐시 없음: 프롬프트 128 + 새 토큰 128개     926.3 ms  (  138.2 토큰/s)
-KV 캐시 사용: 프롬프트 128 + 새 토큰 128개     288.8 ms  (  443.2 토큰/s)
+KV 캐시 없음: 프롬프트 128 + 새 토큰 128개   21445.7 ms  (    6.0 토큰/s)
+KV 캐시 사용: 프롬프트 128 + 새 토큰 128개   11176.8 ms  (   11.5 토큰/s)
 ```
 
 짧은 길이(256)에서도 3배 넘게 차이 납니다. 길이가 길수록 격차는 더 벌어집니다.
