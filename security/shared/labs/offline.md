@@ -1,6 +1,6 @@
 # CPU 모델: 권한·버전·만료·quorum의 경계를 반례로 이해하기
 
-이 문서는 **선택 원리 부록**입니다. 기본 학습은 [실제 제품 운영 실습](../operations.md)의 상태·지표·감사·소비자 관측과 회복 검증이며, 아래 모형 PASS는 운영 gate를 대체하지 않습니다. 코드와 과거 검증 기록은 원리 연구를 위해 보존합니다.
+이 문서는 **선택 원리 부록**입니다. 기본 학습은 [공통 강의](../lessons/00-overview-first-secret.md)의 상태·지표·감사·소비자 관측과 회복 검증이며, 아래 모형 PASS는 운영 gate를 대체하지 않습니다. 코드와 과거 검증 기록은 원리 연구를 위해 보존합니다.
 
 [공통 실습](README.md) · [OpenBao](../../openbao/README.md) · [Vault](../../vault/README.md) · [구현](offline_lab.py) · [테스트](test_offline_lab.py)
 

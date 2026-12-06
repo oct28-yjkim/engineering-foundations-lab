@@ -1,50 +1,108 @@
-# OpenBao와 Vault: 공통 원리, 다른 계약
+# Vault와 OpenBao 비교 — 무엇이 같고, 무엇이 다른가
 
-[보안 트랙](../README.md) · [OpenBao 소스](../openbao/source-reading.md) · [Vault 소스](../vault/source-reading.md) · [실습](labs/README.md)
+[코스 홈](../README.md) · [OpenBao 안내](../openbao/README.md) · [Vault 안내](../vault/README.md) · [공통 강의](lessons/00-overview-first-secret.md)
 
-확인일 **2026-10-04**. 학습 기준은 **OpenBao 2.7.1**, **HashiCorp Vault Community 2.1.1**입니다. 고정 버전은 재현 기준이지 최신 보안 상태나 모든 배포에 대한 사용 권고가 아닙니다. 실제 실행 전 [OpenBao 릴리스](https://github.com/openbao/openbao/releases)와 [Vault 보안 공지](https://discuss.hashicorp.com/c/security/52)를 다시 확인합니다.
+**한 줄 요약:** 두 제품은 API·CLI 문법·개념이 거의 같습니다. 그래서 강의는 하나로 배우고, 실제 차이는 **라이선스, Enterprise 전용 기능의 무료 제공 여부, 몇몇 기본값**에서 납니다. 아래 표는 모두 OpenBao 2.7.3과 Vault Community 2.2.2를 실제로 띄워 확인한 결과이고, 실측하지 않은 항목은 "문서"라고 표시했습니다.
 
-## 무엇을 비교해야 하는가
+## 1. 어떻게 갈라졌나
 
-| 항목 | 공통 개념 | 반드시 따로 확인할 계약 |
+```mermaid
+flowchart LR
+    V14["Vault 1.14<br/>(MPL 2.0, 2023)"] -->|"2023-08 라이선스 변경"| VB["Vault 1.15+<br/>BSL 1.1"]
+    V14 -->|"포크"| OB["OpenBao<br/>MPL 2.0, Linux Foundation"]
+    VB --> V2["Vault 2.x<br/>Community / Enterprise / HCP"]
+    OB --> O27["OpenBao 2.7<br/>namespace·control group·PQC 무료"]
+```
+
+## 2. 같은 것
+
+| 영역 | 내용 |
+| --- | --- |
+| API | `/v1/...` 경로, `X-Vault-Token`·`X-Vault-Namespace` 헤더, 응답 JSON 모양 |
+| CLI 문법 | `vault kv put` = `bao kv put`. 명령 이름만 다름 |
+| 핵심 개념 | barrier, Shamir seal, 토큰·정책, lease, KV v2, Database, Transit, PKI, Raft |
+| 설정 파일 | HCL 문법, `storage "raft"`, `listener "tcp"`, Agent의 `auto_auth`·`template` |
+| 공통 강의 LAB 결과 | 상태 코드·동작은 00~08 전 강의에서 같음 (출력 필드 몇 개만 다름) |
+
+## 3. 다른 것 (실측)
+
+| 항목 | OpenBao 2.7.3 | Vault Community 2.2.2 | 강의 |
+| --- | --- | --- | --- |
+| 라이선스 | MPL 2.0 | BSL 1.1 | - |
+| CLI·환경 변수 | `bao`, `BAO_*` | `vault`, `VAULT_*` | [00](lessons/00-overview-first-secret.md) |
+| 토큰 접두사 | `s.`, `b.` | `hvs.`, `hvb.` | [02](lessons/02-auth-policy-token.md) |
+| 기본 마운트 | 4개 | + `agent-registry/` | [00](lessons/00-overview-first-secret.md) |
+| Namespace | 무료 (`sys/namespaces` 200) | Enterprise (`enterprise-only feature`). 헤더는 무시되고 루트에 써짐 | [OpenBao](../openbao/README.md) |
+| 조각 재발급 | `operator rotate-keys`(토큰 필요), 옛 `rekey` 차단 | `operator rekey` | [01](lessons/01-seal-unseal.md) |
+| 클라우드 KMS auto-unseal | 외부 플러그인 | 내장 | [01](lessons/01-seal-unseal.md) |
+| Static seal·self-init | 있음 | 없음 | [OpenBao](../openbao/README.md) |
+| mlock | 기능 없음(설정 무시) | 지원, 컨테이너는 `IPC_LOCK` 필요 | [01](lessons/01-seal-unseal.md) |
+| deny 대소문자 | 구분 (`ADMIN`은 deny 안 됨 → 200) | 2.2.2부터 무시 (→ 403) | [02](lessons/02-auth-policy-token.md) |
+| Control group | 무료 (문서) | Enterprise | [02](lessons/02-auth-policy-token.md) |
+| KV metadata 필드 | 기본 필드 | + `created_by`, `deleted_by` | [03](lessons/03-kv-v2.md) |
+| 스냅샷에서 비밀 하나만 복구 | 없음 | Enterprise (문서) | [03](lessons/03-kv-v2.md) |
+| LDAP secrets engine | 외부 플러그인 | 내장 | [04](lessons/04-leases-dynamic-db.md) |
+| Transit ML-DSA | 무료 (`mldsa-44/65/87`) | Enterprise | [05](lessons/05-transit.md) |
+| PKI ML-DSA | `key_bits` 44/65/87 반영 | 생성은 되지만 항상 ML-DSA-44 | [06](lessons/06-pki.md) |
+| HSM·KMS 보관 키 | KMS 플러그인 (문서) | Managed Keys, Enterprise | [05](lessons/05-transit.md) |
+| audit 장치 켜기 | 설정 파일만 (API는 400) | API (`cli audit enable`) | [07](lessons/07-audit-agent.md) |
+| dev 서버 SIGHUP | 정상 reload | 설정 파일 없는 dev 모드는 panic | [07](lessons/07-audit-agent.md) |
+| Standby 읽기 | standby가 직접 응답, 일관성 헤더 | active로 전달 (performance standby는 Enterprise) | [08](lessons/08-raft-ha-snapshot.md) |
+| 리더 없는 standby health | 429 | 474 | [08](lessons/08-raft-ha-snapshot.md) |
+| 저장소 | Raft, PostgreSQL, PebbleDB. file 제거 | Raft, Consul 등 | [08](lessons/08-raft-ha-snapshot.md) |
+| 자동 스냅샷·DR 복제 | 없음 (cron + API) | Enterprise | [08](lessons/08-raft-ha-snapshot.md) |
+
+## 4. 무엇을 고를까
+
+| 상황 | 고를 것 | 이유 |
 | --- | --- | --- |
-| core/barrier/seal | storage 바깥의 암호 계층, sealed/unsealed 상태 | 키 계층·seal provider·rekey/rotation/migration·KMS 의존성 |
-| auth/identity | 인증된 principal을 token·policy에 연결 | issuer/audience/subject, alias와 mount accessor, token 형식·TTL·parent |
-| ACL | API path와 capability | selector 우선순위·namespace 해석·templating·sudo·parameter 제한 |
-| KV v2 | 버전·CAS·delete/undelete/destroy | plugin 버전·mount 옵션·metadata retention·error/response schema |
-| lease | 발급·갱신·만료·회수 | backend plugin의 실제 revoke·실패 재시도·DB 기존 세션 수명 |
-| transit/PKI | 키와 인증서 수명 관리 | 알고리즘/옵션·role constraints·rewrap·revocation 전달·검증 client |
-| Agent/SDK | 신원 부트스트랩·갱신·전달 | 지원 auth method, cache invalidation·파일 권한·앱 reload |
-| Raft/HA | 복제된 상태·정족수·leader | read/forwarding 조건·membership·snapshot·seal key·upgrade 호환성 |
-| 확장 기능 | namespace·복제·외부 plugin | 제품·edition·license·빌드 tag·지원되는 조합 |
+| 무료로 팀별 분리(namespace)가 필요 | OpenBao | Vault는 Enterprise 라이선스 필요 |
+| 이미 Vault Enterprise 계약·지원이 있음 | Vault | 복제·자동 스냅샷·지원 계약 |
+| HCP 관리형으로 운영 부담을 줄이고 싶음 | Vault (HCP) | OpenBao는 직접 운영 |
+| 오픈소스 라이선스가 조직 정책상 필수 | OpenBao | MPL 2.0 |
+| 클라우드 KMS auto-unseal을 설치 없이 바로 | Vault | OpenBao는 플러그인 추가 설치 |
+| 생태계 문서·예제 수 | Vault | 대부분의 블로그·도구가 Vault 기준. OpenBao도 API가 같아 대부분 그대로 적용 |
 
-API 한 번 성공한 것으로 storage format, token 수명, 실패 코드, 보안 정책의 동등성을 증명할 수 없습니다. fork 이력이나 비슷한 CLI 이름도 충분한 증거가 아닙니다.
+## 5. LAB: 같은 요청을 두 제품에 보내 차이 보기
 
-## 제품·edition을 섞지 않기
+[compare.sh](labs/compare.sh)는 두 제품의 dev 서버를 차례로 띄워 같은 요청을 보내고 결과를 나란히 보여 줍니다.
 
-OpenBao의 현재 문서는 [namespace](https://openbao.org/docs/concepts/namespaces/)를 제공하며, 해당 버전의 기능·격리 경계를 직접 검사합니다. Vault 문서에서 [namespace/SMT](https://developer.hashicorp.com/vault/docs/enterprise/namespaces)와 [DR/performance replication](https://developer.hashicorp.com/vault/docs/enterprise/replication)은 Enterprise 또는 해당 HCP 배포 조건이 붙습니다. 여기의 Community dev image가 이를 제공한다고 가정하지 않습니다. 두 제품의 namespace를 같은 구현이나 동일 관리 권한 경계로 취급하지 않습니다.
+```bash
+bash security/shared/labs/compare.sh
+```
 
-고정 소스의 [OpenBao LICENSE](https://github.com/openbao/openbao/blob/a5db72cef75c24b920ade02065b18dd8eb666bac/LICENSE)는 MPL-2.0, [Vault LICENSE](https://github.com/hashicorp/vault/blob/d78bbbe2d2f3d289c1ec29d431071beb23668212/LICENSE)는 Business Source License 1.1 조건을 담습니다. 개별 dependency/파일의 조건은 별도입니다. 이 문서는 법적 사용 가능성 판단이나 법률 자문을 제공하지 않습니다. Enterprise 계약·지원 범위도 별도로 확인합니다.
+예상 출력 (실측, 열 순서: 항목 | OpenBao | Vault):
 
-## 전환·마이그레이션 연구 계약
+```text
+version        | 2.7.3                                    | 2.2.2
+mounts         | cubbyhole/,identity/,secret/,sys/        | agent-registry/,cubbyhole/,identity/,secret/,sys/
+token_prefix   | s                                        | hvs
+namespaces     | 200                                      | 404
+audit_via_api  | 400                                      | 204
+transit_mldsa  | 200/400                                  | 400/400
+kv_write       | 200                                      | 200
+```
 
-[OpenBao 공식 in-place 가이드](https://openbao.org/docs/guides/migration/)가 명시한 검증 조합은 **Vault 1.14.1 → OpenBao 2.2.0, Raft, Shamir**입니다. 최신 Vault 저장 형식에 대한 보장을 명시하지 않습니다. 따라서 이 저장소 기준인 **Vault 2.1.1 ↔ OpenBao 2.7.1 상호 snapshot restore/in-place 교체는 제공하거나 검증한 기능이 아닙니다**. 순방향 성공도 역방향 rollback 가능성을 증명하지 않습니다.
+`transit_mldsa`는 "OpenBao 이름(`mldsa-44`) / Vault 이름(`ml-dsa`)"으로 각각 만든 결과입니다. 확인하고 싶은 요청을 `probe()` 함수에 한 줄씩 추가해 보세요.
 
-선택 연구는 먼저 별도 합성 대상에서 다음 명세를 작성합니다. 이 목록 자체는 운영 전환 승인서가 아닙니다.
+## 6. Vault → OpenBao 전환 점검표
 
-1. 버전·image digest·edition·storage·seal·auth·secret engine·외부 plugin·client/Agent를 inventory로 고정합니다. mount 목록에 있다는 것과 backend가 정상 초기화됐다는 것을 구별합니다.
-2. 정책의 허용/거부 matrix, KV version/CAS, token·lease·audit request ID 등 비교 가능한 계약을 정합니다. 실제 token 문자열 동일성은 목표가 아닙니다.
-3. 새 신원으로 재인증/재발급하고, DB role·PKI issuer·transit key의 이동 가능성과 불가능성을 따로 분류합니다. non-exportable key를 파일 복사로 옮길 수 있다고 가정하지 않습니다.
-4. 쓰기 소유자를 하나로 정하고 전환 시점·중복 발급·기존 lease·소비자 cache를 관리합니다. 단순 dual-write는 원자적 전환이 아닙니다.
-5. 별도 복원 대상·원래 seal key 접근·KMS 장애 대응·승인자·stop 조건을 확보합니다. 원본 data directory에 두 제품을 동시에 붙이지 않습니다.
-6. rollback은 바이너리 되돌리기가 아니라 **전환 후 생성한 데이터·외부 자격 증명·정책 변경을 포함한 상태 복구**로 시험합니다. 호환성을 증명하지 못하면 unsupported로 보고합니다.
-
-## 논문에서 실험으로
-
-| 원문 | 학습 질문 | 제출 실험 |
+| 점검 | 확인 방법 | 막히면 |
 | --- | --- | --- |
-| Saltzer·Schroeder, 1975, [The Protection of Information in Computer Systems](https://web.mit.edu/Saltzer/www/publications/protection/) | 최소 권한·기본 거부·완전 매개·역할 분리는 어디서 깨지는가? | `exact-acl`의 allow/deny oracle + 실제 client의 우회 경로·stale cache 반례 |
-| Shamir, CACM 1979, [How to Share a Secret](https://doi.org/10.1145/359168.359176) | k-of-n 분할의 수학적 가정과 운영상 key custody는 어떻게 다른가? | share 접근권·동시 유실·보관자 공모·rekey 책임을 표로 분석; 암호 직접 구현을 제품에 사용하지 않음 |
-| Ongaro·Ousterhout, 2014, [In Search of an Understandable Consensus Algorithm, extended](https://raft.github.io/raft.pdf) | leader election·log matching·commit·membership이 왜 각각 필요한가? | `raft-quorum` 후 실제 cluster의 term/index·ACK·failure timeline 비교; 단순 과반수 계산을 Raft 구현으로 부르지 않음 |
+| 버전 경로 | 공식 가이드는 **Vault 1.14.1 Community + Raft + Shamir** 조합만 검증. 그보다 새 Vault 데이터는 저장 형식 호환을 보장하지 않음 | 1.14.1보다 새 Vault라면 새 OpenBao 클러스터를 만들고 비밀을 API로 다시 넣는 방식이 안전 |
+| 플러그인 | 전환 전 `vault secrets list`·`vault auth list`로 목록 저장. OpenBao에 없는 플러그인 마운트는 기동 때 건너뛰고 읽으면 값이 없음 | 플러그인을 설치하거나 데이터를 옮긴 뒤 마운트 비활성화 |
+| Vault 2.x의 `agent-registry/` | 전환 후 이 마운트가 남아 보임 | 쓰지 않으면 정리 |
+| seal 설정 | `seal "awskms"` 등이 있으면 해당 플러그인 설치·등록 | 기동 시 seal 오류 |
+| 저장소 | `storage "file"`이면 Raft로 먼저 옮김 (`operator migrate`) | 기동 실패 |
+| audit | `sys/audit` API로 켜던 자동화를 설정 파일 `audit` 블록으로 변경 | API 400 |
+| 조각 재발급 절차 | `operator rekey` 런북을 `operator rotate-keys`로 수정 | 405 unsupported operation |
+| 정책의 deny | 대소문자만 다른 경로를 deny로 막고 있었다면 OpenBao는 구분하므로 경로를 모두 적기 | 의도치 않은 허용 |
+| 클라이언트 | `VAULT_ADDR`만 쓰는 SDK·Terraform provider는 그대로 동작. 옛 토큰은 TTL까지 유효하고 새 토큰은 `s.` 형식. 토큰 접두사(`hvs.`)를 검사하는 코드가 있다면 수정 | 토큰 형식 검증 실패 |
+| 순서 | Raft 스냅샷 백업 → follower부터 한 대씩 OpenBao로 교체·unseal → 리더는 step-down 후 마지막 | 리더부터 바꾸면 쓰기 중단 |
+| Enterprise 기능 | namespace·control group은 이름이 같아도 API 세부가 다를 수 있음 | 한 기능씩 실측 |
 
-논문의 원문/증명과 제품의 구체적 구현을 연결하되 동일하다고 단정하지 않습니다. 원문 전문을 복제하지 않으며 접근이 제한된 논문의 경우 출처와 읽지 못한 범위를 기록합니다. [OpenBao 보안 모델](https://openbao.org/docs/internals/security/)과 [Vault 보안 모델](https://developer.hashicorp.com/vault/docs/internals/security)의 공격자 가정을 별도로 읽습니다.
+## 더 보기
+
+- [OpenBao 마이그레이션 가이드 (Vault → OpenBao)](https://openbao.org/docs/guides/migration/)
+- [Vault 2.x 릴리스 노트](https://developer.hashicorp.com/vault/docs/updates/release-notes) · [OpenBao 2.7.0 릴리스 노트](https://openbao.org/community/release-notes/2-7-0/)
+- [InfoQ: OpenBao 2.7과 Vault 포크 현황](https://infoq.com/news/2026/11/vault-fork-openbao-27)

@@ -1,56 +1,138 @@
-# HashiCorp Vault: Zero to Hero → Secrets, Identity & Recovery Engineering
+# HashiCorp Vault — 제품별 안내
 
 [전체 지도](../../STUDY_GUIDE.md) › [비밀·신원 보안](../README.md) › HashiCorp Vault
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+**한 줄 요약:** Vault는 HashiCorp(현재 IBM)가 만드는 비밀 관리 서버로, 이 분야의 사실상 표준입니다. 무료인 **Community**와 유료인 **Enterprise·HCP(관리형)**로 나뉘고, 2023년부터 BSL 1.1 라이선스입니다. 이 코스의 LAB은 모두 Community로 진행합니다.
 
-비밀 저장을 시작점으로 인증·정책·수명·암호·운영·구현을 연결하는 **28주·14모듈·7강**입니다. 목표는 명령어 암기가 아니라 “누가 언제 무엇을 할 수 있고, 실패 후 어떤 상태가 남는가”를 독립적인 검산과 소스 근거로 설명하는 능력입니다. 기간 자체가 전문성을 보장하지 않습니다.
+개념과 LAB은 [공통 강의 00~08](../shared/lessons/00-overview-first-secret.md)에서 `PRODUCT=vault`로 그대로 진행합니다. 이 페이지에는 **Vault에만 해당하는 것**만 모았습니다.
 
-재현 기준은 **HashiCorp Vault Community 2.1.1**입니다. [릴리스](https://github.com/hashicorp/vault/releases/tag/v2.1.1)와 [소스 읽기 지도](source-reading.md)의 고정 revision을 사용하며, 실행마다 바이너리 버전·이미지 digest·plugin 버전·설정을 기록합니다. 기본 실습은 Community 범위입니다. Enterprise namespaces·복제·performance standby 및 HCP 관리형 서비스는 별도 제품·권한·환경이 필요한 비교 과제로 표시합니다. 공개 소스의 존재를 모든 버전의 오픈소스 라이선스나 Enterprise 기능 제공으로 해석하지 않습니다.
+## 1. 한눈에
 
-## 기본 LAB 입구
+| 항목 | 값 |
+| --- | --- |
+| 기준 버전 | Community 2.2.2 (2026-11-11, [릴리스 노트](https://developer.hashicorp.com/vault/docs/updates/release-notes)) |
+| 라이선스 | BSL 1.1. 내부 사용은 자유, Vault와 경쟁하는 호스팅 서비스 제공은 제한 |
+| CLI · 환경 변수 | `vault` · `VAULT_ADDR`, `VAULT_TOKEN` |
+| Docker 이미지 | `hashicorp/vault:2.2.2` (이미지 안 사용자 `vault`, 데이터 폴더 `/vault/file`) |
+| 토큰 모양 | `hvs.`(service), `hvb.`(batch) |
+| 운영 저장소 | Raft(권장), Consul 등 |
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. Community dev의 정상 KV·권한 경계를 먼저 확인하고 health·TTL·소비자 회복을 분리해서 진단합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
+## 2. 설치
 
-[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
-
-## 학습 순서
-
-1. [커리큘럼](curriculum.md)의 선수 조건을 점검합니다. Linux 프로세스/권한·HTTP/TLS·JWT·시간·트랜잭션·합의 기초가 부족하면 별도 보충합니다.
-2. [실제 운영 실습](operations.md)에서 status·지표·감사·소비자 baseline을 수집하고 증상별 경쟁 가설을 검증합니다. 환경 준비는 [공통 실습](../shared/labs/README.md)을 따릅니다.
-3. 아래 강의의 추가 수동 실험으로 범위를 넓히고 [소스](source-reading.md)에서 실제 책임 경계를 찾습니다.
-4. [평가표](assessment.md)에 실행한 범위와 미검증 항목을 분리하여 제출합니다.
-
-| 모듈 | 강의 | 핵심 질문 |
-| --- | --- | --- |
-| VL01–02 | [위협 모델·core·barrier·seal](lessons/01-threat-model-seal.md) | 보호 대상과 복호화 권한의 경계는 어디인가? |
-| VL03–04 | [identity·auth·ACL·token](lessons/02-identity-policy.md) | 누구에게 어느 경로의 어떤 연산을 허용하는가? |
-| VL05–06 | [KV v2·CAS·lease·동적 자격 증명](lessons/03-kv-leases.md) | 버전 충돌과 만료 이후의 외부 상태를 어떻게 검산하는가? |
-| VL07–08 | [Transit·암호·PKI·인증서 수명](lessons/04-transit-pki.md) | 키 변경과 암호문·인증서 소비자 변경은 어떻게 다른가? |
-| VL09–10 | [감사·관측·Agent·workload identity](lessons/05-audit-workloads.md) | 비밀 유출 없이 접근과 배포 상태를 설명할 수 있는가? |
-| VL11–12 | [Raft·HA·복원·업그레이드](lessons/06-raft-recovery.md) | 복제된 데이터와 실제 사용 가능한 서비스는 같은가? |
-| VL13–14 | [소스·제품 차이·이전·미니 연구](lessons/07-source-migration-research.md) | 호환성 가설을 구현과 실패 실험으로 반증할 수 있는가? |
-
-권장 시간은 **28주 × 주 12시간 = 336시간**입니다. VL14는 기존 자산으로 수행하는 2주 미니 연구이며, 별도 [8주 비밀·identity·복구 캡스톤](../../capstones/secrets-identity-recovery.md)은 추가 과정입니다. 제품 두 개를 병행하면 공통 원리는 재사용할 수 있으나 제품별 실행 증거를 서로 대신 제출할 수 없습니다.
-
-## 제공 범위와 증거 경계
-
-| 범위 | 제공물 또는 추가 과제 | 통과 증거·한계 |
-| --- | --- | --- |
-| OPS-BASELINE | [제품별 운영 runbook](operations.md): 실제 상태·핵심 지표·사건 triage | baseline·두 사건·회복 증거가 운영 gate; 실제 환경과 권한 필요 |
-| OFFLINE 선택 부록 | 공통 원리 모형 4개: `exact-acl`, `kv-cas`, `lease-clock`, `raft-quorum` | 결정 모형·수작업 oracle. 실제 제품 운영 gate를 대체하지 않음 |
-| LOCAL-DEV | 선택 실행용 제품별 Compose와 수동 절차 | 격리된 일회용 dev 서버의 API 결과. 자동 unseal·메모리 저장·단일 노드 |
-| AUTH-LAB | 별도 주체·claim·정책·token·TLS 추가 실험 | 허용뿐 아니라 거부 증거. root로 실행한 성공은 일반 주체 권한 증거가 아님 |
-| LIFECYCLE-LAB | DB dynamic secret·Transit·PKI·Agent 추가 실험 | 실제 외부 소비자 검산·만료/회전/재로드 시간선. 자동 환경 제공 없음 |
-| HA/RESTORE-LAB | 영속 다중 노드·seal·snapshot·복원·업그레이드 설계 | 독립 target·장애 원장·RPO/RTO. dev 모드로 대체 불가 |
-| BUILD | 고정 소스의 symbol·test 추적과 선택 빌드 | 읽기와 빌드/테스트 성공을 분리 |
-
-실제 dev fixture는 컨테이너 내부 loopback에서만 듣고 host port를 열지 않는 격리 실습입니다. dev 모드에는 운영용 TLS·seal ceremony·영속성·HA 보장이 없습니다. 실제 비밀, 운영 자격 증명, 운영 CA, KMS 계정을 넣지 않습니다. 현재 실행 여부는 [검증 기록](../shared/labs/validation.md)을 확인합니다.
-
-학습은 [운영 runbook](operations.md)의 읽기 전용 preflight로 시작합니다. 환경이 없으면 미준비·설계 상태로 남기며 실제 운영 통과로 표시하지 않습니다. 원리 반례를 보충할 때만 아래 선택 모형을 실행합니다.
+LAB은 Docker로 충분합니다. 서버에 직접 설치할 때는 공식 패키지 저장소를 씁니다.
 
 ```bash
-python3 -B security/shared/labs/offline_lab.py --lab all
+# Ubuntu
+wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" \
+  | sudo tee /etc/apt/sources.list.d/hashicorp.list
+sudo apt-get update && sudo apt-get install -y vault
+
+# Amazon Linux 2023
+sudo dnf install -y dnf-plugins-core
+sudo dnf config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+sudo dnf install -y vault
 ```
 
-Community/Enterprise/HCP의 기능·운영 책임을 분리하고, 지원되지 않는 Enterprise API를 Community 성공 사례로 보고하지 않습니다. 잘못된 정책·폐기·복원은 접근 상실이나 데이터 손실을 일으킬 수 있으므로 강의의 파괴적 과제는 전용 합성 자산에만 적용합니다. 실행하지 않은 보안·복구는 설계 완료 또는 미검증으로 남깁니다.
+```bash
+docker pull hashicorp/vault:2.2.2
+docker run --rm hashicorp/vault:2.2.2 version
+```
+
+```text
+Vault v2.2.2 (c56e7e670bd8c79104c27b6c10138226538a6db2), built 2026-11-11T13:53:02Z
+```
+
+## 3. 에디션별 기능
+
+| 기능 | Community | Enterprise / HCP |
+| --- | --- | --- |
+| KV, Database, Transit(기본 알고리즘), PKI, AppRole·JWT·Kubernetes auth | 있음 | 있음 |
+| Raft HA, Agent·Proxy, audit 장치(API로 켬) | 있음 | 있음 |
+| Namespace | 없음 (`enterprise-only feature`) | 있음 |
+| Performance standby(standby 읽기), DR·performance 복제 | 없음 | 있음 |
+| 자동 Raft 스냅샷, 스냅샷에서 KV·static role 하나만 복구 | 없음 | 있음 |
+| Control group, Sentinel 정책, MFA 강제 | 없음 | 있음 |
+| HSM(PKCS#11) seal, seal 이중화, Managed Keys | 없음 | 있음 |
+| Transit ML-DSA(crypto agility), Transform(FF1) | 없음 | 있음 |
+| Secret Sync, SCIM, Agentic IAM | 없음 | 있음 |
+
+Vault 2.x에서 Community에 들어온 변화 중 LAB에서 보이는 것:
+
+| 버전 | 변화 | 이 코스에서 |
+| --- | --- | --- |
+| 2.0 | 기본 마운트 `agent-registry/` 추가 | [00강](../shared/lessons/00-overview-first-secret.md) LAB 0-2 |
+| 2.0.1 | identity template 정책 경로 안의 `*`·`+`는 거부 | [02강](../shared/lessons/02-auth-policy-token.md) |
+| 2.0.2 | 공식 이미지에서 `IPC_LOCK` 기본 권한 제거 → 컨테이너는 `disable_mlock = true` 또는 `--cap-add IPC_LOCK` | [01강](../shared/lessons/01-seal-unseal.md) |
+| 2.2.1 | Agent SPIFFE auto-auth | [07강](../shared/lessons/07-audit-agent.md) |
+| 2.2.2 | explicit deny가 대소문자를 무시해 매칭 | [02강](../shared/lessons/02-auth-policy-token.md) LAB |
+
+## 4. LAB
+
+### LAB VL-1. Community에서 막혀 있는 기능 확인
+
+```bash
+export PRODUCT=vault
+source security/shared/labs/env.sh
+lab_up
+api POST sys/namespaces/team-a '{}' | jq -c '.errors'
+cli secrets enable transit >/dev/null
+api POST transit/keys/pq '{"type":"ml-dsa","parameter_set":"44"}' | jq -r '.errors[0]'
+```
+
+예상 출력 (실측):
+
+```text
+["enterprise-only feature"]
+key type ml-dsa is only available in enterprise versions of Vault
+```
+
+같은 양자 내성 서명 키를 OpenBao는 `mldsa-44` 타입으로 무료로 만듭니다([05강](../shared/lessons/05-transit.md) LAB 5-8).
+
+### LAB VL-2. namespace 헤더는 조용히 무시된다
+
+```bash
+curl -s --noproxy '*' -H "X-Vault-Token: $TOKEN" -H "X-Vault-Namespace: team-a" \
+  -X POST -d '{"data":{"k":"v"}}' "$ADDR/v1/secret/data/x" | jq -c '.data.version'
+api GET secret/data/x | jq -c '.data.data'
+```
+
+```text
+1
+{"k":"v"}
+```
+
+Community는 `X-Vault-Namespace`를 모르기 때문에 **오류 없이 루트의 `secret/`에 씁니다.** Enterprise나 OpenBao에서 쓰던 클라이언트를 Community로 옮기면 팀 간 비밀이 한곳에 섞일 수 있습니다.
+
+### LAB VL-3. audit 장치를 API로 켜기
+
+```bash
+cli audit enable file file_path=/tmp/audit.log
+cli audit list
+lab_down
+```
+
+```text
+Success! Enabled the file audit device at: file/
+Path     Type    Description
+----     ----    -----------
+file/    file    n/a
+```
+
+OpenBao는 같은 요청을 거절합니다([OpenBao 안내](../openbao/README.md)). 전체 감사 실습은 [07강](../shared/lessons/07-audit-agent.md)에 있습니다.
+
+## 5. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
+| --- | --- | --- |
+| BSL 라이선스 | 사내 사용은 자유. Vault를 서비스로 재판매하는 형태는 제한 | 용도가 애매하면 법무 검토 또는 OpenBao 검토 |
+| Community는 standby가 읽기를 처리하지 않음 | 읽기 부하가 전부 active 한 대에 몰림 | Agent 캐시, 클라이언트 측 캐시 |
+| 자동 스냅샷 없음 | 백업을 잊으면 복구 지점이 없음 | cron + `sys/storage/raft/snapshot` API ([08강](../shared/lessons/08-raft-ha-snapshot.md)) |
+| 2.2.2 dev 모드(설정 파일 없음)에 SIGHUP을 보내면 종료 | dev 컨테이너가 panic으로 꺼짐 (실측) | 설정 파일로 띄운 서버에서만 reload 사용 |
+| 컨테이너에 `IPC_LOCK`이 없으면 mlock 실패 | 운영 설정에서 기동 실패 | `--cap-add IPC_LOCK` 또는 `disable_mlock = true` + 스왑 끄기 |
+
+## 6. 더 보기
+
+- [Vault 문서](https://developer.hashicorp.com/vault/docs) · [Vault 2.x 릴리스 노트](https://developer.hashicorp.com/vault/docs/updates/release-notes)
+- [Vault Enterprise 기능 목록](https://developer.hashicorp.com/vault/docs/enterprise)
+- [진단 빠른 표](operations.md) · [소스로 더 보기](source-reading.md) (선택)

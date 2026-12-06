@@ -29,7 +29,7 @@ def context(host=HOST):
 
 def fixture(product="openbao"):
     prefix = "BAO" if product == "openbao" else "VAULT"
-    version = "2.7.1" if product == "openbao" else "2.1.1"
+    version = "2.7.3" if product == "openbao" else "2.2.2"
     image = f"openbao/openbao:{version}" if product == "openbao" else f"hashicorp/vault:{version}"
     tmpfs = {"/vault/file": "rw,noexec,nosuid,size=16m", "/vault/logs": "rw,noexec,nosuid,size=16m"} if product == "vault" else {}
     return [{"Id": CID, "State": {"Running": True},
@@ -49,7 +49,7 @@ def fixture(product="openbao"):
 
 def status(product="openbao"):
     return {"initialized": True, "sealed": False, "storage_type": "inmem",
-            "version": "2.7.1" if product == "openbao" else "2.1.1"}
+            "version": "2.7.3" if product == "openbao" else "2.2.2"}
 
 
 def root(product="openbao"):
