@@ -1,56 +1,179 @@
-# OpenBao: Zero to Hero → Secrets, Identity & Recovery Engineering
+# OpenBao — 제품별 안내
 
 [전체 지도](../../STUDY_GUIDE.md) › [비밀·신원 보안](../README.md) › OpenBao
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+**한 줄 요약:** OpenBao는 Vault 1.14(MPL 라이선스 마지막 버전)에서 갈라져 나온 **오픈소스 비밀 관리 서버**입니다. Linux Foundation(OpenSSF) 산하에서 개발하고, Vault와 같은 API·개념을 쓰면서 Vault에서는 Enterprise 전용인 기능 일부(namespace, 2인 승인, standby 읽기 확장)를 무료로 제공합니다.
 
-비밀 저장을 시작점으로 인증·정책·수명·암호·운영·구현을 연결하는 **28주·14모듈·7강**입니다. 목표는 명령어 암기가 아니라 “누가 언제 무엇을 할 수 있고, 실패 후 어떤 상태가 남는가”를 독립적인 검산과 소스 근거로 설명하는 능력입니다. 기간 자체가 전문성을 보장하지 않습니다.
+개념과 LAB은 [공통 강의 00~08](../shared/lessons/00-overview-first-secret.md)에서 `PRODUCT=openbao`로 그대로 진행합니다. 이 페이지에는 **OpenBao에만 해당하는 것**만 모았습니다.
 
-재현 기준은 **OpenBao 2.7.1**입니다. [릴리스](https://github.com/openbao/openbao/releases/tag/v2.7.1)와 [소스 읽기 지도](source-reading.md)의 고정 revision을 사용하며, 실행마다 바이너리 버전·이미지 digest·plugin 버전·설정을 기록합니다. OpenBao 고유 기능은 OpenBao 문서·해당 revision으로 확인합니다. Vault와 기원이 같아도 namespaces·정책 확장·저장소·plugin·토큰 동작의 현재 호환성을 가정하지 않습니다.
+## 1. 한눈에
 
-## 기본 LAB 입구
+| 항목 | 값 |
+| --- | --- |
+| 기준 버전 | 2.7.3 (2026-11-19, [릴리스 노트 2.7.0](https://openbao.org/community/release-notes/2-7-0/)) |
+| 라이선스 | MPL 2.0 |
+| CLI · 환경 변수 | `bao` · `BAO_ADDR`, `BAO_TOKEN` (`VAULT_*` 대신) |
+| Docker 이미지 | `openbao/openbao:2.7.3` (이미지 안 사용자 `openbao`, 데이터 폴더 `/openbao/file`) |
+| API | `/v1/...`, 헤더 `X-Vault-Token` · `X-Vault-Namespace` (Vault와 같음) |
+| 토큰 모양 | `s.`(service), `b.`(batch) |
+| 운영 저장소 | Raft(권장), PostgreSQL, PebbleDB(비HA). `file` 저장소는 2.7에서 제거 |
 
-**정상 기능 → 동작 원리 → 관측 → 제약 → 진단·복구** 순서로 시작합니다. 최소 권한 child로 정상 KV 읽기를 확인한 뒤 capability·서버 상태·TTL과 소비자 동작을 연결합니다. [제품별 기본 LAB 카드](operations.md#basic-lab)에서 정상 결과·직접 볼 지표·자주 만나는 사건 2개·회복 검산과 환경 제공 범위를 확인합니다.
+## 2. 설치
 
-[공통 LAB 계약](../../foundations/lab-contract.md)을 적용하며 **28주 심화 과정을 먼저 마칠 필요는 없습니다.** 실행 환경이나 수동 준비가 필요한 단계는 준비/미실행으로 구분하고, 아래 심화 커리큘럼은 기본 LAB 이후 필요한 부분부터 확장합니다.
-
-## 학습 순서
-
-1. [커리큘럼](curriculum.md)의 선수 조건을 점검합니다. Linux 프로세스/권한·HTTP/TLS·JWT·시간·트랜잭션·합의 기초가 부족하면 별도 보충합니다.
-2. [실제 운영 실습](operations.md)에서 status·지표·감사·소비자 baseline을 수집하고 증상별 경쟁 가설을 검증합니다. 환경 준비는 [공통 실습](../shared/labs/README.md)을 따릅니다.
-3. 아래 강의의 추가 수동 실험으로 범위를 넓히고 [소스](source-reading.md)에서 실제 책임 경계를 찾습니다.
-4. [평가표](assessment.md)에 실행한 범위와 미검증 항목을 분리하여 제출합니다.
-
-| 모듈 | 강의 | 핵심 질문 |
-| --- | --- | --- |
-| OB01–02 | [위협 모델·core·barrier·seal](lessons/01-threat-model-seal.md) | 보호 대상과 복호화 권한의 경계는 어디인가? |
-| OB03–04 | [identity·auth·ACL·token](lessons/02-identity-policy.md) | 누구에게 어느 경로의 어떤 연산을 허용하는가? |
-| OB05–06 | [KV v2·CAS·lease·동적 자격 증명](lessons/03-kv-leases.md) | 버전 충돌과 만료 이후의 외부 상태를 어떻게 검산하는가? |
-| OB07–08 | [Transit·암호·PKI·인증서 수명](lessons/04-transit-pki.md) | 키 변경과 암호문·인증서 소비자 변경은 어떻게 다른가? |
-| OB09–10 | [감사·관측·Agent·workload identity](lessons/05-audit-workloads.md) | 비밀 유출 없이 접근과 배포 상태를 설명할 수 있는가? |
-| OB11–12 | [Raft·HA·복원·업그레이드](lessons/06-raft-recovery.md) | 복제된 데이터와 실제 사용 가능한 서비스는 같은가? |
-| OB13–14 | [소스·제품 차이·이전·미니 연구](lessons/07-source-migration-research.md) | 호환성 가설을 구현과 실패 실험으로 반증할 수 있는가? |
-
-권장 시간은 **28주 × 주 12시간 = 336시간**입니다. OB14는 기존 자산으로 수행하는 2주 미니 연구이며, 별도 [8주 비밀·identity·복구 캡스톤](../../capstones/secrets-identity-recovery.md)은 추가 과정입니다. 제품 두 개를 병행하면 공통 원리는 재사용할 수 있으나 제품별 실행 증거를 서로 대신 제출할 수 없습니다.
-
-## 제공 범위와 증거 경계
-
-| 범위 | 제공물 또는 추가 과제 | 통과 증거·한계 |
-| --- | --- | --- |
-| OPS-BASELINE | [제품별 운영 runbook](operations.md): 실제 상태·핵심 지표·사건 triage | baseline·두 사건·회복 증거가 운영 gate; 실제 환경과 권한 필요 |
-| OFFLINE 선택 부록 | 공통 원리 모형 4개: `exact-acl`, `kv-cas`, `lease-clock`, `raft-quorum` | 결정 모형·수작업 oracle. 실제 제품 운영 gate를 대체하지 않음 |
-| LOCAL-DEV | 선택 실행용 제품별 Compose와 수동 절차 | 격리된 일회용 dev 서버의 API 결과. 자동 unseal·메모리 저장·단일 노드 |
-| AUTH-LAB | 별도 주체·claim·정책·token·TLS 추가 실험 | 허용뿐 아니라 거부 증거. root로 실행한 성공은 일반 주체 권한 증거가 아님 |
-| LIFECYCLE-LAB | DB dynamic secret·Transit·PKI·Agent 추가 실험 | 실제 외부 소비자 검산·만료/회전/재로드 시간선. 자동 환경 제공 없음 |
-| HA/RESTORE-LAB | 영속 다중 노드·seal·snapshot·복원·업그레이드 설계 | 독립 target·장애 원장·RPO/RTO. dev 모드로 대체 불가 |
-| BUILD | 고정 소스의 symbol·test 추적과 선택 빌드 | 읽기와 빌드/테스트 성공을 분리 |
-
-실제 dev fixture는 컨테이너 내부 loopback에서만 듣고 host port를 열지 않는 격리 실습입니다. dev 모드에는 운영용 TLS·seal ceremony·영속성·HA 보장이 없습니다. 실제 비밀, 운영 자격 증명, 운영 CA, KMS 계정을 넣지 않습니다. 현재 실행 여부는 [검증 기록](../shared/labs/validation.md)을 확인합니다.
-
-학습은 [운영 runbook](operations.md)의 읽기 전용 preflight로 시작합니다. 환경이 없으면 미준비·설계 상태로 남기며 실제 운영 통과로 표시하지 않습니다. 원리 반례를 보충할 때만 아래 선택 모형을 실행합니다.
+LAB은 Docker로 충분합니다. 서버에 직접 설치하려면 [공식 다운로드 페이지](https://openbao.org/downloads/)에서 deb·rpm·바이너리를 받습니다.
 
 ```bash
-python3 -B security/shared/labs/offline_lab.py --lab all
+docker pull openbao/openbao:2.7.3
+docker run --rm openbao/openbao:2.7.3 version
 ```
 
-OpenBao의 namespaces·CEL·storage 변화 중 하나를 선정하여 공통 API와 별개인 제품 계약을 검증합니다. 잘못된 정책·폐기·복원은 접근 상실이나 데이터 손실을 일으킬 수 있으므로 강의의 파괴적 과제는 전용 합성 자산에만 적용합니다. 실행하지 않은 보안·복구는 설계 완료 또는 미검증으로 남깁니다.
+```text
+OpenBao v2.7.3 (0439ef5812538733afb277b4445a54706edc1db7), committed 2026-11-19T20:06:41Z
+```
+
+## 3. OpenBao에만 있는 기능
+
+| 기능 | 무엇을 해 주나 | Vault에서는 |
+| --- | --- | --- |
+| Namespace | 한 서버 안에서 팀별로 마운트·정책·토큰을 완전히 분리 | Enterprise |
+| 선언형 self-init | 설정 파일의 `initialize` 블록으로 첫 기동 때 auth·정책·마운트까지 자동 구성 | 없음 (`operator init` 후 수동 구성) |
+| Static seal | 파일·환경 변수에 둔 32바이트 키로 auto-unseal. KMS 없는 환경의 자동화용 | 없음 |
+| 설정 파일 기반 audit | audit 장치를 설정 파일로만 켬. API로 켜는 경로를 막아 탈취 토큰이 감사를 바꾸지 못함 | API(`sys/audit`)로 켬 |
+| Control group | 정책에 `control_group`을 넣어 특정 경로에 두 번째 승인자를 요구 | Enterprise |
+| Standby 읽기 확장 | Raft·PostgreSQL standby가 읽기 요청을 직접 처리 | Enterprise(performance standby) |
+| Transit·PKI ML-DSA | 양자 내성 서명 키 `mldsa-44/65/87` | Transit은 Enterprise |
+| External keys | PKI·Transit 키를 HSM·KMS 플러그인에 보관 | Enterprise(Managed Keys) |
+| 인증 필요한 조각 재발급 | `operator rotate-keys`. 옛 인증 없는 `rekey`는 기본 차단 | `operator rekey` (조각만으로 진행) |
+
+반대로 2.7에서 **본체에서 빠져 플러그인으로 옮겨진 것**도 있습니다: 클라우드 KMS auto-unseal(AWS·Azure·GCP·OCI·Alibaba), PKCS#11 seal, Kerberos·LDAP·RADIUS auth, LDAP secrets engine. 이것들을 쓰려면 [openbao-plugins](https://github.com/openbao/openbao-plugins)에서 플러그인을 받아 등록합니다.
+
+## 4. LAB
+
+### LAB OB-1. Namespace로 팀 분리
+
+```bash
+export PRODUCT=openbao
+source security/shared/labs/env.sh
+lab_up
+api POST sys/namespaces/team-a '{}' | jq -c '{path: .data.path}'
+# team-a 안에 KV 마운트와 비밀 만들기 (X-Vault-Namespace 헤더)
+curl -s --noproxy '*' -H "X-Vault-Token: $TOKEN" -H "X-Vault-Namespace: team-a" \
+  -X POST -d '{"type":"kv","options":{"version":"2"}}' "$ADDR/v1/sys/mounts/secret" -w '%{http_code}\n'
+curl -s --noproxy '*' -H "X-Vault-Token: $TOKEN" -H "X-Vault-Namespace: team-a" \
+  -X POST -d '{"data":{"k":"v"}}' "$ADDR/v1/secret/data/x" | jq -c '.data.version'
+api GET secret/data/x | jq -c '.errors'            # 루트 namespace에서는 안 보임
+api GET team-a/secret/data/x | jq -c '.data.data'  # 경로 앞에 namespace를 붙여도 됨
+```
+
+예상 출력 (실측):
+
+```text
+{"path":"team-a/"}
+204
+1
+[]
+{"k":"v"}
+```
+
+같은 요청을 Vault Community에 보내면 `sys/namespaces`가 `enterprise-only feature`로 거절되고, `X-Vault-Namespace` 헤더는 **무시된 채 루트의 `secret/`에 써집니다.** 마이그레이션할 때 조심할 점입니다.
+
+### LAB OB-2. audit 장치는 API로 켤 수 없다
+
+```bash
+api POST sys/audit/f '{"type":"file","options":{"file_path":"/tmp/a.log"}}' | jq -c '.errors'
+lab_down
+```
+
+```text
+["cannot enable audit device via API; use declarative, config-based audit device management instead"]
+```
+
+설정 파일의 `audit` 블록으로 켜는 방법은 [07강](../shared/lessons/07-audit-agent.md)에 있습니다.
+
+### LAB OB-3. 선언형 self-init: 사람이 init·unseal하지 않는 서버
+
+static seal 키와 `initialize` 블록을 넣은 설정으로 서버를 띄우면, 첫 기동 때 스스로 init·unseal하고 정책·사용자·마운트까지 만듭니다. root 토큰은 아무에게도 주지 않고 사용 뒤 폐기합니다.
+
+```bash
+mkdir -p /tmp/ob-selfinit && cd /tmp/ob-selfinit
+head -c 32 /dev/urandom > unseal.key && chmod 644 unseal.key   # 연습용 키. 운영은 KMS·비밀 저장소에 둠
+cat > config.hcl <<'HCL'
+storage "raft" {
+  path    = "/openbao/file"
+  node_id = "n1"
+}
+listener "tcp" {
+  address     = "0.0.0.0:8200"
+  tls_disable = true
+}
+api_addr     = "http://127.0.0.1:8200"
+cluster_addr = "http://127.0.0.1:8201"
+seal "static" {
+  current_key_id = "lab-key-1"
+  current_key    = "file:///lab/unseal.key"
+}
+initialize "identity" {
+  request "enable-userpass" {
+    operation = "update"
+    path      = "sys/auth/userpass"
+    data      = { type = "userpass" }
+  }
+  request "admin-policy" {
+    operation = "update"
+    path      = "sys/policies/acl/admin"
+    data      = { policy = "path \"*\" { capabilities = [\"create\",\"read\",\"update\",\"delete\",\"list\",\"sudo\"] }" }
+  }
+  request "admin-user" {
+    operation = "update"
+    path      = "auth/userpass/users/admin"
+    data      = { password = "admin-lab-pw", token_policies = "admin" }
+  }
+}
+initialize "secrets" {
+  request "enable-kv" {
+    operation = "update"
+    path      = "sys/mounts/secret"
+    data      = { type = "kv", options = { version = "2" } }
+  }
+}
+HCL
+docker run -d --name ob-selfinit -p 127.0.0.1:8290:8200 -v /tmp/ob-selfinit:/lab:ro \
+  openbao/openbao:2.7.3 server -config=/lab/config.hcl >/dev/null
+sleep 6
+curl -s --noproxy '*' 127.0.0.1:8290/v1/sys/seal-status | jq -c '{type,initialized,sealed}'
+T=$(curl -s --noproxy '*' -X POST -d '{"password":"admin-lab-pw"}' \
+  127.0.0.1:8290/v1/auth/userpass/login/admin | jq -r .auth.client_token)
+curl -s --noproxy '*' -H "X-Vault-Token: $T" 127.0.0.1:8290/v1/sys/mounts | jq -r '.data | keys | join(" ")'
+docker restart ob-selfinit >/dev/null; sleep 5
+curl -s --noproxy '*' 127.0.0.1:8290/v1/sys/seal-status | jq -c '{type,initialized,sealed}'
+```
+
+예상 출력 (실측):
+
+```text
+{"type":"static","initialized":true,"sealed":false}
+cubbyhole/ identity/ secret/ sys/
+{"type":"static","initialized":true,"sealed":false}
+```
+
+재시작 뒤에도 사람 손 없이 unseal됩니다. 대신 **unseal.key 파일이 곧 금고 열쇠**가 되므로, 이 파일을 서버와 같은 디스크에 두면 storage를 훔친 사람이 둘 다 가져가게 됩니다. 운영에서는 KMS 플러그인이나 Transit seal을 씁니다.
+
+```bash
+docker rm -f ob-selfinit; cd - >/dev/null; rm -rf /tmp/ob-selfinit
+```
+
+## 5. 제약사항과 주의점
+
+| 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
+| --- | --- | --- |
+| 클라우드 KMS seal·LDAP 등이 플러그인으로 분리 | Vault 설정을 그대로 가져오면 `seal "awskms"`에서 기동 실패 | 플러그인 디렉터리와 등록 절차를 배포에 포함 |
+| `file` 저장소 제거 | 옛 단일 노드 설정이 기동하지 않음 | Raft 단일 노드 또는 PebbleDB로 이전 |
+| audit은 설정 파일로만 | 운영 중 API로 장치 추가 불가 | 설정 변경 후 SIGHUP으로 다시 읽기 ([07강](../shared/lessons/07-audit-agent.md)) |
+| `disable_mlock`은 무시됨 | mlock 기능이 없어서 경고만 나옴 | 스왑 비활성화로 메모리 보호 |
+| Vault Enterprise 기능과 이름이 같아도 API가 다를 수 있음 | namespace·control group 설정을 그대로 옮기면 다르게 동작할 수 있음 | [제품 비교](../shared/comparison.md)의 전환 점검표로 하나씩 실측 |
+
+## 6. 더 보기
+
+- [OpenBao 문서](https://openbao.org/docs/) · [self-init 설정](https://openbao.org/docs/configuration/self-init/) · [namespace 소개](https://openbao.org/blog/namespaces-announcement/)
+- [OpenBao 2.7.0 릴리스 노트](https://openbao.org/community/release-notes/2-7-0/) · [InfoQ: OpenBao 2.7](https://infoq.com/news/2026/11/vault-fork-openbao-27)
+- [진단 빠른 표](operations.md) · [소스로 더 보기](source-reading.md) (선택)

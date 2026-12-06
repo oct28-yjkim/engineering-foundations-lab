@@ -21,8 +21,8 @@ from typing import Any
 
 SECURITY_DIRECTORY = Path(__file__).resolve().parents[2]
 PRODUCTS = {
-    "openbao": {"version": "2.7.1", "image": "openbao/openbao:2.7.1", "cli": "bao", "prefix": "BAO"},
-    "vault": {"version": "2.1.1", "image": "hashicorp/vault:2.1.1", "cli": "vault", "prefix": "VAULT"},
+    "openbao": {"version": "2.7.3", "image": "openbao/openbao:2.7.3", "cli": "bao", "prefix": "BAO"},
+    "vault": {"version": "2.2.2", "image": "hashicorp/vault:2.2.2", "cli": "vault", "prefix": "VAULT"},
 }
 ADDRESS = "http://127.0.0.1:8200"
 NAME_PATTERN = re.compile(r"efl-[0-9a-f]{32}\Z")

@@ -119,7 +119,7 @@ OpenSearch도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. [�
 
 MySQL도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. InnoDB의 저장·동시성·실행·복구를 깊이 있게 다루며 MySQL 8.4 LTS를 기준으로 합니다. 기존 72주 경로에 자동 추가하지 않고, PostgreSQL과 같은 isolation 이름도 실제 보장과 내부 구현을 따로 비교합니다.
 
-OpenBao와 HashiCorp Vault도 각각 **28주·14모듈·7강·336시간**의 선택 트랙입니다. 두 제품을 순차 이수하면 56주이며 [공통 원리·제품 차이](security/shared/comparison.md)를 함께 학습합니다. 기본 모형은 공유하지만 제품별 구현과 검증은 분리합니다. 마지막 2주 미니 연구와 별도 선택 캡스톤 8주는 다르며 기존 경로에 자동 합산하지 않습니다.
+OpenBao와 HashiCorp Vault는 API·개념이 거의 같아 **하나의 통합 딥다이브(공통 강의 00~08, 약 40시간)**로 배우고, 제품 차이는 [실측 비교표](security/shared/comparison.md)와 제품별 안내에 따로 정리합니다. LAB은 `PRODUCT=openbao|vault` 하나로 두 제품에서 같은 명령을 실행합니다.
 
 MCP도 **28주·14모듈·7강·336시간**의 선택 트랙입니다. protocol 2026-07-28의 stateless core와 2025-11-25 classic 방식을 비교하고, SDK 구현과 앱의 권한/승인을 분리합니다. LLM 논문 경로에 자동 가산하지 않으며 기본 실습에 모델·유료 API가 필요하지 않습니다.
 
@@ -155,7 +155,7 @@ OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심�
 | Amplitude | [웹 SDK 앱·모바일 실습](observability/amplitude/labs/README.md), [테스트 프로젝트 준비](observability/amplitude/environment.md) | [수집 누락·중복·identity·분석 수치 불일치·확장 제약](observability/amplitude/operations.md) |
 | OpenStack | [실제 CLI·cloud-init·관측 도구](infrastructure/openstack/labs/README.md) | [인증·배치·패킷 경로·볼륨 진단](infrastructure/openstack/operations.md) |
 | Terraform / Terragrunt | [격리 local CLI 환경](infrastructure/shared/environment.md) | [plan/state·lock·부분 적용](infrastructure/terraform/operations.md), [unit·dependency·실행 원장](infrastructure/terragrunt/operations.md) |
-| OpenBao / Vault | [격리 dev 환경](security/shared/environment.md) | [OpenBao 상태·lease·audit](security/openbao/operations.md), [Vault health·권한·Raft](security/vault/operations.md) |
+| OpenBao / Vault | [LAB 도구 env.sh](security/shared/labs/README.md) | [seal·unseal](security/shared/lessons/01-seal-unseal.md), [감사 로그](security/shared/lessons/07-audit-agent.md), [Raft 장애·복원](security/shared/lessons/08-raft-ha-snapshot.md) |
 | Kubeflow | [CPU 기본 8회 순서](ai/mlops/kubeflow/learning-path.md) | Workspace·Pipeline·Katib·KServe와 [운영](ai/mlops/kubeflow/operations.md) |
 | vLLM / llm-d | [vLLM GPU](ai/serving/vllm/learning-path.md), [llm-d CPU router](ai/serving/llm-d/learning-path.md) | API·batching·KV·요청 분배·[GPT-2 연결](ai/serving/vllm/gpt2/learning-path.md) |
 | MCP | [실제 SDK stdio](ai/applications/mcp/labs/README.md) | [요청 지연·오류 층·timeout·권한 경계](ai/applications/mcp/operations.md) |
@@ -189,7 +189,7 @@ python3 -B -m unittest discover -s ai/models/llm-paper-lab/labs -p test_lab.py -
 - OpenSearch 정상 REST fixture·5개 단계형 사건 runner·query/지표 관측 runner, 별도 3→4노드 Compose·수동 확장/복구 카드; 실제 엔진 신규 시나리오 실행은 미검증
 - Qdrant 단일/선택 3노드 Compose·실제 REST runner, 기능별 지도·nested/multivector/strict/alias/snapshot 수동 LAB·복제/일관성 사건; 실제 엔진 실행은 미검증
 - MySQL 단일 노드 Compose·SQL fixture, Performance Schema/InnoDB 진단·소스·복구 연구와 선택 원리 모형
-- OpenBao/Vault 격리 dev Compose·KV/ACL fixture, 제품별 health·lease·audit·Raft 진단·소스·선택 원리 모형
+- OpenBao/Vault 통합 딥다이브: 공통 강의 00~08(두 제품 실측 LAB), 제품별 차이·전환 점검표, 격리 dev Compose·KV/ACL fixture·선택 원리 모형
 - MCP 공식 SDK stdio fixture, 요청·오류·timeout 진단·명세/SDK 소스·호환성·선택 원리 모형
 - 기술별 커리큘럼, 원리·실험 강의, 소스 탐색 지도, 단계별 평가
 - 기초 SQL 문제/답안, 읽기 전용 내부 상태 관찰 SQL

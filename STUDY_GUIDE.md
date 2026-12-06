@@ -56,7 +56,7 @@
 | 앱 플랫폼·관측 | Supabase → Sentry, 행동 분석은 Amplitude 병행 | 인증/데이터 경계와 오류/행동 관측을 연결 |
 | 리눅스 성능 관측 | [eBPF](observability/ebpf/README.md): bpftrace → BCC 도구 → 시나리오 → Prometheus | 앱 로그·`top`이 못 보는 프로세스·파일·네트워크·디스크·CPU 대기를 커널에서 직접 측정 |
 | Lakehouse | Spark → Databricks → Lakehouse 연구 | 실행 엔진 이해 후 관리형 권한·배포·비용으로 확장 |
-| 비밀 관리 | OpenBao 또는 Vault → 선택 제품의 운영/복구 → 비교 연구 | 유사한 API와 제품/edition 지원을 구분 |
+| 비밀 관리 | Vault·OpenBao 통합 강의 00~08 → 제품 비교·전환 | 같은 API로 배우고 제품/edition 지원 차이를 따로 확인 |
 | ML·DL·LLM 원리 | 수학 → ML → DL → LLM 논문, ML 이후 ML systems 병행 | 수식·학습·평가를 먼저 검산 |
 | GPT 학습과 서빙 | DL 기초 → tiny GPT CPU 학습/export → vLLM GPU → llm-d CPU router → GPU backend | 모델 생성과 추론·라우팅을 별도 관문으로 확인 |
 | Kubeflow | 환경 선택 → CPU 기본 8회 → GPT-2 × Kubeflow | 작은 모델로 플랫폼을 익힌 뒤 직접 학습기를 연결 |
@@ -89,8 +89,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | OpenStack | [순서·기능·실습·지원 범위](infrastructure/openstack/learning-path.md) | 00 구조·첫 VM → Keystone·Glance·Nova·Placement·Neutron·Cinder 딥다이브 → 07 운영·장애 훈련 → 심화 |
 | OpenSearch | [순서·기능·실습·지원 범위](search/opensearch/learning-path.md) | schema·분석기: text와 keyword는 검색 계약이 다르다 → 운영/평가 또는 다음 학습 |
 | Qdrant | [순서·기능·실습·지원 범위](search/qdrant/learning-path.md) | 벡터·filter: 표현 계약과 검색 자격 조건을 고정한다 → 운영/평가 또는 다음 학습 |
-| OpenBao | [순서·기능·실습·지원 범위](security/openbao/learning-path.md) | core·seal: 저장 암호화와 서버 접근 권한의 경계가 다르다 → 운영/평가 또는 다음 학습 |
-| HashiCorp Vault | [순서·기능·실습·지원 범위](security/vault/learning-path.md) | core·seal: 저장 암호화와 서버 접근 권한의 경계가 다르다 → 운영/평가 또는 다음 학습 |
+| OpenBao · Vault | [통합 딥다이브 순서·실습](security/README.md) | 00 구조·첫 비밀 → Seal·인증·KV·동적 DB·Transit·PKI·감사·Raft 딥다이브(두 제품 공통 LAB) → 제품 비교·전환 |
 | MCP | [순서·기능·실습·지원 범위](ai/applications/mcp/learning-path.md) | 구조·revision: 명세 세대와 SDK 동작을 고정한다 → 운영/평가 또는 다음 학습 |
 | Kubeflow | [순서·기능·실습·지원 범위](ai/mlops/kubeflow/learning-path.md) | 환경·Profile: 사용자 작업 공간과 cluster 자원을 구분한다 → 운영/평가 또는 다음 학습 |
 | vLLM | [순서·기능·실습·지원 범위](ai/serving/vllm/learning-path.md) | 설치·artifact: driver/runtime/model/tokenizer를 맞춘다 → 운영/평가 또는 다음 학습 |
