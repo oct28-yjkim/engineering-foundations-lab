@@ -14,6 +14,8 @@
 | ● Terraform | 같은 Terraform | 같은 Terraform | 여러 클라우드를 한 도구로 |
 | 비용: Cost Explorer·Budgets | 결제 보고서·예산 | Cost Management | 비용 |
 
+**그림 9-1. 논리 구조: CodePipeline 배포 파이프라인 단계**
+
 ```mermaid
 flowchart LR
     GIT["Git 저장소"] --> CP["CodePipeline<br/>(소스 단계)"]

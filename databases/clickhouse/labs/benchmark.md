@@ -34,6 +34,8 @@
 
 [queries.tsv](ssb/queries.tsv)는 ClickHouse 문서의 `lineorder_flat`용 쿼리를 한 줄에 하나씩 담았고, [run.sh](ssb/run.sh)가 쿼리마다 ClickHouse 캐시를 비우고 3회 실행한 뒤 `system.query_log`에서 시간과 읽은 행 수를 꺼냅니다.
 
+**그림 0-1. 논리 구조: SSB 데이터 생성·쿼리 실행·측정 경로**
+
 ```mermaid
 flowchart LR
     G["generate.sql<br/>numbers(6e6 × SF)"] --> T[("lineorder_flat<br/>ORDER BY (LO_ORDERDATE, LO_ORDERKEY)")]

@@ -79,6 +79,8 @@
 
 ## 계정 구조 예시 (AWS 보안 참조 아키텍처를 단순화)
 
+**그림 11-1. 논리 구조: Organizations OU와 계정 배치**
+
 ```mermaid
 flowchart TB
     ROOT["루트"] --> MGMT["관리 계정<br/>Organizations·Control Tower·결제<br/>(워크로드 없음)"]

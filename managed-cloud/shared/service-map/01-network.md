@@ -6,6 +6,8 @@
 
 **운영에서 쓰는 방식:** 계정마다 VPC가 있고, Transit Gateway를 허브로 두어 VPC끼리와 사내·파트너 사설망(VPN·방화벽 장비 경유)을 연결합니다. 사설 대역 목록은 Managed Prefix List로 한곳에서 관리해 라우팅 표와 Security Group에서 함께 참조합니다. 통신이 안 되면 VPC Flow Logs로 실제 패킷 결과를 보고, Reachability Analyzer로 설정상 경로를 분석합니다.
 
+**그림 1-1. 논리 구조: 계정별 VPC와 Transit Gateway 허브 라우팅**
+
 ```mermaid
 flowchart LR
     subgraph AccA["계정 A"]

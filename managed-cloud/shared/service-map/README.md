@@ -8,6 +8,8 @@
 
 ## 서비스 하나를 받치는 리소스 지도
 
+**그림 0-1. 논리 구조: 서비스 하나를 받치는 AWS 리소스 계층**
+
 ```mermaid
 flowchart TB
     U["사용자·파트너"] --> EDGE["엣지: CloudFront(OAC)·WAF·Route 53"]

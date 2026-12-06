@@ -2,6 +2,8 @@
 
 [실행 LAB](labs/README.md) · [소스](references.md)
 
+**그림 0-1. 논리 구조: Envoy·EPP·InferencePool 요청 라우팅 경로**
+
 ```mermaid
 flowchart LR
   C["client completion·SSE"] --> P["standalone Envoy proxy"]

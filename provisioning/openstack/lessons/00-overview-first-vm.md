@@ -4,6 +4,8 @@
 
 [과정](../curriculum.md) · [DevStack 설치](../devstack-setup.md) · [용어 사전](../glossary.md)
 
+**한 줄 요약:** OpenStack은 REST API로 서로를 부르는 서비스 7개의 묶음이고, VM 하나를 만드는 요청은 Keystone → Nova → Placement → Glance·Neutron → libvirt 순서로 지나갑니다. 이 강의는 그 지도를 그리고 첫 VM으로 직접 따라갑니다.
+
 이 강의를 마치면 다음을 할 수 있습니다.
 
 - OpenStack을 이루는 핵심 서비스 7개가 각각 무엇을 맡는지 설명합니다. 각 서비스는 01~06강에서 하나씩 깊게 다룹니다.
@@ -13,11 +15,26 @@
 준비: [DevStack 설치](../devstack-setup.md)를 끝내 `openstack compute service list`가 모두 `up`인 상태.
 
 <a id="architecture"></a>
-## 1부 — OpenStack은 어떤 서비스들로 이루어져 있나
+## 1. 쉬운 말로 먼저
 
-### 1. 한 장으로 보는 구조
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 서비스 | 부서 | Keystone·Nova처럼 자기 API와 DB를 가진 프로그램 묶음 |
+| Control plane | 본사 사무실 | API·스케줄러·DB·메시지 큐처럼 자원을 "관리"하는 쪽 |
+| Compute 노드 | 공장 | nova-compute·libvirt·OVS가 돌며 VM이 실제로 실행되는 호스트 |
+| 서비스 카탈로그 | 사내 전화번호부 | Keystone이 토큰과 함께 주는 서비스별 API 주소 목록 |
+| 이미지 | 설치 CD | Glance에 등록된 VM 디스크 원본(예: cirros) |
+| Flavor | 메뉴판 사이즈 | vCPU·RAM·디스크 크기 묶음(예: `m1.tiny`) |
+| 포트 | 랜선 꽂는 자리 | Neutron이 VM에 붙여 주는 가상 NIC. IP·MAC·보안 그룹이 여기에 붙음 |
+| Floating IP | 대표 번호 | 바깥 망(`public`)에서 VM으로 들어오는 주소. 포트에 연결 |
+| 요청 ID | 택배 송장 번호 | API 요청마다 붙는 `req-…`. 여러 서비스 로그를 잇는 열쇠 |
+| DevStack | 연습용 모형 | 모든 서비스를 VM 한 대에 설치하는 개발·학습용 스크립트 |
+
+## 2. 구조
 
 OpenStack은 하나의 프로그램이 아니라 **REST API로 서로를 호출하는 서비스 묶음**입니다. 사용자(CLI·Horizon)는 각 서비스의 API를 부르고, 서비스끼리도 API나 메시지 큐(RabbitMQ)로 대화합니다.
+
+### 2-1. 한 장으로 보는 구조
 
 **그림 0-1. 논리 구조: 서비스 사이의 호출 관계**
 
@@ -85,21 +102,21 @@ flowchart TB
     class USER ext
 ```
 
-### 2. 서비스별 역할
+### 2-2. 서비스별 역할
 
-| 서비스 | 맡은 일 | 관리하는 객체 | 대표 명령 | DevStack 유닛 |
-| --- | --- | --- | --- | --- |
-| [Keystone](01-keystone.md) | 사용자 인증, 토큰 발급, 서비스 주소록(catalog) 제공 | user, project, role, endpoint | `openstack token issue` | `keystone` |
-| [Glance](02-glance.md) | VM 디스크 이미지 등록·보관·전달 | image | `openstack image list` | `g-api` |
-| [Nova](03-nova.md) | VM 생성·삭제·재시작 등 수명 관리 | server, flavor, keypair | `openstack server create` | `n-api`, `n-sch`, `n-cond…`, `n-cpu` |
-| [Placement](04-placement.md) | 각 호스트의 CPU·RAM·디스크 재고와 할당 기록 | resource provider, allocation | `openstack resource provider list` | `placement-api` |
-| [Neutron](05-neutron.md) | 가상 네트워크·서브넷·라우터·포트·보안 그룹 | network, subnet, router, port, security group, floating IP | `openstack network list` | `q-svc` (+ OVN) |
-| [Cinder](06-cinder.md) | VM에 붙였다 뗐다 하는 블록 볼륨 | volume, snapshot | `openstack volume create` | `c-api`, `c-sch`, `c-vol` |
-| Horizon | 위 API를 쓰는 웹 화면 | (자체 객체 없음) | 브라우저 `/dashboard` | apache |
+| 서비스 | 맡은 일 | 관리하는 객체 | DevStack 유닛 |
+| --- | --- | --- | --- |
+| [Keystone](01-keystone.md) | 사용자 인증, 토큰 발급, 서비스 주소록(catalog) 제공 | user, project, role, endpoint | `keystone` |
+| [Glance](02-glance.md) | VM 디스크 이미지 등록·보관·전달 | image | `g-api` |
+| [Nova](03-nova.md) | VM 생성·삭제·재시작 등 수명 관리 | server, flavor, keypair | `n-api`, `n-sch`, `n-cond…`, `n-cpu` |
+| [Placement](04-placement.md) | 각 호스트의 CPU·RAM·디스크 재고와 할당 기록 | resource provider, allocation | `placement-api` |
+| [Neutron](05-neutron.md) | 가상 네트워크·서브넷·라우터·포트·보안 그룹 | network, subnet, router, port, security group, floating IP | `q-svc` (+ OVN) |
+| [Cinder](06-cinder.md) | VM에 붙였다 뗐다 하는 블록 볼륨 | volume, snapshot | `c-api`, `c-sch`, `c-vol` |
+| Horizon | 위 API를 쓰는 웹 화면 | (자체 객체 없음) | apache |
 
 공통 인프라도 알아 둡니다. **MySQL**에는 각 서비스가 자기 DB를 두고 상태를 저장합니다. **RabbitMQ**는 Nova·Cinder처럼 내부에 여러 프로세스가 있는 서비스가 프로세스끼리 일을 넘길 때(RPC) 씁니다. **memcached**는 토큰 검증 결과 등을 캐시합니다.
 
-### 3. Nova 안쪽: 프로세스 4개 (자세히는 [03 Nova](03-nova.md))
+### 2-3. Nova 안쪽: 프로세스 4개 (자세히는 [03 Nova](03-nova.md))
 
 Nova는 VM 생성을 여러 프로세스로 나눠 처리합니다([Nova 아키텍처](https://docs.openstack.org/nova/latest/admin/architecture.html)).
 
@@ -112,7 +129,9 @@ Nova는 VM 생성을 여러 프로세스로 나눠 처리합니다([Nova 아키�
 
 nova-compute가 DB에 직접 접근하지 않고 conductor를 거치는 이유는 보안(Compute 노드가 털려도 DB 자격증명이 없음)과 업그레이드 호환성 때문입니다.
 
-### 4. `openstack server create`가 VM이 되기까지
+## 3. 동작 흐름
+
+### 3-1. `openstack server create`가 VM이 되기까지
 
 **그림 0-3. 동작 흐름: `openstack server create`가 VM이 되기까지**
 
@@ -152,21 +171,57 @@ sequenceDiagram
 - **2~4단계:** 사용자는 202 응답을 받는 순간 돌아갑니다. 이때 VM은 아직 없습니다. CLI가 `BUILD`를 보여 주는 이유입니다.
 - **7~10단계:** `NoValidHost` 오류는 여기서 납니다. 후보가 없다는 뜻이고, nova-scheduler 로그에서 어떤 필터가 후보를 다 지웠는지 보입니다.
 - **12~15단계:** 이미지·네트워크·hypervisor 문제는 nova-compute 로그에 남습니다. 서버가 `ERROR`가 되면 `openstack server show`의 `fault` 필드에 요약이 들어갑니다.
-- **ACTIVE의 의미:** Nova가 VM을 켰다는 뜻입니다. 게스트 OS가 다 부팅됐는지, SSH가 되는지는 별개라서 2부에서 직접 확인합니다.
+- **ACTIVE의 의미:** Nova가 VM을 켰다는 뜻입니다. 게스트 OS가 다 부팅됐는지, SSH가 되는지는 별개라서 LAB 0-2에서 직접 확인합니다.
 
-### 5. 상태값 세 가지
+### 3-2. 상태값 세 가지
 
 `openstack server show`에는 상태가 여러 개 나옵니다.
 
 | 필드 | 뜻 | 예 |
 | --- | --- | --- |
 | `status` | 사용자용 요약 | `BUILD` → `ACTIVE`, 실패 시 `ERROR` |
-| `OS-EXT-STS:task_state` | 지금 진행 중인 작업 | `scheduling`, `networking`, `spawning`, 끝나면 비어 있음 |
+| `OS-EXT-STS:task_state` | 지금 진행 중인 작업 | `scheduling` → `networking` → `block_device_mapping` → `spawning`, 끝나면 비어 있음 |
 | `OS-EXT-STS:power_state` | hypervisor가 본 전원 상태 | `Running`, `Shutdown` |
 
-`task_state`가 어디서 멈췄는지 보면 위 순서도의 몇 번째 단계에서 막혔는지 바로 좁힐 수 있습니다.
+**그림 0-4. 상태 변화: 서버 생성 중 status와 task_state**
 
-### LAB 1-1. 설치된 서비스 둘러보기
+```mermaid
+stateDiagram-v2
+    [*] --> BUILD: POST /servers 접수
+    state BUILD {
+        [*] --> scheduling
+        scheduling --> networking: 호스트 결정, 포트 할당 시작
+        networking --> block_device_mapping: 루트·볼륨 디스크 준비
+        block_device_mapping --> spawning: 이미지·포트 준비 끝
+        spawning --> [*]: libvirt가 VM 시작
+    }
+    BUILD --> ACTIVE: task_state 비움
+    BUILD --> ERROR: NoValidHost·포트 연결 시간 초과
+    ACTIVE --> SHUTOFF: server stop
+    SHUTOFF --> ACTIVE: server start
+    ERROR --> [*]: server delete
+    ACTIVE --> [*]: server delete
+```
+
+`scheduling`은 nova-api가 요청을 접수할 때, 나머지는 nova-compute의 `_build_and_run_instance`가 차례로 기록합니다([nova/compute/manager.py](https://opendev.org/openstack/nova/src/branch/master/nova/compute/manager.py)). 볼륨이 없는 VM도 `block_device_mapping`을 잠깐 거칩니다. `task_state`가 어디서 멈췄는지 보면 위 순서도의 몇 번째 단계에서 막혔는지 바로 좁힐 수 있습니다.
+
+## 4. 기능 한눈에
+
+| 기능 | 담당 서비스 | 대표 명령 |
+| --- | --- | --- |
+| 로그인·토큰·주소록 | Keystone | `openstack token issue`, `openstack catalog list` |
+| VM 이미지 등록·조회 | Glance | `openstack image list`, `openstack image create` |
+| VM 생성·정지·삭제 | Nova | `openstack server create`, `openstack server stop`, `openstack server delete` |
+| VM 크기 정의 | Nova | `openstack flavor list`, `openstack flavor create` |
+| 호스트 재고·할당 조회 | Placement | `openstack resource provider list`, `openstack allocation candidate list` |
+| 네트워크·보안 그룹·Floating IP | Neutron | `openstack network list`, `openstack security group rule create`, `openstack floating ip create` |
+| 블록 볼륨 | Cinder | `openstack volume create`, `openstack server add volume` |
+| 요청 기록 보기 | Nova | `openstack server event list`, `openstack server show -c fault` |
+| 웹 화면 | Horizon | 브라우저 `http://<HOST_IP>/dashboard` |
+
+## 5. LAB
+
+### LAB 0-1. 설치된 서비스 둘러보기
 
 DevStack VM에서 `stack` 사용자로 실행합니다.
 
@@ -209,9 +264,7 @@ $ openstack compute service list -c Binary -c Host -c State
 2. `devstack@n-cpu`를 멈추면 `compute service list`의 어느 줄이 바뀔까요? 실제로 `sudo systemctl stop devstack@n-cpu` 후 1분 뒤 확인하고, `start`로 되돌립니다.
 
 <a id="first-vm"></a>
-## 2부 — 첫 VM을 만들고 요청을 따라가기
-
-### LAB 1-2. VM 생성과 접속
+### LAB 0-2. VM 생성과 접속
 
 일반 사용자 `demo`로 진행합니다. 관리자 권한 없이도 VM을 만들 수 있다는 것을 확인하는 단계입니다.
 
@@ -240,7 +293,7 @@ openstack server create --image "$IMAGE" --flavor m1.tiny \
 openstack server show vm1 -c status -c OS-EXT-STS:task_state -c addresses
 ```
 
-`task_state`가 `scheduling` → `networking` → `spawning` → 빈 값으로 바뀌는 모습을 볼 수 있으면, 위 순서도의 단계를 실제로 본 것입니다.
+`task_state`가 `scheduling` → `networking` → `block_device_mapping` → `spawning` → 빈 값으로 바뀌는 모습을(그림 0-4) 볼 수 있으면, 위 순서도의 단계를 실제로 본 것입니다.
 
 외부에서 접속하려면 `public` 망의 Floating IP를 붙입니다.
 
@@ -259,7 +312,7 @@ ssh -i ~/.ssh/lab-key cirros@"$FIP"
 
 예상: ping 응답 3개, SSH 접속 후 프롬프트가 `$`로 바뀜. cirros는 키 없이도 사용자 `cirros` / 비밀번호 `gocubsgo`로 콘솔 로그인할 수 있습니다(`openstack console url show vm1`).
 
-### LAB 1-3. 방금 요청을 로그에서 따라가기
+### LAB 0-3. 방금 요청을 로그에서 따라가기
 
 모든 API 요청에는 `req-`로 시작하는 요청 ID가 붙고, Nova는 이 ID를 내부 RPC까지 넘깁니다. 그래서 ID 하나로 여러 프로세스의 로그를 이을 수 있습니다.
 
@@ -274,9 +327,9 @@ sudo journalctl -u devstack@n-sch   --since "30 min ago" --no-pager | grep "$REQ
 sudo journalctl -u devstack@n-cpu   --since "30 min ago" --no-pager | grep "$REQ" | head -20
 ```
 
-`n-sch` 로그에서는 호스트를 고른 기록(`Selected host` 류의 메시지)을, `n-cpu` 로그에서는 이미지·네트워크 준비와 `Took N seconds to build instance` 메시지를 찾아봅니다. 찾은 줄을 순서도의 단계 번호와 짝지어 적으면 1부의 그림이 실제 로그로 확인됩니다.
+`n-sch` 로그에서는 호스트를 고른 기록(`Selected host` 류의 메시지)을, `n-cpu` 로그에서는 이미지·네트워크 준비와 `Took N seconds to build instance` 메시지를 찾아봅니다. 찾은 줄을 그림 0-3의 단계 번호와 짝지어 적으면 동작 흐름이 실제 로그로 확인됩니다.
 
-### LAB 1-4. 일부러 실패시켜 보기
+### LAB 0-4. 일부러 실패시켜 보기
 
 배운 순서도로 실패 위치를 예측하고 확인합니다.
 
@@ -303,7 +356,7 @@ openstack quota show -c ram -c cores    # 내 프로젝트의 한도 확인
 
 더 실제에 가까운 웹 서버 VM, 볼륨, 정상 기준선 기록은 [첫 클라우드 LAB](../labs/first-cloud.md)에서 이어집니다. 장애를 하나씩 넣고 회복하는 연습은 [사건 두 개](../labs/incidents.md)에서 합니다.
 
-### 정리
+### LAB 0-5. 정리
 
 ```bash
 openstack server delete vm1 bad3 --wait
@@ -311,7 +364,31 @@ openstack floating ip delete "$FIP"
 source ~/devstack/openrc admin admin && openstack flavor delete over-quota over-host
 ```
 
-### 확인 문제
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| 모든 서비스가 VM 한 대에 있음 | DevStack all-in-one은 학습용 배치. HA·노드 분리가 없음 | 구조는 그림 0-1의 역할로 나눠 읽기. 노드 분리는 [07 운영](07-operations.md) 그림 7-2와 [멀티노드 LAB](../labs/multinode.md) |
+| 게스트 VM은 중첩 가상화로 실행 | DevStack VM 안에서 다시 KVM을 띄움 | VT-x/AMD-V를 넘겨 주는 설정 확인([DevStack 설치](../devstack-setup.md)). 안 되면 `LIBVIRT_TYPE=qemu`(느림) |
+| 재부팅 후 그대로 살아난다는 보장 없음 | 재부팅 내구성을 위한 구성이 아님 | 끄기 전에 VM 스냅샷. 깨지면 `./unstack.sh` 후 `./stack.sh` |
+| Floating IP는 DevStack 호스트 안에서만 닿음 | 기본 `public` 망(172.24.4.0/24)이 `br-ex`에만 연결됨 | ping·SSH는 DevStack VM에서 실행 |
+| 프로젝트 quota | Nova 기본 한도: 인스턴스 10, vCPU 20, RAM 51200MB | `openstack quota show`로 확인, 관리자가 `openstack quota set`으로 조정 |
+| 호스트 재고는 VM에 준 자원만큼 | Placement 재고 = DevStack VM의 vCPU·RAM·디스크(초과 할당 비율 적용) | 작은 flavor(`m1.tiny`)와 cirros 이미지 사용, 안 쓰는 서버는 삭제 |
+| `ACTIVE` ≠ 접속 가능 | Nova는 VM을 켰다는 것만 보장. 네트워크·게스트 부팅은 별개 | 보안 그룹·Floating IP·콘솔 로그를 차례로 확인(LAB 0-4) |
+| 기본 보안 그룹은 들어오는 트래픽 차단 | 같은 그룹끼리만 허용하는 기본 규칙 | ICMP·22번 규칙을 직접 추가(LAB 0-2) |
+
+## 7. 문제 해결
+
+| 증상 | 원인 | 확인 명령 |
+| --- | --- | --- |
+| `Quota exceeded` 즉시 오류 | 프로젝트 한도 초과. nova-api가 접수 단계(그림 0-3의 3)에서 거절 | `openstack quota show`, `openstack limits show --absolute` |
+| `ERROR` + `No valid host` | 후보 호스트 없음(재고 부족, nova-compute `down`) | `openstack server show <서버> -c fault`, `openstack compute service list`, `journalctl -u devstack@n-sch` |
+| `BUILD`에서 오래 멈춤 | `task_state`가 멈춘 단계의 서비스 문제 | `openstack server show <서버> -c OS-EXT-STS:task_state`, `journalctl -u devstack@n-cpu` |
+| `ACTIVE`인데 ping 안 됨 | 보안 그룹 규칙 없음, Floating IP 미연결, 게스트가 IP를 못 받음 | `openstack security group rule list default`, `openstack server show <서버> -c addresses`, `openstack console log show <서버>` |
+| 이미지 이름을 못 찾음 | Glance에 없는 이름. Nova까지 요청이 가지 않음 | `openstack image list` |
+| `openstack` 명령이 401 | openrc를 안 읽었거나 토큰 만료 | `source ~/devstack/openrc demo demo`, `openstack token issue` |
+
+## 확인 문제
 
 1. Horizon(웹 화면) 프로세스를 재시작하면 이미 실행 중인 vm1의 SSH 접속도 끊길까요? 위 구조도의 어느 경로를 근거로 답하나요?
 2. `NoValidHost`와 quota 초과 오류는 순서도의 어느 단계에서 각각 발생하나요?

@@ -2,6 +2,8 @@
 
 [기본 LAB](labs/README.md) · [고정 소스](references.md)
 
+**그림 0-1. 논리 구조: 요청이 거치는 vLLM 엔진 단계**
+
 ```mermaid
 flowchart LR
   A["HTTP·validation·tokenizer"] --> B["engine request queue"]

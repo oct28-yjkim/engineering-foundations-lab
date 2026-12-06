@@ -88,6 +88,8 @@ service-network/
 
 Cilium Gateway 경로에서도 Envoy가 L7 처리를 담당합니다. Istio sidecar와 waypoint도 Envoy를 사용하지만 ambient의 ztunnel은 별도의 L4 프록시입니다. 그래서 Envoy 강의에서 배운 route·cluster·response flag·xDS 읽는 법이 뒤의 두 제품에서 그대로 쓰입니다. [Cilium 구조](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/), [Istio ambient 구조](https://istio.io/latest/docs/ambient/overview/).
 
+**그림 0-1. 논리 구조: 학습 순서와 선택 확장**
+
 ```mermaid
 flowchart LR
     B["basics 2주"] --> E["Envoy 6주"]

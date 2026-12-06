@@ -26,6 +26,8 @@
 
 [snb.py](bench/snb.py)가 만드는 그래프(기본값):
 
+**그림 0-1. 논리 구조: 축소 SNB 그래프의 노드와 관계**
+
 ```mermaid
 flowchart LR
     P1(("Person<br/>1만 명")) -- "KNOWS<br/>약 10만 개" --- P2(("Person"))

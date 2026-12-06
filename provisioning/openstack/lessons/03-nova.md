@@ -87,7 +87,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-생성 흐름은 [00 개요의 순서도](00-overview-first-vm.md#4-openstack-server-create가-vm이-되기까지)를 다시 봅니다. 여기서는 생성 이후의 **상태 전이**를 봅니다.
+생성 흐름은 [00 개요의 순서도](00-overview-first-vm.md#3-1-openstack-server-create가-vm이-되기까지)를 다시 봅니다. 여기서는 생성 이후의 **상태 전이**를 봅니다.
 
 **그림 3-3. 상태 변화: VM 상태 전이**
 

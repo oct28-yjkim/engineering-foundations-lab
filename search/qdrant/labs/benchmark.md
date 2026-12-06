@@ -25,6 +25,8 @@
 
 ## 2. 측정 흐름
 
+**그림 0-1. 논리 구조: 데이터 준비·업로드·질의·지표 측정 경로**
+
 ```mermaid
 flowchart LR
     D["데이터<br/>합성(군집) 또는 ANN-Benchmarks HDF5"] --> GT["정답 이웃<br/>numpy 전수 계산 또는 HDF5 neighbors"]

@@ -24,8 +24,10 @@
 
 ## 2. 구조
 
+**그림 0-1. 물리 구조: sysbench 컨테이너와 MySQL 컨테이너의 쓰기 경로**
+
 ```mermaid
-flowchart LR
+flowchart TB
     SB["sysbench 컨테이너<br/>(efl-sysbench)"] -- "TCP 3306<br/>Docker 네트워크 안" --> MY["mysql 컨테이너<br/>cpus 2.0 · mem 1g<br/>buffer pool 128MiB"]
     MY --> R["redo log<br/>(flush_log_at_trx_commit=1)"]
     MY --> BL["binlog<br/>(sync_binlog=1)"]
