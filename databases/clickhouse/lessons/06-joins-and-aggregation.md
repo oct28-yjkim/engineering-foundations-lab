@@ -30,6 +30,8 @@
 
 ## 2. 구조
 
+**그림 6-1. 논리 구조: hash JOIN의 build·probe 단계와 Dictionary**
+
 ```mermaid
 flowchart LR
     subgraph Build["1단계: 오른쪽 읽기"]
@@ -44,6 +46,28 @@ flowchart LR
     O --> A["집계<br/>uniq, quantile, -If"]
 ```
 
+**그림 6-2. 물리 구조: JOIN 중 서버 메모리 배치**
+
+```mermaid
+flowchart TB
+    subgraph SRV["clickhouse-server 메모리"]
+        HT[("오른쪽 테이블 해시 테이블<br/>쿼리마다 새로 만듦 · max_bytes_in_join")]
+        DIC[("Dictionary<br/>서버 메모리에 상주 · 주기적 갱신")]
+        TH["probe 스레드들<br/>왼쪽 블록 처리"]
+    end
+    RD[("오른쪽 테이블 part")] -- "1단계: 전부 읽기" --> HT
+    LD[("왼쪽 테이블 part")] -- "2단계: 블록 단위" --> TH
+    TH --> HT
+    TH -. "dictGet" .-> DIC
+    SRC[("Dictionary 원본<br/>테이블·파일·외부 DB")] -. "LIFETIME마다 다시 읽기" .-> DIC
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class TH proc
+    class HT,DIC,RD,LD store
+    class SRC ext
+```
+
 | join_algorithm | 방식 | 메모리 | 언제 |
 | --- | --- | --- | --- |
 | `hash` | 오른쪽 전체를 해시 테이블 1개로 | 오른쪽 크기만큼 | 오른쪽이 작을 때 (기본 후보) |
@@ -55,6 +79,8 @@ flowchart LR
 26.8 기본값은 `join_algorithm = 'direct,parallel_hash,hash,ie_join'`입니다. 쓸 수 있는 것 중 앞의 것을 고릅니다.
 
 ## 3. 동작 흐름: hash JOIN 한 번
+
+**그림 6-3. 동작 흐름: hash JOIN 한 번**
 
 ```mermaid
 sequenceDiagram

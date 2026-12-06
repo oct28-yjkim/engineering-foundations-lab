@@ -25,6 +25,8 @@
 
 ## 2. 구조
 
+**그림 0-1. 물리 구조: 내 프로세스 안 DuckDB 계층과 파일**
+
 ```mermaid
 flowchart LR
     subgraph P["내 프로세스 (duckdb CLI 또는 python)"]
@@ -36,6 +38,27 @@ flowchart LR
     end
     BM <--> DBF[("shop.duckdb<br/>+ shop.duckdb.wal")]
     EXEC <--> EXT[("CSV · Parquet · JSON<br/>S3 · 다른 DB")]
+```
+
+**그림 0-2. 논리 구조: 연결에서 보이는 카탈로그·스키마·테이블**
+
+```mermaid
+flowchart LR
+    CON["연결"] --> CAT1["카탈로그 shop<br/>shop.duckdb 파일"]
+    CON --> CAT2["카탈로그 temp<br/>임시 테이블"]
+    CON --> CAT3["ATTACH한 다른 DB<br/>예: scratch"]
+    CAT1 --> S1["스키마 main"]
+    S1 --> T1["테이블 orders · customers"]
+    S1 --> V1["뷰 · 매크로 · 시퀀스"]
+    CON -. "FROM 'x.parquet'<br/>테이블 없이 바로 조회" .-> F["외부 파일"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class CON proc
+    class CAT1,CAT2,CAT3,S1 ctrl
+    class T1,V1 store
+    class F ext
 ```
 
 | 구성 | 하는 일 | 확인 방법 |
@@ -59,6 +82,8 @@ flowchart LR
 | 파일 직접 조회 | CSV·Parquet·JSON을 테이블처럼 | 확장 필요 | `COPY`/FDW 필요 | table function |
 
 ## 3. 동작 흐름: `SELECT city, sum(amount) FROM orders GROUP BY city`
+
+**그림 0-3. 동작 흐름: `SELECT city, sum(amount) FROM orders GROUP BY city`**
 
 ```mermaid
 sequenceDiagram

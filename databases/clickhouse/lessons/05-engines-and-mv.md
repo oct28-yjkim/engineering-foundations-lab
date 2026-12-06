@@ -26,9 +26,11 @@
 | Materialized View(MV) | 우편함에 붙은 자동 복사기 | 원본에 INSERT된 **그 블록만** SELECT해서 대상 테이블에 넣는 트리거 |
 | backfill | 복사기 설치 전 편지 다시 넣기 | MV 생성 전부터 있던 데이터를 `INSERT ... SELECT`로 직접 넣는 작업 |
 | Refreshable MV | 정해진 시각에 다시 찍는 사진 | `REFRESH EVERY`마다 SELECT 전체를 다시 실행해 결과를 통째로 바꿈 |
-| Projection | 같은 책의 다른 순서 색인본 | 테이블 안에 다른 정렬 순서(또는 미리 집계)의 사본을 숨겨 두고 옵티마이저가 골라 씀 |
+| Projection | 같은 책을 다른 순서로 엮은 찾아보기 | 테이블 안에 다른 정렬 순서(또는 미리 집계)의 사본을 숨겨 두고 옵티마이저가 골라 씀 |
 
 ## 2. 구조
+
+**그림 5-1. 논리 구조: INSERT 블록·MV 트리거·대상 테이블**
 
 ```mermaid
 flowchart LR
@@ -42,6 +44,29 @@ flowchart LR
     R --> RT[("스냅샷 테이블")]
 ```
 
+**그림 5-2. 물리 구조: 원본과 대상 테이블이 각자 part를 쓰는 모습**
+
+```mermaid
+flowchart TB
+    INS["INSERT 블록 (클라이언트)"] --> W1
+    subgraph SRV["clickhouse-server"]
+        W1["원본 테이블에 쓰기"]
+        MVQ["MV의 SELECT 실행<br/>방금 들어온 블록만"]
+        W2["대상 테이블에 쓰기"]
+        W1 --> MVQ --> W2
+        RF["Refreshable MV 스케줄러<br/>REFRESH EVERY"]
+    end
+    W1 --> SP[("원본 디렉터리<br/>새 part")]
+    W2 --> TP[("대상 디렉터리<br/>집계 상태 part")]
+    RF --> SNAP[("스냅샷 테이블<br/>통째로 교체")]
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class INS ext
+    class W1,MVQ,W2,RF proc
+    class SP,TP,SNAP store
+```
+
 | 엔진 | merge할 때 정렬 키가 같은 행을 | 주 용도 |
 | --- | --- | --- |
 | MergeTree | 그대로 둠 (합치지 않음) | 기본. 이벤트·로그 원본 |
@@ -53,6 +78,8 @@ flowchart LR
 모든 엔진의 공통점: **합치기는 merge 때만, 같은 파티션 안에서만** 일어납니다. merge가 언제 끝날지는 정해져 있지 않습니다.
 
 ## 3. 동작 흐름: INSERT 하나가 집계 테이블에 반영되기까지
+
+**그림 5-3. 동작 흐름: INSERT 하나가 집계 테이블에 반영되기까지**
 
 ```mermaid
 sequenceDiagram

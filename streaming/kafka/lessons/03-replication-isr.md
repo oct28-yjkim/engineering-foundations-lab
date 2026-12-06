@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#복제) · [공식 문서: Design — Replication](https://kafka.apache.org/43/design/design/)
 
-**한 줄 요약:** 파티션마다 복사본(replica)이 여러 개 있고, 그중 **리더 하나만** 읽기·쓰기를 받습니다. 팔로워는 리더에게서 계속 복사해 가고, 제때 따라오는 복사본 목록이 **ISR**입니다. 리더가 죽으면 controller가 ISR 안에서 새 리더를 고르기 때문에, ISR 전체에 복제된 데이터는 잃어버리지 않습니다.
+**한 줄 요약:** 파티션마다 복제본(replica)이 여러 개 있고, 그중 **리더 하나만** 읽기·쓰기를 받습니다. 팔로워는 리더에게서 계속 복사해 가고, 제때 따라오는 복제본 목록이 **ISR**입니다. 리더가 죽으면 controller가 ISR 안에서 새 리더를 고르기 때문에, ISR 전체에 복제된 데이터는 잃어버리지 않습니다.
 
 이 강의를 마치면:
 
@@ -16,17 +16,19 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Replication factor | 장부 사본 수 | 파티션 복사본 개수. 운영 기본은 3 |
-| Leader | 원본 담당 사서 | produce·fetch 요청을 받는 복사본 |
+| Replication factor | 장부 사본 수 | 파티션 복제본 개수. 운영 기본은 3 |
+| Leader | 원본 담당 사서 | produce·fetch 요청을 받는 복제본 |
 | Follower | 원본을 베껴 쓰는 사서 | 리더에게 Fetch 요청을 보내 복사 |
-| ISR | "지금 원본과 같은" 사서 명단 | `replica.lag.time.max.ms`(기본 30초) 안에 리더를 따라잡은 복사본 |
+| ISR | "지금 원본과 같은" 사서 명단 | `replica.lag.time.max.ms`(기본 30초) 안에 리더를 따라잡은 복제본 |
 | High watermark (HW) | "모두 베껴 쓴 줄"까지 표시 | ISR 전체에 복제된 마지막 경계. consumer는 여기까지만 읽음 |
 | min.insync.replicas | 최소 사서 수 | `acks=all` 쓰기에 필요한 최소 ISR 수 (이 환경 2) |
 | Preferred leader | 평소 원본 담당 | Replicas 목록의 첫 번째 broker |
-| ELR | 잠시 명단에서 빠졌지만 믿을 수 있는 사서 | ISR이 min ISR보다 줄 때 빠진 복사본 중 데이터 손실 없이 리더가 될 수 있는 목록 (Kafka 4.x) |
-| Unclean leader election | 명단 밖 사서에게 원본을 맡김 | ISR 밖 복사본을 리더로 뽑는 것. 데이터 유실 가능 (기본 꺼짐) |
+| ELR | 잠시 명단에서 빠졌지만 믿을 수 있는 사서 | ISR이 min ISR보다 줄 때 빠진 복제본 중 데이터 손실 없이 리더가 될 수 있는 목록 (Kafka 4.x) |
+| Unclean leader election | 명단 밖 사서에게 원본을 맡김 | ISR 밖 복제본을 리더로 뽑는 것. 데이터 유실 가능 (기본 꺼짐) |
 
 ## 2. 구조
+
+**그림 3-1. 논리 구조: 파티션 복제본·ISR·high watermark**
 
 ```mermaid
 flowchart LR
@@ -42,6 +44,33 @@ flowchart LR
     CTRL["Controller"] -. "ISR 변경 기록<br/>리더 선출" .-> Part
 ```
 
+**그림 3-2. 물리 구조: 파티션 3개 × 복제 3이 broker 디스크에 놓인 모습**
+
+```mermaid
+flowchart TB
+    subgraph K1["kafka-1 · kafka-1-data"]
+        A0["orders-0 팔로워"]
+        A1["orders-1 팔로워"]
+        A2["orders-2 리더"]
+    end
+    subgraph K2["kafka-2 · kafka-2-data"]
+        B0["orders-0 리더"]
+        B1["orders-1 팔로워"]
+        B2["orders-2 팔로워"]
+    end
+    subgraph K3["kafka-3 · kafka-3-data"]
+        C0["orders-0 팔로워"]
+        C1["orders-1 리더"]
+        C2["orders-2 팔로워"]
+    end
+    A0 -- "Fetch" --> B0
+    C0 -- "Fetch" --> B0
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class A2,B0,C1 proc
+    class A0,A1,B1,B2,C0,C2 store
+```
+
 | 역할 | 하는 일 |
 | --- | --- |
 | 리더 broker | 쓰기를 받고, 팔로워가 어디까지 가져갔는지 보고 HW를 올림. 오래 못 따라오는 팔로워를 ISR에서 빼 달라고 controller에 요청 |
@@ -53,6 +82,8 @@ flowchart LR
 ## 3. 동작 흐름
 
 ### 3-1. broker 하나가 죽을 때
+
+**그림 3-3. 동작 흐름: broker 하나가 죽을 때**
 
 ```mermaid
 sequenceDiagram
@@ -88,12 +119,12 @@ sequenceDiagram
 | 하고 싶은 것 | 명령 |
 | --- | --- |
 | 복제 상태 보기 | `kafka-topics.sh --describe --topic T` |
-| 복사본이 부족한 파티션만 | `--describe --under-replicated-partitions` |
+| 복제본이 부족한 파티션만 | `--describe --under-replicated-partitions` |
 | 쓰기가 거절될 파티션만 | `--describe --under-min-isr-partitions` |
 | 한 대만 더 죽으면 거절될 파티션 | `--describe --at-min-isr-partitions` |
 | 리더가 없는 파티션 | `--describe --unavailable-partitions` |
 | 리더를 원래 담당으로 되돌리기 | `kafka-leader-election.sh --election-type preferred --all-topic-partitions` |
-| 복사본 위치 옮기기 | `kafka-reassign-partitions.sh` ([07](07-operations.md)) |
+| 복제본 위치 옮기기 | `kafka-reassign-partitions.sh` ([07](07-operations.md)) |
 
 ## 5. LAB
 
@@ -142,7 +173,7 @@ Topic: orders	TopicId: J7ayeHFjQiCtca1QgqAxdw	PartitionCount: 3	ReplicationFacto
 
 - 모든 Isr에서 2가 빠졌습니다.
 - kafka-2가 리더였던 파티션 0의 리더가 3으로 바뀌었습니다.
-- Replicas 목록은 그대로입니다. "어디에 복사본을 두기로 했나"는 바뀌지 않고, "지금 누가 따라오고 있나(ISR)"만 바뀝니다.
+- Replicas 목록은 그대로입니다. "어디에 복제본을 두기로 했나"는 바뀌지 않고, "지금 누가 따라오고 있나(ISR)"만 바뀝니다.
 
 이 상태에서도 쓰기가 되는지 확인합니다. ISR이 2개이고 `min.insync.replicas=2`이므로 성공해야 합니다.
 
@@ -163,9 +194,9 @@ PRODUCE_OK
 	Topic: orders	Partition: 2	Leader: 1	Replicas: 1,2,3	Isr: 1,3	Elr: 	LastKnownElr:
 ```
 
-`PRODUCE_OK`가 나오면 쓰기가 성공한 것입니다. 두 번째 명령은 kafka-2 복사본이 빠진 파티션을 모두 보여 줍니다. 운영에서 가장 먼저 보는 경보가 이 "under-replicated partition" 수입니다.
+`PRODUCE_OK`가 나오면 쓰기가 성공한 것입니다. 두 번째 명령은 kafka-2 복제본이 빠진 파티션을 모두 보여 줍니다. 운영에서 가장 먼저 보는 경보가 이 "under-replicated partition" 수입니다.
 
-### LAB 3-3. 복사본이 부족하면 쓰기를 거절한다
+### LAB 3-3. 복제본이 부족하면 쓰기를 거절한다
 
 kafka-2를 멈춘 상태 그대로, `min.insync.replicas=3`인 엄격한 토픽을 만듭니다.
 
@@ -323,7 +354,7 @@ kafka-topics.sh --bootstrap-server $B --delete --topic strict
 | RF=3, min ISR=2는 "1대 장애"까지만 | 2대가 동시에 빠지면 `acks=all` 쓰기 중단 | 더 큰 장애 허용이 필요하면 RF·랙 분산 설계 |
 | min ISR 미달 시 `acks=1` 쓰기는 안 보임 (4.x) | 성공 응답을 받았는데 consumer가 못 읽음 | 중요한 데이터는 `acks=all`로 실패를 명확히 받기 |
 | ISR 판단은 시간 기준 (30초) | 느린 팔로워가 늦게 빠지고 늦게 들어옴 | 네트워크·디스크 지연 모니터링 |
-| Unclean 선출은 유실을 감수 | 켜면 ISR 밖 복사본이 리더가 되어 확정된 데이터가 사라질 수 있음 | 기본값(false) 유지. 켤 때는 유실 감수 여부를 결정한 뒤 |
+| Unclean 선출은 유실을 감수 | 켜면 ISR 밖 복제본이 리더가 되어 확정된 데이터가 사라질 수 있음 | 기본값(false) 유지. 켤 때는 유실 감수 여부를 결정한 뒤 |
 | 리더 이동 중 잠깐 오류 | 클라이언트가 `NOT_LEADER_OR_FOLLOWER`를 받고 메타데이터를 갱신하는 동안 지연 | 클라이언트 재시도 기본값 유지 |
 | 복제는 같은 데이터센터 가정 | broker 간 지연이 크면 ISR이 자주 흔들림 | 데이터센터 간 복제는 MirrorMaker 2 등 별도 구성 |
 | 복제 트래픽 = 쓰기 × (RF−1) | RF=3이면 broker 간 네트워크가 쓰기의 2배 | 네트워크 용량 계산에 포함 |
@@ -336,7 +367,7 @@ kafka-topics.sh --bootstrap-server $B --delete --topic strict
 | `NotEnoughReplicasException` | `--under-min-isr-partitions`, 토픽·broker의 `min.insync.replicas` |
 | 특정 broker만 CPU·네트워크 높음 | 리더 분포 (`--describe`), preferred leader 선출 |
 | 쓰기는 성공하는데 consumer가 못 읽음 | ISR 수 < min ISR인지 (LAB 3-3 상황) |
-| 파티션 리더가 `none` | `--unavailable-partitions`. 복사본을 가진 broker가 모두 죽었는지 |
+| 파티션 리더가 `none` | `--unavailable-partitions`. 복제본을 가진 broker가 모두 죽었는지 |
 
 ## 확인 문제
 

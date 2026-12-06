@@ -10,23 +10,25 @@
 
 - `EXPLAIN ANALYZE`에서 추정(rows=)과 실제(actual rows=)를 비교해 문제 지점을 찾습니다.
 - 같은 인덱스가 조건 범위에 따라 쓰이기도, 안 쓰이기도 하는 것을 봅니다.
-- 커버링 인덱스로 Index Only Scan을 만들고, 상관된 컬럼의 추정 오차를 확장 통계로 고칩니다.
+- 커버링 인덱스로 Index Only Scan을 만들고, 상관된 열의 추정 오차를 확장 통계로 고칩니다.
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | Seq Scan | 책 처음부터 끝까지 넘기기 | 테이블 모든 페이지를 순서대로 읽음 |
-| Index Scan | 색인 보고 해당 쪽으로 바로 가기 | 인덱스에서 찾은 순서대로 테이블 행을 하나씩 읽음 |
-| Bitmap Heap Scan | 색인으로 쪽 번호를 모아 정렬 후 한 번에 | 인덱스로 페이지 목록을 만든 뒤 페이지 순서대로 읽음. 중간 규모 결과에 유리 |
-| Index Only Scan | 색인만 보고 답하기 | 필요한 컬럼이 모두 인덱스에 있고, 페이지가 "모두 보임"이면 테이블을 안 읽음 |
+| Index Scan | 책 뒤 찾아보기를 보고 해당 쪽으로 바로 가기 | 인덱스에서 찾은 순서대로 테이블 행을 하나씩 읽음 |
+| Bitmap Heap Scan | 찾아보기로 쪽 번호를 모아 정렬 후 한 번에 | 인덱스로 페이지 목록을 만든 뒤 페이지 순서대로 읽음. 중간 규모 결과에 유리 |
+| Index Only Scan | 찾아보기만 보고 답하기 | 필요한 열이 모두 인덱스에 있고, 페이지가 "모두 보임"이면 테이블을 안 읽음 |
 | selectivity | 걸러지는 비율 | 조건을 만족하는 행 비율. 플래너 추정의 핵심 |
 | cost | 예상 작업량 점수 | 페이지 읽기·CPU 처리를 점수로 환산. 시간(ms)이 아님 |
-| `pg_stats` | 통계 요약표 | ANALYZE가 표본으로 만든 컬럼별 분포(자주 나오는 값, 히스토그램, 고유값 수) |
-| B-tree | 정렬된 색인 | 기본 인덱스. `=`, `<`, `BETWEEN`, `ORDER BY`, 접두 `LIKE 'abc%'` |
-| skip scan | 앞 컬럼 값마다 건너뛰며 찾기 | PG18 신기능. 복합 인덱스의 첫 컬럼 조건이 없어도 사용 가능 |
+| `pg_stats` | 통계 요약표 | ANALYZE가 표본으로 만든 열별 분포(자주 나오는 값, 히스토그램, 고유값 수) |
+| B-tree | 가나다순 찾아보기 | 기본 인덱스. `=`, `<`, `BETWEEN`, `ORDER BY`, 접두 `LIKE 'abc%'` |
+| skip scan | 앞 열 값마다 건너뛰며 찾기 | PG18 신기능. 복합 인덱스의 첫 열 조건이 없어도 사용 가능 |
 
 ## 2. 구조
+
+**그림 4-1. 논리 구조: 통계·비용 설정에서 후보 계획까지**
 
 ```mermaid
 flowchart LR
@@ -42,15 +44,37 @@ flowchart LR
     AN["ANALYZE /<br/>autovacuum"] -->|"표본 3만 행으로 갱신"| ST
 ```
 
+**그림 4-2. 물리 구조: Index Scan이 읽는 페이지 경로**
+
+```mermaid
+flowchart TB
+    EX["executor (backend)"] --> SB[("shared buffers<br/>8KB 페이지 캐시")]
+    subgraph IDX["orders_user_idx 파일 (B-tree)"]
+        R["root 페이지"] --> IN["internal 페이지"] --> LF["leaf 페이지<br/>user_id → ctid"]
+    end
+    subgraph HEAP["dd.orders heap 파일"]
+        H1["heap 페이지"]
+    end
+    SB -- "캐시에 없으면 읽기" --> R
+    LF -- "ctid로 이동" --> H1
+    VM[("_vm 파일<br/>all-visible이면 heap 생략<br/>= Index Only Scan")] -.-> LF
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class EX proc
+    class SB,VM store
+```
+
 | 인덱스 종류 | 잘하는 것 | 예 |
 | --- | --- | --- |
 | B-tree | 같음·범위·정렬 | `WHERE user_id = 42`, `ORDER BY ordered_at` |
 | Hash | 같음만 | 긴 문자열 같음 비교 |
 | GIN | 하나의 값 안에 여러 요소 | `jsonb @>`, 배열 `@>`, 전문 검색 |
 | GiST / SP-GiST | 기하·범위·근접 | 위치 검색, `tstzrange &&` |
-| BRIN | 아주 큰 테이블의 자연 정렬 컬럼 | 시간순으로 쌓이는 로그의 `created_at` (인덱스가 매우 작음) |
+| BRIN | 아주 큰 테이블의 자연 정렬 열 | 시간순으로 쌓이는 로그의 `created_at` (인덱스가 매우 작음) |
 
 ## 3. 동작 흐름: 플래너가 계획을 고르는 순서
+
+**그림 4-3. 동작 흐름: 플래너가 계획을 고르는 순서**
 
 ```mermaid
 sequenceDiagram
@@ -79,13 +103,13 @@ sequenceDiagram
 | 통계 갱신 | `ANALYZE t;` |
 | 통계 보기 | `SELECT attname, n_distinct, most_common_vals FROM pg_stats WHERE tablename = 't';` |
 | 인덱스 만들기 | `CREATE INDEX CONCURRENTLY ON t (a, b) INCLUDE (c) WHERE active;` |
-| 상관 컬럼 통계 | `CREATE STATISTICS s (dependencies, ndistinct, mcv) ON a, b FROM t;` |
+| 상관 열 통계 | `CREATE STATISTICS s (dependencies, ndistinct, mcv) ON a, b FROM t;` |
 | 인덱스 사용 여부 | `SELECT indexrelname, idx_scan FROM pg_stat_user_indexes;` |
 | 실험용 끄기 | `SET enable_seqscan = off;` (비교 실험용. 운영 해결책 아님) |
 
 ## 5. LAB
 
-원본 `commerce.orders`는 그대로 두고 복사본 `dd.orders`에서 실험합니다.
+원본 `commerce.orders`는 그대로 두고 사본 `dd.orders`에서 실험합니다.
 
 ```bash
 source databases/postgresql/labs/env.sh   # 저장소 루트에서
@@ -224,9 +248,9 @@ pg -c "EXPLAIN (ANALYZE, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
 (5 rows)
 ```
 
-조건에 첫 컬럼 `status`가 없는데도 `(status, ordered_at)` 인덱스를 썼습니다. `Index Searches: 9`는 status 값(4종류)마다 건너뛰며 인덱스를 여러 번 탐색했다는 뜻입니다. PG17 이하에서는 인덱스 전체를 훑거나 Seq Scan을 고릅니다. 첫 컬럼의 고유값이 적을 때만 효과가 있습니다.
+조건에 첫 열 `status`가 없는데도 `(status, ordered_at)` 인덱스를 썼습니다. `Index Searches: 9`는 status 값(4종류)마다 건너뛰며 인덱스를 여러 번 탐색했다는 뜻입니다. PG17 이하에서는 인덱스 전체를 훑거나 Seq Scan을 고릅니다. 첫 열의 고유값이 적을 때만 효과가 있습니다.
 
-### LAB 4-5. 상관된 컬럼의 추정 오차와 확장 통계
+### LAB 4-5. 상관된 열의 추정 오차와 확장 통계
 
 ```bash
 pg -q -c "DROP TABLE IF EXISTS dd.corr" \
@@ -256,7 +280,7 @@ pg -c "EXPLAIN (ANALYZE, TIMING OFF, SUMMARY OFF, BUFFERS OFF) SELECT * FROM dd.
 (3 rows)
 ```
 
-a와 b는 항상 같은 값인데, 플래너는 기본적으로 컬럼을 **서로 독립**으로 보고 1% × 1% = 0.01% → 약 10행으로 추정했습니다(실제 1,000행, 100배 차이). 이 오차가 조인 위에 쌓이면 Nested Loop를 잘못 고르는 원인이 됩니다. `CREATE STATISTICS`로 "a가 정해지면 b도 정해진다"는 의존성을 알려 주자 약 1,000행으로 맞아졌습니다. 실제 서비스에서는 (도시, 우편번호), (국가, 통화) 같은 컬럼 쌍이 이런 경우입니다.
+a와 b는 항상 같은 값인데, 플래너는 기본적으로 열을 **서로 독립**으로 보고 1% × 1% = 0.01% → 약 10행으로 추정했습니다(실제 1,000행, 100배 차이). 이 오차가 조인 위에 쌓이면 Nested Loop를 잘못 고르는 원인이 됩니다. `CREATE STATISTICS`로 "a가 정해지면 b도 정해진다"는 의존성을 알려 주자 약 1,000행으로 맞아졌습니다. 실제 서비스에서는 (도시, 우편번호), (국가, 통화) 같은 열 쌍이 이런 경우입니다.
 
 ### 정리
 
@@ -271,8 +295,8 @@ pg -c "DROP TABLE IF EXISTS dd.orders, dd.corr"
 | 인덱스마다 쓰기 비용 | INSERT/UPDATE마다 모든 인덱스 갱신, WAL 증가 | `pg_stat_user_indexes.idx_scan = 0`인 인덱스 정기 점검 후 제거 |
 | 통계는 표본 | 분포가 치우친 큰 테이블에서 추정이 틀림 | `ALTER TABLE t ALTER COLUMN c SET STATISTICS 1000;` 후 ANALYZE |
 | 대량 적재 직후 통계 없음 | autovacuum의 ANALYZE 전까지 엉뚱한 계획 | 적재 후 직접 `ANALYZE` |
-| 함수를 씌운 컬럼 | `WHERE lower(email) = ...`에 일반 인덱스 안 쓰임 | 표현식 인덱스 `CREATE INDEX ON t (lower(email))` |
-| 복합 인덱스 컬럼 순서 | 뒤 컬럼만 쓰는 조건은 효율이 떨어짐(skip scan은 앞 컬럼 고유값이 적을 때만) | 같음 조건 컬럼을 앞에, 범위 조건 컬럼을 뒤에 |
+| 함수를 씌운 열 | `WHERE lower(email) = ...`에 일반 인덱스 안 쓰임 | 표현식 인덱스 `CREATE INDEX ON t (lower(email))` |
+| 복합 인덱스 열 순서 | 뒤 열만 쓰는 조건은 효율이 떨어짐(skip scan은 앞 열 고유값이 적을 때만) | 같음 조건 열을 앞에, 범위 조건 열을 뒤에 |
 | 힌트 문법 없음 | 특정 계획을 강제할 수 없음 | 통계·인덱스·쿼리 형태를 고침. 필요하면 `pg_hint_plan` 확장 |
 | prepared statement의 일반 계획 | 5회 실행 뒤부터 파라미터와 무관한 일반 계획(generic plan)으로 바뀔 수 있어 특정 값에서 느려짐 | `plan_cache_mode = force_custom_plan`으로 비교 |
 
@@ -281,7 +305,7 @@ pg -c "DROP TABLE IF EXISTS dd.orders, dd.corr"
 | 증상 | 먼저 볼 것 |
 | --- | --- |
 | 갑자기 느려진 쿼리 | `EXPLAIN (ANALYZE, BUFFERS)`에서 `rows=` vs `actual rows=` 차이가 큰 노드, `pg_stat_user_tables.last_analyze` |
-| 인덱스를 안 씀 | 걸리는 행 비율이 큰지(LAB 4-2), 컬럼에 함수·형 변환이 있는지, 통계가 오래됐는지 |
+| 인덱스를 안 씀 | 걸리는 행 비율이 큰지(LAB 4-2), 열에 함수·형 변환이 있는지, 통계가 오래됐는지 |
 | Index Only Scan인데 Heap Fetches가 많음 | VACUUM이 오래 안 돌아 Visibility Map이 비어 있음 → `VACUUM t` |
 | `Sort Method: external merge  Disk:` | `work_mem` 부족으로 디스크 정렬. 세션 단위로 `SET work_mem = '64MB'` 비교 |
 | `Nested Loop`의 loops가 수만 번 | 바깥쪽 행 수 추정이 너무 작았음 → 그 노드의 통계·확장 통계 |
@@ -296,7 +320,7 @@ pg -c "DROP TABLE IF EXISTS dd.orders, dd.corr"
 
 1. 아닙니다. 걸리는 행 비율이 크면 Seq Scan이 더 쌉니다. 추정 행 수가 실제와 맞는지, 실제로 인덱스를 강제했을 때(`SET enable_seqscan = off`) 더 빠른지 비교해 판단합니다.
 2. 실제로 삭제됩니다. ANALYZE는 쿼리를 실행합니다. `BEGIN; EXPLAIN ANALYZE ...; ROLLBACK;`으로 감쌉니다.
-3. 해당 테이블의 통계가 최신인지(`last_analyze`, 대량 변경 여부), 조건 컬럼들이 서로 상관돼 있는지(확장 통계), 함수·형 변환 때문에 통계를 못 쓰는지 확인합니다.
+3. 해당 테이블의 통계가 최신인지(`last_analyze`, 대량 변경 여부), 조건 열들이 서로 상관돼 있는지(확장 통계), 함수·형 변환 때문에 통계를 못 쓰는지 확인합니다.
 
 </details>
 

@@ -65,7 +65,7 @@ LIMIT 30;
 
 정수 폭은 단순 저장량만이 아니라 허용 범위의 계약입니다. 범위를 좁히려면 현재 최댓값뿐 아니라 증가량·잘못된 입력·집계 결과 타입까지 고려합니다. `Decimal`은 지정된 scale의 십진 표현이며 “어떤 연산도 자동으로 안전”한 타입은 아닙니다. 반올림·overflow·나눗셈의 타입과 scale을 확인합니다. Float에서 Decimal로 변환하기 전에 이미 생긴 이진 표현 오차는 원래 입력을 복원해 주지 않습니다.
 
-`Nullable`은 값과 null map을 함께 표현하고, `LowCardinality`는 사전과 참조를 사용합니다. 사전 부호화의 이익은 값 반복도와 연산에 의존합니다. 문자열 고유값 수가 입력 행 수에 가까워지는 경우까지 비교해야 합니다. 컬럼 codec은 그 표현에서 반복·차분 같은 구조를 이용할 수 있지만, 정렬 키를 바꾸면 압축 특성도 함께 바뀝니다. 타입 비교에서는 정렬 키와 입력 데이터는 고정합니다. [Nullable](https://clickhouse.com/docs/sql-reference/data-types/nullable), [LowCardinality](https://clickhouse.com/docs/sql-reference/data-types/lowcardinality)
+`Nullable`은 값과 null map을 함께 표현하고, `LowCardinality`는 사전과 참조를 사용합니다. 사전 부호화의 이익은 값 반복도와 연산에 의존합니다. 문자열 고유값 수가 입력 행 수에 가까워지는 경우까지 비교해야 합니다. 열 codec은 그 표현에서 반복·차분 같은 구조를 이용할 수 있지만, 정렬 키를 바꾸면 압축 특성도 함께 바뀝니다. 타입 비교에서는 정렬 키와 입력 데이터는 고정합니다. [Nullable](https://clickhouse.com/docs/sql-reference/data-types/nullable), [LowCardinality](https://clickhouse.com/docs/sql-reference/data-types/lowcardinality)
 
 ### 실험
 

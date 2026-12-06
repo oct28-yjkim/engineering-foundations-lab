@@ -26,6 +26,8 @@
 
 ## 2. 구조: 증상별로 볼 곳
 
+**그림 7-1. 논리 구조: 증상별로 볼 통계 뷰**
+
 ```mermaid
 flowchart TB
     SYM{"증상"} --> C1["접속 거절<br/>too many clients"]
@@ -40,6 +42,30 @@ flowchart TB
     C5 --> V5["pg_stat_replication<br/>pg_replication_slots (06강)"]
 ```
 
+**그림 7-2. 물리 구조: 운영 중 관측 지점**
+
+```mermaid
+flowchart TB
+    APP["애플리케이션 연결들"] -- "TCP 5432" --> PM["postmaster와 backend들"]
+    subgraph SHM["공유 메모리"]
+        ST[("누적 통계 (PG15부터 공유 메모리)<br/>pg_stat_* 뷰의 원천")]
+        PSS[("pg_stat_statements<br/>쿼리별 누적")]
+        LK[("잠금 테이블<br/>pg_locks")]
+    end
+    PM --> ST
+    PM --> PSS
+    PM --> LK
+    PM --> LOG[("서버 로그<br/>느린 쿼리·checkpoint·잠금 대기")]
+    PM --> WAL[("pg_wal 디스크<br/>복제 슬롯이 붙잡으면 계속 증가")]
+    WAL -- "walsender" --> REP["복제본"]
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class APP ext
+    class PM,REP proc
+    class ST,PSS,LK,LOG,WAL store
+```
+
 | 뷰 | 한 줄 용도 |
 | --- | --- |
 | `pg_stat_activity` | 지금 이 순간: 누가, 무엇을, 왜 기다리나 |
@@ -51,6 +77,8 @@ flowchart TB
 | 서버 로그 | 오류, 느린 쿼리(`log_min_duration_statement`), checkpoint, 잠금 대기 |
 
 ## 3. 동작 흐름: "서비스가 느려요" 호출을 받았을 때
+
+**그림 7-3. 동작 흐름: "서비스가 느려요" 호출을 받았을 때**
 
 ```mermaid
 sequenceDiagram

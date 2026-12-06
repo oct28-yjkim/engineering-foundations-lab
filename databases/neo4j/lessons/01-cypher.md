@@ -27,6 +27,8 @@
 
 ## 2. 구조: 쿼리 한 줄의 단계
 
+**그림 1-1. 논리 구조: Cypher 쿼리 한 줄의 단계**
+
 ```mermaid
 flowchart TB
     M["MATCH (u:User {id:42})-[:FOLLOWS]->(f)-[:BOUGHT]->(p)<br/>패턴과 일치하는 모든 조합 = 행"] --> W1["WHERE NOT (u)-[:BOUGHT]->(p)<br/>내가 이미 산 건 제외"]
@@ -35,9 +37,13 @@ flowchart TB
     W2 --> R["RETURN p.name, friends<br/>ORDER BY friends DESC LIMIT 5"]
 ```
 
+**물리 구조: 해당 없음** — 이 강의는 Cypher 문법과 패턴의 뜻을 다룹니다. 쿼리가 서버 안 어디서 실행되는지는 [00강 그림 0-1](00-overview-first-graph.md)과 [02강 저장 구조](02-storage.md)를 봅니다.
+
 Cypher는 위에서 아래로 **행의 흐름**입니다. `MATCH`가 패턴의 모든 조합을 행으로 만들고, 각 절이 그 행들을 거르거나 묶어서 다음 절로 넘깁니다.
 
 ## 3. 동작 흐름: 패턴 매칭의 "같은 관계 두 번 안 쓰기"
+
+**그림 1-2. 동작 흐름: 패턴 매칭의 "같은 관계 두 번 안 쓰기"**
 
 ```mermaid
 sequenceDiagram

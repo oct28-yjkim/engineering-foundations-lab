@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 논리 구조: 세션·잠금 대상·대기 줄**
+
 ```mermaid
 flowchart TB
     subgraph SHM["공유 메모리 잠금 테이블"]
@@ -40,6 +42,31 @@ flowchart TB
     D["세션 D<br/>SELECT"] -->|"C 뒤에 줄섬"| RL
 ```
 
+**그림 3-2. 물리 구조: 잠금이 기록되는 곳**
+
+```mermaid
+flowchart TB
+    subgraph SHM["공유 메모리"]
+        FP["backend별 fast-path 칸<br/>약한 테이블 잠금(AccessShare 등)"]
+        LT[("주 잠금 테이블 · 16개 파티션<br/>칸 수 = max_locks_per_transaction ×<br/>(max_connections + max_prepared_transactions)")]
+        PP["PGPROC<br/>backend별 대기 상태"]
+    end
+    subgraph PAGE["heap 페이지"]
+        TU["tuple xmax = 805<br/>행 잠금은 여기에 표시"]
+    end
+    BA["backend A"] --> FP
+    BA -- "XID 805 잠금 보유" --> LT
+    BB["backend B"] -- "xmax 확인" --> TU
+    BB -- "XID 805 잠금 대기" --> LT
+    LT --- PP
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class BA,BB,PP proc
+    class LT,TU store
+    class FP ctrl
+```
+
 | 테이블 잠금 모드 (약 → 강) | 누가 잡나 | 대표적으로 충돌하는 상대 |
 | --- | --- | --- |
 | AccessShare | SELECT | AccessExclusive만 |
@@ -50,6 +77,8 @@ flowchart TB
 | AccessExclusive | ALTER TABLE 대부분, DROP, TRUNCATE, VACUUM FULL | **모두** (SELECT 포함) |
 
 ## 3. 동작 흐름: 잠금 줄서기
+
+**그림 3-3. 동작 흐름: 잠금 줄서기**
 
 ```mermaid
 sequenceDiagram
@@ -67,7 +96,7 @@ sequenceDiagram
     L-->>D: 획득 → SELECT 실행
 ```
 
-운영에서 "컬럼 하나 추가했을 뿐인데 서비스 전체가 멈췄다"는 사고의 대부분이 이 흐름입니다. ALTER 자체는 0.01초 걸리는 작업이어도, 앞의 긴 트랜잭션이 끝날 때까지 뒤의 **모든** 요청이 쌓입니다.
+운영에서 "열 하나 추가했을 뿐인데 서비스 전체가 멈췄다"는 사고의 대부분이 이 흐름입니다. ALTER 자체는 0.01초 걸리는 작업이어도, 앞의 긴 트랜잭션이 끝날 때까지 뒤의 **모든** 요청이 쌓입니다.
 
 ## 4. 기능 한눈에
 

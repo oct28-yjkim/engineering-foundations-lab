@@ -29,6 +29,8 @@
 
 ## 2. 구조
 
+**그림 7-1. 논리 구조: 증상에서 system 테이블로**
+
 ```mermaid
 flowchart LR
     subgraph 증상
@@ -53,6 +55,29 @@ flowchart LR
     MU -.실패 mutation은 merge도 막을 수 있음.-> ME
 ```
 
+**그림 7-2. 물리 구조: 운영 중 자원과 기록 위치**
+
+```mermaid
+flowchart TB
+    CL["클라이언트 INSERT·SELECT"] --> QP
+    subgraph SRV["컨테이너 clickhouse (compose)"]
+        QP["쿼리 스레드"]
+        BG["백그라운드 풀<br/>merge · mutation"]
+        SYS[("system 테이블<br/>메모리 테이블 + 로그 테이블")]
+    end
+    QP --> VOL[("볼륨 clickhouse-data<br/>/var/lib/clickhouse")]
+    BG --> VOL
+    QP -. "query_log 기록" .-> SYS
+    BG -. "part_log · merges" .-> SYS
+    SYS -. "로그 테이블도 part로 저장" .-> VOL
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CL ext
+    class QP,BG proc
+    class SYS,VOL store
+```
+
 | 확인 순서 | 볼 테이블 | 무엇을 |
 | --- | --- | --- |
 | 1. 지금 무엇이 돌고 있나 | `system.processes`, `system.metrics` | 오래 걸리는 쿼리, 동시 쿼리 수 |
@@ -62,6 +87,8 @@ flowchart LR
 | 5. 자원 | `system.disks`, `system.asynchronous_metrics` | 디스크 여유, 파티션당 최대 part 수 |
 
 ## 3. 동작 흐름: part 폭증으로 INSERT가 거부되기까지
+
+**그림 7-3. 동작 흐름: part 폭증으로 INSERT가 거부되기까지**
 
 ```mermaid
 sequenceDiagram

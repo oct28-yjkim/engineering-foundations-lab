@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 2-1. 논리 구조: producer 안 직렬화·파티션·배치 단계**
+
 ```mermaid
 flowchart LR
     APP["애플리케이션<br/>producer.send(record)"] --> SER["Serializer<br/>key·value → 바이트"]
@@ -36,6 +38,28 @@ flowchart LR
     SND -->|"Produce 요청"| LDR["리더 broker"]
     LDR -->|"acks 조건 충족 후 응답"| SND
     SND -->|"성공/실패 콜백"| APP
+```
+
+**그림 2-2. 물리 구조: producer 프로세스의 스레드·메모리와 broker 연결**
+
+```mermaid
+flowchart TB
+    subgraph APP["애플리케이션 프로세스 (JVM)"]
+        MT["호출 스레드<br/>send()"]
+        BUF[("RecordAccumulator<br/>buffer.memory 기본 32MiB")]
+        SND["Sender I/O 스레드 1개"]
+        MT --> BUF --> SND
+    end
+    SND -- "리더 broker마다 TCP 연결" --> B1["kafka-1"]
+    SND --> B2["kafka-2"]
+    SND --> B3["kafka-3"]
+    SND -. "metadata 요청: 파티션 리더 위치" .-> B1
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class MT,SND proc
+    class BUF store
+    class B1,B2,B3 ext
 ```
 
 | 단계 | 핵심 설정 | 기본값 (4.3) |
@@ -51,6 +75,8 @@ flowchart LR
 ## 3. 동작 흐름
 
 ### 3-1. 정상 전송
+
+**그림 2-3. 동작 흐름: 정상 전송**
 
 ```mermaid
 sequenceDiagram
@@ -270,7 +296,7 @@ kafka-topics.sh --bootstrap-server $B --delete --topic acks-lab
 <details><summary>답 보기</summary>
 
 1. 배치가 커져 요청 수가 줄고 처리량·압축률이 좋아집니다. 대신 레코드당 지연이 최대 100ms까지 늘 수 있습니다.
-2. 리더가 저장하고 응답한 직후, 팔로워가 복제하기 전에 리더 broker가 죽어서 다른 복사본이 리더가 될 때.
+2. 리더가 저장하고 응답한 직후, 팔로워가 복제하기 전에 리더 broker가 죽어서 다른 복제본이 리더가 될 때.
 3. 애플리케이션이 재시작하면서 같은 주문을 다시 보냈거나(멱등성 범위 밖), consumer가 처리 후 offset 커밋 전에 죽어서 다시 읽었을 때([04](04-consumer-group.md)).
 
 </details>

@@ -25,6 +25,8 @@
 
 ## 2. 구조
 
+**그림 6-1. 물리 구조: Python 프로세스 안 DataFrame·Arrow·DuckDB**
+
 ```mermaid
 flowchart LR
     subgraph PY["Python 프로세스"]
@@ -37,6 +39,21 @@ flowchart LR
     end
     CON <--> DB[("shop.duckdb")]
     CON <--> PQ[("Parquet·CSV")]
+```
+
+**그림 6-2. 논리 구조: FROM 이름을 찾는 순서**
+
+```mermaid
+flowchart LR
+    Q["FROM targets"] --> C1{"카탈로그에<br/>테이블·뷰 targets?"}
+    C1 -->|"있음"| T["테이블 읽기"]
+    C1 -->|"없음"| C2{"같은 이름의 Python 변수?<br/>DataFrame · Arrow · Polars"}
+    C2 -->|"있음"| Z["replacement scan으로 바로 읽기"]
+    C2 -->|"없음"| C3{"파일 이름처럼 보이나?"}
+    C3 -->|"예"| F["파일 reader"]
+    C3 -->|"아니오"| E["Catalog Error"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class T,Z,F proc
 ```
 
 | API | 돌려주는 것 | 쓰는 곳 |
@@ -56,6 +73,8 @@ flowchart LR
 | Python 3.10 이하 | 설치 불가 | Python 3.11 이상 (Amazon Linux 2023은 `python3.11` 패키지) |
 
 ## 3. 동작 흐름: `FROM orders JOIN targets`
+
+**그림 6-3. 동작 흐름: `FROM orders JOIN targets`**
 
 ```mermaid
 sequenceDiagram

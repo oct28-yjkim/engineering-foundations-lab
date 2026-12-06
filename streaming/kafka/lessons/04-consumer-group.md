@@ -30,6 +30,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 논리 구조: 파티션과 consumer 배정**
+
 ```mermaid
 flowchart LR
     subgraph Topic["payments 토픽 (파티션 6개)"]
@@ -48,6 +50,33 @@ flowchart LR
     Group -. "책갈피 commit" .-> OFF["__consumer_offsets<br/>(내부 토픽, 50 파티션)"]
 ```
 
+**그림 4-2. 물리 구조: consumer 프로세스·group coordinator·책갈피 저장 위치**
+
+```mermaid
+flowchart TB
+    subgraph APPS["consumer 프로세스 3개"]
+        C1["c1"]
+        C2["c2"]
+        C3["c3"]
+    end
+    subgraph CL["Kafka 클러스터"]
+        GC["group coordinator<br/>그룹을 맡은 __consumer_offsets 파티션의 리더 broker"]
+        PL["payments 파티션 리더들<br/>broker 3대에 흩어짐"]
+        OF[("__consumer_offsets 파티션<br/>hash(group.id) % 50")]
+    end
+    C1 -- "ConsumerGroupHeartbeat" --> GC
+    C2 --> GC
+    C3 --> GC
+    C1 -- "Fetch" --> PL
+    C2 --> PL
+    C3 --> PL
+    GC --- OF
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class C1,C2,C3,GC proc
+    class PL,OF store
+```
+
 | 구성 요소 | 하는 일 |
 | --- | --- |
 | Consumer | 담당 파티션의 리더 broker에서 레코드를 가져와 처리하고, 처리한 위치를 commit |
@@ -60,6 +89,8 @@ flowchart LR
 ## 3. 동작 흐름
 
 ### 3-1. 팀원이 들어올 때 (consumer 방식, KIP-848)
+
+**그림 4-3. 동작 흐름: 팀원이 들어올 때 (consumer 방식, KIP-848)**
 
 ```mermaid
 sequenceDiagram
@@ -79,6 +110,8 @@ sequenceDiagram
 consumer 방식은 **바뀌는 파티션만** 옮깁니다. 옛 classic 방식(eager)은 리밸런스마다 모든 팀원이 모든 파티션을 내려놓고 다시 받았기 때문에 그동안 그룹 전체가 멈췄습니다.
 
 ### 3-2. 읽고, 처리하고, 책갈피 남기기
+
+**그림 4-4. 동작 흐름: 읽고, 처리하고, 책갈피 남기기**
 
 ```mermaid
 sequenceDiagram

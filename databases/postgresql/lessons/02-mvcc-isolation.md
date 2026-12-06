@@ -29,6 +29,8 @@
 
 ## 2. 구조
 
+**그림 2-1. 논리 구조: tuple 버전과 스냅샷의 가시성 판단**
+
 ```mermaid
 flowchart LR
     subgraph HEAP["dd.acct 페이지"]
@@ -45,9 +47,35 @@ flowchart LR
     V2 -.-> X805
 ```
 
+**그림 2-2. 물리 구조: 버전·커밋 상태·스냅샷이 놓이는 곳**
+
+```mermaid
+flowchart TB
+    subgraph SHM["공유 메모리"]
+        PA["ProcArray<br/>backend별 진행 중 XID"]
+        SB[("shared buffers<br/>heap 페이지 사본")]
+        XB[("pg_xact 버퍼<br/>XID마다 커밋 상태 2비트")]
+    end
+    subgraph DISK["PGDATA 디스크"]
+        HF[("base/… dd.acct 파일<br/>옛 버전과 새 버전 tuple")]
+        XF[("pg_xact/<br/>커밋 상태 파일")]
+    end
+    BA["backend A"] -- "스냅샷 찍기" --> PA
+    BA -- "tuple 읽기" --> SB
+    BA -- "xmin·xmax 커밋 여부 확인" --> XB
+    SB <--> HF
+    XB <--> XF
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class BA,PA proc
+    class SB,XB,HF,XF store
+```
+
 가시성 판단은 tuple의 xmin/xmax만 보지 않고, **그 XID가 commit됐는지(pg_xact)** 와 **내 스냅샷 기준으로 이미 끝난 것인지**를 함께 봅니다. 그래서 같은 tuple이 세션마다 보이기도, 안 보이기도 합니다.
 
 ## 3. 동작 흐름: RC와 RR이 갈리는 지점
+
+**그림 2-3. 동작 흐름: RC와 RR이 갈리는 지점**
 
 ```mermaid
 sequenceDiagram

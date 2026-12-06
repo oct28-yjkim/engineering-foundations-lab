@@ -66,7 +66,7 @@ PG18 AIO는 sequential/bitmap heap scan, vacuum 등의 read 경로를 개선하�
 
 **선수 지식:** M03–06, M09. **범위:** S, raw page의 HOT chain 관측은 E.
 
-UPDATE의 새 버전을 같은 페이지에 두고 인덱스 참조를 재사용할 수 있으면 HOT의 이점이 생깁니다. 관련 인덱스 컬럼을 변경하지 않고 같은 페이지에 공간이 있어야 하는 조건이 중요합니다. summarizing index(BRIN)에는 예외가 있으므로 “어떤 인덱스 열이든 바꾸면 무조건 불가”라고 외우지 않습니다. fillfactor를 낮추면 공간 여유를 늘릴 수 있으나 용량·cache 비용도 늘어납니다. [HOT](https://www.postgresql.org/docs/18/storage-hot.html).
+UPDATE의 새 버전을 같은 페이지에 두고 인덱스 참조를 재사용할 수 있으면 HOT의 이점이 생깁니다. 관련 인덱스 열을 변경하지 않고 같은 페이지에 공간이 있어야 하는 조건이 중요합니다. summarizing index(BRIN)에는 예외가 있으므로 “어떤 인덱스 열이든 바꾸면 무조건 불가”라고 외우지 않습니다. fillfactor를 낮추면 공간 여유를 늘릴 수 있으나 용량·cache 비용도 늘어납니다. [HOT](https://www.postgresql.org/docs/18/storage-hot.html).
 
 pruning은 안전하게 버전 연결을 줄이고 페이지 공간을 회수합니다. VACUUM은 heap/index 정리, VM 및 freeze 관리 등의 작업을 수행하고 ANALYZE는 플래너 통계를 수집합니다. 오래된 snapshot, slot의 xmin/catalog_xmin, 준비된 transaction 등은 정리할 수 있는 horizon에 영향을 줄 수 있습니다. dead tuple 추정치가 존재해도 지금 제거 가능한 버전인지 구분해야 합니다. [routine vacuum](https://www.postgresql.org/docs/18/routine-vacuuming.html).
 

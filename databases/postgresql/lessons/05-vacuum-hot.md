@@ -21,12 +21,14 @@
 | VACUUM FULL | 공책을 새로 옮겨 적기 | 테이블을 새 파일로 다시 씀. 크기는 줄지만 **AccessExclusive 잠금**으로 읽기·쓰기 모두 막음 |
 | autovacuum | 자동 청소부 | dead tuple이 `50 + 행 수 × 20%`를 넘으면 자동으로 VACUUM·ANALYZE |
 | xmin horizon | 청소 가능 경계선 | 살아 있는 스냅샷 중 가장 오래된 것. 그보다 나중에 죽은 버전은 못 치움 |
-| HOT update | 같은 쪽에 고쳐 쓰고 화살표 | 인덱스 컬럼이 안 바뀌고 같은 페이지에 자리가 있으면, 인덱스 갱신 없이 페이지 안에서 연결 |
+| HOT update | 같은 쪽에 고쳐 쓰고 화살표 | 인덱스 열이 안 바뀌고 같은 페이지에 자리가 있으면, 인덱스 갱신 없이 페이지 안에서 연결 |
 | fillfactor | 공책 한 장에 여백 남기기 | 페이지를 몇 %까지만 채울지. 여백이 HOT update 공간이 됨 |
 | bloat | 빈칸 많은 공책 | dead tuple이나 재사용 안 된 빈 공간으로 테이블·인덱스가 필요 이상 큰 상태 |
 | freeze | 오래된 기록에 "영구" 도장 | XID가 한 바퀴 돌기 전에 오래된 행을 "모두에게 보임"으로 표시 |
 
 ## 2. 구조
+
+**그림 5-1. 물리 구조: heap 페이지 칸·인덱스·FSM·VM과 autovacuum worker**
 
 ```mermaid
 flowchart TB
@@ -46,9 +48,27 @@ flowchart TB
     OLD["오래 열린 트랜잭션<br/>backend_xmin=934"] -.->|"xmin horizon을 붙잡음"| W
 ```
 
+**그림 5-2. 논리 구조: 행 버전의 수명과 HOT 조건**
+
+```mermaid
+flowchart LR
+    LIVE["live 버전"] -- "UPDATE·DELETE 커밋" --> DEAD["dead 버전<br/>아직 볼 수 있는 트랜잭션이 있을 수 있음"]
+    DEAD -- "xmin horizon이 지나감" --> REC["정리 대상"]
+    REC -- "VACUUM" --> FREE["빈 칸<br/>FSM에 기록"]
+    FREE -- "새 INSERT·UPDATE가 재사용" --> LIVE
+    LIVE -- "같은 페이지에 자리 있음 +<br/>인덱스 열이 안 바뀜" --> HOT["HOT update<br/>인덱스는 그대로, 옛 칸은 redirect"]
+    HOT --> DEAD
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class LIVE,DEAD,FREE store
+    class REC,HOT proc
+```
+
 HOT update에서는 인덱스가 계속 옛 칸(lp1)을 가리키고, 옛 칸은 새 버전(lp3)으로 가는 **redirect**가 됩니다. 인덱스를 고치지 않으니 쓰기 비용과 인덱스 부풀림이 줄어듭니다.
 
 ## 3. 동작 흐름: 긴 트랜잭션이 VACUUM을 막는 순서
+
+**그림 5-3. 동작 흐름: 긴 트랜잭션이 VACUUM을 막는 순서**
 
 ```mermaid
 sequenceDiagram
@@ -187,7 +207,7 @@ fillfactor=70: 크기 6248 kB, HOT 10000/10000
 인덱스 추가 후 누적 HOT 20000/30000
 ```
 
-`fillfactor=100`(기본)은 페이지가 꽉 차 있어 새 버전이 다른 페이지로 가야 하므로 HOT이 0건입니다. 70으로 30% 여백을 두면 테이블은 커지지만(6248 kB) 1만 건 모두 HOT입니다. `counter`에 인덱스를 만든 뒤에는 counter를 바꾼 1만 건은 HOT이 아니고, 인덱스 없는 `note`를 바꾼 1만 건은 HOT이라 누적이 20000/30000이 됐습니다. **자주 바뀌는 컬럼에 꼭 필요하지 않은 인덱스를 걸지 않는 것**이 HOT을 지키는 방법입니다.
+`fillfactor=100`(기본)은 페이지가 꽉 차 있어 새 버전이 다른 페이지로 가야 하므로 HOT이 0건입니다. 70으로 30% 여백을 두면 테이블은 커지지만(6248 kB) 1만 건 모두 HOT입니다. `counter`에 인덱스를 만든 뒤에는 counter를 바꾼 1만 건은 HOT이 아니고, 인덱스 없는 `note`를 바꾼 1만 건은 HOT이라 누적이 20000/30000이 됐습니다. **자주 바뀌는 열에 꼭 필요하지 않은 인덱스를 걸지 않는 것**이 HOT을 지키는 방법입니다.
 
 ### LAB 5-4. autovacuum 기준과 XID 나이
 
@@ -248,19 +268,19 @@ pg -c "DROP TABLE IF EXISTS dd.v, dd.hot"
 | autovacuum이 한 테이블에서 몇 시간째 | `pg_stat_progress_vacuum`의 phase, `autovacuum_vacuum_cost_limit`(속도 제한) |
 | 로그에 `must be vacuumed within N transactions` | XID 고갈 임박. 막는 원인 제거 후 해당 DB에 `VACUUM (FREEZE, VERBOSE)` |
 | Index Only Scan의 Heap Fetches 증가 | Visibility Map이 비었음 → VACUUM 주기 |
-| UPDATE가 느리고 WAL이 많음 | `n_tup_hot_upd / n_tup_upd` 비율. 자주 바뀌는 컬럼의 인덱스 재검토, fillfactor |
+| UPDATE가 느리고 WAL이 많음 | `n_tup_hot_upd / n_tup_upd` 비율. 자주 바뀌는 열의 인덱스 재검토, fillfactor |
 
 ## 확인 문제
 
 1. 1천만 행 테이블을 전부 DELETE하고 VACUUM했습니다. 디스크 사용량은 어떻게 되나요?
 2. 개발자가 BEGIN만 하고 점심을 먹으러 갔습니다. 테이블과 무관한 세션인데 왜 문제가 되나요?
-3. `status` 컬럼을 자주 바꾸는 테이블에 `status` 인덱스를 추가했더니 쓰기가 느려졌습니다. 이유는?
+3. `status` 열을 자주 바꾸는 테이블에 `status` 인덱스를 추가했더니 쓰기가 느려졌습니다. 이유는?
 
 <details><summary>답 보기</summary>
 
 1. 거의 줄지 않습니다. VACUUM은 빈 공간을 재사용 가능하게 표시할 뿐이고, 파일 끝의 완전히 빈 페이지만 OS에 돌려줍니다. 실제로 줄이려면 TRUNCATE(전부 지울 때)나 VACUUM FULL·pg_repack이 필요합니다.
 2. 그 세션의 스냅샷(backend_xmin)이 데이터베이스 전체의 청소 경계선을 붙잡아, 모든 테이블의 dead tuple을 치울 수 없게 됩니다. `idle in transaction` 세션은 XID를 받기 전이라도 스냅샷을 잡은 상태면 같은 문제를 일으킵니다.
-3. 인덱스가 걸린 컬럼이 바뀌면 HOT update가 불가능해져, 매 UPDATE마다 모든 인덱스에 새 항목을 넣고 WAL도 늘어납니다.
+3. 인덱스가 걸린 열이 바뀌면 HOT update가 불가능해져, 매 UPDATE마다 모든 인덱스에 새 항목을 넣고 WAL도 늘어납니다.
 
 </details>
 

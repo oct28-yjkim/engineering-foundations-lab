@@ -6,7 +6,7 @@
 
 **선수 지식:** M03 페이지/tuple, M04 commit. **범위:** S, psql 2개 이상.
 
-MVCC는 각 행의 버전과 snapshot을 이용해 읽을 수 있는 데이터를 정합니다. xmin/xmax 숫자의 대소만으로 가시성을 판단하지 않습니다. 트랜잭션 상태, snapshot에 포함된 진행 중 XID, 자기 transaction/command, tuple flag도 필요합니다. xmax에는 삭제뿐 아니라 잠금과 MultiXact 의미가 담길 수 있습니다. [시스템 컬럼](https://www.postgresql.org/docs/18/ddl-system-columns.html), [가시성 구현](https://github.com/postgres/postgres/blob/REL_18_0/src/backend/access/heap/heapam_visibility.c).
+MVCC는 각 행의 버전과 snapshot을 이용해 읽을 수 있는 데이터를 정합니다. xmin/xmax 숫자의 대소만으로 가시성을 판단하지 않습니다. 트랜잭션 상태, snapshot에 포함된 진행 중 XID, 자기 transaction/command, tuple flag도 필요합니다. xmax에는 삭제뿐 아니라 잠금과 MultiXact 의미가 담길 수 있습니다. [시스템 열](https://www.postgresql.org/docs/18/ddl-system-columns.html), [가시성 구현](https://github.com/postgres/postgres/blob/REL_18_0/src/backend/access/heap/heapam_visibility.c).
 
 Read Committed(RC)는 문장마다 새 snapshot을 취합니다. Repeatable Read(RR)는 첫 비트랜잭션 제어 문장에서 정해진 snapshot을 유지합니다. `BEGIN`을 먼저 입력했다는 이유만으로 이미 snapshot이 고정됐다고 생각하면 실험 순서가 틀어집니다. PostgreSQL의 RR은 snapshot isolation으로 이해할 수 있지만 모든 업무 규칙을 직렬 실행처럼 보장하지는 않습니다. [격리 수준](https://www.postgresql.org/docs/18/transaction-iso.html).
 
