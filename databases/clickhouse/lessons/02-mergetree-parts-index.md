@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 2-1. 물리 구조: 파티션·part·granule과 인덱스 파일**
+
 ```mermaid
 flowchart TB
     T[("테이블 visits<br/>PARTITION BY toYYYYMM day<br/>ORDER BY user_id, day")]
@@ -42,6 +44,23 @@ flowchart TB
     P1 --> SK["skp_idx_*.idx<br/>skip index (선택)"]
 ```
 
+**그림 2-2. 논리 구조: 정렬 키로 읽을 granule 고르기**
+
+```mermaid
+flowchart LR
+    Q["WHERE user_id = 42<br/>AND day >= '2026-02-01'"] --> MM["파티션 값·minmax로<br/>part 거르기"]
+    MM --> PK["primary index<br/>granule 첫 키로 이진 탐색"]
+    PK --> SK["skip index로<br/>granule 더 거르기 (선택)"]
+    SK --> RD["남은 granule만 읽기<br/>8192행 단위"]
+    ORD["ORDER BY (user_id, day)<br/>= 정렬 키 = 기본 primary key"] -.-> PK
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class Q ext
+    class MM,PK,SK,RD proc
+    class ORD ctrl
+```
+
 part 이름 `파티션_최소블록_최대블록_레벨`:
 
 | 이름 | 뜻 |
@@ -53,6 +72,8 @@ part 이름 `파티션_최소블록_최대블록_레벨`:
 블록 번호는 테이블 전체에서 INSERT 순서대로 늘어납니다. 파티션이 달라도 번호는 공유합니다.
 
 ## 3. 동작 흐름: WHERE 조건으로 granule 고르기
+
+**그림 2-3. 동작 흐름: WHERE 조건으로 granule 고르기**
 
 ```mermaid
 sequenceDiagram
@@ -274,7 +295,7 @@ chq "EXPLAIN indexes = 1 SELECT count() FROM events
 
 ### LAB 2-6. skip index와 조건 캐시
 
-정렬 키에 없는 `session_id`로 찾을 때, bloom filter skip index가 있는 복사본과 비교합니다.
+정렬 키에 없는 `session_id`로 찾을 때, bloom filter skip index가 있는 사본과 비교합니다.
 
 ```bash
 chq "CREATE TABLE l02.events_bf (

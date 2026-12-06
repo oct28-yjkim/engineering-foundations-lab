@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 0-1. 물리 구조: clickhouse-server 프로세스 하나의 내부**
+
 ```mermaid
 flowchart TB
     C1["curl / 브라우저"] -->|HTTP 8123| IF
@@ -44,6 +46,26 @@ flowchart TB
     end
 ```
 
+**그림 0-2. 논리 구조: 데이터베이스·테이블 엔진·part 관계**
+
+```mermaid
+flowchart LR
+    SRV["서버"] --> DB1["데이터베이스 l01 … l07<br/>강의별"]
+    SRV --> SYS["데이터베이스 system<br/>parts · query_log …"]
+    DB1 --> T1["테이블<br/>ENGINE = MergeTree"]
+    DB1 --> V["Materialized View"]
+    DB1 --> DI["Dictionary"]
+    T1 --> PT["파티션"] --> PA["part<br/>바뀌지 않는 디렉터리"]
+    PA --> COL["열 파일 .bin + mark"]
+    V -. "INSERT마다 실행" .-> T1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class SRV,DB1,SYS ctrl
+    class T1,PT,PA,COL store
+    class V,DI proc
+```
+
 | 구성 요소 | 하는 일 | 이 코스에서 자세히 |
 | --- | --- | --- |
 | 접속 창구 | HTTP·Native 요청을 받고 사용자·권한·설정을 확인 | 00 |
@@ -58,6 +80,8 @@ flowchart TB
 이 코스의 실습 서버는 **단일 노드 하나**입니다([compose.yaml](../compose.yaml)). 여러 노드 복제(Keeper, ReplicatedMergeTree, Distributed)는 [심화 07](../advanced/07-distributed-and-recovery.md)에서 설계합니다.
 
 ## 3. 동작 흐름: SELECT 한 번
+
+**그림 0-3. 동작 흐름: SELECT 한 번**
 
 ```mermaid
 sequenceDiagram

@@ -31,6 +31,8 @@
 
 ## 2. 구조
 
+**그림 6-1. 논리 구조: controller quorum·메타데이터 로그·broker 역할**
+
 ```mermaid
 flowchart TB
     subgraph Quorum["Controller quorum (voter 3대)"]
@@ -49,6 +51,30 @@ flowchart TB
     ADMIN["kafka-topics.sh"] -- "CreateTopics<br/>(broker가 controller로 전달)" --> B2
 ```
 
+**그림 6-2. 물리 구조: combined 모드 컨테이너 하나의 두 역할과 디렉터리**
+
+```mermaid
+flowchart TB
+    subgraph K1["컨테이너 kafka-1 (JVM 하나)"]
+        BR["broker 역할<br/>리스너 9092 · 19092"]
+        CT["controller 역할<br/>리스너 9093"]
+    end
+    subgraph DISK["볼륨 kafka-1-data (/var/lib/kafka/data)"]
+        ML[("metadata/__cluster_metadata-0<br/>메타데이터 로그 + 스냅샷 .checkpoint")]
+        DL[("logs/orders-0 …<br/>데이터 로그")]
+    end
+    CT -- "Raft 로그 쓰기" --> ML
+    BR -. "메타데이터 읽기" .-> ML
+    BR --> DL
+    CT <-. "9093으로 다른 voter와 Fetch" .-> OTHER["kafka-2 · kafka-3 controller"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class BR,CT proc
+    class ML,DL store
+    class OTHER ext
+```
+
 | 구성 요소 | 하는 일 |
 | --- | --- |
 | Active controller | 관리 요청(토픽 생성, ISR 변경, broker 등록)을 받아 레코드로 만들어 메타데이터 로그에 추가 |
@@ -62,6 +88,8 @@ ZooKeeper 시절과 달리 메타데이터 저장소가 Kafka 자신의 로그�
 ## 3. 동작 흐름
 
 ### 3-1. 토픽 하나가 만들어지는 과정
+
+**그림 6-3. 동작 흐름: 토픽 하나가 만들어지는 과정**
 
 ```mermaid
 sequenceDiagram
@@ -83,6 +111,8 @@ sequenceDiagram
 ```
 
 ### 3-2. 리더 controller가 죽을 때
+
+**그림 6-4. 동작 흐름: 리더 controller가 죽을 때**
 
 ```mermaid
 sequenceDiagram

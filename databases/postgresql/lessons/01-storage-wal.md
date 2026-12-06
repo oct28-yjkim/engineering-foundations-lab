@@ -29,6 +29,8 @@
 
 ## 2. 구조
 
+**그림 1-1. 물리 구조: 테이블 파일·8KB 페이지·보조 파일**
+
 ```mermaid
 flowchart LR
     subgraph FILE["테이블 파일 base/16384/16526"]
@@ -49,6 +51,26 @@ flowchart LR
     FILE --- SIDE
 ```
 
+**그림 1-2. 논리 구조: 논리 행·tuple 버전·WAL 레코드의 관계**
+
+```mermaid
+flowchart LR
+    ROW["논리 행<br/>dd.acct id=1"] --> V1["tuple 버전 1<br/>ctid (0,1)"]
+    ROW --> V2["tuple 버전 2<br/>UPDATE 뒤 ctid (0,2)"]
+    V1 -. "t_ctid로 새 버전을 가리킴" .-> V2
+    UPD["UPDATE 한 번"] --> REC["WAL 레코드<br/>LSN = WAL 안 위치"]
+    REC -. "페이지 헤더 pd_lsn에 기록" .-> PG["page 0"]
+    V1 --- PG
+    V2 --- PG
+    CK["checkpoint"] -. "장애 복구 시 redo 시작점" .-> REC
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class ROW,V1,V2 store
+    class UPD,REC proc
+    class CK ctrl
+```
+
 | 위치 | 내용 |
 | --- | --- |
 | `$PGDATA/base/<DB OID>/<파일 번호>` | 테이블·인덱스 본체. 1GB마다 `.1`, `.2` 파일로 나뉨 |
@@ -58,6 +80,8 @@ flowchart LR
 | `$PGDATA/global/pg_control` | 마지막 checkpoint 위치 등 클러스터 상태 |
 
 ## 3. 동작 흐름: UPDATE 한 번과 commit
+
+**그림 1-3. 동작 흐름: UPDATE 한 번과 commit**
 
 ```mermaid
 sequenceDiagram
@@ -325,7 +349,7 @@ pg -c "DROP TABLE IF EXISTS dd.s01, dd.s01b"
 | --- | --- | --- |
 | UPDATE = 새 버전 추가 | 자주 바뀌는 테이블이 부풀고 인덱스도 커짐 | autovacuum 관찰, HOT update 유도([05강](05-vacuum-hot.md)) |
 | 페이지 크기 8KB 고정 | 한 행은 페이지 하나를 넘을 수 없음 | 큰 값은 TOAST가 자동 분리. 바꾸려면 소스 빌드 옵션 |
-| 컬럼 최대 1,600개 | 넓은 테이블 생성 실패 | 정규화 또는 `jsonb` |
+| 열 최대 1,600개 | 넓은 테이블 생성 실패 | 정규화 또는 `jsonb` |
 | commit 때마다 WAL fsync | 작은 트랜잭션을 많이 하면 디스크 fsync가 병목 | 여러 행을 한 트랜잭션으로 묶기. 잃어도 되는 데이터만 `synchronous_commit=off` |
 | `fsync=off`는 위험 | 정전 시 데이터 파일이 깨져 복구 불가 | 학습 컨테이너에서도 쓰지 않음 |
 | checkpoint가 잦으면 | full page image로 WAL이 급증, I/O 몰림 | 로그의 `checkpoints are occurring too frequently` 경고 확인 후 `max_wal_size` 상향 |

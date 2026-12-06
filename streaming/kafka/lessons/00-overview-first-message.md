@@ -27,6 +27,8 @@
 
 ## 2. 구조: 한 장으로 보기
 
+**그림 0-1. 논리 구조: producer·파티션 리더·consumer group 관계**
+
 ```mermaid
 flowchart LR
     P["Producer<br/>(주문 서비스)"] -->|"orders 토픽에 쓰기"| B1
@@ -54,6 +56,32 @@ flowchart LR
     B1 --> G2
 ```
 
+**그림 0-2. 물리 구조: 이 코스의 3노드 compose 배치**
+
+```mermaid
+flowchart TB
+    HOST["내 PC (Docker)"]
+    subgraph NET["compose 네트워크"]
+        K1["컨테이너 kafka-1<br/>broker + controller · node.id 1"]
+        K2["컨테이너 kafka-2<br/>node.id 2"]
+        K3["컨테이너 kafka-3<br/>node.id 3"]
+    end
+    K1 --- V1[("볼륨 kafka-1-data")]
+    K2 --- V2[("볼륨 kafka-2-data")]
+    K3 --- V3[("볼륨 kafka-3-data")]
+    HOST -- "docker exec로 CLI 실행" --> K1
+    HOST -- "localhost:29092·39092·49092" --> NET
+    K1 <-. "controller 9093 (Raft)" .-> K2
+    K2 <-. "9093" .-> K3
+    K1 <-- "broker 사이 복제 19092" --> K3
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class HOST ext
+    class K1,K2,K3 proc
+    class V1,V2,V3 store
+```
+
 | 구성 | 하는 일 | 이 강의 환경 |
 | --- | --- | --- |
 | Broker | 파티션 데이터를 디스크에 저장, produce/fetch 요청 처리 | `kafka-1`~`kafka-3` 컨테이너 |
@@ -64,6 +92,8 @@ flowchart LR
 운영 환경에서는 controller 전용 노드 3대와 broker 여러 대를 따로 두는 경우가 많습니다. 학습용으로는 한 노드가 둘 다 맡는 combined mode로 충분합니다.
 
 ## 3. 동작 흐름: 메시지 하나의 여행
+
+**그림 0-3. 동작 흐름: 메시지 하나의 여행**
 
 ```mermaid
 sequenceDiagram
@@ -301,7 +331,7 @@ lab_down
 
 ## 확인 문제
 
-1. `orders` 토픽에 파티션이 3개이고 replication factor가 3이면, 디스크에 저장된 파티션 복사본은 모두 몇 개인가요?
+1. `orders` 토픽에 파티션이 3개이고 replication factor가 3이면, 디스크에 저장된 파티션 복제본은 모두 몇 개인가요?
 2. consumer가 메시지를 읽은 뒤 다른 consumer group이 같은 메시지를 다시 읽을 수 있나요? 이유는?
 3. 같은 사용자의 주문 이벤트가 순서대로 처리돼야 합니다. producer에서 무엇을 해야 하나요?
 

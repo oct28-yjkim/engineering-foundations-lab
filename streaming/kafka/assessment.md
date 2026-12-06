@@ -39,7 +39,7 @@
 | G08 · K08 transaction | commit/abort/open transaction·fencing 실험, read_committed/uncommitted 결과, source 추적 | LSO/HW/LEO 경계와 aborted record 제외 설명. read-process-write transaction 범위와 외부 side effect 한계를 명시 |
 | G09 · K09 KRaft **다중 controller 필수** | quorum 구성·voter/observer·epoch·leader·metadata 상태, controller 장애 주입·복구 | metadata quorum과 data replica 복제 구별. quorum 손실/복구 후 관리·읽기·쓰기 영향과 최종 metadata 검산 |
 | G10 · K10 운영·보안·복구 **별도 환경 포함** | hot partition/consumer lag 등 장애 판별, TLS/ACL 허용·거절, 격리 복구/replay와 업무 검산 | 프로세스 healthy와 업무 복구를 분리. 실제 복구 완료시간·데이터 손실 범위·자격증명/권한 복원 확인 |
-| G11 · K11 Streams **앱 구현 필수** | topology·keying·repartition·window/grace, changelog/state restore, 실패 후 출력 ledger | out-of-order 입력을 oracle로 검증. local state 삭제/재생성은 격리 복사본에서 수행. EOS 범위·state restore 완료를 출력으로 확인 |
+| G11 · K11 Streams **앱 구현 필수** | topology·keying·repartition·window/grace, changelog/state restore, 실패 후 출력 ledger | out-of-order 입력을 oracle로 검증. local state 삭제/재생성은 격리 사본에서 수행. EOS 범위·state restore 완료를 출력으로 확인 |
 | G12 · K12 Connect/CDC **worker·connector·외부 DB 필수** | connector/task 상태, source snapshot/stream 경계·offset, delete/schema 변경·재시작 검산 | source 위치/Kafka offset/sink 적용 위치를 구분. sink commit과 offset commit 사이 중복을 업무 키로 처리. task RUNNING만으로 통과 불가 |
 | G13 · K13 source **빌드/테스트 필수** | 일치한 source SHA, baseline test, 입력 A/B의 분기/상태, 최소 회귀 테스트·로그 | 3경로의 thread/event/영속화 경계를 설명하고 최소 1경로를 debugger 또는 계측 테스트로 실행 검증 |
 | G14 · K14 2주 미니 캡스톤 | Kafka consume-transform-produce 최소 앱·oracle·선택 실패 경계·source note·통합 설계 | Kafka 내부 입력/출력/offset 계약을 검산하고 기존 모듈 증거를 재사용. PG/CH 구현이나 8주 전체 프로젝트를 이 관문의 전제로 요구하지 않음 |

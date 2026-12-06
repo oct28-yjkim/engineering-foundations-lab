@@ -26,6 +26,8 @@
 
 ## 2. 구조
 
+**그림 3-1. 물리 구조: 프로세스·연결·WAL과 DB 파일 잠금**
+
 ```mermaid
 flowchart LR
     subgraph PROC["프로세스 1 (쓰기 모드)"]
@@ -44,6 +46,21 @@ flowchart LR
     RO -. "쓰기 프로세스가 없을 때만" .-> DB
 ```
 
+**그림 3-2. 논리 구조: 트랜잭션별로 보이는 행 버전**
+
+```mermaid
+flowchart LR
+    TA["트랜잭션 A<br/>시작 시각 t1"] -- "t1 전에 커밋된 것만 보임" --> V0["행 (테이블 본체)"]
+    TB2["트랜잭션 B<br/>UPDATE 후 t2에 커밋"] -- "새 값을 본체에" --> V0
+    TB2 -- "옛 값을 undo 버퍼에" --> U["옛 버전"]
+    TA -. "t2가 t1보다 늦어 옛 값을 읽음" .-> U
+    TC["트랜잭션 C<br/>같은 행을 동시에 UPDATE"] -. "쓰기 충돌 → 오류" .-> V0
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class TA,TB2,TC proc
+    class V0,U store
+```
+
 | 규칙 | 결과 |
 | --- | --- |
 | 쓰기 모드 프로세스 1개 | 그 안에서 연결(Python `cursor()`, 스레드) 여러 개가 동시에 읽고 씀 |
@@ -55,6 +72,8 @@ flowchart LR
 ## 3. 동작 흐름
 
 ### 커밋과 체크포인트
+
+**그림 3-3. 동작 흐름: 커밋과 체크포인트**
 
 ```mermaid
 sequenceDiagram
@@ -78,6 +97,8 @@ sequenceDiagram
 - 프로세스가 체크포인트 전에 죽으면, 다음에 파일을 열 때 WAL을 처음부터 다시 적용(replay)합니다.
 
 ### 쓰기 충돌
+
+**그림 3-4. 동작 흐름: 쓰기 충돌**
 
 ```mermaid
 sequenceDiagram

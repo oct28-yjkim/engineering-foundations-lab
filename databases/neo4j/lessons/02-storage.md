@@ -26,6 +26,8 @@
 
 ## 2. 구조
 
+**그림 2-1. 물리 구조: store 파일의 고정 크기 레코드와 포인터**
+
 ```mermaid
 flowchart LR
     subgraph NS["nodestore.db (노드 15B씩)"]
@@ -43,6 +45,17 @@ flowchart LR
     N42 -- "첫 속성" --> P100
 ```
 
+**그림 2-2. 논리 구조: 같은 데이터를 그래프로 본 모습**
+
+```mermaid
+flowchart LR
+    U(("User #42<br/>id=42, name")) -- "FOLLOWS (r7)" --> F(("User #5"))
+    U -- "BOUGHT (r9)" --> P(("Product #1003"))
+    F -- "다른 관계 (r3)" --> X(("…"))
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class U,F,P store
+```
+
 | 파일 (`/data/databases/neo4j/`) | 담는 것 |
 | --- | --- |
 | `neostore.nodestore.db` | 노드 레코드: 사용 여부, 첫 관계 ID, 첫 속성 ID, 레이블 |
@@ -56,6 +69,8 @@ flowchart LR
 | `/data/transactions/neo4j/` | 트랜잭션 로그·체크포인트 (05강) |
 
 ## 3. 동작 흐름: `(u:User {id:42})-[:FOLLOWS]->(f)` 따라가기
+
+**그림 2-3. 동작 흐름: `(u:User {id:42})-[:FOLLOWS]->(f)` 따라가기**
 
 ```mermaid
 sequenceDiagram

@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 5-1. 물리 구조: JVM 힙·페이지 캐시·잠금 관리자·로그**
+
 ```mermaid
 flowchart LR
     subgraph JVM["Neo4j 프로세스"]
@@ -42,6 +44,23 @@ flowchart LR
     PC -- "체크포인트" --> ST[("databases/<br/>store 파일")]
 ```
 
+**그림 5-2. 논리 구조: 교착을 만드는 잠금 대기 관계**
+
+```mermaid
+flowchart LR
+    TA["트랜잭션 A"] -- "보유" --> N1(("Account 1"))
+    TB["트랜잭션 B"] -- "보유" --> N2(("Account 2"))
+    TA -. "대기" .-> N2
+    TB -. "대기" .-> N1
+    DD["교착 감지"] -- "한쪽을 DeadlockDetected로 실패" --> TB
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class TA,TB proc
+    class N1,N2 store
+    class DD ctrl
+```
+
 | 메모리 | 크기 정하는 법 | 부족하면 |
 | --- | --- | --- |
 | 페이지 캐시 | store 크기(+성장분)만큼 | 디스크 읽기 증가 → 탐색이 느려짐 |
@@ -51,6 +70,8 @@ flowchart LR
 권장값 계산: `docker exec neo4j-lab neo4j-admin server memory-recommendation --memory=8g`.
 
 ## 3. 동작 흐름: 교착 감지
+
+**그림 5-3. 동작 흐름: 교착 감지**
 
 ```mermaid
 sequenceDiagram

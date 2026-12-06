@@ -32,7 +32,7 @@ Cypher 블록은 `docker exec -it neo4j-lab cypher-shell -u neo4j -p neo4jlab-pa
 | 강의 | 계층 | 핵심 질문 | 대표 LAB | 예상 시간 |
 | --- | --- | --- | --- | --- |
 | [00](lessons/00-overview-first-graph.md) | 전체 구조 | 그래프 DB는 무엇을 어떻게 저장하나? | 첫 그래프, 방향·타입 규칙 | 2시간 |
-| [01](lessons/01-cypher.md) | 질의 | 화살표 패턴으로 어떤 질문까지 할 수 있나? | 추천 쿼리, OPTIONAL MATCH, MERGE 함정 | 5시간 |
+| [01](lessons/01-cypher.md) | 쿼리 | 화살표 패턴으로 어떤 질문까지 할 수 있나? | 추천 쿼리, OPTIONAL MATCH, MERGE 함정 | 5시간 |
 | [02](lessons/02-storage.md) | 저장 | 왜 관계 탐색 비용이 전체 크기와 무관한가? | count store, Expand db hits, dense node | 3시간 |
 | [03](lessons/03-indexes-plans.md) | 인덱스·계획 | 시작점은 어떻게 찾고, 계획은 어떻게 읽나? | 유니크 제약, text 인덱스, Eager | 4시간 |
 | [04](lessons/04-paths.md) | 경로 | 최단 경로는 왜 빠르고 "모든 경로"는 왜 위험한가? | SHORTEST, 경로 수 폭발 측정 | 4시간 |

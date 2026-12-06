@@ -6,7 +6,7 @@
 
 **선수 지식:** M01–02, byte·offset·파일. **범위:** S, 페이지 원시 관측은 E(`pageinspect`).
 
-heap은 고정 크기 페이지의 집합입니다. 페이지에는 header, line pointer 배열, 빈 공간, tuple이 있고 ctid는 블록 번호와 item 위치를 가리킵니다. UPDATE는 새 버전을 만들 수 있으므로 ctid는 업무 기본키가 아닙니다. tuple header, NULL bitmap, 정렬 padding 때문에 컬럼 크기의 단순 합은 행/테이블 크기와 다릅니다. 큰 값의 압축·외부 저장은 TOAST가 맡습니다. VM은 가시성/동결 정보를, FSM은 빈 공간 탐색 정보를 제공합니다. [페이지 레이아웃](https://www.postgresql.org/docs/18/storage-page-layout.html), [TOAST](https://www.postgresql.org/docs/18/storage-toast.html), [VM](https://www.postgresql.org/docs/18/storage-vm.html), [FSM](https://www.postgresql.org/docs/18/storage-fsm.html).
+heap은 고정 크기 페이지의 집합입니다. 페이지에는 header, line pointer 배열, 빈 공간, tuple이 있고 ctid는 블록 번호와 item 위치를 가리킵니다. UPDATE는 새 버전을 만들 수 있으므로 ctid는 업무 기본키가 아닙니다. tuple header, NULL bitmap, 정렬 padding 때문에 열 크기의 단순 합은 행/테이블 크기와 다릅니다. 큰 값의 압축·외부 저장은 TOAST가 맡습니다. VM은 가시성/동결 정보를, FSM은 빈 공간 탐색 정보를 제공합니다. [페이지 레이아웃](https://www.postgresql.org/docs/18/storage-page-layout.html), [TOAST](https://www.postgresql.org/docs/18/storage-toast.html), [VM](https://www.postgresql.org/docs/18/storage-vm.html), [FSM](https://www.postgresql.org/docs/18/storage-fsm.html).
 
 ### 실험: 논리 행, 물리 크기, 첫 페이지 연결
 
@@ -48,7 +48,7 @@ FROM heap_page_items(get_raw_page('deep_lab.m03_pages', 0));
 
 page header의 lower/upper와 free space, SQL ctid와 `t_ctid`의 관계를 그립니다. `t_xmax`가 0이 아니라는 이유만으로 삭제된 행이라고 단정하지 않습니다. lock/MultiXact와 infomask를 함께 해석해야 하며 M05–06에서 다시 다룹니다. `pageinspect`는 MVCC로 필터링한 SQL 결과와 다른 물리 정보를 보여 줍니다. [pageinspect](https://www.postgresql.org/docs/18/pageinspect.html).
 
-**반증 실험:** payload를 압축되기 쉬운 `repeat('x', 3200)`로 바꾼 별도 테이블과 크기를 비교합니다. 컬럼 순서를 바꾸거나 NULL 비율을 바꾼 1,000행 테이블로 “행 수가 같으면 크기도 같다”는 가설을 반증합니다.
+**반증 실험:** payload를 압축되기 쉬운 `repeat('x', 3200)`로 바꾼 별도 테이블과 크기를 비교합니다. 열 순서를 바꾸거나 NULL 비율을 바꾼 1,000행 테이블로 “행 수가 같으면 크기도 같다”는 가설을 반증합니다.
 
 **예상 증거:** 서로 다른 계층의 크기 값, 실제 block_size, TOAST relation 유무/크기, 가능한 경우 page header와 item 목록. raw page 한 번 읽기로 전체 테이블의 bloat를 계산하지 않습니다.
 

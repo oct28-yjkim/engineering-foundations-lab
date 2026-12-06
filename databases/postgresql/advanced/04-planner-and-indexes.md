@@ -86,7 +86,7 @@ SELECT order_id, ordered_at, status, total_amount FROM deep_lab.m08_orders
 WHERE user_id=42 ORDER BY ordered_at DESC, order_id DESC LIMIT 20;
 ```
 
-원본 commerce는 그대로 두고 복사본만 변경합니다. 현재 seed는 고객당 주문이 10건이므로 LIMIT 20을 써도 실제 반환은 10건입니다. UPDATE 뒤 heap fetch가 늘 수 있는 이유를 설명하고, vacuum 뒤 다시 확인합니다. VM·autovacuum·다른 세션 때문에 정확한 fetch 수는 달라질 수 있습니다. covering 전용 테이블과 좁은 인덱스 전용 테이블을 추가로 만들어 동일 업데이트의 WAL·index 크기를 비교하면 유지 비용을 분리할 수 있습니다.
+원본 commerce는 그대로 두고 사본만 변경합니다. 현재 seed는 고객당 주문이 10건이므로 LIMIT 20을 써도 실제 반환은 10건입니다. UPDATE 뒤 heap fetch가 늘 수 있는 이유를 설명하고, vacuum 뒤 다시 확인합니다. VM·autovacuum·다른 세션 때문에 정확한 fetch 수는 달라질 수 있습니다. covering 전용 테이블과 좁은 인덱스 전용 테이블을 추가로 만들어 동일 업데이트의 WAL·index 크기를 비교하면 유지 비용을 분리할 수 있습니다.
 
 ### 실험 2: PostgreSQL 18 skip scan을 조건부로 이해하기
 
@@ -101,7 +101,7 @@ EXPLAIN (ANALYZE, BUFFERS, VERBOSE, TIMING OFF)
 SELECT * FROM deep_lab.m08_skip WHERE event_id=54321;
 ```
 
-별도 복사본에서 bucket을 `g % 10000`으로 바꾸고 동일 인덱스로 비교합니다. 전용 “Skip Scan” 노드 이름이 항상 출력된다고 가정하지 말고 index 조건, 검색 횟수 등 해당 버전의 EXPLAIN 출력과 buffer 작업량을 읽습니다. 자세한 기전은 동일 버전 `nbtsearch.c`에서 확인합니다.
+별도 사본에서 bucket을 `g % 10000`으로 바꾸고 동일 인덱스로 비교합니다. 전용 “Skip Scan” 노드 이름이 항상 출력된다고 가정하지 말고 index 조건, 검색 횟수 등 해당 버전의 EXPLAIN 출력과 buffer 작업량을 읽습니다. 자세한 기전은 동일 버전 `nbtsearch.c`에서 확인합니다.
 
 **확장 과제:** 시간과 물리 순서의 상관이 높은 데이터에 BRIN, JSON/배열 포함 조건에 GIN, 범위 겹침에 GiST 후보를 제시합니다. 각 후보마다 지원 연산자·정확/손실성 재검사·쓰기 비용을 기록합니다. 인덱스가 “모든 필터를 빠르게 하는 기능”이 아님을 데이터 반례로 설명합니다. [인덱스 종류](https://www.postgresql.org/docs/18/indexes-types.html).
 

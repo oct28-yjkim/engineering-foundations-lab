@@ -27,6 +27,8 @@
 
 ## 2. 구조: 질문별 도구
 
+**그림 4-1. 논리 구조: 질문별 경로 도구 고르기**
+
 ```mermaid
 flowchart TB
     Q{"무엇을 묻나?"}
@@ -36,6 +38,8 @@ flowchart TB
     Q -->|"가중치 최단 경로, 중심성, 커뮤니티"| GDS["Graph Data Science 플러그인<br/>(Dijkstra, PageRank, Louvain …)"]
 ```
 
+**물리 구조: 해당 없음** — 경로 쿼리도 [02강](02-storage.md)의 관계 포인터를 따라가는 같은 실행 위치를 씁니다. 이 강의는 어떤 질문에 어떤 패턴을 쓰는지(논리)만 다룹니다.
+
 | 질문 | 써야 할 것 | 피해야 할 것 |
 | --- | --- | --- |
 | 최단 경로 | `SHORTEST 1 (a)-[:R]->+(b)` | `MATCH p=(a)-[:R]->+(b)`로 전부 찾아 정렬 |
@@ -43,6 +47,8 @@ flowchart TB
 | 비용(거리·금액) 기준 최단 | GDS Dijkstra | 모든 경로를 찾아 합계 비교 |
 
 ## 3. 동작 흐름: SHORTEST가 일찍 멈추는 이유
+
+**그림 4-2. 동작 흐름: SHORTEST가 일찍 멈추는 이유**
 
 ```mermaid
 sequenceDiagram

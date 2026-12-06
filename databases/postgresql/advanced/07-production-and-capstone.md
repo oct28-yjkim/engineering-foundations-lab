@@ -58,13 +58,13 @@ ROLLBACK;
 
 복사한 주문 테이블에 nullable 새 열을 추가하고, 작은 batch backfill, 제약 검사, 앱 전환, 필요 시 정리까지 expand/contract 순서를 설계합니다. 각 단계의 lock mode·최대 대기·실패 후 재실행 여부를 공식 DDL 문서에서 확인합니다. `CREATE INDEX CONCURRENTLY`는 쓰기를 완전히 막지 않는 장점과 다중 단계·실패 시 invalid index·transaction block 제약을 함께 갖습니다. [인덱스 생성](https://www.postgresql.org/docs/18/sql-createindex.html), [ALTER TABLE](https://www.postgresql.org/docs/18/sql-altertable.html).
 
-실행 과제는 복사본에 장기 읽기 transaction을 만들고 `lock_timeout`이 있는 DDL이 어떻게 대기/실패하는지 관찰하는 것입니다. 원본 commerce에 장기 lock을 걸지 않습니다. partitioning 후보를 검토할 때는 pruning, local index, uniqueness/partition key 제약, partition 수 증가의 planning 비용, retention용 detach/drop 절차를 포함합니다. partition을 추가하는 것만으로 전체 scan이 빨라지지 않는 반례도 제출합니다. [테이블 분할](https://www.postgresql.org/docs/18/ddl-partitioning.html).
+실행 과제는 사본에 장기 읽기 transaction을 만들고 `lock_timeout`이 있는 DDL이 어떻게 대기/실패하는지 관찰하는 것입니다. 원본 commerce에 장기 lock을 걸지 않습니다. partitioning 후보를 검토할 때는 pruning, local index, uniqueness/partition key 제약, partition 수 증가의 planning 비용, retention용 detach/drop 절차를 포함합니다. partition을 추가하는 것만으로 전체 scan이 빨라지지 않는 반례도 제출합니다. [테이블 분할](https://www.postgresql.org/docs/18/ddl-partitioning.html).
 
 **예상 증거:** 주입한 세 원인을 서로 구별하는 관측치, 읽기 권한의 성공/실패, DDL 대기와 실패 후 catalog 상태, 조사부터 회복까지 시간표.
 
 **실패 양상:** blocker가 아닌 blocked query만 취소, 인덱스부터 추가, pool wait를 SQL time으로 해석, transaction pooling에서 session setting을 가정, migration role을 앱 계정으로 재사용, index 생성 실패 뒤 invalid index를 놓치기.
 
-**산출물·통과:** 세 장애 모두 원인 후보를 반증으로 좁히고 적절한 조치를 제안합니다. SLO(예: 사용자 요청 p95·timeout 비율·오류율)의 측정 지점을 명시하고, pool admission/timeout budget·DB 자원 제한을 함께 제출합니다. 권한 시험과 복사본 migration의 전후 검산·rollback 기준을 기록합니다. 외부 pool 미구성 상태는 실제 부하 검증으로 표기하지 않습니다.
+**산출물·통과:** 세 장애 모두 원인 후보를 반증으로 좁히고 적절한 조치를 제안합니다. SLO(예: 사용자 요청 p95·timeout 비율·오류율)의 측정 지점을 명시하고, pool admission/timeout budget·DB 자원 제한을 함께 제출합니다. 권한 시험과 사본 migration의 전후 검산·rollback 기준을 기록합니다. 외부 pool 미구성 상태는 실제 부하 검증으로 표기하지 않습니다.
 
 ## M14. 소스와 실험을 연결하는 최종 과제
 

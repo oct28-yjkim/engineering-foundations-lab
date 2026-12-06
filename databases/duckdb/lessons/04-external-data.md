@@ -25,6 +25,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 논리 구조: 파일 종류별 reader와 파티션 제외**
+
 ```mermaid
 flowchart LR
     Q["SELECT ... FROM 'x'"] --> R{"파일 종류"}
@@ -37,6 +39,29 @@ flowchart LR
     JS --> E
 ```
 
+**그림 4-2. 물리 구조: 로컬 파일과 원격 객체를 읽는 경로**
+
+```mermaid
+flowchart TB
+    subgraph PROC["DuckDB 프로세스"]
+        R["reader<br/>CSV · Parquet · JSON"]
+        HF["httpfs 확장<br/>HTTP range 요청"]
+    end
+    subgraph LOCAL["로컬 디스크"]
+        D1[("hive 폴더<br/>…/year=2025/month=06/*.parquet")]
+    end
+    subgraph REMOTE["S3 · HTTP"]
+        D2[("s3://버킷/…/*.parquet")]
+    end
+    R --> D1
+    R --> HF --> D2
+    D2 -. "footer 먼저, 필요한 열 조각만" .-> HF
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class R,HF proc
+    class D1,D2 store
+```
+
 | 형식 | 장점 | 약점 | 언제 |
 | --- | --- | --- | --- |
 | CSV | 어디서나 읽고 씀 | 타입 정보 없음, 매번 전체 파싱, 건너뛰기 불가 | 외부에서 받은 원본 |
@@ -45,6 +70,8 @@ flowchart LR
 | `.duckdb` | 수정·트랜잭션 가능 | DuckDB 전용 | 작업 중인 DB |
 
 ## 3. 동작 흐름: 파티션 폴더의 Parquet 조회
+
+**그림 4-3. 동작 흐름: 파티션 폴더의 Parquet 조회**
 
 ```mermaid
 sequenceDiagram

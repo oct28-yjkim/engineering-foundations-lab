@@ -11,7 +11,7 @@
 - 클러스터 건강 점검을 한 번에 실행하고 결과를 읽습니다.
 - consumer lag이 쌓인 그룹에서 어느 파티션이 문제인지 찾습니다.
 - broker를 하나씩 재시작하면서 복제가 다 돌아온 뒤에 다음 broker로 넘어갑니다.
-- 파티션 복사본을 다른 broker로 옮기고(재배치) 복제 속도를 제한합니다.
+- 파티션 복제본을 다른 broker로 옮기고(재배치) 복제 속도를 제한합니다.
 
 ## 1. 쉬운 말로 먼저
 
@@ -23,11 +23,13 @@
 | Rolling restart | 한 명씩 교대 | broker를 하나씩 재시작해 서비스 중단 없이 설정·버전 변경 |
 | Controlled shutdown | 인수인계 후 퇴근 | 정상 종료 시 자기 리더 파티션을 미리 다른 broker로 넘김 |
 | Preferred leader election | 원래 담당자에게 돌려주기 | Replicas 목록 첫 broker를 다시 리더로 |
-| Partition reassignment | 장부 보관 위치 이동 | 파티션 복사본을 다른 broker로 옮김 |
+| Partition reassignment | 장부 보관 위치 이동 | 파티션 복제본을 다른 broker로 옮김 |
 | Throttle | 이삿짐 차 속도 제한 | 재배치 복제 트래픽 상한(바이트/초) |
 | Runbook | 장애 대응 순서표 | 증상별로 무엇을 어떤 순서로 볼지 적어 둔 문서 |
 
 ## 2. 구조 — 무엇을 지켜보나
+
+**그림 7-1. 논리 구조: 건강 신호와 판단**
 
 ```mermaid
 flowchart LR
@@ -45,6 +47,28 @@ flowchart LR
     H -->|"하나라도 이상"| RB["Runbook (7절)"]
 ```
 
+**그림 7-2. 물리 구조: 순차 재시작 대상과 관측 위치**
+
+```mermaid
+flowchart TB
+    OP["운영자 셸<br/>health 함수"] -- "docker exec + CLI" --> K1
+    subgraph CL["3노드 클러스터"]
+        K1["kafka-1"]
+        K2["kafka-2"]
+        K3["kafka-3"]
+    end
+    K1 --- V1[("kafka-1-data<br/>디스크 사용량")]
+    K2 --- V2[("kafka-2-data")]
+    K3 --- V3[("kafka-3-data")]
+    OP -. "한 대씩 restart<br/>URP 0 확인 후 다음 대" .-> K2
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class OP ext
+    class K1,K2,K3 proc
+    class V1,V2,V3 store
+```
+
 | 신호 | 확인 명령 | 정상 |
 | --- | --- | --- |
 | controller 복제 | `kafka-metadata-quorum.sh describe --replication` | voter 3대, Lag 0 근처 |
@@ -58,6 +82,8 @@ flowchart LR
 운영에서는 같은 값을 JMX 지표(`UnderReplicatedPartitions`, `UnderMinIsrPartitionCount`, `OfflinePartitionsCount`, `ActiveControllerCount` 등)로 모니터링 시스템에 모읍니다. 이 강의는 CLI로 같은 값을 직접 봅니다.
 
 ## 3. 동작 흐름 — 순차 재시작
+
+**그림 7-3. 동작 흐름: 순차 재시작**
 
 ```mermaid
 sequenceDiagram
@@ -77,7 +103,7 @@ sequenceDiagram
     Op->>Op: URP = 0 확인 후 다음 broker
 ```
 
-**URP가 0이 되기 전에 다음 broker를 내리면** 복사본이 2개 빠진 파티션이 생겨 `acks=all` 쓰기가 멈춥니다. 순차 재시작의 핵심 규칙은 이것 하나입니다.
+**URP가 0이 되기 전에 다음 broker를 내리면** 복제본이 2개 빠진 파티션이 생겨 `acks=all` 쓰기가 멈춥니다. 순차 재시작의 핵심 규칙은 이것 하나입니다.
 
 ## 4. 기능 한눈에
 
@@ -234,7 +260,7 @@ Successfully completed leader election (PREFERRED) for partitions keytest-2, __s
 
 ### LAB 7-4. 파티션 이동 — broker 하나를 비우기
 
-broker 3을 장비 교체로 빼야 한다고 가정합니다. RF=2 토픽을 만들고 데이터를 넣은 뒤, 모든 복사본을 broker 1, 2로 옮깁니다.
+broker 3을 장비 교체로 빼야 한다고 가정합니다. RF=2 토픽을 만들고 데이터를 넣은 뒤, 모든 복제본을 broker 1, 2로 옮깁니다.
 
 ```bash
 kx 1 kafka-topics.sh --bootstrap-server $B --create --topic moves --partitions 3 --replication-factor 2
@@ -315,7 +341,7 @@ Clearing topic-level throttles on topic moves
 2 2 2,1 1,2
 ```
 
-broker 3에는 `moves`의 복사본이 하나도 없습니다. 실제 broker 제거 때는 모든 토픽에 같은 작업을 한 뒤 broker를 내리고, `kafka-cluster.sh unregister --id 3`으로 등록을 지웁니다.
+broker 3에는 `moves`의 복제본이 하나도 없습니다. 실제 broker 제거 때는 모든 토픽에 같은 작업을 한 뒤 broker를 내리고, `kafka-cluster.sh unregister --id 3`으로 등록을 지웁니다.
 
 ### 정리
 
@@ -338,7 +364,7 @@ lab_down
 
 | 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
 | --- | --- | --- |
-| URP 0 전에 다음 재시작 | 복사본 2개가 빠진 파티션에서 `acks=all` 실패 | 재시작마다 URP 0 대기 (LAB 7-3 함수) |
+| URP 0 전에 다음 재시작 | 복제본 2개가 빠진 파티션에서 `acks=all` 실패 | 재시작마다 URP 0 대기 (LAB 7-3 함수) |
 | 강제 종료(`kill -9`)는 controlled shutdown 없음 | 리더 이동이 세션 만료(9초)까지 늦어지고 재시작 시 로그 복구 시간 증가 | 정상 종료 신호와 충분한 `stop_grace_period` |
 | 재배치는 복사 트래픽을 만든다 | 제한 없이 하면 서비스 트래픽과 디스크를 잡아먹음 | `--throttle`로 상한, 한 번에 몇 토픽씩 |
 | `--verify`를 안 하면 throttle이 남음 | 이후 정상 복제까지 느려짐 | 완료 후 `--verify` 한 번 더 |
@@ -351,9 +377,9 @@ lab_down
 
 | 증상 | 1차 확인 | 다음 조치 |
 | --- | --- | --- |
-| URP가 생김 | `health`에서 어느 broker의 복사본이 빠졌는지 (`--describe`의 Isr) | 그 broker가 살아 있나 → 디스크·네트워크·GC 로그. 살아 있고 따라잡는 중이면 대기 |
+| URP가 생김 | `health`에서 어느 broker의 복제본이 빠졌는지 (`--describe`의 Isr) | 그 broker가 살아 있나 → 디스크·네트워크·GC 로그. 살아 있고 따라잡는 중이면 대기 |
 | under-min-ISR | 같은 파티션이 URP에도 있는지 | broker 복구가 최우선. 급하면 영향 클라이언트에 알림 ([03](03-replication-isr.md)) |
-| unavailable 파티션 | 복사본을 가진 broker가 모두 죽었나 | 그 broker들 복구. unclean 선출은 데이터 유실을 감수할 때만 |
+| unavailable 파티션 | 복제본을 가진 broker가 모두 죽었나 | 그 broker들 복구. unclean 선출은 데이터 유실을 감수할 때만 |
 | controller voter lag 증가 | 그 노드의 디스크·CPU | 06 강의 문제 해결 표 |
 | broker `isFenced: true` | 하트비트 실패(네트워크, 장기 GC) | broker 로그, controller 접속 확인 |
 | consumer lag 증가 | LAB 7-2 진단 순서 | consumer 추가·최적화·파티션 증가 |
@@ -370,7 +396,7 @@ lab_down
 
 <details><summary>답 보기</summary>
 
-1. kafka-2 복사본이 아직 ISR에 없는 파티션에서 kafka-1까지 빠지면 ISR이 1개가 됩니다. min ISR 2 미만이라 그 파티션의 `acks=all` 쓰기가 실패합니다.
+1. kafka-2 복제본이 아직 ISR에 없는 파티션에서 kafka-1까지 빠지면 ISR이 1개가 됩니다. min ISR 2 미만이라 그 파티션의 `acks=all` 쓰기가 실패합니다.
 2. 아닙니다. 파티션 0은 그룹 안에서 한 consumer만 읽습니다. 그 파티션에 데이터가 몰리는 key가 있는지, 그 consumer가 느린지를 봐야 합니다.
 3. 재배치는 끝나도 broker·토픽에 걸린 복제 속도 제한이 남아, 이후 broker 복구나 정상 복제가 느려집니다.
 4. 리더 분포(특정 broker 쏠림), producer 쪽 지연 지표(`request-latency`), 디스크·네트워크 사용률, 클라이언트 쿼터에 걸렸는지(throttle-time 지표)를 봅니다.

@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 0-1. 물리 구조: postmaster·backend·공유 메모리·백그라운드 프로세스**
+
 ```mermaid
 flowchart TB
     APP["psql / 애플리케이션"] -- "TCP 5432 접속" --> PM["postmaster<br/>(PID 1)"]
@@ -56,6 +58,28 @@ flowchart TB
     AV --> SB
 ```
 
+**그림 0-2. 논리 구조: 클러스터 안 데이터베이스·스키마·객체**
+
+```mermaid
+flowchart LR
+    CL["클러스터<br/>PGDATA 하나 · 포트 5432"] --> DB1["데이터베이스 lab"]
+    CL --> DB2["데이터베이스 postgres"]
+    CL --> RO["롤 lab<br/>클러스터 전체에서 공용"]
+    DB1 --> S1["스키마 public"]
+    DB1 --> S2["스키마 commerce<br/>예제 주문 데이터"]
+    DB1 --> S3["스키마 dd<br/>강의 실험용"]
+    DB1 --> SC["시스템 카탈로그<br/>pg_catalog · information_schema"]
+    S3 --> T["테이블 dd.acct"]
+    S3 --> I["인덱스 · 뷰 · 시퀀스"]
+    RO -. "GRANT로 권한" .-> S3
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class CL,DB1,DB2 ctrl
+    class T,I store
+    class SC ext
+```
+
 | 프로세스 | 하는 일 | 멈추면 |
 | --- | --- | --- |
 | postmaster | 접속 받기, backend·백그라운드 프로세스 띄우기, 죽은 자식 감지 | 서버 전체 중단 |
@@ -67,6 +91,8 @@ flowchart TB
 | io worker | PG18 `io_method=worker`의 비동기 읽기 담당 | `io_method=sync`로 바꾸면 사라짐 |
 
 ## 3. 동작 흐름: SQL 한 줄이 결과가 되기까지
+
+**그림 0-3. 동작 흐름: SQL 한 줄이 결과가 되기까지**
 
 ```mermaid
 sequenceDiagram
