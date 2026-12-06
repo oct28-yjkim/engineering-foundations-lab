@@ -138,7 +138,7 @@ CompileExpressionsBytes	49152
 ```
 
 - 컴파일하면 약 25% 빨라집니다. 연산자(곱셈, 나머지, 덧셈)마다 중간 벡터를 만들지 않고 값 하나를 레지스터에 둔 채 식 전체를 계산하기 때문입니다(Photon의 "expression fusion"과 같은 아이디어).
-- `CompileExpressionsMicroseconds` 약 14만 µs = **컴파일에 0.14초**. 0.4초짜리 쿼리를 0.1초 줄이려고 0.14초를 쓰면 첫 실행은 손해입니다. 그래서 ClickHouse는 기본값으로 "같은 표현식을 3번 이상 본 뒤에만" 컴파일하고 결과를 캐시합니다(`system.events`는 서버 누적값이라 숫자는 실행 횟수에 따라 다릅니다).
+- `CompileExpressionsMicroseconds` 약 10만 µs = **컴파일에 약 0.1초**. 0.4초짜리 쿼리를 수십 ms 줄이려고 0.1초를 쓰면 첫 실행은 손해입니다. 그래서 ClickHouse는 기본값으로 "같은 표현식을 3번 이상 본 뒤에만" 컴파일하고 결과를 캐시합니다(`system.events`는 서버 누적값이라 숫자는 실행 횟수에 따라 다릅니다).
 
 같은 식을 [04강](04-vectorization-simd.md)의 `rnd` 테이블(MergeTree, 2,000만 행)에 걸면 차이가 거의 사라집니다. 그때는 시간 대부분이 디스크 형식을 풀어 읽는 데 쓰이고 식 계산은 일부라서입니다. [08강](08-multiway-joins.md)의 Amdahl의 법칙이 바로 이 상황입니다.
 
