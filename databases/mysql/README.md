@@ -32,7 +32,7 @@ SQL 기초에서 InnoDB의 페이지·버퍼·redo·undo·read view를 거쳐 �
 | MY11–12 | [06 binlog·GTID·복제](lessons/06-binlog-replication.md) | 커밋·수신·적용·읽기 가시성의 경계는 어디인가? |
 | MY13–14 | [07 운영·관측·보안](lessons/07-production-research.md) | 느린 원인을 다이제스트·잠금 대기로 좁히고 최소 권한을 시험할 수 있는가? |
 
-모든 강의는 [강의 표준](../../foundations/lesson-standard.md)의 여덟 칸(쉬운 말 → 구조(물리·논리 그림) → 동작 흐름 → 기능 → LAB → 제약 → 문제 해결 → 확인 문제)을 따르고, LAB은 `mysql:8.4.11`에서 실측한 출력입니다. 용어는 [용어 사전](glossary.md)에 모았습니다. 05·06강은 같은 Compose 프로젝트에 두 번째 서버(`replica`)를 띄워 복원·복제를 실제로 실행합니다(메모리 1GB 추가, 비용 없음).
+모든 강의는 [강의 표준](../../foundations/lesson-standard.md)의 여덟 칸(쉬운 말 → 구조(물리·논리 그림) → 동작 흐름 → 기능 → LAB → 제약 → 문제 해결 → 확인 문제)을 따르고, LAB은 `mysql:8.4.11`에서 실측한 출력입니다. 용어는 [용어 사전](glossary.md)에 모았습니다. 05·06강은 같은 Compose 프로젝트에 두 번째 서버(`replica`)를 띄워 복원·복제를 실제로 실행합니다(메모리 1GB 추가, 비용 없음). 강의마다 `## 2. 구조` 안에 **컴포넌트별 상세**(부품마다 하는 일 · 구조 · 동작 · 저장 형식 · 기본값과 제약 · 관측) 카드가 있고, 디스크에 남는 부품은 **파일 형식**(바이트 오프셋 표)을 붙였습니다. LAB에서 `.ibd`·redo·doublewrite·undo·binlog·relay log 파일을 [innodb_files.py](labs/innodb_files.py)로 직접 엽니다.
 
 권장 페이스는 **28주 × 주 12시간 = 336시간**이며 선수 지식 보충, 별도 토폴로지 구축, 미통과 실험 반복은 추가 시간입니다. MY14는 앞선 자산을 재사용하는 **2주 미니 연구**입니다. 큰 통합은 별도 [8주 트랜잭션·복구 캡스톤](../../capstones/mysql-transaction-recovery.md)으로 분리합니다.
 

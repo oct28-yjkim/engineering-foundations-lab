@@ -9,7 +9,8 @@
 이 강의를 마치면:
 
 - 실습 서버를 띄우고 버전·설정·데이터 디렉터리를 직접 확인합니다.
-- `/var/lib/mysql`의 파일(`ibdata1`, `*.ibd`, `#innodb_redo`, `undo_001`, `mysql-bin.*`)이 각각 무엇인지 말합니다.
+- `/var/lib/mysql`의 파일(`ibdata1`, `*.ibd`, `#innodb_redo`, `undo_001`, `mysql-bin.*`)이 각각 어느 부품의 것이고 어떤 형식(텍스트·페이지·로그)인지 말합니다.
+- 서버 계층 부품(접속 관리자·파서·옵티마이저·실행기·데이터 사전·binlog·performance_schema)을 하나씩 구분합니다.
 - UPDATE 한 줄이 서버 계층의 어떤 단계(stage)를 지나는지 Performance Schema로 봅니다.
 - NULL·콜레이션이 결과를 바꾸는 예를 실행하고 설명합니다.
 
@@ -107,17 +108,119 @@ flowchart LR
 
 객체는 **인스턴스(mysqld 하나) › 스키마 › 테이블 › 인덱스 › 행** 순서로 들어 있습니다. 계정(`'user'@'host'`)과 권한은 인스턴스 단위이고, `mysql` 스키마의 데이터 딕셔너리(`mysql.ibd`)에 저장됩니다.
 
-### 2-1. 코스 지도
+### 2-1. 서버 계층 컴포넌트별 상세
+
+InnoDB 안쪽 부품은 [01](01-foundations-storage.md)(테이블스페이스·페이지·레코드), [02](02-buffer-redo-mvcc.md)(버퍼 풀·redo·undo·purge), [03](03-locking-transactions.md)(잠금)에서 카드로 따로 봅니다. 여기서는 SQL이 InnoDB에 닿기 전까지의 서버 계층 부품을 같은 여섯 칸으로 나눕니다.
+
+#### 접속 관리자와 커넥션 스레드
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 접속을 받아 `'사용자'@'호스트'`로 인증하고, 접속마다 스레드 하나를 붙여 그 접속의 SQL을 처리합니다 |
+| 구조 | 리스너(TCP 3306·Unix 소켓) → 인증 플러그인(기본 `caching_sha2_password`) → 커넥션 스레드. 끊긴 스레드는 스레드 캐시에 두었다가 재사용 |
+| 동작 | 접속 하나 = 스레드 하나(`thread_handling=one-thread-per-connection`). 세션 변수·임시 테이블·열린 트랜잭션은 그 스레드에 붙어 있습니다 |
+| 저장 형식 | 계정·권한은 데이터 사전(`mysql.ibd`)의 `mysql.user` 등에 저장하고, 시작할 때 메모리 권한 캐시로 읽습니다 |
+| 기본값과 제약 | 이 실습 `max_connections=30`(운영 기본 151), `thread_cache_size=8`. 접속 수만큼 스레드·메모리를 쓰므로 앱 쪽 커넥션 풀로 수를 묶습니다 |
+| 관측 | `SHOW PROCESSLIST`, `performance_schema.threads`, `Threads_connected`·`Threads_running` |
+
+#### 파서와 리졸버
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | SQL 문자열을 구문 트리로 만들고, 이름(스키마·테이블·열)을 데이터 사전과 맞춰 봅니다 |
+| 구조 | 문법 파서(Bison 생성) → 구문 트리 → 리졸버(`prepare` 단계: 이름 해석, 권한 검사, `*` 펼치기, 뷰 합치기) |
+| 동작 | 문법 오류는 1064, 없는 테이블은 1146, 권한 없음은 1142로 여기서 끝납니다. InnoDB에는 아직 닿지 않습니다 |
+| 저장 형식 | 메모리 전용. 테이블 정의는 테이블 정의 캐시에서 읽습니다 |
+| 기본값과 제약 | `table_definition_cache=2000`, `table_open_cache=4000`. 테이블이 아주 많으면 캐시를 넘쳐 정의를 다시 읽습니다 |
+| 관측 | `Opened_table_definitions`·`Opened_tables`, LAB 0-5의 `checking permissions`·`Opening tables` 단계 |
+
+#### 옵티마이저
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 통계와 비용 모델로 접근 경로(어느 인덱스)·조인 순서·조인 방법을 고릅니다 |
+| 구조 | 쿼리 변환기(서브쿼리 → 세미조인 등) → 비용 기반 조인 순서 탐색 → 실행 계획 |
+| 동작 | InnoDB에 "이 범위에 행이 몇 개쯤인가"(`records_in_range`)를 묻고, 영구 통계·히스토그램을 읽어 비용을 셉니다 |
+| 저장 형식 | 비용 상수는 `mysql.server_cost`·`engine_cost`, 통계는 `mysql.innodb_table_stats`·`innodb_index_stats`, 히스토그램은 데이터 사전에 저장 |
+| 기본값과 제약 | 자세한 내용은 [04](04-optimizer-execution.md) |
+| 관측 | `EXPLAIN`, `EXPLAIN ANALYZE`, 옵티마이저 트레이스 |
+
+#### 실행기와 핸들러 API
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 실행 계획을 이터레이터 나무로 실행하고, 행이 필요할 때마다 스토리지 엔진에 핸들러 API로 요청합니다 |
+| 구조 | 이터레이터(테이블 스캔·인덱스 조회·조인·정렬·집계) → 핸들러 객체(테이블을 열 때마다 하나) → InnoDB(`ha_innobase`) |
+| 동작 | 한 번에 행 하나씩 주고받습니다(`index_read`·`index_next`·`rnd_next`·`write_row`·`update_row`). `Handler_read_*` 상태 변수가 이 호출 횟수입니다([01](01-foundations-storage.md) LAB 1-4) |
+| 저장 형식 | 정렬·임시 테이블이 메모리를 넘으면 임시 파일(`#innodb_temp/`·`/tmp`)을 씁니다 |
+| 기본값과 제약 | 엔진은 테이블마다 정합니다. 이 코스는 InnoDB만 다룹니다 |
+| 관측 | `SHOW SESSION STATUS LIKE 'Handler%'`, `EXPLAIN ANALYZE`의 이터레이터 나무 |
+
+#### 데이터 사전
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 스키마·테이블·열·인덱스·권한 정의를 보관합니다. 8.0부터 `.frm` 파일이 없어지고 InnoDB 테이블로 바뀌어 DDL도 원자적으로 처리됩니다 |
+| 구조 | `mysql.ibd` 안의 숨은 사전 테이블 + 메모리 사전 캐시. 테이블마다 정의 사본(SDI)을 `.ibd` 안에도 둠 |
+| 동작 | `information_schema` 뷰는 이 사전 테이블을 읽는 뷰입니다 |
+| 저장 형식 | `mysql.ibd`는 일반 테이블스페이스 형식(공간 ID 4294967294). InnoDB가 아닌 테이블(`performance_schema`, CSV 로그 테이블)의 SDI는 `.sdi` 텍스트 JSON 파일로 따로 둡니다 |
+| 기본값과 제약 | 사전 테이블은 SQL로 직접 못 읽습니다(`information_schema`를 씀) |
+| 관측 | `information_schema.TABLES`·`COLUMNS`·`INNODB_TABLES`, [01](01-foundations-storage.md) LAB 1-9 |
+
+#### binlog
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 커밋된 변경을 커밋 순서대로 기록합니다. 복제와 시점 복구의 원천입니다 |
+| 구조 | 서버 계층 소속. `mysql-bin.NNNNNN` 파일 + 목록 파일 `mysql-bin.index` |
+| 동작 | 커밋 때 InnoDB와 2단계 커밋으로 묶여, redo와 binlog 중 한쪽에만 있는 트랜잭션이 생기지 않게 합니다 |
+| 저장 형식 | 이벤트의 연속. 매직 4바이트 `FE 62 69 6E` 뒤에 이벤트 머리 19바이트 + 본문 + CRC32. [06](06-binlog-replication.md) 2-2절 |
+| 기본값과 제약 | `binlog_format=ROW`, `binlog_row_image=FULL`, `sync_binlog=1`, 파일 하나 최대 1GiB, 보관 30일 |
+| 관측 | `SHOW BINARY LOGS`, `SHOW BINLOG EVENTS` |
+
+#### performance_schema
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 서버 안의 대기·스테이지·문장·잠금·메모리를 계측해 표로 보여 줍니다 |
+| 구조 | 계측기(instrument, 어디를 잴지) + 컨슈머(consumer, 어느 표에 쌓을지) + 메모리 링 버퍼 |
+| 동작 | 서버 시작 때 정한 크기의 메모리를 쓰고, 조회는 그 메모리를 읽습니다 |
+| 저장 형식 | 디스크에 데이터가 없습니다. 재시작하면 비워집니다 |
+| 기본값과 제약 | `performance_schema=ON`. 계측기를 많이 켜면 몇 % 느려질 수 있습니다 |
+| 관측 | LAB 0-3·0-5, [07](07-production-research.md)의 다이제스트 |
+
+### 2-2. 데이터 디렉터리 파일 지도
+
+| 파일 | 주인 부품 | 형식 | 단위 | 자세히 |
+| --- | --- | --- | --- | --- |
+| `efl_lab/*.ibd` | InnoDB 테이블스페이스 | 바이너리, 페이지의 연속 | 16KiB 페이지 | [01](01-foundations-storage.md) 2-2절 |
+| `mysql.ibd` | 데이터 사전 | `.ibd`와 같음 | 16KiB 페이지 | 위 카드 |
+| `ibdata1` | 시스템 테이블스페이스 | `.ibd`와 같음. 고정 페이지(change buffer·트랜잭션 시스템·사전 머리) | 16KiB 페이지 | [02](02-buffer-redo-mvcc.md) LAB 2-9 |
+| `undo_001` · `undo_002` | undo | `.ibd`와 같음. 롤백 세그먼트 페이지 | 16KiB 페이지 | [02](02-buffer-redo-mvcc.md) LAB 2-9 |
+| `#innodb_redo/#ib_redoN` | redo | 바이너리, 머리 2,048바이트 + 블록 | 512바이트 블록 | [02](02-buffer-redo-mvcc.md) 2-2절 |
+| `#ib_16384_0.dblwr` · `_1.dblwr` | doublewrite | 페이지 사본의 연속 | 16KiB 칸 | [02](02-buffer-redo-mvcc.md) LAB 2-8 |
+| `#innodb_temp/`, `ibtmp1` | 임시 테이블 | `.ibd`와 같음, 재시작 때 새로 만듦 | 16KiB 페이지 | — |
+| `mysql-bin.NNNNNN` | binlog | 바이너리, 매직 + 이벤트 | 이벤트 | [06](06-binlog-replication.md) 2-2절 |
+| `mysql-bin.index` | binlog | 텍스트, 한 줄에 파일 이름 하나 | 줄 | LAB 0-6 |
+| `ib_buffer_pool` | 버퍼 풀 | 텍스트, `공간 ID,페이지 번호` | 줄 | LAB 0-6 |
+| `auto.cnf` | 서버 | 텍스트(INI), `server-uuid` | 줄 | LAB 0-6 |
+| `performance_schema/*.sdi`, `mysql/*.sdi` | 데이터 사전 | 텍스트 JSON(InnoDB가 아닌 테이블의 정의) | 파일 | LAB 0-6 |
+| `mysql/slow_log.CSV` 등 | 로그 테이블 | CSV(`log_output=TABLE`일 때) | 줄 | [07](07-production-research.md) |
+| `*.pem` | TLS·RSA 키 | PEM 텍스트 | 파일 | — |
+
+바이너리 파일은 이 코스의 [innodb_files.py](../labs/innodb_files.py)(`ibf`)로 해석합니다. MySQL 배포판의 `ibd2sdi`·`innochecksum`·`mysqlbinlog`가 같은 일을 하지만, 실습 이미지(서버 최소 패키지)에는 들어 있지 않습니다.
+
+### 2-3. 코스 지도
 
 | 강의 | 주제 | 실측 LAB |
 | --- | --- | --- |
 | 00 | 개요와 첫 쿼리 | 파일·스레드·stage·NULL·콜레이션 |
-| [01](01-foundations-storage.md) | 테이블스페이스·페이지·인덱스 | 순차 PK vs 무작위 PK 페이지 수, 커버링 인덱스 |
-| [02](02-buffer-redo-mvcc.md) | 버퍼 풀·redo·undo·MVCC | LSN 증가, RR 읽기 뷰 시간표, history list |
+| [01](01-foundations-storage.md) | 테이블스페이스·페이지·레코드·인덱스 | 순차 PK vs 무작위 PK 페이지 수, 커버링 인덱스, `.ibd` 바이트 읽기 |
+| [02](02-buffer-redo-mvcc.md) | 버퍼 풀·change buffer·AHI·redo·doublewrite·undo·purge | LSN 증가, RR 읽기 뷰 시간표, history list, redo·doublewrite·undo 파일 바이트 |
 | [03](03-locking-transactions.md) | 잠금·교착·재시도 | 갭 잠금 대기, deadlock 1213, write skew |
 | [04](04-optimizer-execution.md) | 옵티마이저와 실행 | 편중 데이터 추정, 히스토그램, 키셋 페이지네이션 |
-| [05](05-maintenance-recovery.md) | DDL·백업·복구 | MDL 줄서기, INSTANT DDL, 덤프 + binlog PITR |
-| [06](06-binlog-replication.md) | binlog·GTID·복제 | 실제 복제본 구성, 지연 읽기, errant GTID |
+| [05](05-maintenance-recovery.md) | DDL·백업·복구 | MDL 줄서기, INSTANT DDL과 레코드 버전, 덤프 + binlog PITR |
+| [06](06-binlog-replication.md) | binlog·GTID·복제 스레드 | 실제 복제본 구성, 지연 읽기, errant GTID, binlog 파일 바이트 |
 | [07](07-production-research.md) | 운영·관측·보안 | 다이제스트, 슬로 쿼리 로그, KILL, 역할 권한 |
 
 ## 3. 동작 흐름
@@ -401,6 +504,48 @@ ORDER BY s.EVENT_ID;
 ```
 
 `checking permissions`(권한) → `Opening tables`(테이블 정의 열기) → `System lock`(테이블 잠금·핸들러 준비) → `updating`(InnoDB에서 행을 찾아 수정) → `waiting for handler commit`(redo·binlog 커밋) 순서입니다. 느린 쿼리가 어느 단계에 오래 머무는지 보는 것이 [07](07-production-research.md)의 진단 출발점입니다.
+
+### LAB 0-6. 파일 앞부분으로 형식 알아보기
+
+2-2절 지도의 파일을 몇 바이트씩 열어 봅니다. 텍스트 파일은 그대로, 바이너리 파일은 `od`로 16진수를 봅니다.
+
+```bash
+mysh 'cd /var/lib/mysql
+  echo "== auto.cnf (텍스트 INI)"; head -2 auto.cnf
+  echo "== mysql-bin.index (텍스트, 파일 목록)"; head -1 mysql-bin.index
+  echo "== ib_buffer_pool (텍스트, 공간 ID,페이지 번호)"; head -1 ib_buffer_pool | sed -E "s/^[0-9]+,[0-9]+$/(숫자),(숫자) 형식 맞음/"
+  echo "== mysql-bin.000001 앞 4바이트 (binlog 매직)"; od -A n -t x1 -N 4 mysql-bin.000001
+  echo "== mysql.ibd offset 24의 2바이트 (page 0 유형 8 = FSP_HDR)"; od -A n -t x1 -j 24 -N 2 mysql.ibd
+  echo "== mysql.ibd offset 16384+24 (page 1 유형 5 = IBUF_BITMAP)"; od -A n -t x1 -j 16408 -N 2 mysql.ibd
+  R=$(ls "#innodb_redo" | grep -v _tmp | head -1)
+  echo "== redo 파일 offset 16의 문자열 (만든 서버)"; od -A n -c -j 16 -N 12 "#innodb_redo/$R"
+  echo "== performance_schema/*.sdi (텍스트 JSON)"; head -c 60 "$(ls performance_schema/accounts_*.sdi)"; echo'
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+== auto.cnf (텍스트 INI)
+[auto]
+server-uuid=aa1ef847-f167-11f1-957c-faca9e18d7ac
+== mysql-bin.index (텍스트, 파일 목록)
+./mysql-bin.000001
+== ib_buffer_pool (텍스트, 공간 ID,페이지 번호)
+(숫자),(숫자) 형식 맞음
+== mysql-bin.000001 앞 4바이트 (binlog 매직)
+ fe 62 69 6e
+== mysql.ibd offset 24의 2바이트 (page 0 유형 8 = FSP_HDR)
+ 00 08
+== mysql.ibd offset 16384+24 (page 1 유형 5 = IBUF_BITMAP)
+ 00 05
+== redo 파일 offset 16의 문자열 (만든 서버)
+   M   y   S   Q   L       8   .   4   .   1   1
+== performance_schema/*.sdi (텍스트 JSON)
+{"mysqld_version_id":80411,"dd_version":80300,"sdi_version":
+```
+
+같은 데이터 디렉터리 안에서도 형식이 셋으로 나뉩니다. 사람이 읽는 텍스트(`auto.cnf`, `.index`, `ib_buffer_pool`, `.sdi`), 16KiB 페이지의 연속(`.ibd`·`ibdata1`·undo), 순서대로 이어 쓰는 로그(redo 블록, binlog 이벤트)입니다. `.ibd`의 모든 페이지는 offset 24에 2바이트 유형 번호가 있어서 `00 08`(FSP_HDR), `00 05`(IBUF_BITMAP)처럼 읽힙니다. binlog는 첫 4바이트가 늘 `fe 62 69 6e`(0xFE + "bin")입니다.
 
 ### 정리
 

@@ -29,6 +29,8 @@ lab_down        # 컨테이너와 볼륨 삭제
 | `mysh` | 컨테이너 안에서 셸 명령 실행(데이터 디렉터리 확인·`mysqldump` 등) |
 | `my2_fresh` | 두 번째 서버(복제본) `replica`를 새로 만들고 접속 가능할 때까지 기다림. 강의 05·06에서 사용 |
 | `my2` / `my2l` | 복제본에 `mysql` 클라이언트 실행 / 표 형식 |
+| `mycp` | 컨테이너 안 파일을 호스트로 복사(`docker compose cp`). 바이트 분석용 |
+| `ibf` | [innodb_files.py](innodb_files.py) 실행. `space`·`page`·`rows`·`sdi`(.ibd), `redo`, `dblwr`, `binlog`(binlog·relay log) |
 
 강의 전체를 한 번에 검증하려면 공통 러너를 씁니다. 러너는 `lab_up`, 강의마다 `my_lab_schema`, `sql` 블록 실행과 예상 출력 비교, `lab_check`(아래 `engine_lab.py --run-local` 포함), `lab_down` 순서로 돕니다.
 

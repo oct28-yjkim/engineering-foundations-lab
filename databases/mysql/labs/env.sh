@@ -18,6 +18,10 @@ myr() { my -N -r --batch "$MY_LAB_DB" "$@"; }
 my_lab_schema() { my -e "DROP DATABASE IF EXISTS \`$MY_LAB_DB\`; CREATE DATABASE \`$MY_LAB_DB\`"; }
 # 컨테이너 안에서 셸 명령 한 줄(MYSQL_PWD 설정됨). 예: mysh 'ls /var/lib/mysql'   mysh 'mysqldump -uroot efl_lab'
 mysh() { docker compose -f "$MY_COMPOSE_FILE" exec -T mysql sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; '"$1"; }
+# 컨테이너 안 파일을 호스트로 복사(바이트 분석용). 예: mycp /var/lib/mysql/efl_lab/fmt.ibd "$LAB_TMP/fmt.ibd"
+mycp() { docker compose -f "$MY_COMPOSE_FILE" cp "mysql:$1" "$2" 2>/dev/null; }
+# 데이터 파일 바이트 해석 도구(labs/innodb_files.py)
+ibf() { python3 "$(dirname "$MY_COMPOSE_FILE")/labs/innodb_files.py" "$@"; }
 
 # ---- 두 번째 서버 replica (05강 복원 대상, 06강 복제본) ----
 my2() {

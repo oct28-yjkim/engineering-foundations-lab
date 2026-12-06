@@ -9,6 +9,7 @@
 이 강의를 마치면:
 
 - 트랜잭션 하나가 binlog에 어떤 이벤트(`Gtid`·`Table_map`·`Update_rows`·`Xid`)로 남는지 봅니다.
+- 복제 부품(binlog·그룹 커밋·덤프 스레드·수신 스레드·relay log·적용 워커·GTID 상태·반동기 플러그인)을 하나씩 구분하고, binlog와 relay log 파일을 바이트로 읽습니다.
 - 두 번째 서버를 실제 복제본으로 붙이고 `WAIT_FOR_EXECUTED_GTID_SET`으로 "쓴 직후 읽기"를 보장합니다.
 - 적용 스레드를 멈춰 복제본에서 옛 값을 읽는 지연을 만들고, 수신 집합과 실행 집합의 차이를 확인합니다.
 - `super_read_only`와 errant GTID(복제본에서만 실행된 트랜잭션)를 확인합니다.
@@ -93,6 +94,129 @@ flowchart LR
 | `@@gtid_purged` | 원본·복제본 | 실행은 됐지만 binlog가 지워졌거나 백업 복원으로 설정된 GTID. 이 범위는 binlog로 보낼 수 없음 |
 | `RECEIVED_TRANSACTION_SET` | 복제본 `replication_connection_status` | 받아서 relay log에 쓴 GTID(적용과 별개) |
 | `SOURCE_AUTO_POSITION=1` | 복제본 설정 | 복제본이 자기 `gtid_executed`를 보내고, 원본은 그 차집합만 보냄. binlog 파일·위치를 지정할 필요 없음 |
+
+### 2-1. 컴포넌트별 상세
+
+복제는 "원본이 binlog를 쓰고, 복제본이 받아 적용한다" 한 줄로 끝나지 않습니다. 지연·유실·순서 문제를 진단하려면 아래 여덟 부품을 따로 봐야 합니다. 앞의 셋은 원본, 뒤의 넷은 복제본, GTID 상태는 양쪽에 있습니다.
+
+#### binlog 파일과 인덱스 파일
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 커밋된 트랜잭션을 커밋 순서대로 이벤트로 적습니다 |
+| 구조 | `mysql-bin.NNNNNN`(번호가 1씩 커짐) + 목록 파일 `mysql-bin.index`(텍스트, 한 줄에 파일 이름 하나) |
+| 동작 | 파일이 `max_binlog_size`(1GiB)를 넘거나, `FLUSH BINARY LOGS`, 재시작 때 새 파일로 넘어갑니다. 넘어갈 때 옛 파일 끝에 `ROTATE` 이벤트를 씁니다 |
+| 저장 형식 | 매직 4바이트 + 이벤트의 연속(2-2절, LAB 6-6) |
+| 기본값과 제약 | `binlog_format=ROW`, `binlog_row_image=FULL`, `binlog_checksum=CRC32`, 보관 `binlog_expire_logs_seconds=2592000`(30일) |
+| 관측 | `SHOW BINARY LOGS`, `SHOW BINARY LOG STATUS`, `SHOW BINLOG EVENTS` |
+
+#### 순서 있는 커밋 (binlog 그룹 커밋)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | InnoDB 커밋과 binlog 기록을 하나로 묶고(2단계 커밋), 여러 트랜잭션의 fsync를 한 번에 합칩니다 |
+| 구조 | 세 단계 줄: **flush**(각 세션의 binlog 캐시를 파일에 씀) → **sync**(fsync 한 번) → **commit**(InnoDB 커밋을 같은 순서로) |
+| 동작 | InnoDB가 먼저 prepare를 redo에 적고, binlog가 sync된 뒤 InnoDB commit을 합니다. 장애 뒤에는 "prepare됐고 binlog에 있으면 커밋, 없으면 롤백"으로 둘을 맞춥니다. 같은 sync에 묶인 트랜잭션은 GTID 이벤트에 같은 `last_committed`를 받아, 복제본이 병렬로 적용해도 되는 묶음이 됩니다 |
+| 저장 형식 | 트랜잭션은 커밋 전까지 세션별 binlog 캐시(`binlog_cache_size` 32KiB, 넘으면 임시 파일)에 쌓입니다 |
+| 기본값과 제약 | `sync_binlog=1`, `binlog_group_commit_sync_delay=0`. 지연을 주면 묶음이 커져 fsync는 줄지만 커밋이 늦어집니다 |
+| 관측 | `Binlog_cache_disk_use`, GTID 이벤트의 `last_committed`·`sequence_number`(LAB 6-6) |
+
+#### binlog 덤프 스레드 (원본)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 복제본 하나마다 하나씩 떠서 binlog를 읽어 보냅니다 |
+| 구조 | 원본의 일반 접속 스레드가 `COM_BINLOG_DUMP_GTID` 명령을 받으면 덤프 스레드가 됩니다 |
+| 동작 | 복제본이 보낸 GTID 집합에 없는 트랜잭션부터 찾아 보내고, 끝에 닿으면 새 커밋을 기다립니다. 한가하면 하트비트 이벤트를 보냅니다 |
+| 저장 형식 | 자기 파일 없음. binlog를 읽기만 함 |
+| 기본값과 제약 | 복제 계정에 `REPLICATION SLAVE` 권한이 필요합니다. 복제본이 요구하는 GTID가 이미 지워진(`gtid_purged`) 범위면 연결이 1236 오류로 끊깁니다 |
+| 관측 | 원본의 `SHOW PROCESSLIST`에서 `Binlog Dump GTID` |
+
+#### 수신 스레드 (복제본, I/O 스레드)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 원본에 접속해 이벤트를 받아 relay log에 씁니다 |
+| 구조 | 접속 정보 저장소 `mysql.slave_master_info`(InnoDB 표, 이름은 옛 용어 그대로) + 수신 스레드 |
+| 동작 | 받은 트랜잭션의 GTID를 `RECEIVED_TRANSACTION_SET`에 더합니다. **받았다 ≠ 적용했다**(LAB 6-3) |
+| 저장 형식 | relay log에 원본 이벤트를 그대로 씀 |
+| 기본값과 제약 | 끊기면 `SOURCE_CONNECT_RETRY`(60초)마다 다시 접속 |
+| 관측 | `performance_schema.replication_connection_status`, `SHOW REPLICA STATUS`의 `Replica_IO_Running` |
+
+#### relay log (복제본)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 받은 이벤트를 적용 전까지 보관하는 복제본의 대기열입니다 |
+| 구조 | `<호스트>-relay-bin.NNNNNN` + `.index` |
+| 동작 | 적용이 끝난 파일은 자동으로 지웁니다(`relay_log_purge=ON`) |
+| 저장 형식 | **binlog와 같은 형식**입니다. 원본 이벤트의 `server_id`(8411)가 그대로 남아, 어느 서버에서 온 변경인지 압니다(LAB 6-6) |
+| 기본값과 제약 | `relay_log_recovery=OFF`. 복제본이 비정상 종료 뒤 relay log가 깨졌을 수 있으면 ON으로 두어 받은 것을 버리고 다시 받게 합니다 |
+| 관측 | `SHOW REPLICA STATUS`의 `Relay_Log_File`·`Relay_Log_Space` |
+
+#### 적용 코디네이터와 워커 (복제본, SQL 스레드)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | relay log의 트랜잭션을 복제본 데이터에 다시 실행합니다 |
+| 구조 | 코디네이터 1개 + 워커 `replica_parallel_workers`(4개). 적용 위치 저장소 `mysql.slave_relay_log_info`·`slave_worker_info` |
+| 동작 | 코디네이터가 GTID 이벤트의 `last_committed`·`sequence_number`로 겹치지 않는 트랜잭션을 골라 워커에 나눠 줍니다. 원본에서 같은 행을 건드리지 않은 트랜잭션(쓰기 집합 기준)이 병렬로 갑니다. `replica_preserve_commit_order=ON`이라 커밋은 원본 순서대로 합니다 |
+| 저장 형식 | 적용 결과는 복제본의 `.ibd`와 binlog(`log_replica_updates=ON`)에 다시 기록 |
+| 기본값과 제약 | 큰 트랜잭션 하나는 병렬로 쪼갤 수 없어 지연이 그만큼 생깁니다. PK 없는 표는 행 찾기가 전체 스캔이라 매우 느립니다 |
+| 관측 | `replication_applier_status_by_worker`, `SHOW REPLICA STATUS`의 `Replica_SQL_Running`·`Seconds_Behind_Source` |
+
+#### GTID 상태
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | "이 서버가 어떤 트랜잭션을 이미 실행했나"를 집합으로 기록합니다 |
+| 구조 | 메모리의 `@@gtid_executed`·`@@gtid_purged` + 디스크의 `mysql.gtid_executed` 표(UUID, 구간 시작, 구간 끝) |
+| 동작 | 커밋할 때 GTID를 표에 넣고, 백그라운드에서 이어지는 구간을 한 줄로 합칩니다 |
+| 저장 형식 | 표 한 줄 = 구간 하나(`uuid, 1, 664`). binlog 파일마다 앞머리 `PREVIOUS_GTIDS` 이벤트에 그 파일 이전까지의 집합 |
+| 기본값과 제약 | `gtid_mode=ON`, `enforce_gtid_consistency=ON`. 복제본에서 직접 쓰면 그 서버 UUID의 errant GTID가 생깁니다(LAB 6-4) |
+| 관측 | `SELECT * FROM mysql.gtid_executed`, `GTID_SUBSET`·`GTID_SUBTRACT` 함수 |
+
+#### 반동기 복제 플러그인
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 커밋 성공을 클라이언트에 알리기 전에, 복제본 하나 이상이 "relay log에 받았다"(ACK)고 답할 때까지 기다립니다 |
+| 구조 | 원본 `rpl_semi_sync_source` + 복제본 `rpl_semi_sync_replica` 플러그인. ACK 수신 스레드 |
+| 동작 | 기본 대기 지점 `AFTER_SYNC`: binlog sync 뒤, InnoDB commit 전에 기다립니다. 시간 안에 ACK가 없으면 비동기로 후퇴합니다(LAB 6-5) |
+| 저장 형식 | 없음(프로토콜) |
+| 기본값과 제약 | 플러그인은 기본으로 설치돼 있지 않습니다. `rpl_semi_sync_source_timeout` 기본 10초. "받았다"이지 "적용했다"가 아닙니다 |
+| 관측 | `Rpl_semi_sync_source_status`·`yes_tx`·`no_tx` |
+
+### 2-2. 파일 형식: binlog 이벤트
+
+오프셋은 `mysql-8.4.11` 태그의 [binlog_event.h](https://github.com/mysql/mysql-server/blob/mysql-8.4.11/libs/mysql/binlog/event/binlog_event.h)에서 확인했습니다. binlog의 정수는 **little-endian**입니다(InnoDB 페이지는 big-endian). relay log도 같은 형식입니다.
+
+**binlog 파일과 이벤트 머리**
+
+| 위치 | 크기 | 필드 | 뜻 |
+| --- | --- | --- | --- |
+| 파일 0 | 4 | 매직 | `FE 62 69 6E`(0xFE + "bin") |
+| 이벤트 +0 | 4 | timestamp | 문장 시작 시각(초) |
+| +4 | 1 | type | 이벤트 유형 번호(아래 표) |
+| +5 | 4 | server_id | 이 이벤트를 처음 만든 서버. 복제본을 거쳐도 바뀌지 않음 |
+| +9 | 4 | event_size | 머리 + 본문 + 체크섬 |
+| +13 | 4 | log_pos | 다음 이벤트의 파일 위치 |
+| +17 | 2 | flags | 이벤트 플래그 |
+| +19 | … | 본문 | 유형별 |
+| 끝 −4 | 4 | CRC32 | `binlog_checksum=CRC32`일 때 |
+
+**한 트랜잭션을 이루는 이벤트**
+
+| 번호 | 유형 | 본문의 주요 내용 |
+| --- | --- | --- |
+| 15 | `FORMAT_DESCRIPTION` | 파일 맨 앞. 서버 버전, 이벤트 머리 길이 19, 유형별 고정 머리 길이 표, 체크섬 알고리즘 |
+| 35 | `PREVIOUS_GTIDS` | 이 파일 이전까지 실행된 GTID 집합 |
+| 33 | `GTID` | 플래그 1 + 서버 UUID 16 + 번호 8 + 논리 시계(`last_committed`·`sequence_number` 각 8) + 커밋 시각 |
+| 2 | `QUERY` | ROW 형식에서는 `BEGIN`과 DDL 문장 텍스트 |
+| 19 | `TABLE_MAP` | 표 번호 6 + 스키마·표 이름 + 열 수 + 열 유형 코드(3 = LONG, 254 = STRING, 15 = VARCHAR …) + 열 메타데이터 |
+| 30 · 31 · 32 | `WRITE_ROWS` · `UPDATE_ROWS` · `DELETE_ROWS` | 표 번호 + 포함 열 비트맵 + 행 이미지(NULL 비트맵 + 열 값). UPDATE는 전·후 이미지 쌍 |
+| 16 | `XID` | 커밋. 2단계 커밋의 트랜잭션 번호 8바이트 |
+| 4 | `ROTATE` | 파일 끝. 다음 파일 이름 |
 
 ## 3. 동작 흐름
 
@@ -190,7 +314,7 @@ my -N -e "SHOW BINLOG EVENTS IN '$F'" | tail -5 | awk -F'\t' '{print $3 "\t" $6}
 +-----------+-----------------+--------------------+---------------+-------------+------------------------------+
 |         1 | ROW             | FULL               |             1 | ON          |                      2592000 |
 +-----------+-----------------+--------------------+---------------+-------------+------------------------------+
-Gtid	SET @@SESSION.GTID_NEXT= 'f2a40563-f15b-11f1-a9ba-aeb168bfab65:803'
+Gtid	SET @@SESSION.GTID_NEXT= 'aa1ef847-f167-11f1-957c-faca9e18d7ac:848'
 Query	BEGIN
 Table_map	(efl_lab.account)
 Update_rows	flags: STMT_END_F
@@ -361,6 +485,52 @@ my -e "SET GLOBAL rpl_semi_sync_source_enabled = OFF"
 ```
 
 복제본이 붙어 있을 때 커밋은 복제본의 수신 ACK를 받고 끝났습니다. 수신 스레드를 멈추자 커밋이 타임아웃 2초를 꽉 채워 기다린 뒤 **성공**했고, 원본은 반동기 OFF(비동기)로 떨어졌습니다. 이 커밋은 어느 복제본에도 없으므로, 이 순간 원본이 사라지면 잃습니다. 복제본이 돌아와 따라잡으면 다시 ON이 됩니다. 마지막 줄은 원본의 반동기를 꺼서 다음 강의에 영향을 남기지 않게 합니다. 플러그인을 지우는 `UNINSTALL PLUGIN`은 반동기 복제본의 연결이 완전히 끊긴 뒤에야 됩니다.
+
+### LAB 6-6. binlog와 relay log를 바이트로 읽기
+
+공식 이미지에 `mysqlbinlog`가 없으므로 [innodb_files.py](../labs/innodb_files.py)의 `ibf binlog`로 2-2절 표를 직접 확인합니다. 새 binlog 파일로 넘긴 뒤 트랜잭션 두 개를 만들고, 원본의 binlog와 복제본의 relay log를 차례로 엽니다.
+
+```bash
+my -e "FLUSH BINARY LOGS"
+myl -e "INSERT INTO account VALUES ('C', 50); UPDATE account SET balance = balance - 5 WHERE id = 'C';"
+F=$(my -N -e "SHOW BINARY LOG STATUS" | cut -f1)
+mycp "/var/lib/mysql/$F" "${LAB_TMP:-/tmp}/binlog"
+ibf binlog "${LAB_TMP:-/tmp}/binlog"
+my2 -N -e "SELECT WAIT_FOR_EXECUTED_GTID_SET('$(my -N -e "SELECT @@gtid_executed" | tr -d '\n')', 30) AS waited" | sed 's/^/복제본 적용 대기 결과(0=완료): /'
+RF=$(my2 -e "SHOW REPLICA STATUS\G" | awk '/ Relay_Log_File:/ {print $2}')
+docker compose -f "$MY_COMPOSE_FILE" --profile replica cp "replica:/var/lib/mysql/$RF" "${LAB_TMP:-/tmp}/relay" 2> /dev/null
+ibf binlog "${LAB_TMP:-/tmp}/relay" --no-pos | grep -E "WRITE_ROWS|UPDATE_ROWS" | tail -2
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
+파일 binlog: 803 바이트, 매직 fe 62 69 6e
+  pos   유형                크기  server_id  next_pos  내용
+    4   FORMAT_DESCRIPTION   123       8411       127  server_version=8.4.11 머리길이=19 체크섬=CRC32(이벤트마다 끝 4바이트)
+  127   PREVIOUS_GTIDS        71       8411       198  이전 파일까지의 GTID 집합 1개 UUID
+  198   GTID                  79       8411       277  GTID aa1ef847-f167-11f1-957c-faca9e18d7ac:855 last_committed=0 sequence_number=1
+  277   QUERY                 78       8411       355  db=efl_lab query=BEGIN
+  355   TABLE_MAP             64       8411       419  table_id=610 efl_lab.account 열 2개 유형=STRING,LONG
+  419   WRITE_ROWS            42       8411       461  table_id=610 행 ('C', 50)
+  461   XID                   31       8411       492  xid=9520
+  492   GTID                  79       8411       571  GTID aa1ef847-f167-11f1-957c-faca9e18d7ac:856 last_committed=1 sequence_number=2
+  571   QUERY                 87       8411       658  db=efl_lab query=BEGIN
+  658   TABLE_MAP             64       8411       722  table_id=610 efl_lab.account 열 2개 유형=STRING,LONG
+  722   UPDATE_ROWS           50       8411       772  table_id=610 전 ('C', 50) → 후 ('C', 45)
+  772   XID                   31       8411       803  xid=9521
+복제본 적용 대기 결과(0=완료): 0
+WRITE_ROWS          server_id 8411  table_id=610 행 ('C', 50)
+UPDATE_ROWS         server_id 8411  table_id=610 전 ('C', 50) → 후 ('C', 45)
+```
+
+읽는 법:
+
+- 파일은 `FORMAT_DESCRIPTION`(4) → `PREVIOUS_GTIDS`로 시작하고, 트랜잭션마다 `GTID` → `QUERY BEGIN` → `TABLE_MAP` → `*_ROWS` → `XID` 다섯 이벤트입니다. 각 줄의 `next_pos`가 다음 줄의 `pos`와 같아서, 이벤트 머리의 `log_pos`만으로 파일을 끝까지 따라갈 수 있습니다.
+- 행 이미지에 열 값이 그대로 들어 있습니다. UPDATE는 바뀌지 않은 `id`까지 전·후 이미지에 다 있습니다(`binlog_row_image=FULL`). CDC 도구가 이 값을 읽습니다.
+- 두 번째 트랜잭션의 `last_committed=1`은 "`sequence_number` 1번이 커밋된 뒤에 적용하라"는 뜻이라, 복제본은 두 트랜잭션을 병렬로 적용하지 않습니다(같은 행 C를 고쳤으니 당연합니다). 겹치지 않는 트랜잭션들은 같은 `last_committed`를 받아 워커 여럿이 동시에 적용합니다.
+- 복제본의 relay log에도 같은 행 이미지가 있고 `server_id`는 원본의 8411입니다. relay log는 원본 이벤트를 그대로 옮겨 적은 대기열입니다.
 
 ### 정리
 

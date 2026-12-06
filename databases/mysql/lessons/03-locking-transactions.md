@@ -13,6 +13,7 @@
 - 1205 뒤에도 트랜잭션이 살아 있어 앞의 변경이 커밋될 수 있다는 함정을 재현합니다.
 - 교착(1213)을 만들고 `LATEST DETECTED DEADLOCK`을 읽습니다.
 - REPEATABLE READ에서 write skew를 만들고 `FOR UPDATE`로 고칩니다.
+- 잠금 부품(트랜잭션 시스템·레코드 잠금·테이블 잠금·교착 감지기·대기 시간 초과·MDL)을 하나씩 구분하고, 행 1만 개 잠금이 비트맵 몇 장인지 잽니다.
 
 ## 1. 쉬운 말로 먼저
 
@@ -90,6 +91,76 @@ flowchart LR
 | 갭만 | `X,GAP` | 그 갭으로의 INSERT |
 | 넥스트키 | `X` | 레코드 + 앞 갭 |
 | 삽입 의도 | `X,GAP,INSERT_INTENTION` | (기다리는 쪽에 보임) |
+
+### 2-1. 컴포넌트별 상세
+
+잠금에 관여하는 부품은 다섯입니다. 넷은 InnoDB 안에, MDL 하나는 서버 계층에 있습니다. 모두 **디스크 형식이 없는 메모리 구조**라서, 카드의 저장 형식 칸에는 무엇이 메모리에 어떻게 놓이는지와 재시작 뒤 어떻게 되는지를 적습니다.
+
+#### 트랜잭션 시스템
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 트랜잭션에 ID를 주고, 진행 중인 트랜잭션 목록을 관리합니다. 읽기 뷰([02](02-buffer-redo-mvcc.md))와 purge가 이 목록을 봅니다 |
+| 구조 | 전역 카운터(다음 트랜잭션 ID), 읽기·쓰기 트랜잭션 목록, 트랜잭션 객체(상태·잠금 목록·undo 위치) |
+| 동작 | 처음 쓰는 순간 ID를 받습니다. 읽기만 하는 트랜잭션은 ID를 받지 않아 `INNODB_TRX`에 아주 큰 임시 번호로 보입니다 |
+| 저장 형식 | 카운터는 `ibdata1` page 5(트랜잭션 시스템 머리)에 256개마다 한 번씩 적어 두고, 재시작 때 그 값에 여유분을 더해 이어 갑니다 |
+| 기본값과 제약 | 격리 수준 기본 `REPEATABLE-READ` |
+| 관측 | `information_schema.INNODB_TRX`, `SHOW ENGINE INNODB STATUS`의 `TRANSACTIONS` |
+
+#### 레코드 잠금 시스템
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 인덱스 레코드와 갭에 S·X 잠금을 걸고, 충돌하면 기다리게 합니다 |
+| 구조 | (공간 ID, 페이지 번호)로 찾는 해시 표 + 잠금 객체. 잠금 객체 하나가 "트랜잭션 T가 페이지 P에 모드 M으로" 걸고, 페이지의 레코드마다 비트 하나인 **비트맵**을 가집니다. 비트 번호가 [01](01-foundations-storage.md) LAB 1-7에서 본 레코드 머리의 `heap_no`입니다 |
+| 동작 | 같은 트랜잭션이 같은 페이지에 같은 모드로 여러 행을 잠그면 비트만 켭니다. 그래서 행 1만 개를 잠가도 잠금 객체는 페이지 수만큼만 생깁니다. 래치는 페이지 단위로 나뉘어(샤딩) 다른 페이지의 잠금끼리는 서로 막지 않습니다 |
+| 저장 형식 | 메모리 전용. 재시작하면 모두 사라지고, 커밋 안 된 트랜잭션은 undo로 롤백됩니다 |
+| 기본값과 제약 | 잠금은 행이 아니라 **인덱스 레코드**에 겁니다. 인덱스를 못 쓰는 조건은 훑은 레코드를 전부 잠급니다(LAB 3-1) |
+| 관측 | `performance_schema.data_locks`(`LOCK_MODE`·`LOCK_DATA`), `INNODB_TRX.trx_rows_locked` |
+
+#### 테이블 잠금 (의도 잠금·AUTO-INC)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 테이블 전체를 잠그는 요청(`LOCK TABLES`, 일부 DDL)과 행 잠금이 충돌하는지를 레코드를 훑지 않고 판단합니다 |
+| 구조 | 테이블마다 IS·IX·S·X·AUTO-INC 잠금 목록 |
+| 동작 | 행을 S로 잠그기 전에 테이블에 IS, X로 잠그기 전에 IX를 겁니다. IS·IX끼리는 충돌하지 않습니다 |
+| 저장 형식 | 메모리 전용 |
+| 기본값과 제약 | `innodb_autoinc_lock_mode=2`(8.0부터 기본, interleaved): INSERT가 AUTO-INC 테이블 잠금을 잡지 않고 가벼운 뮤텍스로 번호만 받습니다. 대신 한 문장의 번호가 연속이 아닐 수 있어 `binlog_format=ROW`가 필요합니다 |
+| 관측 | `data_locks`의 `LOCK_TYPE = 'TABLE'` 행 |
+
+#### 교착 감지기
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 기다림이 순환(A가 B를, B가 A를)이면 한쪽을 희생자로 골라 롤백합니다 |
+| 구조 | 기다리는 트랜잭션들의 대기 그래프. 백그라운드 스레드(`srv_lock_timeout_thread`)가 스냅샷을 떠서 순환을 찾습니다 |
+| 동작 | 희생자는 되돌리기 싼 쪽(고친 행·잠금이 적은 쪽)입니다. 희생자는 `ERROR 1213`을 받고 트랜잭션 전체가 롤백됩니다 |
+| 저장 형식 | 메모리 전용. 마지막 교착 하나만 `SHOW ENGINE INNODB STATUS`의 `LATEST DETECTED DEADLOCK`에 남습니다 |
+| 기본값과 제약 | `innodb_deadlock_detect=ON`. 끄면 순환도 `innodb_lock_wait_timeout`까지 기다립니다. 모든 교착을 에러 로그에 남기려면 `innodb_print_all_deadlocks=ON` |
+| 관측 | `information_schema.INNODB_METRICS`의 `lock_deadlocks`, LAB 3-4 |
+
+#### 잠금 대기 시간 초과
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 순환은 아니지만 너무 오래 기다리는 요청을 포기시킵니다 |
+| 구조 | 교착 감지기와 같은 백그라운드 스레드가 대기 시작 시각을 봅니다 |
+| 동작 | 시간을 넘으면 `ERROR 1205`. 기본으로 **그 문장만** 롤백하고 트랜잭션은 살아 있습니다(LAB 3-3) |
+| 저장 형식 | 메모리 전용 |
+| 기본값과 제약 | `innodb_lock_wait_timeout=50`초, `innodb_rollback_on_timeout=OFF`. 앱은 1205를 받으면 트랜잭션 전체를 `ROLLBACK`하고 처음부터 다시 하는 편이 안전합니다 |
+| 관측 | `Innodb_row_lock_waits`·`Innodb_row_lock_time`, `sys.innodb_lock_waits` |
+
+#### 메타데이터 잠금 (MDL, 서버 계층)
+
+| 칸 | 내용 |
+| --- | --- |
+| 하는 일 | 문장이 쓰는 동안 테이블 정의가 바뀌지 않게 막습니다. InnoDB가 아니라 서버 계층 소속이라 모든 엔진에 공통입니다 |
+| 구조 | 객체(스키마·테이블 등)마다 대기열. 모드는 `SHARED_READ`(SELECT)·`SHARED_WRITE`(DML)·`EXCLUSIVE`(DDL) 등 |
+| 동작 | DML은 트랜잭션이 끝날 때까지 MDL을 쥐고 있습니다. 그래서 열린 트랜잭션 하나가 DDL을, 그 DDL이 뒤따르는 SELECT를 줄 세웁니다([05](05-maintenance-recovery.md) LAB 5-1) |
+| 저장 형식 | 메모리 전용 |
+| 기본값과 제약 | `lock_wait_timeout=31536000`(1년). DDL에는 세션 단위로 짧게 줄여 씁니다 |
+| 관측 | `performance_schema.metadata_locks` |
 
 ## 3. 동작 흐름
 
@@ -414,10 +485,51 @@ myl <<< "SELECT SUM(on_call) AS on_call_now FROM duty;"
 
 먼저 잠근 의사 1은 2명을 읽고 빠졌고, 의사 2는 기다렸다가 1명을 읽고 빠지지 않았습니다. 규칙을 지키는 다른 방법은 모든 관련 쓰기가 같은 "가드 행"을 먼저 `FOR UPDATE`로 잠그는 것, 또는 SERIALIZABLE(일반 SELECT도 `FOR SHARE`로 바뀜, 대신 교착이 늘어남)입니다.
 
+### LAB 3-6. 잠금 1만 개는 비트맵 몇 장인가
+
+2-1절 레코드 잠금 시스템 카드의 "페이지마다 잠금 객체 하나 + 레코드마다 비트 하나"를 숫자로 확인합니다.
+
+```sql
+SET SESSION cte_max_recursion_depth = 20000;
+CREATE TABLE bm (id INT PRIMARY KEY, pad CHAR(100) NOT NULL DEFAULT '');
+INSERT INTO bm WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 20000) SELECT n, '' FROM s;
+START TRANSACTION;
+SELECT COUNT(*) AS locked_by_query FROM (SELECT id FROM bm WHERE id <= 10000 FOR UPDATE) t;
+SELECT trx_rows_locked, trx_lock_structs, trx_lock_memory_bytes
+FROM information_schema.INNODB_TRX WHERE trx_mysql_thread_id = CONNECTION_ID();
+SELECT LOCK_TYPE, LOCK_MODE, COUNT(*) AS data_locks_rows
+FROM performance_schema.data_locks WHERE OBJECT_NAME = 'bm' GROUP BY LOCK_TYPE, LOCK_MODE;
+ROLLBACK;
+```
+
+예상 출력:
+
+<!-- lab: expect -->
+```text
++-----------------+
+| locked_by_query |
++-----------------+
+|           10000 |
++-----------------+
++-----------------+------------------+-----------------------+
+| trx_rows_locked | trx_lock_structs | trx_lock_memory_bytes |
++-----------------+------------------+-----------------------+
+|           10081 |               83 |                 24696 |
++-----------------+------------------+-----------------------+
++-----------+-----------+-----------------+
+| LOCK_TYPE | LOCK_MODE | data_locks_rows |
++-----------+-----------+-----------------+
+| TABLE     | IX        |               1 |
+| RECORD    | X         |           10081 |
++-----------+-----------+-----------------+
+```
+
+1만 행을 잠갔는데 잠금 객체(`trx_lock_structs`)는 83개, 메모리는 약 24KB입니다. 83 = 테이블 IX 1개 + 리프 페이지 82장마다 1개입니다. 행 1만 개가 페이지 82장에 나뉘어 있고, 페이지마다 잠금 객체 하나가 레코드 수만큼의 비트맵을 들고 있습니다. 잠긴 레코드가 10,000개보다 81개 많은 것은 범위 끝 다음 레코드(id 10001)와 페이지마다의 supremum에도 넥스트키 잠금이 걸리기 때문입니다. `performance_schema.data_locks`는 이 비트맵을 레코드마다 한 행으로 펼쳐 보여 주므로 행 수는 많지만, 실제 메모리는 비트입니다.
+
 ### 정리
 
 ```bash
-myl <<< "DROP TABLE gap_demo, dl, duty;"
+myl <<< "DROP TABLE gap_demo, dl, duty, bm;"
 ```
 
 ## 6. 제약사항과 주의점

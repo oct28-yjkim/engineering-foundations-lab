@@ -17,6 +17,26 @@
 
 핵심 CPU oracle은 `-O`에서 제거되지 않는 예외 기반 검사입니다. 테스트 코드에 있는 assertion과 실제 lab의 runtime 검증을 구분합니다. 독립 리뷰에서 SQL literal 정답·동일 session의 commit/rollback·신규 DB 범위, read-view watermark·version 순서·2PC 가정을 대조했습니다.
 
+## 컴포넌트·파일 형식 보강 검증(2026-12-06)
+
+강의마다 `### 2-1. 컴포넌트별 상세` 카드(하는 일·구조·동작·저장 형식·기본값과 제약·관측)와 파일 바이트 지도를 넣고, 실제 파일을 컨테이너에서 꺼내 읽는 LAB 13개(0-6, 1-6~1-9, 2-6~2-9, 3-6, 4-7, 5-9, 6-6)를 추가했습니다. 파일 해석은 표준 라이브러리만 쓰는 `labs/innodb_files.py`(space·page·rows·sdi·redo·dblwr·binlog)가 맡습니다. 오프셋·상수는 mysql-8.4.11 소스 헤더(`fil0types.h`·`page0types.h`·`rem0rec.h`·`fsp0types.h`·`log0constants.h`·`buf0dblwr.cc`·`binlog_event.h`)와 대조했습니다.
+
+| 검사 | 결과 |
+| --- | --- |
+| `lab_down` 후 `python3 scripts/lab_run.py databases/mysql` | 블록 80개 통과, 불일치 0, 건너뜀 1(07강 정리 블록). check·down 정상, 잔여 컨테이너 0 |
+| `python3 -B -m unittest discover -s labs -p 'test_*.py'` | 144개 통과(새 파서 합성 페이지·binlog 테스트 포함) |
+
+실측으로 확인한 사실과 함정:
+
+- 8.4.11 기본값: `innodb_change_buffering=none`, `innodb_adaptive_hash_index=OFF`. 켜고 PK 조회 4만 번이면 해시 검색 약 3.8만 번이 B-tree를 대신했습니다(2-6).
+- utf8mb4 `CHAR(n)`은 가변 길이로 저장되어 레코드 앞 가변 길이 목록에 길이가 들어갑니다.
+- redo 체크포인트 머리는 가장 오래된 파일이 아니라 체크포인트 LSN을 담은 파일(유휴 시 `IS_FULL=0`인 활성 파일)에 있습니다. 재활용된 `_tmp` 파일에는 옛 블록이 남아 있어서, 블록 번호가 LSN과 맞는 블록만 셉니다. 블록 수는 실행마다 달라 마스크합니다.
+- doublewrite는 짝수 파일(`_0.dblwr`, 4MiB)이 flush list, 홀수 파일(`_1.dblwr`, 12MiB)이 LRU·단일 페이지 쓰기용입니다. 직전에 내린 페이지가 어느 쪽에 있는지 바이트 비교로 확인했습니다(2-8).
+- `FLUSH TABLES ... FOR EXPORT` 중 다른 세션의 read view가 살아 있으면 삭제 표시 레코드가 purge되지 않고 파일에 남습니다(1-8).
+- `ALTER TABLE` 뒤 SDI 페이지에는 삭제 표시된 옛 SDI 레코드가 남으므로 파서는 이를 건너뜁니다. INSTANT `ADD COLUMN` 뒤 넣은 행만 version 플래그(0x40)를 가집니다(5-9).
+- relay log는 binlog와 같은 형식이지만 원본 server_id(8411)를 그대로 유지합니다. 회전(ROTATE) 이벤트와 FDE 체크섬 바이트 위치가 달라 보일 수 있어 파서가 별도로 처리합니다(6-6).
+- 공식 이미지에는 `mysqlbinlog`·`innochecksum`·`ibd2sdi`가 없어서 파서가 그 역할을 대신합니다. 파서 출력을 `| head`로 자르면 BrokenPipe가 나서 SIGPIPE 기본 처리로 바꿨습니다.
+
 ## 강의 표준 재작성 검증(2026-12-06)
 
 강의를 00~07 여덟 개로 다시 쓰고 모든 LAB 출력은 실제 실행 결과로 채웠습니다. 실행 환경은 클라우드 컨테이너(Ubuntu 24.04, Docker 29.9.3), 이미지 `mysql:8.4.11` 두 개(원본 + profile `replica` 복제본)입니다.
