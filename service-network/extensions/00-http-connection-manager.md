@@ -6,27 +6,47 @@
 
 HttpConnectionManager(HCM)는 Envoy의 **network filter**입니다. 수신 바이트를 HTTP headers/body/trailers 이벤트로 해석하고, 내부의 **HTTP filter chain**에 전달합니다. Lua는 이 안에 넣는 HTTP filter이고, 사용자 함수는 Lua filter가 호출합니다. HCM 자체를 Lua로 다시 만드는 과정이 아닙니다. [공식 HCM 구조](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/http/http_connection_management).
 
-~~~text
-Listener :10000
-└─ filter_chains[]              연결에 적용할 network filter chain
-   ├─ transport_socket          TLS를 설정하면 여기서 연결 암호화/peer 인증
-   └─ filters[]
-      └─ HttpConnectionManager  HTTP codec, routes, HTTP filter 관리
-         ├─ route_config        host/path → cluster 선택 규칙
-         └─ http_filters[]
-            ├─ lua              envoy_on_request / envoy_on_response
-            └─ router           선택한 route에 따라 upstream으로 전달
-Cluster echo → Endpoint 127.0.0.1:18080 → application
-~~~
+**그림 X0-1. 논리 구조: Listener 설정 트리**
+
+```mermaid
+flowchart TB
+    L["Listener :10000"] -->|"포함"| FC["filter_chains[]<br/>연결에 적용할 network filter chain"]
+    FC -->|"포함"| TS["transport_socket<br/>TLS 설정 시 연결 암호화·peer 인증"]
+    FC -->|"포함"| NF["filters[] (network filter)"]
+    NF -->|"포함"| HCM["HttpConnectionManager<br/>HTTP codec·routes·HTTP filter 관리"]
+    HCM -->|"포함"| RC["route_config<br/>host/path → cluster 선택 규칙"]
+    HCM -->|"포함"| HF["http_filters[]"]
+    HF -->|"1번째"| LUA["lua<br/>envoy_on_request / envoy_on_response"]
+    HF -->|"마지막"| RT["router<br/>선택한 route로 upstream 전달"]
+    RT -->|"cluster echo"| EP["Endpoint 127.0.0.1:18080"]
+    EP -->|"HTTP"| APP["application"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class HCM,LUA,RT,APP proc
+```
 
 여기서 두 filters 목록을 혼동하면 안 됩니다. network filters 아래 HCM을 배치하고 **HCM의 http_filters** 아래 Lua와 router를 배치합니다. route_config는 라우팅 규칙이고 router는 그 규칙을 사용해 전달하는 필터입니다. 같은 역할의 두 표현이 아닙니다. [Router](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/router_filter).
 
 ## 요청·응답 실행 순서
 
-~~~text
-정상 요청: client → HCM → Lua request → router → backend
-정상 응답: client ← HCM ← Lua response ← router ← backend
-~~~
+**그림 X0-2. 동작 흐름: 요청과 응답이 필터를 지나는 순서**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as client
+    participant H as HCM
+    participant LU as Lua 필터
+    participant R as router
+    participant B as backend
+    C->>H: 요청
+    H->>LU: envoy_on_request
+    LU->>R: 다음 HTTP 필터
+    R->>B: upstream 전달
+    B-->>R: 응답
+    R-->>LU: envoy_on_response
+    LU-->>H: 응답 헤더·본문
+    H-->>C: 응답
+```
 
 HTTP filter를 A, B, router 순서로 넣으면 일반적인 요청 decoder 순서는 A→B→router, 응답 encoder 순서는 반대입니다. 중간 필터가 local reply를 만들거나 처리를 중단하면 backend까지 도달하지 않을 수 있습니다. 특히 같은 필터가 만든 local reply가 그 필터 자신의 response hook을 반드시 다시 통과한다고 가정하지 않습니다. [필터 종류·순서](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/http/http_filters).
 

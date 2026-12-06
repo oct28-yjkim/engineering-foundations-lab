@@ -6,17 +6,23 @@
 
 Lua는 프록시를 통과하는 HTTP 요청을 처리했습니다. 이번 handler는 **Envoy가 control plane에 보내는 DiscoveryRequest를 관찰·처리하는 서버 callback**입니다. 라우트 데이터를 어떤 서비스 목록에서 만들지는 별도 구현합니다.
 
-~~~text
-서비스 목록/정책 저장소
-    ↓ translate + validate
-Listener / Route / Cluster / Endpoint 리소스
-    ↓ snapshot 또는 resource cache
-go-control-plane xDS server
-    ↔ DiscoveryRequest / DiscoveryResponse / ACK·NACK
-독립 Envoy
-    ↔ 실제 HTTP 요청·응답
-로컬 backend
-~~~
+**그림 X5-1. 논리 구조: 정책 저장소에서 Envoy까지**
+
+```mermaid
+flowchart TB
+    SRC[("서비스 목록·정책 저장소")] -->|"translate + validate"| RES["Listener / Route / Cluster / Endpoint 리소스"]
+    RES -->|"snapshot 또는 resource cache"| XDS["go-control-plane xDS server"]
+    ENV["독립 Envoy"] -.->|"DiscoveryRequest · ACK/NACK"| XDS
+    XDS -.->|"DiscoveryResponse"| ENV
+    ENV -->|"실제 HTTP 요청"| BK["로컬 backend"]
+    BK -->|"HTTP 응답"| ENV
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class SRC store
+    class XDS ctrl
+    class ENV,BK proc
+```
 
 먼저 독립 Envoy로 구현하고, 기존 Istio proxy의 istiod 연결을 임의로 바꾸지 않습니다. Istio에는 정책 번역·서비스 발견·workload identity·인증서 수명 관리 등 xDS 전송 이외의 책임도 있습니다. 이 실습이 istiod의 교체 절차를 제공하지는 않습니다.
 
