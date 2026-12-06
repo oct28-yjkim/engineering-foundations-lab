@@ -46,6 +46,8 @@
 
 Ubuntu 24.04 클라우드 컨테이너, CPython 3.13.18, PyPI wheel `mcp==2.3.0`(별도 venv `lab-workspaces/mcp-sdk-2.3.0`)에서 `python3 scripts/lab_run.py ai-agents/mcp`를 실행해 `lab_up`(설치·`--check` ready) → [README](README.md)·[offline.md](offline.md) 블록과 예상 출력 비교 → `lab_check`(`--run-local` 10개 검사) → `lab_down`(남은 서버 프로세스 0개)이 모두 통과했습니다. `--run-local`은 약 3초입니다.
 
+이때 GitHub 러너에서 `--run-local`이 실패해 원인을 찾았습니다. 자식 서버를 띄울 때 `sys.executable`을 `resolve()`해서 venv 심볼릭 링크를 따라가 **venv 밖 기반 인터프리터**가 실행되었고, 그 인터프리터에는 SDK가 없었습니다(이 컨테이너는 전역에도 `mcp`가 있어 가려졌음). 링크를 따라가지 않는 절대 경로로 바꾸고, 전역 `mcp`가 없는 Python 3.12 venv에서 수정 전 실패·수정 후 통과를 확인했습니다.
+
 ## 검증하지 않은 것
 
 실제 Streamable HTTP/SSE·TLS·proxy·Origin/Host·OAuth login/token/audience·SSRF 방어·MRTR 승인·Tasks/Apps·cross-SDK/host·classic 실제 wire·실제 모델 tool 선택·운영 부하/성능·crash durability·모든 OS cleanup·upstream 전체 tests·공식 conformance harness는 실행하지 않았습니다.
