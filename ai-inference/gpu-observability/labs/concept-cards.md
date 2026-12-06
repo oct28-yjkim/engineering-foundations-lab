@@ -32,7 +32,7 @@
 2. 선정한 revision의 모델 서버를 준비하고 모델 로드 후 VRAM/활동을 기록합니다.
 3. 정상 요청을 반복해 warmup을 분리합니다.
 4. 일정한 입력 길이·batch·동시성으로 측정하고 client 원장을 남깁니다.
-5. raw metrics, GPU CSV, Prometheus 질의 결과를 같은 시간 구간으로 보존합니다.
+5. raw metrics, GPU CSV, Prometheus 쿼리 결과를 같은 시간 구간으로 보존합니다.
 6. 요청을 멈춘 뒤 activity·queue·VRAM이 어떻게 달라지는지 설명합니다.
 
 **정상 요청 예시:** LLM 서버에는 chat template이 있는 모델을 `lab-model` 이름으로, TEI에는 dense embedding 모델을 준비했다고 가정합니다. Linux shell 예시이며 인증을 사용하는 환경에는 해당 실습용 인증을 별도 적용합니다.
@@ -89,7 +89,7 @@ API 형태·지원 모델은 [vLLM 서버 문서](https://docs.vllm.ai/en/latest
 
 **사건:** 설정된 max client batch 또는 입력 길이를 넘는 합성 요청 한 건으로 validation/overload/추론 오류를 구별합니다. HTTP 상태와 TEI 오류 종류를 보존합니다. 제한값을 확인하지 않은 채 무제한 batch를 만들지 않습니다.
 
-**복구:** 정상 batch/길이로 되돌려 누락·중복 없이 vector를 다시 확보합니다. downstream 색인이 있다면 성공 ID 집합도 대조합니다.
+**복구:** 정상 batch/길이로 되돌려 누락·중복 없이 vector를 다시 확보합니다. downstream 인덱스가 있다면 성공 ID 집합도 대조합니다.
 
 **완료:** batch 확대의 throughput 이득과 tail/메모리 비용을 함께 제시. 최적화 전후 고정 query-document relevance 평가로 품질을 비교합니다. 테스트 fixture가 제공되는 것은 아니므로 정답/판정 기준을 먼저 작성합니다.
 
@@ -115,7 +115,7 @@ OOM은 폐기 가능한 단일 프로세스에서만 선택합니다. 먼저 자
 
 - 단일 GPU: LLM 또는 임베딩 하나를 골라 SLO·goodput·단위 비용까지 연결합니다.
 - 다중 GPU: replica 확장과 tensor parallel 확장을 별도 비교합니다. 실제 GPU 수·topology·NCCL/통신·rank별 시간을 기록합니다.
-- Kubernetes: [분산 문서](../distributed.md)의 UUID→Pod 매핑, 공유 한계, ServiceMonitor 발견, pending/restart를 확인합니다.
+- Kubernetes: [분산 문서](../distributed.md)의 UUID→파드 매핑, 공유 한계, ServiceMonitor 발견, pending/restart를 확인합니다.
 - 공통: 사건 두 개를 복구하고 팀원이 실행 조건·미실측 부분을 구별할 수 있는 [보고서](../templates/experiment-report.md)를 제출합니다.
 
 GPU가 없으면 공개/제공 기록의 출처를 명시한 진단 설계를 제출합니다. 가상 수치·기대 그래프를 실제 GPU 실행 증거로 사용하지 않습니다.

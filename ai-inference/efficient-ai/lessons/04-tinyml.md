@@ -29,6 +29,8 @@
 
 ## 2. 구조: MCUNet = TinyNAS + TinyEngine
 
+**그림 4-1. 논리 구조: MCUNet = TinyNAS + TinyEngine**
+
 ```mermaid
 flowchart LR
     subgraph 제약["MCU 제약"]
@@ -40,9 +42,31 @@ flowchart LR
     M --> S & FL
 ```
 
+**그림 4-2. 물리 구조: STM32F746 마이크로컨트롤러에 모델이 놓이는 곳**
+
+```mermaid
+flowchart TB
+    subgraph MCU["STM32F746 (Cortex-M7)"]
+        CPU["Cortex-M7 코어<br/>TinyEngine 커널 실행"]
+        SRAM[("SRAM 320KB<br/>활성값·패치 버퍼 (읽기·쓰기)")]
+        FL[("플래시 1MB<br/>가중치·코드 (읽기 전용)")]
+    end
+    CAM["카메라 입력"] --> SRAM
+    FL --> CPU
+    SRAM <--> CPU
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class CPU proc
+    class SRAM,FL store
+    class CAM ext
+```
+
 규모 차이: 클라우드 대비 활성 메모리 1.3만 배, 저장 10만 배 작습니다. STM32F746 = SRAM 320KB·플래시 1MB, Arduino Nano 33 BLE Sense = 256KB·1MB.
 
 ## 3. 동작 흐름: 패치 단위 추론
+
+**그림 4-3. 동작 흐름: 패치 단위 추론**
 
 ```mermaid
 sequenceDiagram

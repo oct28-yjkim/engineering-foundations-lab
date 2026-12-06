@@ -8,8 +8,8 @@
 
 | 회차 | 주제 / 시간 | 핵심 질문 | 제출할 증거 |
 | --- | --- | --- | --- |
-| 01 | Linux 환경·Kubernetes·설치 / 3h | WSL2/Vagrant, kind, Kubeflow는 각각 무엇을 관리하나? | 버전 기록, 노드 3개, Pod/PVC 상태, UI 로그인 |
-| 02 | Workspaces·Profiles·PVC / 2h | Pod가 없어져도 무엇이 남나? 관리자 권한과 사용자 권한은 같은가? | 파일 hash 전후, pause/resume, SA 권한 조회 |
+| 01 | Linux 환경·Kubernetes·설치 / 3h | WSL2/Vagrant, kind, Kubeflow는 각각 무엇을 관리하나? | 버전 기록, 노드 3개, 파드/PVC 상태, UI 로그인 |
+| 02 | Workspaces·Profiles·PVC / 2h | 파드가 없어져도 무엇이 남나? 관리자 권한과 사용자 권한은 같은가? | 파일 hash 전후, pause/resume, SA 권한 조회 |
 | 03 | Pipelines v2 / 3h | DAG의 parameter와 artifact는 어떻게 다른가? | 성공 Run ID, DAG, train/test 행 수, model artifact, accuracy |
 | 04 | 캐시·품질 게이트 / 2h | 캐시 hit가 재학습인가? 실행 성공과 모델 승격은 같은가? | 같은 입력/다른 seed/높은 기준의 3회 비교 |
 | 05 | Katib / 2h | 실험 조율과 학습 코드의 역할은 어떻게 다른가? | 3개 Trial의 lr·loss·상태, best parameter |

@@ -36,7 +36,7 @@ PyTorch checkpoint는 신뢰한 자기 학습 산출물만 읽고 model-state �
 4. KFP container component에 입력 parameter/hash와 output artifact를 선언합니다. 이 코스의 `pipeline_smoke.py`는 단일 smoke task 예시이므로 학습/평가 task로 직접 확장해야 합니다.
 5. L07에서만 Trainer runtime/TrainJob으로 옮깁니다. `num_nodes`만 늘리기 전에 분산 correctness 검사와 데이터 분할 계약을 통과합니다.
 
-로컬 kind 기본 SC의 PVC는 node-local입니다. train/evaluate Pod가 서로 다른 node에 배치되면 PVC의 node affinity·접근 모드를 고려해야 합니다. 한 PVC를 무작정 모든 rank에 RWX로 요청하지 않습니다. 여러 노드 학습은 실제 RWX/공유 object storage 또는 rank별 shard 설계가 필요합니다.
+로컬 kind 기본 SC의 PVC는 node-local입니다. train/evaluate 파드가 서로 다른 node에 배치되면 PVC의 node affinity·접근 모드를 고려해야 합니다. 한 PVC를 무작정 모든 rank에 RWX로 요청하지 않습니다. 여러 노드 학습은 실제 RWX/공유 object storage 또는 rank별 shard 설계가 필요합니다.
 
 ## serving API 계약 예시
 

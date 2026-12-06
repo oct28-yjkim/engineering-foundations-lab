@@ -19,6 +19,8 @@
 
 ## 2. 구조 — 메모리 구성
 
+**그림 2-1. 논리 구조: 추론과 학습의 GPU 메모리 구성**
+
 ```mermaid
 flowchart LR
     subgraph INFER["추론 GPU 메모리"]
@@ -29,10 +31,32 @@ flowchart LR
     end
 ```
 
+**그림 2-2. 물리 구조: 텐서 병렬 2장에 나뉘어 올라간 모델**
+
+```mermaid
+flowchart TB
+    subgraph G0["GPU 0 HBM"]
+        W0["가중치 절반"]
+        K0["KV cache (헤드 절반)"]
+        O0["활성값 · 작업 공간"]
+    end
+    subgraph G1["GPU 1 HBM"]
+        W1["가중치 나머지 절반"]
+        K1["KV cache (나머지 헤드)"]
+        O1["활성값 · 작업 공간"]
+    end
+    G0 <== "NVLink: 층마다 all-reduce" ==> G1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class W0,W1,K0,K1,O0,O1 store
+```
+
 ## 3. 동작 흐름 — vLLM이 메모리를 나누는 순서
+
+**그림 2-3. 동작 흐름: vLLM이 메모리를 나누는 순서**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant V as vLLM
     participant G as GPU (48 GB)
     V->>G: 가중치 로드 (Qwen3-8B BF16 16.4 GB)
@@ -116,7 +140,7 @@ python3 sizing.py infer --model llama-3.3-70b --ctx 8192 --batch 32 --dtype fp8 
 
 가중치·KV가 모두 절반이 되어 합계 약 119 GB, g6e.12xlarge에 들어갑니다. 정확도 영향은 모델별로 평가해야 합니다.
 
-### 5-3. 학습: 전체 파인튜닝 vs LoRA
+### 5-3. 학습: 전체 미세 조정 vs LoRA
 
 ```bash
 python3 sizing.py train --model qwen3-8b --mode full | head -3
@@ -127,7 +151,7 @@ python3 sizing.py train --model qwen3-8b --mode lora | head -3
 
 <!-- lab: expect -->
 ```text
-모델 qwen3-8b 전체 파인튜닝 (혼합 정밀도 Adam): 16 B/param × 8.2B = 131 GB + activation
+모델 qwen3-8b 전체 미세 조정 (혼합 정밀도 Adam): 16 B/param × 8.2B = 131 GB + activation
   activation 여유 20% 포함 약 157 GB (GPU 1장 기준, 데이터 병렬이면 GPU마다 이만큼)
   ZeRO-3/FSDP로 상태를 N장에 나누면 GPU당 약 157/N GB
 모델 qwen3-8b LoRA: 가중치 bf16 16.4 GB + LoRA 5.3M × 16 B = 0.08 GB

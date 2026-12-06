@@ -29,6 +29,8 @@
 
 ## 2. 구조: 설정 파일의 네 구역과 Proxy 내부
 
+**그림 2-1. 논리 구조: config.yaml 네 구역과 Proxy 모듈**
+
 ```mermaid
 flowchart TB
     subgraph CFG["config.yaml"]
@@ -51,6 +53,30 @@ flowchart TB
     ENV["환경 변수<br/>LITELLM_MASTER_KEY · DATABASE_URL<br/>공급자 키"] -.->|"os.environ/..."| CFG
 ```
 
+**그림 2-2. 물리 구조: Proxy 컨테이너와 설정·비밀이 들어오는 경로**
+
+```mermaid
+flowchart TB
+    subgraph HOST["내 PC"]
+        CF[("labs/configs/*.yaml")]
+        EF[("labs/.lab.env<br/>DATABASE_URL · REDIS_HOST")]
+    end
+    subgraph C["컨테이너 litellm"]
+        UV["uvicorn + FastAPI<br/>:4000"]
+        MNT[("/configs (읽기 전용 마운트)")]
+    end
+    CF -- "볼륨 마운트" --> MNT
+    EF -- "env_file" --> UV
+    MNT -- "--config /configs/01-basic.yaml" --> UV
+    CLI["curl"] -- "127.0.0.1:4000" --> UV
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class UV proc
+    class CF,EF,MNT store
+    class CLI ext
+```
+
 | 구역 | 대표 항목 | 바꾸면 영향 받는 곳 |
 | --- | --- | --- |
 | `model_list` | `model_name`, `litellm_params.model/api_base/api_key/timeout/weight`, `model_info` | 클라이언트가 부를 수 있는 별명, 실제 호출 대상 |
@@ -59,6 +85,8 @@ flowchart TB
 | `general_settings` | `master_key`, `database_url`, `allow_requests_on_db_unavailable` | 인증·저장소·서버 동작 |
 
 ## 3. 동작 흐름: Proxy가 시작될 때
+
+**그림 2-3. 동작 흐름: Proxy가 시작될 때**
 
 ```mermaid
 sequenceDiagram

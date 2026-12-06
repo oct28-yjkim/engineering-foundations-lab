@@ -6,7 +6,7 @@
 
 [AI 지도](../../ai-models/ai-overview.md) · [vLLM](../vllm/README.md) · [전체 서빙 경로](../common/README.md)
 
-llm-d는 Kubernetes 위에서 여러 추론 서버를 연결하고 요청 경로·cache locality·부하를 조정하는 분산 추론 스택입니다. **vLLM이 token을 계산하는 engine이라면 llm-d는 요청을 보낼 engine과 역할을 조정하는 계층**입니다. Kubernetes scheduler가 Pod를 Node에 배치하는 일과 EPP가 추론 요청을 backend에 배분하는 일도 구분합니다.
+llm-d는 Kubernetes 위에서 여러 추론 서버를 연결하고 요청 경로·cache locality·부하를 조정하는 분산 추론 스택입니다. **vLLM이 token을 계산하는 engine이라면 llm-d는 요청을 보낼 engine과 역할을 조정하는 계층**입니다. Kubernetes scheduler가 파드를 Node에 배치하는 일과 EPP가 추론 요청을 backend에 배분하는 일도 구분합니다.
 
 기본은 **8회·약 20시간**, 이어서 [GPT-2 실제 배포](gpt2.md) 약 6시간입니다. 기준은 **llm-d 1.0.0, Router/Simulator 1.0.0, GAIE CRD 1.6.2**입니다. 1.0의 standalone chart를 사용하므로 별도 Istio 설치 없이 Envoy sidecar와 EPP를 배울 수 있습니다. 예전 `helmfile`·modelservice chart 절차와 혼합하지 않습니다.
 

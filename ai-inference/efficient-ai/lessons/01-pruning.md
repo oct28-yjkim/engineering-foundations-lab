@@ -28,6 +28,8 @@
 
 ## 2. 구조: 세분도 스펙트럼
 
+**그림 1-1. 논리 구조: 프루닝 세분도 스펙트럼**
+
 ```mermaid
 flowchart LR
     F["비정형<br/>원소 단위"] --> P["패턴 N:M<br/>2:4 = 값 + 2bit 인덱스"] --> V["벡터·커널"] --> C["채널<br/>행·필터 전체"]
@@ -35,9 +37,32 @@ flowchart LR
     C -. "압축률 낮음<br/>가속 쉬움(작은 밀집 행렬)" .- C
 ```
 
+**그림 1-2. 물리 구조: 2:4 희소 행렬의 저장 형식과 희소 텐서코어**
+
+```mermaid
+flowchart TB
+    subgraph DENSE["밀집 행 (4칸 x 2묶음)"]
+        D1["a 0 b 0 | 0 c 0 d"]
+    end
+    subgraph COMP["압축 저장"]
+        V[("값 배열<br/>a b c d (절반)")]
+        IX[("인덱스 배열<br/>원소당 2bit: 0,2 | 1,3")]
+    end
+    D1 --> V
+    D1 --> IX
+    V --> TC["Ampere 이후 희소 텐서코어<br/>인덱스로 상대 행렬 값을 골라 곱함"]
+    IX --> TC
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class TC proc
+    class V,IX store
+```
+
 뇌도 비슷합니다. 시냅스는 신생아 뉴런당 2,500개에서 2~4세 15,000개로 늘었다가 성인 7,000개로 절반가량 가지치기됩니다.
 
 ## 3. 동작 흐름: 반복 프루닝 한 바퀴
+
+**그림 1-3. 동작 흐름: 반복 프루닝 한 바퀴**
 
 ```mermaid
 sequenceDiagram

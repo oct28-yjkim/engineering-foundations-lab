@@ -33,11 +33,11 @@
 | GPU-M04 · 7–8 | 지표로 답할 수 있는 범위는? 단위·label·UUID·reset·histogram bucket·cardinality | `D/G` 지표 계약 15개와 6개 PromQL 작성. 여러 replica p95를 평균하지 않고 버킷으로 집계. 이름 변경/미지원 지표 하나를 추적 |
 | GPU-M05 · 9–10 | VRAM은 누가 쓰는가? weights·activation·workspace·KV·allocator cache·CUDA context, allocated/reserved, OOM 층 | `G` 모델 로드 전후·warmup·반복 요청의 메모리 비교. 캐시 유지와 증가 추세를 구분하고 host OOM/CUDA OOM 증거를 분리 |
 | GPU-M06 · 11–12 | LLM 지연의 어느 구간이 늘었는가? admission·queue·prefill·decode, TTFT·ITL·TPOT·E2E, continuous batching·prefix cache | `G` 입력 길이/출력 길이/동시성 각각 한 변수만 변경. client와 vLLM 지연·KV·waiting·token/s를 연결한 보고서 |
-| GPU-M07 · 13–14 | 임베딩의 작업 단위는 무엇인가? request/text/chunk/token·batch, padding·length bucketing, pooling·normalize·전송·색인 | `G` TEI에서 batch 크기와 길이 분포 비교. requests/s와 texts/s를 따로 계산하고 차원·순서·유한값·검색 품질 검산 |
+| GPU-M07 · 13–14 | 임베딩의 작업 단위는 무엇인가? request/text/chunk/token·batch, padding·length bucketing, pooling·normalize·전송·인덱스 | `G` TEI에서 batch 크기와 길이 분포 비교. requests/s와 texts/s를 따로 계산하고 차원·순서·유한값·검색 품질 검산 |
 | GPU-M08 · 15–16 | 낮은 GPU 활동은 GPU 부족인가? tokenizer·CPU throttling·worker·I/O·네트워크·load generator·H2D | `G` CPU/입력 공급 지연과 GPU 포화를 구분. host 지표와 trace에서 GPU 이전의 공백을 찾고 변경 하나로 재검증 |
 | GPU-M09 · 17–18 | 어느 연산이 시간을 쓰는가? PyTorch Profiler·NVTX·Nsight Systems, 동기화·kernel launch·overlap | `G` 한 요청 경로를 짧게 프로파일링하고 CPU·copy·compute 3구간 표시. profiler 없는 baseline과 관측 비용 비교 |
 | GPU-M10 · 19–20 | 커널의 한계는 연산인가 대역폭인가? Nsight Compute·roofline·occupancy·tensor activity·fusion·dtype | `G/E` 병목 후보 kernel 한 개 분석. 최적화 전후 같은 작업량·정확성·비프로파일 성능 비교; 높은 occupancy만으로 우수성 판단 금지 |
-| GPU-M11 · 21–22 | GPU 지표는 어느 workload의 것인가? Docker device 노출·Kubernetes device plugin·PodResources·MIG·time-slicing·MPS | `D/E` GPU UUID→node→Pod/컨테이너 매핑과 공유 경계 작성. 장치 지표 중복 합산 및 잘못된 사용자 귀속 반례 제시 |
+| GPU-M11 · 21–22 | GPU 지표는 어느 workload의 것인가? Docker device 노출·Kubernetes device plugin·PodResources·MIG·time-slicing·MPS | `D/E` GPU UUID→node→파드/컨테이너 매핑과 공유 경계 작성. 장치 지표 중복 합산 및 잘못된 사용자 귀속 반례 제시 |
 | GPU-M12 · 23–24 | GPU를 늘렸는데 왜 느린가? replica·TP/PP·NCCL·PCIe/NVLink·NIC/RDMA·NUMA·straggler | `D/E` 장치별 타임라인·topology·통신/연산 비율 비교. 총 throughput과 GPU당 throughput, 한 replica의 GPU 수를 함께 보고 |
 | GPU-M13 · 25–26 | 무엇을 언제 알릴 것인가? SLI/SLO·goodput·오류 예산·no-data·capacity·cold start·비용/에너지 | `D/G` 서비스/하드웨어/수집 알림과 runbook 설계. finite 부하 sweep으로 SLO 내 capacity 선정, 확장·축소·복귀 기준 작성 |
 | GPU-M14 · 27–28 | 다른 사람이 같은 결론을 얻을 수 있는가? 소스 추적·버전 변경·최소 재현·회복 검증 | `G 또는 D` LLM/임베딩 중 하나의 미니 캡스톤. 기준선·사건 두 개·원인 구별·개선·회귀·한계 제출. 조사형과 실측형 평가를 분리 |
@@ -77,7 +77,7 @@ LLM은 생성 토큰 수, 임베딩은 입력 text/token 수가 핵심 작업량
 
 ## 4단계: 여러 장치와 운영 의사결정 — M11–14
 
-[분산 문서](distributed.md)에서 exclusive GPU, MIG, 공유 GPU의 귀속 단위를 먼저 정합니다. Pod가 두 개라고 GPU가 두 개인 것으로 합산하지 않습니다. LLM replica 하나가 TP로 GPU 여러 장을 쓰는 경우도 별도로 기록합니다.
+[분산 문서](distributed.md)에서 exclusive GPU, MIG, 공유 GPU의 귀속 단위를 먼저 정합니다. 파드가 두 개라고 GPU가 두 개인 것으로 합산하지 않습니다. LLM replica 하나가 TP로 GPU 여러 장을 쓰는 경우도 별도로 기록합니다.
 
 운영 의사결정은 사용자 SLO·queue·goodput·비용을 같이 봅니다. 낮은 사용률은 낮은 수요일 수도 있고, 높은 사용률은 정상 batch 작업일 수도 있습니다. 알림의 조치와 종료 조건이 없는 고정 임계값 목록을 최종 결과물로 삼지 않습니다.
 

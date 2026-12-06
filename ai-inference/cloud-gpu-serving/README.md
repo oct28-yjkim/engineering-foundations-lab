@@ -12,7 +12,7 @@
 
 | 강의 | 주제 | 한 줄 설명 | 환경 | 실습비 (us-east-2) |
 | --- | --- | --- | --- | --- |
-| [00](lessons/00-overview.md) | 개요 | 클라우드 GPU 서빙의 층과 "Pod 오토스케일 + 노드 오토스케일" 2단 구조 | 없음 | $0 |
+| [00](lessons/00-overview.md) | 개요 | 클라우드 GPU 서빙의 층과 "파드 오토스케일 + 노드 오토스케일" 2단 구조 | 없음 | $0 |
 | [01](lessons/01-eks-gpu-nodes.md) | EKS에 GPU 노드 붙이기 | Auto Mode NodePool로 GPU 노드를 필요할 때만 띄우기, 일반 EKS에서는 GPU Operator | EKS Auto Mode, g6.xlarge | 약 $0.91/h, 1회 약 $2 |
 | [02](lessons/02-autoscaling.md) | vLLM 지표로 오토스케일 | k6로 포화점을 찾고 KEDA가 대기열 깊이로 replica를 늘리기 | 로컬 kind (가짜 vLLM) → 선택: EKS | $0 / 선택 시 약 $1.7/h |
 | [03](lessons/03-dynamo-kv-routing.md) | KV-aware 라우팅 (Dynamo) | 같은 프롬프트 앞부분을 이미 캐시한 GPU로 보내 TTFT 줄이기, round-robin과 A/B | EKS Auto Mode, g6e.xlarge × 2 | 약 $4.11/h, 1회 약 $12~15 |

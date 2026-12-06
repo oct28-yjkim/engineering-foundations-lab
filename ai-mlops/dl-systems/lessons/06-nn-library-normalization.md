@@ -26,6 +26,8 @@
 
 ## 2. 구조: 세 세대의 추상화
 
+**그림 6-1. 논리 구조: 세 세대의 추상화**
+
 ```mermaid
 flowchart TB
     subgraph C["Caffe (1세대)"]
@@ -43,7 +45,11 @@ flowchart TB
     end
 ```
 
+**물리 구조: 해당 없음** — 이 강의는 Module·Parameter 같은 코드 추상화를 다룹니다. 메모리·장치 배치는 [05강](05-mlp-optimization-init.md)(파라미터당 버퍼)에서 다룹니다.
+
 ## 3. 동작 흐름: `model.parameters()`와 학습 루프
+
+**그림 6-2. 동작 흐름: `model.parameters()`와 학습 루프**
 
 ```mermaid
 sequenceDiagram

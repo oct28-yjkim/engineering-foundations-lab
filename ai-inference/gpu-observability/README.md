@@ -42,7 +42,7 @@ GPU가 바쁜지 보는 데서 시작해 **사용자가 느끼는 지연 → 서
 | 4 | [대시보드·PromQL·알림](dashboards.md) | 서비스/GPU 화면, 쿼리, SLO 설계 |
 | 5 | [기본·확장 LAB](labs/README.md) | 00–08 실행 문서 + 기존 L0–L7 개념 카드 |
 | 6 | [메모리·프로파일링 심화](profiling.md) | CPU/GPU 타임라인, allocator와 kernel 분석 |
-| 7 | [클러스터·다중 GPU](distributed.md) | GPU/Pod 귀속, MIG·공유·통신·확장 해석 |
+| 7 | [클러스터·다중 GPU](distributed.md) | GPU/파드 귀속, MIG·공유·통신·확장 해석 |
 | 8 | [운영 진단](operations.md) | 증상→경쟁 가설→구별 증거→복구 표 |
 | 9 | [평가·캡스톤](assessment.md) | 단계별 이수 관문, 재현 가능한 비교 보고서 |
 | 10 | [공식 출처·소스 탐색](references.md) | 조사 범위, 버전 변경 시 재검증할 지점 |

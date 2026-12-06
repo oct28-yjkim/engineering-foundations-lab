@@ -22,10 +22,10 @@
 | GPU activity 높음 + p95 상승 | 실제 포화 / 입력·출력 길이 증가 / 비효율 kernel | token 분포, running/waiting, profiler, 정상 기준선 | admission·batch·길이 정책·replica 검토; 품질/거부율·tail 함께 검증 |
 | VRAM 높음 + activity 낮음 | weights/KV/cache 정상 보유 / 다른 process / 누수 | 모델 로드 전후, process UUID, live/reserved 반복 추세 | 필요한 경우 owner별 메모리 조정; 유휴 점유 자체를 장애로 삼지 않음 |
 | CUDA OOM | batch/길이/KV 증가 / transient workspace / 다른 process / allocator 문제 | CUDA 예외, peak/live/reserved, GPU process, 입력·설정 | 부하/길이·동시성 원복 또는 검증된 설정 변경; 정상 출력·메모리 추세 재확인 |
-| Pod OOMKilled/exit | host RAM/cgroup 제한 / CUDA 오류에 따른 종료 | Pod 종료 사유·kernel/cgroup 로그·host RAM·CUDA 예외 | host와 device 원인에 맞는 조치; restart만으로 성공 판정 금지 |
+| 파드 OOMKilled/exit | host RAM/cgroup 제한 / CUDA 오류에 따른 종료 | 파드 종료 사유·kernel/cgroup 로그·host RAM·CUDA 예외 | host와 device 원인에 맞는 조치; restart만으로 성공 판정 금지 |
 | TTFT만 악화 | queue·긴 prefill / cold start / prefix cache 변화 / gateway buffering | client와 server TTFT, queue/prefill, cache·rollout | 발생 구간의 부하/설정 복귀; streaming과 정상 완료 확인 |
 | ITL/TPOT 악화 | 높은 동시성 / 메모리 대역폭·통신 / scheduler 간섭 | 출력 event/token 분모, batch·DRAM·NCCL 타임라인 | 동시성/batch/parallel 전략 검토; 전체 goodput과 tail 비교 |
-| embedding texts/s 정체 | tokenizer / 작은 batch / 긴 입력·padding / DB 색인 병목 | request/text/token 단위, queue, tokenize/inference, 색인 backlog | batch/length bucketing/앞뒤 pipeline 개선; 고유 ID·품질 재검산 |
+| embedding texts/s 정체 | tokenizer / 작은 batch / 긴 입력·padding / DB 인덱스 병목 | request/text/token 단위, queue, tokenize/inference, 인덱스 backlog | batch/length bucketing/앞뒤 pipeline 개선; 고유 ID·품질 재검산 |
 | embedding HTTP 오류 증가 | 입력 validation / client batch 상한 / overload / runtime 실패 | HTTP client 기록, err 유형, 입력 길이, queue | 원인별 정상 입력/부하 복귀; TEI 서로 다른 분모로 오류율 계산 금지 |
 | exporter up=1인데 GPU field 없음 | 미지원 GPU/MIG / collector 누락 / 권한/hostengine | raw HELP/TYPE, exporter log, 버전·지원표·UUID inventory | 설정/호환성 복구; 필수 field별 실제 표본 확인 |
 | 온도 상승·clock 하락 | thermal 제한 / power 제한 / 정상 절전 상태 | 부하·clock reason·power·온도·device spec | 장치 담당 절차로 대응; 원인 확인 없는 power/clock 변경 금지 |
@@ -47,10 +47,10 @@
 ### B. “임베딩 배치를 키웠더니 일부 문서가 사라졌다”
 
 - 정상 기준: 원문 ID→chunk ID→요청 ID→vector ID 원장과 예상 ID 집합.
-- 가설: validation/길이 상한, timeout 재시도 중복/누락, downstream 색인 실패.
-- 구별: client 완료 기록·TEI 오류·반환 수/차원·색인 성공 ID 집합의 차이.
+- 가설: validation/길이 상한, timeout 재시도 중복/누락, downstream 인덱스 실패.
+- 구별: client 완료 기록·TEI 오류·반환 수/차원·인덱스 성공 ID 집합의 차이.
 - 조치: batch/길이 원복, 실패 ID만 멱등하게 재처리, 같은 모델 revision 유지.
-- 회복: 총 응답 수보다 **고유 ID의 누락/중복·vector 품질·색인 상태**를 검산.
+- 회복: 총 응답 수보다 **고유 ID의 누락/중복·vector 품질·인덱스 상태**를 검산.
 
 ### C. “GPU 사용률이 갑자기 0이 됐다”
 

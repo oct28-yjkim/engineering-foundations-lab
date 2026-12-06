@@ -28,6 +28,8 @@
 
 ## 2. 구조
 
+**그림 4-1. 물리 구조: p5/p6 노드 한 대의 층과 EFA·FSx**
+
 ```mermaid
 flowchart TB
     subgraph NODE["p5/p6 노드 1대 (GPU 8)"]
@@ -42,9 +44,26 @@ flowchart TB
     H <-. "GDS: FSx for Lustre (EFA 경유)" .-> FSX[("FSx for Lustre")]
 ```
 
+**그림 4-2. 논리 구조: 노드 사이 통신 소프트웨어 스택**
+
+```mermaid
+flowchart LR
+    PT["PyTorch<br/>torch.distributed"] --> NC["NCCL<br/>집합 통신"]
+    NC --> PL["aws-ofi-nccl<br/>NCCL 네트워크 플러그인"]
+    PL --> LF["libfabric<br/>efa provider"]
+    LF --> DEV["EFA 장치<br/>커널 드라이버"]
+    NC -. "노드 안은 플러그인 없이" .-> NV["NVLink·NVSwitch"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PT,NC,PL,LF proc
+    class DEV,NV store
+```
+
 ## 3. 동작 흐름 — 첫 학습 전에 거치는 검증 게이트
 
 튜토리얼 [Slurm 기반 학습 클러스터](https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/architectures/large-scale-gpu-training/)의 순서를 그대로 옮겼습니다. 아래 단계가 실패하면 위 단계는 의미가 없습니다.
+
+**그림 4-3. 동작 흐름: 첫 학습 전에 거치는 검증**
 
 ```mermaid
 flowchart LR
@@ -74,9 +93,9 @@ flowchart LR
 | 항목 | Slurm (01 강의 확장) | KubeRay on EKS (03 강의 확장) |
 | --- | --- | --- |
 | 노드 준비 | DLAMI + Slurm·Pyxis·Enroot를 구운 AMI | Auto Mode NodePool + EFA 보안 그룹(자기 참조 전체 허용) + Capacity Block AZ 서브넷 |
-| EFA 장치 노출 | 호스트에 그대로, 컨테이너는 `ENROOT_RESTRICT_DEV n` | EFA device plugin → Pod가 `vpc.amazonaws.com/efa` 요청 |
+| EFA 장치 노출 | 호스트에 그대로, 컨테이너는 `ENROOT_RESTRICT_DEV n` | EFA device plugin → 파드가 `vpc.amazonaws.com/efa` 요청 |
 | 이미지 | NGC 이미지 → `.sqsh`로 공유 스토리지에 | aws-ofi-nccl을 넣은 Ray 이미지 (튜토리얼 `Dockerfile.efa`) |
-| 실행 | `srun --mpi=pmix --cpus-per-task=24 --container-image=...` | RayJob, 워커 Pod마다 GPU 8 + EFA 장치 |
+| 실행 | `srun --mpi=pmix --cpus-per-task=24 --container-image=...` | RayJob, 워커 파드마다 GPU 8 + EFA 장치 |
 
 ## 5. LAB — 설계 판정 계산 (GPU 없이, $0)
 

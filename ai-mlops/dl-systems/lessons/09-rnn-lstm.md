@@ -19,12 +19,14 @@
 | 순차 데이터 | 앞 문장을 알아야 뜻이 정해지는 글 | 샘플이 독립(IID)이 아님. x₁…x_T 순서가 의미를 가짐 |
 | 은닉 상태 h_t | 지금까지 읽은 내용의 메모 | x₁…x_t를 요약한 벡터. 다음 시점 입력으로 다시 들어감 |
 | BPTT | 펼친 루프를 거꾸로 훑기 | 시간 축으로 펼친 그래프에 일반 역전파. 특별한 알고리즘이 아님 |
-| 기울기 소멸·폭발 | 복사기로 복사본을 계속 복사 | 같은 W_hh와 활성 미분을 T번 곱해 0이나 무한대로 |
+| 기울기 소멸·폭발 | 복사기로 사본을 계속 복사 | 같은 W_hh와 활성 미분을 T번 곱해 0이나 무한대로 |
 | LSTM 셀 상태 c_t | 메모를 지우지 않고 덧쓰기 | c_t = f⊙c_{t−1} + i⊙g. 곱셈 체인 대신 덧셈 경로 |
 | 잘린 BPTT | 긴 책을 장 단위로 복습 | 100스텝 같은 블록마다 backward. 블록 밖으로는 기울기 안 보냄 |
 | hidden repackaging | 메모 내용만 다음 장으로 옮겨 적기 | 이전 블록 마지막 h를 `detach`해서 다음 블록의 h₀으로 |
 
 ## 2. 구조: 셀 하나와 시간으로 펼친 모습
+
+**그림 9-1. 논리 구조: 셀 하나와 시간으로 펼친 모습**
 
 ```mermaid
 flowchart LR
@@ -42,6 +44,30 @@ flowchart LR
     W -.-> C3
 ```
 
+**그림 9-2. 물리 구조: BPTT 동안 메모리에 쌓이는 시점별 버퍼**
+
+```mermaid
+flowchart LR
+    subgraph W["공유 가중치 (한 벌)"]
+        WH[("W_hh · W_ih · b")]
+    end
+    subgraph ACT["시점별 활성값 (T벌, 역전파까지 유지)"]
+        A1[("t=1: h·c·게이트")]
+        A2[("t=2: h·c·게이트")]
+        AT[("t=T: h·c·게이트")]
+    end
+    WH --> A1
+    WH --> A2
+    WH --> AT
+    A1 --> A2
+    A2 -. "..." .-> AT
+    AT -- "역전파는 T→1로 거슬러 읽음, 메모리 O(T)" --> BW["BPTT"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class BW proc
+    class WH,A1,A2,AT store
+```
+
 | 셀 | 수식 | 파라미터 크기(입력 n, 은닉 d) |
 | --- | --- | --- |
 | RNN | h_t = tanh(W_hh h_{t−1} + W_hx x_t + b) | W_hh d×d, W_hx d×n |
@@ -51,6 +77,8 @@ flowchart LR
 Kolter의 말: 게이트 이름(input·forget·output)의 직관은 별로 도움이 안 되고, 핵심은 **c_t 갱신식**입니다. f ≈ 1이면 과거 값이 그대로 남으니 장거리 영향이 보존됩니다.
 
 ## 3. 동작 흐름: 배치 LSTM 한 시퀀스 (16강 numpy 구현)
+
+**그림 9-3. 동작 흐름: 배치 LSTM 한 시퀀스 (16강 numpy 구현)**
 
 ```mermaid
 sequenceDiagram

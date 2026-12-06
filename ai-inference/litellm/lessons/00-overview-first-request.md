@@ -27,6 +27,8 @@
 
 ## 2. 구조
 
+**그림 0-1. 논리 구조: SDK와 Proxy 두 가지 사용법과 Proxy 안 단계**
+
 ```mermaid
 flowchart LR
     subgraph APP["내 애플리케이션"]
@@ -49,6 +51,34 @@ flowchart LR
     GW -.-> RD[("Redis<br/>캐시·공유 카운터")]
 ```
 
+**그림 0-2. 물리 구조: 이 코스 LAB의 compose 배치**
+
+```mermaid
+flowchart TB
+    CL["내 셸<br/>curl · OpenAI SDK"] -- "127.0.0.1:4000" --> LT
+    subgraph NET["compose 네트워크"]
+        LT["컨테이너 litellm<br/>litellm/litellm:v1.112.2"]
+        MA["mock-a<br/>가짜 공급자 (8001)"]
+        MB["mock-b (8002)"]
+        MV["vllm-mock (8003)<br/>문맥 128"]
+        PG[("postgres<br/>profile db")]
+        RD[("redis<br/>profile cache")]
+        PR["prometheus<br/>profile obs"]
+    end
+    LT --> MA
+    LT --> MB
+    LT --> MV
+    LT -.-> PG
+    LT -.-> RD
+    PR -. "scrape" .-> LT
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CL ext
+    class LT,MA,MB,MV,PR proc
+    class PG,RD store
+```
+
 | 구성 | 하는 일 | 이 코스에서 |
 | --- | --- | --- |
 | SDK (`litellm` 패키지) | 함수 호출 하나를 공급자별 HTTP 요청으로 번역, 응답을 OpenAI 모양으로 되돌림 | 01강. Proxy 컨테이너 안의 파이썬으로 실행(`llpy`) |
@@ -69,6 +99,8 @@ LAB 컨테이너 (`labs/compose.yaml`):
 | `postgres` · `redis` · `prometheus` | 필요한 강의에서만 켬 (`db` `cache` `obs`) | Redis `:6379`, Prometheus `:9090` |
 
 ## 3. 동작 흐름: Proxy가 요청 하나를 처리하는 순서
+
+**그림 0-3. 동작 흐름: Proxy가 요청 하나를 처리하는 순서**
 
 ```mermaid
 sequenceDiagram
@@ -229,7 +261,7 @@ ll_down
 | 제약 | 무슨 일이 생기나 | 대비 |
 | --- | --- | --- |
 | 번역은 "공통분모" 중심 | 공급자 고유 기능(예: 특정 캐시 제어, 새 파라미터)은 이름이 다르거나 늦게 지원됨 | 공급자 문서의 [지원 파라미터 표](https://docs.litellm.ai/docs/completion/input) 확인, 필요하면 공급자 전용 파라미터를 그대로 전달(pass-through) |
-| Proxy가 한 홉 더 생김 | 지연이 수~수십 ms 늘고, Proxy가 죽으면 모든 LLM 호출이 멈춤 | 여러 인스턴스 + 로드밸런서, `/health/readiness` 감시 (08강) |
+| Proxy가 한 홉 더 생김 | 지연이 수~수십 ms 늘고, Proxy가 죽으면 모든 LLM 호출이 멈춤 | 여러 인스턴스 + 로드 밸런서, `/health/readiness` 감시 (08강) |
 | 릴리스가 매우 잦음 | 하루에도 여러 버전이 나옴(`-dev`, `-rc`, `-stable`, `-lts` 태그) | 운영은 `vX.Y.Z` 고정 태그 또는 `-stable`·`-lts`. 이 코스는 `v1.112.2` 고정 |
 | 일부 기능은 Enterprise | SSO, 감사 로그 일부, 세밀한 가드레일 등은 유료 라이선스 | 이 코스는 오픈소스 기능만 사용. [Enterprise 기능 목록](https://docs.litellm.ai/docs/proxy/enterprise) |
 | 비용 계산은 "추정" | LiteLLM의 가격표와 공급자 청구서가 다를 수 있음 | 청구서와 주기적으로 대조, 자체 단가는 `model_info`로 덮어씀 (04강) |

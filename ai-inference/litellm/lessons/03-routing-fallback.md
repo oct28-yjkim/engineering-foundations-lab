@@ -29,6 +29,8 @@
 
 ## 2. 구조: 이 강의의 설정 (`labs/configs/03-routing.yaml`)
 
+**그림 3-1. 논리 구조: 모델 그룹·배포·fallback 관계**
+
 ```mermaid
 flowchart LR
     C["요청 model=chat"] --> G
@@ -47,6 +49,25 @@ flowchart LR
     LG -->|"문맥 초과만<br/>context_window_fallbacks"| G
 ```
 
+**그림 3-2. 물리 구조: 배포 이름이 가리키는 실제 서버**
+
+```mermaid
+flowchart TB
+    subgraph LT["컨테이너 litellm"]
+        R["Router<br/>배포별 상태 · cooldown"]
+    end
+    R -- "http://mock-a:8000" --> A["컨테이너 mock-a"]
+    R -- "http://mock-b:8000" --> B["컨테이너 mock-b"]
+    R -- "http://vllm-mock:8000" --> V["컨테이너 vllm-mock"]
+    STOP["docker stop mock-a<br/>(LAB 장애 주입)"] -.-> A
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class R ctrl
+    class A,B,V proc
+    class STOP ext
+```
+
 | 설정 | 값 | 뜻 |
 | --- | --- | --- |
 | `routing_strategy` | `simple-shuffle` | weight 비율로 무작위 선택 |
@@ -56,6 +77,8 @@ flowchart LR
 | `context_window_fallbacks` | `long → chat` | long이 문맥 초과면 chat 그룹 |
 
 ## 3. 동작 흐름: 배포 하나가 고장 났을 때
+
+**그림 3-3. 동작 흐름: 배포 하나가 고장 났을 때**
 
 ```mermaid
 sequenceDiagram

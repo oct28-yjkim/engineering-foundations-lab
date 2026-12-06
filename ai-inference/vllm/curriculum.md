@@ -19,7 +19,7 @@
 
 ## 심화 과제
 
-1. **Chunked prefill:** `vllm serve --help`의 현재 flag 확인 후 `--enable-chunked-prefill`과 token budget 128/256을 비교합니다. GPT-2 context 1024 이내에서 긴/짧은 prompt를 섞고 short-request tail을 기록합니다. 새 명령은 script 복사본에서 변경하고 diff를 제출합니다.
+1. **Chunked prefill:** `vllm serve --help`의 현재 flag 확인 후 `--enable-chunked-prefill`과 token budget 128/256을 비교합니다. GPT-2 context 1024 이내에서 긴/짧은 prompt를 섞고 short-request tail을 기록합니다. 새 명령은 script 사본에서 변경하고 diff를 제출합니다.
 2. **Tensor/pipeline parallel:** 실제 2개 이상 GPU에서 지원 모델의 head 수·layer 분할과 TP/PP 설정을 확인합니다. 동일 모델 1 GPU와 비교해 통신·메모리·latency를 기록합니다. replica 수 증가와 TP를 구분합니다. GPU 한 장의 two-process 실험을 TP 이수로 부르지 않습니다.
 3. **LoRA·quantization:** 지원 표에 표시된 별도 모델과 라이선스가 확인된 adapter/quantized artifact를 사용합니다. base/adapter id, rank, dtype, 정확도 회귀, 지원 backend를 기록합니다. **이 GPT-2 기본 예제에는 LoRA·양자화 weight가 없습니다.**
 4. **프로파일러:** [GPU 관측](../gpu-observability/README.md)과 연결해 prefill과 decode의 연산/메모리 차이를 trace에서 찾습니다. profiler overhead가 없는 baseline도 함께 남깁니다.

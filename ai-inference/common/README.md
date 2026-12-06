@@ -4,7 +4,7 @@
 
 [AI 지도](../../ai-models/ai-overview.md) · [vLLM](../vllm/README.md) · [llm-d](../llm-d/README.md) · [검증 기록](validation.md)
 
-추천 순서는 **vLLM 기본 8회 → GPT-2 6회 → llm-d 기본 8회 → GPT-2 클러스터 배포**입니다. llm-d의 CPU 경로는 vLLM과 병행해도 됩니다. Python·HTTP·Docker 기초가 필요하며 llm-d에서는 Pod/Deployment/Service·label·namespace를 먼저 알아야 합니다. 제품을 사용하는 기본 과정과 소스 분석·다중 GPU 심화는 각각 이수합니다.
+추천 순서는 **vLLM 기본 8회 → GPT-2 6회 → llm-d 기본 8회 → GPT-2 클러스터 배포**입니다. llm-d의 CPU 경로는 vLLM과 병행해도 됩니다. Python·HTTP·Docker 기초가 필요하며 llm-d에서는 파드/Deployment/Service·label·namespace를 먼저 알아야 합니다. 제품을 사용하는 기본 과정과 소스 분석·다중 GPU 심화는 각각 이수합니다.
 
 | 경로 | 환경 | 학습 결과 |
 | --- | --- | --- |

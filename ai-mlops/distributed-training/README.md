@@ -15,7 +15,7 @@ GPU 여러 장으로 모델을 학습할 때 필요한 **스케줄러, 노드 �
 | [00](lessons/00-overview.md) | 개요 | 데이터·텐서·파이프라인·전문가 병렬화와 각 방식이 만드는 통신 | 없음 | $0 |
 | [01](lessons/01-slurm.md) | Slurm 스케줄러 | munge 인증, slurm.conf, sinfo·srun·sbatch, 자주 터지는 함정 3가지 | 로컬 Docker 3노드 | $0 |
 | [02](lessons/02-collectives.md) | 집합 통신과 nccl-tests | ring all-reduce를 직접 구현해 algbw·busbw를 재고, nccl-tests 결과 읽기 | 로컬 Docker + (선택) GPU | $0 / 선택 시 약 $1.05/h |
-| [03](lessons/03-kuberay-lora.md) | KubeRay 위 LoRA 파인튜닝 | RayJob이 GPU 노드를 띄우고 Megatron Bridge로 Qwen3-8B LoRA를 학습한 뒤 사라지는 과정 | EKS Auto Mode, g6e.12xlarge | 약 $11.4/h, 1회 $15~25 |
+| [03](lessons/03-kuberay-lora.md) | KubeRay 위 LoRA 미세 조정 | RayJob이 GPU 노드를 띄우고 Megatron Bridge로 Qwen3-8B LoRA를 학습한 뒤 사라지는 과정 | EKS Auto Mode, g6e.12xlarge | 약 $11.4/h, 1회 $15~25 |
 | [04](lessons/04-large-scale-stack.md) | 대규모 학습 스택 (읽기 전용) | EFA, GPUDirect Storage, Pyxis·Enroot, MoE Expert Parallel, p5 Capacity Block | p5.48xlarge | 실습 비권장 (24시간 약 $1,993) |
 
 용어는 [용어 사전](glossary.md)에 모았습니다.

@@ -25,6 +25,8 @@
 
 ## 2. 구조: NDArray와 메모리 계층
 
+**그림 7-1. 물리 구조: NDArray handle과 메모리 계층**
+
 ```mermaid
 flowchart LR
     subgraph ND["NDArray (원 과제 HW3)"]
@@ -38,6 +40,24 @@ flowchart LR
     S -->|"A[i,j] = handle[offset + i*s0 + j*s1]"| H
 ```
 
+**그림 7-2. 논리 구조: 같은 handle 위의 여러 뷰 (strides만 바뀜)**
+
+```mermaid
+flowchart LR
+    H[("handle: 1차원 메모리 6칸<br/>0 1 2 3 4 5")]
+    H --> R["reshape 2x3<br/>strides (3,1), offset 0"]
+    H --> T["transpose 3x2<br/>strides (1,3), 비연속"]
+    H --> SL["슬라이스 [:, 1:]<br/>strides (3,1), offset 1"]
+    H --> BC["broadcast 2x3x4<br/>strides (3,1,0)"]
+    T -- "커널이 연속 메모리를 요구하면" --> CP["compact<br/>새 handle로 복사"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class R,T,SL,BC proc
+    class H store
+    class CP ctrl
+```
+
 뷰 연산과 strides의 관계 (원소 단위, 6원소 배열 기준 강의 예):
 
 | 연산 | shape | strides | offset | 복사 |
@@ -49,6 +69,8 @@ flowchart LR
 | compact | 그대로 | 연속 strides | 0 | **있음** |
 
 ## 3. 동작 흐름: GPU에서 `y = x + 1` 한 번
+
+**그림 7-3. 동작 흐름: GPU에서 `y = x + 1` 한 번**
 
 ```mermaid
 sequenceDiagram

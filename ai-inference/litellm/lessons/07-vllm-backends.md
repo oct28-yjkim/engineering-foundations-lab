@@ -28,6 +28,8 @@
 
 ## 2. 구조: 게이트웨이 → 모델 서버 계층
 
+**그림 7-1. 물리 구조: 게이트웨이와 상용 API·자체 GPU·쿠버네티스 모델 서버**
+
 ```mermaid
 flowchart TB
     C["앱 · 에이전트<br/>OpenAI SDK"] --> L["LiteLLM Proxy<br/>키 · 예산 · fallback · 지표"]
@@ -40,6 +42,24 @@ flowchart TB
         GW["llm-d Gateway<br/>KV·prefix 인지 라우팅"] --> P1["vLLM 파드 1"] & P2["vLLM 파드 2"]
     end
     L -.->|"model=cluster<br/>hosted_vllm/... api_base=Gateway"| GW
+```
+
+**그림 7-2. 논리 구조: 모델 이름이 공급자 경로로 바뀌는 규칙**
+
+```mermaid
+flowchart LR
+    M1["model=local"] --> D1["hosted_vllm/lab-model<br/>api_base = vLLM 주소"]
+    M2["model=claude"] --> D2["anthropic/claude-haiku-5-5"]
+    M3["model=cluster"] --> D3["hosted_vllm/…<br/>api_base = llm-d Gateway"]
+    D1 --> T["접두어가 번역기를 정함<br/>hosted_vllm · anthropic"]
+    D2 --> T
+    D3 --> T
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class M1,M2,M3 ext
+    class D1,D2,D3 ctrl
+    class T proc
 ```
 
 | 계층 | 결정하는 것 | 코스 |
@@ -57,6 +77,8 @@ flowchart TB
 | fallback | `local → claude` | 문맥 초과·장애 모두 |
 
 ## 3. 동작 흐름: 긴 입력이 자체 모델에서 상용 모델로
+
+**그림 7-3. 동작 흐름: 긴 입력이 자체 모델에서 상용 모델로**
 
 ```mermaid
 sequenceDiagram

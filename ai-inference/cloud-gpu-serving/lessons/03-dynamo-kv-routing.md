@@ -21,11 +21,13 @@
 | prefix caching | 지난번 계산 메모 재사용 | 같은 토큰으로 시작하면 그 KV 블록을 다시 계산하지 않음 |
 | KV 블록 | 메모 한 장 | 토큰 16개 분량의 Key/Value 텐서 묶음 (vLLM 기본 블록 크기) |
 | KV 이벤트 | "메모 추가/폐기" 알림 | 워커가 `BlockStored`/`BlockRemoved`를 ZMQ로 보냄 |
-| radix tree | 블록 색인 | 블록 해시로 "이 앞부분을 어느 워커가 가졌나"를 찾는 트리 |
+| radix tree | 블록 인덱스 | 블록 해시로 "이 앞부분을 어느 워커가 가졌나"를 찾는 트리 |
 | frontend | 접수처 | OpenAI API를 받고, 토큰화·해시·라우팅을 하는 Dynamo 컴포넌트 |
 | first-touch / repeat | 첫 방문 / 재방문 | 테넌트의 첫 요청(항상 캐시 없음) / 이후 요청(캐시 가능) |
 
 ## 2. 구조
+
+**그림 3-1. 물리 구조: Dynamo 프런트엔드·워커가 놓인 노드**
 
 ```mermaid
 flowchart TB
@@ -54,10 +56,29 @@ flowchart TB
     EFS --- FE
 ```
 
+**그림 3-2. 논리 구조: KV-aware 라우터가 워커를 고르는 기준**
+
+```mermaid
+flowchart LR
+    REQ["요청 토큰"] --> HB["prefix 블록 해시"]
+    EV["워커의 KV 이벤트<br/>저장·삭제된 블록"] --> IDX[("라우터의 블록 인덱스<br/>워커별 보유 블록")]
+    HB --> OV["워커별 겹치는 블록 수"]
+    IDX --> OV
+    LD["워커별 부하<br/>진행 중 요청·KV 사용률"] --> SC
+    OV --> SC["점수 = 재사용 이득 − 부하 비용"]
+    SC --> PICK["가장 좋은 워커로 전달"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class HB,OV,SC,PICK proc
+    class IDX store
+    class EV,LD ctrl
+```
+
 | 구성 요소 | 하는 일 | 튜토리얼 원본 파일 |
 | --- | --- | --- |
 | AWS vLLM DLC (vLLM 0.26.0) | 워커·프런트엔드 공용 이미지. 시작 시 `ai-dynamo==1.4.0` 설치(약 15초) | `scripts/dlc-dynamo-entrypoint.sh` |
-| EFS `model-cache` | 모든 Pod가 같은 모델 파일을 읽음. Run:ai Model Streamer가 GPU로 직접 스트리밍 | `manifests/efs-model-storage.yaml`, `model-download-job.yaml` |
+| EFS `model-cache` | 모든 파드가 같은 모델 파일을 읽음. Run:ai Model Streamer가 GPU로 직접 스트리밍 | `manifests/efs-model-storage.yaml`, `model-download-job.yaml` |
 | DynamoGraphDeployment | 프런트엔드 2개 + 워커 2개를 한 리소스로 | `manifests/qwen3-8b-kv-router.yaml` |
 | GPU NodePool | g6e.xlarge만, GPU 최대 2장, 비면 5분 뒤 반납 | `manifests/gpu-nodepool.yaml` |
 | 벤치마크 | 테넌트 8개 × 약 5,500토큰 시스템 프롬프트, 번갈아 160요청 | `scripts/kv_routing_bench.py` |
@@ -66,8 +87,11 @@ flowchart TB
 
 ## 3. 동작 흐름 — 요청 하나가 워커를 고르기까지
 
+**그림 3-3. 동작 흐름: 요청 하나가 워커를 고르기까지**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant C as 클라이언트
     participant F as Frontend (KV 라우터)
     participant W1 as Worker 1
@@ -188,7 +212,7 @@ cleanup              # 그래프·Dynamo·모니터링·PVC → EFS(클러스터
 | 제약 | 영향 | 대응 |
 | --- | --- | --- |
 | 차이가 가장 큰 조건이 정해져 있음 | 작업 집합이 GPU 한 대 캐시보다 크고 두 대 합보다 작을 때, 테넌트가 번갈아 올 때 | 벤치 `--tenants`, `--prefix-words`로 설계점 유지 |
-| 노트북에서 port-forward로 측정하면 네트워크 시간이 TTFT를 덮음 | 차이가 작게 보임 | 클러스터 안 Pod에서 측정 (`ab_test`) |
+| 노트북에서 port-forward로 측정하면 네트워크 시간이 TTFT를 덮음 | 차이가 작게 보임 | 클러스터 안 파드에서 측정 (`ab_test`) |
 | 노드가 PyPI에서 `ai-dynamo`를 받음 | 인터넷 없는 노드에서 실패 | 튜토리얼 `Dockerfile.dlc-dynamo`로 이미지에 굽기 |
 | EFS 마운트 타깃이 클러스터 VPC 삭제를 막음 | 클러스터 삭제 실패 | EFS를 먼저 삭제 (`cleanup` 순서) |
 | 이 저장소에서 AWS 실행은 못 해 봄 | 수치는 튜토리얼 실측 인용 | [validation.md](../labs/validation.md) |
@@ -202,7 +226,7 @@ cleanup              # 그래프·Dynamo·모니터링·PVC → EFS(클러스터
 | `MountVolume.SetUp failed ... timed out` | 노드 AZ에 마운트 타깃 없음, TCP 2049 차단 | `aws efs describe-mount-targets` |
 | 워커가 HF 저장소 오류로 종료 | 다운로드 미완료라 `/models/Qwen3-8B`가 없음 | 다운로드 Job 로그 |
 | KV와 round-robin 결과가 같음 | 작업 집합이 GPU 한 대에 들어감, KV 이벤트 미수신 | `--num-gpu-blocks-override`, `--kv-events-config` 확인 |
-| 결과에 `prefix-cache hit` 줄이 없음 | 워커 재시작으로 Pod IP 바뀜 | `_bench`가 매번 IP를 다시 읽음, 다시 실행 |
+| 결과에 `prefix-cache hit` 줄이 없음 | 워커 재시작으로 파드 IP 바뀜 | `_bench`가 매번 IP를 다시 읽음, 다시 실행 |
 
 ## 8. 확인 문제
 

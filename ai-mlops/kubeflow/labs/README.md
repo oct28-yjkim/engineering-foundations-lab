@@ -51,7 +51,7 @@ artifact.write_text("kubeflow-pvc-proof\n")
 print(hashlib.sha256(artifact.read_bytes()).hexdigest())
 ```
 
-게스트 터미널에서 pause하고 Pod가 종료되는지 확인합니다.
+게스트 터미널에서 pause하고 파드가 종료되는지 확인합니다.
 
 ```bash
 kubectl -n "$KF_NAMESPACE" patch workspace lab --type=merge -p '{"spec":{"paused":true}}'
@@ -59,7 +59,7 @@ kubectl -n "$KF_NAMESPACE" get workspaces,pods,pvc
 kubectl -n "$KF_NAMESPACE" patch workspace lab --type=merge -p '{"spec":{"paused":false}}'
 ```
 
-재접속 후 **파일을 다시 만들지 말고** 읽어서 같은 hash인지 비교합니다. Pod 재생성과 PVC 지속을 구별합니다. 종료 후에는 pause해 자원을 비웁니다.
+재접속 후 **파일을 다시 만들지 말고** 읽어서 같은 hash인지 비교합니다. 파드 재생성과 PVC 지속을 구별합니다. 종료 후에는 pause해 자원을 비웁니다.
 
 ```bash
 kubectl -n "$KF_NAMESPACE" get workspace lab -o jsonpath='{.status.podTemplatePod.serviceAccountName}'
@@ -90,15 +90,15 @@ python labs/pipeline.py
 | train | train Dataset → Model JSON | 학습한 center 2개, features=2, labels=[0,1], model_version |
 | evaluate | test·Model·기준값 → Metrics | accuracy, test_rows=40, 품질 게이트 결과 |
 
-각 component는 별도 Pod에서 실행됩니다. 이미지와 KFP runtime 의존성을 처음 내려받을 때 인터넷이 필요합니다. artifact는 노트북의 로컬 파일이 아니라 배포판의 S3 호환 저장소(이 버전은 SeaweedFS)와 metadata를 통해 전달됩니다. 모델 파일, 실행 metadata DB, Notebook PVC는 서로 다른 저장 계층입니다.
+각 component는 별도 파드에서 실행됩니다. 이미지와 KFP runtime 의존성을 처음 내려받을 때 인터넷이 필요합니다. artifact는 노트북의 로컬 파일이 아니라 배포판의 S3 호환 저장소(이 버전은 SeaweedFS)와 metadata를 통해 전달됩니다. 모델 파일, 실행 metadata DB, Notebook PVC는 서로 다른 저장 계층입니다.
 
-통과: Run Succeeded, DAG 연결과 parameter/artifact 구분, accuracy ≥ 0.95, 모델 JSON 확인. 이는 쉽게 분리되는 합성 데이터의 검증 결과이며 실제 분류 문제의 품질 증거가 아닙니다. 학습 Pod 로그의 `LAB_MODEL_JSON=...`와 Run ID를 보관합니다. 이 작은 모델만 로그로 내보내며 실제 데이터·대형 모델은 같은 방식으로 기록하지 않습니다.
+통과: Run Succeeded, DAG 연결과 parameter/artifact 구분, accuracy ≥ 0.95, 모델 JSON 확인. 이는 쉽게 분리되는 합성 데이터의 검증 결과이며 실제 분류 문제의 품질 증거가 아닙니다. 학습 파드 로그의 `LAB_MODEL_JSON=...`와 Run ID를 보관합니다. 이 작은 모델만 로그로 내보내며 실제 데이터·대형 모델은 같은 방식으로 기록하지 않습니다.
 
 ## LAB 04 — 재실행·캐시·품질 게이트
 
 같은 pipeline version을 UI에서 세 번 더 실행합니다. Run 설정이 캐시를 강제로 끄지 않았는지 확인합니다.
 
-1. `seed=42`, `min_accuracy=0.95`: prepare/train은 캐시 재사용 가능, evaluate는 코드에서 캐시를 끄므로 새로 실행합니다. UI의 실제 캐시 표시와 새 Pod 유무로 확인합니다.
+1. `seed=42`, `min_accuracy=0.95`: prepare/train은 캐시 재사용 가능, evaluate는 코드에서 캐시를 끄므로 새로 실행합니다. UI의 실제 캐시 표시와 새 파드 유무로 확인합니다.
 2. `seed=43`, `min_accuracy=0.95`: data 입력이 바뀌어 downstream artifact와 model_version이 바뀌는지 확인합니다.
 3. `seed=42`, `min_accuracy=1.1`: accuracy가 1보다 클 수 없으므로 evaluate가 의도적으로 실패해야 합니다. 이는 기준값을 잘못 설정한 사건이며 인프라 장애가 아닙니다.
 
@@ -139,7 +139,7 @@ kubectl -n "$KF_NAMESPACE" get inferenceservice,pods,deployments,services
 
 KServe `Standard` 모드와 replica 1을 사용합니다. Knative scale-to-zero·canary·autoscaling을 검증하는 실습은 아닙니다. ConfigMap은 작은 합성 JSON을 전달하기 위한 단순화이며 큰 가중치를 저장할 곳은 PVC/object storage입니다.
 
-게스트 터미널 C에서 predictor Pod 이름을 확인한 뒤 직접 포워딩합니다.
+게스트 터미널 C에서 predictor 파드 이름을 확인한 뒤 직접 포워딩합니다.
 
 <!-- lab: skip reason="다른 터미널에서 port-forward를 유지하는 명령" -->
 ```bash
@@ -160,16 +160,16 @@ curl -sS -i http://127.0.0.1:8081/v1/models/centroid:predict -H 'Content-Type: a
 
 기대: 정상은 HTTP 200·`predictions: [0,1]`, 잘못된 차원은 HTTP 400, 다시 정상 요청은 같은 결과. `model_version`은 학습 artifact와 일치해야 합니다. 이 직접 포워딩은 Kubernetes 관리자 통로로서 ingress 로그인·tenant endpoint 인가를 검증하지 않습니다. 내부 mesh 정책을 전역 해제하는 방식으로 우회하지 않습니다.
 
-새 모델 ConfigMap을 적용해도 Python process는 시작 때 읽은 모델을 유지합니다. 새 배포/Pod를 시작하고 포워딩을 다시 연결해 버전 전환을 확인해야 합니다. 캡스톤에서는 이전 JSON을 보관한 뒤 복원·Pod 재생성·동일 요청 검산까지 수행합니다.
+새 모델 ConfigMap을 적용해도 Python process는 시작 때 읽은 모델을 유지합니다. 새 배포/파드를 시작하고 포워딩을 다시 연결해 버전 전환을 확인해야 합니다. 캡스톤에서는 이전 JSON을 보관한 뒤 복원·파드 재생성·동일 요청 검산까지 수행합니다.
 
 ## LAB 07 — 정상 관측 후 대표 문제 2개
 
 먼저 위 정상 입력·예측 결과를 기록합니다. [운영 문서](../operations.md)의 절차로 아래를 하나씩 수행합니다.
 
-1. `manifests/pending-pod.yaml`을 적용해 100 CPU request를 만족할 수 없는 Pending을 관찰합니다. 실제 CPU를 100개 소모하는 부하 실험이 아닙니다. `describe pod`의 FailedScheduling 증거를 남기고 Pod를 삭제한 뒤 request/limit을 100m/1로 바꾼 복사본을 만들어 재실행합니다.
+1. `manifests/pending-pod.yaml`을 적용해 100 CPU request를 만족할 수 없는 Pending을 관찰합니다. 실제 CPU를 100개 소모하는 부하 실험이 아닙니다. `describe pod`의 FailedScheduling 증거를 남기고 파드를 삭제한 뒤 request/limit을 100m/1로 바꾼 사본을 만들어 재실행합니다.
 2. LAB 04의 잘못된 quality threshold 또는 LAB 06의 입력 차원 오류를 재현하고, 인프라 상태와 애플리케이션 로그를 비교해 복구합니다.
 
-각 사건에 경쟁 가설 두 개, 원인 구분 명령, 수정 대상, 동일 정상 입력의 결과를 남깁니다. 단순 Pod restart로 원인 분석을 대신하지 않습니다.
+각 사건에 경쟁 가설 두 개, 원인 구분 명령, 수정 대상, 동일 정상 입력의 결과를 남깁니다. 단순 파드 restart로 원인 분석을 대신하지 않습니다.
 
 ## LAB 08 — 계보·재개·정리
 

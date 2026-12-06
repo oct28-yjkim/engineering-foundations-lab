@@ -16,7 +16,7 @@ flowchart LR
   V --> C
 ```
 
-**Discovery:** InferencePool은 label selector·backend target port·endpoint picker 참조를 선언합니다. EPP는 선택 대상과 상태를 읽습니다. Pod가 Running이어도 Ready가 아니거나 selector가 다르면 올바른 후보가 아닐 수 있습니다.
+**Discovery:** InferencePool은 label selector·backend target port·endpoint picker 참조를 선언합니다. EPP는 선택 대상과 상태를 읽습니다. 파드가 Running이어도 Ready가 아니거나 selector가 다르면 올바른 후보가 아닐 수 있습니다.
 
 **Proxy와 EPP:** Envoy는 요청을 받아 ext_proc로 EPP와 통신합니다. EPP는 model/prompt 등 요청 정보를 해석하고 plugin pipeline에서 후보를 필터링·평가·선택합니다. proxy가 선택된 modelserver로 실제 HTTP body/stream을 전달합니다. EPP가 GPU 연산을 수행하거나 vLLM의 token scheduler를 대체하지 않습니다.
 

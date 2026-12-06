@@ -25,6 +25,8 @@
 
 ## 2. 구조: needle-mini의 두 클래스
 
+**그림 4-1. 논리 구조: needle-mini의 두 클래스**
+
 ```mermaid
 classDiagram
     class Tensor {
@@ -58,9 +60,31 @@ classDiagram
     Tensor --> Tensor : inputs
 ```
 
+**그림 4-2. 물리 구조: 순방향 뒤 메모리에 남는 그래프와 배열**
+
+```mermaid
+flowchart TB
+    subgraph MEM["프로세스 메모리"]
+        X1["Tensor x1 (잎)"] --> D1[("cached_data 배열")]
+        X2["Tensor x2 (잎)"] --> D2[("cached_data 배열")]
+        Z["Tensor z = x1 + x2<br/>op=EWiseAdd, inputs=[x1, x2]"] --> DZ[("cached_data 배열")]
+        L["Tensor loss"] --> DL[("cached_data 배열")]
+    end
+    Z -- "inputs 참조" --> X1
+    Z -- "inputs 참조" --> X2
+    L -- "inputs 참조" --> Z
+    L -. "loss가 살아 있으면 그래프 전체가 해제되지 않음 → detach·no_grad" .-> Z
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class X1,X2,Z,L proc
+    class D1,D2,DZ,DL store
+```
+
 원 needle은 Value(기반) → Tensor(하위)로 나뉘고 autograd.py 약 400줄, ops.py 약 300줄입니다. needle-mini는 `labs/needle/autograd.py`(196줄)와 `ops.py`(348줄)로 같은 구조를 줄였습니다.
 
 ## 3. 동작 흐름: `z = x1 + x2`
+
+**그림 4-3. 동작 흐름: `z = x1 + x2`**
 
 ```mermaid
 sequenceDiagram

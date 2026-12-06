@@ -2,7 +2,7 @@
 """LLM GPU 메모리 계산기 (표준 라이브러리만 사용).
 
 추론:  총 메모리 = 가중치 + KV cache + 오버헤드
-학습:  전체 파인튜닝(Adam, 혼합 정밀도) / LoRA
+학습:  전체 미세 조정(Adam, 혼합 정밀도) / LoRA
 
     python3 sizing.py infer --model llama-3.3-70b --ctx 8192 --batch 32
     python3 sizing.py infer --config path/to/config.json --params 8.2e9 --ctx 4096 --batch 16 --dtype fp8
@@ -86,7 +86,7 @@ def cmd_train(a):
     if a.mode == "full":
         # bf16 가중치 2 + bf16 gradient 2 + fp32 마스터 가중치 4 + Adam m 4 + v 4 = 16 바이트/파라미터
         state = p * 16 / GB
-        print(f"모델 {name} 전체 파인튜닝 (혼합 정밀도 Adam): 16 B/param × {p/1e9:.1f}B = {state:.0f} GB + activation")
+        print(f"모델 {name} 전체 미세 조정 (혼합 정밀도 Adam): 16 B/param × {p/1e9:.1f}B = {state:.0f} GB + activation")
         total = state * (1 + a.overhead)
     else:
         # 얼린 bf16 가중치 + 학습 파라미터(LoRA)만 16 B/param

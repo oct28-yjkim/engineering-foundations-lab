@@ -2,7 +2,7 @@
 
 [기본 코스](README.md) · [직접 학습·변환](../vllm/gpt2/README.md)
 
-약 6시간의 연결 실습입니다. **modelserver가 실제 CUDA 연산을 하는 GPU Kubernetes**가 필요합니다. 로컬 kind simulator와 별도 context를 사용합니다. WSL에서 `nvidia-smi`가 성공한 것만으로 kind Pod에 GPU가 할당되지는 않습니다. Kubernetes GPU 준비는 해당 배포판의 NVIDIA driver·Container Toolkit·device plugin 구성을 완료한 뒤 진행합니다. [NVIDIA device plugin 공식 설치](https://github.com/NVIDIA/k8s-device-plugin#quick-start) · [Container Toolkit 설치](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+약 6시간의 연결 실습입니다. **modelserver가 실제 CUDA 연산을 하는 GPU Kubernetes**가 필요합니다. 로컬 kind simulator와 별도 context를 사용합니다. WSL에서 `nvidia-smi`가 성공한 것만으로 kind 파드에 GPU가 할당되지는 않습니다. Kubernetes GPU 준비는 해당 배포판의 NVIDIA driver·Container Toolkit·device plugin 구성을 완료한 뒤 진행합니다. [NVIDIA device plugin 공식 설치](https://github.com/NVIDIA/k8s-device-plugin#quick-start) · [Container Toolkit 설치](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 
 ## 1. 자원·runtime 관문
 
@@ -14,7 +14,7 @@ k get nodes -o custom-columns='NAME:.metadata.name,GPU:.status.allocatable.nvidi
 k get runtimeclass
 ```
 
-최소 1 GPU allocatable과 해당 runtime을 확인합니다. NVIDIA runtime이 기본이 아닌 cluster에서는 manifest의 Pod spec에 실제 설치된 `runtimeClassName`을 추가합니다. **아래 smoke가 성공하기 전 GPT-2를 배포하지 않습니다.**
+최소 1 GPU allocatable과 해당 runtime을 확인합니다. NVIDIA runtime이 기본이 아닌 cluster에서는 manifest의 파드 spec에 실제 설치된 `runtimeClassName`을 추가합니다. **아래 smoke가 성공하기 전 GPT-2를 배포하지 않습니다.**
 
 ```bash
 k create namespace llmd-lab --dry-run=client -o yaml | k apply -f -
@@ -55,7 +55,7 @@ k -n llmd-lab get pods -l app=llmd-lab-model -o wide
 bash ai-inference/llm-d/scripts/03-port-forward.sh
 ```
 
-[`gpt2-gpu.yaml`](manifests/gpt2-gpu.yaml)은 **vLLM 0.30.0**·GPT-2 revision `607a30d783dfa663caf39e06633721c8d4cfcd7e`·동일 tokenizer revision을 고정합니다. 1 GPU, TP=1, context128, KV256MiB로 시작합니다. image·driver 실제 호환과 VRAM은 smoke 및 startup에서 검증합니다. 시작은 모델 다운로드로 오래 걸릴 수 있어 startupProbe를 readiness와 분리했습니다. cache는 emptyDir여서 Pod 교체 시 다시 내려받습니다.
+[`gpt2-gpu.yaml`](manifests/gpt2-gpu.yaml)은 **vLLM 0.30.0**·GPT-2 revision `607a30d783dfa663caf39e06633721c8d4cfcd7e`·동일 tokenizer revision을 고정합니다. 1 GPU, TP=1, context128, KV256MiB로 시작합니다. image·driver 실제 호환과 VRAM은 smoke 및 startup에서 검증합니다. 시작은 모델 다운로드로 오래 걸릴 수 있어 startupProbe를 readiness와 분리했습니다. cache는 emptyDir여서 파드 교체 시 다시 내려받습니다.
 
 다른 터미널에서 실제 completion을 보냅니다:
 
@@ -64,7 +64,7 @@ python3 ai-inference/common/client.py --url http://127.0.0.1:8001 --stream \
   --out ai-inference/llm-d/runs/gpt2-routed.json
 ```
 
-모델 Pod를 8002로 port-forward해 직접 호출한 결과도 비교합니다. simulator와 GPT-2가 같은 pool에 섞이면 echo와 생성 텍스트가 혼재할 수 있습니다. scale 0 이후 simulator Pod가 종료됐는지 반드시 확인합니다.
+모델 파드를 8002로 port-forward해 직접 호출한 결과도 비교합니다. simulator와 GPT-2가 같은 pool에 섞이면 echo와 생성 텍스트가 혼재할 수 있습니다. scale 0 이후 simulator 파드가 종료됐는지 반드시 확인합니다.
 
 ## 3. 직접 학습한 모델을 image로 전달
 
@@ -88,11 +88,11 @@ python3 ai-inference/common/client.py --url http://127.0.0.1:8001 --prompt 'The 
   --out ai-inference/llm-d/runs/custom-gpt2-routed.json
 ```
 
-port-forward가 끊기면 다시 엽니다. custom patch는 `/model`을 사용하고 공개 모델의 `--revision` 인자를 제거합니다. cluster image 내 `config.json`·tokenizer·safetensors hash가 G03의 export와 같아야 합니다. 단독 vLLM 0.34와 cluster engine 0.30 사이 차이도 기록합니다. 순수 routing overhead 비교는 **같은 0.30 Pod의 직접/경유** 결과로 해야 합니다.
+port-forward가 끊기면 다시 엽니다. custom patch는 `/model`을 사용하고 공개 모델의 `--revision` 인자를 제거합니다. cluster image 내 `config.json`·tokenizer·safetensors hash가 G03의 export와 같아야 합니다. 단독 vLLM 0.34와 cluster engine 0.30 사이 차이도 기록합니다. 순수 routing overhead 비교는 **같은 0.30 파드의 직접/경유** 결과로 해야 합니다.
 
 ## 4. 2 replicas·prefix·운영 실험
 
-2개 GPU가 실제 allocatable일 때만 `k -n llmd-lab scale deployment/llmd-gpt2 --replicas=2`로 확장합니다. 한 GPU를 2번 요청하면 두 번째 Pod는 Pending이며, time-slicing/MIG가 자동 제공되지 않습니다.
+2개 GPU가 실제 allocatable일 때만 `k -n llmd-lab scale deployment/llmd-gpt2 --replicas=2`로 확장합니다. 한 GPU를 2번 요청하면 두 번째 파드는 Pending이며, time-slicing/MIG가 자동 제공되지 않습니다.
 
 random baseline → prefix values로 변경 → 반복 prefix/서로 다른 prefix를 각각 전송합니다. backend별 request·prefix hit/query·queue와 client tail을 비교합니다. tiny/GPT-2의 짧은 입력에서는 성능 차이가 작거나 역전될 수 있습니다. cache hit를 높이는 것과 처리량/SLO를 개선하는 것은 별도 결과입니다.
 

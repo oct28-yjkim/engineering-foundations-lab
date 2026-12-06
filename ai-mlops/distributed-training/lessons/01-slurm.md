@@ -26,6 +26,8 @@
 
 ## 2. 구조
 
+**그림 1-1. 물리 구조: LAB의 Docker Slurm 3노드**
+
 ```mermaid
 flowchart LR
     U["사용자<br/>sbatch / srun"] --> CTL
@@ -50,6 +52,25 @@ flowchart LR
     K -.-> M3
 ```
 
+**그림 1-2. 논리 구조: 잡·파티션·job step·task의 관계**
+
+```mermaid
+flowchart LR
+    SB["sbatch 스크립트<br/>#SBATCH --nodes=3"] --> JOB["잡 (job id)"]
+    JOB --> PART["파티션"]
+    PART --> ALLOC["노드 할당<br/>node1~node3"]
+    ALLOC --> STEP["job step<br/>srun 한 번"]
+    STEP --> T0["task 0 = rank 0"]
+    STEP --> T1["task 1 = rank 1"]
+    STEP --> T2["task 2 = rank 2"]
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    class SB ext
+    class JOB,PART,ALLOC ctrl
+    class STEP,T0,T1,T2 proc
+```
+
 튜토리얼은 GPU 노드 1대가 slurmctld를 겸임하는 구성을 권합니다. 별도 관리 노드가 필요 없고, Slurm·Pyxis·Enroot를 설치한 상태를 AMI로 구워 두면 장애 노드를 같은 템플릿으로 교체할 수 있습니다. 이 LAB의 Docker 클러스터도 같은 모양입니다.
 
 | 구성 요소 | 설정 파일 | LAB에서 위치 |
@@ -61,8 +82,11 @@ flowchart LR
 
 ## 3. 동작 흐름 — `sbatch`부터 결과 파일까지
 
+**그림 1-3. 동작 흐름: `sbatch`부터 결과 파일까지**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant U as 사용자
     participant C as slurmctld (node1)
     participant D as slurmd (node1~3)

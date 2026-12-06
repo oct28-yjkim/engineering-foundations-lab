@@ -51,7 +51,7 @@ kubectl get nodes -o wide
 kubectl get storageclass
 ```
 
-기대: `kubeflow-control-plane`, worker 2개가 Ready이고 기본 StorageClass가 있습니다. local-path의 `WaitForFirstConsumer` PVC는 소비 Pod가 스케줄되기 전 Pending일 수 있습니다. host 공유폴더를 Kubernetes 저장소로 쓰지 않습니다.
+기대: `kubeflow-control-plane`, worker 2개가 Ready이고 기본 StorageClass가 있습니다. local-path의 `WaitForFirstConsumer` PVC는 소비 파드가 스케줄되기 전 Pending일 수 있습니다. host 공유폴더를 Kubernetes 저장소로 쓰지 않습니다.
 
 스크립트는 고정 릴리스의 공식 helper를 실행합니다. KUBECONFIG는 `~/.kube/kubeflow-lab`로 분리하고 CI 전용 정리 경로를 끕니다. 이미 `kubeflow-*` 컨테이너가 있으면 삭제하지 않고 중단합니다. 재기동은 `vagrant up`, 상태 진단은 `kubectl get nodes`이며 클러스터 생성 스크립트를 다시 돌리는 일이 아닙니다.
 

@@ -19,6 +19,8 @@
 
 ## 2. 구조 — 인스턴스 계열 지도
 
+**그림 1-1. 논리 구조: 용도별 인스턴스 계열 지도**
+
 ```mermaid
 flowchart TB
     subgraph INF["추론·소규모 실험"]
@@ -39,7 +41,36 @@ flowchart TB
     end
 ```
 
+**그림 1-2. 물리 구조: p5.48xlarge 한 대의 구성**
+
+```mermaid
+flowchart TB
+    subgraph P5["p5.48xlarge"]
+        subgraph GPUS["H100 80GB × 8 (HBM3 합계 640GB)"]
+            G0["GPU 0"]
+            G7["… GPU 7"]
+        end
+        NVS["NVSwitch<br/>GPU끼리 NVLink"]
+        CPU["vCPU 192 · 메모리 2TiB"]
+        NVME[("로컬 NVMe 3.84TB × 8")]
+        EFA["EFA 3,200 Gbps"]
+        G0 --- NVS
+        G7 --- NVS
+        CPU --- EFA
+        CPU --- NVME
+    end
+    EFA <== "다른 p5 노드" ==> OUT["UltraCluster 네트워크"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class G0,G7,CPU proc
+    class NVME store
+    class NVS,EFA ctrl
+```
+
 ## 3. 동작 흐름 — 선택 절차
+
+**그림 1-3. 동작 흐름: 인스턴스 선택 절차**
 
 ```mermaid
 flowchart TB

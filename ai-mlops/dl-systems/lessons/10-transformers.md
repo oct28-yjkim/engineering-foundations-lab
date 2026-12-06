@@ -27,6 +27,8 @@
 
 ## 2. 구조: 트랜스포머 블록 (post-norm, PyTorch 기본)
 
+**그림 10-1. 논리 구조: 트랜스포머 블록**
+
 ```mermaid
 flowchart TB
     X["Z (B, T, D)"] --> KQV["Z @ W_KQV (D×3D 하나)<br/>→ split K, Q, V"]
@@ -40,11 +42,30 @@ flowchart TB
     ADD1 --> ADD2
 ```
 
+**그림 10-2. 물리 구조: 어텐션 한 층이 만드는 행렬의 크기**
+
+```mermaid
+flowchart TB
+    X[("입력 B x T x d")] --> QKV["Q·K·V 투영<br/>각 B x h x T x d/h"]
+    QKV --> SC[("점수 행렬 QKᵀ<br/>B x h x T x T<br/>길이 제곱에 비례")]
+    SC --> SM["softmax (마스크 적용)"]
+    SM --> O[("출력 B x T x d")]
+    FA["FlashAttention은 T x T를 HBM에 쓰지 않고<br/>SRAM 타일 단위로 계산"] -.-> SC
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class QKV,SM proc
+    class X,SC,O store
+    class FA ctrl
+```
+
 - 시간을 섞는 곳은 **어텐션 한 군데**뿐입니다. K·Q·V 투영과 FFN은 행(시점)마다 독립인 "미니배치 MLP"입니다.
 - 어텐션 연산 자체에는 파라미터가 없어서, 한 층에서 전 시점을 섞어도 파라미터가 늘지 않습니다.
 - LayerNorm을 잔차 뒤(post-norm, 원 논문)에 둘지 앞(pre-norm)에 둘지는 논쟁 중이라고 Kolter가 짚습니다. 요즘 LLM은 대부분 pre-norm입니다.
 
 ## 3. 동작 흐름: 자기회귀 디코딩 한 스텝을 행렬로
+
+**그림 10-3. 동작 흐름: 자기회귀 디코딩 한 스텝을 행렬로**
 
 ```mermaid
 sequenceDiagram

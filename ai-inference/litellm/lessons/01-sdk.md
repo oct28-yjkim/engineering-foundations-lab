@@ -29,6 +29,8 @@
 
 ## 2. 구조: SDK 호출 한 번의 내부
 
+**그림 1-1. 논리 구조: SDK 호출 한 번의 내부 단계**
+
 ```mermaid
 flowchart LR
     U["litellm.completion(<br/>model='openai/gpt-lab', messages=...)"] --> G["get_llm_provider()<br/>접두어 → 공급자 결정"]
@@ -40,6 +42,27 @@ flowchart LR
     CB --> U2["호출한 코드로 반환"]
 ```
 
+**그림 1-2. 물리 구조: SDK는 내 프로세스 안에서 돈다**
+
+```mermaid
+flowchart TB
+    subgraph APP["내 Python 프로세스"]
+        CODE["내 코드"]
+        LIB["litellm 라이브러리<br/>번역 · 예외 매핑 · 비용 계산"]
+        HTTP["HTTP 클라이언트"]
+        CODE --> LIB --> HTTP
+        ENV["환경 변수<br/>공급자 API 키"] -.-> LIB
+    end
+    HTTP -- "HTTPS" --> P1["공급자 A 엔드포인트"]
+    HTTP -- "HTTPS" --> P2["공급자 B 엔드포인트"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class CODE,LIB,HTTP proc
+    class ENV store
+    class P1,P2 ext
+```
+
 | 부분 | 하는 일 |
 | --- | --- |
 | 공급자 결정 | `anthropic/claude-haiku-5-5` → Anthropic 변환기, `hosted_vllm/lab-model` → vLLM 변환기 |
@@ -49,6 +72,8 @@ flowchart LR
 | 가격표 | `litellm.model_cost` 사전. 이미지에 든 JSON(`model_prices_and_context_window.json`)을 읽음 |
 
 ## 3. 동작 흐름: 오류가 예외로 바뀌기까지
+
+**그림 1-3. 동작 흐름: 오류가 예외로 바뀌기까지**
 
 ```mermaid
 sequenceDiagram

@@ -29,6 +29,8 @@
 
 ## 2. 구조: LLM 수명 주기와 PEFT 위치
 
+**그림 7-1. 논리 구조: LLM 수명 주기와 PEFT 위치**
+
 ```mermaid
 flowchart LR
     P["사전학습<br/>대규모 코퍼스·막대한 연산"] --> S["SFT"] --> R["선호 학습<br/>RLHF(PPO) / DPO"] --> RL["추론 RL(GRPO)<br/>수학·코드·에이전트"] --> D["배포 최적화<br/>06강"]
@@ -38,7 +40,30 @@ flowchart LR
     S -.-> PEFT
 ```
 
+**그림 7-2. 물리 구조: LoRA 미세조정 때 GPU 메모리**
+
+```mermaid
+flowchart TB
+    subgraph GPU["GPU 메모리"]
+        W[("고정 가중치 W<br/>기울기·옵티마이저 상태 없음<br/>QLoRA면 4bit")]
+        AB[("LoRA A·B<br/>랭크 r, 학습 대상")]
+        OPT[("A·B의 기울기와 Adam m·v<br/>작음")]
+        ACT[("활성값<br/>역전파용, 배치·길이에 비례")]
+    end
+    W --> FW["순방향: Wx + BAx"]
+    AB --> FW
+    FW --> ACT
+    ACT --> BW["역전파: A·B만 갱신"]
+    BW --> OPT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class FW,BW proc
+    class W,AB,OPT,ACT store
+```
+
 ## 3. 동작 흐름: GRPO 한 스텝
+
+**그림 7-3. 동작 흐름: GRPO 한 스텝**
 
 ```mermaid
 sequenceDiagram

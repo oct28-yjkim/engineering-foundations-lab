@@ -18,6 +18,8 @@
 
 ## 2. 구조 — 조회와 구매의 경계
 
+**그림 4-1. 논리 구조: 조회와 구매의 경계**
+
 ```mermaid
 flowchart LR
     ME["나 / cb_probe.py"] -->|"조회 (무료)"| D["DescribeCapacityBlockOfferings"]
@@ -27,10 +29,15 @@ flowchart LR
     R --> L["RunInstances / Karpenter / Slurm<br/>예약 ID 지정해 실행"]
 ```
 
+**물리 구조: 해당 없음** — 이 강의는 조회·구매 API를 다룹니다. Capacity Block으로 받은 노드가 놓이는 UltraCluster 배치는 [분산 학습 04강](../../distributed-training/lessons/04-large-scale-stack.md)에서 봅니다.
+
 ## 3. 동작 흐름 — 이진 탐색
+
+**그림 4-2. 동작 흐름: 이진 탐색**
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant C as cb_probe.py
     participant A as EC2 API
     C->>A: p5.48xlarge × 32대, 24시간?

@@ -30,6 +30,8 @@
 
 ## 2. 구조: 세 갈래 기법
 
+**그림 6-1. 논리 구조: 세 갈래 기법**
+
 ```mermaid
 flowchart TB
     subgraph Q["양자화"]
@@ -47,7 +49,35 @@ flowchart TB
     end
 ```
 
+**그림 6-2. 물리 구조: PagedAttention의 KV 블록 풀과 블록 테이블**
+
+```mermaid
+flowchart LR
+    subgraph REQ["요청별 블록 테이블"]
+        T1["요청 A: 논리 블록 0,1,2 → 물리 7,1,4"]
+        T2["요청 B: 논리 블록 0,1 → 물리 3,6"]
+    end
+    subgraph POOL["GPU KV 블록 풀 (블록 = 16토큰)"]
+        P1[("물리 1")]
+        P3[("물리 3")]
+        P4[("물리 4<br/>마지막 블록만 일부 빔")]
+        P6[("물리 6")]
+        P7[("물리 7")]
+    end
+    T1 --> P7
+    T1 --> P1
+    T1 --> P4
+    T2 --> P3
+    T2 --> P6
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class T1,T2 ctrl
+    class P1,P3,P4,P6,P7 store
+```
+
 ## 3. 동작 흐름: 추측 디코딩 한 라운드
+
+**그림 6-3. 동작 흐름: 추측 디코딩 한 라운드**
 
 ```mermaid
 sequenceDiagram
@@ -90,7 +120,7 @@ W4A4(Atom)는 그룹별 부분합을 CUDA 코어에서 변환·스케일해야 �
 - Wanda: 점수 = \|W\| × 입력 활성 L2 노름. 예: 가중치 3(점수 3)은 자르고 −1(점수 8)은 남김.
 - DejaVu: 입력마다 필요한 헤드·뉴런만 실행(활성 파라미터 7배 감소까지 정확도 유지), 앞 층 은닉 상태로 미리 예측해 겹쳐 실행.
 - MoE 배정 3종 중 대부분은 "토큰이 top-k 전문가를 고름"(생성 중 다른 토큰이 필요 없음), 단점은 부하 불균형.
-- KV 선택: SpAtten(누적 어텐션으로 토큰·헤드 계단식 제거), H2O(최근 창 + heavy hitter), Quest(전체 KV 유지, 질의마다 읽을 페이지 선택. DeepSeek DSA 등과 같은 계열).
+- KV 선택: SpAtten(누적 어텐션으로 토큰·헤드 계단식 제거), H2O(최근 창 + heavy hitter), Quest(전체 KV 유지, 쿼리마다 읽을 페이지 선택. DeepSeek DSA 등과 같은 계열).
 
 ### 서빙 지표와 시스템
 

@@ -28,9 +28,11 @@
 
 ## 2. 구조: 운영 배치
 
+**그림 8-1. 물리 구조: 운영 배치**
+
 ```mermaid
 flowchart TB
-    LB["로드밸런서 / Ingress<br/>readiness: /health/readiness"] --> P1 & P2 & P3
+    LB["로드 밸런서 / Ingress<br/>readiness: /health/readiness"] --> P1 & P2 & P3
     subgraph PX["LiteLLM Proxy × N (stateless)"]
         P1["Proxy 1"]
         P2["Proxy 2"]
@@ -41,6 +43,24 @@ flowchart TB
     P1 & P2 & P3 --> UP["공급자들<br/>상용 API · vLLM · llm-d"]
     PR["Prometheus · 경보"] -.-> P1 & P2 & P3
     SEC["비밀 저장소<br/>MASTER_KEY · SALT_KEY · 공급자 키"] -.-> PX
+```
+
+**그림 8-2. 논리 구조: 공유 상태가 어디에 있나**
+
+```mermaid
+flowchart LR
+    PX["Proxy 인스턴스들<br/>상태 없음"] --> K["키 · 팀 · 사용액"]
+    PX --> C["rpm/tpm 카운터 · cooldown · 캐시"]
+    PX --> S["MASTER_KEY · SALT_KEY · 공급자 키"]
+    PX --> CFG["모델 목록 · 라우팅 설정"]
+    K --> PG[("PostgreSQL")]
+    C --> RD[("Redis")]
+    S --> SEC[("비밀 저장소")]
+    CFG --> FILE[("config.yaml 또는 DB")]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PX proc
+    class PG,RD,SEC,FILE store
 ```
 
 `08-ops.yaml`의 운영 항목:
@@ -57,6 +77,8 @@ flowchart TB
 | `callbacks: ["prometheus"]` | | 장애를 모르고 지나감 |
 
 ## 3. 동작 흐름: 의존성별 장애 시 동작 (이 LAB 실측)
+
+**그림 8-3. 동작 흐름: 의존성별 장애 시 동작**
 
 ```mermaid
 flowchart LR
@@ -209,7 +231,7 @@ llapi POST /key/generate '{"key_alias":"after"}' | jq -c '{key_alias}'
 | 발급된 키 요청 성공 | DB 없이도 처리 (`allow_requests_on_db_unavailable: true`) |
 | **발급한 적 없는 키도 성공** | 키를 DB에서 확인할 수 없으니 통과시킴. 이 설정의 대가 |
 | 키 발급 실패 | 관리 기능은 DB가 있어야 함 |
-| readiness는 여전히 `healthy`, `db: disconnected` | 로드밸런서가 Proxy를 빼지 않음 (이 설정에서 의도한 동작) |
+| readiness는 여전히 `healthy`, `db: disconnected` | 로드 밸런서가 Proxy를 빼지 않음 (이 설정에서 의도한 동작) |
 | 재연결까지 수십 초 | DB 클라이언트가 다시 붙는 동안 관리 API 500 |
 
 이 설정은 [공식 문서](https://docs.litellm.ai/docs/proxy/prod)에서도 "Proxy가 외부에 노출되지 않은 VPC 안에 있을 때"를 전제로 합니다. 인터넷에 노출된 게이트웨이라면 끄고(fail-closed), DB를 고가용성으로 운영하는 편이 맞습니다. 어느 쪽이든 **팀이 정하고 문서로 남길 결정**입니다.

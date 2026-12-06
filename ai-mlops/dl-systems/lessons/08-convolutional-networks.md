@@ -26,6 +26,8 @@
 
 ## 2. 구조: 다채널 합성곱을 행렬로 보기
 
+**그림 8-1. 논리 구조: 다채널 합성곱을 행렬로 보기**
+
 ```mermaid
 flowchart LR
     X["입력 x (H×W×C_in)<br/>각 픽셀 x_ij ∈ R^C_in"] --> WIN["k×k 창"]
@@ -34,9 +36,26 @@ flowchart LR
     SUM --> Z["출력 z (H'×W'×C_out)"]
 ```
 
+**그림 8-2. 물리 구조: im2col이 만드는 메모리 버퍼**
+
+```mermaid
+flowchart TB
+    X[("입력 N x H x W x Cin")] --> IM["im2col<br/>창마다 K x K x Cin 원소를 한 행으로 복사"]
+    IM --> COL[("열 행렬<br/>(N·H'·W') x (K·K·Cin)<br/>입력의 약 K² 배 크기")]
+    WT[("가중치 (K·K·Cin) x Cout")] --> MM["행렬곱 1번<br/>BLAS·텐서코어"]
+    COL --> MM
+    MM --> Y[("출력 N x H' x W' x Cout")]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class IM,MM proc
+    class X,COL,WT,Y store
+```
+
 Kolter가 권하는 저장 순서: 입력 **NHWC**, 가중치 **(K, K, C_in, C_out)**. 채널이 마지막이어야 "픽셀 벡터 × 행렬"이 자연스럽다는 이유입니다(PyTorch는 NCHW, (C_out, C_in, K, K)를 쓰고, Kolter는 "드물게 PyTorch에 동의하지 않는 지점"이라고 말함). needle-mini도 내부는 NHWC, `nn.Conv`가 NCHW 입력을 받아 바꿉니다.
 
 ## 3. 동작 흐름: im2col 합성곱 (14강 구현)
+
+**그림 8-3. 동작 흐름: im2col 합성곱 (14강 구현)**
 
 ```mermaid
 sequenceDiagram

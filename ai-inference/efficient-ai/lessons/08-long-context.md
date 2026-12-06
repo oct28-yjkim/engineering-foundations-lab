@@ -23,11 +23,13 @@
 | NIAH | 건초 더미 속 바늘 | 문맥 길이 × 삽입 깊이 격자로 검색 성공 여부 표시 |
 | attention sink | 남는 관심을 버리는 곳 | 의미와 무관하게 첫 토큰들이 큰 어텐션을 받는 현상 |
 | StreamingLLM | 머리말 + 최근 페이지만 | sink 토큰 몇 개 + 최근 창만 KV에 유지 |
-| retrieval head | 색인 담당 | 먼 토큰을 정확히 찾는 헤드. 전체 KV 필요 |
+| retrieval head | 찾아보기 담당 | 먼 토큰을 정확히 찾는 헤드. 전체 KV 필요 |
 | streaming head | 최근 대화 담당 | sink + 최근 창으로 충분한 헤드 |
 | SSM(Mamba) | 요약 노트 하나 | 고정 크기 상태를 입력에 따라 갱신(선형 시간) |
 
 ## 2. 구조: KV를 어떻게 남기나
+
+**그림 8-1. 논리 구조: KV를 어떻게 남기나**
 
 ```mermaid
 flowchart TB
@@ -35,12 +37,32 @@ flowchart TB
     W["Window: 최근 L개<br/>메모리 일정, 첫 토큰 퇴출 순간 붕괴"]
     S["StreamingLLM: sink 4 + 최근 L<br/>메모리 일정, 안정"]
     DU["DuoAttention: retrieval head는 전체<br/>streaming head는 sink + 창"]
-    Q["Quest: 전체 유지, 질의마다<br/>min/max 상한으로 페이지 top-k만 읽음"]
+    Q["Quest: 전체 유지, 쿼리마다<br/>min/max 상한으로 페이지 top-k만 읽음"]
     D --> W --> S --> DU
     D --> Q
 ```
 
+**그림 8-2. 물리 구조: StreamingLLM의 고정 크기 KV 버퍼**
+
+```mermaid
+flowchart LR
+    NEW["새 토큰의 K·V"] --> RING
+    subgraph BUF["KV 캐시 (크기 고정 = sink 4 + L)"]
+        SINK[("sink 슬롯 0~3<br/>처음 토큰, 계속 유지")]
+        RING[("최근 창 L칸<br/>원형 버퍼")]
+    end
+    RING -- "넘치면 가장 오래된 창 토큰 퇴출" --> OUT["버림"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class NEW proc
+    class SINK,RING store
+    class OUT ext
+```
+
 ## 3. 동작 흐름: StreamingLLM으로 토큰 하나 처리
+
+**그림 8-3. 동작 흐름: StreamingLLM으로 토큰 하나 처리**
 
 ```mermaid
 sequenceDiagram
@@ -64,7 +86,7 @@ sequenceDiagram
 
 ### attention sink
 
-softmax는 합이 1이라, 볼 데가 없는 질의도 확률을 어딘가에 버려야 합니다. 인과 마스크에서 첫 위치는 모든 토큰에게 보이므로 쓰레기통이 됩니다. 첫 토큰을 줄바꿈 4개로 바꿔도 퍼플렉시티가 회복되어 **내용이 아니라 위치**가 중요함이 확인됐습니다. sink 4개가 좋은 절충이고, 사전학습 때 전용 학습형 sink 토큰 1개를 두면 1개로 충분합니다. 디퓨전 트랜스포머(배경), BERT([SEP])에서도 관찰됩니다.
+softmax는 합이 1이라, 볼 데가 없는 쿼리도 확률을 어딘가에 버려야 합니다. 인과 마스크에서 첫 위치는 모든 토큰에게 보이므로 쓰레기통이 됩니다. 첫 토큰을 줄바꿈 4개로 바꿔도 퍼플렉시티가 회복되어 **내용이 아니라 위치**가 중요함이 확인됐습니다. sink 4개가 좋은 절충이고, 사전학습 때 전용 학습형 sink 토큰 1개를 두면 1개로 충분합니다. 디퓨전 트랜스포머(배경), BERT([SEP])에서도 관찰됩니다.
 
 ### DuoAttention·Quest·LServe
 
@@ -72,7 +94,7 @@ softmax는 합이 1이라, 볼 데가 없는 질의도 확률을 어딘가에 �
 | --- | --- | --- |
 | DuoAttention | 헤드별 게이트 α를 증류로 학습(32층×32헤드면 스칼라 약 1,000개, 몇 GPU시간)해 retrieval/streaming 분류 | A100 1장 330만 토큰, MHA 메모리 2배↓·디코딩 2배↑, GQA 60%↓·1.5배↑ |
 | Quest | 페이지별 key의 원소별 min/max로 중요도 상한 → top 페이지만 정확 계산 | NIAH에서 약 1% 예산으로 거의 완벽 |
-| LServe | prefill·decode를 블록 희소로 통일. 물리 페이지 64토큰, 논리 페이지 16토큰 점수의 max로 선택, 연속 질의는 선택 재사용 | 큰 페이지의 효율 + 작은 페이지의 정확도 |
+| LServe | prefill·decode를 블록 희소로 통일. 물리 페이지 64토큰, 논리 페이지 16토큰 점수의 max로 선택, 연속 쿼리는 선택 재사용 | 큰 페이지의 효율 + 작은 페이지의 정확도 |
 
 ### Mamba와 하이브리드
 
@@ -130,7 +152,7 @@ eff stream --window 32 --sinks 1
 
 ### LAB 8-3. 이 모델에 sink가 있나
 
-질의 위치 32~255가 각 키에 주는 평균 어텐션을 층별로 잽니다.
+쿼리 위치 32~255가 각 키에 주는 평균 어텐션을 층별로 잽니다.
 
 ```bash
 eff sink
@@ -185,7 +207,7 @@ eff sink
 1. sink 역할은 내용이 아니라 "모든 토큰이 볼 수 있는 첫 위치"라는 위치가 결정함.
 2. 0, 1, 2, 3, 4, 5, 6(캐시 안 순서).
 3. 일정함(sink + 창 크기). 길이가 늘어도 커지지 않음.
-4. 지금은 안 중요해 보여도 나중 질의("A는?")가 오면 B가 중요해짐. 퇴출하면 되돌릴 수 없지만 Quest는 전체를 두고 질의마다 고름.
+4. 지금은 안 중요해 보여도 나중 쿼리("A는?")가 오면 B가 중요해짐. 퇴출하면 되돌릴 수 없지만 Quest는 전체를 두고 쿼리마다 고름.
 5. 어텐션할 키가 최대 68개로 고정이라 길이가 길어져도 스텝당 계산이 늘지 않음.
 
 </details>

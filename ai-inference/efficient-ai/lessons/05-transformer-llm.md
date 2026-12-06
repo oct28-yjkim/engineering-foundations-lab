@@ -23,11 +23,13 @@
 | Pre-norm | 들어가기 전에 정돈 | 블록 입력에 LayerNorm(RMSNorm). 잔차 통로가 깨끗해 학습 안정 |
 | RoPE | 시계 바늘 돌리기 | Q·K를 위치만큼 회전 → 내적이 상대 거리에만 의존 |
 | ALiBi | 거리만큼 감점 | 헤드별 기울기로 먼 토큰 점수를 깎음 |
-| KV 캐시 | 계산해 둔 색인 | 앞 토큰의 K·V를 저장해 재사용 |
-| GQA / MQA | 색인 공유 | 여러 Query 헤드가 K·V 헤드를 그룹으로(GQA) 또는 하나로(MQA) 공유 |
+| KV 캐시 | 계산해 둔 인덱스 | 앞 토큰의 K·V를 저장해 재사용 |
+| GQA / MQA | 인덱스 공유 | 여러 Query 헤드가 K·V 헤드를 그룹으로(GQA) 또는 하나로(MQA) 공유 |
 | MoE | 전문가 회의 | 라우터가 토큰마다 일부 FFN 전문가만 실행 |
 
 ## 2. 구조: 디코더 전용 LLM 블록
+
+**그림 5-1. 논리 구조: 디코더 전용 LLM 블록**
 
 ```mermaid
 flowchart TB
@@ -39,9 +41,29 @@ flowchart TB
     B --> H["RMSNorm → 선형 head → 다음 토큰 확률"]
 ```
 
+**그림 5-2. 물리 구조: 생성 중 GPU 메모리에 있는 것**
+
+```mermaid
+flowchart TB
+    subgraph GPU["GPU HBM"]
+        W[("가중치<br/>모든 층, 요청과 무관하게 고정")]
+        KV[("KV 캐시<br/>층마다 K·V, 토큰 수에 비례해 증가")]
+        ACT[("활성값<br/>현재 토큰의 중간 결과, 작음")]
+    end
+    SM["SM·텐서코어"] -- "토큰마다 가중치 전체 읽기" --> W
+    SM -- "지난 토큰 K·V 읽기, 새 K·V 쓰기" --> KV
+    SM --> ACT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class SM proc
+    class W,KV,ACT store
+```
+
 변형 세 갈래: 인코더-디코더(T5), 인코더 전용(BERT, 토큰 15% 마스킹), 디코더 전용(GPT). 원조 트랜스포머는 더 적은 학습 연산으로 더 높은 BLEU를 냈고, 지금은 디코더 전용이 표준입니다.
 
 ## 3. 동작 흐름: KV 캐시로 토큰 하나 생성
+
+**그림 5-3. 동작 흐름: KV 캐시로 토큰 하나 생성**
 
 ```mermaid
 sequenceDiagram
@@ -79,7 +101,7 @@ Query는 캐시하지 않습니다. 그 토큰이 한 번 쓰고 끝나지만, K
 
 - SwiGLU: 행렬 3개, 은닉 8/3·D로 파라미터 8D²를 유지.
 - Llama 7B: 은닉 4096, 32헤드, 32층. Llama 2: 문맥 4K, 2T 토큰, 70B에 GQA. Llama 3: 15T 토큰, 405B. Mistral 7B가 Llama 2 13B를 이김. Chinchilla: 모델과 데이터를 함께 키워라.
-- 멀티모달: Flamingo(고정 개수 질의로 이미지 요약 + 0에서 시작하는 tanh 게이트 cross-attention), PaLM-E(센서를 토큰으로), RT-2(행동을 토큰으로).
+- 멀티모달: Flamingo(고정 개수 쿼리로 이미지 요약 + 0에서 시작하는 tanh 게이트 cross-attention), PaLM-E(센서를 토큰으로), RT-2(행동을 토큰으로).
 
 ### MoE와 capacity factor
 
