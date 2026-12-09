@@ -101,3 +101,12 @@
 | 분할 누수 | split leakage | 같은 내용의 문서가 학습 세트와 평가 세트에 동시에 들어가는 것 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
 | 격리 | quarantine | 규칙 위반 입력을 버리지 않고 따로 모아 개수·이유를 남기는 것 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
 | 매니페스트 | manifest | 코드·Spark·Java·Python 버전, 설정, 입력 지문을 적은 파일 | [07 연구·캡스톤](lessons/07-research-capstone.md) |
+| 저장 모드 | save mode | 출력 위치에 데이터가 있을 때 규칙. `errorifexists`(기본)·`append`·`overwrite`·`ignore` | [08 테이블·쓰기](lessons/08-tables-writes.md) |
+| 파티션 쓰기 | partitioned write | `partitionBy("dt")`. 열 값마다 `dt=값/` 폴더를 만들고 그 열은 파일 안에 저장하지 않음 | [08 테이블·쓰기](lessons/08-tables-writes.md) |
+| 출력 커미터 | output committer | 태스크가 임시 폴더에 쓴 파일 중 성공한 시도의 것만 최종 위치로 옮기는 부품. Hadoop `FileOutputCommitter` | [08 테이블·쓰기](lessons/08-tables-writes.md) |
+| `_SUCCESS` | — | 작업 커밋이 끝나면 출력 폴더에 만드는 빈 파일. 하류 작업의 완료 확인 표식 | [08 테이블·쓰기](lessons/08-tables-writes.md) |
+| static·dynamic 덮어쓰기 | static/dynamic partition overwrite | `overwrite` 때 폴더 전체를 바꾸는지(static, 기본), 이번에 쓴 파티션만 바꾸는지(dynamic) | [08 테이블·쓰기](lessons/08-tables-writes.md) |
+| 카탈로그 | catalog | 테이블 이름 → 위치·스키마·형식 목록. 기본 `spark_catalog` | [08 테이블·쓰기](lessons/08-tables-writes.md) |
+| 관리형 테이블 | managed table | 웨어하우스 폴더에 저장되고 `DROP TABLE`하면 파일도 지워지는 테이블 | [08 테이블·쓰기](lessons/08-tables-writes.md) |
+| 외부 테이블 | external table | `path`를 지정한 테이블. `DROP TABLE`해도 파일은 남음 | [08 테이블·쓰기](lessons/08-tables-writes.md) |
+| 버킷 | bucket | `bucketBy(N, 열)`. 열 해시로 N개 파일에 나눠 쓴 테이블. 같은 버킷 수끼리 조인하면 셔플 없음 | [08 테이블·쓰기](lessons/08-tables-writes.md) |

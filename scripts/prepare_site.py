@@ -56,7 +56,7 @@ NAME_TITLES = {
     # 코스
     "clickhouse": "ClickHouse", "duckdb": "DuckDB", "mysql": "MySQL", "neo4j": "Neo4j",
     "postgresql": "PostgreSQL", "kafka": "Kafka", "nats": "NATS", "opensearch": "OpenSearch",
-    "qdrant": "Qdrant", "databricks": "Databricks", "spark": "Spark", "supabase": "Supabase",
+    "qdrant": "Qdrant", "databricks": "Databricks", "spark": "Spark", "hadoop": "Hadoop", "supabase": "Supabase",
     "ebpf": "eBPF", "onprem-monitoring": "온프레미스 모니터링", "sentry": "Sentry", "amplitude": "Amplitude", "openbao": "OpenBao",
     "vault": "Vault", "openstack": "OpenStack", "terraform": "Terraform",
     "terragrunt": "Terragrunt", "envoy": "Envoy", "cilium-gateway": "Cilium Gateway API",

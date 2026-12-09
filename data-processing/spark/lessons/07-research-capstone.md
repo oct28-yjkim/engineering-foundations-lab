@@ -1,6 +1,6 @@
 # 07. 연구·캡스톤 딥다이브 — 관찰을 소스와 실험으로 증명하기
 
-[← 06 운영·배포](06-operations.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 06 운영·배포](06-operations.md) · [학습 순서](../learning-path.md) · [다음: 08 테이블·쓰기 →](08-tables-writes.md)
 
 [용어 사전](../glossary.md) · [소스·논문 지도](../source-reading.md) · [Apache Spark 소스(태그 v4.3.0)](https://github.com/apache/spark/tree/v4.3.0) · [RDD 논문(NSDI 2012)](https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia) · [Spark SQL 논문(SIGMOD 2015)](https://people.csail.mit.edu/matei/papers/2015/sigmod_spark_sql.pdf) · [Structured Streaming 논문(SIGMOD 2018)](https://people.eecs.berkeley.edu/~matei/papers/2018/sigmod_structured_streaming.pdf)
 
@@ -301,4 +301,4 @@ ID로 분할한 경우 누수 내용 수: 1 | 내용 해시로 분할한 경우:
 
 ---
 
-[← 06 운영·배포](06-operations.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+[← 06 운영·배포](06-operations.md) · [학습 순서](../learning-path.md) · [다음: 08 테이블·쓰기 →](08-tables-writes.md)

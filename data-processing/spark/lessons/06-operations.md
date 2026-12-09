@@ -108,6 +108,8 @@ flowchart LR
 
 Spark 4.3 Standalone은 Python 애플리케이션의 cluster 배포 모드를 지원하지 않습니다. 그래서 LAB은 client 모드입니다. Spark Connect 서버는 그 자체가 드라이버를 가진 애플리케이션이므로, 클라이언트 입장에서는 드라이버가 원격에 있는 구조가 됩니다.
 
+**YARN에서는 무엇이 달라지나.** Master 역할은 ResourceManager, Worker 역할은 NodeManager가 맡고, 실행기는 "메모리 + 오버헤드"를 최소 할당 배수로 올린 YARN 컨테이너로 뜹니다. Python 애플리케이션도 cluster 모드가 되며, 이때 드라이버는 ApplicationMaster 컨테이너 안에서 돌고 `print` 결과는 `yarn logs`로 읽습니다. 입력이 HDFS면 실행기를 블록이 있는 노드에 두어 `NODE_LOCAL`로 읽습니다. 실제 Hadoop 3.5.0 클러스터에서 client·cluster 모드를 실행하고 컨테이너 크기(AM 1,024MB + 실행기 2 × 1,024MB = 3,072MB)를 맞혀 보는 LAB은 [Hadoop 06 강의](../../hadoop/lessons/06-spark-on-yarn.md)에 있습니다.
+
 ## 3. 동작 흐름
 
 ### 3-1. 애플리케이션 시작과 실행기 배치
