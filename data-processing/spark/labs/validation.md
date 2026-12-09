@@ -14,6 +14,7 @@
 | 05 Structured Streaming | 4 | 파일 소스, 체크포인트 재시작, 워터마크, 상태 |
 | 06 운영 | 6 | Standalone(마스터 1·워커 2), Spark Connect, 이벤트 로그·History Server, REST 6066 노출 확인 |
 | 07 연구 캡스톤 | 3 | 데이터 누수 검사, 격리 행, 결정적 ID 규칙 |
+| 08 테이블·쓰기 | 5 | 출력 파일 수 12·3·24, 쓰는 중 `_temporary`·실패 시 빈 폴더, static 덮어쓰기가 지운 날짜 2개, 관리형·외부 `DROP`, 버킷 조인 `Exchange` 0 (2026-12-09 추가) |
 
 기기마다 조금 바뀌는 크기 값(스필 MiB, 셔플 쓰기 KiB, 캐시 MiB)은 [lab.yaml](lab.yaml) `runner.masks`로 가리고 0은 그대로 비교한다. `test_*.py` 70개 통과.
 

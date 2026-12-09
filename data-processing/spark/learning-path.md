@@ -26,12 +26,13 @@ Spark는 DataFrame 변환을 바로 실행하지 않고 계획을 쌓아 두었�
 | 05 | [Structured Streaming](lessons/05-structured-streaming.md) | 5-1 워터마크, 5-2 체크포인트, 5-4 재실행 | 늦은 이벤트 포함·버림 기록, 덧붙이기 중복 vs 멱등 쓰기 |
 | 06 | [운영·배포](lessons/06-operations.md) | 6-1 클러스터, 6-3 실행기 강제 종료, 6-4 History Server, 6-5 Connect | 실행기 손실 후 정답 완료, 끝난 앱의 작업 조회, JVM 없는 클라이언트 |
 | 07 | [연구·캡스톤](lessons/07-research-capstone.md) | 7-1 소스 읽기, 7-2 가설 실험, 7-3 캡스톤 뼈대 | 소스 커밋 = 실행 버전, 예측대로 분할 0/1, 오라클과 같은 결과 |
+| 08 | [테이블·쓰기](lessons/08-tables-writes.md) | 8-1 출력 파일 수, 8-2 커밋, 8-3 덮어쓰기, 8-5 버킷 | 파일 수 예측 = 실측(12·3·24), static이 지운 날짜 2개, 버킷 조인 `Exchange` 0 |
 
 전체 LAB을 한 번에 검증하려면 저장소 루트에서 `python3 scripts/lab_run.py data-processing/spark`를 실행합니다(약 10분, `lab_up` → 모든 블록 → `lab_check` → `lab_down`).
 
 ## 4. 어디까지 제공되는가
 
-- 모든 LAB은 한 호스트에서 돌아갑니다. 다중 호스트 장애, YARN·Kubernetes, 외부 셔플 서비스, 클라우드 객체 저장소, Kafka·Delta 연결은 이 코스 LAB 범위 밖입니다.
+- 모든 LAB은 한 호스트에서 돌아갑니다. YARN·HDFS 위의 Spark는 [Hadoop 06 강의](../hadoop/lessons/06-spark-on-yarn.md)에서 다룹니다. 다중 호스트 장애, Kubernetes, 외부 셔플 서비스, 클라우드 객체 저장소, Kafka·Delta 연결은 이 코스 LAB 범위 밖입니다.
 - 06 강의의 실행기 강제 종료는 같은 호스트의 프로세스 하나를 멈추는 것입니다. 노드 전체 손실·네트워크 분할과 같지 않습니다.
 - 07 강의는 소스를 읽기만 합니다. 소스 빌드와 upstream 테스트는 [소스·논문 지도](source-reading.md)의 BUILD 단계(선택)입니다.
 

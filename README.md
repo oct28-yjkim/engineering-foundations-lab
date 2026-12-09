@@ -1,8 +1,8 @@
 # Engineering Foundations Lab — Zero to Hero
 
-> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 51개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
+> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 52개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
 
-데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, DuckDB, Neo4j, DB 내부 구조(CMU 15-445), OLAP 내부 구조(CMU 15-721), Apache Kafka, NATS, Sentry, Amplitude, eBPF, 온프레미스 모니터링(Prometheus·Loki·Tempo·Thanos·Zabbix), Supabase, Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, AWS·GCP·Azure 관리형 서비스 운영, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), 온톨로지(RDF·OWL·SHACL 기반 AI 에이전트), Kubeflow, vLLM, llm-d, LiteLLM(AI 게이트웨이), 효율적 AI(MIT 6.5940: 프루닝·양자화·KV 캐시·장문맥·분산 학습), AWS GPU 인프라(용량 계획·분산 학습·클라우드 GPU 서빙), DL 시스템(CMU 10-414)과 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
+데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, DuckDB, Neo4j, DB 내부 구조(CMU 15-445), OLAP 내부 구조(CMU 15-721), Apache Kafka, NATS, Sentry, Amplitude, eBPF, 온프레미스 모니터링(Prometheus·Loki·Tempo·Thanos·Zabbix), Supabase, Apache Hadoop(HDFS·YARN·MapReduce), Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, AWS·GCP·Azure 관리형 서비스 운영, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), 온톨로지(RDF·OWL·SHACL 기반 AI 에이전트), Kubeflow, vLLM, llm-d, LiteLLM(AI 게이트웨이), 효율적 AI(MIT 6.5940: 프루닝·양자화·KV 캐시·장문맥·분산 학습), AWS GPU 인프라(용량 계획·분산 학습·클라우드 GPU 서빙), DL 시스템(CMU 10-414)과 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
 
 SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 스트리밍, 관측, 인증·인가, 성능 측정, 소스 코드 분석을 연결합니다. 가장 높은 단계의 완료 기준은 낯선 현상을 최소 재현으로 줄이고, 원인을 코드와 측정값으로 설명하며, 수정안의 회귀를 검증하는 것입니다.
 
@@ -20,7 +20,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [데이터베이스](databases/README.md) | 저장·트랜잭션·실행 엔진·복구 | PostgreSQL · ClickHouse · MySQL · DuckDB · Neo4j · DB 내부 구조(CMU 15-445) · OLAP 내부 구조(CMU 15-721) |
 | [이벤트 스트리밍](streaming/README.md) | 로그·전달·재처리·복제 | Kafka · NATS |
 | [검색](search/README.md) | 인덱스·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
-| [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
+| [데이터 처리·Lakehouse](data-processing/README.md) | 분산 저장·실행 엔진과 관리형 데이터 플랫폼 | Hadoop · Spark · Databricks |
 | [앱 백엔드 플랫폼](platforms/README.md) | 인증·권한·API·Realtime·Storage | Supabase |
 | [관측](observability/README.md) | 오류·trace·리눅스 커널·GPU 지표 관측, 자체 데이터센터의 지표·로그·트레이스·알림 | Sentry · eBPF · 온프레미스 모니터링 · GPU 관측 |
 | [제품 분석](product-analytics/README.md) | 행동 이벤트·사용자 식별·전환·유지 분석 | Amplitude |
@@ -86,6 +86,7 @@ docker compose -f streaming/kafka/compose.yaml config --services
 - **온프레미스 모니터링:** [compose.yaml](observability/onprem-monitoring/labs/compose.yaml) 하나로 가상 데이터센터(서버 4·스위치 2·BMC 2)와 Prometheus·Loki·Tempo·Grafana·Alertmanager·Thanos를 띄웁니다. `source observability/onprem-monitoring/labs/env.sh && lab_up`, 메모리 약 1.6GB(Zabbix 비교 시 약 1.9GB). [검증 범위](observability/onprem-monitoring/labs/validation.md)를 확인합니다.
 - **eBPF:** [환경 준비](observability/ebpf/environment.md)에서 Ubuntu 22.04/24.04 또는 Amazon Linux 2023 VM·EC2에 bpftrace·BCC를 설치합니다(Windows는 Hyper-V VM 또는 WSL2). LAB 스크립트는 bash이며, [04 강의](observability/ebpf/lessons/04-prometheus-exporter.md)의 ebpf_exporter + Prometheus Compose는 코스 디렉터리에 별도로 있습니다. [검증 범위](observability/ebpf/labs/validation.md)를 확인합니다.
 - **NATS:** [서버 바이너리 + SDK runner](streaming/nats/labs/native.md)를 제공합니다. 자신의 서버를 잠시 실행하고 종료하는 정확성 실습이며, 지속 서버·monitoring endpoint는 별도 준비합니다.
+- **Hadoop:** [compose.yaml](data-processing/hadoop/labs/compose.yaml) 하나로 NameNode·ResourceManager·JobHistory·워커 3대(랙 2개)·게이트웨이 Hadoop 3.5.0 클러스터를 띄웁니다. `source data-processing/hadoop/labs/env.sh && lab_up`, 메모리 약 6GB. 06 강의는 같은 클러스터에 Spark 4.3.0을 올립니다. [검증 범위](data-processing/hadoop/labs/validation.md)를 확인합니다.
 - **Spark:** [PySpark + JVM 로컬 runner](data-processing/spark/labs/README.md)를 제공합니다. 기본 runner는 UI를 끄므로 [UI·event log·History Server 관측](data-processing/spark/operations.md)은 추가 구성이 필요합니다.
 - **GPU 관측:** [00–08 실행 LAB](ai-inference/gpu-observability/labs/README.md)에서 CUDA·임베딩·vLLM/TEI 부하와 관측을 함께 실행합니다. [수집 스택](ai-inference/gpu-observability/labs/05-metrics.md)은 별도 Docker 명령·Prometheus/Grafana 설정을 사용하며 Compose는 필요 없습니다.
 
@@ -159,6 +160,7 @@ OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심�
 | NATS | [격리 서버·SDK](streaming/nats/labs/README.md) | [소비자·ACK·slow 소비자·stream 상태](streaming/nats/operations.md) |
 | OpenSearch | [정상 기능·원리·관측부터](search/opensearch/labs/README.md) | [5개 단계형 사건](search/opensearch/labs/incidents.md), [query 관측](search/opensearch/labs/observation.md), [3→4노드 확장](search/opensearch/labs/scaling-incidents.md) |
 | Qdrant | [고정 벡터·실제 REST](search/qdrant/labs/README.md) | [필터·hybrid·오류 복구](search/qdrant/operations.md), [고급 기능](search/qdrant/labs/advanced.md), [3노드 복제](search/qdrant/labs/cluster.md) |
+| Hadoop | [Hadoop 3.5.0 Compose 클러스터](data-processing/hadoop/labs/README.md) | [노드 손실·손상 복제본·디커미션·복구 멈춤 훈련](data-processing/hadoop/lessons/07-operations-incidents.md) |
 | Spark / Databricks | [실제 Spark](data-processing/spark/labs/README.md), [관리형 환경 준비](data-processing/databricks/labs/README.md) | [Spark UI·skew·spill](data-processing/spark/operations.md), [query/job·권한·비용](data-processing/databricks/operations.md) |
 | Sentry / Supabase | [Sentry 준비](observability/sentry/labs/local-lab.md), [Supabase 준비](platforms/supabase/labs/local-lab.md) | [오류·trace·ingestion](observability/sentry/operations.md), [DB/pool·Auth/RLS·서비스별 오류](platforms/supabase/operations.md) |
 | Amplitude | [웹 SDK 앱·모바일 실습](product-analytics/amplitude/labs/README.md), [테스트 프로젝트 준비](product-analytics/amplitude/environment.md) | [수집 누락·중복·identity·분석 수치 불일치·확장 제약](product-analytics/amplitude/operations.md) |

@@ -12,7 +12,7 @@
 | [데이터베이스](databases/README.md) | 저장·트랜잭션·실행 엔진·복구 | PostgreSQL · ClickHouse · MySQL · DuckDB · Neo4j · DB 내부 구조(CMU 15-445) · OLAP 내부 구조(CMU 15-721) |
 | [이벤트 스트리밍](streaming/README.md) | 로그·전달·재처리·복제 | Kafka · NATS |
 | [검색](search/README.md) | 인덱스·relevance·벡터/하이브리드 검색 | OpenSearch · Qdrant |
-| [데이터 처리·Lakehouse](data-processing/README.md) | 분산 실행 엔진과 관리형 데이터 플랫폼 | Spark · Databricks |
+| [데이터 처리·Lakehouse](data-processing/README.md) | 분산 저장·실행 엔진과 관리형 데이터 플랫폼 | Hadoop · Spark · Databricks |
 | [앱 백엔드 플랫폼](platforms/README.md) | 인증·권한·API·Realtime·Storage | Supabase |
 | [관측](observability/README.md) | 오류·trace·리눅스 커널·GPU 지표 관측, 자체 데이터센터의 지표·로그·트레이스·알림 | Sentry · eBPF · 온프레미스 모니터링 · GPU 관측 |
 | [제품 분석](product-analytics/README.md) | 행동 이벤트·사용자 식별·전환·유지 분석 | Amplitude |
@@ -92,6 +92,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | eBPF | [환경 준비](observability/ebpf/environment.md) → [00 개요](observability/ebpf/lessons/00-overview.md) | 00 구조·첫 프로그램 → bpftrace 기본 → BCC 도구 → 증상별 모니터링 시나리오 → Prometheus 상시 수집 |
 | 온프레미스 모니터링 | [코스 개요](observability/onprem-monitoring/README.md) → [00 개요](observability/onprem-monitoring/lessons/00-overview.md) | 00 가상 데이터센터 → Prometheus·SNMP·Redfish → 서비스 디스커버리 → Loki·Tempo → Alertmanager·Thanos → Zabbix 비교 → 10 장애 훈련 |
 | Supabase | [순서·기능·실습·지원 범위](platforms/supabase/learning-path.md) | Postgres·API: 요청이 거치는 역할과 데이터 경계를 그린다 → 운영/평가 또는 다음 학습 |
+| Apache Hadoop | [순서·기능·실습·지원 범위](data-processing/hadoop/learning-path.md) | 00 클러스터·첫 작업 → HDFS 블록·복제·장애 → NameNode 메타데이터 → YARN 자원 → MapReduce → Spark on YARN → 07 운영·장애 훈련 |
 | Apache Spark | [순서·기능·실습·지원 범위](data-processing/spark/learning-path.md) | 실행 모델: lazy plan과 실행 attempt를 구분한다 → 운영/평가 또는 다음 학습 |
 | Databricks | [순서·기능·실습·지원 범위](data-processing/databricks/learning-path.md) | 플랫폼·runtime: 실행 주체와 runtime 지문을 고정한다 → 운영/평가 또는 다음 학습 |
 | Terraform | [순서·기능·실습·지원 범위](provisioning/terraform/learning-path.md) | 01 HCL·값 → 그래프·provider·state·plan·모듈·테스트·복구 딥다이브 → 07 내부 구조 |
