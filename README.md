@@ -25,6 +25,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [관측](observability/README.md) | 오류·trace·리눅스 커널·GPU 지표 관측, 자체 데이터센터의 지표·로그·트레이스·알림 | Sentry · eBPF · 온프레미스 모니터링 · GPU 관측 |
 | [제품 분석](product-analytics/README.md) | 행동 이벤트·사용자 식별·전환·유지 분석 | Amplitude |
 | [비밀 관리](secrets-management/README.md) | 비밀 수명·workload 인증·암호 서비스(CNCF Key Management) | OpenBao · Vault |
+| [ID·접근 관리](identity/README.md) | 사용자 명부·SSO·MFA·OIDC/SAML·API 접근 범위·계정 프로비저닝(SCIM) | Okta |
 | [프로비저닝](provisioning/README.md) | IaC·state·사설 클라우드(CNCF Provisioning) | Terraform · Terragrunt · OpenStack |
 | [매니지드 클라우드 운영](managed-cloud/README.md) | 퍼블릭 클라우드 관리형 서비스 운영: IAM·네트워크·관리형 K8s·DB·관측·비용·장애 | AWS · GCP · Azure |
 | [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |

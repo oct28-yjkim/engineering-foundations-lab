@@ -68,6 +68,7 @@ NAME_TITLES = {
     "aws": "AWS", "gcp": "GCP", "azure": "Azure",
     "litellm": "LiteLLM", "benchmarks": "벤치마크", "dl-systems": "DL 시스템(CMU 10-414)",
     "efficient-ai": "효율적 AI (MIT 6.5940)",
+    "okta": "Okta",
     # 코스 안의 공통 폴더
     "lessons": "강의", "labs": "실습", "advanced": "심화", "shared": "공통",
     "common": "공통", "templates": "양식", "examples": "예제", "references": "참고 자료",
