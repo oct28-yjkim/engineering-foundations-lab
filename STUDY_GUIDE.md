@@ -17,6 +17,7 @@
 | [관측](observability/README.md) | 오류·trace·리눅스 커널·GPU 지표 관측, 자체 데이터센터의 지표·로그·트레이스·알림 | Sentry · eBPF · 온프레미스 모니터링 · GPU 관측 |
 | [제품 분석](product-analytics/README.md) | 행동 이벤트·사용자 식별·전환·유지 분석 | Amplitude |
 | [비밀 관리](secrets-management/README.md) | 비밀 수명·workload 인증·암호 서비스(CNCF Key Management) | OpenBao · Vault |
+| [ID·접근 관리](identity/README.md) | 사용자 명부·SSO·MFA·OIDC/SAML·API 접근 범위·계정 프로비저닝(SCIM) | Okta |
 | [프로비저닝](provisioning/README.md) | IaC·state·사설 클라우드(CNCF Provisioning) | Terraform · Terragrunt · OpenStack |
 | [매니지드 클라우드 운영](managed-cloud/README.md) | 퍼블릭 클라우드 관리형 서비스 운영: IAM·네트워크·관리형 K8s·DB·관측·비용·장애 | AWS · GCP · Azure |
 | [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
@@ -64,6 +65,7 @@
 | 온프레미스 모니터링 | [온프레미스 모니터링](observability/onprem-monitoring/README.md): 서버·스위치·BMC 지표 → 서비스 디스커버리 → 로그·트레이스 → 알림·HA → Zabbix 비교 → 장애 훈련, 이후 eBPF로 커널 수준 원인 분석 | 클라우드 관리형 모니터링이 없는 데이터센터에서 수집·저장·알림을 직접 구성하고 감지 시간을 잰다 |
 | Lakehouse | Spark → Databricks → Lakehouse 연구 | 실행 엔진 이해 후 관리형 권한·배포·비용으로 확장 |
 | 비밀 관리 | Vault·OpenBao 통합 강의 00~08 → 제품 비교·전환 | 같은 API로 배우고 제품/edition 지원 차이를 따로 확인 |
+| ID·접근 관리 | [Okta](identity/okta/learning-path.md): 명부 → OIDC → SAML → 세션·MFA → API 보호 → SCIM → 운영, 이후 비밀 관리로 비밀값·토큰 보관 | 로그인 한 번이 토큰·어설션·앱 계정으로 이어지는 흐름을 표준(OIDC·SAML·SCIM) 단위로 확인 |
 | ML·DL·LLM 원리 | 수학 → ML → DL → LLM 논문, ML 이후 ML systems 병행 | 수식·학습·평가를 먼저 검산 |
 | GPT 학습과 서빙 | DL 기초 → tiny GPT CPU 학습/export → vLLM GPU → llm-d CPU router → GPU backend | 모델 생성과 추론·라우팅을 별도 관문으로 확인 |
 | Kubeflow | 환경 선택 → CPU 기본 8회 → GPT-2 × Kubeflow | 작은 모델로 플랫폼을 익힌 뒤 직접 학습기를 연결 |
@@ -104,6 +106,7 @@ Kubeflow와 vLLM/llm-d는 서로의 필수 설치 조건이 아닙니다. GPU가
 | OpenSearch | [순서·기능·실습·지원 범위](search/opensearch/learning-path.md) | schema·분석기: text와 keyword는 검색 계약이 다르다 → 운영/평가 또는 다음 학습 |
 | Qdrant | [순서·기능·실습·지원 범위](search/qdrant/learning-path.md) | 벡터·filter: 표현 계약과 검색 자격 조건을 고정한다 → 운영/평가 또는 다음 학습 |
 | OpenBao · Vault | [통합 딥다이브 순서·실습](secrets-management/README.md) | 00 구조·첫 비밀 → Seal·인증·KV·동적 DB·Transit·PKI·감사·Raft 딥다이브(두 제품 공통 LAB) → 제품 비교·전환 |
+| Okta | [순서·기능·실습](identity/okta/learning-path.md) | 00 구조·첫 토큰 → Universal Directory·OIDC·SAML·세션·MFA·API 보호·SCIM 딥다이브(로컬 Keycloak LAB) → 07 운영·장애 훈련 |
 | MCP | [순서·기능·실습·지원 범위](ai-agents/mcp/learning-path.md) | 구조·revision: 명세 세대와 SDK 동작을 고정한다 → 운영/평가 또는 다음 학습 |
 | 온톨로지 | [순서·기능·실습](ai-agents/ontology/learning-path.md) | 00 구조·첫 그래프 → RDF·추론·SPARQL·SHACL 딥다이브 → 05 업무 행동 → 06 온톨로지 기반 에이전트 → 07 운영·장애 훈련 |
 | Kubeflow | [순서·기능·실습·지원 범위](ai-mlops/kubeflow/learning-path.md) | 환경·Profile: 사용자 작업 공간과 cluster 자원을 구분한다 → 운영/평가 또는 다음 학습 |

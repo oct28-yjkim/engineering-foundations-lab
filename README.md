@@ -1,6 +1,6 @@
 # Engineering Foundations Lab — Zero to Hero
 
-> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 52개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
+> **처음이라면 [전체 학습 지도](STUDY_GUIDE.md)에서 코스 하나를 선택하세요.** 53개 학습 경로가 개념 설명 → 실행 → 결과 확인 → 다음 단계와 기능별 제공 범위를 연결합니다.
 
 데이터·AI 시스템을 사용하는 단계에서 출발해 **동작을 예측하고, 내부 구현을 추적하며, 장애와 성능 문제를 증거로 설명하는 엔지니어**로 성장하기 위한 한국어 교육 과정입니다. 현재 PostgreSQL, ClickHouse, MySQL, DuckDB, Neo4j, DB 내부 구조(CMU 15-445), OLAP 내부 구조(CMU 15-721), Apache Kafka, NATS, Sentry, Amplitude, eBPF, 온프레미스 모니터링(Prometheus·Loki·Tempo·Thanos·Zabbix), Supabase, Apache Hadoop(HDFS·YARN·MapReduce), Apache Spark, Databricks, Terraform, Terragrunt, OpenStack, AWS·GCP·Azure 관리형 서비스 운영, OpenSearch, Qdrant, OpenBao, HashiCorp Vault, MCP(Model Context Protocol), 온톨로지(RDF·OWL·SHACL 기반 AI 에이전트), Kubeflow, vLLM, llm-d, LiteLLM(AI 게이트웨이), 효율적 AI(MIT 6.5940: 프루닝·양자화·KV 캐시·장문맥·분산 학습), AWS GPU 인프라(용량 계획·분산 학습·클라우드 GPU 서빙), DL 시스템(CMU 10-414)과 ML·DL·LLM 논문 실험 및 GPU 관측 트랙을 제공합니다.
 
@@ -25,6 +25,7 @@ SQL 작성, 저장 구조, 실행 엔진, 동시성, 복구, 복제, 이벤트 �
 | [관측](observability/README.md) | 오류·trace·리눅스 커널·GPU 지표 관측, 자체 데이터센터의 지표·로그·트레이스·알림 | Sentry · eBPF · 온프레미스 모니터링 · GPU 관측 |
 | [제품 분석](product-analytics/README.md) | 행동 이벤트·사용자 식별·전환·유지 분석 | Amplitude |
 | [비밀 관리](secrets-management/README.md) | 비밀 수명·workload 인증·암호 서비스(CNCF Key Management) | OpenBao · Vault |
+| [ID·접근 관리](identity/README.md) | 사용자 명부·SSO·MFA·OIDC/SAML·API 접근 범위·계정 프로비저닝(SCIM) | Okta |
 | [프로비저닝](provisioning/README.md) | IaC·state·사설 클라우드(CNCF Provisioning) | Terraform · Terragrunt · OpenStack |
 | [매니지드 클라우드 운영](managed-cloud/README.md) | 퍼블릭 클라우드 관리형 서비스 운영: IAM·네트워크·관리형 K8s·DB·관측·비용·장애 | AWS · GCP · Azure |
 | [서비스 네트워킹](service-network/README.md) | 프록시·Gateway API·서비스 메시 | Envoy · Cilium Gateway API · Istio |
