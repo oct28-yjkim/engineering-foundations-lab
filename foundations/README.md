@@ -4,7 +4,7 @@
 
 **서버 성능을 살펴보려면** [POSIX·Linux 8주](posix-linux/README.md) → [NUMA 4주](numa/README.md) → [하드웨어 가속 12주](acceleration/README.md) 순서로 읽습니다. 이미 Linux를 사용한다면 궁금한 단계에서 바로 시작하세요.
 
-[주문 세 건](../README.md#주문은-세-건인데-고객은-몇-명일까요)을 손으로 세어 봤다면 컴퓨터에도 같은 질문을 해 볼까요? [첫 SQL 실습](systems-foundations.md)에서는 세 줄을 직접 입력하므로 예제 파일을 받을 필요가 없습니다. 화면에 나올 숫자를 먼저 예상하고 글만 읽어도 됩니다.
+**SQL이 처음이라면** 브라우저에서 [주문 수와 고객 수를 비교해 보세요](../first-lab.md). [첫 SQL 실습](systems-foundations.md#세-줄을-세는-세-가지-방법)에서는 같은 주문 세 건을 데이터베이스로 셉니다.
 
 ## 명령은 어디에 입력하나요?
 
