@@ -142,6 +142,8 @@ Docker Hub 이미지 받기가 막혔다면 `mirror.gcr.io/<이름>` 미러나 �
 
 ## 관련 코스
 
+수집한 숫자의 의미부터 확인하려면 [Linux 한 대의 메모리와 디스크](../linux-monitoring/README.md)부터 살펴보세요. [수집이 끊긴 1분](../linux-monitoring/lessons/06-timeline.md)에서는 주문 로그와 `up`을 함께 읽습니다.
+
 | 코스 | 연결 |
 | --- | --- |
 | [eBPF](../ebpf/README.md) | 이 코스의 지표로 "어느 서버"까지 좁힌 뒤, 커널 이벤트로 "어느 프로세스·어느 syscall"까지 내려감. ebpf_exporter로 Prometheus에 합치기 |

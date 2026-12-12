@@ -25,7 +25,7 @@
 - **[AI를 배우고 앱에 연결하기](#ai를-배우고-앱에-연결하기)** · AI 모델 원리 / MLOps / AI 추론 / AI 에이전트
 - **[실습 뒤에 할 일](#실습-뒤에-할-일)** · 문제 해결 / 프로젝트 / 심화 학습
 
-**질문**을 누르면 첫 글이나 실습이 열리고, **과정 이름**을 누르면 그 과정의 순서나 준비 안내가 열립니다. 58개 경로 중 필요한 것만 고르세요. [실습 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서는 비용과 검증 범위를 따로 볼 수 있습니다.
+**질문**을 누르면 첫 글이나 실습이 열리고, **과정 이름**을 누르면 그 과정의 순서나 준비 안내가 열립니다. 59개 경로 중 필요한 것만 고르세요. [실습 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서는 비용과 검증 범위를 따로 볼 수 있습니다.
 
 ## 데이터를 저장하고 분석하기
 
@@ -107,6 +107,7 @@
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
 | [Sentry](observability/sentry/learning-path.md) | [오류 번호를 받았는데 왜 화면에 기록이 없을까요?](observability/sentry/lessons/00-overview-first-event.md) | Node.js, 로컬에서 시작 |
+| [Linux 모니터링](observability/linux-monitoring/README.md) | [주문은 세 건인데 왜 답이 늦을까요?](observability/linux-monitoring/lessons/00-first-request.md) | Linux 또는 WSL2, Bash와 Python 3 |
 | [온프레미스 모니터링](observability/onprem-monitoring/README.md) | [그래프가 끊겼을 때 서버와 수집기 중 어디를 먼저 볼까요?](observability/onprem-monitoring/lessons/00-overview.md) | Docker Compose |
 | [eBPF](observability/ebpf/environment.md) | [어느 프로그램이 갑자기 파일을 많이 열었을까요?](observability/ebpf/lessons/00-overview.md) | 지원되는 Linux와 권한 |
 
@@ -117,6 +118,8 @@
 | [Amplitude](product-analytics/amplitude/learning-path.md) | [구매 과정은 세 단계인데 전송 기록은 왜 한 건일까요?](product-analytics/amplitude/lessons/00-overview-first-event.md) | 로컬 예제와 웹 SDK |
 
 ## 서버와 네트워크 이해하기
+
+화면은 뜨지만 주문 조회가 느리다면 [Linux 한 대에서 응답 시간 재기](observability/linux-monitoring/lessons/00-first-request.md)부터 시작하세요. CPU, 메모리, 디스크, 네트워크 중 어디를 더 살펴볼지 판단하는 연습입니다.
 
 요청은 도착하는데 파일을 보낼 때만 느려진다면 [CPU와 메모리 배치](foundations/numa/README.md)를 확인하고 [전송을 마치는 데 든 CPU 시간](foundations/acceleration/lessons/04-nic.md)을 비교해 보세요. 커널이 어느 순간에 기다렸는지 보고 싶다면 [eBPF](observability/ebpf/README.md)로 이어집니다.
 

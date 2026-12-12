@@ -12,6 +12,8 @@ eBPF는 **리눅스 커널을 고치거나 재부팅하지 않고, 커널 안에
 
 ## 시작하기
 
+`top`에서 본 CPU 사용률과 응답 시간이 왜 다를 수 있는지 궁금하다면 [Linux CPU 실습](../linux-monitoring/lessons/01-cpu.md)부터 해 보세요. 실행 대기까지 구별할 단서가 필요할 때 이 과정의 `runqlat`으로 이어집니다.
+
 | 순서 | 문서 | 내용 |
 | --- | --- | --- |
 | ① | [환경 준비](environment.md) | Ubuntu·Amazon Linux 2023 설치 차이, Windows는 Hyper-V VM·EC2·WSL2 중 선택 |

@@ -4,6 +4,8 @@
 
 결제가 느려졌다는 연락을 받았습니다. 평소에 1초가 걸리던 화면이 5초가 됐다는 말과, 항상 5초쯤 걸렸다는 말은 전혀 다릅니다. 지금의 숫자와 나란히 놓고 볼 평소 기록이 먼저 필요합니다.
 
+[Linux 모니터링 첫 실습](../observability/linux-monitoring/lessons/00-first-request.md)에서 주문 세 건으로 평소 기록을 만듭니다. [두 번의 지연을 진단하는 실습](../observability/linux-monitoring/lessons/07-drill.md)에서는 같은 입력으로 두 가설을 비교하고 회복 근거를 세 문장으로 남깁니다.
+
 처음이라면 [전체 학습 지도](../STUDY_GUIDE.md)에서 고른 실습을 한 번 마치고, 같은 입력을 썼을 때의 결과와 걸린 시간을 적어 두세요. 아래에서 해당 제품을 찾은 뒤 조건을 하나만 바꿔 봅니다. 원래대로 돌렸을 때 결과와 시간도 돌아왔는지 확인하면 됩니다.
 
 요청을 받는 프로세스가 아예 열리지 않았다면 [Linux 서비스 장애 실습](../foundations/posix-linux/lessons/07-incident-lab.md)에서 설정 누락과 접근 권한을 확인합니다. 백업 시간대에만 응답이 늦다면 [처리 시간과 CPU 비용을 나눠 보는 실습](../foundations/acceleration/labs/README.md)으로 이어가세요.

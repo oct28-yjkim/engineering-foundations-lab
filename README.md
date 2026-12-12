@@ -21,6 +21,8 @@
 
 ## 새로 올라온 글
 
+[주문은 세 건인데 왜 답이 늦을까요?](observability/linux-monitoring/lessons/00-first-request.md) 두 번 모두 120밀리초가 걸렸습니다. 한 번은 그동안 줄곧 계산했고, 다른 한 번은 거의 계산하지 않았습니다. 두 기록을 어떻게 구별할까요? **Linux 모니터링 00** · [내 컴퓨터에서 따라 하기](observability/linux-monitoring/README.md#실습-준비)
+
 [파일 검사가 20배 빨라지면 백업도 그만큼 빨라질까?](foundations/acceleration/lessons/09-accelerators.md) 같은 데이터를 두 방법으로 검사했습니다. 먼저 검사값이 같은지 확인하고, 빨라진 구간이 백업에서 얼마나 긴지 따져 봅니다. **인프라 하드웨어 가속 09** · [NUMA 다음 12주 과정](foundations/acceleration/README.md)
 
 [영수증을 세 번 저장했는데 왜 한 장도 못 열까요?](distributed-storage/ceph/lessons/00-why-ceph.md) 서버 하나를 껐을 때 어떤 사본이 남는지 화면에서 직접 확인해 보세요. **Ceph 00** · 설치 없이 시작 · [분산 스토리지 12강](distributed-storage/ceph/learning-path.md)

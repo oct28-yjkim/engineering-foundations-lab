@@ -39,6 +39,7 @@ POSIX.1-2024를 명세 참고 기준으로 삼습니다. C 예제는 공통으�
 
 ## 다음 과정
 
+- [Linux 모니터링](../../observability/linux-monitoring/README.md)에서 같은 주문이 늦어지는 두 상황을 재현하고 CPU 시간·메모리·입출력·소켓 기록을 비교합니다.
 - [eBPF](../../observability/ebpf/README.md)에서 `strace`와 `/proc`로 익힌 관측을 커널 이벤트·지연 측정까지 확장합니다.
 - [서비스 네트워킹](../../service-network/README.md)에서 TCP 리스너와 HTTP 응답 진단을 프록시와 메시 경로에 적용합니다.
 - [OpenStack](../../provisioning/openstack/README.md)에서 개별 VM·네트워크·디스크가 인프라에서 제공되는 과정을 이어서 봅니다.

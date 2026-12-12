@@ -41,6 +41,8 @@ docker compose -f streaming/kafka/compose.yaml config --services
 
 ### 도구별 추가 준비
 
+- **Linux 모니터링**은 [실습 준비](observability/linux-monitoring/README.md#실습-준비)에서 시작합니다. Linux나 WSL2에서 Bash와 Python 표준 라이브러리로 주문을 조회합니다. Docker나 관리자 권한은 필요 없습니다. [실측 기록과 범위](observability/linux-monitoring/labs/validation.md)도 함께 확인하세요.
+
 - **Ceph** [설치 없이 사본 배치 보기](distributed-storage/ceph/lessons/00-why-ceph.md)부터 시작합니다. [열두 가지 원리 실습](distributed-storage/ceph/labs/README.md)은 Python 표준 라이브러리를 사용합니다. 실제 클러스터 구축에는 격리된 가상 머신과 전용 빈 디스크가 따로 필요합니다.
 
 - **OpenStack:** [DevStack 설치](provisioning/openstack/devstack-setup.md)(Windows Hyper-V VM) 후 [00 강의](provisioning/openstack/lessons/00-overview-first-vm.md)부터 컴포넌트별 LAB을 진행합니다. 서버·계정·HA·모니터링 스택은 미제공이며, 강의 명령은 저장소에서 실제 클라우드로 실행 검증하지 않았습니다.
@@ -222,6 +224,7 @@ Sentry/Supabase의 hosted와 self-hosted 기능·버전·운영 책임은 동일
 | 프로비저닝 | Terraform → Terragrunt, 가상화 플랫폼은 OpenStack 별도 경로 | 한 state의 변경부터 여러 unit·서비스 운영으로 확장 |
 | 매니지드 클라우드 운영 | [업무 기반 학습 경로](managed-cloud/learning-path.md)(운영 리소스 기준) 또는 [공통 강의](managed-cloud/shared/README.md) 00 → 클라우드 하나(AWS·GCP·Azure) LAB 00~07 → 다른 클라우드 같은 번호 LAB, AWS는 업무 시나리오 08~13·많이 쓰는 서비스 14~22 | 같은 개념 축으로 IAM·네트워크·K8s·DB·관측·비용·장애를 운영하고 3사 차이를 비교 |
 | 앱 플랫폼·관측 | Supabase → Sentry, 행동 분석은 Amplitude 병행 | 인증/데이터 경계와 오류/행동 관측을 연결 |
+| Linux 모니터링 | [한 대에서 시작하는 8강](observability/linux-monitoring/README.md) · 기준선 → CPU·메모리·디스크·TCP → 자원 제한 → 로그·회복 | 같은 응답 시간 안에서 계산과 대기를 구별하고 원인을 가르는 증거를 찾기 |
 | 리눅스 성능 관측 | [eBPF](observability/ebpf/README.md): bpftrace → BCC 도구 → 시나리오 → Prometheus | 앱 로그·`top`이 못 보는 프로세스·파일·네트워크·디스크·CPU 대기를 커널에서 직접 측정 |
 | 온프레미스 모니터링 | [온프레미스 모니터링](observability/onprem-monitoring/README.md): 서버·스위치·BMC 지표 → 서비스 디스커버리 → 로그·트레이스 → 알림·HA → Zabbix 비교 → 장애 훈련, 이후 eBPF로 커널 수준 원인 분석 | 클라우드 관리형 모니터링이 없는 데이터센터에서 수집·저장·알림을 직접 구성하고 감지 시간을 잰다 |
 | Lakehouse | [Spark](data-processing/spark/learning-path.md) → [Databricks](data-processing/databricks/learning-path.md) → Lakehouse 연구 | 실행 엔진 이해 후 관리형 권한·배포·비용으로 확장 |
