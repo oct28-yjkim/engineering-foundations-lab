@@ -37,3 +37,26 @@
 | 경쟁 가설 | competing hypotheses | 같은 증상을 설명할 서로 다른 후보 | [07](lessons/07-drill.md) |
 | 반증 | counterevidence | 처음 세운 설명에 어긋나는 증거 | [07](lessons/07-drill.md) |
 | 회복 확인 | recovery verification | 같은 조건에서 정답과 관측값이 함께 돌아왔는지 확인하는 일 | [07](lessons/07-drill.md) |
+| USE 방법 | Utilization, Saturation, Errors | 자원마다 얼마나 썼는지, 일이 밀렸는지, 실패가 있었는지 묻는 방법 | [08](lessons/08-use.md) |
+| CPU 할당량 | CPU quota | 한 주기에 그룹이 쓸 수 있는 CPU 시간의 상한 | [08](lessons/08-use.md) |
+| 스레드 | thread | 운영체제가 CPU에 배치하는 실행 단위 | [09](lessons/09-thread.md) |
+| 오프 CPU | off-CPU | 스레드가 CPU에서 내려온 뒤 다시 실행되기까지의 시간 | [09](lessons/09-thread.md) |
+| 블로킹 | blocking | 어떤 조건이 충족될 때까지 실행하지 못하는 상태 | [09](lessons/09-thread.md) |
+| 호출 스택 | call stack | 현재 함수에 이르기까지 쌓인 함수 호출 경로 | [10](lessons/10-profile.md) |
+| 표본 | sample | 관측한 순간의 실행 위치 같은 기록 한 건 | [10](lessons/10-profile.md) |
+| 포함 표본 | inclusive samples | 스택에서 해당 함수가 보이는 표본 | [10](lessons/10-profile.md) |
+| 자체 표본 | self samples | 해당 함수가 스택 끝에 있는 표본 | [10](lessons/10-profile.md) |
+| 플레임 그래프 | flame graph | 호출 깊이와 경로별 표본의 비중을 높이와 폭으로 표현한 그림 | [10](lessons/10-profile.md) |
+| 메모리 매핑 | memory mapping | 파일 등을 가상 주소로 접근할 수 있게 하는 연결 | [11](lessons/11-cache.md) |
+| 페이지 폴트 | page fault | 메모리 접근을 처리하려고 커널이 개입한 사건 | [11](lessons/11-cache.md) |
+| 체크섬 | checksum | 데이터의 변화를 대조하는 검사값 | [11](lessons/11-cache.md) |
+| 왕복 시간 | round-trip time (RTT) | 전송한 데이터의 확인이 돌아오기까지 걸린 시간 | [12](lessons/12-cloud.md) |
+| 스틸 시간 | steal time | 가상화 계층 때문에 게스트가 실행 기회를 얻지 못한 것으로 집계한 시간 | [12](lessons/12-cloud.md) |
+| 벤치마크 | benchmark | 고정한 조건으로 성능을 비교하는 실험 | [13](lessons/13-benchmark.md) |
+| 99백분위수 | 99th percentile (p99) | 이 실습에서는 값 100개를 작은 순서로 정렬한 뒤의 99번째 값 | [13](lessons/13-benchmark.md) |
+| 꼬리 지연 | tail latency | 지연 시간 분포에서 큰 값 쪽에 나타나는 지연 | [13](lessons/13-benchmark.md) |
+| 트레이스포인트 | tracepoint | 커널에서 특정 사건을 관측할 수 있도록 마련한 위치 | [14](lessons/14-scheduler.md) |
+| Ftrace | Ftrace | Linux 커널의 함수와 사건을 추적하는 기능 | [14](lessons/14-scheduler.md) |
+| BPF 맵 | BPF map | BPF가 사건 사이에서 상태나 집계를 보관하는 자료구조 | [14](lessons/14-scheduler.md) |
+| 원복 | rollback | 변경 전 상태로 되돌린 뒤 결과를 다시 확인하는 일 | [15](lessons/15-investigation.md) |
+| 용량 계획 | capacity planning | 목표 성능을 유지하는 데 필요한 자원의 양을 추정하는 과정 | [15](lessons/15-investigation.md) |

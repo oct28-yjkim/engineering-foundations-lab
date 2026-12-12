@@ -1,6 +1,6 @@
 # 07. 똑같이 느린 두 주문을 어떻게 구별할까요?
 
-← [06 로그와 시계열](06-timeline.md) · [Linux 모니터링](../README.md) · [온프레미스 모니터링](../../onprem-monitoring/lessons/00-overview.md) →
+← [06 로그와 시계열](06-timeline.md) · [Linux 모니터링](../README.md) · [08 USE 방법으로 좁히기](08-use.md) →
 
 “주문 내역이 두 번 느려졌어요. 원인이 같았나요?” 동료에게 보낼 답을 세 문장으로 써 보겠습니다. 두 구간 모두 정답은 같습니다. 어느 쪽에서 계산을 줄여야 효과가 있을지, 다른 쪽에서는 무엇을 더 확인할지 고르세요.
 
@@ -212,4 +212,6 @@ normal
 
 </details>
 
-[eBPF 시나리오](../../ebpf/lessons/03-monitoring-scenarios.md)에서 프로세스를 더 좁히거나 여러 서버를 함께 관찰해 보세요. [온프레미스 모니터링](../../onprem-monitoring/lessons/00-overview.md) →
+한 대의 서버에서 더 조사하려면 [Systems Performance 심화](../README.md#systems-performance)로 이어집니다. 커널 관측은 [eBPF 시나리오](../../ebpf/lessons/03-monitoring-scenarios.md), 여러 서버의 지표 수집은 [온프레미스 모니터링](../../onprem-monitoring/lessons/00-overview.md)에서 다룹니다.
+
+[08 USE 방법으로 좁히기](08-use.md) →

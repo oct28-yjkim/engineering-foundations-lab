@@ -4,7 +4,7 @@ _linux_lab_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 lab_up() {
     local tool
-    for tool in python3 awk grep date nproc uptime ps top free vmstat df ss; do
+    for tool in python3 awk grep sed date nproc uptime ps top free vmstat df ss; do
         command -v "$tool" >/dev/null || { echo "FAIL: $tool 필요"; return 1; }
     done
     [[ -r /proc/self/io && -r /proc/meminfo ]] || { echo 'FAIL: Linux /proc 필요'; return 1; }
@@ -16,6 +16,10 @@ lab_up() {
 
 orders_lab() {
     python3 -B "$_linux_lab_dir/orders.py" "$@"
+}
+
+systems_lab() {
+    python3 -B "$_linux_lab_dir/systems.py" "$@"
 }
 
 lab_check() {

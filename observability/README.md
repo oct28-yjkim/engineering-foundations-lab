@@ -10,8 +10,9 @@
 
 서버 한 대에서 먼저 [주문 세 건의 응답 시간](linux-monitoring/lessons/00-first-request.md)을 재 보세요. 똑같이 120ms가 걸려도 CPU를 쓴 시간은 크게 다를 수 있습니다. Linux나 WSL2의 일반 사용자 터미널에서 시작합니다.
 
-- [8강 학습 순서와 준비물](linux-monitoring/README.md) · [CPU와 실행 대기](linux-monitoring/lessons/01-cpu.md) · [메모리](linux-monitoring/lessons/02-memory.md) · [디스크](linux-monitoring/lessons/03-storage.md) · [TCP](linux-monitoring/lessons/04-network.md)
+- [기초 8강과 심화 8강](linux-monitoring/README.md) · [CPU와 실행 대기](linux-monitoring/lessons/01-cpu.md) · [메모리](linux-monitoring/lessons/02-memory.md) · [디스크](linux-monitoring/lessons/03-storage.md) · [TCP](linux-monitoring/lessons/04-network.md)
 - [그룹 제한과 압박](linux-monitoring/lessons/05-pressure.md) · [로그와 시계열](linux-monitoring/lessons/06-timeline.md) · [두 가지 지연을 진단하고 회복 확인](linux-monitoring/lessons/07-drill.md)
+- [Brendan Gregg의 Systems Performance 2판과 함께 읽기](linux-monitoring/README.md#systems-performance) · [USE 방법](linux-monitoring/lessons/08-use.md) · [p99 벤치마크](linux-monitoring/lessons/13-benchmark.md) · [Ftrace와 BPF](linux-monitoring/lessons/14-scheduler.md)
 
 ## 온프레미스 모니터링 시작점
 
