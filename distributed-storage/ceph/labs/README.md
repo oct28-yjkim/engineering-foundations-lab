@@ -15,7 +15,7 @@
 
 ## 2. 똑같은 질문을 Python으로 풀기
 
-[실습 파일 받기](../../../foundations/README.md#강의에-나온-파일은-어디에-있나요)에서 안내한 저장소 루트로 이동하세요. Ubuntu 또는 Windows의 WSL2 Ubuntu에서 Bash를 엽니다. Python 3.8 이상이면 추가 패키지나 관리자 권한이 필요 없습니다.
+[실습 파일 받기](../../../foundations/preparation.md#강의에-나온-파일은-어디에-있나요)에서 안내한 저장소 루트로 이동하세요. Ubuntu 또는 Windows의 WSL2 Ubuntu에서 Bash를 엽니다. Python 3.8 이상이면 추가 패키지나 관리자 권한이 필요 없습니다.
 
 ```bash
 python3 --version

@@ -9,4 +9,4 @@
 
 <!-- catalog-assets -->
 
-[학습 가이드](README.md) · [자료 분류와 운영 기준](learning-management.md) · [새 자료 등록 양식](registration-template.md)
+[기술 글쓰기](README.md)

@@ -1,18 +1,8 @@
 # 전체 학습 지도
 
-[관심 있는 주제](#관심-있는-주제-고르기)를 고른 뒤 표에서 **질문**을 누르면 첫 강의가, **과정 이름**을 누르면 학습 순서나 준비 안내가 열립니다.
-
 <a id="학습-가이드"></a>
 
-강의 제목이나 기술 이름을 알고 있다면 [학습자료 목록](foundations/catalog.md)에서 바로 찾을 수 있습니다.
-
-<a id="실습-뒤에-할-일"></a>
-<a id="운영-지도"></a>
-<a id="통합-연구"></a>
-
-- **시작하기 전** [실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)을 확인하고 [실습 파일](foundations/preparation.md)을 받습니다.
-- **실행 중** 예상과 결과가 다르면 [장애 진단](operations/README.md)에서 같은 증상을 찾습니다. 설정에 따른 차이는 [실험 방법](foundations/experiment-method.md)에 따라 비교합니다.
-- **실습을 마친 뒤** [보고서 양식](foundations/templates/README.md)에 결과를 남깁니다. 직접 설계하고 구현해 보려면 [실전 프로젝트](capstones/README.md)에서 주제를 고르세요.
+표에서 **질문**을 누르면 첫 글이, **과정 이름**을 누르면 읽는 순서가 열립니다. 제목이나 기술 이름으로 찾으려면 [학습자료 목록](foundations/catalog.md)을 이용하세요.
 
 ## 카테고리 지도
 
@@ -24,8 +14,6 @@
 - **[오류와 사용자 행동 살펴보기](#오류와-사용자-행동-살펴보기)** · 관측 / 제품 분석
 - **[서버와 네트워크 이해하기](#서버와-네트워크-이해하기)** · 서비스 네트워킹 / 프로비저닝 / 매니지드 클라우드 운영
 - **[AI를 배우고 앱에 연결하기](#ai를-배우고-앱에-연결하기)** · AI 모델 원리 / MLOps / AI 추론 / AI 에이전트
-
-59개 학습 경로 중 하나를 고르세요. 여러 과정을 이어서 공부한다면 [학습 시간 계획](foundations/README.md#학습-시간-계획)을 참고하세요.
 
 ### [운영체제](foundations/operating-systems/README.md)
 
@@ -211,3 +199,13 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | --- | --- | --- |
 | [MCP](ai-agents/mcp/learning-path.md) | [챗봇이 쓸 수 있는 재고 조회 도구는 어떻게 찾을까요?](ai-agents/mcp/lessons/00-overview-first-call.md) | Python, 모델 없이 시작 |
 | [온톨로지](ai-agents/ontology/learning-path.md) | [같은 주문 번호가 두 줄이면 주문도 두 건일까요?](ai-agents/ontology/lessons/00-overview-first-graph.md) | Python, 일부 실습에 Docker |
+
+<a id="실습-뒤에-할-일"></a>
+<a id="운영-지도"></a>
+<a id="통합-연구"></a>
+
+## 실습 자료
+
+[실습 파일 받기](foundations/preparation.md#강의에-나온-파일은-어디에-있나요) · [실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/) · [장애 진단](operations/README.md) · [실전 프로젝트](capstones/README.md) · [실습 자료 더 보기](REFERENCE.md)
+
+실습 결과를 글로 정리할 때는 [기술 글쓰기](foundations/README.md)에서 실제 측정값을 해석하고 다음 질문으로 잇는 예를 볼 수 있습니다.

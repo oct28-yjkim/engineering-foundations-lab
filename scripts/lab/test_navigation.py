@@ -52,7 +52,7 @@ class NavigationTest(unittest.TestCase):
             self.assertEqual(projects[0], "README.md")
             self.assertEqual(projects[1:], [{v: k} for k, v in site.project_links().items()])
 
-    def test_guide_contains_shared_resources(self):
+    def test_guide_menu_shows_routes_catalog_and_writing(self):
         # MkDocs 전용 YAML 태그가 쓰인 확장 설정은 제외하고 메뉴만 읽습니다.
         config = Path(site.ROOT, "mkdocs.yml").read_text(encoding="utf-8")
         nav = yaml.safe_load(config.split("\ntheme:", 1)[0])
@@ -60,11 +60,13 @@ class NavigationTest(unittest.TestCase):
         self.assertEqual([next(iter(x)) for x in top if isinstance(x, dict)],
                          ["홈", "전체 학습 지도"])
         guide = next(x["전체 학습 지도"] for x in top if "전체 학습 지도" in x)
-        self.assertEqual(guide[0], {"과정 찾기": "STUDY_GUIDE.md"})
-        self.assertIn("/foundations/README.md", nav["not_in_nav"].splitlines())
-        self.assertIn({"실습 환경과 비용": "labs.md"}, guide)
-        self.assertIn({"장애 진단": ["operations/README.md"]}, guide)
-        self.assertIn("... | capstones/**", guide)
+        self.assertEqual(guide, [
+            {"과정 찾기": "STUDY_GUIDE.md"},
+            {"학습자료 목록": "foundations/catalog.md"},
+            {"기술 글쓰기": ["foundations/README.md"]},
+        ])
+        for pattern in ("/labs.md", "/operations/**", "/capstones/**", "/foundations/templates/**"):
+            self.assertIn(pattern, nav["not_in_nav"].splitlines())
         self.assertIn("/REFERENCE.md", nav["not_in_nav"].splitlines())
 
     def test_home_and_map_links(self):
@@ -78,7 +80,8 @@ class NavigationTest(unittest.TestCase):
         self.assertIn("[전체 학습 지도](STUDY_GUIDE.md)", home)
         self.assertNotIn("(foundations/README.md)", home)
         study = Path(site.ROOT, "STUDY_GUIDE.md").read_text(encoding="utf-8")
-        for link in ("[실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)",
+        for link in ("[학습자료 목록](foundations/catalog.md)", "[기술 글쓰기](foundations/README.md)",
+                     "[실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)",
                      "[장애 진단](operations/README.md)", "[실전 프로젝트](capstones/README.md)"):
             self.assertIn(link, study)
 

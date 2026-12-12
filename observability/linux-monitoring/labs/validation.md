@@ -41,7 +41,7 @@ Ubuntu 24.04.2 LTS(WSL2), Linux 5.15.167.4, Python 3.12.3, procps-ng 4.0.4, ipro
 
 ## 다시 검사하기
 
-강의를 개별적으로 따라 할 때는 Python 추가 패키지가 필요 없습니다. 공통 러너를 사용하려면 [저장소 루트](../../../foundations/README.md)에서 [검사 도구의 의존성](../../../requirements-lab.txt)을 준비한 Linux 환경으로 실행합니다.
+강의를 개별적으로 따라 할 때는 Python 추가 패키지가 필요 없습니다. 공통 러너를 사용하려면 [저장소 루트](../../../foundations/preparation.md#강의에-나온-파일은-어디에-있나요)에서 [검사 도구의 의존성](../../../requirements-lab.txt)을 준비한 Linux 환경으로 실행합니다.
 
 ```bash
 python3 scripts/lab_run.py observability/linux-monitoring --mode unit

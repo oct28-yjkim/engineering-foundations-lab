@@ -1,6 +1,6 @@
 # 보고서 양식
 
-[학습 가이드](../README.md) · [실습 준비](../preparation.md) · [실험 방법](../experiment-method.md)
+[기술 글쓰기](../README.md) · [실습 준비](../preparation.md) · [실험 방법](../experiment-method.md)
 
 실습을 마치고 어떤 질문에 답하려는지에 따라 양식을 하나 고르세요. 양식의 항목을 복사한 뒤 직접 확인한 값과 아직 확인하지 못한 부분을 구분해 적습니다.
 

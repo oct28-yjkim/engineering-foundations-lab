@@ -15,7 +15,7 @@
 
 - 인터넷에 연결된 Linux x86-64 환경과 Bash, 로컬 Docker 엔진을 준비하세요. Windows에서는 WSL2 Ubuntu와 Linux 컨테이너를 사용했습니다. 기본 Python 모형과 달리 Docker가 필요합니다.
 - 컨테이너 하나의 메모리 상한은 6GiB이고 그 안에서 쓰는 임시 파일시스템의 상한은 3GiB입니다. 여유 메모리와 이미지 저장 공간을 확인하고 한 번에 한 사례만 실행하세요. 호스트에 Ceph를 설치할 필요는 없습니다.
-- [실습 파일 받기](../../../foundations/README.md#강의에-나온-파일은-어디에-있나요)를 보고 저장소 최상위 폴더에서 실행하세요. `docker context show`가 의도한 로컬 엔진인지 먼저 확인합니다.
+- [실습 파일 받기](../../../foundations/preparation.md#강의에-나온-파일은-어디에-있나요)를 보고 저장소 최상위 폴더에서 실행하세요. `docker context show`가 의도한 로컬 엔진인지 먼저 확인합니다.
 
 ```bash
 docker context show

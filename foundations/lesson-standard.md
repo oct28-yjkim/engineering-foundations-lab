@@ -1,6 +1,6 @@
 # 강의 표준 — 5요소와 딥다이브 순서
 
-[전체 지도](../STUDY_GUIDE.md) › [학습 가이드](README.md) › 강의 표준
+[전체 지도](../STUDY_GUIDE.md) › [기술 글쓰기](README.md) › 강의 표준
 
 모든 코스의 `lessons/NN-*.md`는 같은 순서와 다섯 요소를 갖춥니다. 읽는 사람이 어느 코스를 열어도 "무엇이 있고, 어떻게 생겼고, 어떻게 움직이고, 어디서 막히는지"를 같은 자리에서 찾게 하려는 것입니다. 용어는 [용어 표준](terminology.md), 그림은 [다이어그램 표준](diagram-standard.md), LAB 실행 규격은 [LAB 표준](lab-standard.md)을 따릅니다.
 

@@ -34,7 +34,7 @@
 | 선택 도구 `sysstat` | `pidstat`가 없으면 `top`으로 관찰합니다. `iostat`가 없으면 03강의 장치 기록을 사용합니다. |
 | 선택 기능 cgroup v2와 PSI | 설정을 바꿀 필요가 없습니다. 파일이 없는 WSL2 등에서는 05강의 두 시점 기록으로 계산합니다. |
 
-[교재 내려받기와 폴더 이동](../../foundations/README.md#강의에-나온-파일은-어디에-있나요)을 따라 저장소 루트로 이동합니다. 이미 받은 교재에는 `observability/linux-monitoring` 폴더가 있는지 먼저 확인하세요. 다음 블록은 그 폴더가 보이는 **저장소 루트**에서 실행합니다.
+[교재 내려받기와 폴더 이동](../../foundations/preparation.md#강의에-나온-파일은-어디에-있나요)을 따라 저장소 루트로 이동합니다. 이미 받은 교재에는 `observability/linux-monitoring` 폴더가 있는지 먼저 확인하세요. 다음 블록은 그 폴더가 보이는 **저장소 루트**에서 실행합니다.
 
 ```bash
 source observability/linux-monitoring/labs/env.sh

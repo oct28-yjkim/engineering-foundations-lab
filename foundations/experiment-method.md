@@ -1,6 +1,6 @@
 # 실험 방법: 속도와 정확성의 근거 만들기
 
-[학습 가이드](README.md) · [실습 준비](preparation.md) · [실험 보고서](templates/experiment-report.md)
+[기술 글쓰기](README.md) · [실습 준비](preparation.md) · [실험 보고서](templates/experiment-report.md)
 
 실험의 단위는 “설정 변경”이 아니라 **반증 가능한 주장**입니다. 예를 들어 “정렬 키를 바꾸면 빠르다” 대신 “이 국가·기간 필터에서 primary index가 선택하는 marks와 읽은 바이트가 줄고, 동일 결과의 latency 분포가 개선된다”라고 적습니다.
 
