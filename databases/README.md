@@ -1,22 +1,22 @@
-# Database Engineering — Zero to Hero
+# 데이터베이스 — 주문을 어떻게 저장하고 찾을까?
 
 [전체 지도](../STUDY_GUIDE.md) › 데이터베이스
 
-처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
+주문 내역을 매일 파일로 받아 보고 있다면, 어제보다 어느 도시의 매출이 늘었는지 궁금할 겁니다. 파일을 열어 도시별로 금액을 더하면 됩니다. [DuckDB로 첫 집계](duckdb/lessons/00-overview-first-query.md)를 해 보면 데이터를 다른 서버에 올리지 않고도 이 질문에 답할 수 있습니다.
 
-목표는 “무엇을 설정해야 하는가”와 함께 “왜 그 설정이 이 조건에서만 효과가 있는가”를 설명하는 것입니다. 한 쿼리의 요청부터 저장 장치와 복제본까지 추적하고, 지연·정확성·복구 가능성의 상충 관계를 실험으로 판단합니다.
+그런데 주문을 받는 순간에는 다른 걱정이 생깁니다. 재고가 하나 남았을 때 두 사람이 동시에 결제하면 어떻게 될까요? [PostgreSQL](postgresql/learning-path.md)과 [MySQL](mysql/learning-path.md)에서는 여러 사람이 같은 데이터를 읽고 바꾸는 과정을 따라갑니다. 세 과정을 한꺼번에 시작할 필요는 없습니다.
 
 ## 제품별 선택 트랙
 
 | 트랙 | 핵심 범위 | 실습 입구 |
 | --- | --- | --- |
-| [PostgreSQL](postgresql/README.md) | 구성 요소별 딥다이브 8강(프로세스·WAL·MVCC·잠금·planner·vacuum·복제·운영) + 심화 14모듈 | [공통 DB 환경](shared/environment.md) |
-| [ClickHouse](clickhouse/README.md) | MergeTree·column/pipeline·집계·분산 | [공통 DB 환경](shared/environment.md) |
-| [MySQL](mysql/README.md) | InnoDB·read view·next-key lock·optimizer·redo/binlog·GTID·복구 | [실제 MySQL·SQL 진단 환경](mysql/labs/README.md) |
 | [DuckDB](duckdb/README.md) | 임베디드 열 지향 분석: row group·zonemap·vector 실행·MVCC/WAL·Parquet·spill | [CLI 설치와 실습 데이터](duckdb/labs/README.md) |
+| [PostgreSQL](postgresql/README.md) | 구성 요소별 딥다이브 8강(프로세스·WAL·MVCC·잠금·planner·vacuum·복제·운영) + 심화 14모듈 | [공통 DB 환경](shared/environment.md) |
+| [MySQL](mysql/README.md) | InnoDB·read view·next-key lock·optimizer·redo/binlog·GTID·복구 | [실제 MySQL·SQL 진단 환경](mysql/labs/README.md) |
+| [ClickHouse](clickhouse/README.md) | MergeTree·column/pipeline·집계·분산 | [공통 DB 환경](shared/environment.md) |
+| [Neo4j](neo4j/README.md) | 그래프 모델·Cypher·index-free adjacency·인덱스/실행 계획·경로·잠금/교착 | [Docker 컨테이너와 실습 그래프](neo4j/labs/README.md) |
 | [DB 내부 구조(CMU 15-445)](db-internals/README.md) | 엔진을 만드는 원리 15강: 페이지·버퍼 풀·해시·B+트리·조인·옵티마이저·2PL·MVCC·ARIES·분산, [PostgreSQL·MySQL 대응표](db-internals/mapping.md) | [python3 LAB(설치 없음)](db-internals/labs/README.md) |
 | [OLAP 내부 구조(CMU 15-721)](olap-internals/README.md) | 15-445 다음 단계 14강: Parquet·인코딩·벡터화·SIMD·코드 생성·morsel·병렬 해시 조인·WCOJ·옵티마이저·카디널리티·클라우드 웨어하우스 6종 | [DuckDB·ClickHouse 실측 LAB](olap-internals/labs/README.md) |
-| [Neo4j](neo4j/README.md) | 그래프 모델·Cypher·index-free adjacency·인덱스/실행 계획·경로·잠금/교착 | [Docker 컨테이너와 실습 그래프](neo4j/labs/README.md) |
 
 **공식 벤치마크와 재현 LAB:** TPC·pgbench·sysbench·ClickBench·SSB·db-benchmark·LDBC SNB 등 공식 벤치마크의 목적·지표·함정은 [DB 벤치마크](benchmarks/README.md)에 정리했고, 각 코스의 `labs/benchmark.md`에서 로컬 Docker로 재현합니다.
 

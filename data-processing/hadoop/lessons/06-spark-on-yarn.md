@@ -1,20 +1,25 @@
-# 06. Spark on YARN 딥다이브 — 드라이버·실행기를 YARN 컨테이너로, HDFS를 입력으로
+# 06. Spark on YARN으로 같은 파일을 다르게 읽기
 
 [← 이전: 05 MapReduce](05-mapreduce.md) · [학습 순서](../learning-path.md) · [다음: 07 운영·장애 훈련 →](07-operations-incidents.md)
 
-[용어 사전](../glossary.md) · [공식 문서: Running Spark on YARN (4.3.0)](https://spark.apache.org/docs/4.3.0/running-on-yarn.html) · [Spark 클러스터 모드 개요](https://spark.apache.org/docs/4.3.0/cluster-overview.html) · [Spark 코스](../../spark/README.md)
+[앞에서](05-mapreduce.md) 단어를 셀 때 쓴 파일을 그대로 두고 계산 도구만 Spark로 바꿔 봅니다. 단어별 횟수는 같은데, MapReduce가 열 조각으로 읽은 파일을 Spark는 처음에 두 조각으로 읽습니다. 저장된 조각 수가 계산 횟수까지 결정하는 건 아니었네요.
 
-**한 줄 요약:** Spark는 자원 관리를 YARN에 맡길 수 있습니다. `spark-submit --master yarn`을 하면 Spark의 ApplicationMaster가 YARN 컨테이너로 뜨고, 실행기들도 YARN 컨테이너로 떠서 HDFS 블록이 있는 노드에서 태스크를 돌립니다. 드라이버는 **client 모드**면 제출한 게이트웨이에, **cluster 모드**면 ApplicationMaster 컨테이너 안에 있습니다. 이 강의에서는 [05 강의](05-mapreduce.md)와 같은 단어 세기를 Spark로 돌려 결과가 같은지 확인하고, 두 엔진이 같은 HDFS 파일을 몇 조각으로 나누는지 비교합니다.
+HDFS에는 여전히 블록 열 개가 있습니다. Spark는 이 파일을 읽을 때 한 번에 얼마씩 처리할지 별도로 정합니다. 이 계산 단위를 **파티션**이라고 합니다. Spark도 YARN에서 자원을 빌리도록 한 뒤, 파일을 자르는 설정을 바꿔 실제로 어디에서 몇 번 읽었는지 살펴봅니다.
+
+[용어 사전](../glossary.md) · [공식 문서: Running Spark on YARN (4.3.0)](https://spark.apache.org/docs/4.3.0/running-on-yarn.html) · [Spark 클러스터 모드 개요](https://spark.apache.org/docs/4.3.0/cluster-overview.html) · [Spark 코스](../../spark/README.md)
 
 [Spark 코스](../../spark/README.md)는 한 PC의 `local[2]`와 Standalone 클러스터로 실행 원리를 다룹니다. 이 강의는 그 Spark를 Hadoop 클러스터에 올렸을 때 달라지는 부분(자원 요청, 드라이버 위치, 데이터 지역성, 배포 파일)만 다룹니다.
 
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - Spark 드라이버·실행기가 YARN의 ApplicationMaster·컨테이너와 어떻게 대응되는지 그림으로 설명합니다.
 - client 모드와 cluster 모드에서 드라이버가 어디서 도는지 실행으로 확인합니다.
 - 실행기 메모리 요청이 YARN 컨테이너 크기로 바뀌는 계산(오버헤드 + 올림)을 맞힙니다.
 - 같은 9.8MB 파일을 MapReduce는 10조각, Spark는 2조각으로 나누는 이유를 설명합니다.
 - 이벤트 로그로 태스크의 데이터 지역성(NODE_LOCAL 등)을 확인합니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

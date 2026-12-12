@@ -1,18 +1,23 @@
-# 03. NameNode 메타데이터 딥다이브 — fsimage·edits, 체크포인트, 안전 모드, 작은 파일
+# 03. NameNode를 다시 켜도 파일 목록이 남는 이유
 
 [← 이전: 02 복제·장애](02-hdfs-replication-failure.md) · [학습 순서](../learning-path.md) · [다음: 04 YARN →](04-yarn-resources.md)
 
+파일 이름과 블록 목록을 기억하는 NameNode를 껐다 켜면 어떻게 될까요? 서버가 꺼지면 메모리도 비워질 텐데, 다시 켜자 이전에 만든 폴더와 파일이 그대로 보입니다.
+
+이름과 디렉터리 구조를 한 시점에 저장한 파일이 **fsimage**입니다. 그 뒤에 일어난 변경을 **edits**라는 기록에 남겨 두면, 재시작할 때 두 가지를 차례로 읽어 마지막 상태를 복원할 수 있습니다. 파일 하나를 올려서 어떤 변경이 기록됐는지 찾아보고, 재시작한 서버가 잠시 쓰기를 받지 않는 이유도 확인해 봅니다.
+
 [용어 사전](../glossary.md) · [공식 문서: HDFS 사용자 가이드(체크포인트·안전 모드)](https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/HdfsUserGuide.html) · [HA with QJM](https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/HDFSHighAvailabilityWithQJM.html) · [오프라인 이미지·edits 뷰어](https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/HdfsImageViewer.html)
 
-**한 줄 요약:** NameNode는 이름 공간을 메모리에 들고, 변경은 먼저 **edits**(변경 로그)에 한 줄씩 쓰고, 가끔 메모리 전체를 **fsimage**(스냅샷 파일)로 떠 둡니다. 재시작하면 fsimage를 읽고 그 뒤 edits를 다시 적용한 다음, DataNode 블록 보고가 모일 때까지 **안전 모드**로 쓰기를 막습니다. 이 강의에서는 edits 파일을 XML로 풀어 연산을 세고, 체크포인트를 직접 만들고, 재시작 뒤 안전 모드를 관찰하고, 작은 파일 1,000개가 NameNode에 주는 부담을 잽니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - NameNode 디렉터리의 fsimage·edits·seen_txid가 각각 무엇인지 설명합니다.
 - `hdfs dfs -put` 한 번이 edits에 어떤 연산들로 남는지 `oev`로 확인합니다.
 - 체크포인트를 만들고 `oiv`로 fsimage 안의 파일 목록을 읽습니다.
 - 재시작 뒤 안전 모드가 왜 생기고 언제 풀리는지 설명합니다.
 - 작은 파일이 NameNode 메모리를 얼마나 쓰는지 계산하고 HAR로 줄입니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

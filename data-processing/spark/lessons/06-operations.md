@@ -1,12 +1,15 @@
-# 06. 운영·배포 딥다이브 — 클러스터, Connect, 관측, 장애
+# 06. Spark 운영 — 실행기가 멈췄던 흔적을 찾아서
 
 [← 05 Structured Streaming](05-structured-streaming.md) · [학습 순서](../learning-path.md) · [다음: 07 연구·캡스톤 →](07-research-capstone.md)
 
+계산에 참여하던 프로그램 하나가 중간에 꺼졌습니다. 그런데 결과는 정상으로 나왔습니다. 나중에 돌아온 사람이 결과만 보고도 중간에 무슨 일이 있었는지 알 수 있을까요?
+
+이번에는 작업을 지시하는 드라이버와 실제 계산을 하는 실행기를 별도 프로세스로 띄웁니다. 실습용 실행기 하나가 멈추면 어느 작업을 누가 다시 맡는지 살펴봅니다. 계산이 끝나고 실시간 화면이 사라진 뒤에는 저장해 둔 이벤트 기록으로 같은 순간을 다시 찾아봅니다.
+
 [용어 사전](../glossary.md) · [공식 문서: 클러스터 모드 개요](https://spark.apache.org/docs/4.3.0/cluster-overview.html) · [Standalone 모드](https://spark.apache.org/docs/4.3.0/spark-standalone.html) · [Spark Connect](https://spark.apache.org/docs/4.3.0/spark-connect-overview.html) · [모니터링](https://spark.apache.org/docs/4.3.0/monitoring.html) · [보안](https://spark.apache.org/docs/4.3.0/security.html)
 
-**한 줄 요약:** 운영 환경의 Spark는 **클러스터 관리자**(Standalone·YARN·Kubernetes)가 워커 노드에 **실행기 JVM**을 띄우고, **드라이버**가 어디서 도느냐(client·cluster 배포 모드)와 클라이언트가 드라이버에 어떻게 붙느냐(클래식 Py4J·**Spark Connect** gRPC)가 서로 다른 선택입니다. 실행 중에는 UI·REST API로, 끝난 뒤에는 **이벤트 로그 + History Server**로 같은 작업·스테이지·태스크 지표를 봅니다. 실행기가 죽으면 관리자가 새 실행기를 띄우고 잃은 태스크를 다시 실행합니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - 한 호스트에 master 1개·worker 2개 standalone 클러스터를 띄우고 애플리케이션의 실행기 배치를 확인합니다.
 - 작업 중에 실행기 JVM 하나를 강제 종료하고, 새 실행기와 태스크 재시도로 결과가 맞게 끝나는 것을 봅니다.
@@ -14,6 +17,8 @@
 - Spark Connect 서버에 JVM 없는 Python 클라이언트로 붙고, 클래식 API와의 차이를 확인합니다.
 
 <a id="sp11"></a>
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

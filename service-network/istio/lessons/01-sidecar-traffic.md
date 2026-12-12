@@ -2,9 +2,13 @@
 
 [← Cilium C-03 정책·Hubble](../../cilium-gateway/lessons/03-policy-hubble-troubleshooting.md) · [Istio 시작](../README.md) · [다음: I-02 트래픽 정책 →](02-traffic-policy.md)
 
-[공식 문서: Sidecar 설치](https://istio.io/latest/docs/setup/install/istioctl/) · [Gateway API로 진입](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/) · [istioctl proxy-config](https://istio.io/latest/docs/reference/commands/istioctl/#istioctl-proxy-config)
+설정은 바꿨는데 실행 중인 앱에는 변화가 없습니다. Istio가 앱 곁에 요청을 대신 주고받는 프로그램을 붙여 준다길래 자동 주입을 켰지만, `kubectl get pods`를 실행해 보면 준비된 컨테이너 수는 여전히 `1/1`입니다.
 
-**한 줄 요약:** Istio sidecar 모드는 **앱 파드마다 Envoy 컨테이너를 하나 더 넣고**, 앱이 주고받는 모든 요청을 그 Envoy로 돌린 뒤, **istiod가 모든 Envoy에 설정을 실시간으로 내려보내는** 구조입니다.
+이 설정이 적용되는 시점은 Kubernetes가 앱의 실행 단위인 파드를 **새로 만들 때**입니다. 그래서 실습에서는 기존 파드를 그대로 둔 상태와 새로 만든 뒤의 상태를 비교합니다. `2/2`로 바뀌었다면 앱 옆에서 함께 실행되는 `istio-proxy`를 찾아보세요. 이 컨테이너가 바로 사이드카입니다.
+
+이제 앱 코드를 건드리지 않고도 서비스 사이의 통신에 관여할 자리가 생겼습니다. 두 버전의 앱에 요청을 보내면서 사이드카 안의 Envoy가 어떤 설정을 받아 쓰는지 확인해 보겠습니다.
+
+[공식 문서: Sidecar 설치](https://istio.io/latest/docs/setup/install/istioctl/) · [Gateway API로 진입](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/) · [istioctl proxy-config](https://istio.io/latest/docs/reference/commands/istioctl/#istioctl-proxy-config)
 
 이 강의를 마치면:
 

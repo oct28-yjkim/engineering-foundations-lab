@@ -2,9 +2,13 @@
 
 [학습 순서](../learning-path.md) · [다음: 01 Core 서버·서브젝트 →](01-architecture-subjects.md)
 
-[용어 사전](../glossary.md) · [공식 문서: What is NATS](https://docs.nats.io/nats-concepts/what-is-nats) · [Core NATS](https://docs.nats.io/learn/core-nats/) · [JetStream](https://docs.nats.io/concepts/jetstream)
+메시지를 두 번 보냈고, 두 번 모두 화면에 ‘보냄 1건’이 찍혔습니다. 그런데 받는 쪽의 기록은 `hello` 한 줄뿐입니다. 첫 메시지는 어디로 갔을까요?
 
-**한 줄 요약:** NATS는 **이름(서브젝트)으로 메시지를 배달하는 우체국**입니다. Core NATS는 지금 구독 중인 사람에게만 바로 건네고 보관하지 않습니다. JetStream을 켜면 같은 서버가 메시지를 디스크에 보관하고(스트림), 누가 어디까지 받았는지 기억합니다(소비자, consumer).
+이 실습에서는 첫 메시지를 보낸 **뒤에** 받는 프로그램을 켭니다. Core NATS는 메시지에 붙인 이름을 보고 그 순간 해당 이름을 구독 중인 프로그램에 전달합니다. 첫 번째 메시지를 보냈을 때는 들을 사람이 없었던 겁니다.
+
+잠깐 꺼져 있던 주문 처리 프로그램이 다시 켜졌을 때 밀린 주문도 받아야 한다면 어떻게 할까요? 이번에는 같은 서버에서 JetStream으로 주문을 저장하도록 설정한 다음, 세 건을 먼저 보내고 나중에 읽어 봅시다.
+
+[용어 사전](../glossary.md) · [공식 문서: What is NATS](https://docs.nats.io/nats-concepts/what-is-nats) · [Core NATS](https://docs.nats.io/learn/core-nats/) · [JetStream](https://docs.nats.io/concepts/jetstream)
 
 이 강의를 마치면:
 

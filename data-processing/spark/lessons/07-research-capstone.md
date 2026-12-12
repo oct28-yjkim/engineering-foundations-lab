@@ -1,12 +1,15 @@
-# 07. 연구·캡스톤 딥다이브 — 관찰을 소스와 실험으로 증명하기
+# 07. Spark 소스에서 실험 결과의 근거 찾기
 
 [← 06 운영·배포](06-operations.md) · [학습 순서](../learning-path.md) · [다음: 08 테이블·쓰기 →](08-tables-writes.md)
 
+[04강](04-memory-io.md)에서 메모리를 512MB로 정했는데 계산과 저장에 함께 쓰는 공간은 약 127MB만 보였습니다. 다른 컴퓨터에서도 같은 결과가 나올까요? 버전을 바꾸면 어떨까요?
+
+관찰한 숫자 하나로는 어디까지 같은 결과를 기대해도 될지 알기 어렵습니다. 실행 중인 Spark와 같은 버전의 소스 코드에서 계산식을 찾아봅니다. 그 식으로 설정 하나를 바꿨을 때의 결과를 미리 계산해 두면, 다음 실험에서 설명이 맞았는지 확인할 수 있습니다.
+
 [용어 사전](../glossary.md) · [소스·논문 지도](../source-reading.md) · [Apache Spark 소스(태그 v4.3.0)](https://github.com/apache/spark/tree/v4.3.0) · [RDD 논문(NSDI 2012)](https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia) · [Spark SQL 논문(SIGMOD 2015)](https://people.csail.mit.edu/matei/papers/2015/sigmod_spark_sql.pdf) · [Structured Streaming 논문(SIGMOD 2018)](https://people.eecs.berkeley.edu/~matei/papers/2018/sigmod_structured_streaming.pdf)
 
-**한 줄 요약:** 앞 강의에서 본 현상(스큐 분할, outer → inner 변환, 통합 메모리 127MB)을 **실행 중인 JAR와 같은 버전의 소스**에서 찾아 조건을 읽고, 그 조건으로 **틀릴 수 있는 예측**을 세워 대조군과 함께 실험합니다. 캡스톤은 작은 배치 파이프라인 하나를 **손으로 만든 정답(오라클)** 과 ID 단위로 대조하는 2주짜리 연구입니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - 실행 중인 Spark 4.3.0과 같은 태그의 소스를 필요한 파일만 내려받아 규칙·기본값을 찾습니다.
 - 소스에서 읽은 스큐 판정식으로 "분할된다/안 된다"를 예측하고 실험으로 확인합니다.
@@ -14,6 +17,8 @@
 - 논문 주장을 원리 시연·선택 재현·전체 재현으로 나눠 완료 범위를 표시합니다.
 
 <a id="sp13"></a>
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

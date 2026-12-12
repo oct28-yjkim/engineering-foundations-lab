@@ -1,18 +1,23 @@
-# 05. MapReduce 딥다이브 — 맵, 셔플·정렬, 리듀스, 컴바이너, 재시도
+# 05. MapReduce로 단어를 셀 때 무엇을 옮길까?
 
 [← 이전: 04 YARN](04-yarn-resources.md) · [학습 순서](../learning-path.md) · [다음: 06 Spark on YARN →](06-spark-on-yarn.md)
 
+20만 줄에서 단어를 세는데 원본 파일보다 더 많은 데이터가 서버 사이를 오갔습니다. 단어별로 횟수만 알면 되는데 어떤 정보를 그렇게 많이 보냈을까요?
+
+가령 한 줄에 `hadoop`이 세 번 나오면, 단어를 읽는 **맵** 단계에서 `(hadoop, 1)`을 세 번 내보냅니다. 같은 단어끼리 모아 합산하는 **리듀스** 단계로 이 기록들을 옮기는 과정이 **셔플**입니다. 보내기 전에 `(hadoop, 3)`으로 합쳐도 최종 답은 같습니다. 이 일을 맡는 **컴바이너**를 켜고 끄면서 전송량과 최종 답을 나란히 확인해 봅니다.
+
 [용어 사전](../glossary.md) · [공식 문서: MapReduce 튜토리얼](https://hadoop.apache.org/docs/r3.5.0/hadoop-mapreduce-client/hadoop-mapreduce-client-core/MapReduceTutorial.html) · [Hadoop Streaming](https://hadoop.apache.org/docs/r3.5.0/hadoop-streaming/HadoopStreaming.html) · [mapred-default.xml](https://hadoop.apache.org/docs/r3.5.0/hadoop-mapreduce-client/hadoop-mapreduce-client-core/mapred-default.xml) · 논문: [Dean & Ghemawat, MapReduce (OSDI 2004)](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/)
 
-**한 줄 요약:** MapReduce는 입력 분할마다 **맵 태스크**가 `(키, 값)`을 내보내고, 프레임워크가 키별로 **파티션 → 정렬 → 셔플**한 뒤, **리듀스 태스크**가 같은 키의 값들을 받아 합치는 일괄 처리 모델입니다. 이 강의에서는 Python으로 쓴 단어 세기를 Hadoop Streaming으로 돌리고, 카운터로 셔플 바이트를 재서 **컴바이너**가 16,193,305바이트를 2,763바이트로 줄이는 것을 확인합니다. 일부러 실패하는 맵 태스크로 재시도도 봅니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - 맵 → 파티션·정렬·스필 → 셔플 → 병합 → 리듀스의 흐름을 그림과 카운터로 설명합니다.
 - 입력 블록 수와 맵 태스크 수, 리듀스 태스크 수와 출력 파일 수의 관계를 확인합니다.
 - 컴바이너가 셔플 양을 줄이는 조건과 효과를 숫자로 비교합니다.
 - 정렬 버퍼가 작을 때 스필이 늘어나는 것을 카운터로 봅니다.
 - 태스크 실패가 재시도로 흡수되는 과정을 확인합니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

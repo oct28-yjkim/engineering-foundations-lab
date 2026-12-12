@@ -1,12 +1,15 @@
-# 05. Structured Streaming 딥다이브 — 시간·상태·재처리의 계약
+# 05. Structured Streaming — 재시작했더니 주문이 두 번 기록됐다
 
 [← 04 메모리·I/O](04-memory-io.md) · [학습 순서](../learning-path.md) · [다음: 06 운영·배포 →](06-operations.md)
 
+주문을 모아 장부에 적은 직후 프로그램이 멈췄습니다. ‘여기까지 처리했다’는 기록을 남기기 직전이었습니다. 다시 시작한 프로그램은 마지막 주문을 또 적을까요?
+
+계속 들어오는 주문을 짧은 묶음으로 나눠 처리하는 Spark의 **Structured Streaming**은 어디까지 처리했는지 파일로 남깁니다. 이 기록을 체크포인트라고 합니다. 실습에서는 같은 묶음이 다시 도착할 때마다 장부 끝에 덧붙인 경우와 묶음 번호별로 파일을 덮어쓴 경우를 비교합니다. 재시작에 성공해도 장부를 다시 확인해야 하는 이유가 보입니다.
+
 [용어 사전](../glossary.md) · [공식 문서: Structured Streaming 가이드](https://spark.apache.org/docs/4.3.0/streaming/index.html) · [워터마크·상태](https://spark.apache.org/docs/4.3.0/streaming/apis-on-dataframes-and-datasets.html) · [장애 복구 의미](https://spark.apache.org/docs/4.3.0/streaming/apis-on-dataframes-and-datasets.html#recovering-from-failures-with-checkpointing)
 
-**한 줄 요약:** Structured Streaming은 스트림을 **끝없이 늘어나는 테이블**로 보고, 새로 들어온 데이터만 **마이크로 배치(micro-batch)** 로 실행합니다. 배치마다 **오프셋 로그에 먼저 기록 → 실행 → 커밋 로그 기록** 순서를 지켜 재시작 지점을 남기고, **워터마크(watermark)** 로 늦은 데이터를 어디까지 받을지와 상태를 언제 지울지 정합니다. 싱크가 멱등하지 않으면 재실행된 배치가 결과를 두 번 씁니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - 10분 윈도·5분 워터마크 집계에서 늦은 이벤트가 **포함되는 경우와 버려지는 경우**를 진행 지표로 확인합니다.
 - 체크포인트 폴더의 `offsets`·`commits`·`state`·`sources`가 각각 무엇을 기록하는지 봅니다.
@@ -14,6 +17,8 @@
 - `foreachBatch`가 커밋 전에 실패하면 재시작 때 같은 배치를 다시 실행해 중복을 만드는 것과, 배치 ID로 멱등하게 쓰면 막히는 것을 확인합니다.
 
 <a id="sp09"></a>
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

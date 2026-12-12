@@ -88,7 +88,7 @@ docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/0
 docker compose -f streaming/kafka/compose.yaml exec -T kafka bash /lab/scripts/02-observe.sh efl-smoke-lesson01-run01-events efl-lesson-group01
 ```
 
-CLI의 위치는 `/opt/kafka/bin`, [labs 디렉터리](.)는 `/lab`에 읽기 전용 mount됩니다. 4.3.1 CLI에서는 생산자의 `--reader-property`, 소비자의 `--formatter-property`, client 설정의 `--command-property`를 사용합니다. 이전 이름은 해당 버전에서 deprecated 출력이 생길 수 있으므로 정확 비교용 stdout과 운영 로그를 구분합니다.
+CLI의 위치는 `/opt/kafka/bin`, [labs 디렉터리](https://github.com/oct28-yjkim/engineering-foundations-lab/tree/main/streaming/kafka/labs)는 `/lab`에 읽기 전용 mount됩니다. 4.3.1 CLI에서는 생산자의 `--reader-property`, 소비자의 `--formatter-property`, client 설정의 `--command-property`를 사용합니다. 이전 이름은 해당 버전에서 deprecated 출력이 생길 수 있으므로 정확 비교용 stdout과 운영 로그를 구분합니다.
 
 ## 5. 영속성과 반복 실습
 

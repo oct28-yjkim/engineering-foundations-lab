@@ -4,7 +4,7 @@
 
 [트랙](README.md) · [공통 운영 계약](../../operations/README.md) · [장애 보고서](../../foundations/templates/incident-report.md)
 
-고정 기준은 Spark/PySpark 4.3.0입니다. 강의 LAB(00~07)이 UI REST API·이벤트 로그·History Server·standalone 클러스터를 실제로 띄워 보여 주므로, 이 문서는 그 위에서 원인을 진단하는 연습입니다. 기본 실무 경로는 실제 job의 정상 baseline → stage/task 병목 → 한 변인 재현 → 결과·복구 확인입니다. CPU 원리 모형은 선택 부록입니다. 이 문서의 장애 사례는 실행 지침이며 실제 클러스터에서 통과한 결과가 아닙니다.
+고정 기준은 Spark/PySpark 4.3.0입니다. 강의 LAB(00~08)이 UI REST API·이벤트 로그·History Server·standalone 클러스터를 실제로 띄워 보여 주므로, 이 문서는 그 위에서 원인을 진단하는 연습입니다. 기본 실무 경로는 실제 job의 정상 baseline → stage/task 병목 → 한 변인 재현 → 결과·복구 확인입니다. CPU 원리 모형은 선택 부록입니다. 이 문서의 장애 사례는 실행 지침이며 실제 클러스터에서 통과한 결과가 아닙니다.
 
 <a id="basic-lab"></a>
 

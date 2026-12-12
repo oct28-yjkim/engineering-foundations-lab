@@ -1,17 +1,22 @@
-# 05. API 보호 딥다이브 — 커스텀 인증 서버·범위·대상·폐기
+# 05. API 접근 권한 — 조회는 되는데 저장하면 403이 뜰 때
 
 [← 04 SSO 세션·MFA](04-sso-session-mfa.md) · [학습 순서](../learning-path.md) · [다음: 06 SCIM 프로비저닝 →](06-provisioning-scim.md)
 
+같은 프로그램이 같은 토큰을 보냈습니다. 지난달 보고서 목록을 요청하니 `200`과 함께 자료가 돌아왔습니다. 새 보고서를 만들려고 하자 `403`이 나왔습니다. 토큰을 새로 받으면 해결될까요?
+
+먼저 토큰에서 허용한 작업의 범위인 **scope**를 읽어 봅니다. 이 예제의 `reports:read`는 읽기를 뜻합니다. 같은 범위로 다시 발급받아도 쓰기는 거절됩니다. 이번에는 API가 토큰을 받아들이지 못한 경우와, 토큰을 확인하고도 작업을 허용하지 않은 경우를 응답에서 구분해 봅니다.
+
 [용어 사전](../glossary.md#05-api-보호) · [공식 문서: 인증 서버](https://developer.okta.com/docs/concepts/auth-servers/) · [액세스 정책 구성](https://developer.okta.com/docs/guides/configure-access-policy/main/) · [서비스 앱(클라이언트 자격 증명)](https://developer.okta.com/docs/guides/implement-grant-type/clientcreds/main/) · [액세스 토큰 검사](https://developer.okta.com/docs/guides/validate-access-tokens/main/) · [RFC 7662 토큰 조회](https://www.rfc-editor.org/rfc/rfc7662)
 
-**한 줄 요약:** 우리 API를 Okta로 보호하려면 **커스텀 인증 서버**(API Access Management)에 범위(scope)와 액세스 정책을 정의하고, API는 받은 액세스 토큰의 **서명·발급자·대상(`aud`)·범위(`scp`)**를 검사합니다. JWT를 로컬에서만 검사하면 빠르지만 **폐기된 토큰도 만료까지 통과**하므로, 민감한 작업은 토큰 조회(introspection)로 한 번 더 확인합니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - 서비스 앱이 클라이언트 자격 증명으로 받은 토큰이 API에서 200·403·401로 갈리는 이유를 클레임으로 설명합니다.
 - 허용되지 않은 범위를 요청하면 토큰 자체가 거부되는 것을 확인합니다.
 - 사용자 로그인(위임) 토큰과 서비스 토큰이 같은 API에서 어떻게 구분되는지 봅니다.
 - 토큰을 폐기한 뒤 로컬 JWT 검사와 토큰 조회 검사의 결과 차이를 실측합니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

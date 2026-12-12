@@ -2,9 +2,13 @@
 
 [← Envoy E-05 TLS·xDS](../../envoy/lessons/05-tls-xds.md) · [Cilium 시작](../README.md) · [다음: C-02 라우팅·TLS →](02-routing-tls.md)
 
-[공식 문서: Cilium Gateway API](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/) · [kind 설치](https://docs.cilium.io/en/stable/installation/kind/) · [Gateway API 개념](https://gateway-api.sigs.k8s.io/concepts/api-overview/)
+Kubernetes에 띄운 앱을 안에서 직접 부르면 `echo-v1`이라는 답이 옵니다. 그런데 밖에서 같은 앱을 부르니 `404`가 돌아옵니다. 앱이 멀쩡한데도 요청이 어디선가 길을 잃은 겁니다.
 
-**한 줄 요약:** Gateway API는 **"정문(Gateway)을 누가 열고, 안내 규칙(HTTPRoute)을 누가 쓰는지" 나눈 Kubernetes 표준 API**이고, Cilium은 그 선언을 읽어 **노드의 eBPF와 Envoy(cilium-envoy) 설정으로 바꿔 실제 요청을 처리**합니다.
+클러스터 바깥에서 들어오는 요청을 받는 곳을 **Gateway**, 그 요청을 어느 서비스로 보낼지 정한 규칙을 **HTTPRoute**라고 합니다. Cilium은 이 두 설정을 읽고 실제로 요청이 흘러갈 수 있게 연결합니다.
+
+실습에서는 정상 응답을 먼저 확인한 뒤 규칙에 적힌 입구 이름을 `http`에서 `https`로 바꿉니다. 그런 이름의 입구를 만든 적이 없으니 규칙을 연결할 곳도 없습니다. 이때 `NoMatchingParent`가 어디에 표시되는지 찾아보면, 다음에 같은 증상을 만났을 때 앱 로그보다 먼저 열어 볼 곳이 생깁니다.
+
+[공식 문서: Cilium Gateway API](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/) · [kind 설치](https://docs.cilium.io/en/stable/installation/kind/) · [Gateway API 개념](https://gateway-api.sigs.k8s.io/concepts/api-overview/)
 
 이 강의를 마치면:
 

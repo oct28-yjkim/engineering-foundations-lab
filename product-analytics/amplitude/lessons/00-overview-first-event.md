@@ -2,9 +2,13 @@
 
 [학습 순서](../learning-path.md) · [다음: 01 이벤트 계약 →](01-event-contracts.md)
 
-[용어 사전](../glossary.md) · [공식 문서: Amplitude 시작](https://amplitude.com/docs/data/data-get-started) · [Browser SDK 2](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2)
+한 사람이 상품을 보고, 결제를 시작하고, 구매를 마쳤습니다. 앱에서 행동을 기록하는 함수를 세 번 불렀는데 브라우저가 서버로 보낸 요청은 한 건뿐입니다. 그럼 두 번은 기록이 빠진 걸까요?
 
-**한 줄 요약:** Amplitude는 앱이 보낸 **이벤트**(누가, 언제, 무엇을 했나)를 모아 사용자별로 묶고, 그 위에서 **퍼널·리텐션** 같은 차트를 계산하는 제품 분석 SaaS입니다. 숫자가 틀어지는 곳은 크게 네 군데입니다. ① 앱이 이벤트를 몇 번 부르나 ② SDK가 언제 어떻게 보내나 ③ 서버가 누구의 이벤트로 묶나 ④ 차트가 무엇을 세나.
+이 실습에서 Amplitude의 브라우저용 라이브러리(SDK)는 잠시 기다렸다가 여러 행동을 한 요청에 담아 보냅니다. 기록 서버가 받은 요청을 열어 보면 상품 조회부터 구매 완료까지 세 건의 **이벤트**가 모두 들어 있습니다.
+
+먼저 `amp reqs`로 요청을 보고, `amp events`로 그 안의 이벤트를 펼쳐 봅시다. 이벤트마다 붙은 번호는 서로 다른데 사용자 번호는 모두 같습니다. 요청 수, 행동 횟수, 사람 수를 구분해야 차트에 적힌 숫자를 읽을 수 있는 이유입니다.
+
+[용어 사전](../glossary.md) · [공식 문서: Amplitude 시작](https://amplitude.com/docs/data/data-get-started) · [Browser SDK 2](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2)
 
 이 강의를 마치면:
 

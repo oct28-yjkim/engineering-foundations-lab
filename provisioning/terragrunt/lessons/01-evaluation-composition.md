@@ -2,9 +2,13 @@
 
 [학습 순서·지원 범위](../learning-path.md) · [다음: 02 dependency와 실행 큐 →](02-dependency-queue.md)
 
-[과정](../README.md) · [로컬 실습](../labs/README.md) · [공식 문서: HCL 블록](https://docs.terragrunt.com/reference/hcl/blocks/)
+공통 설정에 데이터 수집용 프로세스 한 개(`ingest`)와 요청 처리용 두 개(`serve`)를 적어 두었습니다. 개발 환경에서만 요청 처리용을 세 개로 늘렸는데, 완성된 설정을 보니 수집용 항목까지 사라졌습니다.
 
-**한 줄 요약:** Terragrunt는 **폴더 하나(unit)마다 Terraform을 한 번 실행해 주는 감독**입니다. 여러 `.hcl` 파일을 합쳐 최종 입력값을 만들고, 그 값을 `TF_VAR_*` 환경 변수로 Terraform에 넘깁니다.
+Terragrunt는 여러 파일의 설정을 합쳐서 Terraform에 넘깁니다. 이때 두 항목이 `components`라는 이름 아래 함께 들어 있다면, 기본 규칙은 개발 환경에서 적은 값으로 **`components` 전체를 교체**합니다. 한 항목만 바꿀 생각이었는데 묶음 전체를 바꾼 셈입니다.
+
+먼저 `render`로 합친 결과를 꺼내 봅시다. 이어서 안쪽 항목까지 하나씩 합치는 `deep`으로 규칙을 바꾸면 `ingest`와 `serve`가 각각 어떤 값으로 남는지 확인할 수 있습니다.
+
+[과정](../README.md) · [로컬 실습](../labs/README.md) · [공식 문서: HCL 블록](https://docs.terragrunt.com/reference/hcl/blocks/)
 
 이 강의를 마치면:
 

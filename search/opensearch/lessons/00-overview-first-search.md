@@ -2,9 +2,13 @@
 
 [학습 순서](../learning-path.md) · [다음: 01 분석기·매핑 →](01-analysis-mapping.md)
 
-[용어 사전](../glossary.md) · [공식 문서: Getting started](https://docs.opensearch.org/latest/getting-started/) · [Intro to OpenSearch](https://docs.opensearch.org/latest/getting-started/intro/)
+책 제목에서 소문자로 `search`를 찾았습니다. 결과에는 대문자로 시작하는 *Search engines in practice*도 보이는데, 똑같은 책의 태그에서 대문자로 `Search`를 찾으면 한 건도 나오지 않습니다. 왜 제목에서는 대소문자를 구분하지 않다가 태그에서는 구분할까요?
 
-**한 줄 요약:** OpenSearch는 JSON 문서를 받아 **Lucene 역인덱스**로 바꿔 두고, 검색어가 들어오면 맞는 문서를 찾아 **점수 순으로** 돌려주는 검색·분석 엔진입니다. 데이터는 **인덱스 → 샤드 → 세그먼트** 순서로 쪼개져 노드의 디스크에 놓입니다.
+이 실습에서 제목은 단어별로 나누고 소문자로 바꿔 검색에 쓰도록 설정했습니다. 태그는 입력한 값을 그대로 비교합니다. 검색창에 무엇을 썼는지만큼 **문서를 넣을 때 각 항목을 어떤 형태로 기록했는지**가 결과를 좌우합니다.
+
+OpenSearch에 책 정보를 넣고 검색 결과에서 두 가지를 읽어 봅시다. `hits.total`은 몇 권을 찾았는지, 각 책의 `_score`는 검색어에 얼마나 잘 맞는다고 판단했는지 보여 줍니다.
+
+[용어 사전](../glossary.md) · [공식 문서: Getting started](https://docs.opensearch.org/latest/getting-started/) · [Intro to OpenSearch](https://docs.opensearch.org/latest/getting-started/intro/)
 
 이 강의를 마치면:
 

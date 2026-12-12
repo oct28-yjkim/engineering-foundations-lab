@@ -2,9 +2,15 @@
 
 [학습 순서](../learning-path.md) · [다음: 01 Postgres 역할·스키마 →](01-postgres-roles.md)
 
-[용어 사전](../glossary.md) · [공식 문서: Architecture](https://supabase.com/docs/guides/getting-started/architecture) · [공식 문서: Self-Hosting with Docker](https://supabase.com/docs/guides/self-hosting/docker)
+둘이 쓰는 메모 앱을 만들었습니다. 앨리스가 ‘첫 노트’를 쓰고 목록을 새로 고치면 제목이 잘 보입니다. 그런데 밥이 같은 주소로 목록을 요청하니 빈 배열 `[]`이 돌아옵니다. 방금 저장한 노트는 어디로 갔을까요?
 
-**한 줄 요약:** Supabase는 PostgreSQL 하나를 가운데 두고, 그 앞에 **게이트웨이**와 서비스 다섯 개(Auth, Data API, Realtime, Storage, Edge Functions)를 붙인 묶음입니다. 서비스는 각자 다른 DB 역할로 접속하고, 사용자를 구분하는 일은 결국 Postgres의 역할(role)과 행 수준 보안(RLS)이 합니다.
+메모 앱에서 이 결과는 오히려 반가울 수 있습니다. 각자 쓴 글을 본인만 읽게 하려고 했으니까요. 다만 화면에서 글을 숨긴 것인지, 서버가 애초에 그 글을 보내지 않은 것인지에 따라 이야기가 달라집니다. 그래서 이번에는 **앱 화면을 거치지 않고** 서버가 돌려주는 답을 직접 보겠습니다.
+
+Supabase에는 요청을 받아들이는 입구인 게이트웨이와, 노트를 저장하는 PostgreSQL이 있습니다. 입구에서는 앱의 키를 확인합니다. 안에서는 로그인한 사람이 노트의 주인인지 한 행씩 확인합니다. 이 두 번째 규칙을 **행 수준 보안(RLS)**이라고 합니다.
+
+실습에서는 먼저 키를 빼고 요청해서 거절되는 모습을 봅니다. 그다음 같은 키를 쓰되 로그인한 사람만 바꿔 봅시다. 요청이 거절된 경우와 목록이 비어 있는 경우를 구분할 수 있으면, 노트가 안 보일 때 어디부터 살펴야 할지도 알 수 있습니다.
+
+[용어 사전](../glossary.md) · [공식 문서: Architecture](https://supabase.com/docs/guides/getting-started/architecture) · [공식 문서: Self-Hosting with Docker](https://supabase.com/docs/guides/self-hosting/docker)
 
 이 강의를 마치면:
 
@@ -184,6 +190,8 @@ eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ
 
 ### LAB 0-3. 게이트웨이는 키 없는 요청을 막는다
 
+주소는 그대로 두고 앱이 보내는 키만 바꿔 봅니다. 첫 요청은 키를 빼고, 다음은 틀린 키를 넣고, 마지막에는 이 실습의 공개용 키를 씁니다. 여기까지는 아직 누구도 로그인하지 않았습니다.
+
 ```bash
 curl --noproxy '*' -s -w ' %{http_code}\n' "$SB_URL/rest/v1/"
 curl --noproxy '*' -s -o /dev/null -w '%{http_code}\n' "$SB_URL/rest/v1/" -H "apikey: wrong"
@@ -197,6 +205,8 @@ curl --noproxy '*' -s -o /dev/null -w '%{http_code}\n' "$SB_URL/rest/v1/" -H "ap
 401
 200
 ```
+
+처음 두 요청은 입구에서 거절됐고(`401`), 마지막 요청은 통과했습니다(`200`). 그렇다면 이 키를 아는 사람은 모두 같은 노트를 볼 수 있을까요? 사용자 두 명을 만들어 확인해 봅시다.
 
 ### LAB 0-4. 가입하고 첫 노트 쓰기·읽기
 
@@ -231,7 +241,9 @@ sbapi GET '/rest/v1/notes?select=id,title'; echo
 []
 ```
 
-같은 `GET /rest/v1/notes`인데 alice는 1행, bob과 로그인 안 한 요청(anon 키)은 0행입니다. 서버 코드는 한 줄도 쓰지 않았고, 차이는 전부 Postgres 정책에서 나왔습니다.
+첫 줄은 노트를 쓴 직후의 결과입니다. 이어지는 세 줄은 차례로 alice, bob, 로그인하지 않은 사용자가 읽은 결과입니다. alice의 목록에는 방금 쓴 제목이 있고, 나머지 둘의 목록은 비어 있습니다.
+
+이제 위의 SQL에서 `auth.uid() = owner_id`를 읽어 보세요. 왼쪽은 지금 요청한 사람, 오른쪽은 노트의 주인입니다. 둘이 일치하는 행만 보이도록 한 규칙 덕분에 bob은 요청을 보내고도 빈 목록을 받았습니다. 그래서 `[]`만 보고 노트가 지워졌다고 결론을 내릴 수 없습니다.
 
 ### LAB 0-5. 게이트웨이 접근 로그에서 경로 확인
 

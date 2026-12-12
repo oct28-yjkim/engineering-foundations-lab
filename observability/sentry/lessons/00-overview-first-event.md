@@ -2,9 +2,13 @@
 
 [학습 순서](../learning-path.md) · [다음: 01 데이터 모델 →](01-data-model.md)
 
-[용어 사전](../glossary.md) · [공식 문서: 아키텍처 개요](https://develop.sentry.dev/application-architecture/overview/) · [공식 문서: Node SDK 옵션](https://docs.sentry.io/platforms/javascript/guides/node/configuration/options/)
+결제 버튼을 누르자 ‘결제 실패’라는 오류가 났습니다. 앱은 오류를 기록하면서 긴 번호까지 돌려줬는데, 정작 개발자가 보고 있는 Sentry 화면에서는 그 번호를 찾을 수 없습니다. 번호를 받았으면 접수가 끝난 걸까요?
 
-**한 줄 요약:** Sentry는 **앱 안의 SDK가 오류·트레이스·로그를 엔벌로프(envelope)라는 묶음으로 만들어 Relay에 보내고, 서버의 소비자(consumer)들이 그룹화·저장해 이슈(issue)로 보여 주는** 시스템입니다. 이 코스는 그 경로를 SDK → 전송 → 그룹화 → 트레이싱 → 서버 파이프라인 → 운영 순서로 한 구간씩 실행해 봅니다.
+이 번호는 앱 안에서 오류를 수집하는 라이브러리인 **SDK**가 붙입니다. 번호가 생긴 뒤에도 기록을 전송하고, 서버가 받아서 저장하고, 비슷한 오류끼리 묶어 화면에 보여 주는 일이 남아 있습니다. 한 번에 전부 확인하려고 하면 어디에서 기록이 사라졌는지 알기 어렵습니다.
+
+그래서 첫 실습에서는 Sentry 계정을 만들 필요가 없습니다. 먼저 앱이 보내려는 내용을 메모리에 담아 봅니다. 그다음 내 컴퓨터에 작은 수신 서버를 띄우고 ‘결제 실패’ 오류를 보내 봅니다. 이번에는 **받은 쪽에서도 같은 번호가 보이는지** 확인할 차례입니다.
+
+[용어 사전](../glossary.md) · [공식 문서: 아키텍처 개요](https://develop.sentry.dev/application-architecture/overview/) · [공식 문서: Node SDK 옵션](https://docs.sentry.io/platforms/javascript/guides/node/configuration/options/)
 
 이 강의를 마치면:
 
@@ -197,7 +201,11 @@ node sdk-memory.mjs
 }
 ```
 
-`events: 2`는 "트랜스포트에 이벤트 두 개가 도착했다"는 뜻입니다. 서버에 저장됐다는 뜻은 아니므로 `serverIngestionVerified: false`로 표시합니다.
+처음 보면 맨 아래의 `false`가 걸립니다. 위에서는 성공이라고 했는데 다시 실행해야 할까요?
+
+여기서 `events: 2`는 배열에 들어온 오류 기록 두 건을 셌다는 뜻입니다. `scrubbed: true`는 미리 심어 둔 가짜 비밀 값이 발송 전에 지워졌다는 뜻이고요. 아직 서버에는 한 건도 보내지 않았으니 서버가 받았는지는 확인할 수 없습니다. 그래서 `serverIngestionVerified`는 `false`로 남겨 둡니다.
+
+다음에는 배열 대신 내 컴퓨터에서 요청을 받는 작은 서버를 두고, 앱이 붙인 번호와 그 서버가 받은 번호가 같은지 비교해 보겠습니다.
 
 ### LAB 0-3. 가짜 Relay로 실제 HTTP 요청 받기
 

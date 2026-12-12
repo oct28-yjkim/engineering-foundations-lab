@@ -2,17 +2,17 @@
 
 [전체 지도](../STUDY_GUIDE.md) › 운영 지도
 
-처음 읽는 경우 [전체 학습 지도](../STUDY_GUIDE.md)에서 코스별 설명·기본 실습 순서를 먼저 확인합니다. 정상 입력과 결과를 이해한 뒤 이 운영 문서로 돌아옵니다. [문서 경로 점검 기록](documentation-validation.md)도 함께 제공합니다.
+결제가 느려졌다는 연락을 받았습니다. 평소에 1초가 걸리던 화면이 5초가 됐다는 말과, 항상 5초쯤 걸렸다는 말은 전혀 다릅니다. 지금의 숫자와 나란히 놓고 볼 평소 기록이 먼저 필요합니다.
 
-이 저장소의 제품·도구 트랙은 **정상 기능 확인 → 동작 원리 이해 → 모니터링 → 제약 확인 → 흔한 문제 재현·진단 → 조치·복구 검산**을 기본 실습으로 삼습니다. 정상 기능과 관측 방법을 모른 채 장애부터 만들지 않습니다. 기존 원리·내부동작·소스 읽기는 유지하며 모니터링 화면이나 Python 모형만으로 완료하지 않습니다.
+처음이라면 [전체 학습 지도](../STUDY_GUIDE.md)에서 고른 실습을 한 번 마치고, 같은 입력을 썼을 때의 결과와 걸린 시간을 적어 두세요. 아래에서 해당 제품을 찾은 뒤 조건을 하나만 바꿔 봅니다. 원래대로 돌렸을 때 결과와 시간도 돌아왔는지 확인하면 됩니다.
 
 [기본 LAB 규격](../foundations/lab-contract.md)에 단계별 질문·결과물·조사 방법·완료 상태를 정의했습니다. 각 제품 README와 아래 운영 문서에는 제품별 기본 LAB 카드를 연결합니다. 28주 심화는 기본 LAB의 선수 과정이 아닙니다. MCP는 도구·프로토콜 LAB에 포함하고 LLM 논문 실험은 별도 경로로 둡니다.
 
-모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai-mlops/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 분리하는 방법론 트랙이며 아래 24개 제품 목록에 새 제품으로 합산하지 않습니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다. Kubeflow·vLLM·llm-d는 별도 제품 LAB으로 포함합니다.
+모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai-mlops/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 나눠서 살펴봅니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다. Kubeflow·vLLM·llm-d는 별도 제품 LAB으로 포함합니다.
 
-모델 실행 자원의 관측은 [GPU 관측·서빙/임베딩 LAB](../ai-inference/gpu-observability/README.md)으로 연결합니다. 사용자 지연→queue/tokenizer→runtime/KV→GPU/호스트를 따라 [지표](../ai-inference/gpu-observability/metrics.md), [PromQL/알림](../ai-inference/gpu-observability/dashboards.md), [증상별 진단](../ai-inference/gpu-observability/operations.md)을 다룹니다. [00–08 실행 LAB](../ai-inference/gpu-observability/labs/README.md)은 실제 부하 생성 → 동시 관측 → 제한/사건 → 복구 명령을 제공합니다. 위 24개 제품 수에 합산하지 않는 방법론 트랙이며 [실제 GPU 실행과 미검증 범위](../ai-inference/gpu-observability/validation.md)를 구분합니다.
+모델 실행 자원의 관측은 [GPU 관측·서빙/임베딩 LAB](../ai-inference/gpu-observability/README.md)으로 연결합니다. 사용자 지연→queue/tokenizer→runtime/KV→GPU/호스트를 따라 [지표](../ai-inference/gpu-observability/metrics.md), [PromQL/알림](../ai-inference/gpu-observability/dashboards.md), [증상별 진단](../ai-inference/gpu-observability/operations.md)을 다룹니다. [00–08 실행 LAB](../ai-inference/gpu-observability/labs/README.md)은 실제 부하 생성 → 동시 관측 → 제한/사건 → 복구 명령을 제공합니다. [실제 GPU 실행과 미검증 범위](../ai-inference/gpu-observability/validation.md)를 구분합니다.
 
-여러 제품을 한 데이터센터에서 함께 감시하는 공통 기반은 [온프레미스 모니터링](../observability/onprem-monitoring/README.md)입니다. 서버·스위치·BMC·앱의 지표·로그·트레이스를 Prometheus·Loki·Tempo로 모으고 Alertmanager로 묶기·억제·침묵을 거쳐 알리며, [10 장애 훈련](../observability/onprem-monitoring/lessons/10-incident-drills.md)에서 감지 시간(TTD)을 재고 런북·포스트모템 양식을 채웁니다. 아래 제품별 운영 문서의 지표를 상시 수집할 때 이 스택을 재사용합니다. 24개 제품 수에는 합산하지 않습니다.
+여러 제품을 한 데이터센터에서 함께 감시하는 공통 기반은 [온프레미스 모니터링](../observability/onprem-monitoring/README.md)입니다. 서버·스위치·BMC·앱의 지표·로그·트레이스를 Prometheus·Loki·Tempo로 모으고 Alertmanager로 묶기·억제·침묵을 거쳐 알리며, [10 장애 훈련](../observability/onprem-monitoring/lessons/10-incident-drills.md)에서 감지 시간(TTD)을 재고 런북·포스트모템 양식을 채웁니다. 아래 제품별 운영 문서의 지표를 상시 수집할 때 이 스택을 재사용합니다.
 
 ## 왜 학습 경로를 바꾸는가
 
@@ -49,6 +49,8 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 | [Qdrant](../search/qdrant/operations.md) | query/filter 계약·index/optimizer·메모리/IO·replica/consistency·snapshot 복구 |
 | [Kafka](../streaming/kafka/operations.md) | lag·ISR·offline partition·request latency·생산자(producer) 오류 |
 | [NATS](../streaming/nats/operations.md) | 소비자(consumer) pending/ACK·redelivery·slow 소비자·stream/storage·quorum |
+| [Hadoop](../data-processing/hadoop/lessons/07-operations-incidents.md) | 파일을 읽을 수 있는지 확인한 뒤 손상된 블록과 복제본 수를 살펴봅니다. |
+| [Okta](../identity/okta/lessons/07-operations-incidents.md) | 로그인에 실패한 시각과 기록을 대조하고 키 교체나 요청 제한의 영향을 확인합니다. |
 | [Spark](../data-processing/spark/operations.md) | SQL/DAG/Stage·task skew·shuffle/spill·GC·streaming backlog |
 | [Databricks](../data-processing/databricks/operations.md) | query profile·job timeline·권한·compute·freshness·비용 |
 | [Sentry](../observability/sentry/operations.md) | 사용자 영향·오류·trace·release·ingestion/drop·sampling |
@@ -64,7 +66,7 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 | [vLLM](../ai-inference/vllm/operations.md) | completion/stream·TTFT·queue·KV·VRAM·모델 계약·취소/재시작 |
 | [llm-d](../ai-inference/llm-d/operations.md) | InferencePool·backend readiness·EPP/proxy·prefix/load·rollout/복구 |
 
-서비스 네트워킹의 새 문서와 실제 제품 미실행 범위는 [별도 검증 기록](../service-network/reference/validation.md)에 있습니다. 완성 manifest·자동 runner·dashboard는 제공하지 않으며 공식 예제 수정과 직접 구현 과제로 진행합니다.
+[서비스 네트워킹 검증 기록](../service-network/reference/validation.md)에서 Envoy 강의 전체 실행과 Cilium·Istio 기본 기동 점검의 범위를 확인할 수 있습니다.
 
 ## 공통 실습 루프
 

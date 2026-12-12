@@ -1,10 +1,12 @@
-# Okta: SSO·MFA·API 보호·프로비저닝 딥다이브
+# Okta — 회사 계정 하나로 여러 앱에 로그인하는 과정
 
 [전체 지도](../../STUDY_GUIDE.md) › [ID·접근 관리](../README.md) › Okta
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 강의 순서, 준비물, 강의별 예상 시간이 있습니다.
+아침에 사내 포털에 한 번 로그인했습니다. 메일을 열 때는 바로 받은편지함이 떴는데, 관리자 화면을 열자 휴대폰에서 인증 번호를 확인하라고 합니다. 포털에서 이미 본인 확인을 마쳤는데 왜 한 번 더 물어볼까요?
 
-Okta를 **사용자 명부(Universal Directory) → 로그인 프로토콜(OIDC·SAML) → 세션과 인증 정책(SSO·MFA) → API 보호 → 앱 계정 자동화(SCIM) → 운영**의 순서로 나눠 보는 코스입니다. 로컬 LAB은 같은 표준을 구현한 Keycloak을 Okta 대신 띄우고, 앱 쪽 서버(SCIM 서버·보고서 API·이벤트 훅 수신기)를 붙여 브라우저 없이 명령으로 흐름 하나하나를 확인합니다. 강의마다 실제 Okta org에서 같은 일을 하는 선택 블록이 있습니다.
+이 과정을 따라가려면 먼저 **앱이 내 로그인을 어떻게 알게 되는지** 봐야 합니다. [00강](lessons/00-overview-first-token.md)에서 앱이 돌려받은 응답을 읽어 보고, [04강](lessons/04-sso-session-mfa.md)에서는 같은 사용자가 앱을 바꿔 가며 어느 순간에 인증 화면이 다시 나오는지 확인합니다.
+
+[준비물과 학습 순서](learning-path.md)부터 확인하세요. 기본 실습은 내 컴퓨터에서 Keycloak으로 로그인 절차를 재현합니다. 실제 Okta와 공통인 표준을 연습할 수 있고, 제품별로 설정이 다른 부분은 각 강의의 비교표에 표시했습니다. Okta 계정이 있는 분은 강의 끝의 선택 실습에서 직접 대조할 수 있습니다.
 
 기준: 로컬 IdP **Keycloak 26.8.2**(Docker Hub `keycloak/keycloak:26.8.2`), SAML 서명 검사 **signxml 5.4.0**, 실제 Okta 블록은 Okta Management API v1과 Terraform `okta/okta` 프로바이더 8.x. [Okta 개발자 문서](https://developer.okta.com/docs/), [Keycloak 26.8 릴리스](https://www.keycloak.org/docs/latest/release_notes/index.html)
 

@@ -2,9 +2,13 @@
 
 [학습 순서](../learning-path.md) · [다음: 01 벡터·거리 →](01-vectors-distance.md)
 
-[용어 사전](../glossary.md) · [공식 문서: Overview](https://qdrant.tech/documentation/overview/) · [Collections](https://qdrant.tech/documentation/manage-data/collections/)
+문서 여섯 개를 검색어와 비슷한 순서로 늘어놓으니 1번, 2번, 3번이 앞에 왔습니다. 이번엔 우리 팀 문서만 보이게 했더니 세 번째 자리에 4번이 들어왔습니다. 4번의 점수가 올라간 걸까요?
 
-**한 줄 요약:** Qdrant는 **포인트(point)** 를 저장하는 검색 엔진입니다. 포인트 하나는 ID, 벡터 하나 이상, 페이로드(payload, JSON) 로 이루어지고, 같은 모양의 포인트를 **컬렉션(collection)** 에 모읍니다. 쿼리 벡터를 보내면 거리 함수로 가까운 포인트를 찾고, 페이로드 조건으로 후보를 거릅니다. 이 강의에서 컨테이너 하나를 띄워 포인트 6개를 넣고 손으로 계산한 순서와 실제 결과를 맞춰 봅니다.
+Qdrant에서는 문서의 특징을 숫자 몇 개로 나타낸 **벡터**로 비슷한 정도를 계산합니다. 어느 팀의 문서인지처럼 꼭 맞아야 하는 정보는 따로 저장해 검색 대상에 조건을 걸 수 있습니다.
+
+여기서는 손으로도 계산할 수 있게 숫자 네 개씩만 씁니다. 3번 문서의 점수는 0.6이고 4번은 0입니다. 그래도 `alpha` 팀으로 범위를 좁히면 `beta` 팀의 3번은 후보에서 빠집니다. 두 결과를 나란히 놓고 점수와 검색 조건이 각각 어떤 역할을 하는지 살펴보겠습니다.
+
+[용어 사전](../glossary.md) · [공식 문서: Overview](https://qdrant.tech/documentation/overview/) · [Collections](https://qdrant.tech/documentation/manage-data/collections/)
 
 이 강의를 마치면:
 

@@ -2,9 +2,9 @@
 
 [전체 지도](../STUDY_GUIDE.md) › 앱 백엔드 플랫폼
 
-처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
+쇼핑몰에 주문 목록 화면을 만들었습니다. 내 계정으로 들어가니 주문 세 건이 잘 보입니다. 여기서 확인을 마치면 중요한 질문이 하나 남습니다. **다른 계정으로 같은 주소에 요청을 보내면 내 주문도 보일까요?**
 
-플랫폼 기능을 연결하는 방법과 그 기능이 지키는 보장·권한·복구 경계를 함께 공부합니다. [Supabase](supabase/README.md)는 PostgreSQL을 중심으로 Auth·API·Realtime·Storage·Functions·운영 계층을 연결합니다. 데이터 플랫폼인 Databricks는 Spark와 같은 학습 경로에 있으므로 [데이터 처리·Lakehouse](../data-processing/README.md)에서 다룹니다.
+[Supabase 첫 요청](supabase/lessons/00-overview-first-request.md)에서 시작해 보세요. 앱이 보낸 요청이 데이터베이스에 도착할 때 어떤 사용자로 처리되는지 따라갑니다. 화면에 표시할 행을 정하는 규칙이 어디에 있는지 알면, 결과가 비었을 때 살펴볼 곳도 알 수 있습니다.
 
 ## 시작점
 

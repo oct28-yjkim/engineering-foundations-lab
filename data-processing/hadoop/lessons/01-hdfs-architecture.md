@@ -1,17 +1,22 @@
-# 01. HDFS 구조 딥다이브 — NameNode·DataNode·블록
+# 01. HDFS에서 파일 이름을 바꿔도 블록은 그대로인 이유
 
 [← 이전: 00 개요](00-overview-first-job.md) · [학습 순서](../learning-path.md) · [다음: 02 복제·장애 →](02-hdfs-replication-failure.md)
 
+큰 파일을 다른 디렉터리로 옮겼는데 바로 끝났습니다. 이름을 바꿔도 마찬가지입니다. 여러 서버에 흩어진 파일 조각을 그 짧은 시간에 어떻게 다 옮겼을까요?
+
+HDFS에서 파일 이름과 실제 내용은 따로 관리합니다. **NameNode**는 이름과 파일을 구성하는 조각의 목록을 기억하고, **DataNode**는 조각 하나하나를 디스크에 저장합니다. 이 조각을 **블록**이라고 합니다. 같은 HDFS 안에서 이름만 바꾸면 NameNode의 기록만 바뀌어도 되겠죠. 6.9MB짜리 파일을 일곱 조각으로 나눠 넣고, 이름을 바꾸기 전후에 블록 번호가 달라지는지 비교해 봅니다.
+
 [용어 사전](../glossary.md) · [공식 문서: HDFS 아키텍처](https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html) · [hdfs-default.xml](https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/hdfs-default.xml)
 
-**한 줄 요약:** HDFS는 **이름 공간(namespace)**(디렉터리·파일 이름·권한·파일이 어떤 블록으로 이루어졌는지)을 NameNode 한 곳이 메모리에 들고, **블록 내용**은 DataNode들이 평범한 로컬 파일로 나눠 저장하는 구조입니다. 이 강의에서는 6.9MB 파일을 1MB 블록 7개로 저장하고, DataNode 디스크에서 그 블록 파일과 체크섬 파일을 직접 찾아봅니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - 파일 하나가 블록 몇 개로, 어느 DataNode에 저장됐는지 `fsck`로 읽습니다.
 - DataNode 디스크의 블록 파일(`blk_ID`)과 체크섬 파일(`.meta`) 크기를 계산으로 맞힙니다.
 - 이름 바꾸기(`mv`)가 블록을 옮기지 않는 메타데이터 연산임을 블록 ID로 확인합니다.
 - 블록 크기가 다르면 같은 내용이어도 기본 체크섬이 달라지는 이유를 설명합니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

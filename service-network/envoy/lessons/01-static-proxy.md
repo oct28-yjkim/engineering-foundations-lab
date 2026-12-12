@@ -2,9 +2,13 @@
 
 [← 공통 기초 03 Response](../../basics/04-response-control.md) · [학습 순서](../../learning-path.md) · [다음: E-02 라우팅 →](02-routing.md)
 
-[Envoy 1.40 구조 개요](https://www.envoyproxy.io/docs/envoy/v1.40.2/intro/life_of_a_request) · [route 매칭](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/http/http_conn_man/route_matching) · [admin API](https://www.envoyproxy.io/docs/envoy/v1.40.2/operations/admin) · [access log 형식](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/observability/access_log/usage)
+앱에 버전을 물었더니 `v1`이라고 답했습니다. 이번에는 요청을 중간에서 전달하는 프로그램인 **Envoy**를 거쳐 같은 질문을 보냅니다. 답은 여전히 `v1`인데 비어 있던 `request_id` 자리에 긴 번호가 하나 생깁니다.
 
-**한 줄 요약:** Envoy는 **요청을 받아(listener) 규칙표를 보고(route) 목적지 묶음(cluster) 중 한 서버(endpoint)로 넘겨 주는 중계소**입니다. 설정 파일 한 장으로 이 연결을 만들고, admin 화면으로 실제 상태를 확인합니다.
+이 번호를 들고 앱의 로그를 열어 보면 방금 보낸 요청을 찾을 수 있습니다. 요청 하나가 Envoy와 앱 두 곳을 거쳤다는 걸 직접 확인할 수 있죠. 그런데 같은 주소에 요청을 보내도 `Host` 값만 바꾸면 앱에 기록조차 남지 않을 수 있습니다.
+
+첫 설정 파일에서 요청을 받는 포트, 이름과 경로를 확인하는 규칙, 마지막으로 요청을 넘겨줄 서버를 차례로 찾아보겠습니다. 그다음 `404`가 돌아왔을 때 어느 단계에서 요청이 멈췄는지 로그와 맞춰 봅시다.
+
+[Envoy 1.40 구조 개요](https://www.envoyproxy.io/docs/envoy/v1.40.2/intro/life_of_a_request) · [route 매칭](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/http/http_conn_man/route_matching) · [admin API](https://www.envoyproxy.io/docs/envoy/v1.40.2/operations/admin) · [access log 형식](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/observability/access_log/usage)
 
 이 강의를 마치면:
 

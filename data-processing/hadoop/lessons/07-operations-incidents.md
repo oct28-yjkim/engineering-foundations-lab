@@ -1,18 +1,23 @@
-# 07. 운영·장애 훈련 — 점검, 쿼터, 스냅샷, 디커미션, 복구가 멈춘 손상 복제본
+# 07. Hadoop 장애 훈련 — 파일이 읽혀도 복구가 필요한 순간
 
 [← 이전: 06 Spark on YARN](06-spark-on-yarn.md) · [학습 순서](../learning-path.md) · [코스 처음으로 →](../README.md)
 
+파일을 읽어 보니 내용이 맞고, 검사 결과도 `HEALTHY`입니다. 그런데 다른 화면에서는 손상된 복제본이 있다고 합니다. 이대로 점검을 마쳐도 될까요?
+
+정상인 사본이 하나라도 있으면 파일을 읽을 수 있습니다. 하지만 그 마지막 사본이 있는 서버까지 멈추면 이야기가 달라집니다. 먼저 매일 보는 상태표에서 이 두 상황을 구분해 봅니다. 이어서 저장 한도와 삭제 복구, 서버 교체를 연습한 뒤 마지막에는 새 복제본을 둘 자리가 없어 복구가 멈추는 상황을 실습용 클러스터에서 재현합니다.
+
 [용어 사전](../glossary.md) · [공식 문서: HDFS 관리 명령](https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/HDFSCommands.html#dfsadmin) · [쿼터](https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/HdfsQuotaAdminGuide.html) · [스냅샷](https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/HdfsSnapshots.html) · [DataNode 관리(디커미션·유지 보수)](https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/HdfsDataNodeAdminGuide.html)
 
-**한 줄 요약:** Hadoop 운영자가 매일 하는 일은 ① 클러스터 상태 점검(살아 있는 노드, 복제 부족·손상·유실 블록) ② 사용자별 한도(쿼터) ③ 실수 대비(휴지통·스냅샷) ④ 노드 교체(디커미션)입니다. 이 강의는 네 가지를 모두 실행해 보고, 마지막에 **복구가 저절로 끝나지 않는 장애**(랙 배치 규칙 때문에 손상 복제본을 바꿀 자리가 없는 경우)를 일부러 만들어 손으로 고칩니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - `dfsadmin -report`와 `yarn node -list`로 아침 점검 항목을 30초 안에 확인합니다.
 - 이름 쿼터·공간 쿼터가 무엇을 세는지 설명하고, 작은 파일이 공간 쿼터에 막히는 이유를 계산합니다.
 - 휴지통과 스냅샷의 차이를 알고, 지운 파일을 스냅샷에서 되살립니다.
 - DataNode를 디커미션해 데이터 손실 없이 빼고 다시 넣습니다.
 - `Failed to place enough replicas` 경고를 보고 원인(랙당 최대 복제본 수)을 찾아 복구합니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

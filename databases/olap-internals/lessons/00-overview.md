@@ -2,9 +2,13 @@
 
 [학습 순서](../learning-path.md) · [다음: 01 저장 레이아웃 →](01-storage-layout.md)
 
-[용어 사전](../glossary.md#00-현대-olap-시스템) · 원 강의 [#01 Modern Analytical Database Systems](https://www.youtube.com/watch?v=5J-I8Mj8tss) (69분) · 필수 논문 [Lakehouse (CIDR 2021)](https://15721.courses.cs.cmu.edu/spring2024/papers/01-modern/armbrust-cidr21.pdf)
+매출 보고서를 만드는 프로그램을 바꾸려면 지금까지 쌓인 판매 내역도 전부 옮겨야 할까요? 파일 형식을 두 프로그램이 모두 읽을 수 있다면, 데이터를 제자리에 둔 채 계산만 다른 프로그램에 맡겨 볼 수 있습니다.
 
-**한 줄 요약:** 2000년대 분석 DB는 저장과 계산을 한 상자에 묶은 **shared-nothing** 제품이었다. 지난 10년의 OLAP 시스템은 거의 모두 데이터를 **객체 저장소(S3)에 파일로** 두고 계산 노드만 늘렸다 줄이는 **shared-disk** 구조로 옮겨 갔다. 이 코스 14개 강의는 그 위에서 쿼리를 빠르게 만드는 부품을 하나씩 뜯어본다.
+실습에서는 판매 내역 500만 건이 담긴 `sales.parquet` 파일 하나를 DuckDB와 ClickHouse로 각각 읽습니다. 수량과 단가를 곱해서 더한 값은 두 쪽 모두 반올림하면 7,502,225,515입니다. 답이 같다는 걸 확인하고 나면 더 재미있는 비교를 할 수 있습니다. **같은 파일을 읽고 같은 답을 내는 과정도 같을까요?**
+
+두 엔진이 작업 순서를 적어 놓은 실행 계획을 펼쳐서 파일을 읽는 단계와 합계를 계산하는 단계를 찾아봅시다. 이 작은 실험에서 파일이 있는 폴더를 여러 컴퓨터가 함께 읽는 저장소로 바꾸면 저장과 계산을 따로 늘릴 수 있는 이유도 보입니다.
+
+[용어 사전](../glossary.md#00-현대-olap-시스템) · 원 강의 [#01 Modern Analytical Database Systems](https://www.youtube.com/watch?v=5J-I8Mj8tss) (69분) · 필수 논문 [Lakehouse (CIDR 2021)](https://15721.courses.cs.cmu.edu/spring2024/papers/01-modern/armbrust-cidr21.pdf)
 
 이 강의를 마치면:
 

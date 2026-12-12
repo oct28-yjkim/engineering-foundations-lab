@@ -2,9 +2,13 @@
 
 [학습 순서](../learning-path.md) · [다음: 01 저장 구조 →](01-foundations-storage.md)
 
-[용어 사전](../glossary.md) · [공식 문서: MySQL 8.4 매뉴얼](https://dev.mysql.com/doc/refman/8.4/en/) · [InnoDB 아키텍처](https://dev.mysql.com/doc/refman/8.4/en/innodb-architecture.html) · [스토리지 엔진 구조](https://dev.mysql.com/doc/refman/8.4/en/pluggable-storage-overview.html)
+주문 금액이 차례로 10, 미입력, 0, 20입니다. 평균을 내려고 합계 30을 4로 나눴는데 MySQL은 10이라고 답합니다. 미입력과 0을 같은 것으로 봐도 되는지가 여기서 중요해집니다.
 
-**한 줄 요약:** MySQL은 **SQL을 이해하는 서버 계층**과 **데이터를 저장하는 스토리지 엔진(InnoDB)** 두 층으로 나뉩니다. 서버 계층이 쿼리를 해석하고 실행 계획을 세우면, 핸들러 API를 거쳐 InnoDB가 메모리(버퍼 풀)의 페이지를 읽고 고치며 redo 로그로 내구성을 지킵니다. 복제와 시점 복구에 쓰는 binlog는 서버 계층이 따로 씁니다.
+SQL에서 아직 알 수 없는 값은 `NULL`로 표시합니다. 실습에서 `COUNT(*)`는 네 행을 모두 세지만, `COUNT(amount)`는 금액이 있는 세 행만 셉니다. 평균을 계산하는 `AVG(amount)`도 그 세 건을 사용하니 30을 3으로 나눈 겁니다.
+
+이번엔 첫 금액을 1만큼 올려 보겠습니다. MySQL에서 SQL의 뜻을 해석하고 작업 순서를 정하는 곳은 **서버 계층**입니다. 실제로 해당 행을 찾아 고치는 일은 **저장 엔진**인 InnoDB가 맡습니다. 한 줄짜리 수정 명령을 실행한 뒤 서버가 남긴 작업 기록에서 둘이 만나는 지점을 찾아봅시다.
+
+[용어 사전](../glossary.md) · [공식 문서: MySQL 8.4 매뉴얼](https://dev.mysql.com/doc/refman/8.4/en/) · [InnoDB 아키텍처](https://dev.mysql.com/doc/refman/8.4/en/innodb-architecture.html) · [스토리지 엔진 구조](https://dev.mysql.com/doc/refman/8.4/en/pluggable-storage-overview.html)
 
 이 강의를 마치면:
 

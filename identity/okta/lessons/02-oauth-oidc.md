@@ -1,17 +1,22 @@
-# 02. OAuth 2.0·OIDC 딥다이브 — 인가 코드·PKCE·세 가지 토큰·서명 검사
+# 02. OAuth 2.0과 OIDC — 로그인 한 번에 토큰이 여러 개인 이유
 
 [← 01 Universal Directory](01-universal-directory.md) · [학습 순서](../learning-path.md) · [다음: 03 SAML 2.0 →](03-saml.md)
 
+앞에서 로그인 한 번에 토큰이 여러 개 돌아왔습니다. 이제 보고서 앱에서 두 가지 일을 해야 합니다. 화면에 로그인한 사람의 이름을 표시하고, 보고서 서버에 이번 달 자료를 요청합니다. 각자 어떤 토큰을 받아야 할까요?
+
+앱은 누가 로그인했는지 **ID 토큰**으로 확인합니다. 보고서 서버는 이 요청에 어떤 작업을 허용할지 **액세스 토큰**을 보고 판단합니다. 두 토큰을 펼쳐서 각 토큰을 받도록 지정된 대상부터 찾아봅니다. 그다음에는 같은 내용이라도 누가 발급했는지, 서명이 맞는지 확인해야 하는 이유를 살펴봅니다.
+
 [용어 사전](../glossary.md#02-oauth-20oidc) · [공식 문서: OAuth 2.0·OIDC 개요](https://developer.okta.com/docs/concepts/oauth-openid/) · [토큰 검사](https://developer.okta.com/docs/guides/validate-id-tokens/main/) · [리프레시 토큰 교체](https://developer.okta.com/docs/guides/refresh-tokens/refresh-token-rotation/) · [RFC 7636 PKCE](https://www.rfc-editor.org/rfc/rfc7636)
 
-**한 줄 요약:** OAuth 2.0은 "이 앱이 무엇을 해도 되는가"(액세스 토큰), OIDC는 그 위에 "로그인한 사람이 누구인가"(ID 토큰)를 더한 표준입니다. 웹·모바일·SPA 모두 **인가 코드 + PKCE**로 로그인하고, 받은 JWT는 **서명 → 발급자 → 대상 → 만료 → nonce** 순서로 검사해야 믿을 수 있습니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - PKCE `code_verifier`와 `code_challenge`의 관계를 직접 계산해 확인합니다.
 - ID 토큰과 액세스 토큰의 `aud`·`typ`·`nonce` 차이를 읽고, 서명을 검사합니다.
 - 클레임을 바꾼 위조 토큰이 서명 검사에서 걸리는 것을 봅니다.
 - 리프레시 토큰 교체와 재사용 감지, 코드 재사용·PKCE 불일치·등록 안 된 리디렉션 URI 오류를 재현합니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

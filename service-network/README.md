@@ -2,9 +2,13 @@
 
 [전체 지도](../STUDY_GUIDE.md) › 서비스 네트워킹
 
+주문 버튼을 누르고 기다리다가 결국 “응답 없음”을 보았습니다. 앱이 늦게 답한 건지, 요청이 앱까지 가지도 못한 건지 이 화면만 봐서는 알 수 없습니다.
+
+[요청 한 번의 여행](basics/00-request-path.md)에서 주소를 찾고 서버에 연결해 응답을 받기까지의 과정을 한 단계씩 끊어 봅니다. 그다음에는 요청을 대신 받아 다른 곳에 전달하는 프로그램인 **프록시**를 [Envoy로 직접 띄워 봅니다](envoy/lessons/01-static-proxy.md).
+
 [전체 학습 지도](../STUDY_GUIDE.md) · [오늘 시작하기](learning-path.md) · [28주 계획](curriculum.md) · [환경](environment.md) · [평가](project/assessment.md)
 
-요청 하나가 클라이언트에서 애플리케이션까지 가는 길을 따라가며, 그 길 위의 **프록시(Envoy) → Kubernetes 진입(Cilium Gateway API) → 서비스 사이 통신(Istio)** 을 차례로 배웁니다. 각 단계는 "쉬운 말 → 구조 → 동작 흐름 → 기능 → 복사해 실행하는 LAB → 제약 → 문제 해결 → 확인 문제" 순서의 딥다이브 강의로 시작합니다. **공통 2주 + Envoy 6주 + Cilium Gateway API 8주 + Istio 10주 + 비교 프로젝트 2주 = 28주·336시간**입니다.
+**공통 2주 + Envoy 6주 + Cilium Gateway API 8주 + Istio 10주 + 비교 프로젝트 2주 = 28주·336시간**입니다.
 
 ## 딥다이브 강의 순서
 

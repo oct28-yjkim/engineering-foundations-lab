@@ -1,17 +1,19 @@
-# MLOps: ML 시스템 설계와 학습 플랫폼
+# MLOps — 학습 결과를 다시 만들 수 있을까?
 
 [전체 지도](../STUDY_GUIDE.md) › MLOps
 
-모델을 **데이터·학습·배포·모니터링이 이어진 시스템**으로 다루는 영역입니다. AI Engineering 3계층 중 인프라 계층의 데이터·컴퓨트 관리에 해당합니다. AI 4개 카테고리 전체는 [AI 전체 지도](../ai-models/ai-overview.md)에 있습니다.
+어제 만든 모델을 오늘 다시 학습시켰더니 결과가 달라졌습니다. 코드가 그대로여도 밤새 주문이 추가됐거나, 어제는 비어 있던 결제 상태가 바뀌었을 수 있습니다. 먼저 어떤 시점의 자료를 읽었는지부터 남겨야 비교가 가능합니다.
+
+[ML 시스템 설계](ml-systems/learning-path.md)에서는 학습에 쓴 데이터부터 모델이 유독 자주 틀리는 문제까지 살펴봅니다. 학습을 여러 번 되풀이해야 한다면 [Kubeflow](kubeflow/learning-path.md)에서 실행 환경과 결과를 관리하는 방법을 익힐 수 있습니다. [AI 전체 지도](../ai-models/ai-overview.md)
 
 | 코스 | 기간 | 첫 문서 | 선수·환경 |
 | --- | --- | --- | --- |
 | [ML 시스템 설계](ml-systems/README.md) | 16주·8모듈·192시간 | [학습 순서](ml-systems/learning-path.md) | [ML 논문 실험](../ai-models/ml-paper-lab/README.md) 기본 |
+| [DL 시스템 (CMU 10-414)](dl-systems/README.md) | 강의 14개, 약 6주·40시간 | [학습 순서](dl-systems/learning-path.md) | Python·numpy만, 비용 0원 |
 | [Kubeflow 로컬 랩](kubeflow/README.md) | 8회·약 20시간 | [학습 순서](kubeflow/learning-path.md) | [환경과 선수 조건](kubeflow/environment-choice.md) |
 | [GPT-2 from scratch × Kubeflow](kubeflow/llm/README.md) | Kubeflow 기본 이후 확장 | [학습 순서](kubeflow/llm/learning-path.md) | Kubeflow 로컬 랩, DL 기초 |
 | [GPU 용량 계획](gpu-capacity-planning/README.md) | 강의 5개, 약 6시간 | [00 개요](gpu-capacity-planning/lessons/00-overview.md) | Python 3만, 비용 $0 |
 | [분산 학습 인프라 (AWS)](distributed-training/README.md) | 강의 5개 + LAB, 약 15시간 | [00 개요](distributed-training/lessons/00-overview.md) | [환경과 비용](distributed-training/environment.md), Docker(무료) · 선택 GPU LAB |
-| [DL 시스템 (CMU 10-414)](dl-systems/README.md) | 강의 14개, 약 6주·40시간 | [학습 순서](dl-systems/learning-path.md) | Python·numpy만, 비용 0원 |
 
 ## 권장 순서
 

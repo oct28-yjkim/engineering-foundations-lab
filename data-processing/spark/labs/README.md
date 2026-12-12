@@ -4,7 +4,7 @@
 
 | 칸 | 내용 |
 | --- | --- |
-| 목적 | 강의 00~07의 LAB 블록을 한 PC에서 실행하기 위한 환경(`env.sh`)·도우미(`lab_session.py`)·제공 runner(`spark_runner.py`) 안내 |
+| 목적 | 강의 00~08의 LAB 블록을 한 PC에서 실행하기 위한 환경(`env.sh`)·도우미(`lab_session.py`)·제공 runner(`spark_runner.py`) 안내 |
 | 관련 강의 | LAB은 모두 강의 본문 `## 5. LAB`에 있습니다. 시작은 [00 강의 LAB 0-1](../lessons/00-overview-first-job.md#lab-0-1-환경-준비) |
 | 구조 | local 모드는 [그림 0-1](../lessons/00-overview-first-job.md#2-구조), standalone 클러스터는 [그림 6-1](../lessons/06-operations.md#2-구조) |
 | 제약 | 한 호스트 실행(다중 노드 장애·YARN·Kubernetes·클라우드 저장소 없음). 비용 $0, 디스크 약 1GB, 전체 LAB 약 10분. Java 17/21, Python 3.11+ |

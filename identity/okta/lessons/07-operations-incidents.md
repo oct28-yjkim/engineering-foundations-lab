@@ -1,17 +1,22 @@
-# 07. 운영·장애 훈련 — System Log·키 교체·시계 오차·이벤트 훅·요청 한도
+# 07. Okta 장애 훈련 — 로그인에 성공했는데 앱이 열리지 않을 때
 
 [← 06 SCIM 프로비저닝](06-provisioning-scim.md) · [학습 순서](../learning-path.md)
 
+어제까지 잘되던 로그인이 갑자기 실패합니다. 회사 로그인 기록에는 성공으로 남는데, 앱에서는 토큰을 확인할 수 없다고 합니다. 두 기록이 동시에 맞을 수 있을까요?
+
+예를 들어 로그인 서버가 새 키로 토큰에 서명했는데 앱이 아직 예전 공개 키만 가지고 있다면, 본인 확인이 끝나도 앱은 새 서명을 검증할 수 없습니다. 이번에는 양쪽 기록을 같은 시간대에 놓고 어디까지 성공했는지 찾습니다. 이어서 서버 시계가 어긋난 경우에도 같은 증상이 나타나는지 실습 환경에서 비교해 봅니다.
+
 [용어 사전](../glossary.md#07-운영장애-훈련) · [공식 문서: 키 교체](https://developer.okta.com/docs/concepts/key-rotation) · [System Log와 모니터링](https://developer.okta.com/docs/concepts/monitor) · [이벤트 훅](https://developer.okta.com/docs/concepts/event-hooks/) · [요청 한도 모범 사례](https://developer.okta.com/docs/reference/rl-best-practices) · [API 토큰](https://developer.okta.com/docs/guides/create-an-api-token/main/) · [Terraform Okta 공급자](https://registry.terraform.io/providers/okta/okta/latest/docs)
 
-**한 줄 요약:** Okta 운영 장애는 대부분 Okta 내부가 아니라 **연동 지점**에서 납니다. 서명 키가 바뀌었는데 앱이 JWKS를 다시 받지 않음, 서버 시계가 틀려 멀쩡한 토큰이 만료로 보임, 비밀값·인증서 교체 순서 실수, 이벤트 훅 중복 처리, 자동화 스크립트의 요청 한도 초과. 이 강의는 각 장애를 LAB에서 일부러 일으키고 기록(System Log에 해당하는 이벤트)으로 원인을 찾습니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - 로그인 성공·실패와 관리 작업을 이벤트 기록에서 찾고 Okta System Log 이벤트 이름과 대응합니다.
 - 서명 키 교체 중 JWKS 캐시가 있는 API가 실패하는 순서를 재현하고, "모르는 kid면 다시 받기"로 복구합니다.
 - 시계 오차로 생기는 만료 오류를 허용 오차로 다루고, 비밀값 교체 실수를 재현합니다.
 - Okta 형식 이벤트 훅의 검증 요청·중복 이벤트·인증 실패, 요청 한도 429와 재시도를 확인합니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

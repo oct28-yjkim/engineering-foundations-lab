@@ -2,9 +2,13 @@
 
 [학습 순서](../learning-path.md) · [다음: 02 디스크 저장소 →](02-storage.md)
 
-[용어 사전](../glossary.md#01-관계-모델과-sql) · 원 강의 [#01 Relational Model & Algebra](https://www.youtube.com/watch?v=7NPIENPr-zk) · [#02 Modern SQL](https://www.youtube.com/watch?v=O5gU9NQjCAs) · 노트 [01-relationalmodel.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/01-relationalmodel.pdf) · [02-modernsql.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/02-modernsql.pdf)
+음악 목록에서 Wu-Tang Clan이 낸 앨범 두 장을 찾는다고 해 봅시다. 앨범마다 가수 이름을 적어 두었다면 한쪽에만 이름을 잘못 적어도 검색에서 빠질 수 있습니다. 가수 이름을 고치려면 그 가수의 앨범을 전부 찾아야 하고요.
 
-**한 줄 요약:** CSV 파일로 데이터를 관리하면 무결성(중복·오타), 구현(파싱·동시 쓰기), 내구성(쓰다 죽으면?) 문제가 한꺼번에 터진다. 관계 모델은 **데이터를 어떻게 저장하는지(물리)와 무엇을 묻는지(논리)를 떼어 놓아서** 이 문제를 DBMS 한 곳에서 풀게 했고, SQL은 그 "무엇"을 말하는 선언적 언어다.
+그래서 실습에서는 가수 명단과 앨범 목록을 따로 만들고, 앨범에는 가수의 번호를 적습니다. 이제 앨범 제목 옆에 가수 이름을 보려면 두 표에서 번호가 같은 행끼리 이어야 합니다. 이때 쓰는 연산이 **조인**입니다.
+
+실습의 `dbi sql`을 실행하면 한 번만 등록한 Wu-Tang Clan의 이름이 두 앨범 옆에 각각 나타납니다. 이때 SQL에는 어떤 번호를 맞출지만 적습니다. 두 표를 어떤 순서로 읽어야 적게 일하고도 같은 답을 낼 수 있을지는 데이터베이스 관리 시스템(DBMS)이 결정합니다.
+
+[용어 사전](../glossary.md#01-관계-모델과-sql) · 원 강의 [#01 Relational Model & Algebra](https://www.youtube.com/watch?v=7NPIENPr-zk) · [#02 Modern SQL](https://www.youtube.com/watch?v=O5gU9NQjCAs) · 노트 [01-relationalmodel.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/01-relationalmodel.pdf) · [02-modernsql.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/02-modernsql.pdf)
 
 이 강의를 마치면:
 

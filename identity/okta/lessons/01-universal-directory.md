@@ -1,17 +1,22 @@
-# 01. Universal Directory 딥다이브 — 사용자·그룹·프로필 스키마·수명 상태
+# 01. Universal Directory — 명부에 있는데 앱이 안 열릴 때
 
 [← 00 전체 구조](00-overview-first-token.md) · [학습 순서](../learning-path.md) · [다음: 02 OAuth 2.0·OIDC →](02-oauth-oidc.md)
 
+신입 동료의 이름이 회사 명부에 올라왔습니다. 부서에도 ‘개발팀’이라고 적혀 있습니다. 그런데 개발팀이 쓰는 앱에는 들어가지 못합니다. 명부에 부서를 입력하는 것만으로 앱을 쓸 수 있게 되는 걸까요?
+
+**프로필**에 부서가 적혀 있는지, 앱을 쓸 수 있는 **그룹**에 속해 있는지, 지금 로그인할 수 있는 **상태**인지 따로 확인해 봅시다. 이 세 가지를 한곳에 관리하는 것이 Okta의 사용자 명부인 Universal Directory입니다. 실습에서는 그룹에 사용자를 넣고 새로 받은 토큰에 어떤 정보가 더해졌는지 살펴봅니다.
+
 [용어 사전](../glossary.md#01-universal-directory) · [공식 문서: 사용자 계정 상태](https://help.okta.com/oie/en-us/content/topics/users-groups-profiles/usgp-end-user-states.htm) · [Users API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/User/) · [Groups API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/Group/) · [Schemas API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/Schema/)
 
-**한 줄 요약:** Universal Directory(UD)는 사용자 한 명을 **프로필 속성 묶음 + 상태 + 그룹 소속**으로 저장합니다. 앱 접근은 대개 그룹 단위로 할당하고, 사용자 상태(STAGED → ACTIVE → SUSPENDED/DEPROVISIONED)가 로그인 가능 여부와 앱 계정 처리([06 강의](06-provisioning-scim.md))를 정합니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - 프로필 스키마에 속성을 추가하고, 검증 규칙을 어긴 사용자 생성이 거부되는 것을 확인합니다.
 - 그룹에 사용자를 넣고, 그 그룹이 토큰의 `groups` 클레임으로 나가는 것을 봅니다.
 - 임시 비밀번호·비활성화·잠금이 로그인 화면에 어떻게 나타나는지 확인하고 Okta 상태 이름과 대응합니다.
 - Okta Users·Groups API로 같은 작업을 하는 명령을 읽습니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

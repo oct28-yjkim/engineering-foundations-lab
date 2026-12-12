@@ -1,17 +1,22 @@
-# 04. SSO 세션·인증 정책·MFA 딥다이브 — 한 번 로그인, 앱마다 다른 요구 수준
+# 04. SSO와 MFA — 관리자 화면에서만 인증 번호를 묻는 이유
 
 [← 03 SAML 2.0](03-saml.md) · [학습 순서](../learning-path.md) · [다음: 05 API 보호 →](05-api-access-management.md)
 
+아침에 비밀번호를 입력한 뒤 다른 앱은 바로 열렸는데, 관리 화면만 인증 번호를 요구합니다. 한 번 로그인하면 여러 앱을 쓸 수 있다는 **통합 로그인(SSO)**이 풀린 걸까요?
+
+관리 화면에서는 비밀번호를 다시 묻지 않았다는 점에 주목하세요. 처음 본인 확인을 했다는 기록인 **세션**은 남아 있지만, 이 앱은 일회용 번호까지 확인해야 들어갈 수 있습니다. 실습에서는 `carol`이 같은 브라우저로 두 앱을 열고, 인증 번호를 입력한 직후 관리 화면에 다시 들어가 봅니다. 이번에는 어떤 화면이 생략될까요?
+
 [용어 사전](../glossary.md#04-sso-세션인증-정책mfa) · [공식 문서: 로그인 정책 구성](https://developer.okta.com/docs/guides/configure-signon-policy/main) · [글로벌 세션 정책 평가](https://help.okta.com/oie/en-us/content/topics/identity-engine/policies/osop-evaluation.htm) · [피싱 방지 인증](https://help.okta.com/oie/en-us/Content/topics/identity-engine/authenticators/phishing-resistant-auth.htm) · [Policies API](https://developer.okta.com/docs/api/openapi/okta-management/management/tag/Policy/)
 
-**한 줄 요약:** Okta Identity Engine은 로그인을 두 겹으로 심사합니다. **글로벌 세션 정책**이 "Okta에 들어올 수 있나, 세션은 얼마나 유지하나"를, **인증 정책**(앱 로그인 정책)이 "이 앱에 들어가려면 어떤 요소가 몇 개 필요한가"를 정합니다. 그래서 이미 로그인한 사용자도 민감한 앱에 가면 **부족한 요소만** 추가로 요구받습니다(단계 인증).
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - 같은 브라우저에서 두 번째 앱에 화면 없이 들어가는 SSO를 확인하고, 세션 목록에서 앱 두 개를 봅니다.
 - 비밀번호만 요구하는 앱과 비밀번호 + OTP를 요구하는 앱 사이에서 단계 인증(`acr` silver → gold)을 재현합니다.
 - OTP를 등록하지 않은 사용자가 등록 화면으로 가는 것, 틀린 OTP, 연속 실패 잠금과 해제를 확인합니다.
 - 로그아웃이 IdP 세션을 끝내는 것을 확인하고, Okta Policies·Authenticators API를 읽습니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

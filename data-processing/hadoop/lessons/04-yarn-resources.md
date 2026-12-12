@@ -1,18 +1,23 @@
-# 04. YARN 딥다이브 — ResourceManager·NodeManager·ApplicationMaster와 큐
+# 04. YARN에 메모리가 남았는데도 일이 밀릴 때
 
 [← 이전: 03 NameNode 메타데이터](03-namenode-metadata.md) · [학습 순서](../learning-path.md) · [다음: 05 MapReduce →](05-mapreduce.md)
 
+작업 하나를 넣고 기다리는데, 메모리가 남아 있어도 일을 더 시작하지 않습니다. 실행 중인 작업을 세어 보니 한꺼번에 세 개까지만 자리를 차지합니다. 어디에서 막힌 걸까요?
+
+이번 실습에서 **YARN**이 나눠 줄 수 있는 가상 CPU는 여섯 개입니다. 작업을 넣은 대기열인 `etl`은 그중 절반까지만 쓸 수 있습니다. 자리를 하나씩 빌려 쓰면 세 자리인데, 작업을 지휘하는 프로그램도 한 자리를 씁니다. 실제로 데이터를 읽는 작업은 몇 개까지 동시에 실행될까요? 같은 작업을 다른 대기열에도 넣어 결과를 비교합니다.
+
 [용어 사전](../glossary.md) · [공식 문서: YARN 아키텍처](https://hadoop.apache.org/docs/r3.5.0/hadoop-yarn/hadoop-yarn-site/YARN.html) · [Capacity Scheduler](https://hadoop.apache.org/docs/r3.5.0/hadoop-yarn/hadoop-yarn-site/CapacityScheduler.html) · [RM REST API](https://hadoop.apache.org/docs/r3.5.0/hadoop-yarn/hadoop-yarn-site/ResourceManagerRest.html)
 
-**한 줄 요약:** YARN은 클러스터의 메모리·vCPU를 **컨테이너** 단위로 빌려주는 자원 관리자입니다. ResourceManager가 큐 규칙에 따라 어느 노드에 컨테이너를 줄지 정하고, NodeManager가 그 컨테이너를 실제로 띄우고, 애플리케이션마다 하나씩 뜨는 ApplicationMaster가 필요한 컨테이너를 요청합니다. 이 강의에서는 같은 작업을 두 큐에 넣어 큐의 최대 용량이 동시 컨테이너 수를 어떻게 막는지 재고, 이 LAB에서는 메모리가 아니라 vCPU가 먼저 바닥나는 이유를 계산합니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - ResourceManager·NodeManager·ApplicationMaster·컨테이너의 관계를 그림으로 설명합니다.
 - 애플리케이션 상태 변화(ACCEPTED → RUNNING → FINISHED)를 REST API로 관찰합니다.
 - 큐 용량(capacity)과 최대 용량(maximum-capacity)이 동시 실행 수를 정하는 방식을 계산합니다.
 - 요청한 메모리가 최소 할당 단위로 올림되는 것을 확인합니다.
 - `yarn logs`로 끝난 작업의 컨테이너 로그를 모아 봅니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

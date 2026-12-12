@@ -2,9 +2,15 @@
 
 [학습 순서](../learning-path.md) · [다음: 01 저장소와 WAL →](01-storage-wal.md)
 
-[용어 사전](../glossary.md) · [공식 문서: 아키텍처 개요](https://www.postgresql.org/docs/18/tutorial-arch.html) · [쿼리 처리 경로](https://www.postgresql.org/docs/18/overview.html)
+쇼핑몰에 주문이 10만 건 있습니다. 그중 한국으로 배송하는 주문만 골라서 결제, 배송, 취소, 대기 상태별로 몇 건씩인지 물었습니다. PostgreSQL이 돌려준 답은 딱 네 줄입니다.
 
-**한 줄 요약:** PostgreSQL은 **접속 하나마다 전용 프로세스(backend)를 하나씩 띄우는** 데이터베이스입니다. 모든 backend가 공유 메모리(shared buffers)를 함께 쓰고, 변경 내용은 먼저 WAL에 적은 뒤 나중에 데이터 파일에 씁니다. 뒷정리는 checkpointer·autovacuum 같은 백그라운드 프로세스가 맡습니다.
+그 네 줄만 보면 얼마나 많은 일을 했을지 짐작하기 어렵습니다. 한국 주문이 있는 곳을 미리 알고 찾아갔을 수도 있고, 주문을 처음부터 끝까지 하나씩 확인했을 수도 있죠. **결과가 같아도 읽어야 할 양은 크게 달라집니다.**
+
+그래서 같은 질문을 한 번 더 하되 이번에는 `EXPLAIN ANALYZE`를 붙여 봅니다. 쿼리를 실행하면서 중간에 몇 행을 읽고 걸러 냈는지 보여 달라는 뜻입니다. 첫 실습에서는 답으로 받은 네 줄만 가지고도 이 기록이 맞는지 검산할 수 있습니다.
+
+그런데 이 계산은 명령을 입력한 터미널에서 할까요, 서버에서 할까요? 실습을 시작하면 먼저 서버에 접속할 때마다 내 요청을 맡는 프로세스가 어떻게 생기는지 살펴보겠습니다.
+
+[용어 사전](../glossary.md) · [공식 문서: 아키텍처 개요](https://www.postgresql.org/docs/18/tutorial-arch.html) · [쿼리 처리 경로](https://www.postgresql.org/docs/18/overview.html)
 
 이 강의를 마치면:
 
@@ -240,6 +246,8 @@ for i in 1 2 3; do pg -Atc "SELECT pg_backend_pid()"; done
 
 ### LAB 0-3. 첫 실행 계획 읽기
 
+첫 번째 명령의 `WHERE`는 배송 국가가 한국인 주문을 고릅니다. `GROUP BY status`는 골라낸 주문을 상태별로 묶고, `count(*)`는 각 묶음에 몇 건이 들었는지 셉니다. 두 번째 명령은 같은 작업을 다시 실행하면서 PostgreSQL이 중간에 몇 행을 처리했는지도 보여 달라는 요청입니다.
+
 ```bash
 pg -c "SELECT status, count(*) FROM commerce.orders WHERE shipping_country = 'KR' GROUP BY status ORDER BY 1;"
 pg -c "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF)
@@ -279,7 +287,9 @@ pg -c "EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF)
 (16 rows)
 ```
 
-계획은 **아래에서 위로** 읽습니다. ① `Seq Scan`이 orders의 959페이지(약 7.5MB)를 처음부터 끝까지 읽어 KR 주문 19,590건만 남기고, ② `HashAggregate`가 status별로 묶어 4행을 만들고, ③ `Sort`가 정렬합니다. `shared hit=959`는 959페이지 모두 메모리에서 찾았다는 뜻입니다. 같은 명령을 서버 재시작 직후에 실행하면 `read=`가 나타납니다.
+먼저 위쪽 결과를 더해 보세요. 취소 4,811건, 결제 4,825건, 대기 4,937건, 배송 5,017건을 합하면 **19,590건**입니다. 아래쪽에서 같은 숫자를 찾아보면 `Seq Scan` 옆에 `actual rows=19590.00`이라고 나옵니다. 이어서 `Rows Removed by Filter`의 80,410건까지 더하면 처음 확인한 10만 건이 됩니다.
+
+이제 계획을 **아래에서 위로** 읽어 봅시다. ① `Seq Scan`이 orders의 959페이지(약 7.5MB)를 처음부터 끝까지 읽어 KR 주문 19,590건만 남기고, ② `HashAggregate`가 status별로 묶어 4행을 만들고, ③ `Sort`가 정렬합니다. `shared hit=959`는 959페이지 모두 메모리에서 찾았다는 뜻입니다. 같은 명령을 서버 재시작 직후에 실행하면 `read=`가 나타납니다.
 
 ```bash
 docker compose -f "$PG_COMPOSE_FILE" restart postgres

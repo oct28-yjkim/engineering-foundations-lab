@@ -2,9 +2,13 @@
 
 [코스 홈](../../README.md) · [다음: 01 Seal·Unseal →](01-seal-unseal.md)
 
-[용어 사전](glossary.md) · [OpenBao 아키텍처](https://openbao.org/docs/internals/architecture/) · [Vault 아키텍처](https://developer.hashicorp.com/vault/docs/internals/architecture)
+앱에서 데이터베이스 비밀번호를 바꿔야 하는데 같은 값이 설정 파일 여러 곳에 들어 있다면 어떨까요? 하나라도 예전 값을 그대로 두면 그 파일을 읽는 앱은 다음 접속부터 실패할 수 있습니다. 어떤 앱이 그 값을 읽어 가는지도 알아두고 싶어집니다.
 
-**한 줄 요약:** Vault와 OpenBao는 **비밀 전용 금고 서버**입니다. 앱은 비밀을 파일이나 환경 변수에 박아 두는 대신, 금고에 신분을 증명하고 필요한 비밀만 HTTP API로 받아 갑니다. OpenBao는 Vault 1.14(MPL 라이선스 마지막 버전)에서 갈라져 나온 오픈소스 버전이라 **API·CLI·개념이 거의 같습니다.** 그래서 이 코스는 두 제품을 한 트랙으로 배우고, 다른 점만 각 강의 끝 표와 [제품 비교](../comparison.md)에 모아 둡니다.
+Vault와 OpenBao는 이런 값을 한곳에 보관하고, 요청한 쪽의 신원과 권한을 확인한 뒤 필요한 값을 돌려줍니다. 두 제품이 공통으로 지원하는 기능부터 살펴보려고 합니다. 하나를 골라 실습하고, 제품마다 달라지는 부분은 [제품 비교](../comparison.md)에서 확인할 수 있습니다.
+
+첫 연습에서는 실제 비밀번호 대신 `world`라는 글자를 넣어 봅니다. 명령줄에서 `secret/hello`에 썼는데 앱처럼 HTTP로 읽을 때는 왜 주소가 `secret/data/hello`로 길어질까요? 값을 저장한 뒤 돌아오는 버전 번호가 힌트입니다.
+
+[용어 사전](glossary.md) · [OpenBao 아키텍처](https://openbao.org/docs/internals/architecture/) · [Vault 아키텍처](https://developer.hashicorp.com/vault/docs/internals/architecture)
 
 이 강의를 마치면:
 

@@ -2,9 +2,9 @@
 
 [전체 지도](../STUDY_GUIDE.md) › 관측
 
-처음 시작하면 [전체 학습 지도](../STUDY_GUIDE.md)에서 원하는 코스의 **순서·설명·실습·지원 범위**를 선택합니다.
+“결제할 때 가끔 멈춰요.” 같은 증상을 듣고도 살펴볼 곳은 여러 군데입니다. 오류 화면이 떴다면 [Sentry](sentry/learning-path.md)로 어느 코드에서 멈췄는지 찾습니다. 여러 서버가 한꺼번에 느려졌다면 [모니터링 실습](onprem-monitoring/lessons/00-overview.md)에서 같은 시간대의 기록을 나란히 놓고 봅니다.
 
-이 경로는 **시스템이 지금 정상인지, 아니라면 어디가 문제인지**를 신호로 확인하는 학습입니다. CNCF Landscape의 Observability 범주(오류 추적·trace·metric·커널 관측)에 해당합니다. [Sentry](sentry/README.md)는 오류·trace·사용자 영향을, [eBPF](ebpf/README.md)는 리눅스 커널에서 프로세스·파일·네트워크·디스크·CPU 대기를 직접 측정하는 방법을, [온프레미스 모니터링](onprem-monitoring/README.md)은 클라우드 관리형 모니터링이 없는 자체 데이터센터에서 서버·스위치·BMC·앱의 지표·로그·트레이스·알림을 직접 구성하는 방법을, GPU 관측은 모델 서버 지표를 다룹니다. 사용자 행동 이벤트 분석(Amplitude)은 목적과 지표가 달라 [제품 분석](../product-analytics/README.md)으로 분리했습니다.
+오류 기록도 없고 서버가 바빠 보이지도 않는데 여전히 느리다면 어떨까요? [eBPF](ebpf/lessons/00-overview.md)를 이용하면 리눅스 안에서 프로그램이 파일이나 네트워크를 기다린 시간을 조사할 수 있습니다. 모델 서버라면 [GPU 관측](../ai-inference/gpu-observability/learning-path.md)도 함께 살펴보세요.
 
 ## Sentry 시작점
 

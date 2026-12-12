@@ -1,17 +1,24 @@
-# 00. Okta 전체 구조 딥다이브 — 로그인 한 번이 토큰이 되기까지
+# 00. Okta 로그인 버튼을 누르면 앱에는 무엇이 돌아올까?
 
 [학습 순서](../learning-path.md) · [다음: 01 Universal Directory →](01-universal-directory.md)
 
+사내 보고서 앱에서 ‘회사 계정으로 로그인’을 누르면 주소창이 바뀝니다. 비밀번호를 입력하는 동안에는 회사 로그인 화면에 머물다가, 잠시 뒤 보고서 앱으로 돌아옵니다. 앱은 내 비밀번호를 받지 않았는데 어떻게 내 이름을 보여 줄까요?
+
+로그인 화면을 맡은 곳이 **누가 로그인했는지 확인한 결과**를 앱에 전달하기 때문입니다. 여기서는 그 역할을 Okta가 맡는다고 생각해 보세요. 앱이 돌아오는 길에 받은 짧은 코드로 로그인 결과가 담긴 **ID 토큰**을 받아 검증하면 사용자를 구별할 수 있습니다.
+
+그런데 매일 새벽에 보고서를 모으는 프로그램에는 로그인 버튼을 누를 사람이 없습니다. 이 프로그램에도 ID 토큰이 필요할까요? 아래에서는 [프로그램이 혼자 요청한 경우](#lab-0-3-서비스-앱-토큰-받기)와 [사용자가 로그인한 경우](#lab-0-4-사용자-로그인-한-번-따라가기)를 차례로 실행해 응답 항목을 비교합니다. 내 컴퓨터에서는 같은 표준을 지원하는 Keycloak을 사용합니다. 실제 Okta 설정은 별도로 표시했습니다.
+
 [용어 사전](../glossary.md) · [공식 문서: Okta 개념](https://developer.okta.com/docs/concepts/) · [인증 서버](https://developer.okta.com/docs/concepts/auth-servers/) · [Integrator Free 기본값](https://developer.okta.com/docs/reference/org-defaults/)
 
-**한 줄 요약:** Okta는 회사의 **사용자 명부**(Universal Directory)와 **로그인 창구**(인증 서버·정책·인증 요소)를 SaaS로 빌려주는 서비스입니다. 앱은 비밀번호를 직접 받지 않고, 사용자를 Okta로 보낸 뒤 Okta가 돌려주는 **토큰**(OIDC·OAuth 2.0)이나 **어설션**(SAML)만 믿습니다. 이 코스는 같은 표준을 구현한 로컬 IdP(Keycloak)로 흐름을 실측하고, 같은 일을 Okta에서 하는 명령을 나란히 둡니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - Okta의 부품(org, Universal Directory, 앱 통합, 인증 서버, 정책, 인증 요소, Lifecycle Management, System Log)이 각각 무엇을 하는지 말합니다.
 - 로컬 LAB 환경을 띄우고 OIDC 발견 문서에서 엔드포인트 다섯 개를 찾습니다.
 - 서비스 앱 토큰과 사용자 로그인 토큰을 하나씩 받아 클레임을 읽습니다.
 - Okta 메뉴·API 이름과 LAB(Keycloak) 이름을 대응표로 바꿔 읽습니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 
@@ -155,6 +162,8 @@ Okta와 LAB의 이름이 다른 곳은 아래 표로 바꿔 읽습니다.
 
 ### LAB 0-1. 환경 띄우기
 
+저장소의 `identity` 폴더가 보이는 위치에서 Bash 터미널을 엽니다. 첫 줄에서 실습 명령을 불러오고, 다음 줄에서 로그인 서버와 예제 앱을 시작합니다. 이후 명령도 여기에 이어서 실행하세요. 실습에 쓰는 계정과 비밀번호는 이 환경 전용입니다.
+
 ```bash
 source identity/okta/labs/env.sh
 lab_up
@@ -169,7 +178,7 @@ lab_up
 
 ### LAB 0-2. 발견 문서에서 엔드포인트 찾기
 
-OIDC 발급자는 `/.well-known/openid-configuration`에 자기 엔드포인트를 공개합니다. 앱은 이 문서 하나만 알면 나머지 주소를 찾습니다.
+로그인 버튼을 누르면 브라우저를 어디로 보내야 할까요? 로그인이 끝난 뒤 앱이 코드를 토큰으로 교환할 주소는 또 어디일까요? 로그인 서버는 이 주소들을 `/.well-known/openid-configuration`이라는 안내 문서에 모아 둡니다. 아래 출력에서는 먼저 `authorization_endpoint`와 `token_endpoint` 두 줄을 찾아보세요.
 
 ```bash
 jcurl "$IDP/.well-known/openid-configuration" \
@@ -219,7 +228,7 @@ jcurl -u svc-reports:svc-reports-secret -d grant_type=client_credentials -d scop
 }
 ```
 
-액세스 토큰은 JWT입니다. 가운데 조각을 풀면 누가(`azp`), 누구에게 쓸 토큰인지(`aud`), 무엇을 해도 되는지(`scope`)가 보입니다.
+출력에 토큰 자체가 안 보이는 건 마지막의 `del(.access_token)`으로 값을 가렸기 때문입니다. 토큰은 다른 사람이 그대로 사용할 수 있어 원문을 공유하면 안 됩니다. 여기서는 같은 방식으로 새 토큰을 받아 안쪽 항목만 읽어 봅니다. 이 예제의 토큰 형식은 JWT입니다.
 
 ```bash
 oidp jwt "$(token_cc svc-reports reports:read)" --claims iss,aud,azp,scope,exp,iat
@@ -236,6 +245,8 @@ exp: "<EXP>"
 iat: "<IAT>"
 (exp-iat): "300초"
 ```
+
+`azp`의 `svc-reports`가 요청한 프로그램이고, `aud`의 `reports-api`는 이 토큰을 받을 서버입니다. `scope`의 `reports:read`까지 이어 읽으면 “보고서 수집 프로그램이 보고서 서버에서 자료를 읽을 수 있다”는 뜻입니다. 여기까지는 내용을 읽어 본 단계입니다. 실제 서버가 토큰을 받아들일 때 필요한 검사는 [02강](02-oauth-oidc.md)과 [05강](05-api-access-management.md)에서 다룹니다.
 
 ### LAB 0-4. 사용자 로그인 한 번 따라가기
 
@@ -257,7 +268,9 @@ state 일치: 예
 access_token expires_in id_token not-before-policy refresh_expires_in refresh_token scope session_state token_type
 ```
 
-`id_token`·`access_token`·`refresh_token` 세 가지가 돌아왔습니다. 각각의 쓰임과 검사 방법은 [02 강의](02-oauth-oidc.md)에서 다룹니다.
+맨 위에서 본 주소창의 변화를 이 출력에서 다시 찾을 수 있습니다. 첫 줄의 `/auth`가 로그인 화면으로 가는 길이고, 3번 줄의 `/callback`이 앱으로 돌아오는 길입니다. 그때 주소에 붙은 `code`를 앱이 로그인 서버에 보내면 마지막 줄에 보이는 항목들을 받습니다.
+
+아까 혼자 자료를 읽으러 간 프로그램과 달리 이번에는 `alice`가 로그인했습니다. 그래서 **로그인한 사용자를 확인할 ID 토큰**(`id_token`)도 있습니다. API에 보낼 `access_token`, 토큰을 갱신할 때 쓰는 `refresh_token`과 용도가 다릅니다. [02강](02-oauth-oidc.md)에서는 토큰들을 열어 그 차이를 직접 확인합니다.
 
 ### LAB 0-5. 실제 Okta org에서 같은 문서 보기 (선택, 무료 계정)
 

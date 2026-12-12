@@ -1,17 +1,30 @@
-# 00. Hadoop 개요 딥다이브 — HDFS·YARN·MapReduce와 첫 작업
+# 00. 세 줄짜리 파일로 Hadoop의 일을 따라가 보기
 
 [학습 순서](../learning-path.md) · [다음: 01 HDFS 구조 →](01-hdfs-architecture.md)
 
+아래 세 줄에서 `hadoop`이 몇 번 나오는지 세어 볼까요?
+
+> hadoop yarn hdfs<br>
+> hadoop spark<br>
+> hadoop
+
+한 줄에 한 번씩, 모두 세 번입니다. 지금은 눈으로 세는 편이 빠릅니다. 그런데 이 세 줄이 서로 다른 컴퓨터에 쌓인 어제 하루치 검색 기록이라면 어떨까요? 기록을 한곳에 다 모으려면 단어를 세기도 전에 파일을 옮기느라 한참 걸릴 겁니다.
+
+기록을 가진 컴퓨터가 각자 단어를 세고, 마지막에 단어별로 횟수를 더하면 어떨까요? 이게 **MapReduce**의 기본 아이디어입니다. 여러 컴퓨터에 파일을 나눠 보관하는 일은 **HDFS**가, 계산에 쓸 메모리와 CPU를 나눠 주는 일은 **YARN**이 맡습니다.
+
+오늘은 이 과정을 [세 줄짜리 파일로 확인합니다](#lab-0-4-첫-mapreduce-작업-wordcount). 입력이 작아서 실제로는 한 곳에서 읽고 셉니다. 손으로 직접 해 보려면 [실습 환경을 띄우는 단계](#lab-0-1-클러스터-띄우기)부터 따라오세요. 같은 방식으로 20만 줄을 나눠 세는 실험은 [05강](05-mapreduce.md)에서 이어집니다.
+
 [용어 사전](../glossary.md) · [공식 문서: Hadoop 3.5.0](https://hadoop.apache.org/docs/r3.5.0/) · [클러스터 설정](https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-common/ClusterSetup.html)
 
-**한 줄 요약:** Hadoop은 파일을 **블록(block)**으로 잘라 여러 서버 디스크에 나눠 두는 **HDFS**, 서버들의 CPU·메모리를 빌려주는 **YARN**, 그 위에서 도는 일괄 처리 방식 **MapReduce** 세 가지가 한 묶음인 분산 처리 플랫폼입니다. 이 코스는 한 PC 안의 Docker 컨테이너 8개로 관리 노드 3대·워커 3대(랙 2개)·게이트웨이 1대짜리 클러스터를 띄우고, 같은 클러스터에서 Spark 작업까지 실행합니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - HDFS·YARN·MapReduce가 각각 어떤 프로세스로 어느 노드에서 도는지 그림으로 설명합니다.
 - `lab_up`으로 Hadoop 3.5.0 클러스터를 띄우고, 노드마다 실제로 떠 있는 데몬을 확인합니다.
 - 첫 MapReduce 작업(wordcount)을 실행하고 결과 파일이 HDFS 어디에 생기는지 봅니다.
 - 코스 전체(00~07)와 [Spark 코스](../../spark/README.md)가 어디서 만나는지 압니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 
@@ -36,7 +49,7 @@
 
 이 코스의 LAB이 실제로 띄우는 클러스터입니다. 운영 클러스터는 서버 한 대가 노드 하나지만, 여기서는 Docker 컨테이너 하나가 노드 하나입니다. 이름(호스트 이름)도 운영과 같은 역할 이름을 씁니다.
 
-**그림 0-1. 물리 구조: LAB 클러스터(한 PC의 컨테이너 8개)**
+**그림 0-1. 물리 구조: LAB 클러스터(한 PC의 컨테이너 7개)**
 
 ```mermaid
 flowchart TB
@@ -167,9 +180,11 @@ sequenceDiagram
 
 ## 5. LAB
 
-모든 명령은 저장소 루트에서 실행합니다. `hx 명령`은 게이트웨이 노드(`client` 컨테이너)에서, `hon 노드 명령`은 지정한 노드에서 명령을 실행하는 [labs/env.sh](../labs/env.sh)의 함수입니다. 파이프(`|`)나 `*`가 컨테이너 안에서 해석돼야 하면 `hx bash -c '...'`로 감쌉니다. 이 코스의 설정 파일은 [labs/conf/](../labs/conf/)에 있고 모든 노드가 같은 파일을 읽습니다.
+모든 명령은 저장소 루트에서 실행합니다. `hx 명령`은 게이트웨이 노드(`client` 컨테이너)에서, `hon 노드 명령`은 지정한 노드에서 명령을 실행하는 [labs/env.sh](../labs/env.sh)의 함수입니다. 파이프(`|`)나 `*`가 컨테이너 안에서 해석돼야 하면 `hx bash -c '...'`로 감쌉니다. 이 코스의 설정 파일은 [labs/conf 폴더](https://github.com/oct28-yjkim/engineering-foundations-lab/tree/main/data-processing/hadoop/labs/conf)에 있고 모든 노드가 같은 파일을 읽습니다.
 
 ### LAB 0-1. 클러스터 띄우기
+
+[준비물](../README.md)을 확인하고, `data-processing` 폴더가 보이는 위치에서 Bash 터미널을 여세요. 첫 줄은 실습 명령을 이 터미널에 불러오고, 둘째 줄은 실습용 서버를 시작합니다. 다음 실습에서도 이 창을 그대로 씁니다.
 
 ```bash
 source data-processing/hadoop/labs/env.sh
@@ -183,7 +198,9 @@ lab_up
 Hadoop 3.5.0: DataNode 3, NodeManager 3, 안전 모드 OFF
 ```
 
-`lab_up`은 `apache/hadoop:3.5.0` 이미지(약 800MB, 처음 한 번 다운로드)로 컨테이너 8개를 띄우고, NameNode 포맷 → DataNode 3개 등록 → NodeManager 3개 등록 → 안전 모드 해제까지 기다립니다. 두 번째부터는 약 25초 걸립니다.
+`lab_up`은 `apache/hadoop:3.5.0` 이미지(약 800MB, 처음 한 번 다운로드)로 컨테이너 7개를 띄우고, NameNode 포맷 → DataNode 3개 등록 → NodeManager 3개 등록 → 안전 모드 해제까지 기다립니다. 두 번째부터는 약 25초 걸립니다.
+
+컨테이너는 일곱 개인데 출력에는 3과 3만 보입니다. 두 숫자를 더하면 여섯 대일까요? 아래 목록에서 `worker1` 한 줄에 어떤 이름이 함께 찍히는지 살펴보세요. 참고로 [설정 파일](../labs/compose.yaml)에 있는 여덟 번째 서비스 `spark-dist`는 [06강](06-spark-on-yarn.md)에서 Spark 파일을 준비할 때만 잠시 실행됩니다.
 
 ### LAB 0-2. 노드마다 떠 있는 데몬
 
@@ -241,6 +258,8 @@ Total Nodes:3
 
 ### LAB 0-4. 첫 MapReduce 작업: wordcount
 
+이제 첫머리에서 센 세 줄을 Hadoop에 맡깁니다. 첫 줄이 만든 `/tmp/first.txt`는 아직 명령을 실행한 컴퓨터에만 있습니다. `-put`에서 파일을 HDFS로 보내고, `wordcount`에서 그 파일을 읽어 결과를 `out`에 씁니다. 다시 실행해도 같은 경로를 쓰려고 예제의 이전 `out` 폴더를 먼저 지웁니다. 실습 전용 경로를 그대로 사용하세요.
+
 ```bash
 hx bash -c 'printf "hadoop yarn hdfs\nhadoop spark\nhadoop\n" > /tmp/first.txt
 hdfs dfs -mkdir -p /user/hadoop/l00
@@ -267,6 +286,8 @@ hdfs	1
 spark	1
 yarn	1
 ```
+
+마지막 네 줄을 읽어 보세요. `hadoop`은 세 번, 나머지 세 단어는 한 번씩 나옵니다. 합하면 여섯 번으로, 입력의 단어 수 3 + 2 + 1과도 맞습니다. 그렇다면 이 일을 세 서버가 나눠서 했을까요? 이번에는 출력 위쪽의 `Launched` 두 줄이 답을 알려 줍니다.
 
 - `Launched map tasks=1`: 입력 파일이 블록 하나라 맵 태스크도 하나입니다. 리듀스 태스크 수는 기본 1이라 결과 파일도 `part-r-00000` 하나입니다.
 - 결과는 키(단어) 순서로 정렬돼 있습니다. MapReduce는 리듀스에 넘기기 전에 키로 정렬합니다([05 강의](05-mapreduce.md)).
@@ -299,8 +320,8 @@ word count | MAPREDUCE | 큐 root.default | SUCCEEDED
 
 | 제약 | 이유 | 대처 |
 | --- | --- | --- |
-| 메모리 약 6GB 필요 | 데몬 JVM 7개(각 최대 힙 384MB) + YARN 컨테이너(노드당 최대 2GB) | 다른 큰 프로그램을 끄고 실행. 부족하면 `labs/conf/yarn-site.xml`의 노드 메모리를 줄임 |
-| 한 PC 안의 "노드" | 컨테이너 8개가 한 커널·디스크를 공유 | 디스크 장애·네트워크 분할은 재현하지 않음. 노드 손실은 컨테이너 정지로 흉내 냄([02](02-hdfs-replication-failure.md)) |
+| 메모리 약 6GB 필요 | 데몬 JVM 9개(각 최대 힙 384MB) + YARN 컨테이너(노드당 최대 2GB) | 다른 큰 프로그램을 끄고 실행. 부족하면 `labs/conf/yarn-site.xml`의 노드 메모리를 줄임 |
+| 한 PC 안의 "노드" | 컨테이너 7개가 한 커널·디스크를 공유 | 디스크 장애·네트워크 분할은 재현하지 않음. 노드 손실은 컨테이너 정지로 흉내 냄([02](02-hdfs-replication-failure.md)) |
 | HDFS 데이터는 컨테이너 안에만 있음 | 볼륨 없이 `/tmp/hadoop-hadoop` 기본 경로 사용 | `lab_down`이나 `docker compose rm`이면 데이터가 사라짐. 컨테이너 `stop`·`start`는 유지 |
 | 보안 꺼짐 | Kerberos 없이 `hadoop` 사용자로 동작(SIMPLE 인증) | 운영은 Kerberos + 서비스 계정 분리. 이 LAB 포트는 127.0.0.1에만 엶 |
 | HA 없음 | NameNode·ResourceManager가 한 대씩 | HA 구조는 [03 강의](03-namenode-metadata.md) 그림으로만 다룸 |

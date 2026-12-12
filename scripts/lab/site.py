@@ -84,7 +84,8 @@ def write_labs_page(out_dir, category_titles):
     today = datetime.date.today().isoformat()
     ci = load_ci()
     rows_by_cat, totals = {}, {"courses": 0, "verified": 0, "free": 0, "ci": 0}
-    for c in courses():
+    for course in courses():
+        c = pathlib.Path(course).as_posix()
         lab = load_lab(c)
         if not lab or lab.get("lifecycle") == "retired":
             continue
@@ -106,8 +107,13 @@ def write_labs_page(out_dir, category_titles):
         plat = ", ".join(PLATFORM.get(p, p) for p in lab["platforms"])
         rows_by_cat.setdefault(c.split("/")[0], []).append(
             f"| {name} | {RUNTIME.get(lab['runtime'], lab['runtime'])} | {plat} | {cost} | {dur_text} | {' '.join(html[3:])} | {html[0]} |")
-    lines = ["# LAB 목록", "",
-             f"코스 {totals['courses']}개 · 실측 검증 {totals['verified']}개 · 무료 {totals['free']}개 · CI 자동 실행 {totals['ci']}개. "
+    lines = ["# 실습 환경과 비용", "",
+             "실습(LAB)을 시작하기 전에 **실행 환경**과 **비용** 두 칸을 먼저 보세요. 무료로 시작해도 선택한 클라우드 실습에는 요금이 생길 수 있습니다. "
+             "소요 시간은 실습 기준이며, 글을 읽고 문제를 푸는 시간은 별도입니다.", "",
+             "[전체 학습 지도](STUDY_GUIDE.md)는 배우는 경로를 세고, 이 표는 준비할 실습 환경을 셉니다. "
+             "OpenBao와 Vault는 실습 하나를 공유하고, 두 GPT-2 확장 과정은 상위 과정에 포함됩니다. "
+             "인프라 자동화와 관리형 클라우드의 공통 실습은 각각 한 줄로 표시합니다.", "",
+             f"실습 {totals['courses']}개 · 실측 검증 {totals['verified']}개 · 무료 {totals['free']}개 · CI 자동 실행 {totals['ci']}개. "
              "각 코스의 `labs/lab.yaml`에서 자동으로 만든 표입니다. 배지 뜻과 운영 방침은 "
              "[LAB 표준](foundations/lab-standard.md)과 [LAB 운영 방침](foundations/lab-operations.md)에 있습니다.", ""]
     order = [d for _, d in category_titles] + sorted(set(rows_by_cat) - {d for _, d in category_titles})

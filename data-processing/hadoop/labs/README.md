@@ -54,7 +54,7 @@ flowchart TB
 | 작업 제출 파일 복제 | 3 | 기본 10은 노드 3대에서 늘 복제 부족(07 강의) |
 | 로그 | 콘솔 로그를 stderr로([log4j.properties](conf/log4j.properties)) | 이미지 기본값은 stdout이라 `hdfs dfs -cat > 파일`에 경고가 섞임 |
 
-설정 파일은 [conf/](conf/)에 있고 컨테이너에 읽기 전용으로 마운트됩니다. 바꾼 뒤에는 해당 컨테이너를 `docker compose -f data-processing/hadoop/labs/compose.yaml up -d --force-recreate 서비스`로 다시 만드세요. 파일 하나를 바인드 마운트하므로 `sed -i`처럼 새 파일로 바꾸는 편집은 실행 중인 컨테이너에 보이지 않습니다.
+설정 파일은 [conf 폴더](https://github.com/oct28-yjkim/engineering-foundations-lab/tree/main/data-processing/hadoop/labs/conf)에 있고 컨테이너에 읽기 전용으로 마운트됩니다. 바꾼 뒤에는 해당 컨테이너를 `docker compose -f data-processing/hadoop/labs/compose.yaml up -d --force-recreate 서비스`로 다시 만드세요. 파일 하나를 바인드 마운트하므로 `sed -i`처럼 새 파일로 바꾸는 편집은 실행 중인 컨테이너에 보이지 않습니다.
 
 ## 환경 함수
 

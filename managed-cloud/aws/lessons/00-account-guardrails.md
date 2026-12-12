@@ -2,7 +2,11 @@
 
 [AWS 코스](../README.md) · [공통 강의 00](../../shared/lessons/00-overview.md) · [다음: AWS 01 IAM →](01-iam.md)
 
-**한 줄 요약:** 실습을 시작하기 전에 **내가 어느 계정·리전에서 누구로 명령을 치는지** 확인하고, **월 $10 예산 알림**을 만들고, 모든 리소스에 붙일 **태그 규칙**을 정합니다.
+어제 연습 삼아 만든 저장 공간이 아직 남아 있는지 확인하려고 AWS 콘솔을 열었다고 해 봅시다. 목록이 비어 있으면 다 정리됐다고 안심해도 될까요? 다른 계정으로 로그인했다면 어제 만든 저장 공간이 그대로 있어도 이 화면에서는 보이지 않습니다.
+
+그래서 첫 실습에서는 명령을 실행할 **계정 번호와 리전**부터 적어 둡니다. 그다음 파일을 담는 S3 버킷을 하나 만들고, 이번 실습을 구별할 `LabId`라는 태그를 붙입니다. 이름을 외우지 않아도 태그로 그 버킷을 찾고, 정리한 뒤 다시 확인할 수 있습니다.
+
+실제 AWS 계정을 쓰는 만큼 비용도 먼저 챙깁니다. 여기서 설정하는 **월 10달러는 알림 기준**입니다. 실제 비용이 5달러를 넘거나 예상 비용이 10달러를 넘으면 이메일을 보내도록 설정합니다. [알림이 도착하기까지 시간이 걸릴 수 있고](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) 이 설정만으로 자원이 멈추지는 않습니다. 5절의 삭제 명령은 안에 든 파일까지 지웁니다. 실행 전에는 `$BUCKET` 값이 이번 실습에서 만든 빈 버킷의 이름인지 확인하세요.
 
 ## 1. AWS에서의 이름
 
@@ -60,7 +64,7 @@ flowchart TB
 
 | 리소스 | 요금 | 무료 혜택 | 공식 요금 |
 | --- | --- | --- | --- |
-| AWS Budgets | 예산 2개까지 무료, 이후 예산당 하루 $0.02 | — | [Budgets 요금](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) |
+| AWS Budgets | 이 실습의 모니터링·알림은 무료. 자동 조치를 연결한 예산은 별도 요금 기준 적용 | — | [Budgets 요금](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) |
 | S3 버킷(빈 버킷, 몇 분) | 사실상 0원 | 무료 플랜 크레딧 | [S3 요금](https://aws.amazon.com/s3/pricing/) |
 | 신규 계정 무료 플랜 | 가입 $100 + 활동 보상 최대 $100, **6개월 또는 크레딧 소진 시 종료** | — | [AWS Free Tier](https://aws.amazon.com/free/) |
 
@@ -114,7 +118,7 @@ aws budgets describe-budgets --account-id "$ACCOUNT_ID" \
   --query 'Budgets[].{name:BudgetName,limit:BudgetLimit.Amount,actual:CalculatedSpend.ActualSpend.Amount}'
 ```
 
-예산은 **알림만** 보냅니다. 리소스를 멈추지 않으므로 매 LAB 끝의 정리 명령이 진짜 안전장치입니다. 이 예산은 코스가 끝날 때까지 남겨 둡니다(2개까지 무료).
+예산은 **알림만** 보냅니다. 리소스를 멈추지 않으므로 매 LAB 끝의 정리 명령이 진짜 안전장치입니다. 이 예산은 코스가 끝날 때까지 남겨 둡니다.
 
 ### LAB 0-3. 태그 붙은 첫 리소스 만들고 찾고 지우기
 

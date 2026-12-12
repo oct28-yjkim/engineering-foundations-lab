@@ -1,12 +1,15 @@
-# 02. SQL·Catalyst 딥다이브 — 의미를 지키며 계획을 바꾸기
+# 02. SQL과 Catalyst — 실행 계획에서 조인이 바뀐 이유
 
 [← 01 실행 모델](01-execution-model.md) · [학습 순서](../learning-path.md) · [다음: 03 셔플·조인 →](03-shuffle-joins.md)
 
+코드에는 왼쪽 표의 행을 모두 남기는 `LEFT JOIN`을 썼습니다. 그런데 Spark가 실행할 계획을 열어 보니 양쪽에 짝이 있는 행만 남기는 `INNER JOIN`으로 바뀌어 있습니다. 혹시 남아야 할 주문까지 사라지는 걸까요?
+
+조인 다음의 조건을 먼저 읽어 봅시다. 오른쪽 표의 특정 값과 일치하는 행만 고른다면, 짝이 없어서 그 칸이 비어 있는 행은 어차피 걸러집니다. Spark에서 계산 계획을 다듬는 **Catalyst**는 이런 경우에 조인 방법을 바꿀 수 있습니다. 조건을 바꿔 가며 어느 단계에서 계획이 달라지고 실제 결과는 몇 행인지 비교합니다.
+
 [용어 사전](../glossary.md) · [공식 문서: SQL 성능 튜닝](https://spark.apache.org/docs/4.3.0/sql-performance-tuning.html) · [NULL 의미](https://spark.apache.org/docs/4.3.0/sql-ref-null-semantics.html) · [ANSI 모드](https://spark.apache.org/docs/4.3.0/sql-ref-ansi-compliance.html) · [Arrow·pandas UDF](https://spark.apache.org/docs/4.3.0/api/python/tutorial/sql/arrow_pandas.html)
 
-**한 줄 요약:** SQL과 DataFrame 코드는 같은 **Catalyst** 최적화기를 지나 **파싱 → 분석 → 최적화 → 물리 계획** 네 단계를 거칩니다. 최적화 규칙은 결과의 의미를 바꾸지 않는 범위에서만 계획을 바꾸므로 NULL 규칙과 ANSI 모드를 알아야 계획을 읽을 수 있습니다. 실행 단계에서는 **whole-stage codegen**이 연산자들을 Java 코드 하나로 묶고, Python UDF는 그 묶음을 끊고 별도 Python 프로세스와 데이터를 주고받습니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - `explain("extended")`의 네 계획에서 규칙이 바꾼 곳(outer → inner 조인, 상수 접기, 조건 내리기)을 찾습니다.
 - NULL이 있는 조인에서 일반 비교·NULL 안전 비교·LEFT JOIN의 결과 행 수(4·5·6)를 손으로 계산하고 실행해 맞춥니다.
@@ -14,6 +17,8 @@
 - 내장 함수·Python UDF·Arrow UDF·pandas UDF의 실행 계획과 비용 차이를 측정합니다.
 
 <a id="sp03"></a>
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

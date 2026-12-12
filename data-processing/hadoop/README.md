@@ -1,12 +1,12 @@
-# Apache Hadoop — HDFS·YARN·MapReduce를 컨테이너 7개 클러스터로
+# Apache Hadoop — 한 파일을 여러 컴퓨터에 나눠 저장하면
 
 [전체 지도](../../STUDY_GUIDE.md) › [데이터 처리·Lakehouse](../README.md) › Apache Hadoop
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 강의 00~07을 위에서 아래로 따라가면 됩니다.
+서버 세 대에 파일을 나눠 두었습니다. 그중 한 대를 껐는데도 파일을 처음부터 끝까지 읽을 수 있습니다. 그런데 꺼진 서버를 다시 켜 보니, 그동안 다른 두 대 사이에서 데이터가 오갔습니다. 누가 무슨 일을 한 걸까요?
 
-Hadoop은 파일을 블록으로 잘라 여러 서버 디스크에 복제해 두는 **HDFS**, 서버들의 메모리·CPU를 애플리케이션에 빌려주는 **YARN**, 그 위에서 도는 일괄 처리 방식 **MapReduce**를 묶은 플랫폼입니다. 지금은 MapReduce보다 Spark·Hive·Trino를 YARN 위에서 돌리는 경우가 많지만, HDFS 블록·복제·랙 배치와 YARN 컨테이너·큐 개념은 Amazon EMR·Databricks·Kubernetes 위의 Spark를 이해하는 바탕입니다.
+[첫 실습](lessons/00-overview-first-job.md)에서는 노트북 한 대에 작은 서버 일곱 대를 띄우고 세 줄짜리 파일을 넣습니다. 이 중 실제로 데이터를 저장하는 서버는 세 대입니다. 파일이 어디에 저장됐는지 [01강](lessons/01-hdfs-architecture.md)에서 찾아보고, [02강](lessons/02-hdfs-replication-failure.md)에서는 그중 한 대를 멈춰 놓고 나머지 서버들이 빈자리를 채우는 과정을 지켜봅니다.
 
-이 코스는 노트북 한 대의 Docker로 **NameNode·ResourceManager·JobHistory·워커 3대(랙 2개)·게이트웨이** 클러스터를 띄우고, 블록이 어느 디스크에 어떤 파일로 놓이는지, 노드를 멈추면 몇 초 뒤 무엇이 일어나는지, 컨테이너 메모리가 왜 그 크기인지를 강의마다 그림과 복사해 실행하는 LAB으로 확인합니다. 모든 LAB 출력은 실제 실행 결과입니다.
+실습에는 Docker와 여유 메모리 약 6GB가 필요합니다. [실습 환경](labs/README.md)에서 준비물을 확인하고 [학습 순서](learning-path.md)를 따라가세요. 00~07강 모두 같은 환경을 씁니다.
 
 ## 강의
 

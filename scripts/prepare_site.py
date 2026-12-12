@@ -22,14 +22,16 @@ SKIP_TOP = {".git", ".github", ".site-src", "site", ".venv", "venv", "lab-worksp
 SKIP_NAMES = {"__pycache__", ".terraform", ".terragrunt-cache", ".DS_Store", "mkdocs.yml"}
 
 # 코스 디렉터리 안에서 앞쪽에 둘 항목. 나머지는 이름순.
-# 카테고리 안: README → shared(공통) → 코스(이름순)
-# 코스 안: README → 순서·계획·환경 → 강의 → 실습 → 평가·운영·소스 → 용어 → 심화
+# 카테고리 안에서는 학습 지도의 과정 순서를 따릅니다.
+# 코스 안에서는 오늘 읽을 순서와 실습을 장기 계획보다 먼저 보여 줍니다.
 PRIORITY = [
-    "README.md", "shared", "common", "math", "learning-path.md", "curriculum.md", "environment.md",
+    "README.md", "systems-foundations.md", "experiment-method.md", "lab-contract.md",
+    "ai-overview.md", "roadmap.md", "shared", "common", "learning-path.md",
+    "environment-choice.md", "environment.md",
     # 서비스 네트워킹: 공통 기초 → 제품 순서 → 확장 → 마무리
     "basics", "envoy", "cilium-gateway", "istio", "extensions",
-    "lessons", "labs", "assessment.md", "operations.md", "source-reading.md",
-    "project", "reference", "glossary.md", "advanced",
+    "lessons", "labs", "glossary.md", "curriculum.md", "assessment.md", "operations.md",
+    "source-reading.md", "project", "reference", "advanced",
 ]
 
 # 폴더 이름 대신 사이드바에 보일 제목.
@@ -75,8 +77,9 @@ NAME_TITLES = {
     "validation": "검증 기록", "gpt2": "GPT-2", "llm": "LLM 파이프라인",
 }
 
-# README.md의 '시작할 곳' 표에서 [이름](dir/README.md) 형식의 카테고리를 읽습니다.
-CATEGORY_ROW = re.compile(r"^\|\s*\[([^\]]+)\]\(([\w.-]+)/README\.md\)")
+# 전체 학습 지도의 소제목과 표를 메뉴에도 사용합니다.
+CATEGORY_ROW = re.compile(r"^### \[([^\]]+)\]\(([\w.-]+)/README\.md\)")
+COURSE_ROW = re.compile(r"^\|\s*\[[^\]]+\]\(([\w.-]+)/([\w.-]+)/")
 
 
 def copy_tree():
@@ -96,14 +99,30 @@ def copy_tree():
             shutil.copy2(os.path.join(dirpath, name), os.path.join(target, name))
 
 
-def categories():
-    cats = []
-    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+def navigation():
+    cats, courses = [], {}
+    with open(os.path.join(ROOT, "STUDY_GUIDE.md"), encoding="utf-8") as fh:
         for line in fh:
             m = CATEGORY_ROW.match(line)
-            if m and os.path.isdir(os.path.join(ROOT, m.group(2))):
-                cats.append((m.group(1), m.group(2)))
-    return cats
+            if m:
+                name, folder = m.groups()
+                if folder in courses:
+                    sys.exit(f"중복된 카테고리: {folder}")
+                cats.append((name, folder))
+                courses[folder] = []
+            m = COURSE_ROW.match(line)
+            if m:
+                folder, course = m.groups()
+                if not cats or folder != cats[-1][1]:
+                    sys.exit(f"학습 지도에서 과정의 카테고리를 확인하세요: {line.strip()}")
+                # GPT-2 등 하위 과정은 상위 폴더에서 한 번만 표시합니다.
+                if course not in courses[folder]:
+                    courses[folder].append(course)
+    expected = {d for d in os.listdir(ROOT) if d not in SKIP_TOP
+                and os.path.isfile(os.path.join(ROOT, d, "README.md"))}
+    if expected != set(courses):
+        sys.exit(f"학습 지도와 카테고리 폴더 불일치: {sorted(expected ^ set(courses))}")
+    return cats, courses
 
 
 def write_pages(directory, lines):
@@ -119,19 +138,25 @@ def has_markdown(directory):
     return any(f.endswith(".md") for _, _, files in os.walk(directory) for f in files)
 
 
-def write_order_files(cats):
-    # 루트: 홈 → 전체 학습 지도 → README 표의 카테고리 순서
-    root_nav = ["nav:", "  - 홈: README.md", "  - 전체 학습 지도: STUDY_GUIDE.md", "  - LAB 목록: labs.md"]
+def write_order_files(cats, courses):
+    root_nav = ["nav:", "  - 처음 시작하기: README.md", "  - 전체 학습 지도: STUDY_GUIDE.md", "  - 실습 환경과 비용: labs.md"]
     root_nav += [f"  - {d}" for _, d in cats]
+    root_nav.append("  - 설치와 심화 과정: REFERENCE.md")
     root_nav.append("  - ...")
     write_pages(OUT, root_nav)
     titles = {d: t for t, d in cats}
     for dirpath, dirnames, filenames in os.walk(OUT):
         if dirpath == OUT:
             continue
-        rel = os.path.relpath(dirpath, OUT)
+        rel = os.path.relpath(dirpath, OUT).replace(os.sep, "/")
         dirs = [d for d in dirnames if has_markdown(os.path.join(dirpath, d))]
         entries = sorted(dirs + [f for f in filenames if f.endswith(".md")], key=order_key)
+        if rel in courses:
+            # 공통 준비와 기초는 맨 앞, 벤치마크·참고 자료 등은 과정 뒤에 둡니다.
+            before = ["README.md", "ai-overview.md", "roadmap.md", "learning-path.md",
+                      "environment.md", "basics", "shared", "common"]
+            first = before + courses[rel]
+            entries.sort(key=lambda e: first.index(e) if e in first else len(first))
         if not entries:
             continue
         lines = []
@@ -148,10 +173,10 @@ def write_order_files(cats):
 
 def main():
     copy_tree()
-    cats = categories()
+    cats, courses = navigation()
     if not cats:
-        sys.exit("README.md에서 카테고리 표를 찾지 못했습니다.")
-    write_order_files(cats)
+        sys.exit("STUDY_GUIDE.md에서 카테고리 제목을 찾지 못했습니다.")
+    write_order_files(cats, courses)
     from lab.site import write_labs_page  # PyYAML 필요(mkdocs와 함께 설치됨)
     totals = write_labs_page(__import__("pathlib").Path(OUT), cats)
     os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)

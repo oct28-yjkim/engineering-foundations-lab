@@ -4,7 +4,11 @@
 
 [용어 사전](../glossary.md) · [공식 문서: MCP 규격 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)
 
-**한 줄 요약:** MCP(Model Context Protocol)는 AI 앱(호스트)이 바깥 프로그램(서버)의 **도구·리소스·프롬프트**를 같은 방식으로 찾고 부르게 하는 JSON-RPC 규약입니다. 이 코스는 공식 Python SDK 2.3.0과 규격 2026-07-28로, 합성 재고 서버 하나를 stdio와 HTTP로 직접 불러 보며 요청이 어떻게 오가고 어디서 거부되는지 확인합니다.
+“지금 `widget-a`를 열 개 주문할 수 있을까요?” 재고가 어제 열 개였어도 오늘 아침에 세 개가 팔렸다면 답이 달라집니다. 대화창에 이 질문을 입력했을 때 앱이 먼저 해야 할 일은 재고를 관리하는 프로그램에 현재 수량을 물어보는 거죠.
+
+그런데 앱은 무슨 이름으로 어떤 값을 보내야 할까요? 실습 서버에 도구 목록을 요청하면 `lookup_inventory`가 보입니다. 이 도구에 상품 코드 `widget-a`를 보내면 `quantity`가 7이라고 돌아옵니다. 여기까지는 상품을 하나도 예약하지 않았습니다. 예약은 `reserve_item`이라는 별도의 도구가 맡습니다.
+
+**MCP(Model Context Protocol)**는 이렇게 앱이 다른 프로그램에서 제공하는 도구를 찾고 호출할 때 따르는 약속입니다. 첫 실습에서는 모델이나 API 키 없이 두 프로그램이 주고받은 메시지를 읽어 봅니다. 파이썬용 공식 개발 도구(SDK 2.3.0)가 2026-07-28 규격에 맞춰 보낸 메시지를 그대로 열어 볼 수 있습니다.
 
 이 강의를 마치면:
 
@@ -188,6 +192,8 @@ EOF
 <- {"jsonrpc":"2.0","id":1,"result":{"content":[{"text":"{\n  \"tenant\": \"A\",\n  \"sku\": \"widget-a\",\n  \"quantity\": 7\n}","type":"text"}],"isError":false,"resultType":"complete","structuredContent":{"tenant":"A","sku":"widget-a","quantity":7},"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"efl-mcp-course","version":""}}}}
 exit 0
 ```
+
+긴 응답에서 먼저 `sku`와 `quantity`만 찾아보세요. 상품 코드는 요청과 같고 수량은 7입니다. 이제 처음 질문에 답할 수 있습니다. 현재 재고로는 열 개를 한 번에 보낼 수 없고 세 개가 부족합니다.
 
 - 요청의 `_meta` 두 키가 2026-07-28 규격의 "요청마다 붙이는 봉투"입니다.
 - 결과에는 사람이 읽는 `content`(텍스트)와 기계가 읽는 `structuredContent`가 함께 있습니다. 둘 중 무엇을 믿을지는 02 강의에서 다룹니다.

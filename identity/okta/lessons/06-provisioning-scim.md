@@ -1,17 +1,22 @@
-# 06. 프로비저닝·SCIM 딥다이브 — 할당하면 계정이 생기고, 해제하면 꺼진다
+# 06. SCIM — 첫 로그인 전에 앱 계정 만들기
 
 [← 05 API 보호](05-api-access-management.md) · [학습 순서](../learning-path.md) · [다음: 07 운영·장애 훈련 →](07-operations-incidents.md)
 
+다음 주에 합류할 동료에게 오늘 미리 업무를 배정하려고 합니다. 이름을 검색해도 앱에 동료가 보이지 않습니다. 첫 로그인 때 계정을 만드는 앱이라면 출근하기 전까지는 업무를 배정할 수 없겠죠.
+
+여기서 필요한 기능이 **프로비저닝**입니다. 관리자가 앱 사용자를 지정했을 때 회사 명부와 앱 사이에 계정 정보를 미리 맞춰 둡니다. 그때 쓰는 약속이 **SCIM**입니다. 실습에서는 앱이 받은 요청을 시간순으로 읽으며 계정을 만들기 전에 왜 먼저 검색하는지, 사용을 해제했다가 다시 할당하면 기존 계정은 어떻게 되는지 확인합니다.
+
 [용어 사전](../glossary.md#06-프로비저닝scim) · [공식 문서: Okta SCIM 2.0 요청 형식](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/) · [SCIM 개념](https://developer.okta.com/docs/concepts/scim/) · [RFC 7644 SCIM 프로토콜](https://www.rfc-editor.org/rfc/rfc7644)
 
-**한 줄 요약:** SSO는 "로그인할 때" 사용자를 알려 주지만, 앱 안에 계정이 미리 있어야 하거나 퇴사자 계정을 바로 꺼야 하는 앱도 많습니다. Okta Lifecycle Management는 앱 할당·프로필 변경·비활성화를 **SCIM 2.0 HTTP 요청**으로 앱에 보냅니다. Okta는 먼저 **찾고(GET filter) → 없으면 만들고(POST) → 바뀌면 통째로 보내고(PUT) → 끌 때는 `active:false`(PATCH)** 하며, 사용자를 DELETE하지 않습니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - Okta가 보내는 SCIM 요청 순서를 앱의 SCIM 서버 기록으로 확인합니다.
 - 이미 있는 사용자, 프로필 변경, 그룹 푸시, 할당 해제·재할당이 각각 어떤 요청이 되는지 봅니다.
 - 409 충돌, 정수 칸을 문자열로 보내는 응답 같은 SCIM 서버 쪽 실수를 재현합니다.
 - 실제 Okta org에서 SCIM 앱을 연결하는 절차를 따라갑니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 

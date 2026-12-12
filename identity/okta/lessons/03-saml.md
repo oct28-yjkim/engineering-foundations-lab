@@ -1,17 +1,22 @@
-# 03. SAML 2.0 딥다이브 — 메타데이터·AuthnRequest·서명된 어설션
+# 03. SAML — 로그인 설정에 XML 파일이 필요한 이유
 
 [← 02 OAuth 2.0·OIDC](02-oauth-oidc.md) · [학습 순서](../learning-path.md) · [다음: 04 SSO 세션·MFA →](04-sso-session-mfa.md)
 
+새로 도입한 업무 앱의 로그인 설정을 열었더니 XML 파일을 올리라고 합니다. 다른 앱에 로그인할 때처럼 회사 계정을 쓸 텐데 갑자기 이 파일은 왜 필요할까요?
+
+이번 앱은 **SAML**이라는 방식으로 로그인 결과를 주고받습니다. 양쪽은 어느 주소로 요청을 보내고 어떤 인증서로 서명을 확인할지 미리 알려 줍니다. 이 설정을 담은 파일이 메타데이터입니다. 설정을 읽은 뒤 실제 로그인에서 오가는 문서를 열어, 그 안의 사용자 정보가 어느 앱을 위해 발급됐는지 확인합니다.
+
 [용어 사전](../glossary.md#03-saml-20) · [공식 문서: SAML 개념](https://developer.okta.com/docs/concepts/saml/) · [SAML 앱 마법사 필드](https://help.okta.com/oie/en-us/content/topics/apps/aiw-saml-reference.htm) · [OASIS SAML 2.0 핵심 명세](https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf)
 
-**한 줄 요약:** SAML은 XML 문서(어설션)에 IdP가 서명해 브라우저 POST로 앱(SP)에 넘기는 오래된 SSO 표준입니다. 사내 SaaS 대부분이 아직 SAML이라 Okta 앱 통합의 큰 비중을 차지합니다. SP는 **서명 → Audience → 시간 → Recipient → InResponseTo**를 검사하고, 그 뒤에야 NameID와 속성을 믿습니다.
-
-이 강의를 마치면:
+<details markdown="1">
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
 
 - IdP 메타데이터에서 엔티티 ID·SSO 주소·서명 인증서를 찾습니다.
 - SP 시작 로그인을 진행하고, 받은 어설션의 NameID·Audience·유효 구간·속성을 읽습니다.
 - 서명 검사를 직접 하고, 속성 하나를 바꾼 변조·다른 SP·시계 오차가 각각 어디서 걸리는지 확인합니다.
 - OIDC로 로그인한 세션이 SAML 앱에도 그대로 SSO 되는 것을 봅니다.
+
+</details>
 
 ## 1. 쉬운 말로 먼저
 
