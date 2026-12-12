@@ -1,0 +1,64 @@
+"""공통 강의 화면과 링크 보존 규칙을 MkDocs 설치 없이 검사한다."""
+from pathlib import Path
+import sys
+from types import SimpleNamespace as Item
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import reading  # noqa: E402
+
+
+class ReadingTest(unittest.TestCase):
+    def render(self, path, body, meta=None):
+        section = Item(id="1-쉬운-말로-먼저", title="1. 쉬운 말로 먼저")
+        page = Item(file=Item(src_uri=path), meta=meta or {}, is_homepage=path == "README.md",
+                    ancestors=[Item(title=t) for t in ("강의", "과정", "분야")],
+                    toc=[Item(children=[section])])
+        files = Item(get_file_from_path=lambda name: Item(src_uri=name, url="course/")
+                     if name == "topic/course/README.md" else None)
+        out = reading.on_page_content(body, page=page, files=files, config={})
+        return out, page.meta, section.title
+
+    def test_default_covers_each_kind_of_document(self):
+        for path in ("README.md", "labs.md", "STUDY_GUIDE.md", "foundations/catalog.md",
+                     "topic/course/learning-path.md", "topic/course/lessons/02-test.md",
+                     "topic/course/advanced/01-test.md", "topic/course/labs/README.md",
+                     "topic/course/glossary.md"):
+            with self.subTest(path=path):
+                _, meta, _ = self.render(path, "<h1>테스트</h1>")
+                self.assertEqual(meta["template"], "reading.html")
+                self.assertEqual(meta["reading_wide"], path in reading.DIRECTORIES)
+        _, meta, _ = self.render("topic/course/lessons/02-test.md", "", {"series": "직접 지정"})
+        self.assertEqual((meta["series"], meta["lesson"], meta["course_url"]),
+                         ("직접 지정", "과정 02강", "course/"))
+
+    def test_links_and_original_anchors(self):
+        lab = '<p><a href="../../labs/#steps">과정별 실습 단계</a></p>'
+        nav = '<p><a href="../../">학습 순서</a></p>'
+        ref = '<p><a href="../glossary/">용어 사전</a></p>'
+        lead = '<p><a href="../first/">앞에서</a> 사용한 파일을 엽니다.</p>'
+        alert = '<blockquote>\n<p><a href="../cost/">비용 주의</a></p>\n</blockquote>'
+        code = '<pre><code>echo "&lt;h2&gt;"\n</code></pre>'
+        h2 = '<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a href="#1-쉬운-말로-먼저">¶</a></h2>'
+        body = "\n".join(['<h1 id="original">02. 주제</h1>', lab, nav, ref, lead, alert,
+                          h2, '<h2 id="5-lab">5. LAB</h2>', code, '<hr />', nav])
+        out, _, title = self.render("topic/course/lessons/02-test.md", body)
+        self.assertTrue(out.startswith('<h1 id="original">주제</h1>\n' + lead))
+        self.assertIn(alert, out)
+        self.assertIn('id="1-쉬운-말로-먼저">1. 개념과 용어', out)
+        self.assertEqual(title, "1. 개념과 용어")
+        self.assertIn('</h2>\n' + lab + '\n' + code, out)
+        self.assertGreater(out.index(ref), out.index(code))
+        self.assertEqual(out.count(nav), 1)
+
+    def test_terms_show_meaning_and_retain_full_table(self):
+        prefix = '<p>배송 앱은 주문을 읽는다.</p><h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저</h2>'
+        rows = ''.join(f'<tr><td>{x}</td><td>비유</td><td>뜻 {x}</td></tr>'
+                       for x in ('A', 'B', 'C', '주문'))
+        table = ('<table><thead><tr><th>용어</th><th>비유</th><th>실제 뜻</th></tr></thead>'
+                 f'<tbody>{rows}</tbody></table>')
+        result = reading.key_terms(prefix + table)
+        self.assertIn('<dl class="reading-terms"><dt>주문</dt><dd>뜻 주문</dd>', result)
+        self.assertEqual(result.count(table), 1)
+        unique = prefix + table.replace('<td>A', '<td id="unique">A')
+        self.assertEqual(reading.key_terms(unique), unique)
