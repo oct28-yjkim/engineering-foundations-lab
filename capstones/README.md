@@ -20,4 +20,4 @@
 
 서비스 네트워킹의 [비교 프로젝트](../service-network/project/capstone.md)는 Envoy·Cilium Gateway API·Istio 28주 과정 안의 마지막 2주라 해당 과정 폴더에 둡니다.
 
-공통 [실험 방법](../foundations/experiment-method.md)과 [보고서 양식](../foundations/README.md#양식)을 사용합니다.
+공통 [실험 방법](../foundations/experiment-method.md)과 [보고서 양식](../foundations/templates/README.md)을 사용합니다.

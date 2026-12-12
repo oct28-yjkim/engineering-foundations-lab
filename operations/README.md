@@ -110,7 +110,7 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 
 | 카테고리 | 연결되는 주제 |
 | --- | --- |
-| [공통 기초](../foundations/README.md) | 기본 LAB 규격·보고서 양식 |
+| [학습 가이드](../foundations/README.md) | 실습 준비·실험 방법·보고서 양식 |
 | [통합 연구](../capstones/README.md) | 여러 제품의 장애·복구 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

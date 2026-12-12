@@ -1,6 +1,6 @@
 # NUMA — CPU와 메모리의 위치로 성능 설명하기
 
-[전체 학습 지도](../../STUDY_GUIDE.md) · [이전 과정 POSIX·Linux](../posix-linux/README.md) · [다음 과정 하드웨어 가속](../acceleration/README.md)
+[전체 학습 지도](../../STUDY_GUIDE.md) · [운영체제](../operating-systems/README.md) · [이전 과정 POSIX·Linux](../posix-linux/README.md) · [다음 과정 하드웨어 가속](../acceleration/README.md)
 
 이 과정에서는 **성능을 비교할 수 있도록 OS를 구성하고, CPU·메모리·NIC의 배치를 제어한 뒤, 실제 적용 결과를 읽는 것**을 익힙니다. 같은 작업이 어떻게 달라지는지 설명하려면 무엇을 빌드했고, 어디에서 실행했고, 페이지와 장치가 어디에 있었는지 함께 기록해야 합니다.
 

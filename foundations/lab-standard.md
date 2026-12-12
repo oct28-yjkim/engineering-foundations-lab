@@ -1,6 +1,6 @@
 # LAB 표준 — 디렉터리·lab.yaml·환경 함수·블록 마커·러너
 
-[전체 지도](../STUDY_GUIDE.md) › [공통 기초](README.md) › LAB 표준
+[전체 지도](../STUDY_GUIDE.md) › [학습 가이드](README.md) › LAB 표준
 
 모든 코스의 LAB은 같은 모양을 따릅니다. 코스마다 `labs/lab.yaml` 하나에 실행 환경·비용·검증 상태를 적고, `labs/env.sh`의 `lab_up`·`lab_down`·`lab_check` 세 함수로 환경을 다루며, 강의 안의 명령 블록은 공통 러너 `scripts/lab_run.py`가 실행해 예상 출력과 비교합니다. 사이트의 [LAB 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)과 코스 README 위 배지는 이 파일들에서 자동으로 만들어집니다.
 

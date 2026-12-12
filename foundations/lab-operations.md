@@ -1,6 +1,6 @@
 # LAB 운영 방침 — 추가·검증 주기·버전·깨진 LAB·폐기
 
-[전체 지도](../STUDY_GUIDE.md) › [공통 기초](README.md) › LAB 운영 방침
+[전체 지도](../STUDY_GUIDE.md) › [학습 가이드](README.md) › LAB 운영 방침
 
 LAB 상태는 날짜가 붙은 값이고, 기한이 지나면 자동으로 드러납니다. 사람이 매번 점검하지 않아도 CI와 사이트 배지가 오래된 LAB을 알려 주도록 하는 것이 이 방침의 목적입니다. 형식은 [LAB 표준](lab-standard.md), LAB 내용은 [기본 LAB 규격](lab-contract.md)을 따릅니다.
 

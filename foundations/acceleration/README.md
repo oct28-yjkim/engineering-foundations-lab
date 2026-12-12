@@ -1,6 +1,6 @@
 # 인프라 하드웨어 가속 — 백업이 늦어지는 이유를 찾는 12주
 
-[전체 학습 지도](../../STUDY_GUIDE.md) · [실습 기초](../README.md) · [이전 과정 NUMA](../numa/README.md)
+[전체 학습 지도](../../STUDY_GUIDE.md) · [운영체제](../operating-systems/README.md) · [이전 과정 NUMA](../numa/README.md)
 
 새벽 두 시면 끝나던 백업이 아침 업무와 겹치기 시작했습니다. [NUMA 실습](../numa/lessons/03-service-placement.md)에서 배운 대로 실행 코어와 메모리, 네트워크 카드를 가깝게 배치했습니다. 원격 접근은 줄었는데도 백업 완료 시각은 그대로입니다. 다음에는 어디를 살펴봐야 할까요?
 

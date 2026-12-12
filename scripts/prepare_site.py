@@ -55,8 +55,8 @@ DIR_TITLES = {
     "ai-inference/common": "추론 공통",
 }
 NAME_TITLES = {
-    "posix-linux": "POSIX·Linux 운영체제",
-    "numa": "NUMA CPU·메모리 배치",
+    "posix-linux": "POSIX·Linux",
+    "numa": "NUMA",
     "acceleration": "인프라 하드웨어 가속",
     # 코스
     "clickhouse": "ClickHouse", "duckdb": "DuckDB", "mysql": "MySQL", "neo4j": "Neo4j",
@@ -82,7 +82,7 @@ NAME_TITLES = {
 }
 
 # 전체 학습 지도의 소제목과 표를 메뉴에도 사용합니다.
-CATEGORY_ROW = re.compile(r"^### \[([^\]]+)\]\(([\w.-]+)/README\.md\)")
+CATEGORY_ROW = re.compile(r"^### \[([^\]]+)\]\(([\w.-]+)/(?:operating-systems/)?README\.md\)")
 COURSE_ROW = re.compile(r"^\|\s*\[[^\]]+\]\(([\w.-]+)/([\w.-]+)/")
 
 
@@ -143,11 +143,10 @@ def has_markdown(directory):
 
 
 def write_order_files(cats, courses):
-    root_nav = ["nav:", "  - README.md", "  - 첫 실습: first-lab.md",
-                "  - 전체 학습 지도: STUDY_GUIDE.md", "  - 실습 환경과 비용: labs.md"]
+    # mkdocs.yml에 지정한 상단 메뉴 뒤에 과정별 목차를 붙입니다.
+    root_nav = ["nav:", "  - ..."]
     root_nav += [f"  - {d}" for _, d in cats]
     root_nav.append("  - 설치와 심화 과정: REFERENCE.md")
-    root_nav.append("  - ...")
     write_pages(OUT, root_nav)
     titles = {d: t for t, d in cats}
     for dirpath, dirnames, filenames in os.walk(OUT):
@@ -156,7 +155,10 @@ def write_order_files(cats, courses):
         rel = os.path.relpath(dirpath, OUT).replace(os.sep, "/")
         dirs = [d for d in dirnames if has_markdown(os.path.join(dirpath, d))]
         entries = sorted(dirs + [f for f in filenames if f.endswith(".md")], key=order_key)
-        if rel in courses:
+        if rel == "foundations":
+            # 같은 폴더의 학습 가이드 문서는 mkdocs.yml에서 별도로 구성합니다.
+            entries = ["operating-systems", *courses[rel], "..."]
+        elif rel in courses:
             # 공통 준비와 기초는 맨 앞, 벤치마크·참고 자료 등은 과정 뒤에 둡니다.
             before = ["README.md", "ai-overview.md", "roadmap.md", "learning-path.md",
                       "environment.md", "basics", "shared", "common"]
@@ -165,6 +167,9 @@ def write_order_files(cats, courses):
         if not entries:
             continue
         lines = []
+        if rel == "foundations/operating-systems":
+            # 소개 페이지를 상위 메뉴에 연결해 운영체제가 두 번 표시되지 않게 합니다.
+            lines.append("collapse: true")
         if rel in titles:
             lines.append(f"title: {titles[rel]}")
         elif rel in DIR_TITLES:

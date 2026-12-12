@@ -2,22 +2,15 @@
 
 [관심 있는 주제](#관심-있는-주제-고르기)를 고른 뒤 표에서 **질문**을 누르면 첫 강의가, **과정 이름**을 누르면 학습 순서나 준비 안내가 열립니다.
 
+## [학습 가이드](foundations/README.md)
+
+[주문 수와 고객 수 비교하기](first-lab.md)는 브라우저에서 바로 해 볼 수 있습니다. 직접 실행할 때는 [실습 준비](foundations/preparation.md), 성능을 비교할 때는 [실험 방법](foundations/experiment-method.md)과 [보고서 양식](foundations/templates/README.md)을 참고하세요.
+
 ## 카테고리 지도
-
-### [실습 기초 · Linux · NUMA · 하드웨어 가속](foundations/README.md)
-
-[주문 수와 고객 수 비교하기](first-lab.md)는 브라우저에서 바로 해 볼 수 있습니다. 터미널이 낯설다면 [명령을 입력하는 방법](foundations/README.md#명령은-어디에-입력하나요)을 먼저 읽어 보세요.
-
-셸에서 실행한 프로그램이 느리다면 아래 세 과정이 이어집니다. 파일을 여는 곳에서 출발해 CPU와 메모리를 어디에 놓을지 정하고, 마지막에는 직접 만든 환경에서 한 가지씩 바꿔 봅니다.
-
-| 과정 | 처음 풀어 볼 질문 | 실습 준비 |
-| --- | --- | --- |
-| [POSIX·Linux 운영체제](foundations/posix-linux/README.md) | [Ubuntu 버전이 같으면 실행 중인 커널도 같을까요?](foundations/posix-linux/lessons/00-interfaces.md) | Ubuntu 24.04, 8주 |
-| [NUMA](foundations/numa/README.md) | [일할 CPU를 정하면 메모리도 그 옆에 놓일까요?](foundations/numa/lessons/00-topology.md) | CPU 고정부터 시작, 4주 |
-| [인프라 하드웨어 가속](foundations/acceleration/README.md) | [배치를 맞춰도 늦는 백업을 어느 서버에서 다시 시험할까요?](foundations/acceleration/lessons/00-hardware.md) | Ubuntu VM 또는 [기록 분석](foundations/acceleration/labs/validation.md), 12주 |
 
 ### 관심 있는 주제 고르기
 
+- **[운영체제](#운영체제)** · POSIX·Linux / NUMA / 인프라 하드웨어 가속
 - **[데이터를 저장하고 분석하기](#데이터를-저장하고-분석하기)** · 데이터베이스 / 분산 스토리지 / 이벤트 스트리밍 / 검색 / 데이터 처리·Lakehouse
 - **[로그인과 접근 권한 이해하기](#로그인과-접근-권한-이해하기)** · 앱 백엔드 플랫폼 / ID·접근 관리 / 비밀 관리
 - **[오류와 사용자 행동 살펴보기](#오류와-사용자-행동-살펴보기)** · 관측 / 제품 분석
@@ -26,6 +19,16 @@
 - **[실습 뒤에 할 일](#실습-뒤에-할-일)** · 문제 해결 / 프로젝트 / 심화 학습
 
 59개 경로 중 필요한 것만 고르세요. [실습 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서 비용과 검증 범위를 확인할 수 있습니다.
+
+### [운영체제](foundations/operating-systems/README.md)
+
+셸에서 명령을 실행한 뒤 파일이 어디서 읽히는지 확인합니다. 이어서 CPU와 메모리의 위치를 바꾸고, 직접 만든 운영체제에서 가속 기능을 적용하기 전과 후의 성능을 비교합니다.
+
+| 과정 | 처음 풀어 볼 질문 | 실습 준비 |
+| --- | --- | --- |
+| [POSIX·Linux](foundations/posix-linux/README.md) | [Ubuntu 버전이 같으면 실행 중인 커널도 같을까요?](foundations/posix-linux/lessons/00-interfaces.md) | Ubuntu 24.04, 8주 |
+| [NUMA](foundations/numa/README.md) | [일할 CPU를 정하면 메모리도 그 옆에 놓일까요?](foundations/numa/lessons/00-topology.md) | CPU 고정부터 시작, 4주 |
+| [인프라 하드웨어 가속](foundations/acceleration/README.md) | [배치를 맞춰도 늦는 백업을 어느 서버에서 다시 시험할까요?](foundations/acceleration/lessons/00-hardware.md) | Ubuntu VM 또는 [기록 분석](foundations/acceleration/labs/validation.md), 12주 |
 
 ## 데이터를 저장하고 분석하기
 

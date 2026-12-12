@@ -1,6 +1,6 @@
 # POSIX·Linux 운영체제 — 셸에서 서비스 장애까지
 
-[전체 학습 지도](../../STUDY_GUIDE.md) · [실습 기초](../README.md) · [다음 과정 NUMA](../numa/README.md)
+[전체 학습 지도](../../STUDY_GUIDE.md) · [운영체제](../operating-systems/README.md) · [다음 과정 NUMA](../numa/README.md)
 
 리눅스에서 실행 중인 프로그램 하나를 골라 **어떤 프로세스가 어떤 파일을 열고, 어디서 자원을 쓰며, 어느 주소에서 요청을 받는지** 증거로 확인하는 8주 실습 과정입니다. 파일과 프로세스를 다루는 POSIX 인터페이스에서 시작하고, 같은 동작을 Linux 커널과 Ubuntu 서버에서 관찰합니다.
 
