@@ -102,11 +102,12 @@
 
 ### [관측](observability/README.md)
 
-서버 한 대의 응답 시간은 Linux 모니터링에서 잽니다. 여러 서버의 기록을 모으려면 온프레미스 모니터링을, 커널에서 기다린 시간을 보려면 eBPF를 고르세요. 앱에서 발생한 오류를 찾을 때는 Sentry부터 시작합니다.
+서버 한 대의 응답 시간은 Linux 모니터링에서 잽니다. 주문 한 건이 여러 서비스 중 어디서 늦어졌는지는 분산 시스템 성능 분석에서 추적합니다. 여러 서버의 기록을 모으려면 온프레미스 모니터링을, 커널에서 기다린 시간을 보려면 eBPF를 고르세요. 앱에서 발생한 오류를 찾을 때는 Sentry부터 시작합니다.
 
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
 | [Linux 모니터링](observability/linux-monitoring/README.md) | [주문은 세 건인데 왜 답이 늦을까요?](observability/linux-monitoring/lessons/00-first-request.md) | Linux 또는 WSL2, Bash와 Python 3 |
+| [분산 시스템 성능 분석](observability/distributed-performance/README.md) | [재고 조회를 4배 빠르게 해도 주문은 왜 그대로일까요?](observability/distributed-performance/lessons/00-orders.md) | Linux 또는 WSL2, Python 3.10 이상, Docker Compose 선택 |
 | [온프레미스 모니터링](observability/onprem-monitoring/README.md) | [그래프가 끊겼을 때 서버와 수집기 중 어디를 먼저 볼까요?](observability/onprem-monitoring/lessons/00-overview.md) | Docker Compose |
 | [eBPF](observability/ebpf/environment.md) | [어느 프로그램이 갑자기 파일을 많이 열었을까요?](observability/ebpf/lessons/00-overview.md) | 지원되는 Linux와 권한 |
 | [Sentry](observability/sentry/learning-path.md) | [오류 번호를 받았는데 왜 화면에 기록이 없을까요?](observability/sentry/lessons/00-overview-first-event.md) | Node.js, 로컬에서 시작 |

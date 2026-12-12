@@ -92,6 +92,7 @@ systems_lab bench
 | 다음에 궁금한 점 | 이어서 볼 곳 |
 | --- | --- |
 | 파일·프로세스·서비스는 Linux 내부에서 어떻게 동작하나요? | [POSIX·Linux 운영체제](../../foundations/posix-linux/README.md) → [systemd와 서비스 로그](../../foundations/posix-linux/lessons/06-systemd.md) |
+| 한 주문이 여러 서버를 거치면 어디서 지연을 찾을까요? | [분산 시스템 성능 분석 16강](../distributed-performance/README.md) → [병렬 주문 실습](../distributed-performance/lessons/00-orders.md) |
 | 한 대에서 본 수치를 모든 서버에서 계속 모으려면? | [온프레미스 모니터링 00](../onprem-monitoring/lessons/00-overview.md) → [Prometheus와 node_exporter](../onprem-monitoring/lessons/01-prometheus-node-exporter.md) |
 | 짧게 끝난 프로세스나 대기 시간을 더 자세히 보려면? | [eBPF 환경 준비](../ebpf/environment.md) → [커널 관측 도구](../ebpf/lessons/02-bcc-tools.md) |
 | 느린 요청이 어느 서비스에 머물렀는지 보려면? | [요청 경로](../../service-network/basics/00-request-path.md) → [분산 트레이스](../onprem-monitoring/lessons/06-traces-otel-tempo.md) |

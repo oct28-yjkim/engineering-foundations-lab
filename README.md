@@ -21,6 +21,7 @@
 
 ## 새로 올라온 글
 
+- [재고 조회를 4배 빠르게 해도 주문은 왜 그대로일까요?](observability/distributed-performance/lessons/00-orders.md) · [분산 시스템 성능 분석 16강](observability/distributed-performance/README.md) · [Docker 주문 실습](observability/distributed-performance/labs/stack.md)
 - [캐시 적중률은 99%인데 DB 조회는 왜 100번과 1번일까요?](managed-cloud/aws-reliability/lessons/23-cache.md) · [AWS 운영 심화 6강](managed-cloud/aws-reliability/README.md)
 - [반품 규정을 찾았는데 챗봇은 왜 기한을 틀릴까요?](ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) · [RAG 평가 실습](ai-agents/rag-evaluation/README.md)
 - [주문은 세 건인데 왜 답이 늦을까요?](observability/linux-monitoring/lessons/00-first-request.md) · [Linux 모니터링 실습](observability/linux-monitoring/README.md#실습-준비)

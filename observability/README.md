@@ -14,6 +14,13 @@
 - [그룹 제한과 압박](linux-monitoring/lessons/05-pressure.md) · [로그와 시계열](linux-monitoring/lessons/06-timeline.md) · [두 가지 지연을 진단하고 회복 확인](linux-monitoring/lessons/07-drill.md)
 - [Brendan Gregg의 Systems Performance 2판과 함께 읽기](linux-monitoring/README.md#systems-performance) · [USE 방법](linux-monitoring/lessons/08-use.md) · [p99 벤치마크](linux-monitoring/lessons/13-benchmark.md) · [Ftrace와 BPF](linux-monitoring/lessons/14-scheduler.md)
 
+## 분산 시스템 성능 분석 시작점
+
+재고가 먼저 도착해도 결제 조회가 끝나야 주문을 보여 줄 수 있습니다. [주문 한 건을 병렬로 처리](distributed-performance/lessons/00-orders.md)해 보고, [임계 경로](distributed-performance/lessons/06-critical-path.md)를 따라 어느 구간을 줄일지 결정합니다.
+
+- [분산 시스템 성능 분석 16강](distributed-performance/README.md) · [전체 p99](distributed-performance/lessons/03-histograms.md) · [OpenTelemetry 문맥 전파](distributed-performance/lessons/04-context.md) · [DB 연결과 SQL](distributed-performance/lessons/09-database.md) · [Kafka 지연](distributed-performance/lessons/10-kafka.md)
+- [Docker로 주문 API 세 대 실행](distributed-performance/labs/stack.md) · [실측 결과](distributed-performance/labs/validation.md) · [장애 분석과 회복 보고](distributed-performance/lessons/15-incident.md)
+
 ## 온프레미스 모니터링 시작점
 
 Docker Compose로 만든 가상 데이터센터(서버 4대, 스위치 2대, BMC 2대, CMDB)를 Prometheus·Loki·Tempo·Grafana·Alertmanager·Thanos로 감시하고, 같은 데이터센터를 Zabbix로도 감시해 비교합니다. 마지막에 장애를 일부러 넣어 알림이 오기까지 걸린 시간을 잽니다. 로컬 비용 0원, 메모리 약 1.6GB.

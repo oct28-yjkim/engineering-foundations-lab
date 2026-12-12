@@ -141,4 +141,6 @@ return cores=0.5 used=80% limited=28% some=4.6% p50_ms=12 p99_ms=136 over_50ms=4
 
 </details>
 
-[Linux 모니터링 목차](../README.md)에서 복습하거나 커널 관측 실습으로 이어 가세요. [다음 과정 · eBPF](../../ebpf/lessons/00-overview.md) →
+[Linux 모니터링 목차](../README.md)에서 복습하거나 커널 관측 실습인 [eBPF](../../ebpf/lessons/00-overview.md)로 이어 가세요.
+
+주문 한 건이 여러 서비스를 거칠 때는 어떤 시간을 더해야 할까요? [다음 과정 · 분산 시스템 성능 분석](../../distributed-performance/lessons/00-orders.md) →
