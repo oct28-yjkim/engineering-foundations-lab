@@ -4,7 +4,7 @@
 
 ## [학습 가이드](foundations/README.md)
 
-[주문 수와 고객 수 비교하기](first-lab.md)는 브라우저에서 바로 해 볼 수 있습니다. 직접 실행할 때는 [실습 준비](foundations/preparation.md), 성능을 비교할 때는 [실험 방법](foundations/experiment-method.md)과 [보고서 양식](foundations/templates/README.md)을 참고하세요.
+예제를 실행할 때는 [실습 준비](foundations/preparation.md), 성능을 비교할 때는 [실험 방법](foundations/experiment-method.md)과 [보고서 양식](foundations/templates/README.md)을 참고하세요.
 
 ## 카테고리 지도
 

@@ -196,12 +196,6 @@ def write_order_files(cats, courses):
 
 def main():
     copy_tree()
-    # 사이트 상단에는 이미 저장소 이름이 있으므로 웹용 사본만 메뉴와 같은 제목을 씁니다.
-    home = os.path.join(OUT, "README.md")
-    with open(home, encoding="utf-8") as fh:
-        content = fh.read().replace("# Engineering Foundations Lab\n", "# 시작하기\n", 1)
-    with open(home, "w", encoding="utf-8") as fh:
-        fh.write(content)
     cats, courses = navigation()
     if not cats:
         sys.exit("STUDY_GUIDE.md에서 카테고리 제목을 찾지 못했습니다.")

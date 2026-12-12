@@ -1,13 +1,6 @@
 # Engineering Foundations Lab
 
-짧은 실습으로 데이터베이스, 네트워크, AI의 작동 원리를 익힙니다.
-
-<a id="주문은-세-건인데-고객은-몇-명일까요"></a>
-<div class="start-lesson" markdown="1">
-
-[**설치 없이 해 보는 첫 실습**<br>주문 수와 고객 수 비교하기](first-lab.md)
-
-</div>
+운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴봅니다.
 
 <a id="이제-무엇이-궁금한가요"></a>
 
@@ -24,7 +17,7 @@
 
 </div>
 
-[전체 학습 지도](STUDY_GUIDE.md) · [학습 가이드](foundations/README.md) · [실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)
+[전체 학습 지도](STUDY_GUIDE.md) · [학습 가이드](foundations/README.md)
 
 ## 새로 올라온 글
 
@@ -39,6 +32,4 @@
 
 ## 실습 준비
 
-- [터미널과 SQL 입력창 구분하기](foundations/preparation.md#명령은-어디에-입력하나요)
-- [제품별 설치 방법과 실행 파일 찾기](REFERENCE.md#실습-환경과-compose-위치)
-- [기존 PostgreSQL·ClickHouse 데이터 옮기기](databases/shared/compose-migration.md)
+예제를 따라 하려면 [실행 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)을 확인한 뒤 [실습 파일을 내려받으세요](foundations/preparation.md#강의에-나온-파일은-어디에-있나요).
