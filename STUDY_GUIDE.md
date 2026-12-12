@@ -4,6 +4,8 @@
 
 ## [학습 가이드](foundations/README.md)
 
+강의 제목이나 기술 이름을 알고 있다면 [학습자료 목록](foundations/catalog.md)에서 바로 찾을 수 있습니다.
+
 예제를 실행할 때는 [실습 준비](foundations/preparation.md), 성능을 비교할 때는 [실험 방법](foundations/experiment-method.md)과 [보고서 양식](foundations/templates/README.md)을 참고하세요.
 
 ## 카테고리 지도

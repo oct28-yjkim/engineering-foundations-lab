@@ -6,6 +6,8 @@ import re
 
 from .common import ROOT, courses, load_lab
 
+MEASURED_LEVELS = {"normal-verified", "incident-reproduced", "recovery-verified"}
+
 RUNTIME = {"none": "문서", "cli": "로컬 CLI", "python": "Python", "docker": "Docker", "compose": "Docker Compose",
            "kind": "kind(Kubernetes)", "vm": "VM", "cloud": "클라우드 계정"}
 COST = {"free": ("무료", "ok"), "api": ("API 비용", "warn"), "cloud": ("클라우드 비용", "warn"), "gpu": ("GPU 필요", "warn")}
@@ -96,7 +98,7 @@ def write_labs_page(out_dir, category_titles, course_titles):
         inject_badges(out_dir, c, html)
         st = lab["status"]
         totals["courses"] += 1
-        totals["verified"] += st["level"] != "design"
+        totals["verified"] += st["level"] in MEASURED_LEVELS
         totals["free"] += lab["cost"]["tier"] == "free"
         totals["ci"] += lab.get("ci") in ("smoke", "full")
         readme = course_readme(c)
@@ -113,6 +115,7 @@ def write_labs_page(out_dir, category_titles, course_titles):
     lines = ["# 실습 환경과 비용", "",
              "실습(LAB)을 시작하기 전에 **실행 환경**과 **비용** 두 칸을 먼저 보세요. 무료로 시작해도 선택한 클라우드 실습에는 요금이 생길 수 있습니다. "
              "소요 시간은 실습 기준이며, 글을 읽고 문제를 푸는 시간은 별도입니다.", "",
+             "[학습자료 목록](foundations/catalog.md#labs)에서 검증 상태, 근거 문서와 강의별 예외를 검색할 수 있습니다.", "",
              "[전체 학습 지도](STUDY_GUIDE.md)는 배우는 경로를 세고, 이 표는 준비할 실습 환경을 셉니다. "
              "OpenBao와 Vault는 실습 하나를 공유하고, 두 GPT-2 확장 과정은 상위 과정에 포함됩니다. "
              "인프라 자동화와 관리형 클라우드의 공통 실습은 각각 한 줄로 표시합니다.", "",

@@ -204,6 +204,8 @@ def main():
     totals = write_labs_page(__import__("pathlib").Path(OUT), cats, courses)
     os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
     shutil.copy2(os.path.join(ROOT, "scripts", "site", "labs.css"), os.path.join(OUT, "assets", "labs.css"))
+    from lab.catalog import write_catalog
+    write_catalog(__import__("pathlib").Path(OUT), cats)
     print(f"{OUT} 준비 완료: 카테고리 {len(cats)}개, LAB {totals['courses']}개")
 
 
