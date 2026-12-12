@@ -1,0 +1,65 @@
+# Ceph 실습 준비 — 내 컴퓨터에서 사본 배치를 확인하기
+
+[과정 소개](../README.md) · [학습 순서](../learning-path.md) · [검증 기록](validation.md)
+
+| 항목 | 안내 |
+| --- | --- |
+| 목적 | 같은 데이터의 사본을 어디에 두는지에 따라 서버 한 대가 멈췄을 때 어떤 차이가 생기는지 예측합니다. |
+| 관련 강의 | [00 사본 배치](../lessons/00-why-ceph.md)부터 [11 복구](../lessons/11-recovery.md)까지 한 강의에 하나씩 독립된 예제가 있습니다. |
+| 구조 | [저장 위치 그림](../lessons/00-why-ceph.md)과 [예제 코드](demo.py)를 대조합니다. 실제로는 Python 프로세스 하나에서 계산합니다. |
+| 제약 | 사본 수와 배치 조건을 설명하는 모형입니다. 실제 CRUSH 계산, 디스크 속도, 클러스터 가용성을 검증할 수는 없습니다. |
+
+## 1. 브라우저에서 먼저 해 보기
+
+[서버 스위치 열기](placement.html)에서 서버 a를 껐다가 다시 켜 보세요. 이번에는 b만 끕니다. 한 서버에 사본이 모인 쪽에서는 어느 서버를 끄느냐에 따라 접근할 수 있는 사본 수가 0개 또는 3개로 크게 달라집니다.
+
+## 2. 똑같은 질문을 Python으로 풀기
+
+[실습 파일 받기](../../../foundations/README.md#강의에-나온-파일은-어디에-있나요)에서 안내한 저장소 루트로 이동하세요. Ubuntu 또는 Windows의 WSL2 Ubuntu에서 Bash를 엽니다. Python 3.8 이상이면 추가 패키지나 관리자 권한이 필요 없습니다.
+
+```bash
+python3 --version
+python3 distributed-storage/ceph/labs/demo.py 00
+```
+
+**예상 출력**
+
+```text
+같은 서버에 세 사본 | a 정지 후 0개
+서로 다른 서버에 세 사본 | a 정지 후 2개
+```
+
+두 줄 모두 서버 a만 끈 결과입니다. 첫 줄은 사본이 전부 a에 있었고, 둘째 줄은 b와 c에도 한 장씩 있었습니다. 전원이 돌아오면 a에 있는 사본도 다시 볼 수 있다고 가정한 예제입니다.
+
+끝의 `00`을 원하는 강의 번호로 바꾸면 됩니다. 예를 들어 다음 두 명령은 저장 공간을 계산하고 장애 뒤 사본 수를 비교합니다.
+
+```bash
+python3 distributed-storage/ceph/labs/demo.py 04
+python3 distributed-storage/ceph/labs/demo.py 11
+```
+
+[06강](../lessons/06-cephfs.md)만 임시 폴더에 짧은 예시 파일을 만들고 이름을 바꾼 뒤 정리합니다. 나머지는 메모리에서만 계산합니다. 한꺼번에 볼 때는 마지막 인수로 `all`을 줍니다.
+
+## 3. 화면에 다른 결과가 나온다면
+
+| 증상 | 먼저 확인할 곳 |
+| --- | --- |
+| `can't open file` | `pwd`와 `ls distributed-storage/ceph/labs/demo.py`로 현재 위치를 확인합니다. |
+| `invalid choice` | 첫 강의는 `0` 대신 두 자리 번호 `00`을 입력합니다. |
+| 06강에서 권한 오류가 남 | 내 계정으로 파일을 만들 수 있는 임시 폴더가 있는지 확인하세요. Windows에서는 WSL2의 Ubuntu 터미널에서 실행하세요. |
+| `ceph: command not found` | 실제 장비용 선택 명령을 열었는지 확인하세요. 기본 예제에는 `ceph` 프로그램을 쓰지 않습니다. |
+
+## 4. 실제 장비에서 해 보려면
+
+[08강](../lessons/08-cluster.md)에서 별도의 가상 머신과 빈 디스크를 준비하는 절차를 확인하세요. 공개 클라우드를 사용하면 요금이 생길 수 있습니다. **명령을 실행할 장비, 디스크의 용도, 데이터 보존 여부 중 하나라도 확실하지 않으면 여기서 멈추세요.** 자동 검사는 이 명령을 건너뜁니다. `lab_down`은 수동으로 만든 가상 머신과 디스크를 관리하지 않습니다.
+
+## 5. 교재를 검증할 때
+
+공통 러너를 쓰려면 저장소 루트에서 `requirements-lab.txt`의 패키지를 준비한 Linux Python 환경을 사용합니다.
+
+```bash
+python3 -B -m unittest discover -s distributed-storage/ceph/labs -p 'test_*.py'
+python3 -B scripts/lab_run.py distributed-storage/ceph
+```
+
+[공통 실습 표준](../../../foundations/lab-standard.md) · [검증 기록과 한계](validation.md)

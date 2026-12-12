@@ -20,6 +20,8 @@
 
 ## 새로 올라온 글
 
+[영수증을 세 번 저장했는데 왜 한 장도 못 열까요?](distributed-storage/ceph/lessons/00-why-ceph.md) 서버 하나를 껐을 때 어떤 사본이 남는지 화면에서 직접 확인해 보세요. **Ceph 00** · 설치 없이 시작 · [분산 스토리지 12강](distributed-storage/ceph/learning-path.md)
+
 [로그인했더니 앱에 무엇이 돌아왔을까?](identity/okta/lessons/00-overview-first-token.md) 회사 계정으로 로그인할 때 화면이 다른 주소로 넘어갔다 돌아옵니다. 그 짧은 사이에 앱이 받은 값을 살펴봅니다. **Okta 00** · 로컬 Keycloak 실습
 
 [세 줄짜리 파일로 Hadoop은 무슨 일을 할까?](data-processing/hadoop/lessons/00-overview-first-job.md) 세 줄이라면 눈으로 세는 게 더 빠릅니다. 그 쉬운 일을 여러 곳에 나눠 맡기면 누가 무엇을 해야 하는지 따라가 봅니다. **Hadoop 00** · Docker 실습

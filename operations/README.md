@@ -50,6 +50,7 @@ OpenStack의 문서·수집기 로컬 검사와 실제 클라우드 미실행 �
 | [Kafka](../streaming/kafka/operations.md) | lag·ISR·offline partition·request latency·생산자(producer) 오류 |
 | [NATS](../streaming/nats/operations.md) | 소비자(consumer) pending/ACK·redelivery·slow 소비자·stream/storage·quorum |
 | [Hadoop](../data-processing/hadoop/lessons/07-operations-incidents.md) | 파일을 읽을 수 있는지 확인한 뒤 손상된 블록과 복제본 수를 살펴봅니다. |
+| [Ceph](../distributed-storage/ceph/lessons/11-recovery.md) | [평소 응답 시간](../distributed-storage/ceph/lessons/10-monitoring.md)과 비교하고, 디스크 상태와 사본 복구 진행 상황을 함께 봅니다. |
 | [Okta](../identity/okta/lessons/07-operations-incidents.md) | 로그인에 실패한 시각과 기록을 대조하고 키 교체나 요청 제한의 영향을 확인합니다. |
 | [Spark](../data-processing/spark/operations.md) | SQL/DAG/Stage·task skew·shuffle/spill·GC·streaming backlog |
 | [Databricks](../data-processing/databricks/operations.md) | query profile·job timeline·권한·compute·freshness·비용 |

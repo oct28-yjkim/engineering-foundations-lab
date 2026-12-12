@@ -53,5 +53,5 @@ OpenStack을 **서비스(컴포넌트) 하나씩** 열어 봅니다. 각 강의�
 ## 버전과 범위
 
 - 기준 버전: **OpenStack 2026.1** (DevStack `stable/2026.1`). 실제 환경의 버전은 LAB 기록에 따로 적습니다.
-- 기본 트랙은 Keystone·Glance·Nova·Placement·Neutron(OVN)·Cinder만 다룹니다. Swift·Manila·Octavia·Heat·Ironic·Ceph는 기본 트랙을 마친 뒤 선택 학습입니다.
+- 기본 트랙은 Keystone·Glance·Nova·Placement·Neutron(OVN)·Cinder를 다룹니다. 볼륨이 어느 디스크에 저장되는지 궁금하다면 [Ceph 블록 장치](../../distributed-storage/ceph/lessons/05-rbd.md)와 [Cinder에서 RBD까지 따라가기](../../distributed-storage/ceph/lessons/09-integration.md)를 이어 보세요. Swift·Manila·Octavia·Heat·Ironic도 선택 학습입니다.
 - 이 저장소는 강의·명령·설정 예시를 제공합니다. OpenStack 서버나 계정은 [DevStack 설치](devstack-setup.md)로 직접 준비합니다.

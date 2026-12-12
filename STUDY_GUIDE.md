@@ -10,14 +10,14 @@
 
 ### 관심 있는 주제 고르기
 
-- **[데이터를 저장하고 분석하기](#데이터를-저장하고-분석하기)** · 데이터베이스 / 이벤트 스트리밍 / 검색 / 데이터 처리·Lakehouse
+- **[데이터를 저장하고 분석하기](#데이터를-저장하고-분석하기)** · 데이터베이스 / 분산 스토리지 / 이벤트 스트리밍 / 검색 / 데이터 처리·Lakehouse
 - **[로그인과 접근 권한 이해하기](#로그인과-접근-권한-이해하기)** · 앱 백엔드 플랫폼 / ID·접근 관리 / 비밀 관리
 - **[오류와 사용자 행동 살펴보기](#오류와-사용자-행동-살펴보기)** · 관측 / 제품 분석
 - **[서버와 네트워크 이해하기](#서버와-네트워크-이해하기)** · 서비스 네트워킹 / 프로비저닝 / 매니지드 클라우드 운영
 - **[AI를 배우고 앱에 연결하기](#ai를-배우고-앱에-연결하기)** · AI 모델 원리 / MLOps / AI 추론 / AI 에이전트
 - **[실습 뒤에 할 일](#실습-뒤에-할-일)** · 문제 해결 / 프로젝트 / 심화 학습
 
-**질문**을 누르면 첫 글이나 실습이 열리고, **과정 이름**을 누르면 그 과정의 순서나 준비 안내가 열립니다. 53개 경로 중 필요한 것만 고르세요. [실습 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서는 비용과 검증 범위를 따로 볼 수 있습니다.
+**질문**을 누르면 첫 글이나 실습이 열리고, **과정 이름**을 누르면 그 과정의 순서나 준비 안내가 열립니다. 54개 경로 중 필요한 것만 고르세요. [실습 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서는 비용과 검증 범위를 따로 볼 수 있습니다.
 
 ## 데이터를 저장하고 분석하기
 
@@ -34,6 +34,12 @@
 | [Neo4j](databases/neo4j/learning-path.md) | [친구의 친구를 찾을 때 사람 사이의 관계를 어떻게 저장할까요?](databases/neo4j/lessons/00-overview-first-graph.md) | Docker |
 | [DB 내부 구조(CMU 15-445)](databases/db-internals/learning-path.md) | [가수와 앨범을 다른 표에 적고 다시 연결하려면요?](databases/db-internals/lessons/01-relational-sql.md) | SQL 기초와 Python |
 | [OLAP 내부 구조(CMU 15-721)](databases/olap-internals/learning-path.md) | [분석 프로그램을 바꾸면 판매 기록도 모두 옮겨야 할까요?](databases/olap-internals/lessons/00-overview.md) | DB 기초, DuckDB와 Docker |
+
+### [분산 스토리지](distributed-storage/README.md)
+
+| 과정 | 처음 풀어 볼 질문 | 실습 준비 |
+| --- | --- | --- |
+| [Ceph](distributed-storage/ceph/learning-path.md) | [영수증을 세 번 저장했는데 왜 한 장도 못 열까요?](distributed-storage/ceph/lessons/00-why-ceph.md) | 첫 실험은 브라우저, 기본 실습은 Python, 실제 구축은 별도 가상 머신 |
 
 ### [이벤트 스트리밍](streaming/README.md)
 

@@ -274,4 +274,4 @@ Compactor는 업로드 후 일정 시간(`--consistency-delay`, 기본 30분)이
 - [Thanos Sidecar](https://thanos.io/tip/components/sidecar.md/) · [Thanos Store](https://thanos.io/tip/components/store.md/) · [Thanos 객체 저장소 설정](https://thanos.io/tip/thanos/storage.md/)
 - [Prometheus 원격 저장소 연동 목록](https://prometheus.io/docs/operating/integrations/#remote-endpoints-and-storage)
 - [Grafana Mimir HA 중복 제거](https://grafana.com/docs/mimir/latest/configure/configure-high-availability-deduplication/) · [VictoriaMetrics](https://docs.victoriametrics.com/)
-- [Ceph Object Gateway(RGW)](https://docs.ceph.com/en/latest/radosgw/): 온프레미스 S3 호환 저장소 — [OpenStack 코스](../../../provisioning/openstack/README.md)의 스토리지 운영과 연결
+- [Ceph Object Gateway(RGW)](https://docs.ceph.com/en/tentacle/radosgw/)로 S3 호환 객체 저장소를 제공할 수 있습니다. [Ceph 07강](../../../distributed-storage/ceph/lessons/07-rgw.md)에서 버킷과 키를 살펴보고 [OpenStack 코스](../../../provisioning/openstack/README.md)의 블록 저장 방식과 비교해 보세요.

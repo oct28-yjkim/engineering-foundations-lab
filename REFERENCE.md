@@ -39,6 +39,8 @@ docker compose -f streaming/kafka/compose.yaml config --services
 
 ### 도구별 추가 준비
 
+- **Ceph** [설치 없이 사본 배치 보기](distributed-storage/ceph/lessons/00-why-ceph.md)부터 시작합니다. [열두 가지 원리 실습](distributed-storage/ceph/labs/README.md)은 Python 표준 라이브러리를 사용합니다. 실제 클러스터 구축에는 격리된 가상 머신과 전용 빈 디스크가 따로 필요합니다.
+
 - **OpenStack:** [DevStack 설치](provisioning/openstack/devstack-setup.md)(Windows Hyper-V VM) 후 [00 강의](provisioning/openstack/lessons/00-overview-first-vm.md)부터 컴포넌트별 LAB을 진행합니다. 서버·계정·HA·모니터링 스택은 미제공이며, 강의 명령은 저장소에서 실제 클라우드로 실행 검증하지 않았습니다.
 
 - **Kubeflow:** [WSL2 + kind 권장 환경](ai-mlops/kubeflow/wsl2.md)과 [Vagrant 대안](ai-mlops/kubeflow/environment.md)을 제공합니다. x86_64 호스트 RAM 32GB 이상·Docker engine 8 CPU/24GiB를 기준으로 하며 [선택 이유](ai-mlops/kubeflow/environment-choice.md)와 [검증 범위](ai-mlops/kubeflow/validation.md)를 확인합니다. [GPT-2 확장](ai-mlops/kubeflow/llm/README.md)은 기존 구현 코스와 연결하고 본격 GPU 사전학습은 별도 환경입니다.
@@ -122,6 +124,7 @@ OpenStack은 **기본 트랙 약 6주(컴포넌트별 딥다이브 8강) + 심�
 | Qdrant | [고정 벡터·실제 REST](search/qdrant/labs/README.md) | [필터·hybrid·오류 복구](search/qdrant/operations.md), [고급 기능](search/qdrant/labs/advanced.md), [3노드 복제](search/qdrant/labs/cluster.md) |
 | Okta | [내 PC에서 Keycloak 준비](identity/okta/labs/README.md) | [로그인·권한·계정 동기화 문제](identity/okta/lessons/07-operations-incidents.md) |
 | Hadoop | [Hadoop 3.5.0 Compose 클러스터](data-processing/hadoop/labs/README.md) | [노드 손실·손상 복제본·디커미션·복구 멈춤 훈련](data-processing/hadoop/lessons/07-operations-incidents.md) |
+| Ceph | [저장 위치와 사본 수 실습](distributed-storage/ceph/labs/README.md) | [장애와 복구](distributed-storage/ceph/lessons/11-recovery.md) |
 | Spark / Databricks | [실제 Spark](data-processing/spark/labs/README.md), [내 PC에서 준비](data-processing/databricks/labs/README.md) | [Spark UI·skew·spill](data-processing/spark/operations.md), [query/job·권한·비용](data-processing/databricks/operations.md) |
 | Sentry / Supabase | [Sentry 준비](observability/sentry/labs/local-lab.md), [Supabase 준비](platforms/supabase/labs/local-lab.md) | [오류·trace·ingestion](observability/sentry/operations.md), [DB/pool·Auth/RLS·서비스별 오류](platforms/supabase/operations.md) |
 | Amplitude | [웹 SDK 앱·모바일 실습](product-analytics/amplitude/labs/README.md), [테스트 프로젝트 준비](product-analytics/amplitude/environment.md) | [수집 누락·중복·identity·분석 수치 불일치·확장 제약](product-analytics/amplitude/operations.md) |
