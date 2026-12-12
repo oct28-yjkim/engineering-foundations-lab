@@ -80,12 +80,14 @@ def rel_link(src, dst):
     return os.path.relpath(dst, src.parent).replace(os.sep, "/")
 
 
-def write_labs_page(out_dir, category_titles):
+def write_labs_page(out_dir, category_titles, foundations_order=()):
     today = datetime.date.today().isoformat()
     ci = load_ci()
     rows_by_cat, totals = {}, {"courses": 0, "verified": 0, "free": 0, "ci": 0}
-    for course in courses():
-        c = pathlib.Path(course).as_posix()
+    # 공통 기초는 학습 지도와 같은 순서로 표시합니다.
+    rank = {f"foundations/{name}": i for i, name in enumerate(foundations_order)}
+    paths = (pathlib.Path(course).as_posix() for course in courses())
+    for c in sorted(paths, key=lambda path: rank.get(path, len(rank))):
         lab = load_lab(c)
         if not lab or lab.get("lifecycle") == "retired":
             continue

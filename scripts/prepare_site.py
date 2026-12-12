@@ -55,6 +55,9 @@ DIR_TITLES = {
     "ai-inference/common": "추론 공통",
 }
 NAME_TITLES = {
+    "posix-linux": "POSIX·Linux 운영체제",
+    "numa": "NUMA CPU·메모리 배치",
+    "acceleration": "인프라 하드웨어 가속",
     # 코스
     "clickhouse": "ClickHouse", "duckdb": "DuckDB", "mysql": "MySQL", "neo4j": "Neo4j",
     "postgresql": "PostgreSQL", "kafka": "Kafka", "nats": "NATS", "opensearch": "OpenSearch",
@@ -178,7 +181,7 @@ def main():
         sys.exit("STUDY_GUIDE.md에서 카테고리 제목을 찾지 못했습니다.")
     write_order_files(cats, courses)
     from lab.site import write_labs_page  # PyYAML 필요(mkdocs와 함께 설치됨)
-    totals = write_labs_page(__import__("pathlib").Path(OUT), cats)
+    totals = write_labs_page(__import__("pathlib").Path(OUT), cats, courses.get("foundations", []))
     os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
     shutil.copy2(os.path.join(ROOT, "scripts", "site", "labs.css"), os.path.join(OUT, "assets", "labs.css"))
     print(f"{OUT} 준비 완료: 카테고리 {len(cats)}개, LAB {totals['courses']}개")

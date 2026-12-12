@@ -12,6 +12,7 @@
 
 ## 이제 무엇이 궁금한가요?
 
+- **[Linux 운영체제](foundations/posix-linux/README.md) → [NUMA](foundations/numa/README.md) → [하드웨어 가속](foundations/acceleration/README.md)** — 같은 파일을 보내는데 왜 한 서버만 느릴까요?
 - **[데이터 저장과 분석](STUDY_GUIDE.md#데이터를-저장하고-분석하기)** — 주문 100만 건의 매출을 어떻게 계산할까요?
 - **[로그인과 접근 권한](STUDY_GUIDE.md#로그인과-접근-권한-이해하기)** — 왜 내 주문만 보일까요?
 - **[오류와 사용자 행동](STUDY_GUIDE.md#오류와-사용자-행동-살펴보기)** — 결제 버튼을 누른 횟수와 결제 건수는 왜 다를까요?
@@ -19,6 +20,8 @@
 - **[AI와 앱 연동](STUDY_GUIDE.md#ai를-배우고-앱에-연결하기)** — 챗봇은 최신 재고를 어떻게 확인할까요?
 
 ## 새로 올라온 글
+
+[파일 검사가 20배 빨라지면 백업도 그만큼 빨라질까?](foundations/acceleration/lessons/09-accelerators.md) 같은 데이터를 두 방법으로 검사했습니다. 먼저 검사값이 같은지 확인하고, 빨라진 구간이 백업에서 얼마나 긴지 따져 봅니다. **인프라 하드웨어 가속 09** · [NUMA 다음 12주 과정](foundations/acceleration/README.md)
 
 [영수증을 세 번 저장했는데 왜 한 장도 못 열까요?](distributed-storage/ceph/lessons/00-why-ceph.md) 서버 하나를 껐을 때 어떤 사본이 남는지 화면에서 직접 확인해 보세요. **Ceph 00** · 설치 없이 시작 · [분산 스토리지 12강](distributed-storage/ceph/learning-path.md)
 

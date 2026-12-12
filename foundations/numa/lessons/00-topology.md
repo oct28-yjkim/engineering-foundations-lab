@@ -1,0 +1,112 @@
+# 00. NUMA 토폴로지 — CPU 번호와 메모리 노드 읽기
+
+[학습 순서](../README.md) · [용어 사전](../glossary.md) · [01 메모리 정책 →](01-memory-policy.md)
+
+논리 CPU를 코어·소켓·NUMA 노드와 대응시키고, CPU 고정 전후의 실행 허용 목록을 읽습니다. [lscpu 매뉴얼](https://man7.org/linux/man-pages/man1/lscpu.1.html) · [sched_setaffinity 매뉴얼](https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html)
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 논리 CPU | 실행 좌석 | Linux 스케줄러가 작업을 배치할 수 있는 CPU 번호 |
+| 물리 코어 | 작업 장치 | SMT가 켜진 경우 여러 논리 CPU가 공유할 수 있는 실행 하드웨어 |
+| 소켓 | CPU 장착 자리 | 프로세서 패키지의 장착 단위 |
+| NUMA 노드 | 가까운 작업 구역 | CPU와 RAM의 근접성을 운영체제에 표현하는 단위 |
+| CPU 친화도 | 앉을 수 있는 좌석 목록 | 한 스레드가 실제로 사용할 수 있는 논리 CPU 집합 |
+
+## 2. 구조
+
+**그림 0-1. 물리 구조: 두 노드의 CPU와 메모리**
+
+```mermaid
+flowchart LR
+    C0["노드 0 CPU"] --> M0["노드 0 RAM"]
+    C1["노드 1 CPU"] --> M1["노드 1 RAM"]
+    C0 <-->|노드 간 연결| C1
+```
+
+**그림 0-2. 논리 구조: 실행 위치와 페이지 위치**
+
+```mermaid
+flowchart TB
+    T["스레드"] --> CPU["허용된 논리 CPU"]
+    T --> V["가상 주소"]
+    V --> P["RAM의 물리 페이지"]
+    CPU --> Loc["실행 CPU의 노드"]
+    P --> Mem["페이지의 노드"]
+```
+
+그림은 설명용 예시입니다. 실제 서버에서는 소켓 한 개가 여러 노드로 나뉠 수 있으며, 하이퍼바이저가 게스트에 다른 토폴로지를 제공할 수 있습니다. 장비의 `lscpu`·`numactl` 결과를 기준으로 판단합니다.
+
+## 3. 동작 흐름
+
+**그림 0-3. 동작 흐름: 같은 CPU에서 로컬·원격 페이지 접근**
+
+```mermaid
+sequenceDiagram
+    participant C as 노드 0 CPU
+    participant L as 노드 0 RAM
+    participant R as 노드 1 RAM
+    C->>L: 로컬 노드 페이지 접근
+    L-->>C: 데이터
+    C->>R: 노드 간 연결을 통해 원격 페이지 접근
+    R-->>C: 데이터
+```
+
+동일한 가상 주소 공간 안에서도 서로 다른 페이지가 서로 다른 노드에 놓일 수 있습니다. 캐시에 이미 들어 있는 데이터는 이 그림의 RAM 경로를 매번 거치지 않습니다.
+
+## 4. 기능 한눈에
+
+| 질문 | 명령·파일 |
+| --- | --- |
+| CPU 0이 어느 코어·소켓·노드에 속하는가? | `lscpu -e=CPU,CORE,SOCKET,NODE` |
+| 노드별 CPU, 메모리 크기와 상대 거리는? | `numactl --hardware` |
+| 이 프로세스가 사용할 수 있는 CPU·메모리는? | `/proc/self/status`의 `Cpus_allowed_list`·`Mems_allowed_list` |
+
+## 5. LAB
+
+현재 셸의 허용 목록에서 첫 논리 CPU를 골라 짧게 실행한 새 프로세스 하나만 고정합니다.
+
+```bash
+(
+    set -euo pipefail
+    lscpu -e=CPU,CORE,SOCKET,NODE
+    first_cpu=$(awk '/^Cpus_allowed_list:/ {split($2, cpus, /[-,]/); print cpus[1]}' "/proc/$BASHPID/status")
+    pinned=$(taskset -c "$first_cpu" awk '/^Cpus_allowed_list:/ {print $2}' /proc/self/status)
+    test "$pinned" = "$first_cpu"
+    printf 'logical_cpu=%s observed_mask=%s\n' "$first_cpu" "$pinned"
+    grep '^Mems_allowed_list:' "/proc/$BASHPID/status"
+)
+```
+
+한 줄을 골라 `CPU → CORE → SOCKET → NODE` 순으로 설명합니다. CPU를 한 개로 제한한 결과와 메모리 노드 목록을 별도 열에 적습니다. 노드 번호가 표시되지 않으면 그 사실을 기록합니다.
+
+## 6. 제약사항과 주의점
+
+| 관측 조건 | 해석 |
+| --- | --- |
+| 논리 CPU가 12개 | 물리 코어 12개인지 `CPU·CORE·SOCKET` 조합으로 확인 |
+| 노드 간 distance 값 | 서로의 접근 비용을 대략 비교하는 토폴로지 값. 단위 ns의 측정 결과와 구분 |
+| CPU 친화도가 논리 CPU 하나 | 그 작업의 실행 위치를 제한. 다른 작업의 동시 사용 여부는 별도 자원 배치에 좌우 |
+
+## 7. 문제 해결
+
+| 증상 | 확인 |
+| --- | --- |
+| `taskset`이 `Invalid argument`를 출력 | 선택한 CPU가 현재 허용 목록에 포함되는지 확인 |
+| WSL2 또는 VM에서 `NODE`가 `-` | 게스트에 노출된 토폴로지를 기록하고 [환경 안내](../environment.md)의 기본 경로로 진행 |
+
+## 확인 문제
+
+1. 논리 CPU 0과 NUMA 노드 0은 각각 무엇을 식별하는가?
+2. 어떤 스레드가 노드 0의 CPU에 고정됐으면 모든 메모리가 노드 0에 있는가?
+3. `numactl`의 토폴로지 거리 20을 20ns로 해석할 수 있는가?
+
+<details>
+<summary>해설</summary>
+
+1. 실행 가능한 CPU 하나와 메모리의 근접성을 나타내는 노드를 각각 식별한다.
+2. 페이지 위치는 할당 정책, 첫 접근, 상위 제약과 기존 페이지 배치에도 좌우된다.
+3. 거리는 상대적인 값이다. 실제 지연 시간은 별도 실험으로 측정한다.
+
+</details>

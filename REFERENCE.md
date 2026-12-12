@@ -6,6 +6,8 @@
 
 ## 실습 환경과 Compose 위치
 
+운영체제 실습은 [Ubuntu Server 24.04 환경](foundations/posix-linux/environment.md)에서 시작합니다. [NUMA 실습](foundations/numa/environment.md)은 CPU와 메모리 배치를 관찰합니다. 이어지는 [하드웨어 가속 실습](foundations/acceleration/environment.md)에서는 직접 부팅할 이미지의 빌드 환경과 성능을 측정할 장비를 구분합니다.
+
 아래 8개 제품은 **제품 폴더 바로 아래**에 `compose.yaml`이 있습니다. Hadoop 등 `labs/` 안에 실행 파일을 둔 과정은 [도구별 추가 준비](#도구별-추가-준비)를 확인하세요. 프로젝트·기본 network·volume의 수명 주기를 분리하며 필요한 제품만 실행합니다. PG·ClickHouse에는 기존 데이터 연결용 선택 override가 각각 하나씩 별도로 있습니다. 아래 목록은 기본 실행 구성의 위치이며 이미지 다운로드·엔진 기동·운영 검증이 완료됐다는 뜻은 아닙니다.
 
 OpenSearch에는 **선택 [3→4노드 Compose](search/opensearch/compose.cluster.yaml)**, Qdrant에는 **선택 [3노드 Compose](search/qdrant/compose.cluster.yaml)**가 별도 프로젝트로 있습니다. 각각 [OpenSearch 확장 조건](search/opensearch/labs/scaling-incidents.md)과 [Qdrant 복제·일관성 LAB](search/qdrant/labs/cluster.md)을 확인해 따로 실행합니다. 제품별 기본 파일 8개와 선택 topology/override를 구분하며 서로 합치지 않습니다.

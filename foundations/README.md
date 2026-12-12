@@ -1,6 +1,8 @@
-# 공통 기초와 실험 방법
+# 실습 기초 · Linux · NUMA · 하드웨어 가속
 
-[전체 지도](../STUDY_GUIDE.md) › 공통 기초
+[전체 학습 지도](../STUDY_GUIDE.md) · [실습 준비](#명령은-어디에-입력하나요) · [실험 방법](experiment-method.md)
+
+**서버 성능을 살펴보려면** [POSIX·Linux 8주](posix-linux/README.md) → [NUMA 4주](numa/README.md) → [하드웨어 가속 12주](acceleration/README.md) 순서로 읽습니다. 이미 Linux를 사용한다면 궁금한 단계에서 바로 시작하세요.
 
 [주문 세 건](../README.md#주문은-세-건인데-고객은-몇-명일까요)을 손으로 세어 봤다면 컴퓨터에도 같은 질문을 해 볼까요? [첫 SQL 실습](systems-foundations.md)에서는 세 줄을 직접 입력하므로 예제 파일을 받을 필요가 없습니다. 화면에 나올 숫자를 먼저 예상하고 글만 읽어도 됩니다.
 
@@ -37,6 +39,14 @@ ls README.md STUDY_GUIDE.md databases/duckdb/labs/env.sh
 `pwd`는 지금 있는 폴더를 보여 줍니다. `ls`로 위 파일 세 개를 모두 찾았다면 강의에서 말하는 **저장소 루트**에 도착했습니다. `No such file or directory`가 나오면 먼저 `pwd` 결과를 확인하세요. 이미 `databases` 안으로 들어간 상태라면 같은 경로를 한 번 더 찾아서 생기는 문제일 수 있습니다.
 
 여기서 [DuckDB 실습 준비 3절](../databases/duckdb/labs/README.md)의 `source databases/duckdb/labs/env.sh`부터 이어갑니다. `source`는 현재 셸에 실습용 명령을 불러옵니다. 새 창에서 `lab_up`을 찾을 수 없다고 하면 그 창에서도 같은 폴더로 이동해 `source`부터 다시 실행합니다. `OK: orders 1000000행`이 보이면 [첫 집계 실습](../databases/duckdb/lessons/00-overview-first-query.md)으로 넘어갑니다.
+
+## 같은 파일을 다루는데 왜 한 서버만 느릴까요?
+
+주문 파일을 읽는 것까지는 잘 됐는데, 백업 도중에는 조회도 느려진다고 해 봅시다. 두 서버의 차이를 한 번에 찾기 어렵다면 아래 순서로 범위를 좁혀 보세요.
+
+1. [POSIX·Linux 운영체제 8주](posix-linux/README.md)에서 셸과 프로세스가 파일을 열고 데이터를 주고받는 과정을 관찰합니다. [Ubuntu 실습 준비](posix-linux/environment.md)에서 시작합니다.
+2. [NUMA 4주](numa/README.md)에서 작업을 실행하는 CPU와 데이터가 놓인 메모리를 확인합니다. [Kubernetes 배치 사례](numa/kubernetes.md)에서는 네트워크 장치까지 함께 봅니다.
+3. [인프라 하드웨어 가속 12주](acceleration/README.md)에서 Ubuntu 사용자 공간과 커널을 직접 조립합니다. 같은 서버에서 읽기·검사·전송 방식을 한 가지씩 바꾸고, 시간을 줄였는지 CPU를 절약했는지 [실제 측정값](acceleration/labs/validation.md)으로 설명합니다.
 
 ## 문서
 

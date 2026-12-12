@@ -4,9 +4,17 @@
 
 ## 카테고리 지도
 
-### [공통 기초](foundations/README.md)
+### [실습 기초 · Linux · NUMA · 하드웨어 가속](foundations/README.md)
 
 터미널이나 SQL이 처음이라면 [설치 없이 숫자 세기](README.md#주문은-세-건인데-고객은-몇-명일까요)부터 해 보세요. 직접 실행할 때는 [첫 실습 준비](foundations/README.md)에서 작업할 폴더와 명령을 어디에 입력할지 확인할 수 있습니다.
+
+셸에서 실행한 프로그램이 느리다면 아래 세 과정이 이어집니다. 파일을 여는 곳에서 출발해 CPU와 메모리를 어디에 놓을지 정하고, 마지막에는 직접 만든 환경에서 한 가지씩 바꿔 봅니다.
+
+| 과정 | 처음 풀어 볼 질문 | 실습 준비 |
+| --- | --- | --- |
+| [POSIX·Linux 운영체제](foundations/posix-linux/README.md) | [Ubuntu 버전이 같으면 실행 중인 커널도 같을까요?](foundations/posix-linux/lessons/00-interfaces.md) | Ubuntu 24.04, 8주 |
+| [NUMA](foundations/numa/README.md) | [일할 CPU를 정하면 메모리도 그 옆에 놓일까요?](foundations/numa/lessons/00-topology.md) | CPU 고정부터 시작, 4주 |
+| [인프라 하드웨어 가속](foundations/acceleration/README.md) | [배치를 맞춰도 늦는 백업을 어느 서버에서 다시 시험할까요?](foundations/acceleration/lessons/00-hardware.md) | Ubuntu VM 또는 [기록 분석](foundations/acceleration/labs/validation.md), 12주 |
 
 ### 관심 있는 주제 고르기
 
@@ -17,7 +25,7 @@
 - **[AI를 배우고 앱에 연결하기](#ai를-배우고-앱에-연결하기)** · AI 모델 원리 / MLOps / AI 추론 / AI 에이전트
 - **[실습 뒤에 할 일](#실습-뒤에-할-일)** · 문제 해결 / 프로젝트 / 심화 학습
 
-**질문**을 누르면 첫 글이나 실습이 열리고, **과정 이름**을 누르면 그 과정의 순서나 준비 안내가 열립니다. 55개 경로 중 필요한 것만 고르세요. [실습 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서는 비용과 검증 범위를 따로 볼 수 있습니다.
+**질문**을 누르면 첫 글이나 실습이 열리고, **과정 이름**을 누르면 그 과정의 순서나 준비 안내가 열립니다. 58개 경로 중 필요한 것만 고르세요. [실습 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서는 비용과 검증 범위를 따로 볼 수 있습니다.
 
 ## 데이터를 저장하고 분석하기
 
@@ -109,6 +117,8 @@
 | [Amplitude](product-analytics/amplitude/learning-path.md) | [구매 과정은 세 단계인데 전송 기록은 왜 한 건일까요?](product-analytics/amplitude/lessons/00-overview-first-event.md) | 로컬 예제와 웹 SDK |
 
 ## 서버와 네트워크 이해하기
+
+요청은 도착하는데 파일을 보낼 때만 느려진다면 [CPU와 메모리 배치](foundations/numa/README.md)를 확인하고 [전송을 마치는 데 든 CPU 시간](foundations/acceleration/lessons/04-nic.md)을 비교해 보세요. 커널이 어느 순간에 기다렸는지 보고 싶다면 [eBPF](observability/ebpf/README.md)로 이어집니다.
 
 주소를 입력해도 화면이 뜨지 않는다면 서버를 더 만들기 전에 [요청 한 번의 여행](service-network/basics/00-request-path.md)을 읽어 보세요. 이름을 찾는 데서 멈췄는지, 서버가 답을 보냈는지부터 구분합니다. 클라우드 실습은 [공통 00강](managed-cloud/shared/lessons/00-overview.md)을 읽고 한 곳만 고르세요. 예산 알림을 설정해도 요금이 자동으로 멈추지는 않습니다.
 

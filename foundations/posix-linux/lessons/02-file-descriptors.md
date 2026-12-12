@@ -1,0 +1,140 @@
+# 02. 파일과 디스크립터 — 이름이 지워져도 읽히는 이유
+
+[← 01 셸과 권한](01-shell-permissions.md) · [학습 순서](../README.md) · [용어 사전](../glossary.md) · [03 프로세스 →](03-processes.md)
+
+경로, 파일 객체, 열린 파일 기술, 프로세스의 파일 디스크립터를 나눠 그립니다. 같은 바이트를 기준으로 이름 삭제 전후와 디스크립터 복제 전후를 검사합니다. [open(2)](https://man7.org/linux/man-pages/man2/open.2.html) · [dup(2)](https://man7.org/linux/man-pages/man2/dup.2.html) · [unlink(2)](https://man7.org/linux/man-pages/man2/unlink.2.html)
+
+## 1. 쉬운 말로 먼저
+
+| 용어 | 비유 | 실제 뜻 |
+| --- | --- | --- |
+| 경로 | 주소 | 디렉터리 이름을 차례로 탐색하는 문자열 |
+| 아이노드 | 내부 식별표 | 파일시스템 안에서 파일 객체의 메타데이터를 표현 |
+| 파일 디스크립터 | 접수 번호 | 현재 프로세스의 열린 자원 테이블에 있는 정수 |
+| 열린 파일 기술 | 읽던 위치를 적은 카드 | 상태 플래그와 파일 오프셋을 저장하는 커널 객체 |
+
+## 2. 구조
+
+**물리 구조: 해당 없음** — 파일 이름과 열린 참조의 수명을 관찰합니다. 디스크 연결은 [00 강의](00-interfaces.md)를 참고합니다.
+
+**그림 2-1. 논리 구조: 경로 두 개와 공유 열린 파일 기술**
+
+```mermaid
+flowchart LR
+    PathA["경로 A"] --> I["같은 아이노드"]
+    PathB["경로 B"] --> I
+    FD3["FD 3"] --> O["열린 파일 기술 · 오프셋"]
+    FD4["FD 4"] --> O
+    O --> I
+```
+
+## 3. 동작 흐름
+
+**그림 2-2. 동작 흐름: 열린 파일 기술을 공유한 두 FD**
+
+```mermaid
+sequenceDiagram
+    participant P as 프로세스
+    participant K as 커널
+    P->>K: open(path)
+    K-->>P: 원래 FD
+    P->>K: dup(원래 FD)
+    K-->>P: 새 FD
+    P->>K: read(원래 FD, 2)
+    K-->>P: ab, 공유 오프셋 2
+    P->>K: read(새 FD, 2)
+    K-->>P: cd, 공유 오프셋 4
+```
+
+## 4. 기능 한눈에
+
+| 작업 | 인터페이스 | 관찰 |
+| --- | --- | --- |
+| 이름으로 열기 | `open` | 반환 FD와 오류 |
+| 읽기·닫기 | `read`, `close` | 읽은 바이트·EOF |
+| FD 복제 | `dup` | 공유 오프셋 |
+| 이름 추가·제거 | `link`, `unlink` | GNU `stat`의 inode와 링크 수 |
+
+## 5. LAB
+
+저장소 루트에서 실행합니다. 열린 FD는 서브셸 안에서만 씁니다.
+
+```bash
+(
+    set -euo pipefail
+    source foundations/posix-linux/labs/env.sh
+    work=$(mktemp -d)
+    trap 'rm -f -- "$work/input" "$work/alias" "$work/fd-demo"; rmdir -- "$work"' EXIT
+    printf 'abcdef' > "$work/input"
+    ln "$work/input" "$work/alias"
+    stat -c 'inode=%i links=%h name=%n' "$work/input" "$work/alias"
+    test "$(stat -c %i "$work/input")" = "$(stat -c %i "$work/alias")"
+    test "$(stat -c %h "$work/input")" = 2
+
+    posix_build fd-demo "$work/fd-demo"
+    observed=$("$work/fd-demo" "$work/input")
+    test "$observed" = 'offset=shared original=ab duplicate=cd'
+    printf '%s\n' "$observed"
+
+    exec 3< "$work/input"
+    rm -- "$work/input" "$work/alias"
+    test ! -e "$work/input"
+    test ! -e "$work/alias"
+    readlink "/proc/$BASHPID/fd/3"
+    test "$(cat <&3)" = 'abcdef'
+    exec 3<&-
+    printf 'read-after-unlink=abcdef\n'
+)
+```
+
+예상 출력
+
+<!-- lab: expect -->
+```text
+links=2
+links=2
+offset=shared original=ab duplicate=cd
+/input (deleted)
+read-after-unlink=abcdef
+```
+
+`dup()`이 반환한 번호와 원래 번호는 다르지만 `read` 결과가 `ab` 다음 `cd`입니다. 같은 경로를 `open()`으로 새로 열면 각 호출은 독립적인 열린 파일 기술을 만듭니다. 두 이름을 삭제한 뒤 읽은 바이트도 함께 기록합니다.
+
+원하면 `strace`를 설치하고 `fd-demo`를 실행하는 줄을 아래처럼 감싸서 사용자 영역 호출과 시스템 호출 이름을 비교합니다. 앞 블록 안에서 바이너리를 호출할 때 적용합니다.
+
+<!-- lab: skip reason="앞 블록의 임시 바이너리를 실행할 때 선택 적용" -->
+```bash
+strace -e trace=openat,read,dup,close "$work/fd-demo" "$work/input"
+```
+
+확장 질문으로 `write` 직후 전원이 끊겨도 데이터가 남는지 조사합니다. `write()`의 성공과 `fsync()`의 영속성 요청을 비교하고, 새 파일 이름이나 이름 변경까지 보존해야 할 때 디렉터리 동기화가 의미하는 바를 읽어 보세요. [fsync(2)](https://man7.org/linux/man-pages/man2/fsync.2.html)
+
+## 6. 제약사항과 주의점
+
+| 제약 | 이유 | 대처 |
+| --- | --- | --- |
+| inode 번호는 파일시스템 범위에서 비교 | 다른 볼륨에 같은 번호가 있을 수 있음 | 파일시스템 식별 정보와 함께 해석 |
+| `strace`에서 `openat`가 보일 수 있음 | glibc가 `open`을 내부적으로 구현하는 방식 | 소스·라이브러리·커널 호출 이름을 구분 |
+| 파일이 큰 실험에는 다른 병목이 있음 | 저장 장치·캐시가 개입 | 이 실습은 6바이트의 정확성을 우선 |
+
+## 7. 문제 해결
+
+| 증상 | 가설 | 확인 |
+| --- | --- | --- |
+| 두 번째 읽기 결과가 다시 `ab` | `dup` 대신 다시 열었음 | FD를 만든 호출과 각 오프셋 확인 |
+| 삭제 후 사용량이 줄지 않음 | 다른 프로세스가 열린 참조를 보유 | `/proc/<pid>/fd`의 대상과 프로세스 수명 확인 |
+
+## 확인 문제
+
+1. 마지막 하드 링크를 지운 뒤 열린 FD에서 왜 읽을 수 있는가?
+2. 하드 링크의 두 경로가 공유하는 것은 무엇인가?
+3. 되감기 없이 각각 첫 두 바이트를 읽으려면 어떤 방식으로 여는가?
+
+<details>
+<summary>해설</summary>
+
+1. 열린 파일 기술이 객체를 계속 참조한다.
+2. 같은 파일시스템의 파일 객체를 공유한다.
+3. `open()`으로 두 번 열면 각각 독립적인 오프셋을 얻는다.
+
+</details>

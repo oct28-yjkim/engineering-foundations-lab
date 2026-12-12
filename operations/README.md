@@ -6,6 +6,8 @@
 
 처음이라면 [전체 학습 지도](../STUDY_GUIDE.md)에서 고른 실습을 한 번 마치고, 같은 입력을 썼을 때의 결과와 걸린 시간을 적어 두세요. 아래에서 해당 제품을 찾은 뒤 조건을 하나만 바꿔 봅니다. 원래대로 돌렸을 때 결과와 시간도 돌아왔는지 확인하면 됩니다.
 
+요청을 받는 프로세스가 아예 열리지 않았다면 [Linux 서비스 장애 실습](../foundations/posix-linux/lessons/07-incident-lab.md)에서 설정 누락과 접근 권한을 확인합니다. 백업 시간대에만 응답이 늦다면 [처리 시간과 CPU 비용을 나눠 보는 실습](../foundations/acceleration/labs/README.md)으로 이어가세요.
+
 [기본 LAB 규격](../foundations/lab-contract.md)에 단계별 질문·결과물·조사 방법·완료 상태를 정의했습니다. 각 제품 README와 아래 운영 문서에는 제품별 기본 LAB 카드를 연결합니다. 28주 심화는 기본 LAB의 선수 과정이 아닙니다. MCP는 도구·프로토콜 LAB에 포함하고 LLM 논문 실험은 별도 경로로 둡니다.
 
 모델과 제품 사이의 설계는 [ML 시스템 운영 경로](../ai-mlops/ml-systems/operations.md)로 연결합니다. feature/모델 버전·label 지연·서비스 오류·집단별 품질·배포/rollback을 나눠서 살펴봅니다. 작은 로컬 HTTP 실습과 실제 플랫폼 구성 과제도 구분합니다. Kubeflow·vLLM·llm-d는 별도 제품 LAB으로 포함합니다.
