@@ -41,7 +41,7 @@ PostgreSQL·ClickHouse·MySQL은 각각 **28주·14모듈·336시간** 선택 �
 | 공통 기반 | 1–8주 / 96h | F01–F04, 모델·알고리즘·OS·측정·분산 | 작은 데이터의 정확성 검증과 반복 실험 |
 | PostgreSQL | 9–36주 / 336h | PG 14개 모듈, 2주씩 | 트랙 평가의 필수 실험과 source trace |
 | ClickHouse | 37–64주 / 336h | CH 14개 모듈, 2주씩 | 트랙 평가의 필수 실험과 source trace |
-| 통합 연구 | 65–72주 / 96h | CDC, 운영 SLO, 장애·복구, 연구 보고 | 종합 프로젝트와 구술 방어 |
+| 실전 프로젝트 | 65–72주 / 96h | CDC, 운영 SLO, 장애·복구, 연구 보고 | 종합 프로젝트와 구술 방어 |
 
 트랙 안의 주차는 1–28주로 표기합니다. 두 트랙의 순서는 업무 우선순위에 따라 바꿀 수 있습니다. 공통 과정·통합 과정은 각각 한 번만 이수합니다. 병렬 학습은 가능한 시간이 충분할 때 선택하며, 의존 관계와 증거 기준을 생략하지 않습니다.
 
@@ -110,6 +110,6 @@ MySQL과 PostgreSQL을 비교할 때는 clustered row/secondary lookup과 heap/T
 | [데이터 처리·Lakehouse](../data-processing/README.md) | 분석·배치 처리로 확장 |
 | [앱 백엔드 플랫폼](../platforms/README.md) | PostgreSQL 위의 Supabase 권한·RLS |
 | [검색](../search/README.md) | 정확한 결과 집합을 정한 뒤 ranking·ANN |
-| [통합 연구](../capstones/README.md) | PG → Kafka → CH, MySQL 트랜잭션 연구 |
+| [실전 프로젝트](../capstones/README.md) | PG → Kafka → CH, MySQL 트랜잭션 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

@@ -6,7 +6,13 @@
 
 강의 제목이나 기술 이름을 알고 있다면 [학습자료 목록](foundations/catalog.md)에서 바로 찾을 수 있습니다.
 
-예제를 실행할 때는 [실습 준비](foundations/preparation.md), 성능을 비교할 때는 [실험 방법](foundations/experiment-method.md)과 [보고서 양식](foundations/templates/README.md)을 참고하세요.
+<a id="실습-뒤에-할-일"></a>
+<a id="운영-지도"></a>
+<a id="통합-연구"></a>
+
+- **시작하기 전** [실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)을 확인하고 [실습 파일](foundations/preparation.md)을 받습니다.
+- **실행 중** 예상과 결과가 다르면 [장애 진단](operations/README.md)에서 같은 증상을 찾습니다. 설정에 따른 차이는 [실험 방법](foundations/experiment-method.md)에 따라 비교합니다.
+- **실습을 마친 뒤** [보고서 양식](foundations/templates/README.md)에 결과를 남깁니다. 직접 설계하고 구현해 보려면 [실전 프로젝트](capstones/README.md)에서 주제를 고르세요.
 
 ## 카테고리 지도
 
@@ -18,9 +24,8 @@
 - **[오류와 사용자 행동 살펴보기](#오류와-사용자-행동-살펴보기)** · 관측 / 제품 분석
 - **[서버와 네트워크 이해하기](#서버와-네트워크-이해하기)** · 서비스 네트워킹 / 프로비저닝 / 매니지드 클라우드 운영
 - **[AI를 배우고 앱에 연결하기](#ai를-배우고-앱에-연결하기)** · AI 모델 원리 / MLOps / AI 추론 / AI 에이전트
-- **[실습 뒤에 할 일](#실습-뒤에-할-일)** · 문제 해결 / 프로젝트 / 심화 학습
 
-59개 경로 중 필요한 것만 고르세요. [실습 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서 비용과 검증 범위를 확인할 수 있습니다.
+59개 학습 경로 중 하나를 고르세요. 여러 과정을 이어서 공부한다면 [학습 시간 계획](foundations/README.md#학습-시간-계획)을 참고하세요.
 
 ### [운영체제](foundations/operating-systems/README.md)
 
@@ -206,15 +211,3 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | --- | --- | --- |
 | [MCP](ai-agents/mcp/learning-path.md) | [챗봇이 쓸 수 있는 재고 조회 도구는 어떻게 찾을까요?](ai-agents/mcp/lessons/00-overview-first-call.md) | Python, 모델 없이 시작 |
 | [온톨로지](ai-agents/ontology/learning-path.md) | [같은 주문 번호가 두 줄이면 주문도 두 건일까요?](ai-agents/ontology/lessons/00-overview-first-graph.md) | Python, 일부 실습에 Docker |
-
-## 실습 뒤에 할 일
-
-### [운영 지도](operations/README.md)
-
-강의의 예제와 내 결과가 다르면 마지막으로 일치한 줄부터 찾습니다. 같은 입력을 다시 넣었을 때 같은 문제가 생기는지 확인하고, 한 번에 하나씩 바꿔 봅니다. [사건 기록 양식](foundations/templates/incident-report.md)에 증상과 해결 과정을 남겨 두면 다시 막혔을 때 도움이 됩니다.
-
-### [통합 연구](capstones/README.md)
-
-주문 하나를 저장하고 배송 프로그램에 전달해 봤다면 두 일을 연결해 보세요. 배송 프로그램을 껐다 켜도 주문이 빠지거나 두 번 처리되지 않았는지 어떻게 알 수 있을까요? [데이터 흐름 프로젝트](capstones/data-pipeline-pg-kafka-ch.md)에서는 처음 저장한 주문 번호와 마지막에 집계한 번호를 대조합니다.
-
-여러 과정을 엮어 직접 구현하는 선택 프로젝트입니다. [연구별 준비 과정](REFERENCE.md#통합-연구로-넘어가기) · [심화 학습 시간표](REFERENCE.md#시간-계획) · [실습 기록 양식](REFERENCE.md#오늘의-완료-기록)

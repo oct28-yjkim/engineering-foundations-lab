@@ -65,4 +65,4 @@ LAB **예상 출력**은 ClickHouse **26.8.56.12**에서 `python3 scripts/lab_ru
 
 - 기본 트랙 07까지 끝내면 단일 노드 ClickHouse를 운영하며 느린 쿼리·part 폭증·mutation 실패를 스스로 진단할 수 있습니다.
 - 여러 노드 복제(Keeper, ReplicatedMergeTree, Distributed)는 [심화 07](advanced/07-distributed-and-recovery.md)에서 설계합니다. 이 저장소의 Compose는 단일 노드입니다.
-- PostgreSQL → Kafka → ClickHouse를 잇는 과제는 [8주 통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)입니다.
+- PostgreSQL → Kafka → ClickHouse를 잇는 과제는 [8주 실전 프로젝트](../../capstones/data-pipeline-pg-kafka-ch.md)입니다.

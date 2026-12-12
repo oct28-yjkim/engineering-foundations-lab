@@ -121,7 +121,7 @@ seed는 작은 합성 실험의 출발점입니다. 운영의 skew·late event·
 | MCP / IaC | [MCP SDK 환경](../../ai-agents/mcp/labs/README.md), [Terraform·Terragrunt CLI 환경](../../provisioning/shared/environment.md); DB·cloud 연결은 자동 구성하지 않음 |
 | LLM 논문 | [CPU 기본 환경](../../ai-models/llm-paper-lab/environment.md); GPU·모델 다운로드·외부 API는 선택 확장 |
 
-PostgreSQL → Kafka → ClickHouse 파이프라인도 자동 생성되지 않습니다. connector·권한·네트워크·복구 설계는 [통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)의 별도 구현 과제입니다.
+PostgreSQL → Kafka → ClickHouse 파이프라인도 자동 생성되지 않습니다. connector·권한·네트워크·복구 설계는 [실전 프로젝트](../../capstones/data-pipeline-pg-kafka-ch.md)의 별도 구현 과제입니다.
 
 ## 검증 결과의 해석
 

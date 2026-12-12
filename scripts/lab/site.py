@@ -62,6 +62,17 @@ def course_readme(course):
     return None
 
 
+def setup_guide(course):
+    """실행 환경에서 해당 과정의 설치 안내로 바로 이동합니다."""
+    if course in {"databases/postgresql", "databases/clickhouse"}:
+        return ROOT / "databases/shared/environment.md"
+    for name in ("environment.md", "labs/local-lab.md", "labs/README.md"):
+        path = ROOT / course / name
+        if path.is_file():
+            return path
+    return course_readme(course)
+
+
 def inject_badges(out_dir, course, html):
     readme = course_readme(course)
     if not readme:
@@ -104,6 +115,11 @@ def write_labs_page(out_dir, category_titles, course_titles):
         readme = course_readme(c)
         link = rel_link(out_dir / "labs.md", out_dir / readme.relative_to(ROOT)) if readme else ""
         name = f"[{lab['title']}]({link})" if link else lab["title"]
+        setup = setup_guide(c)
+        runtime = RUNTIME.get(lab["runtime"], lab["runtime"])
+        if setup:
+            target = rel_link(out_dir / "labs.md", out_dir / setup.relative_to(ROOT))
+            runtime = f"[{runtime}]({target})"
         cost = COST[lab["cost"]["tier"]][0]
         if lab["cost"].get("estimate") and lab["cost"]["tier"] != "free":
             cost += f"<br><small>{lab['cost']['estimate']}</small>"
@@ -111,9 +127,12 @@ def write_labs_page(out_dir, category_titles, course_titles):
         dur_text = " / ".join(f"{k} {v}" for k, v in (("준비", dur.get("setup")), ("강의당", dur.get("lesson"))) if v) or "—"
         plat = ", ".join(PLATFORM.get(p, p) for p in lab["platforms"])
         rows_by_cat.setdefault(c.split("/")[0], []).append(
-            f"| {name} | {RUNTIME.get(lab['runtime'], lab['runtime'])} | {plat} | {cost} | {dur_text} | {' '.join(html[3:])} | {html[0]} |")
+            f"| {name} | {runtime} | {plat} | {cost} | {dur_text} | {' '.join(html[3:])} | {html[0]} |")
     lines = ["# 실습 환경과 비용", "",
-             "실습(LAB)을 시작하기 전에 **실행 환경**과 **비용** 두 칸을 먼저 보세요. 무료로 시작해도 선택한 클라우드 실습에는 요금이 생길 수 있습니다. "
+             "[학습 가이드](foundations/README.md) · [실습 준비](foundations/preparation.md) · "
+             "[Compose 파일 찾기](foundations/preparation.md#제품별-compose-파일)", "",
+             "**과정 이름**을 누르면 목차가, **실행 환경**을 누르면 설치나 실행 안내가 열립니다. "
+             "무료로 시작해도 선택한 클라우드 실습에는 요금이 생길 수 있습니다. "
              "소요 시간은 실습 기준이며, 글을 읽고 문제를 푸는 시간은 별도입니다.", "",
              "[학습자료 목록](foundations/catalog.md#labs)에서 검증 상태, 근거 문서와 강의별 예외를 검색할 수 있습니다.", "",
              "[전체 학습 지도](STUDY_GUIDE.md)는 배우는 경로를 세고, 이 표는 준비할 실습 환경을 셉니다. "

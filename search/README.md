@@ -30,7 +30,7 @@ OpenSearch와 Qdrant를 단순 우열로 묶지 않습니다. 필요한 text/vec
 | --- | --- |
 | [데이터베이스](../databases/README.md) | 원본 데이터와 권한의 기준 |
 | [AI 모델 원리](../ai-models/README.md) | LLM retrieval·평가 실험 |
-| [통합 연구](../capstones/README.md) | 검색 품질·복구 연구 |
+| [실전 프로젝트](../capstones/README.md) | 검색 품질·복구 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)
 

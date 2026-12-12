@@ -1,4 +1,7 @@
-# 비밀·신원·회수·복구 연구 — 선택 8주
+# 비밀 관리·권한 회수 · 8주
+
+[학습 가이드](../foundations/README.md) · [실전 프로젝트](README.md)
+
 
 [OpenBao](../secrets-management/openbao/README.md) · [Vault](../secrets-management/vault/README.md) · [제품 차이](../secrets-management/shared/comparison.md)
 

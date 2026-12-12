@@ -1,23 +1,27 @@
-# 통합 연구 (캡스톤)
+# 실전 프로젝트
 
-[전체 지도](../STUDY_GUIDE.md) › 통합 연구
+[학습 가이드](../foundations/README.md) · [장애 진단](../operations/README.md) · [보고서 양식](../foundations/templates/README.md)
 
-주문은 한 건인데 창고에서 배송 요청을 두 번 받았습니다. 주문을 저장한 곳과 전달한 곳, 집계한 곳에는 각각 몇 건이 남아 있을까요? [데이터 흐름 연구](data-pipeline-pg-kafka-ch.md)에서는 같은 주문 번호가 어디에서 다시 나타나는지 끝까지 따라갑니다.
+주문은 한 건인데 창고에서 배송 요청을 두 번 받았습니다. 주문을 저장한 곳과 전달한 곳, 집계한 곳에는 각각 몇 건이 남아 있을까요? [데이터 파이프라인 프로젝트](data-pipeline-pg-kafka-ch.md)에서는 같은 주문 번호가 어디에서 다시 나타나는지 끝까지 따라갑니다.
 
-아래 아홉 가지 중 익숙한 도구가 있는 주제를 하나만 골라 보세요. 기본 예제를 마친 뒤 약 8주에 걸쳐 실험을 직접 설계하고 구현하는 선택 과정입니다. 먼저 작은 입력의 정답과 복구 방법을 확인하고, 그다음 여러 도구를 연결합니다.
+관련 과정의 기본 예제를 마쳤다면 아래에서 **한 가지**를 고르세요. 각 프로젝트는 약 8주에 걸쳐 실험을 직접 설계하고 구현하는 선택 과제입니다. 주제를 누르면 과제와 검증 방법을 볼 수 있습니다.
 
-| 연구 | 선수 코스 | 최종 확인 |
+| 프로젝트 | 먼저 익힐 도구 | 마지막에 답할 질문 |
 | --- | --- | --- |
-| [데이터 파이프라인](data-pipeline-pg-kafka-ch.md) | [PostgreSQL](../databases/postgresql/README.md) · [Kafka](../streaming/kafka/README.md) · [ClickHouse](../databases/clickhouse/README.md) | 원본/sink ID·재처리·복구 |
-| [앱 보안·관측](secure-observable-app.md) | [Supabase](../platforms/supabase/README.md) · [Sentry](../observability/sentry/README.md) | tenant 격리·privacy·전체 상태 복원 |
-| [Lakehouse 권한·재처리](governed-lakehouse.md) | [Spark](../data-processing/spark/README.md) · [Databricks](../data-processing/databricks/README.md) | version·권한·재처리·비용 |
-| [인프라 재현·복구](reproducible-infrastructure.md) | [Terraform](../provisioning/terraform/README.md) · [Terragrunt](../provisioning/terragrunt/README.md) | state 소유권·부분 적용·회복 |
-| [검색 품질·복구](search-quality-recovery.md) | [OpenSearch](../search/opensearch/README.md) | relevance·freshness·복원 |
-| [MySQL 트랜잭션 복구](mysql-transaction-recovery.md) | [MySQL](../databases/mysql/README.md) | 업무 불변식·복제 지연·복구 |
-| [비밀 관리·권한 회수](secrets-identity-recovery.md) | [OpenBao](../secrets-management/openbao/README.md) 또는 [Vault](../secrets-management/vault/README.md) | 회수·키 수명·audit·복원 |
-| [MCP 도구 권한·복구](mcp-tool-boundary-recovery.md) | [MCP](../ai-agents/mcp/README.md) | principal 격리·취소·멱등성 |
-| [NATS 전달·복구](nats-delivery-recovery.md) | [NATS](../streaming/nats/README.md) | 업무 원장·ACK·quorum |
+| [데이터 파이프라인](data-pipeline-pg-kafka-ch.md) | [PostgreSQL](../databases/postgresql/README.md) · [Kafka](../streaming/kafka/README.md) · [ClickHouse](../databases/clickhouse/README.md) | 다시 전송한 주문까지 포함해 원본과 집계가 일치할까요? |
+| [앱 보안·관측](secure-observable-app.md) | [Supabase](../platforms/supabase/README.md) · [Sentry](../observability/sentry/README.md) | 다른 고객의 정보가 오류 기록에 노출될까요? |
+| [Lakehouse 권한·재처리](governed-lakehouse.md) | [Spark](../data-processing/spark/README.md) · [Databricks](../data-processing/databricks/README.md) | 권한 변경 후 다시 처리한 데이터도 같은 접근 규칙을 따를까요? |
+| [인프라 재현·복구](reproducible-infrastructure.md) | [Terraform](../provisioning/terraform/README.md) · [Terragrunt](../provisioning/terragrunt/README.md) | 도중에 멈춘 배포를 다시 실행하면 계획한 상태로 돌아올까요? |
+| [검색 품질·복구](search-quality-recovery.md) | [OpenSearch](../search/opensearch/README.md) | 복구 후에도 최신 문서가 올바른 순서로 보일까요? |
+| [MySQL 트랜잭션 복구](mysql-transaction-recovery.md) | [MySQL](../databases/mysql/README.md) | 결제 응답이 끊긴 뒤 재시도하면 돈이 두 번 빠질까요? |
+| [비밀 관리·권한 회수](secrets-identity-recovery.md) | [OpenBao](../secrets-management/openbao/README.md) 또는 [Vault](../secrets-management/vault/README.md) | 권한을 회수한 뒤 기존 자격 증명으로 다시 접근할 수 있을까요? |
+| [MCP 도구 권한·복구](mcp-tool-boundary-recovery.md) | [MCP](../ai-agents/mcp/README.md) | 도구 호출을 취소하고 재시도하면 같은 작업이 두 번 실행될까요? |
+| [NATS 전달·복구](nats-delivery-recovery.md) | [NATS](../streaming/nats/README.md) | 같은 메시지가 두 번 도착해도 주문은 한 번만 처리될까요? |
 
-서비스 네트워킹의 [비교 프로젝트](../service-network/project/capstone.md)는 Envoy·Cilium Gateway API·Istio 28주 과정 안의 마지막 2주라 해당 과정 폴더에 둡니다.
+서비스 네트워킹을 공부한다면 [Envoy·Cilium Gateway API·Istio 비교 프로젝트](../service-network/project/capstone.md)를 확인하세요. 28주 과정의 마지막 2주에 진행합니다.
 
-공통 [실험 방법](../foundations/experiment-method.md)과 [보고서 양식](../foundations/templates/README.md)을 사용합니다.
+## 결과를 어떻게 확인하나요?
+
+처음에는 정답을 손으로 확인할 수 있는 작은 입력을 사용하세요. 예를 들어 주문 세 건을 보낸 뒤 한 건을 다시 보내면, 처리 기록은 네 건이어도 최종 주문은 세 건이어야 합니다. 주문 번호를 대조하면 어느 단계에서 중복됐는지 알 수 있습니다.
+
+[실험 방법](../foundations/experiment-method.md)에 따라 조건을 한 번에 하나씩 바꾸고, 장애 전후에 같은 결과가 나왔는지 [보고서 양식](../foundations/templates/README.md)에 기록합니다.

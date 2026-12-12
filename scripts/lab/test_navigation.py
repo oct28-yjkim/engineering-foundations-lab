@@ -28,7 +28,7 @@ class NavigationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(site, "OUT", tmp):
             # 원본 트리를 바꾸지 않고 문서의 경로만 재현합니다.
             root = Path(tmp)
-            for _, category in cats:
+            for category in [d for _, d in cats] + sorted(site.GUIDE_FOLDERS):
                 base = Path(site.ROOT, category)
                 for path in base.rglob("*.md"):
                     target = root / category / path.relative_to(base)
@@ -45,9 +45,25 @@ class NavigationTest(unittest.TestCase):
                                  list(labels), group)
                 for folder, title in labels.items():
                     self.assertEqual(menu(root / group / folder)["title"], title, folder)
+            self.assertTrue(site.GUIDE_FOLDERS.isdisjoint(groups))
+            self.assertEqual(menu(root)["nav"], ["...", *groups])
+            self.assertEqual(menu(root / "capstones")["title"], "실전 프로젝트")
             projects = menu(root / "capstones")["nav"]
             self.assertEqual(projects[0], "README.md")
             self.assertEqual(projects[1:], [{v: k} for k, v in site.project_links().items()])
+
+    def test_guide_contains_shared_resources(self):
+        # MkDocs 전용 YAML 태그가 쓰인 확장 설정은 제외하고 메뉴만 읽습니다.
+        config = Path(site.ROOT, "mkdocs.yml").read_text(encoding="utf-8")
+        nav = yaml.safe_load(config.split("\ntheme:", 1)[0])
+        top = nav["nav"]
+        self.assertEqual([next(iter(x)) for x in top if isinstance(x, dict)],
+                         ["홈", "전체 학습 지도", "학습 가이드"])
+        guide = next(x["학습 가이드"] for x in top if "학습 가이드" in x)
+        self.assertIn({"실습 환경과 비용": "labs.md"}, guide)
+        self.assertIn({"장애 진단": "operations/README.md"}, guide)
+        self.assertIn("... | capstones/**", guide)
+        self.assertIn("/REFERENCE.md", nav["not_in_nav"].splitlines())
 
     def test_yaml_characters_in_title(self):
         title = '주제: "실습" #1'

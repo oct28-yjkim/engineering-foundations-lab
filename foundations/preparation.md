@@ -1,6 +1,6 @@
 # 실습 준비
 
-[학습 가이드](README.md) · [명령 입력](#명령은-어디에-입력하나요) · [실습 파일 받기](#강의에-나온-파일은-어디에-있나요)
+[학습 가이드](README.md) · [명령 입력](#명령은-어디에-입력하나요) · [실습 파일 받기](#강의에-나온-파일은-어디에-있나요) · [Compose 파일](#제품별-compose-파일)
 
 실습할 과정을 정했다면 먼저 [실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서 필요한 도구를 확인하세요. 강의에 파일 경로가 나온다면 [교재를 내려받고 작업 폴더로 이동](#강의에-나온-파일은-어디에-있나요)합니다.
 
@@ -39,6 +39,33 @@ ls README.md STUDY_GUIDE.md databases/duckdb/labs/env.sh
 `pwd`는 지금 있는 폴더를 보여 줍니다. `ls`로 위 파일 세 개를 모두 찾았다면 강의에서 말하는 **저장소 루트**에 도착했습니다. `No such file or directory`가 나오면 먼저 `pwd` 결과를 확인하세요. 이미 `databases` 안으로 들어간 상태라면 같은 경로를 한 번 더 찾아서 생기는 문제일 수 있습니다.
 
 여기서 [DuckDB 실습 준비 3절](../databases/duckdb/labs/README.md)의 `source databases/duckdb/labs/env.sh`부터 이어갑니다. `source`는 현재 셸에 실습용 명령을 불러옵니다. 새 창에서 `lab_up`을 찾을 수 없다고 하면 그 창에서도 같은 폴더로 이동해 `source`부터 다시 실행합니다. `OK: orders 1000000행`이 보이면 [첫 집계 실습](../databases/duckdb/lessons/00-overview-first-query.md)으로 넘어갑니다.
+
+## 제품별 Compose 파일
+
+Docker Compose를 쓰는 과정이라면 먼저 실습할 제품의 파일 경로를 확인하세요. **저장소 루트**에서 아래 명령을 실행하면 PostgreSQL 실습에 있는 서비스 이름이 표시됩니다. 컨테이너는 시작되지 않습니다.
+
+```bash
+docker compose -f databases/postgresql/compose.yaml config --services
+```
+
+`-f` 다음에 사용할 파일 경로를 적습니다. 다른 제품은 아래 표에서 경로를 골라 바꾸세요. 제품 이름을 누르면 실행과 종료 방법을 확인할 수 있습니다.
+
+| 과정 | 기본 구성 파일 |
+| --- | --- |
+| [PostgreSQL](../databases/shared/environment.md) | [databases/postgresql/compose.yaml](../databases/postgresql/compose.yaml) |
+| [ClickHouse](../databases/shared/environment.md) | [databases/clickhouse/compose.yaml](../databases/clickhouse/compose.yaml) |
+| [MySQL](../databases/mysql/labs/README.md) | [databases/mysql/compose.yaml](../databases/mysql/compose.yaml) |
+| [Kafka](../streaming/kafka/labs/local-lab.md) | [streaming/kafka/compose.yaml](../streaming/kafka/compose.yaml) |
+| [OpenSearch](../search/opensearch/labs/README.md) | [search/opensearch/compose.yaml](../search/opensearch/compose.yaml) |
+| [Qdrant](../search/qdrant/labs/README.md) | [search/qdrant/compose.yaml](../search/qdrant/compose.yaml) |
+| [OpenBao](../secrets-management/shared/labs/README.md) | [secrets-management/openbao/compose.yaml](../secrets-management/openbao/compose.yaml) |
+| [Vault](../secrets-management/shared/labs/README.md) | [secrets-management/vault/compose.yaml](../secrets-management/vault/compose.yaml) |
+
+각 기본 구성은 독립적으로 실행합니다. 실습용 데이터만 쓰고, 여러 제품의 파일을 한 명령에 합치지 마세요. [주문 데이터 파이프라인](../capstones/data-pipeline-pg-kafka-ch.md)은 데이터베이스와 Kafka의 연결을 직접 설계하는 프로젝트입니다.
+
+- 기존 PostgreSQL·ClickHouse 데이터는 새 환경에 자동으로 연결되지 않습니다. 재사용하려면 [백업과 이전 절차](../databases/shared/compose-migration.md)를 먼저 확인하세요.
+- 여러 노드가 필요하면 [OpenSearch 확장](../search/opensearch/labs/scaling-incidents.md)이나 [Qdrant 복제와 복구](../search/qdrant/labs/cluster.md)의 별도 구성을 사용합니다.
+- [Hadoop](../data-processing/hadoop/labs/README.md)과 [온프레미스 모니터링](../observability/onprem-monitoring/README.md#빠른-시작)은 `labs/` 아래에 실행 파일이 있습니다. 다른 도구는 [실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/) 표에서 **실행 환경**을 누르세요.
 
 ## 실행 결과는 어떻게 비교하나요?
 

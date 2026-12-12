@@ -1,4 +1,7 @@
-# 선택 8주 연구: NATS 전달 경계와 업무 복구
+# NATS 전달·복구 · 8주
+
+[학습 가이드](../foundations/README.md) · [실전 프로젝트](README.md)
+
 
 [NATS 28주 트랙](../streaming/nats/README.md)의 NT14 2주 미니 연구와 **별도의 선택 8주·주 12시간·96시간** 프로젝트입니다. 둘을 같은 완료 기준으로 합산하지 않습니다. 학습자가 허가된 격리 환경과 애플리케이션을 구현하며, 이 문서는 완성된 production deployment를 제공하지 않습니다.
 

@@ -1,4 +1,7 @@
-# 권한과 재처리를 검증하는 Lakehouse 연구 8주
+# Lakehouse 권한·재처리 · 8주
+
+[학습 가이드](../foundations/README.md) · [실전 프로젝트](README.md)
+
 
 [Spark](../data-processing/spark/README.md)와 [Databricks](../data-processing/databricks/README.md)의 작은 실험을 재사용하는 선택 통합 과정입니다. 기존 [데이터 파이프라인](data-pipeline-pg-kafka-ch.md)·[보안 관측 앱](secure-observable-app.md) 캡스톤과 다른 주제이며 모두를 필수로 더하지 않습니다.
 

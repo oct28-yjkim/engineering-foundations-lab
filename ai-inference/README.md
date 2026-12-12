@@ -25,5 +25,5 @@ DL 기초 → tiny GPT CPU 학습/export → vLLM GPU → llm-d CPU router → G
 ## 다른 카테고리와의 연결
 
 - 서빙 지연을 오류·사용자 영향과 함께 보려면 [관측](../observability/README.md)의 Sentry
-- 지표 수집·운영 진단 순서는 [운영 지도](../operations/README.md)
+- 지표 수집·운영 진단 순서는 [장애 진단](../operations/README.md)
 - 모델 자체의 원리는 [AI 모델 원리](../ai-models/README.md), 학습 플랫폼은 [MLOps](../ai-mlops/README.md)

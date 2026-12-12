@@ -56,7 +56,7 @@ secret·credential을 원장에 남기지 않습니다. topic-partition-offset�
 - G1, K01–K04: 로그·저장·적재·복제. byte offset/record offset, ACK/복제, ISR/controller quorum 구분.
 - G2, K05–K08: 처리·commit·transaction. 누락·중복 oracle, 재조정(rebalance) 경계, Kafka 내부 EOS와 외부 부작용의 구분.
 - G3, K09–K12: 운영·state·CDC. failure domain, restore/replay, 보안 positive/negative 검사, snapshot 경계 검증.
-- G4, K13–K14: 연구·통합 설계. 실제 source commit trace, Kafka 최소 시스템의 실행·장애 보고, 후속 통합의 보장/실험 계획. 전체 PG→Kafka→CH E2E 장애·복구는 [공통 8주 통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)에서 수행하며 K14 설계 리뷰로 대체하지 않습니다.
+- G4, K13–K14: 연구·통합 설계. 실제 source commit trace, Kafka 최소 시스템의 실행·장애 보고, 후속 통합의 보장/실험 계획. 전체 PG→Kafka→CH E2E 장애·복구는 [공통 8주 실전 프로젝트](../../capstones/data-pipeline-pg-kafka-ch.md)에서 수행하며 K14 설계 리뷰로 대체하지 않습니다.
 
 설계 통과와 실행 통과를 분리합니다. 기본 Compose로 가능한 K01–K03/K05–K06의 일부를 끝냈어도 클러스터·transaction 애플리케이션·CDC 검증을 완료한 것은 아닙니다. 평가 점수는 [assessment.md](assessment.md)를 따르며 공통 기준은 4영역 각 25점, 총 80점 이상·각 15점 이상과 필수 gate입니다.
 

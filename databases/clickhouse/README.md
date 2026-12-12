@@ -51,7 +51,7 @@ ClickHouse를 **구성 요소 하나씩** 열어 봅니다. 기본 트랙의 각
 | [소스 읽기](source-reading.md) | 버전을 고정한 코드 탐색 지도 |
 | [평가](assessment.md) | 종합 프로젝트와 구술 평가 |
 
-공통 선수 과정은 [기초 원리](../../foundations/systems-foundations.md), 실험 규칙은 [측정 방법](../../foundations/experiment-method.md), 환경 범위는 [환경 안내](../shared/environment.md), LAB 공통 규칙은 [공통 LAB 계약](../../foundations/lab-contract.md)입니다. 두 DB를 연결하는 후속 과제는 [8주 통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)입니다.
+공통 선수 과정은 [기초 원리](../../foundations/systems-foundations.md), 실험 규칙은 [측정 방법](../../foundations/experiment-method.md), 환경 범위는 [환경 안내](../shared/environment.md), LAB 공통 규칙은 [공통 LAB 계약](../../foundations/lab-contract.md)입니다. 두 DB를 연결하는 후속 과제는 [8주 실전 프로젝트](../../capstones/data-pipeline-pg-kafka-ch.md)입니다.
 
 ## 실행 범위
 

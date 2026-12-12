@@ -73,6 +73,6 @@ openbao 준비 완료: http://127.0.0.1:8200 (2.7.3)
 | --- | --- |
 | [AI 에이전트](../ai-agents/README.md) | MCP 도구 실행의 자격 증명 경계 |
 | [프로비저닝](../provisioning/README.md) | Terraform state의 비밀, IaC에서 비밀 주입 |
-| [통합 연구](../capstones/README.md) | [비밀·신원·복구 캡스톤](../capstones/secrets-identity-recovery.md) |
+| [실전 프로젝트](../capstones/README.md) | [비밀·신원·복구 캡스톤](../capstones/secrets-identity-recovery.md) |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

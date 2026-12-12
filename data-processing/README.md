@@ -18,7 +18,7 @@
 | [실제 Spark 관측·진단](spark/operations.md) | SQL/DAG·stage/task·skew·spill·GC·streaming backlog, 원리 모형은 선택 부록 |
 | [Spark 심화](spark/curriculum.md) | 28주·14모듈, 실행 계획·셔플·메모리·스트리밍·운영·소스 |
 | [Databricks 심화](databricks/curriculum.md) | 28주·14모듈·7강, Delta·Unity Catalog·Lakeflow·Photon·배포·복구 |
-| [Lakehouse 통합 연구](../capstones/governed-lakehouse.md) | 선택 8주, 정합성·권한·재처리·비용·별도 대상 복원 |
+| [Lakehouse 프로젝트](../capstones/governed-lakehouse.md) | 선택 8주, 정합성·권한·재처리·비용·별도 대상 복원 |
 
 SQL과 Python에 익숙하다면 Spark부터 시작하세요. 분산 파일 저장이나 자원 관리가 궁금하면 Hadoop 00~04를 먼저 읽어도 됩니다.
 
@@ -30,7 +30,7 @@ SQL과 Python에 익숙하다면 Spark부터 시작하세요. 분산 파일 저�
 - [실습 준비와 Delta SQL](databricks/labs/README.md), [관측·진단](databricks/operations.md): 실제 query/job·권한·비용, 로컬/관리형 환경의 경계
 - [소스·논문](databricks/source-reading.md): 공개 Delta와 비공개/관리형 구성요소의 구분
 - [평가](databricks/assessment.md): 정합성·권한·비용·복구의 필수 게이트
-- [Lakehouse 캡스톤](../capstones/governed-lakehouse.md): 선택 8주 통합 연구
+- [Lakehouse 캡스톤](../capstones/governed-lakehouse.md): 선택 8주 실전 프로젝트
 
 [Apache Spark 트랙](spark/README.md)과 병행하면 plan·shuffle·state·메모리의 원리를 플랫폼 관측과 연결할 수 있습니다. DBR/Spark/Delta의 버전을 자동으로 동일시하거나 로컬 API 성공을 Photon·Unity Catalog 검증으로 확대하지 않습니다.
 
@@ -42,6 +42,6 @@ SQL과 Python에 익숙하다면 Spark부터 시작하세요. 분산 파일 저�
 | [데이터베이스](../databases/README.md) | 원본 transaction·CDC와 분석 저장 |
 | [MLOps](../ai-mlops/README.md) | 학습 데이터 파이프라인 |
 | [관측](../observability/README.md) | Hadoop JMX 지표(복제 부족·손상·유실 블록) 수집 |
-| [통합 연구](../capstones/README.md) | Lakehouse 연구 |
+| [실전 프로젝트](../capstones/README.md) | Lakehouse 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

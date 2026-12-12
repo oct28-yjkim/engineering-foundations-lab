@@ -33,4 +33,4 @@ M01–02는 [구조·스케일링](lessons/01-transformers-scaling.md), M03–05
 
 매 실험은 [논문 리뷰](templates/paper-review.md)와 [실험 보고서](templates/experiment-report.md)를 작성합니다. 먼저 논문의 측정 조건과 재현하려는 주장 하나를 정하고, 구현 전 예상 결과와 실패 조건을 고정합니다. 원문 수치·우리 기대값·실제 측정값을 서로 다른 칸에 둡니다.
 
-M14는 한 가설을 다루는 **2주 미니 프로젝트**입니다. 실제 모델 전체 재학습·분산 서빙·RAG·에이전트·5개 제품 통합을 모두 24시간에 요구하지 않습니다. 필요하면 후속 프로젝트를 별도로 계획하며, [Supabase·Sentry 캡스톤](../../capstones/secure-observable-app.md)이나 [데이터 통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)에 AI 계약을 추가하는 것은 선택 확장입니다.
+M14는 한 가설을 다루는 **2주 미니 프로젝트**입니다. 실제 모델 전체 재학습·분산 서빙·RAG·에이전트·5개 제품 통합을 모두 24시간에 요구하지 않습니다. 필요하면 후속 프로젝트를 별도로 계획하며, [Supabase·Sentry 캡스톤](../../capstones/secure-observable-app.md)이나 [데이터 파이프라인 프로젝트](../../capstones/data-pipeline-pg-kafka-ch.md)에 AI 계약을 추가하는 것은 선택 확장입니다.

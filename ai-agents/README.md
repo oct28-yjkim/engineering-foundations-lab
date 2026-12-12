@@ -11,7 +11,7 @@
 | [MCP](mcp/README.md) | 28주·14모듈·7강·336시간 | [학습 순서](mcp/learning-path.md) | [환경과 선수 조건](mcp/environment.md) |
 | [온톨로지](ontology/README.md) | 강의 8개·약 20시간 | [학습 순서](ontology/learning-path.md) | [LAB 환경](ontology/labs/README.md) (파이썬, Fuseki는 Docker) |
 
-통합 연구: [MCP 도구 경계·장애 연구](../capstones/mcp-tool-boundary-recovery.md)
+[MCP 도구 권한·복구 실전 프로젝트](../capstones/mcp-tool-boundary-recovery.md)
 
 ## 다른 카테고리와의 연결
 

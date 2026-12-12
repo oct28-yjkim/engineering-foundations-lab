@@ -1,8 +1,11 @@
-# 통합 연구: 원본 transaction에서 분석 결과까지 8주
+# 데이터 파이프라인 · 8주
+
+[학습 가이드](../foundations/README.md) · [실전 프로젝트](README.md)
+
 
 선행: 두 트랙의 내부 구조·동시성·집계·복구 과제. 목표는 주문 데이터의 진실이 PostgreSQL에서 ClickHouse 분석 결과까지 어떤 계약으로 전달되는지 설계하고 검증하는 것입니다. **통합 파이프라인은 구현 과제이며 현재 저장소가 실행 가능한 CDC 환경을 제공하지는 않습니다.**
 
-Kafka를 포함하면 [Kafka K01–K14](../streaming/kafka/curriculum.md)를 선행하고 다음 경로를 구현합니다. DB 전용 경로는 중간 전달 계층을 별도로 선택할 수 있습니다. 두 경우 모두 통합 연구는 8주이며, Kafka K14에서 작성한 설계·최소 재현을 출발점으로 재사용하되 미구현된 통합·복구 검증을 생략하지 않습니다.
+Kafka를 포함하면 [Kafka K01–K14](../streaming/kafka/curriculum.md)를 선행하고 다음 경로를 구현합니다. DB 전용 경로는 중간 전달 계층을 별도로 선택할 수 있습니다. 두 경우 모두 실전 프로젝트는 8주이며, Kafka K14에서 작성한 설계·최소 재현을 출발점으로 재사용하되 미구현된 통합·복구 검증을 생략하지 않습니다.
 
 ```text
 PostgreSQL 업무 transaction + outbox 또는 WAL 기반 CDC

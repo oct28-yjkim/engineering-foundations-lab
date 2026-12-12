@@ -73,7 +73,7 @@ Transactional outbox를 사용하는 경우에는 source DB의 업무 변경과 
 
 ## 선택 확장: 전체 트랙 후 공통 8주 통합 캡스톤
 
-이 절은 **K14의 2주 필수 구현과 별도**이며 모든 관련 트랙 뒤의 [공통 8주 통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)에 적용합니다. 주문 변경 event를 Kafka로 전달하고 downstream에서 주문별 최종 상태·집계를 만드는 파이프라인을 사용합니다. 각 event는 `event_id`, `aggregate_id`, `aggregate_version`, payload/hash, event time을 갖고 외부 승인 원장에 남깁니다. offset을 업무 버전으로 대체하지 않습니다.
+이 절은 **K14의 2주 필수 구현과 별도**이며 모든 관련 트랙 뒤의 [공통 8주 실전 프로젝트](../../capstones/data-pipeline-pg-kafka-ch.md)에 적용합니다. 주문 변경 event를 Kafka로 전달하고 downstream에서 주문별 최종 상태·집계를 만드는 파이프라인을 사용합니다. 각 event는 `event_id`, `aggregate_id`, `aggregate_version`, payload/hash, event time을 갖고 외부 승인 원장에 남깁니다. offset을 업무 버전으로 대체하지 않습니다.
 
 실패를 주입할 지점은 적어도 5개를 선택합니다: source DB commit 직후, 생산자 응답 전후, 소비 처리 전후, sink commit 직후/offset commit 직전, transaction commit/abort 경계, group reassignment, broker/controller 손실, Streams state restore 중단, Connect task 재시작. 선택한 지점마다 필요한 별도 환경과 중단 조건을 먼저 정의합니다.
 

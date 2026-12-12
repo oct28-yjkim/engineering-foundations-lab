@@ -7,7 +7,7 @@
 원리 모형·손계산·mock/단위 테스트는 선택 보조 증거입니다. 이를 생략했다고 운영 과정 진입을 막지 않으며, 성공했다고 실제 운영 점수를 주지도 않습니다. 기존 점수 기준 및 제품별 정확성·복원·권한 관문은 유지합니다. 환경이 없으면 설계/원리 학습 완료와 운영 미완료를 구별하고, 실제 baseline/사건 증거 없이 전체 운영 완료를 선언하지 않습니다.
 
 
-[커리큘럼](curriculum.md) · [공통 실험 방법](../../foundations/experiment-method.md) · [통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)
+[커리큘럼](curriculum.md) · [공통 실험 방법](../../foundations/experiment-method.md) · [실전 프로젝트](../../capstones/data-pipeline-pg-kafka-ch.md)
 
 ## 통과는 증거로 판단한다
 
@@ -79,4 +79,4 @@
 
 ## 완료 기록
 
-마지막 보고서에 G1/G2/G3/G4, 프로젝트 A/B/C, source 정적 추적, 동적 프로파일링, cluster 실행, restore 실행을 각각 완료/미완료로 표시합니다. 미검증 항목과 원인을 적고 실제 수행 범위에 맞춰 “단일 노드 심화 완료” 또는 “분산·복구까지 검증 완료”로 표현합니다. 다음 단계는 PostgreSQL 변경의 의미를 ClickHouse까지 보존하는 [통합 연구](../../capstones/data-pipeline-pg-kafka-ch.md)입니다.
+마지막 보고서에 G1/G2/G3/G4, 프로젝트 A/B/C, source 정적 추적, 동적 프로파일링, cluster 실행, restore 실행을 각각 완료/미완료로 표시합니다. 미검증 항목과 원인을 적고 실제 수행 범위에 맞춰 “단일 노드 심화 완료” 또는 “분산·복구까지 검증 완료”로 표현합니다. 다음 단계는 PostgreSQL 변경의 의미를 ClickHouse까지 보존하는 [실전 프로젝트](../../capstones/data-pipeline-pg-kafka-ch.md)입니다.

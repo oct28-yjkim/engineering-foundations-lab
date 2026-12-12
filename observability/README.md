@@ -73,11 +73,11 @@ Kafka/ClickHouse 전 과정을 먼저 끝내야 Sentry를 시작할 수 있는 �
 | --- | --- |
 | [AI 추론](../ai-inference/README.md) | GPU 관측·모델 서버 지표 |
 | [앱 백엔드 플랫폼](../platforms/README.md) | Supabase 앱의 오류·권한 관측 |
-| [운영 지도](../operations/README.md) | 제품별 관측·진단 시작점 |
+| [장애 진단](../operations/README.md) | 제품별 관측·진단 시작점 |
 | [관리형 클라우드](../managed-cloud/README.md) | CloudWatch·Cloud Monitoring·Azure Monitor와 온프레미스 스택 대응 |
 | [프로비저닝](../provisioning/README.md) | OpenStack 사설 클라우드 운영 상태를 온프레미스 스택으로 상시 감시 |
 | [서비스 네트워킹](../service-network/README.md) | eBPF 기반 데이터 경로(Cilium)·Hubble 흐름 관측 |
 | [제품 분석](../product-analytics/README.md) | 같은 앱의 행동 이벤트·전환 분석(Amplitude) |
-| [통합 연구](../capstones/README.md) | 보안·관측 앱 연구 |
+| [실전 프로젝트](../capstones/README.md) | 보안·관측 앱 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)

@@ -40,9 +40,9 @@ Kafka만 집중할 때는 [공통 기초](../foundations/systems-foundations.md)
 | PostgreSQL | 9–36주, 336h | 원본 변경은 언제 commit되고 복구되는가? | MVCC/WAL/복제 추적·restore |
 | Kafka | 37–64주, 336h | 어느 경계까지 쓰였고, 읽혔고, 처리됐는가? | log/group/transaction 추적·장애 이력 |
 | ClickHouse | 65–92주, 336h | 재시도·늦은 변경에도 분석값이 맞는가? | MergeTree/집계/중복·보정 실험 |
-| 통합 연구 | 93–100주, 96h | 전체 경로가 업무 계약을 지키는가? | CDC·정합성·복구·설계 방어 |
+| 실전 프로젝트 | 93–100주, 96h | 전체 경로가 업무 계약을 지키는가? | CDC·정합성·복구·설계 방어 |
 
-총 **100주·약 1,200시간**입니다. 기존 [DB 전용 72주 경로](../databases/README.md)도 유지합니다. 공통 기반과 통합 연구를 중복 계산하지 않으며, Kafka 트랙 K14의 설계 검토는 통합 연구 전체 구현을 대체하지 않습니다. 업무 우선순위에 따라 트랙 순서는 바꿔도 됩니다.
+총 **100주·약 1,200시간**입니다. 기존 [DB 전용 72주 경로](../databases/README.md)도 유지합니다. 공통 기반과 실전 프로젝트를 중복 계산하지 않으며, Kafka 트랙 K14의 설계 검토는 실전 프로젝트 전체 구현을 대체하지 않습니다. 업무 우선순위에 따라 트랙 순서는 바꿔도 됩니다.
 
 ## Kafka 트랙 구성
 
@@ -78,7 +78,7 @@ Kafka Compose는 DB Compose와 독립적이며 로컬 loopback에만 포트를 �
 | --- | --- |
 | [데이터베이스](../databases/README.md) | 원본 transaction과 분석 저장소 |
 | [데이터 처리·Lakehouse](../data-processing/README.md) | Structured Streaming의 source offset |
-| [통합 연구](../capstones/README.md) | PG → Kafka → CH, NATS 전달·업무 복구 연구 |
+| [실전 프로젝트](../capstones/README.md) | PG → Kafka → CH, NATS 전달·업무 복구 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)
 

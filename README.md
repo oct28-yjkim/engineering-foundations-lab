@@ -32,4 +32,4 @@
 
 ## 실습 준비
 
-예제를 따라 하려면 [실행 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)을 확인한 뒤 [실습 파일을 내려받으세요](foundations/preparation.md#강의에-나온-파일은-어디에-있나요).
+예제를 따라 하려면 [실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)을 확인한 뒤 [실습 파일을 내려받으세요](foundations/preparation.md#강의에-나온-파일은-어디에-있나요).

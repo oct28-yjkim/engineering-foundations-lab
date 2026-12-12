@@ -35,8 +35,12 @@ PRIORITY = [
     "source-reading.md", "project", "reference", "advanced",
 ]
 
+# 기술 분야와 같은 깊이에 있지만 학습 가이드 안에서 읽는 자료입니다.
+GUIDE_FOLDERS = {"operations", "capstones"}
+
 # 학습 지도에 없는 공통 폴더만 경로별로 이름을 지정합니다.
 DIR_TITLES = {
+    "capstones": "실전 프로젝트",
     "secrets-management/shared": "공통 강의",
     "databases/shared": "실습 환경",
     "provisioning/shared": "실습 환경·모듈",
@@ -73,13 +77,11 @@ PAGE_TITLES = {
     "service-network/learning-path.md": "학습 순서",
     "service-network/environment.md": "실습 환경",
     "service-network/curriculum.md": "주차별 학습 계획",
-    "operations/documentation-validation.md": "학습 문서 점검",
-    "operations/validation.md": "운영 교재 개편 기록",
 }
 
 
 def project_links():
-    """통합 연구 소개 표에 있는 짧은 제목과 순서를 메뉴에도 사용합니다."""
+    """실전 프로젝트 소개 표에 있는 짧은 제목과 순서를 메뉴에도 사용합니다."""
     with open(os.path.join(ROOT, "capstones", "README.md"), encoding="utf-8") as fh:
         return {m[2]: m[1] for line in fh if (m := PROJECT_ROW.match(line))}
 
@@ -130,7 +132,7 @@ def read_guide():
 
 def navigation():
     cats, courses = read_guide()
-    expected = {d for d in os.listdir(ROOT) if d not in SKIP_TOP
+    expected = {d for d in os.listdir(ROOT) if d not in SKIP_TOP and d not in GUIDE_FOLDERS
                 and os.path.isfile(os.path.join(ROOT, d, "README.md"))}
     if expected != set(courses):
         sys.exit(f"학습 지도와 카테고리 폴더 불일치: {sorted(expected ^ set(courses))}")
@@ -154,7 +156,6 @@ def write_order_files(cats, courses):
     # mkdocs.yml에 지정한 상단 메뉴 뒤에 과정별 목차를 붙입니다.
     root_nav = ["nav:", "  - ..."]
     root_nav += [f"  - {d}" for _, d in cats]
-    root_nav.append("  - 설치와 심화 과정: REFERENCE.md")
     write_pages(OUT, root_nav)
     titles = {d: t for t, d in cats}
     for category, labels in courses.items():
@@ -170,13 +171,15 @@ def write_order_files(cats, courses):
         if rel == "foundations":
             # 같은 폴더의 학습 가이드 문서는 mkdocs.yml에서 별도로 구성합니다.
             entries = ["operating-systems", *courses[rel], "..."]
+        elif rel == "capstones":
+            if set(entries) != {"README.md", *projects}:
+                sys.exit("실전 프로젝트 목록과 capstones 폴더의 문서를 확인하세요.")
+            entries = ["README.md", *projects]
         elif rel in courses:
             # 공통 준비와 기초는 맨 앞, 벤치마크·참고 자료 등은 과정 뒤에 둡니다.
             before = ["README.md", "ai-overview.md", "roadmap.md", "learning-path.md",
                       "curriculum.md", "environment.md", "basics", "shared", "common"]
             first = before + list(courses[rel])
-            if rel == "capstones":
-                first.extend(projects)
             entries.sort(key=lambda e: first.index(e) if e in first else len(first))
         if not entries:
             continue

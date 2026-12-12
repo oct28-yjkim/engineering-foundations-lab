@@ -63,7 +63,7 @@ usage: engine_lab.py [-h] [--run-local]
 os_limited_host && lab_up
 ```
 
-`up`은 이미지를 내려받고 로컬 컨테이너·network·named volume을 생성합니다. DB/Kafka의 제품별 Compose와 프로젝트·network·volume이 분리돼 있으며 제품 사이의 연결은 자동 구성하지 않습니다. 전체 위치는 [환경 지도](../../../README.md#실습-환경과-compose-위치)에서 확인합니다. Docker daemon이 꺼져 있으면 여기서 중단하고 사용자 환경에서 직접 준비합니다. healthcheck 통과는 아래 fixture 검증이나 HA 보장이 아닙니다.
+`up`은 이미지를 내려받고 로컬 컨테이너·network·named volume을 생성합니다. DB/Kafka의 제품별 Compose와 프로젝트·network·volume이 분리돼 있으며 제품 사이의 연결은 자동 구성하지 않습니다. 전체 위치는 [제품별 Compose 파일](../../../foundations/preparation.md#제품별-compose-파일)에서 확인합니다. Docker daemon이 꺼져 있으면 여기서 중단하고 사용자 환경에서 직접 준비합니다. healthcheck 통과는 아래 fixture 검증이나 HA 보장이 아닙니다.
 
 ### REST runner의 쓰기 범위
 

@@ -56,7 +56,7 @@ broker version / client version / source commit / feature level:
 
 ## K14 최소 시스템과 통합 설계 BUILD INTEGRATION-DESIGN
 
-**선수 조건:** K13. PostgreSQL·ClickHouse를 먼저 배우지 않아도 Kafka 최소 시스템으로 실행 과제를 수행할 수 있습니다. 두 DB를 연결한 완전한 운영 검증은 [공통 8주 통합 연구](../../../capstones/data-pipeline-pg-kafka-ch.md)의 후속 범위입니다.
+**선수 조건:** K13. PostgreSQL·ClickHouse를 먼저 배우지 않아도 Kafka 최소 시스템으로 실행 과제를 수행할 수 있습니다. 두 DB를 연결한 완전한 운영 검증은 [공통 8주 실전 프로젝트](../../../capstones/data-pipeline-pg-kafka-ch.md)의 후속 범위입니다.
 
 ### 2주 실행 범위
 
