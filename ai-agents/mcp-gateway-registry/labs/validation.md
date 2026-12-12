@@ -1,0 +1,27 @@
+# MCP Gateway & Registry 실습 검증 기록
+
+- **목적** · 같은 이름의 도구를 한 목록에 넣을 때 중복을 감지하고, 별칭으로 선택한 창고와 조회 수량을 대조합니다.
+- **관련 강의** · [00. 두 창고의 재고 조회](../lessons/00-virtual-tools.md)
+- **구조** · 2026-12-13, Ubuntu(WSL) Python 3.12.3에서 [설정 파일](warehouses.json)과 [로컬 모형](inventory.py)을 실행했습니다.
+- **제약** · 창고와 재고는 예시입니다. 실제 MCP 통신, 게이트웨이 배포, 인증과 접근 권한은 검증하지 않았습니다.
+
+| 조건 | 확인한 결과 |
+| --- | --- |
+| 두 별칭 제거 | `duplicate name: lookup_inventory`를 출력하고 종료 코드 1로 중단했습니다. |
+| 별칭 유지 | `/virtual/inventory/mcp`에 `seoul_stock`과 `busan_stock` 두 개가 표시됐습니다. |
+| 같은 상품 조회 | `/seoul`은 7개, `/busan`은 2개였습니다. 두 경로 모두 원래 이름은 `lookup_inventory`입니다. |
+
+## 설정 형식 확인
+
+별도로 Windows Python 3.12.14와 Pydantic 2.14.3에서 원본 프로젝트 1.40.0의 [가상 서버 모델](https://github.com/agentic-community/mcp-gateway-registry/blob/1.40.0/registry/schemas/virtual_server_models.py)을 사용했습니다. `warehouses.json`을 `CreateVirtualServerRequest.model_validate_json`으로 읽고 그 결과를 `VirtualServerConfig`로 변환했습니다. 두 모델 모두 경로와 도구 두 개를 읽었고 초기 `is_enabled` 값은 `False`였습니다. 실제 등록 시에는 [서버와 도구가 존재하는지 확인하는 절차](https://github.com/agentic-community/mcp-gateway-registry/blob/1.40.0/registry/services/virtual_server_service.py#L526-L590)도 거칩니다.
+
+## 다시 확인하기
+
+저장소 최상위 폴더에서 실행합니다. 첫 명령은 Python 표준 라이브러리만 사용하고 두 번째는 [공통 러너 환경](../../../foundations/lab-standard.md)이 필요합니다.
+
+```bash
+python3 -B -m unittest discover -s ai-agents/mcp-gateway-registry/labs -p 'test_*.py'
+python3 -B scripts/lab_run.py ai-agents/mcp-gateway-registry
+```
+
+[단위 테스트](test_inventory.py) 7개와 강의 명령 블록 3개를 확인했습니다. 이름 중복 사례는 실패를 예상하고 종료 상태와 문구를 함께 검사했습니다. 공통 러너로 출력을 채운 뒤 다시 실행한 결과 출력 불일치와 건너뛴 블록은 모두 0개였습니다.

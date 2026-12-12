@@ -33,6 +33,8 @@ sdkdemo discover   # SDK 클라이언트로 첫 호출
 
 ## 더 깊이
 
+여러 창고가 똑같이 `lookup_inventory`를 제공한다면 [MCP Gateway & Registry 실습](../mcp-gateway-registry/lessons/00-virtual-tools.md)에서 두 도구를 한 주소로 묶고 별칭으로 창고를 선택해 보세요.
+
 1. [환경·안전 범위](environment.md)와 [28주 심화 커리큘럼](curriculum.md): 강의별 제출물과 평가 기준.
 2. [운영·트러블슈팅](operations.md)과 [소스 지도](source-reading.md): 강의 LAB에서 본 실패를 규격·구현·시험에 연결.
 3. [호환성 지도](compatibility.md): 현대·이전 규격과 구현별 차이.

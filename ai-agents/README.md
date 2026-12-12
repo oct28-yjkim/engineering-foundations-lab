@@ -9,6 +9,7 @@
 | 코스 | 기간 | 첫 문서 | 선수·환경 |
 | --- | --- | --- | --- |
 | [MCP](mcp/README.md) | 28주·14모듈·7강·336시간 | [학습 순서](mcp/learning-path.md) | [환경과 선수 조건](mcp/environment.md) |
+| [MCP Gateway & Registry](mcp-gateway-registry/README.md) | 1강·약 15분 | [창고별 재고 조회 도구 구별하기](mcp-gateway-registry/lessons/00-virtual-tools.md) | MCP 첫 호출, Python 3.9 이상 |
 | [온톨로지](ontology/README.md) | 강의 8개·약 20시간 | [학습 순서](ontology/learning-path.md) | [LAB 환경](ontology/labs/README.md) (파이썬, Fuseki는 Docker) |
 | [RAG 평가](rag-evaluation/README.md) | 1강·약 15분 | [반품 규정과 답변 비교](rag-evaluation/lessons/00-retrieval-and-answer.md) | Python 3.9 이상, 모델 호출 없음 |
 
