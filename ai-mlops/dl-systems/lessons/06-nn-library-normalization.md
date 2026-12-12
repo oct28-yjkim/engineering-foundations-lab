@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#06-nn-라이브러리와-정규화) · 원 강의 [Lecture 7 - Neural Network Library Abstractions](https://www.youtube.com/watch?v=fzKNkS_5E6U) (60분, Tianqi) · [Lecture 8 - NN Library Implementation](https://www.youtube.com/watch?v=uB81vGRrH0c) (56분, Tianqi) · [Lecture 9 - Normalization and Regularization](https://www.youtube.com/watch?v=ky7qiKyZmnE) (79분, Kolter)
 
-**한 줄 요약:** 자동미분 위에 **Module(순방향만 정의, 파라미터 재귀 수집)** 과 **Optimizer(그래프 밖에서 제자리 갱신)** 를 얹으면 PyTorch 모양의 라이브러리가 됩니다. 그 위에서 깊은 망을 안정시키는 장치가 정규화 층(LayerNorm·BatchNorm)이고, 일반화를 돕는 장치가 규제(weight decay·dropout)입니다.
+신경망에 층을 하나 더할 때마다 학습 코드까지 고쳐야 할까요? `Module`은 각 층의 계산을 정의하고 학습할 값을 모읍니다. `Optimizer`는 이 값들을 기울기에 따라 바꿉니다. 두 역할을 나누고 정규화와 드롭아웃을 추가해 봅니다.
 
 이 강의를 마치면:
 
@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Module | 레고 블록 | 텐서 입력 → 텐서 출력. 순방향만 정의하고 파라미터 목록을 알려 줌 |
+| Module | 레고 블록 | 입력에서 출력을 계산하는 방법을 정의하고 학습할 파라미터 목록을 제공합니다. |
 | Parameter | "학습 대상" 스티커 | Tensor 하위 클래스. `parameters()`가 재귀로 찾아내는 표시 |
 | Optimizer | 정비공 | 파라미터 목록을 받아 갱신 규칙 적용, 모멘텀 같은 보조 상태 보관 |
 | LayerNorm | 학생마다 자기 평균으로 점수 보정 | 샘플(행)마다 특징 축 평균 0·분산 1 |

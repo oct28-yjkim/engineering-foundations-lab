@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#사용자-식별) · [공식 문서: Amplitude ID 배정 규칙](https://amplitude.com/docs/data/sources/amplitude-id-assignment) · [고유 사용자 추적](https://amplitude.com/docs/data/sources/instrument-track-unique-users) · [세션](https://amplitude.com/docs/data/sources/instrument-track-sessions)
 
-**한 줄 요약:** SDK는 이벤트마다 **디바이스 ID**(이 브라우저)와 **사용자 ID**(로그인한 사람)를 붙이고, Amplitude 서버는 둘을 묶어 **Amplitude ID** 하나(분석상 한 사람)로 셉니다. 로그아웃할 때 사용자 ID만 비우면 그 기기의 다음 익명 이벤트는 **마지막 사용자**에게 붙습니다. 그래서 로그아웃에는 `reset()`(사용자 ID 해제 + 새 디바이스 ID)이 필요합니다.
+공용 기기에서 로그아웃한 뒤의 행동이 직전 사용자에게 기록될 수 있습니다. 사용자 ID만 지웠을 때와 `reset()`으로 기기 식별자까지 바꿨을 때 Amplitude가 누구의 행동으로 집계하는지 비교합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 디바이스 ID(device_id) | 출입 카드 번호 | 웹은 기본 무작위 UUID, 쿠키 `AMP_*`에 저장. 쿠키를 지우면 바뀜 |
-| 사용자 ID(user_id) | 직원 번호 | 앱이 `setUserId()`로 지정. 로그인한 사람의 안정적인 내부 ID |
-| Amplitude ID | 분석상 한 사람 | 서버가 디바이스 ID·사용자 ID로 배정. **사용자 ID가 우선** |
+| 디바이스 ID(device_id) | 출입 카드 번호 | 브라우저를 구분하기 위해 만든 값. 기본적으로 `AMP_*` 쿠키에 저장되며 쿠키를 지우면 달라질 수 있습니다. |
+| 사용자 ID(user_id) | 직원 번호 | 로그인한 사람을 구분하도록 앱에서 `setUserId()`로 지정하는 내부 ID |
+| Amplitude ID | 분석상 한 사람 | 서버가 기기와 사용자 정보를 바탕으로 같은 사람의 행동을 묶을 때 쓰는 ID |
 | 병합(merge) | 같은 사람으로 합치기 | 익명으로 쓰던 기기에서 로그인하면 이전 익명 이벤트가 그 사용자로 합쳐짐 |
 | 마지막 사용자 귀속 | 마지막 출입자에게 기록 | 사용자 ID가 한 번 나온 기기의 이후 익명 이벤트는 마지막 사용자 것으로 셈 |
 | `reset()` | 카드 반납·새 카드 | 사용자 ID 해제 + **새 디바이스 ID**. 세션은 새로 시작하지 않음 |

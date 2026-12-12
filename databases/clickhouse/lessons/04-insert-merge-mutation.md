@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서](https://clickhouse.com/docs/guides/inserting-data)
 
-**한 줄 요약:** MergeTree는 **INSERT 한 번마다 정렬된 새 part(폴더)를 만들고**, 뒤에서 작은 part들을 큰 part로 합칩니다(merge). 이미 쓴 데이터를 고치는 `ALTER UPDATE/DELETE`는 **part를 통째로 다시 쓰는 비동기 작업(mutation)**이고, `DELETE FROM`·`UPDATE`(경량)는 표시만 해 두고 나중에 정리합니다.
+한 행을 고치는데 왜 훨씬 많은 데이터를 다시 쓸까요? MergeTree는 정렬된 파일 묶음인 **파트**에 행을 저장합니다. `ALTER UPDATE/DELETE`로 해당 파트를 다시 쓰는 방식과 변경을 따로 기록하는 경량 방식을 비교합니다.
 
 이 강의를 마치면:
 
@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | Part | 정리된 서류 묶음 한 권 | 정렬 키 순서로 저장된 데이터 폴더. INSERT 블록 하나가 part 하나가 됨 |
 | Block | 한 번에 넘기는 서류 뭉치 | INSERT로 들어온 행 묶음. 기본 약 100만 행(`max_insert_block_size`)마다 나뉨 |
-| Merge | 얇은 묶음 여러 권을 두꺼운 한 권으로 다시 제본 | 같은 파티션의 part들을 합쳐 새 part를 만들고 옛 part는 비활성으로 돌림 |
+| Merge | 얇은 묶음 여러 권을 두꺼운 한 권으로 다시 제본 | 같은 파티션의 여러 파트를 새 파트로 합친 뒤 이전 파트를 조회 대상에서 제외하는 작업 |
 | Part 이름 `all_1_6_1` | 권 번호표 | `파티션_시작블록_끝블록_merge단계`. 뒤에 `_12`가 붙으면 적용된 mutation 번호 |
 | `OPTIMIZE ... FINAL` | 지금 당장 전부 한 권으로 제본 | merge를 강제로 실행. 큰 테이블에선 비쌈 |
 | Async insert | 택배를 모아 한 번에 발송 | 서버가 작은 INSERT를 메모리 버퍼에 모았다가 한 part로 씀 |

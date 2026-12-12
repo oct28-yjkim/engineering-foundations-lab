@@ -1,5 +1,7 @@
 # 01. Kubernetes와 Gateway API — 누가 무엇을 관리하나
 
+앱이 실행 중인데 외부에서 접속할 수 없다면 요청이 멈춘 구간부터 찾습니다. Kubernetes에서 외부 연결과 앱까지의 경로를 각각 누가 설정하는지 확인합니다.
+
 [학습 순서](../learning-path.md) · [실습 계약](../reference/lab-contract.md)
 
 ## F01 — 요청 실패를 층별로 읽기

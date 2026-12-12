@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#관측) · [Prometheus 지표](https://docs.litellm.ai/docs/proxy/prometheus) · [로깅 콜백](https://docs.litellm.ai/docs/proxy/logging) · [비용 추적](https://docs.litellm.ai/docs/proxy/cost_tracking) · [운영 권장 설정](https://docs.litellm.ai/docs/proxy/prod)
 
-**한 줄 요약:** 게이트웨이는 모든 LLM 호출이 지나가는 길목이라 관측하기 가장 좋은 자리입니다. LiteLLM은 세 갈래로 기록합니다. **컨테이너 로그**(요청·오류, `json_logs`), **DB 사용 기록**(`LiteLLM_SpendLogs`, 요청 한 건 = 한 행), **콜백**(Prometheus 지표, Langfuse·OpenTelemetry 등 외부 도구)입니다.
+모델 호출 한 건이 실패했다면 컨테이너 로그에서 오류를 찾습니다. 비용은 데이터베이스의 사용 기록에서, 같은 시간에 다른 요청도 느려졌는지는 Prometheus 지표에서 확인합니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 콜백(callback) | 통화 끝나면 남기는 메모 | 요청 성공·실패 후 호출되는 기록기. `prometheus`, `langfuse`, `otel`, `datadog`, `s3` 등 |
+| 콜백(callback) | 통화 끝나면 남기는 메모 | 요청이 끝나면 성공 여부와 지연 시간 등을 Prometheus 같은 도구에 기록하는 함수입니다. |
 | `/metrics` | 계기판 | Prometheus 형식 지표. v1.85.0부터 API 키 필요 |
 | counter | 누적 주행거리 | 계속 커지는 값(`_total`). 보통 `rate()`·`increase()`로 봄 |
 | histogram | 구간별 개수 | 지연 분포(`_bucket`). `histogram_quantile`로 p95 계산 |

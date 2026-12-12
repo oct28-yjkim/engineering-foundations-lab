@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서](https://clickhouse.com/docs/operations/system-tables)
 
-**한 줄 요약:** ClickHouse의 상태는 거의 모두 **`system.*` 테이블**에 있습니다. 평소 숫자(기준선)를 적어 두고, 장애가 나면 "쿼리 → part → merge → mutation → 디스크" 순서로 system 테이블을 보며 원인을 좁힙니다.
+평소보다 조회가 느려졌다면 어느 쿼리에서 시간이 늘었는지 먼저 찾습니다. ClickHouse의 **`system.*` 테이블**에는 쿼리 실행 이력과 파일 병합·수정 작업의 진행 상태가 남습니다. 평소 기록과 비교해 디스크까지 확인할 범위를 좁힙니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 기준선 | 평소 체온 | 정상일 때의 part 수·쿼리 시간·디스크 여유. 장애 때 비교 대상 |
-| `system.query_log` | 쿼리 영수증 모음 | 끝난 쿼리마다 읽은 행·바이트·시간·메모리·오류 |
+| `system.query_log` | 쿼리 영수증 모음 | 쿼리별 실행 시간, 읽은 행 수와 바이트 수, 메모리 사용량, 오류를 확인하는 시스템 테이블 |
 | `system.parts` | 창고 재고 목록 | 테이블별 part 이름·행 수·크기·level |
 | `system.merges` | 지금 포장 중인 작업 | 진행 중인 background merge |
 | `system.mutations` | 고치기 작업 대기표 | `ALTER UPDATE/DELETE` 진행 상황과 실패 이유 |

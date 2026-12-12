@@ -4,7 +4,7 @@
 
 [Google SRE — 비상 대응](https://sre.google/sre-book/emergency-response/) · [Google SRE — 사후 분석 문화](https://sre.google/sre-book/postmortem-culture/) · [Google SRE 워크북 — 사고 대응](https://sre.google/workbook/incident-response/) · [AWS Well-Architected — 게임 데이](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_testing_resiliency_game_days_resiliency.html) · [Prometheus 알림 모범 사례](https://prometheus.io/docs/practices/alerting/)
 
-**한 줄 요약:** 모니터링을 만들었다고 끝이 아닙니다. 장애를 **일부러** 넣고 "알림이 몇 초 만에 왔는가, 그 알림만 보고 원인까지 갈 수 있었는가, 복구를 무엇으로 확인했는가"를 재야 빈틈이 보입니다. 이 강의는 01~08에서 만든 지표·로그·트레이스·알림을 한꺼번에 써서 네 가지 장애를 처음부터 끝까지 처리하고, 걸린 시간을 기록합니다.
+장애가 시작된 시각, 알림이 도착한 시각, 정상 복구를 확인한 시각을 기록합니다. 실습 환경에서 네 가지 장애를 재현하고 지표와 로그, 요청 기록을 따라가며 어느 단계에서 시간이 걸렸는지 확인합니다.
 
 이 강의를 마치면:
 
@@ -18,9 +18,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 장애 훈련(game day) | 소방 훈련 | 정해진 시간에 일부러 장애를 넣고 팀이 대응하는 연습 |
-| TTD(time to detect) | 화재 감지기가 울리기까지 | 장애 시작 → 알림 도착 |
-| TTR(time to resolve) | 불을 끄기까지 | 장애 시작 → 정상 확인. 감지·확인·완화·복구를 합친 시간 |
+| 장애 훈련(game day) | 소방 훈련 | 실습 환경에서 장애를 재현하고 알림부터 복구까지 대응 과정을 점검하는 연습 |
+| TTD(time to detect) | 화재 감지기가 울리기까지 | 장애가 시작된 때부터 알림이 도착할 때까지 걸린 시간 |
+| TTR(time to resolve) | 불을 끄기까지 | 장애가 시작된 때부터 서비스가 정상으로 돌아왔음을 확인할 때까지 걸린 시간 |
 | 완화(mitigation) | 방화문 닫기 | 원인을 몰라도 피해를 줄이는 조치(트래픽 우회, 재시작, 롤백) |
 | 영향 범위(blast radius) | 불이 번진 방 | 장애로 영향받는 서버·서비스·사용자 |
 | 런북(runbook) | 소화기 사용법 | 알림마다 "무엇을 보고, 무엇을 할지" 적은 절차서. 알림 annotation에 링크 |

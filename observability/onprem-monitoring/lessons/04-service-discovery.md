@@ -4,7 +4,7 @@
 
 [Prometheus http_sd_config](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#http_sd_config) · [HTTP SD 응답 형식](https://prometheus.io/docs/prometheus/latest/http_sd/) · [file_sd_config](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#file_sd_config) · [relabel_config](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#relabel_config)
 
-**한 줄 요약:** 클라우드는 API로 인스턴스 목록과 태그를 알려 주지만, 온프레미스에는 그런 API가 없습니다. **CMDB(자산 대장)·DNS·파일**을 수집 대상의 원천으로 삼고, Prometheus의 서비스 디스커버리(SD)와 relabel로 "어느 랙·어느 스위치 포트의 서버인가"를 라벨로 붙입니다. 서버 입고·폐기 때 모니터링 설정을 손대지 않게 만드는 것이 목표입니다.
+서버를 추가할 때마다 Prometheus 설정에 주소를 직접 적으면 빠뜨리기 쉽습니다. 자산 대장이나 DNS에서 수집 대상을 찾아 등록하고 각 서버에 랙과 포트 정보를 붙입니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 서비스 디스커버리(SD) | 출석부 | 수집 대상 목록을 어디서 받아 올지. Prometheus는 30여 종 지원 |
-| static_configs | 손으로 쓴 명단 | 설정 파일에 주소를 직접 적음. 바뀔 때마다 설정 수정·재적재 |
-| file_sd | 공유 엑셀 | JSON/YAML 파일을 감시해 바뀌면 즉시 반영. 자동화 도구(Ansible 등)가 파일을 씀 |
+| 서비스 디스커버리(SD) | 출석부 | 새 서버가 생기거나 사라지면 지표를 수집할 대상 목록을 자동으로 갱신하는 기능 |
+| static_configs | 손으로 쓴 명단 | 설정 파일에 수집할 주소를 직접 적는 방식. 주소가 바뀌면 설정을 다시 읽어야 합니다. |
+| file_sd | 공유 엑셀 | 지정한 JSON이나 YAML 파일의 변경을 감지해 수집 대상을 갱신하는 방식 |
 | http_sd | 대장 API | URL을 주기적으로 GET. CMDB·NetBox 같은 시스템이 응답 |
 | dns_sd | 전화번호부 | A/AAAA/SRV 레코드로 대상 찾기. 라벨 정보는 없음 |
 | `__meta_*` 라벨 | 임시 메모 | SD가 붙여 주는 원재료 라벨. relabel이 끝나면 사라짐 |

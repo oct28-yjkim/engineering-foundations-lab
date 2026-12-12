@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#sdk와-운영) · [공식 문서: Python SDK](https://py.sdk.modelcontextprotocol.io/) · [SDK v2.3.0 릴리스](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) · [OpenTelemetry 전파 규칙(변경 사항)](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
 
-**한 줄 요약:** `@server.tool()` 한 줄 뒤에서 SDK는 함수 시그니처로 pydantic 인자 모델을 만들고, 들어온 줄을 디스패처가 id별 대기표에 맞춰 짝짓고, 미들웨어(상태 봉인·인증 컨텍스트)를 지나 핸들러를 부른 뒤 결과를 `structuredContent`와 텍스트로 바꿉니다. 운영에서는 이 경로의 구간별 지연·오류 층·자원 상한·종료 정리를 따로 재고, 한 번의 성공으로 전체 규격 준수를 주장하지 않습니다.
+`@server.tool()`을 붙인 함수는 어떻게 앱에서 호출할 수 있는 도구가 될까요? SDK가 함수의 인자에서 입력 규칙을 만들고, 요청을 검사해 함수를 실행한 뒤 결과를 응답으로 바꾸는 과정을 따라갑니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 디스패처(dispatcher) | 우체국 분류 담당 | 들어온 메시지를 요청·응답·알림으로 나누고 응답을 기다리는 요청과 짝지음 |
-| 대기표(pending map) | 번호표 목록 | 보낸 요청 id → 응답을 기다리는 대상. 타임아웃·취소 때 정리 |
+| 대기표(pending map) | 번호표 목록 | 보낸 요청의 번호와 그 답을 기다리는 대상을 짝지은 목록입니다. 시간이 초과되거나 취소되면 해당 항목을 지웁니다. |
 | 미들웨어(middleware) | 검문소 | 핸들러 앞뒤에서 공통 처리. 상태 봉인, 인증 컨텍스트 |
 | 인자 모델 | 신청서 검사표 | 함수 시그니처로 만든 pydantic 모델. `inputSchema`도 여기서 생성 |
 | 규격 준수 검사(conformance) | 공인 시험 | 규격의 모든 요구를 시험 묶음으로 확인. 스모크 테스트와 다름 |

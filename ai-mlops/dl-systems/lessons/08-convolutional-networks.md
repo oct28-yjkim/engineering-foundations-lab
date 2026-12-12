@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#08-합성곱-신경망) · 원 강의 [Lecture 10 - Convolutional Networks](https://www.youtube.com/watch?v=-5RPPjn0hPg) (68분) · [Lecture 14 - Implementing Convolutions](https://www.youtube.com/watch?v=7kclgMIcMq0) (80분), 모두 Kolter
 
-**한 줄 요약:** 합성곱은 "가까운 픽셀끼리만 상호작용 + 같은 필터를 모든 위치에 공유"라는 두 가정입니다. 파라미터가 수백만 배 줄고 이동 불변성이 생깁니다. 구현은 **as_strided로 만든 im2col 뷰 + 큰 행렬곱 한 번**, 역방향은 **필터를 뒤집은 합성곱**입니다.
+사진 속 같은 무늬가 왼쪽에 있든 오른쪽에 있든 찾으려면 어떻게 할까요? **합성곱**은 작은 필터를 옮겨 가며 모든 위치에 같은 계산을 적용합니다. 각 위치의 픽셀을 모아 이 계산을 행렬 곱으로 구현합니다.
 
 이 강의를 마치면:
 

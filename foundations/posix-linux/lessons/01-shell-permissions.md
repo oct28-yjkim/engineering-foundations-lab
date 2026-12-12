@@ -2,15 +2,17 @@
 
 [← 00 OS 계층](00-interfaces.md) · [학습 순서](../README.md) · [용어 사전](../glossary.md) · [02 파일과 FD →](02-file-descriptors.md)
 
-공백을 포함한 경로를 안전하게 전달하고 표준 오류와 종료 상태를 검산합니다. 파일을 읽을 수 있는지 조사할 때는 경로에 있는 디렉터리 권한도 확인합니다. [POSIX 셸 명세](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html) · [path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html)
+경로에 공백이 들어가면 셸이 파일 이름 하나를 여러 인수로 나눌 수 있습니다. 경로를 따옴표로 감싸고도 파일이 열리지 않으면 오류 메시지와 상위 디렉터리의 접근 권한을 확인합니다.
+
+[POSIX 셸 명세](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html) · [path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html)
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 인용 | 봉투 | 변수 값을 하나의 인수로 유지하는 셸 문법 |
-| 리다이렉션 | 통로 변경 | 파일 디스크립터를 파일이나 다른 FD에 연결 |
-| 종료 상태 | 작업 결과표 | 셸이 명령 성공·실패를 판단하는 정수 |
+| 인용 | 봉투 | 공백이 있는 경로나 변수 값을 한 인수로 전달하기 위해 따옴표로 감싸는 방법 |
+| 리다이렉션 | 통로 변경 | 명령이 입력을 읽거나 출력을 보내는 곳을 파일 등으로 바꾸는 방법 |
+| 종료 상태 | 작업 결과표 | 명령이 종료할 때 돌려주는 수. 셸에서는 0을 성공으로 봅니다. |
 | 탐색 권한 | 통과 카드 | 해당 디렉터리에서 이름을 찾아 다음 단계로 이동할 수 있는 실행 비트 |
 
 ## 2. 구조

@@ -2,15 +2,15 @@
 
 [← AWS 10](10-nlb-alb.md) · [AWS 코스](../README.md) · [대응표: 가중치 DNS](../../shared/service-map/02-traffic-dns.md#weighted-dns) · [다음: AWS 12 Flow Logs·Reachability →](12-flowlogs-reachability.md)
 
-**한 줄 요약:** Route 53 사설 호스팅 영역에 `app.lab.internal` 가중치 레코드 두 개를 만들고, 옛 경로(10의 NLB → ALB blue)에서 새 경로(ALB green 직결)로 **100/0 → 90/10 → 50/50 → 0/100**으로 옮긴 뒤 한 번 되돌립니다. 단계마다 spoke-a의 테스트 Lambda가 실제 응답 비율을 셉니다.
+서비스 주소 `app.lab.internal`은 유지하면서 10강의 기존 경로에서 새 경로로 옮깁니다. Route 53이 두 주소 중 하나를 선택할 가중치를 100/0 → 90/10 → 50/50 → 0/100으로 바꾸고, 단계마다 blue와 green의 실제 응답 비율을 셉니다. 전환을 되돌렸을 때의 응답도 확인합니다.
 
 ## 1. 쉬운 말 표
 
 | 용어 | 쉬운 말 |
 | --- | --- |
-| 사설 호스팅 영역 | 연결한 VPC 안에서만 보이는 DNS 영역 |
-| 가중치 레코드 | 같은 이름에 답을 여러 개 두고, 숫자 비율로 골라 주는 레코드 |
-| `SetIdentifier` | 같은 이름 레코드들을 구분하는 이름표(old, new) |
+| 사설 호스팅 영역 | 연결된 VPC에서 사용할 내부 도메인과 DNS 레코드를 관리합니다. |
+| 가중치 레코드 | 같은 이름에 여러 응답을 등록하고 각 응답이 선택될 비율을 가중치로 정합니다. |
+| `SetIdentifier` | 같은 도메인의 레코드를 구별하는 값입니다. 여기서는 old와 new로 구분합니다. |
 | TTL | 리졸버가 답을 기억하는 시간. 바꾼 가중치는 **TTL이 지나야** 반영 |
 | VPC 리졸버 | VPC 안에서 DNS를 물어보는 곳(VPC CIDR +2 주소). 답을 TTL 동안 캐시 |
 | 별칭(alias) 레코드 | AWS 리소스(ALB·NLB)를 가리키는 Route 53 전용 레코드. 대상 헬스를 볼 수 있음 |

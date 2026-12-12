@@ -1,5 +1,7 @@
 # 01 네트워크 — VPC · Transit Gateway · 라우팅 · SG · Prefix List · VPN · Route 53 Resolver · 흐름 기록 · 경로 분석
 
+사내망에서 클라우드 서버까지 연결되지 않으면 경로가 있는지, 그 경로에서 통신이 허용되는지 차례로 확인합니다.
+
 [← 대응표 목록](README.md) · [다음: 02 트래픽·DNS →](02-traffic-dns.md)
 
 ●● 많이 씀 · ● 씀 · 표시 없음 = 비교용 참고

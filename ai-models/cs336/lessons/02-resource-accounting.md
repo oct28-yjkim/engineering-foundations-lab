@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#02-자원-계산) · 원 강의 Lecture 2 "PyTorch, resource accounting" · [강의 자료(실행형 코드)](https://cs336.stanford.edu/lectures/?trace=lecture_02) · [영상 재생목록](https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · 과제 [A1 basics](https://github.com/stanford-cs336/assignment1-basics)
 
-**한 줄 요약:** 모델 학습 비용은 두 숫자로 거의 다 설명됩니다. 계산량은 `6 x 파라미터 수 x 토큰 수` FLOPs, 메모리는 AdamW 기준 파라미터당 12~16바이트. 이 둘과 GPU 사양표만 있으면 "며칠 걸리나, 몇 장 필요하나"를 냅킨 위에서 답할 수 있습니다.
+모델을 학습하는 데 며칠이 걸리고 GPU는 몇 장 필요할까요? 학습 시간은 연산량과 실제 처리 속도로, 필요한 GPU 수는 가중치와 학습 상태를 저장할 공간으로 가늠합니다. 계산에 쓴 가정이 바뀌면 추정치도 달라집니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | FLOP | 덧셈·곱셈 한 번 | 부동소수점 연산 1회. FLOPs는 개수, FLOP/s는 속도 |
 | 6ND | 학습 비용 공식 | 파라미터 N, 토큰 D일 때 학습 FLOPs ≈ 6·N·D |
-| MFU | 공장 가동률 | 실제 FLOP/s ÷ 사양표 FLOP/s. 0.5 이상이면 잘 짠 것 |
+| MFU | 공장 가동률 | 모델이 실제로 수행한 유효 연산 속도를 장비의 이론상 최대 연산 속도로 나눈 비율입니다. |
 | 텐서 | 숫자가 담긴 다차원 상자 | 저장소(storage) + 모양·보폭(stride). view는 복사 없음 |
 | bf16 | 큰 자, 거친 눈금 | 지수 8비트(fp32와 같은 범위) + 가수 7비트 |
 | 혼합 정밀도 | 계산은 빠른 자로, 장부는 정밀한 자로 | 행렬곱은 bf16, 가중치 원본·옵티마이저 상태는 fp32 |

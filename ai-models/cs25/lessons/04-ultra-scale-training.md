@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#04-수천-gpu-학습) · 원 강연 [V6 I The Ultra-Scale Talk: Scaling Training to Thousands of GPUs](https://www.youtube.com/watch?v=I5BKi32IEa8) (62분, 2026-04-23) · 강연자: Nouamane Tazi (Hugging Face, Ultra-Scale Playbook 주저자·Nanotron 개발자)
 
-**한 줄 요약:** 1조 파라미터를 15조 토큰으로, 한 스텝 약 1초에 학습하려면 모델·기울기·옵티마이저 상태·데이터·시퀀스·전문가를 GPU에 나눠야 한다. 모든 병렬화의 공통 목표는 **GPU가 놀지 않게 통신을 계산 뒤에 숨기는 것**이고, 핵심 요령은 "AllReduce = Reduce-Scatter + All-Gather"를 쪼개 재배치하는 것이다.
+GPU 수천 장이 서로의 계산 결과를 기다리느라 멈춰 있다면 장비를 늘려도 효과가 작습니다. 학습 작업을 어떻게 나눠야 한쪽에서 결과를 전송하는 동안 다른 계산을 계속할 수 있는지 살펴봅니다.
 
 이 강연을 마치면:
 
@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 기울기 누적 | 나눠 풀고 점수 합산 | 큰 배치를 작은 배치로 나눠 순서대로 forward·backward 후 합침 |
+| 기울기 누적 | 나눠 풀고 점수 합산 | 데이터를 작은 묶음으로 나눠 기울기를 여러 번 계산해 더한 뒤 가중치를 한 번 갱신합니다. |
 | AllReduce | 모두가 합계를 받음 | 여러 GPU 값의 분산 합 = Reduce-Scatter + All-Gather |
 | Reduce-Scatter | 합계를 조각내 나눠 가짐 | 합을 구하되 각 GPU는 자기 조각만 받음 |
 | All-Gather | 조각을 모아 전체 복원 | 각 GPU의 조각을 모두에게 모음 |

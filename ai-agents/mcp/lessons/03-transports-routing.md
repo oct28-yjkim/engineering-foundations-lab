@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#전송) · [공식 문서: stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) · [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
 
-**한 줄 요약:** stdio는 클라이언트가 서버를 자식 프로세스로 띄우고 **줄바꿈으로 구분한 JSON**을 stdin/stdout으로 주고받습니다. stdout은 프로토콜 전용이라 일반 로그는 stderr로 보내야 합니다. Streamable HTTP는 요청 하나를 POST 하나로 보내고 JSON 또는 SSE로 답합니다. 2026-07-28에서는 세션 ID가 없고, 대신 `MCP-Protocol-Version`·`Mcp-Method`·`Mcp-Name` 헤더가 본문과 **일치해야** 합니다.
+서버가 출력한 로그 한 줄이 왜 도구 호출을 망칠까요? stdio에서는 표준 출력의 각 줄을 JSON 메시지로 읽으므로 로그는 표준 오류로 보냅니다. Streamable HTTP에서는 POST 한 건에 요청 하나를 담고, 헤더와 본문이 일치하는지 확인합니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| stdio | 두 사람 사이의 전용 관 | 서버 프로세스의 표준 입력·출력으로 메시지 교환 |
+| stdio | 두 사람 사이의 전용 관 | 클라이언트가 실행한 서버의 표준 입력과 표준 출력으로 메시지를 주고받는 방식입니다. |
 | 프레이밍(framing) | 편지 봉투 경계 | 바이트 흐름에서 메시지 하나의 끝을 찾는 규칙. stdio는 줄바꿈(`\n`) |
 | stdout 오염 | 관에 다른 물건이 섞임 | 서버가 stdout에 JSON-RPC가 아닌 글을 씀 |
 | EOF | 관이 닫힘 | 클라이언트가 stdin을 닫음. stdio 서버의 종료 신호 |

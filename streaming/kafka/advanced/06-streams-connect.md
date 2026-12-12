@@ -1,5 +1,7 @@
 # K11–K12. 상태 있는 처리와 외부 시스템 연결
 
+스트림 처리 프로그램을 다시 시작한 뒤 이전 집계에 이어서 계산하려면 어떤 데이터가 남아 있어야 할까요? 중간 결과와 읽기 위치를 복원하고 외부 저장소에 반영하는 과정을 살펴봅니다.
+
 [← 이전 강의](05-kraft-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
 
 [커리큘럼](../curriculum.md) · 이전: [KRaft와 운영](05-kraft-operations.md) · 다음: [연구와 캡스톤](07-research-capstone.md)

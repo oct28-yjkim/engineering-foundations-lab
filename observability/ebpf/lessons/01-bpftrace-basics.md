@@ -4,7 +4,7 @@
 
 [bpftrace 원라이너 튜토리얼](https://github.com/bpftrace/bpftrace/blob/master/docs/tutorial_one_liners.md) · [언어 문서](https://github.com/bpftrace/bpftrace/blob/master/docs/language.md) · [표준 라이브러리](https://github.com/bpftrace/bpftrace/blob/master/docs/stdlib.md)
 
-**한 줄 요약:** bpftrace는 **커널 이벤트용 awk**입니다. "어디에 붙을지(probe) / 언제만 볼지(필터) / 무엇을 할지(동작)" 세 부분만 쓰면, 나머지(컴파일·로드·연결·결과 출력)는 bpftrace가 알아서 합니다.
+어느 프로그램이 파일을 가장 자주 열까요? bpftrace에 파일 열기 요청을 관찰할 지점과 집계 조건을 지정하면 프로그램별 호출 횟수를 셀 수 있습니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Probe | 센서를 붙일 위치 | `tracepoint:syscalls:sys_enter_openat`처럼 `종류:대상:이름` |
-| Filter (predicate) | 조건부 스위치 | `/comm == "curl"/`처럼 `/ /` 사이 조건. 참일 때만 동작 실행 |
-| Action | 센서가 할 일 | `{ }` 안의 코드. 출력·집계·변수 저장 |
+| Probe | 센서를 붙일 위치 | 관찰할 지점. 예를 들어 `tracepoint:syscalls:sys_enter_openat`는 파일 열기 요청이 들어온 시점입니다. |
+| Filter (predicate) | 조건부 스위치 | 어떤 경우에만 기록할지 정하는 조건. `/comm == "curl"/`은 프로그램 이름이 curl인 경우만 고릅니다. |
+| Action | 센서가 할 일 | 조건에 맞을 때 실행할 코드. `{ }` 안에 횟수를 세거나 결과를 출력하는 명령을 씁니다. |
 | 내장 변수 | 자동으로 채워지는 칸 | `pid`, `tid`, `comm`(프로세스 이름), `uid`, `nsecs`(나노초 시각), `elapsed`, `cpu`, `kstack`, `ustack`, `retval`, `args` |
 | Map `@` | 칠판 | `@name[key] = ...`. 커널 안에 저장되고 종료 시 자동 출력 |
 | 지역 변수 `$` | 메모지 | `$x = ...`. 한 번의 이벤트 처리 동안만 유효 |

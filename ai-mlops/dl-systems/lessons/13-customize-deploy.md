@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#13-사전학습-모델-맞춤과-배포) · 원 강의 [Lecture 23 - Model Deployment](https://www.youtube.com/watch?v=jCBrUisBQ0A) (Tianqi Chen) · 슬라이드 [Customize Pretrained Models](https://dlsyscourse.org/slides/augment-pretrained-models.pdf)
 
-**한 줄 요약:** 요즘은 처음부터 학습하기보다 **사전학습 모델을 고쳐 쓰고**(일부만 학습, LoRA, 입력·출력 단계 개입), 학습이 끝난 모델은 **추론 엔진이나 ML 컴파일러로 장비에 맞게 바꿔 배포**합니다. 두 작업 모두 "그래프를 어디서 자르고 무엇을 고정하나", "같은 그래프를 어떤 연산·정밀도로 다시 쓰나"라는 이 코스의 시스템 질문입니다.
+이미 학습한 모델을 새 작업에 쓸 때는 먼저 어느 부분을 그대로 두고 어디를 더 학습할지 정합니다. 학습이 끝나면 실제 장비에서 더 빠르게 실행할 수 있도록 연산 순서와 숫자 표현 방식을 조정합니다.
 
 이 강의를 마치면:
 

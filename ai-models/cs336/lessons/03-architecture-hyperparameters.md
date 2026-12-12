@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#03-구조와-하이퍼파라미터) · 원 강의 Lecture 3 "Architectures, hyperparameters" (Tatsu Hashimoto) · [슬라이드 PDF](https://github.com/stanford-cs336/lectures/blob/main/lecture_03.pdf) · [영상 재생목록](https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · 과제 [A1 basics](https://github.com/stanford-cs336/assignment1-basics)
 
-**한 줄 요약:** 2024~2025년에 나온 밀집 모델 20여 개를 펼쳐 보면 거의 모두 "LLaMA 비슷한" 구조(사전 정규화 + RMSNorm + RoPE + SwiGLU + 편향 없음)를 쓰고, 하이퍼파라미터도 좁은 범위에 몰려 있습니다. 가장 좋은 공부는 직접 해 보는 것, 두 번째는 남들의 경험을 모아 보는 것입니다.
+언어 모델을 만들 때 층 수와 너비는 어디서부터 정하면 좋을까요? 2024~2025년에 나온 밀집 모델 20여 개를 비교해 정규화 층을 두는 위치와 입력 순서를 표시하는 방식에서 어떤 선택이 반복되는지 살펴봅니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 잔차 흐름 | 층마다 메모를 덧붙이는 공용 노트 | x ← x + 블록(x). 원래 신호가 깊은 층까지 그대로 흐름 |
+| 잔차 흐름 | 층마다 메모를 덧붙이는 공용 노트 | 블록의 계산 결과를 원래 입력에 더해 다음 층으로 보냅니다. `x ← x + 블록(x)` |
 | 사전 정규화(pre-norm) | 노트는 건드리지 않고 읽을 때만 정리 | x + 블록(Norm(x)). 거의 모든 현대 LM |
 | RMSNorm | 평균 빼기를 생략한 LayerNorm | x / RMS(x) · g. 계산·메모리 이동이 적음 |
 | SwiGLU | 문지기가 달린 FFN | (SiLU(xW1) ⊙ xW3) W2. 게이트가 성능을 올림 |

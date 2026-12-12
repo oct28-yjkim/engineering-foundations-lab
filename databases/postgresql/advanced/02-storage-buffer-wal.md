@@ -1,5 +1,7 @@
 # M03–04. 저장 페이지, 버퍼, WAL과 내구성
 
+행을 수정한 뒤 저장을 확정하면 데이터 파일도 그 순간 바뀔까요? PostgreSQL이 메모리의 페이지를 수정하고 복구용 기록인 WAL을 남기는 순서를 살펴봅니다.
+
 [← 이전 강의](01-foundations-and-architecture.md) · [학습 순서·지원 범위](README.md) · [다음 강의 →](03-mvcc-ssi-locking.md)
 
 ## M03. 행을 바이트와 페이지로 내려가기

@@ -2,7 +2,7 @@
 
 [읽는 순서](../learning-path.md)
 
-요청 제어는 client가 보낸 요청을 **받아도 되는지 판단하고, 필요한 속성을 바꾸고, 어느 backend에 어떤 실행 예산으로 보낼지 정하는 것**입니다. HTTP method, hostname, path, header, body는 서로 다른 제어 대상입니다.
+주문 조회 요청이 들어오면 프록시는 접근을 허용할지, 요청 경로나 헤더를 바꿀지, 어느 서버로 전달할지 결정합니다. HTTP method, hostname, path, header, body는 서로 다른 제어 대상입니다.
 
 ## 1. 한 요청에서 물어볼 질문
 

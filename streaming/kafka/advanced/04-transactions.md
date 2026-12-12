@@ -1,5 +1,7 @@
 # K07–K08. 전달 의미와 Kafka 트랜잭션
 
+같은 메시지가 다시 도착해도 결제 결과가 한 번만 반영되려면 어디까지 한 작업으로 묶어야 할까요? Kafka 안에서 처리하는 기록과 외부 데이터베이스의 변경을 구분합니다.
+
 [← 이전 강의](03-consumer-groups.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-kraft-operations.md)
 
 [커리큘럼](../curriculum.md) · 이전: [소비자](03-consumer-groups.md) · 다음: [KRaft와 운영](05-kraft-operations.md)

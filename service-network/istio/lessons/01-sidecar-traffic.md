@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | Service mesh | 모든 서비스 사이에 깔린 전용 우편망 | 서비스 간 요청을 프록시가 대신 주고받으며 보안·라우팅·관측을 붙이는 구조 |
 | istiod | 우편망 본부 | Kubernetes의 Service·파드·정책을 읽어 각 Envoy에 xDS로 설정을 보내고, 인증서(신원)도 발급 |
-| Sidecar (istio-proxy) | 집집마다 붙은 개인 비서 | 앱 파드 안에 추가되는 Envoy 컨테이너. 들어오고 나가는 요청을 모두 대신 처리 |
+| Sidecar (istio-proxy) | 집집마다 붙은 개인 비서 | 앱과 같은 파드에서 실행되며 앱으로 들어오거나 나가는 요청을 대신 처리하는 Envoy 컨테이너 |
 | istio-init / istio-cni | 비서에게 우편물이 가도록 배선 공사 | 파드의 iptables 규칙을 바꿔 앱 트래픽을 15001(나가는)·15006(들어오는) 포트로 돌림 |
 | Injection | 비서 자동 배치 | namespace에 `istio-injection=enabled`가 있으면 새 파드에 sidecar를 자동 추가 |
 | Gateway (Gateway API) | 건물 정문 | 클러스터 밖 요청을 받는 Envoy. `gatewayClassName: istio`면 Istio가 Deployment·Service를 자동 생성 |

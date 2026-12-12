@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Troubleshoot](https://docs.opensearch.org/latest/troubleshoot/index/) · [Cluster allocation explain](https://docs.opensearch.org/latest/api-reference/cluster-api/cluster-allocation/) · [Disk watermark 설정](https://docs.opensearch.org/latest/install-and-configure/configuring-opensearch/cluster-settings/) · [운영 런북](../operations.md)
 
-**한 줄 요약:** 장애 대응은 **증상(HTTP 상태·오류 유형) → 범위(클러스터·노드·인덱스·요청) → 원인 API → 조치 → 같은 입력으로 검증** 순서로 좁힙니다. OpenSearch 오류는 대부분 `error.type`과 상태 코드만 봐도 어느 층의 문제인지 갈립니다. 이 강의는 실제 운영에서 자주 만나는 네 가지 장애를 단일 노드에서 일부러 만들고 같은 순서로 풀어 봅니다.
+문서를 추가할 수 없다면 모든 인덱스에서 실패하는지, 특정 요청만 실패하는지 먼저 확인합니다. 단일 노드에서 장애 네 가지를 재현해 상태 코드와 `error.type`으로 원인을 좁히고, 조치한 뒤 같은 요청으로 복구를 확인합니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 런북(runbook) | 응급 처치 순서표 | 증상별로 볼 API와 조치를 적은 문서([운영 런북](../operations.md)) |
-| 분류(triage) | 응급실 접수 | 상태 코드·오류 유형으로 문제 층을 먼저 가르는 일 |
+| 분류(triage) | 응급실 접수 | 상태 코드와 오류 유형을 보고 개별 요청, 인덱스, 노드 중 어디부터 점검할지 정하는 작업 |
 | 할당 필터(allocation filter) | "이 건물에만 둬라" 규칙 | `index.routing.allocation.require/include/exclude.*`로 샤드를 둘 노드를 제한 |
 | flood stage | 창고 만수위 | 디스크 사용 95%(기본). 넘으면 그 노드 샤드를 가진 인덱스에 쓰기 차단 |
 | `read_only_allow_delete` | 읽기·삭제만 허용 | flood stage에서 자동으로 걸리는 인덱스 차단. 디스크가 내려가면 자동 해제 |

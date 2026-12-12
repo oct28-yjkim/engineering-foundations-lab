@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 명시적 잠금](https://www.postgresql.org/docs/18/explicit-locking.html) · [pg_locks](https://www.postgresql.org/docs/18/view-pg-locks.html) · [잠금 관련 설정](https://www.postgresql.org/docs/18/runtime-config-locks.html)
 
-**한 줄 요약:** MVCC 덕분에 읽기와 쓰기는 서로 안 기다리지만, **같은 행을 동시에 고치는 쓰기끼리**와 **테이블 구조를 바꾸는 DDL**은 기다립니다. 기다림은 `pg_stat_activity`의 `wait_event`와 `pg_blocking_pids()`로 보이고, 서로 기다리는 순환이 생기면 PostgreSQL이 한쪽을 강제로 실패시킵니다(deadlock).
+두 연결이 같은 주문을 동시에 고치려 하면 한쪽은 잠금이 풀릴 때까지 기다립니다. `pg_stat_activity`에서 무엇을 기다리는지 보고 `pg_blocking_pids()`로 어떤 연결이 막고 있는지 찾습니다. 서로 기다리는 **교착 상태**도 재현합니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 행 잠금 | 책상 위 서류에 붙인 "작업 중" 메모 | UPDATE·DELETE·`FOR UPDATE`가 행에 표시. 행의 xmax에 기록되고 pg_locks에 행마다 보이지 않음 |
-| transactionid 잠금 | "그 사람 일 끝날 때까지 대기" | 행이 잠겨 있으면 그 행을 잠근 **트랜잭션이 끝나기를** 기다림 |
+| transactionid 잠금 | "그 사람 일 끝날 때까지 대기" | 행을 잠근 작업이 끝날 때까지 기다릴 때 표시되는 잠금 |
 | 테이블 잠금 | 방 출입 규칙 | 8단계 모드. SELECT도 가장 약한 `AccessShareLock`을 잡음 |
 | `AccessExclusiveLock` | 방 전체 폐쇄 | `ALTER TABLE`, `DROP`, `TRUNCATE`가 잡음. SELECT까지 막음 |
 | 잠금 대기열 | 줄서기 | 먼저 줄 선 강한 잠금 요청이 있으면, 뒤에 온 약한 요청도 그 뒤에 섬 |

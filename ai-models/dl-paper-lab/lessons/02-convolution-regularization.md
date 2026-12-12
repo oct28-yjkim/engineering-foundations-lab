@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#02-합성곱과-일반화) · 원전: [DL02 LeNet(LeCun 등, 1998)](https://bottou.org/papers/lecun-98h) · [DL08 Dropout(2014)](https://jmlr.org/papers/volume15/srivastava14a/srivastava14a.pdf) · [DL09 BatchNorm(2015)](https://proceedings.mlr.press/v37/ioffe15.pdf) · [DL10 ResNet(2015)](https://arxiv.org/abs/1512.03385) · [논문 지도](../papers.md)
 
-**한 줄 요약:** 합성곱(convolution) 층은 **작은 필터 하나를 입력의 모든 위치에 같은 가중치로** 대어 봅니다. 그래서 파라미터가 적고, 같은 무늬는 어디 있든 같은 방식으로 찾습니다. 위치마다 쓴 필터가 같으므로 역전파에서는 모든 위치의 기여를 **더해** 한 필터를 고칩니다. 깊은 합성곱 신경망을 학습시키는 부품(Dropout, BatchNorm, 잔차 연결)은 학습 모드와 평가 모드에서 다르게 동작합니다.
+입력의 여러 위치에서 같은 무늬를 찾을 때 합성곱 층은 필터 하나를 옮겨 가며 씁니다. 그렇다면 이 필터를 고칠 때는 어느 위치의 계산을 기준으로 삼아야 할까요? 각 위치에서 온 기울기를 더해 하나의 필터를 갱신하는 과정을 확인합니다.
 
 이 강의를 마치면:
 

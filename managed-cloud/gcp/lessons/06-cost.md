@@ -2,7 +2,7 @@
 
 [← GCP 05](05-observability.md) · [GCP 코스](../README.md) · [공통 강의 06](../../shared/lessons/06-cost.md) · [다음: GCP 07 장애 훈련 →](07-incident-drills.md)
 
-**한 줄 요약:** 라벨로 리소스를 묶어 보고, **붙지 않은 디스크·예약만 된 IP·남은 클러스터와 DB**를 찾고, Recommender의 유휴 리소스 추천을 읽고, **Cloud Billing Catalog API**로 시간당 단가를 직접 조회합니다. 상세 비용 분석은 BigQuery 청구 내보내기로 합니다.
+실습을 끝낸 프로젝트에 비용이 계속 발생한다면 라벨별로 자원을 모아 보세요. 연결되지 않은 디스크나 예약 IP, 아직 실행 중인 클러스터와 DB를 찾습니다. Cloud Billing Catalog API에서 시간당 단가를 확인하고 BigQuery에 내보낸 청구 데이터로 실제 비용을 분석합니다.
 
 ## 1. GCP에서의 이름
 

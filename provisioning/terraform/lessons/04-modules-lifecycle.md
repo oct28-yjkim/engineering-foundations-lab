@@ -4,7 +4,7 @@
 
 [과정](../curriculum.md) · [소스 지도](../source-reading.md) · [환경 준비](../../shared/environment.md)
 
-**한 줄 요약:** Terraform은 resource를 **주소**로 기억합니다. 주소가 바뀌면 "옛것 삭제 + 새것 생성"으로 봅니다. `moved`·`import`·`removed` 블록과 `lifecycle` 설정으로 주소와 교체 방식을 직접 제어합니다.
+코드에서 자원 이름만 바꿨는데 Terraform이 기존 자원을 삭제하고 새로 만들겠다고 합니다. 이름을 바꾸면서 자원을 식별하는 **주소**도 달라졌기 때문입니다. `moved`로 두 주소가 같은 자원을 가리킨다고 알려 주고 변경 계획을 다시 비교합니다.
 
 이 강의를 마치면:
 
@@ -18,15 +18,15 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Module | 조립 키트 | 변수(입력)·resource·output을 묶은 폴더. `module "billing" { source = "./modules/service" }` |
+| Module | 조립 키트 | 변수, 자원, 출력값을 함께 정의한 폴더입니다. `module "billing" { source = "./modules/service" }`처럼 불러옵니다. |
 | Root module | 작업대 | `terraform`을 실행하는 폴더 자체 |
-| 주소 (address) | 사물함 번호 | `module.billing.terraform_data.this`, `terraform_data.server["web"]` |
+| 주소 (address) | 사물함 번호 | Terraform이 관리 대상을 구분하는 이름입니다. `module.billing.terraform_data.this`, `terraform_data.server["web"]` 등이 있습니다. |
 | `count` | 번호표 | 0, 1, 2…로 여러 개. 중간을 빼면 뒤 번호가 당겨짐 |
 | `for_each` | 이름표 | 키(`"web"`, `"api"`)로 여러 개. 하나 빼도 다른 것은 그대로 |
 | `moved` 블록 | 사물함 이사 신고 | "옛 주소 = 새 주소"라고 알려 삭제·생성 대신 이름만 바꿈 |
 | `import` 블록 | 전입 신고 | 이미 존재하는 객체를 state에 등록 |
 | `removed` 블록 | 전출 신고 | state에서 빼되 실제 객체는 남김(`destroy = false`) |
-| `lifecycle` | 취급 주의 스티커 | 교체 순서, 삭제 금지, 변경 무시, 교체 연동 규칙 |
+| `lifecycle` | 취급 주의 스티커 | 자원의 교체 순서, 삭제 금지, 무시할 변경, 다른 자원과의 교체 조건을 지정합니다. |
 
 ## 2. 구조
 

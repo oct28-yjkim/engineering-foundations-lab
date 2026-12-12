@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#12-클라우드-웨어하우스) · 원 강의 [#17 Google BigQuery/Dremel](https://www.youtube.com/watch?v=VOZax1tbvxw), [#18 Databricks Photon](https://www.youtube.com/watch?v=PwnUf6_0H0k), [#19 Snowflake](https://www.youtube.com/watch?v=NhWp1bTG0Cw) · 필수 논문 [Dremel: A Decade of Interactive SQL Analysis at Web Scale (VLDB 2020)](https://15721.courses.cs.cmu.edu/spring2024/papers/17-bigquery/p3461-melnik.pdf), [Photon (SIGMOD 2022)](https://15721.courses.cs.cmu.edu/spring2024/papers/18-databricks/sigmod_photon.pdf), [The Snowflake Elastic Data Warehouse (SIGMOD 2016)](https://15721.courses.cs.cmu.edu/spring2024/papers/19-snowflake/p215-dageville-snowflake.pdf)
 
-**한 줄 요약:** 세 시스템은 지금까지 배운 기법(열 저장, 벡터화, 컴퓨트·저장 분리, 해시 조인)을 모두 쓴다. 차이는 **분산을 어떻게 다루나**에 있다. BigQuery는 모든 단계 사이에 메모리 셔플 서비스를 두고 그것을 "저장 지점" 삼아 계획을 바꾼다. Photon은 JVM Spark 안에 C++ 벡터화 엔진을 끼워 넣었다. Snowflake는 S3 위에서 consistent hashing 캐시와 work stealing으로 탄력성을 얻었다.
+여러 서버에서 매출을 나눠 계산하면 중간 결과를 옮기는 시간까지 걸립니다. BigQuery가 중간 결과를 교환하는 방식, Photon이 여러 행을 한꺼번에 계산하는 방식, Snowflake가 이미 읽은 데이터를 다시 쓰는 방식을 비교합니다.
 
 이 강의를 마치면:
 
@@ -21,7 +21,7 @@
 | Broadcast join | 작은 표를 전원에게 복사 | 작은 테이블 전체를 모든 노드에 보내 큰 테이블은 안 움직임 |
 | 동적 재분할 | 너무 큰 상자를 쪼개 다시 배정 | 셔플 파티션이 쏠리면 실행 중에 더 잘게 나눔 |
 | Capacitor | BigQuery 열 파일 형식 | Dremel 레코드 분해(repetition/definition level) 기반([02강](02-encoding-compression.md)) |
-| Photon | Spark 안의 C++ 엔진 | 각 executor JVM 안에서 JNI로 호출되는 벡터화 라이브러리 |
+| Photon | Spark 안의 C++ 엔진 | Spark 실행기 안에서 여러 행을 묶어 계산하는 엔진. 실행기의 JVM이 JNI로 호출합니다. |
 | Micro-adaptivity | 배치마다 맞춤 처리 | "이 배치는 전부 ASCII", "NULL 없음"이면 빠른 경로 사용 |
 | Virtual warehouse | 빌려 쓰는 계산 팀 | Snowflake의 EC2 워커 묶음. 켜져 있는 시간만큼 과금 |
 | Micro-partition | 작은 불변 파일 | Snowflake 저장 단위(비압축 50~500MB), min/max로 건너뛰기 |

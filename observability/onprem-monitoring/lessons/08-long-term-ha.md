@@ -4,7 +4,7 @@
 
 [Thanos 구성 요소](https://thanos.io/tip/thanos/quick-tutorial.md/) · [Thanos Query 중복 제거](https://thanos.io/tip/components/query.md/#deduplication) · [Thanos Compactor·다운샘플링](https://thanos.io/tip/components/compact.md/) · [Grafana Mimir](https://grafana.com/docs/mimir/latest/) · [Prometheus 저장소 용량 계산](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects)
 
-**한 줄 요약:** Prometheus 한 대는 **로컬 디스크 한 곳에, 보통 2주 정도만** 저장합니다. 그 서버가 죽으면 수집도 알림도 멈춥니다. 같은 설정의 Prometheus를 **두 대** 돌리고(HA 쌍), **Thanos**로 두 대의 결과를 중복 없이 합쳐 보며, 블록을 **객체 저장소**에 올려 몇 년치를 보관합니다.
+Prometheus 두 대가 같은 서버를 관찰하면 한 대가 멈춰도 수집이 이어집니다. Thanos로 두 기록을 중복 없이 조회하고 오래 보관할 데이터는 객체 저장소로 옮깁니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| HA 쌍 | 기록원 두 명 | 같은 대상을 같은 간격으로 수집하는 Prometheus 2대. 서로 통신하지 않음 |
+| HA 쌍 | 기록원 두 명 | 서로 독립적으로 같은 대상을 같은 간격으로 관찰하는 Prometheus 두 대 |
 | external_labels | 기록원 이름표 | 그 Prometheus가 내보내는 모든 데이터에 붙는 라벨. LAB: `dc=dc1`, `replica=a|b` |
-| 블록 | 묶은 장부 | TSDB가 일정 시간(기본 2h, LAB 5m)마다 만드는 불변 파일 묶음(index + chunks + meta.json) |
+| 블록 | 묶은 장부 | 시간 구간별 측정값과 인덱스를 모아 둔 파일 묶음. 기본 2시간, 실습에서는 5분 단위로 만듭니다. |
 | 객체 저장소 | 문서 보관 창고 | S3 호환 저장소. 온프레미스는 Ceph RGW, SeaweedFS, 상용 스토리지 어플라이언스 등 |
 | Sidecar | 운반원 | Prometheus 옆에서 새 블록을 객체 저장소에 올리고, 최근 데이터 쿼리를 대신 받음 |
 | Store Gateway | 창고 사서 | 객체 저장소의 오래된 블록을 쿼리에 응답 |

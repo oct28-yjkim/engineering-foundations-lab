@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#도구리소스프롬프트) · [공식 문서: Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) · [Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources) · [Caching](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
 
-**한 줄 요약:** 도구는 `inputSchema`(JSON Schema 2020-12)로 인자 모양을 알리고 `outputSchema`로 결과 모양을 약속합니다. 하지만 스키마는 **모양**만 정합니다. 재고·권한·중복 같은 업무 규칙은 핸들러가 따로 검사하고, 힌트(annotations)는 권한 증명이 아닙니다. `ttlMs`·`cacheScope`는 결과를 얼마나, 누구와 함께 다시 써도 되는지 알려 주는 힌트입니다.
+수량이 정수라는 조건을 만족해도 남은 재고보다 많이 예약할 수는 없습니다. 도구의 입력과 출력 형식은 `inputSchema`와 `outputSchema`로 정하고, 재고와 권한은 도구를 실행하는 코드에서 확인합니다.
 
 이 강의를 마치면:
 
@@ -18,8 +18,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 입력 스키마(`inputSchema`) | 신청서 양식 | 도구 인자의 JSON Schema. 타입·필수·범위 |
-| 출력 스키마(`outputSchema`) | 영수증 양식 | 있으면 `structuredContent`가 이 모양을 따라야 함 |
+| 입력 스키마(`inputSchema`) | 신청서 양식 | 도구를 호출할 때 반드시 넣을 값과 각 값의 자료형, 허용 범위를 정하는 규칙입니다. |
+| 출력 스키마(`outputSchema`) | 영수증 양식 | 도구가 돌려준 `structuredContent`가 따라야 하는 형식입니다. |
 | `structuredContent` | 기계가 읽는 영수증 | 결과의 JSON 값(2026-07-28부터 객체 외 값도 허용) |
 | `content` | 사람이 읽는 메모 | 텍스트·이미지 등 블록 목록. 출력 스키마가 있어도 함께 옴 |
 | `isError` | 일이 실패했다는 표시 | 도구 실행·입력 오류를 결과 안에 담음. JSON-RPC `error`와 다른 층 |

@@ -4,7 +4,7 @@
 
 초당 100건씩 주문을 받는 서점에서 배송 프로그램이 60초 멈췄습니다. 다시 켜니 초당 120건을 처리합니다. 밀린 주문 6,000건을 120으로 나눠 **50초 후 정상화**라고 공지해도 될까요?
 
-시계를 두 개로 나눠 봅시다. 하나는 프로그램이 다시 켜진 시각을, 다른 하나는 기다리는 주문이 사라진 시각을 기록합니다.
+프로그램이 다시 켜진 시각과 밀린 주문을 모두 처리한 시각을 따로 기록합니다. 처리하는 동안에도 새 주문이 들어오니까요.
 
 [용어 사전](../glossary.md) · [Amazon Builders’ Library의 대기열 적체 사례](https://builder.aws.com/content/3EuRcgkTP1MI0c7zM8W6HL3WIqA/avoiding-insurmountable-queue-backlogs) · [SQS의 CloudWatch 지표](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html)
 

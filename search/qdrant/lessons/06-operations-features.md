@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Administration(strict mode)](https://qdrant.tech/documentation/ops-configuration/administration/) · [Collections(별칭)](https://qdrant.tech/documentation/manage-data/collections/#collection-aliases) · [Snapshots](https://qdrant.tech/documentation/snapshots/) · [Security](https://qdrant.tech/documentation/security/)
 
-**한 줄 요약:** 운영에서 쓰는 네 가지 장치입니다. **strict mode**는 컬렉션별로 비싼 요청(큰 `limit`, 인덱스 없는 필터, 큰 `hnsw_ef`)을 거부합니다. **별칭(alias)** 은 클라이언트가 쓰는 이름과 실제 컬렉션을 분리해 새 컬렉션으로 한 번에 갈아탑니다. **스냅샷(snapshot)** 은 컬렉션 하나를 파일로 떠서 다른 이름·다른 서버로 복원합니다. **API 키와 JWT**는 누가 무엇을 읽고 쓸 수 있는지 정합니다. 네 가지는 서로를 대신하지 않습니다.
+새 컬렉션을 만들 때마다 앱의 검색 주소까지 바꿔야 할까요? 앱이 **별칭**을 쓰면 별칭이 가리키는 컬렉션만 바꿔도 됩니다. 전환과 복구를 연습하고, 요청의 크기를 제한하는 설정과 접근 권한을 구분합니다.
 
 이 강의를 마치면:
 
@@ -20,7 +20,7 @@
 | strict mode | 놀이기구 탑승 제한 | 컬렉션 설정 `strict_mode_config`. 켜면 한도를 넘는 요청을 400으로 거부 |
 | `max_query_limit` | 한 번에 꺼낼 수 있는 수 | 쿼리 `limit` 상한 |
 | `unindexed_filtering_retrieve` | 인덱스 없는 조건 금지 | `false`면 페이로드 인덱스가 없는 필드로 필터하는 읽기를 거부 |
-| 별칭(alias) | 문패 | 컬렉션을 가리키는 다른 이름. 클라이언트는 별칭만 앎 |
+| 별칭(alias) | 문패 | 앱이 실제 컬렉션 이름 대신 쓰는 이름. 앱을 수정하지 않고도 연결된 컬렉션을 바꿀 수 있습니다. |
 | 원자적 전환 | 문패를 한 번에 갈아 끼우기 | 별칭 삭제·생성을 한 요청에 넣으면 중간 상태 없이 바뀜 |
 | 스냅샷(snapshot) | 상자 통째로 사진 찍기 | 컬렉션(샤드)의 데이터·설정을 `.snapshot` 파일 하나로 |
 | 복원(recover) | 사진으로 상자 다시 만들기 | `PUT /collections/새이름/snapshots/recover` + 파일 위치 |

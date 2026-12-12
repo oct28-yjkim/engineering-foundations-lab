@@ -23,7 +23,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| ResourceManager(RM) | 배정 사무소장 | 클러스터 자원 전체를 보는 YARN 관리 프로세스. 스케줄러 + 애플리케이션 관리자(ApplicationsManager) |
+| ResourceManager(RM) | 배정 사무소장 | 클러스터 전체의 자원을 배분하는 YARN 프로세스. 스케줄러와 애플리케이션 관리자(ApplicationsManager)로 구성됩니다. |
 | 스케줄러(scheduler) | 배정 규칙표 | 어느 큐·애플리케이션에 자원을 줄지 정하는 RM 안의 부품. 기본 Capacity Scheduler |
 | NodeManager(NM) | 현장 반장 | 노드마다 하나. 컨테이너 시작·감시·종료, 노드 자원과 상태를 RM에 하트비트로 보고 |
 | ApplicationMaster(AM) | 작업 현장 감독 | 애플리케이션마다 하나. 첫 컨테이너로 뜨고, 나머지 컨테이너를 RM에 요청해 태스크를 배치 |

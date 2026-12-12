@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#10-쿼리-실행) · 원 강의 [#13 Query Execution](https://www.youtube.com/watch?v=E-UUd6cB57w) · [#14 Parallel Query Execution](https://www.youtube.com/watch?v=Kzf1hGjtZOU) · 노트 [13-queryexecution1.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/13-queryexecution1.pdf) · [14-queryexecution2.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/14-queryexecution2.pdf)
 
-**한 줄 요약:** 처리 모델은 "누가 연산자를 부르고(제어 흐름) 데이터를 얼마씩 넘기나(데이터 흐름)"의 선택이다. 한 튜플씩(**반복자, Volcano**), 전부 한 번에(**물질화**), 배치로(**벡터화**). 현대 OLAP는 벡터화이고, 병렬 실행은 **exchange 연산자**로 같은 파이프라인을 여러 개 돌려 합친다.
+조건에 맞는 행을 골라 합계를 낼 때, 한 행을 찾을 때마다 다음 단계로 넘길까요? 모두 모은 뒤 넘길까요? 여러 행을 한 묶음으로 넘기는 방법까지 비교해 함수 호출 횟수와 중간 결과가 차지하는 메모리의 차이를 봅니다.
 
 이 강의를 마치면:
 
@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 파이프라인 | 컨베이어 벨트 | 튜플이 멈추지 않고 흐르는 연산자 연쇄 |
+| 파이프라인 | 컨베이어 벨트 | 한 단계의 결과를 곧바로 다음 단계가 받아 처리하도록 연결한 연산의 흐름 |
 | 파이프라인 브레이커 | 벨트 끝 창고 | 자식 입력을 다 받아야 출력 가능(해시 조인 build, 정렬) |
 | 반복자 모델 | 한 개씩 건네기 | 연산자마다 `next()`가 튜플 하나를 반환 |
 | 물질화 모델 | 상자째 건네기 | 연산자가 결과 전체를 한 번에 반환 |

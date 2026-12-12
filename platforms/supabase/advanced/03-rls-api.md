@@ -1,5 +1,7 @@
 # SU05–SU06. 반례로 증명하는 tenant 격리와 Data API
 
+같은 테이블을 쓰는 두 고객이 서로의 데이터를 읽을 수 없어야 합니다. 각 계정으로 허용할 요청과 거부할 요청을 보내 행별 접근 정책을 확인합니다.
+
 [← 이전 강의](02-auth-jwt.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-realtime.md)
 
 [커리큘럼](../curriculum.md) · 이전: [인증](02-auth-jwt.md) · 다음: [Realtime](04-realtime.md)

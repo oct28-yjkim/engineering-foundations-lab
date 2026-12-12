@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Distributed deployment](https://qdrant.tech/documentation/scaling/distributed_deployment/) · [Consistency guarantees](https://qdrant.tech/documentation/scaling/consistency-guarantees/)
 
-**한 줄 요약:** 분산 모드에서 Qdrant 노드는 서로를 **피어(peer)** 라고 부르고, 컬렉션 목록·샤드 배치 같은 **메타데이터는 Raft 합의**로 맞춥니다. 포인트 데이터는 Raft가 아니라 샤드의 **복제본(replica)** 사이에서 직접 전달되며, 쓰기는 `write_consistency_factor`개 복제본이 성공해야, 읽기는 `consistency` 값만큼 복제본이 답해야 성공합니다. 노드 하나를 끄고 쓰기·읽기가 각 설정에서 어떻게 되는지 직접 봅니다. 특히 읽기 `majority`는 이름과 달리 **모든 복제본에 묻기 때문에** 노드 하나만 꺼져도 실패합니다.
+Qdrant 서버가 여러 대라면 어느 서버가 데이터를 갖고 있는지부터 알아야 합니다. 서버들은 **Raft**로 샤드의 배치 정보를 맞추고, 실제 데이터는 복제본끼리 주고받습니다. 몇 개의 복제본이 응답해야 읽기와 쓰기가 성공하는지 각각 확인합니다.
 
 이 강의를 마치면:
 
@@ -21,7 +21,7 @@
 | Raft 합의 | 회의록 다수결 | 컬렉션 생성·설정·샤드 배치 같은 **메타데이터**를 과반 피어가 승인해야 확정. 포인트 데이터는 여기 안 거침 |
 | 리더(leader) | 회의 진행자 | Raft에서 메타데이터 변경을 받아 퍼뜨리는 피어. term이 바뀌면 다시 뽑음 |
 | 샤드(shard) | 상자를 나눈 칸 | 컬렉션을 `shard_number`개로 나눔. 포인트 ID 해시로 칸이 정해짐 |
-| 복제본(replica) | 칸의 사본 | 샤드마다 `replication_factor`개. 서로 다른 피어에 둠 |
+| 복제본(replica) | 칸의 사본 | 하나의 샤드를 다른 서버에도 보관한 사본. `replication_factor`로 샤드마다 둘 사본 수를 정합니다. |
 | `write_consistency_factor` | 몇 명이 받아 적어야 성공인가 | 쓰기가 성공으로 끝나려면 성공해야 하는 복제본 수 |
 | 읽기 `consistency` | 몇 명에게 물어볼까 | 숫자(그 수만큼), `quorum`, `majority`, `all` |
 | 복제본 상태 | 사본이 믿을 만한가 | `Active` 정상 · `Dead` 쓰기를 놓쳐 최신 아님 · `Partial` 복구 중 등 |

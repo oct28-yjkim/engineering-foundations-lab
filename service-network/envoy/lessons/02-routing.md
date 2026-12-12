@@ -4,7 +4,7 @@
 
 [Route 설정 API](https://www.envoyproxy.io/docs/envoy/v1.40.2/api-v3/config/route/v3/route_components.proto) · [traffic shifting](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/http/http_conn_man/traffic_splitting) · [header 조작](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/http/http_conn_man/headers)
 
-**한 줄 요약:** route 한 줄은 **"어떤 요청이면(match) → 어디로, 어떻게 바꿔서(action)"** 입니다. 이 강의에서 카나리 배포(10%만 v2), 테스트용 header 분기, 경로 rewrite, 점검 화면 응답을 한 설정에 넣어 봅니다.
+새 버전으로 요청의 10%만 보내면서 테스트 요청은 항상 새 버전에서 처리하려고 합니다. Envoy가 요청의 헤더를 먼저 확인하고 나머지 요청을 비율에 따라 나누도록 규칙을 정합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| match | 안내판의 조건 | `prefix`(앞부분), `path`(정확히), `headers`(header 값), `query_parameters` |
-| weighted_clusters | 추첨 상자 | 요청마다 가중치 비율로 cluster를 뽑음. 카나리 배포에 사용 |
-| header 분기 | VIP 전용 통로 | `x-canary: true`처럼 특정 header가 있는 요청만 다른 곳으로 |
+| match | 안내판의 조건 | 요청의 경로와 헤더 등을 확인해 이 규칙을 적용할지 결정하는 조건 |
+| weighted_clusters | 추첨 상자 | 여러 서버 그룹 중 하나를 요청마다 정해 둔 가중치에 따라 고르는 설정 |
+| header 분기 | VIP 전용 통로 | 예를 들어 `x-canary: true`가 붙은 요청만 새 버전으로 보내는 규칙 |
 | prefix_rewrite | 주소 고쳐 쓰기 | `/api/headers` → `/headers`로 바꿔 backend에 전달 |
 | direct_response | 문 앞 안내문 | backend에 안 보내고 Envoy가 바로 응답 |
 | request_headers_to_add | 들어가는 편지에 메모 붙이기 | backend가 받는 요청에 header 추가 |

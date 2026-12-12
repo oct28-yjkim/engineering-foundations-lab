@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#05-사전학습의-미래) · 원 강연 [V6 I From Next-Token Prediction to Next-Generation Intelligence: The Future of Pretraining](https://www.youtube.com/watch?v=e_H_tkpCAK4) (58분, 2026-04-30) · 강연자: Shrimai Prabhumoye (Mistral AI, 전 NVIDIA Nemotron 데이터·사전학습)
 
-**한 줄 요약:** 인간이 만든 텍스트는 2030년 무렵 거의 다 쓰인다(Epoch AI 전망). 같은 데이터로 더 배우려면 세 가지를 바꾼다. ① **순서**: 1단계는 다양성, 2단계는 고품질(2단계 사전학습). ② **추론 데이터를 앞당겨** 사전학습부터 넣기. ③ **생각하며 배우기**: 다음 토큰을 맞히기 전에 생각을 만들고, 그 생각이 예측을 얼마나 돕는지(정보 이득)를 보상으로 주는 RLP.
+같은 자료를 읽혀도 읽는 순서에 따라 모델의 성능이 달라질까요? 다양한 글을 먼저 학습한 뒤 엄선한 자료를 반복하는 방법과, 풀이 과정을 사전학습부터 포함하는 방법을 살펴봅니다.
 
 이 강연을 마치면:
 

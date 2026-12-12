@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Data Import](https://duckdb.org/docs/2.0/data/overview) · [Parquet](https://duckdb.org/docs/2.0/data/parquet/overview)
 
-**한 줄 요약:** DuckDB는 CSV·Parquet·JSON 파일을 **테이블처럼** 읽습니다. CSV는 앞부분을 보고 형식을 **추측(sniffing)** 하고, Parquet는 파일 안의 **row group 통계와 폴더 이름(hive 파티션)** 을 써서 필요한 부분만 읽습니다.
+CSV와 Parquet 파일을 가져와 SQL로 바로 조회해 봅니다. DuckDB는 CSV에서 값을 읽어 열의 자료형을 추정합니다. Parquet에서는 파일에 남은 통계와 폴더 이름을 활용해 조건에 맞지 않는 데이터를 건너뜁니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | Sniffer | 처음 몇 줄 보고 양식 알아채기 | CSV의 구분자·따옴표·헤더·열 타입을 자동 추측하는 단계 |
-| Parquet | 열 지향 압축 파일 | 열별로 저장하고 row group마다 min/max 통계를 담은 분석용 파일 형식 |
+| Parquet | 열 지향 압축 파일 | 열별로 데이터를 저장하고 행 묶음마다 최솟값과 최댓값 같은 통계를 담을 수 있는 분석용 파일 형식 |
 | Projection pushdown | 필요한 열만 꺼내기 | 쿼리에 쓰는 열의 데이터만 파일에서 읽음 |
 | Filter pushdown | 목차 보고 필요한 장만 펴기 | 조건과 안 맞는 row group·파일을 통계로 건너뜀 |
 | Hive 파티션 | 연도별 폴더에 나눠 담기 | `city=busan/` 같은 폴더 이름을 열 값으로 쓰는 방식 |

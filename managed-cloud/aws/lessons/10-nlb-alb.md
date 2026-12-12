@@ -2,18 +2,18 @@
 
 [← AWS 09](09-transit-gateway.md) · [AWS 코스](../README.md) · [대응표: 트래픽 진입](../../shared/service-map/02-traffic-dns.md#nlb-alb) · [다음: AWS 11 가중치 DNS →](11-weighted-dns-cutover.md)
 
-**한 줄 요약:** 09의 shared VPC에 internal ALB(대상 = Lambda "blue")를 만들고, 그 앞에 internal NLB를 두어 `alb` 타입 대상 그룹으로 연결합니다. spoke-a VPC 안의 테스트 Lambda가 TGW를 지나 NLB → ALB → blue까지 호출되는지 확인합니다. EC2는 만들지 않습니다.
+고정 IP로 요청을 받으면서 HTTP 경로에 따라 처리할 곳을 고르려면 두 로드 밸런서를 함께 쓸 수 있습니다. 09강의 공유 VPC에서 **NLB**가 연결을 받고 **ALB**가 요청을 Lambda에 전달합니다. EC2 없이 spoke-a에서 요청을 보내 blue의 응답을 확인합니다.
 
 ## 1. 쉬운 말 표
 
 | 용어 | 쉬운 말 |
 | --- | --- |
-| ALB | HTTP를 이해하는 로드 밸런서. 경로·호스트로 나눠 보냄. **IP가 바뀜** |
-| NLB | TCP 단위 로드 밸런서. AZ마다 **고정 IP** |
+| ALB | 요청의 호스트 이름과 HTTP 경로에 따라 처리할 서버나 함수를 선택합니다. IP 주소는 바뀔 수 있습니다. |
+| NLB | 이 실습에서는 가용 영역마다 고정 IP로 TCP 연결을 받아 ALB에 전달합니다. |
 | 대상 그룹 | 로드 밸런서가 보낼 곳 목록 + 헬스 체크 |
 | 대상 유형 | `instance`(노드 포트로), `ip`(IP로), `lambda`, `alb`(NLB 전용) |
 | NodePort | K8s가 모든 노드에 여는 30000~32767 포트. instance 대상이 여기로 보냄 |
-| internal | 사설 IP만 가진 로드 밸런서(VPC·TGW·VPN에서만 접근) |
+| internal | 사설 IP로만 연결을 받도록 설정한 로드 밸런서입니다. VPC 안이나 TGW·VPN으로 연결된 네트워크에서 접근합니다. |
 
 ## 2. 구조
 

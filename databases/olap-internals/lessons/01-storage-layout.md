@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#01-저장-레이아웃) · 원 강의 [#02 Data Formats & Encoding I](https://www.youtube.com/watch?v=1hdynBJo3ew) (83분) · 필수 논문 [An Empirical Evaluation of Columnar Storage Formats (VLDB 2024)](https://15721.courses.cs.cmu.edu/spring2024/papers/02-data1/p148-zeng.pdf)
 
-**한 줄 요약:** OLAP 쿼리는 대부분 순차 스캔이다. 그래서 같은 열 값을 붙여 두고(열 지향), 행 묶음(row group)마다 최솟값·최댓값을 적어 두어 **아예 안 읽을 묶음을 고르는 것**이 첫 번째 최적화다. Parquet·ORC는 이 생각을 파일 형식으로 굳힌 것이다.
+한 달 매출을 계산하는 데는 주문 날짜와 금액만 있으면 됩니다. 열별로 저장하면 다른 열을 건너뛸 수 있습니다. **Parquet와 ORC**가 행 묶음마다 날짜의 최솟값과 최댓값까지 기록해 두면 해당 월이 빠진 묶음도 건너뛸 수 있습니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | NSM (N-ary Storage Model) | 학생 카드 한 장에 모든 정보 | 한 행의 모든 열을 붙여 저장(행 지향) |
 | DSM (Decomposition Storage Model) | 과목별 성적표 | 열마다 따로 저장(열 지향) |
-| PAX | 반별 묶음 안에 과목별 성적표 | 행을 묶음으로 나누고, 묶음 안에서는 열별로 저장 |
+| PAX | 반별 묶음 안에 과목별 성적표 | 여러 행을 한 묶음으로 나눈 뒤 각 묶음 안에서 같은 열의 값끼리 모아 저장하는 방식 |
 | Row group | 반 | PAX의 행 묶음. Parquet 용어(ORC는 stripe) |
 | Column chunk | 반 안의 한 과목 성적표 | row group 안 한 열의 데이터 |
 | Page | 성적표 한 장 | column chunk를 다시 나눈 단위, 인코딩·압축 단위 |

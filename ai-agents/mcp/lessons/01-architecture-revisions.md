@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#구조와-메시지) · [공식 문서: Architecture](https://modelcontextprotocol.io/specification/2026-07-28/architecture) · [Versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
 
-**한 줄 요약:** MCP 메시지는 JSON-RPC 2.0 요청·응답·알림 세 종류뿐이고, 2026-07-28 규격은 연결 상태 없이 **요청마다** 규격 버전과 클라이언트 기능을 `_meta`에 담습니다. 요청 `id`는 응답을 짝짓는 번호일 뿐 권한도 중복 방지 키도 아니고, `clientInfo`는 자기소개일 뿐 인증된 신원이 아닙니다.
+재고 조회와 예약을 함께 요청했는데 예약 결과가 먼저 오면 어떻게 구분할까요? MCP는 JSON-RPC 2.0의 `id`로 요청과 응답을 짝짓습니다. 같은 번호를 다시 써도 중복 예약을 막아 주지는 않습니다. 2026-07-28 규격에서는 요청마다 `_meta`에 버전과 지원 기능도 적습니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 신뢰 경계(trust boundary) | 출입문 | 데이터나 요청이 다른 책임 주체로 넘어가는 지점. 넘어올 때마다 다시 검사 |
+| 신뢰 경계(trust boundary) | 출입문 | 요청을 받는 쪽이 바뀌어 전달된 값과 권한을 다시 확인해야 하는 지점입니다. |
 | 요청(request) | 답장이 필요한 쪽지 | `id`가 있는 JSON-RPC 메시지. 반드시 응답 하나가 돌아옴 |
 | 응답(response) | 답장 | 같은 `id`에 `result` 또는 `error` 중 하나만 담음 |
 | 알림(notification) | 답장 없는 쪽지 | `id`가 없는 메시지. 진행 알림, 취소 알림 |

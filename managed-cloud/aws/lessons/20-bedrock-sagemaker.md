@@ -2,19 +2,19 @@
 
 [← AWS 19](19-events-messaging.md) · [AWS 코스](../README.md) · [대응표: AI](../../shared/service-map/10-ai.md#managed-llm) · [다음: AWS 21 CloudFront·WAF →](21-cloudfront-waf.md)
 
-**한 줄 요약:** 앞부분은 Bedrock입니다. 계정에서 쓸 수 있는 Claude Haiku 추론 프로필을 골라 `converse` API로 호출하고, 토큰 사용량과 호출 로그(모델 호출 로깅)를 확인한 뒤 LiteLLM 백엔드로 연결하는 설정을 봅니다. 뒷부분은 SageMaker입니다. scikit-learn 컨테이너로 작은 분류 모델을 **학습 잡**으로 만들고, 그 결과물을 **서버리스 추론 엔드포인트**에 올려 호출합니다. GPU는 쓰지 않습니다.
+이미 학습된 모델을 호출할 때와 직접 모델을 학습시킬 때 필요한 작업이 다릅니다. Bedrock에서는 `converse` API로 Claude Haiku에 요청을 보내고 토큰 사용량을 확인합니다. SageMaker에서는 작은 분류 모델을 학습한 뒤 서버리스 환경에 배포해 호출합니다. 두 실습 모두 GPU를 직접 쓰지 않습니다.
 
 ## 1. 쉬운 말 표
 
 | 용어 | 쉬운 말 |
 | --- | --- |
-| Bedrock | 여러 회사의 기반 모델을 API 하나로 부르는 서비스. 서버·GPU 관리 없음, 토큰 단위 과금 |
+| Bedrock | 여러 회사의 기반 모델을 API로 호출하는 서비스입니다. 이 실습에서는 서버를 직접 관리하지 않고 사용한 토큰에 따라 비용을 냅니다. |
 | 추론 프로필 | 모델 + 처리할 리전 묶음. `us.`·`global.` 접두사 프로필은 여러 리전에 요청을 나눠 처리(교차 리전 추론) |
-| Converse API | 모델 종류와 상관없이 같은 형식(messages·system·toolConfig)으로 부르는 API |
+| Converse API | 모델에 같은 형식으로 메시지와 설정을 보내는 API입니다. messages, system, toolConfig 같은 항목을 씁니다. |
 | 모델 호출 로깅 | 프롬프트·응답·토큰 수를 CloudWatch Logs·S3에 남기는 계정·리전 단위 설정 |
 | SageMaker 학습 잡 | 지정한 인스턴스를 잠깐 띄워 컨테이너로 학습하고 결과(model.tar.gz)를 S3에 저장한 뒤 종료 |
 | 스크립트 모드 | AWS가 만든 프레임워크 컨테이너(scikit-learn·PyTorch 등)에 내 `train.py`만 얹어 실행 |
-| 서버리스 추론 | 요청이 있을 때만 컨테이너를 띄우는 엔드포인트. CPU 전용, 메모리 1~6GB, 처리 시간만 과금 |
+| 서버리스 추론 | 요청에 따라 실행 환경을 준비해 모델의 예측 결과를 반환합니다. 이 실습에서는 CPU와 메모리 1~6GB를 쓰며 처리 시간에 따라 비용이 듭니다. |
 | 실시간 엔드포인트 | 인스턴스를 계속 띄워 두는 엔드포인트. GPU 가능, 켜 둔 시간만큼 과금 |
 
 ## 2. 구조

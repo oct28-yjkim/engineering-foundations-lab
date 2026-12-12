@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#키와-예산) · [Virtual Keys](https://docs.litellm.ai/docs/proxy/virtual_keys) · [예산·한도](https://docs.litellm.ai/docs/proxy/budgets) · [Rate limits](https://docs.litellm.ai/docs/proxy/rate_limits) · [팀 예산](https://docs.litellm.ai/docs/proxy/team_budgets) · [비용 추적](https://docs.litellm.ai/docs/proxy/cost_tracking)
 
-**한 줄 요약:** 가상 키는 Proxy가 발급하는 `sk-...` 키로, **어떤 모델을, 얼마까지(달러), 얼마나 빨리(rpm·tpm)** 쓸 수 있는지를 키마다 정합니다. 키는 팀·사용자에 묶여 위 단계의 한도도 함께 받습니다. 키와 사용 기록은 PostgreSQL에 저장되고, 공급자 키는 여전히 Proxy만 가집니다.
+두 팀이 모델을 함께 쓰면서 예산은 따로 관리하려면 팀마다 **가상 키**를 발급합니다. Proxy는 키별로 사용할 수 있는 모델과 비용, 분당 요청 수를 제한합니다. 공급자 키는 Proxy에만 둡니다.
 
 이 강의를 마치면:
 

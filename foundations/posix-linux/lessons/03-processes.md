@@ -2,15 +2,17 @@
 
 [← 02 파일과 FD](02-file-descriptors.md) · [학습 순서](../README.md) · [용어 사전](../glossary.md) · [04 메모리 →](04-memory-resources.md)
 
-자식이 실행한 프로그램의 출력과 종료 상태를 부모에서 확인합니다. 시그널을 보내기 전후에는 실습에서 만든 PID만 관찰합니다. [fork(2)](https://man7.org/linux/man-pages/man2/fork.2.html) · [pipe(7)](https://man7.org/linux/man-pages/man7/pipe.7.html) · [waitpid(2)](https://man7.org/linux/man-pages/man2/waitpid.2.html)
+부모 프로세스가 자식에게 일을 맡겼습니다. 자식이 출력한 내용은 파이프로 읽고, 정상적으로 끝났는지는 종료 상태로 확인합니다. 시그널 실습에서는 직접 만든 프로세스만 대상으로 삼습니다.
+
+[fork(2)](https://man7.org/linux/man-pages/man2/fork.2.html) · [pipe(7)](https://man7.org/linux/man-pages/man7/pipe.7.html) · [waitpid(2)](https://man7.org/linux/man-pages/man2/waitpid.2.html)
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 프로세스 | 실행 중인 작업 | 주소 공간과 파일 디스크립터 등 실행 상태를 가진 단위 |
-| 스레드 | 작업 중인 사람 | 같은 프로세스의 주소 공간을 공유하면서 개별 스택과 실행 상태를 가진 실행 단위 |
-| `fork` | 실행 상태 복제 | 부모에게 자식 PID, 자식에게 0을 돌려줌 |
+| 프로세스 | 실행 중인 작업 | 실행 중인 프로그램의 메모리와 열린 파일 등을 운영체제가 관리하는 단위 |
+| 스레드 | 작업 중인 사람 | 같은 프로세스 안에서 메모리를 공유하면서 각자 코드를 실행하는 단위 |
+| `fork` | 실행 상태 복제 | 자식 프로세스를 만드는 함수. 부모 쪽에서는 자식의 PID를, 자식 쪽에서는 0을 돌려줍니다. |
 | `exec` | 작업 프로그램 교체 | 기존 프로세스의 프로그램 이미지를 새 프로그램으로 바꿈 |
 | 시그널 | 알림 | 프로세스에 전달되는 비동기 사건, `SIGTERM`은 종료 요청 |
 

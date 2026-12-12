@@ -22,14 +22,14 @@ Terragrunt는 여러 파일의 설정을 합쳐서 Terraform에 넘깁니다. �
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| unit | 작업 지시서 한 장 | `terragrunt.hcl`이 들어 있는 폴더 하나. Terraform root module 한 번 실행 + state 하나 |
+| unit | 작업 지시서 한 장 | `terragrunt.hcl`이 있는 폴더 하나입니다. Terraform 루트 모듈을 실행하고 별도의 state를 관리하는 단위입니다. |
 | `terragrunt.hcl` | 지시서 본문 | 어떤 모듈을(`terraform.source`), 어떤 값으로(`inputs`), 어디에 state를 둘지(`remote_state`) 적는 파일 |
 | `root.hcl` | 회사 공통 양식 | 여러 unit이 함께 쓰는 설정. 스스로는 실행되지 않고 `include`로 불려 들어감 |
-| `include` | "공통 양식 붙여 넣기" | 부모 설정을 현재 unit 설정과 합침. 이름을 붙여 여러 개 둘 수 있음 |
+| `include` | "공통 양식 붙여 넣기" | 공통 설정을 현재 작업의 설정과 합칩니다. 여러 설정을 불러올 때는 이름으로 구분합니다. |
 | `expose = true` | 공통 양식 내용 들여다보기 | 부모의 `locals`·`inputs`를 `include.<이름>.locals.x`로 읽을 수 있게 함 |
 | `merge_strategy` | 붙여 넣을 때 덮어쓰기 규칙 | `shallow`(기본): 같은 키는 통째로 교체 / `deep`: map 안쪽까지 합침 / `no_merge` |
 | `locals` | 메모장 | 이 파일 안에서만 쓰는 이름 붙은 값. Terraform에 전달되지 않음 |
-| `inputs` | Terraform에 넘길 값 | 실행 직전에 `TF_VAR_<이름>` 환경 변수로 바뀜 |
+| `inputs` | Terraform에 넘길 값 | Terraform에 넘길 입력값입니다. 실행 직전에 `TF_VAR_<이름>` 환경 변수로 바뀝니다. |
 | `render` | 최종 지시서 미리 보기 | include·함수·locals를 모두 계산한 최종 설정을 출력 |
 
 ## 2. 구조

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [Cypher 매뉴얼: Indexes](https://neo4j.com/docs/cypher-manual/current/indexes/) · [Execution plans](https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/)
 
-**한 줄 요약:** Neo4j에서 인덱스는 **탐색의 시작점(노드)을 찾는 데만** 씁니다. 시작점을 찾은 뒤에는 관계를 따라갑니다(02강). `PROFILE`로 계획을 보면 시작 상자가 `NodeByLabelScan`(전체 훑기)인지 `NodeIndexSeek`(인덱스로 바로)인지, 연산자마다 **DB Hits**가 몇인지 나옵니다.
+같은 관계를 따라가도 출발할 사람을 찾는 데 걸리는 시간은 다릅니다. **`PROFILE`**로 후보를 차례로 읽을 때와 인덱스로 바로 찾을 때의 실행 계획을 열고, 각 단계에서 저장소에 몇 번 접근했는지 비교합니다.
 
 이 강의를 마치면:
 
@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| DB Hit | 창고에서 물건 한 번 꺼내기 | 저장소에 대한 접근 1회. 쿼리 비용의 기본 단위 |
+| DB Hit | 창고에서 물건 한 번 꺼내기 | 쿼리가 데이터를 찾으려고 저장소에 접근한 횟수를 세는 단위. 1회 접근이 디스크 읽기 1회를 뜻하지는 않습니다. |
 | `NodeByLabelScan` | 반 학생 전원 이름표 확인 | 레이블이 붙은 노드를 모두 읽음 |
 | `NodeIndexSeek` | 출석부에서 번호로 바로 찾기 | 인덱스로 조건에 맞는 노드만 찾음 |
 | Range index | 가나다순 찾아보기 | `=`, `<`, `>`, `STARTS WITH`, `IS NOT NULL` |

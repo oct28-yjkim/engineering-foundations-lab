@@ -1,5 +1,7 @@
 # 04 데이터 — S3 · RDS·Aurora · ElastiCache · DynamoDB · DocumentDB · EFS · OpenSearch
 
+백업 파일을 보관할 때와 주문 내역을 자주 조회하고 수정할 때는 필요한 저장 방식이 다릅니다. 저장할 데이터와 읽는 방법을 기준으로 서비스를 비교합니다.
+
 [← 03 컴퓨트·서버리스](03-compute-serverless.md) · [대응표 목록](README.md) · [다음: 05 메시징·이벤트 →](05-messaging-events.md)
 
 MSK(관리형 Kafka)는 [05 메시징·이벤트](05-messaging-events.md#msk)로 옮겼습니다.

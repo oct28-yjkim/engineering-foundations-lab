@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#운영) · [공식 문서: Database Migrations](https://supabase.com/docs/guides/deployment/database-migrations) · [Backups](https://supabase.com/docs/guides/platform/backups) · [Connection management](https://supabase.com/docs/guides/database/connection-management) · [Rotating keys](https://supabase.com/docs/guides/api/api-keys)
 
-**한 줄 요약:** Supabase 운영의 대상은 네 가지입니다. **스키마는 마이그레이션 파일로만 바꾸고**, **DB 연결은 서비스별 풀의 합으로 예산을 세우고**, **백업은 DB와 Storage 바이트를 따로 같은 시점에 뜨고**, **JWT 비밀·키는 교체 절차를 미리 준비**합니다. 관측은 게이트웨이 로그(어느 서비스·상태 코드), `pg_stat_activity`(지금 연결), `pg_stat_statements`(쿼리 비용), 복제 슬롯 지연(Realtime)에서 시작합니다.
+DB를 복원했는데 첨부 파일은 왜 열리지 않을까요? 파일 정보와 내용이 따로 저장되므로 DB와 Storage를 같은 시점에 백업해야 합니다. 복원에 필요한 자료와 함께 스키마 변경 기록, 서비스별 DB 연결 수, JWT 키 교체 절차를 점검합니다.
 
 이 강의를 마치면:
 
@@ -17,14 +17,14 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 마이그레이션(migration) | 리모델링 설계도 한 장 | 스키마를 바꾸는 SQL 파일. 버전(시각)이 이름 앞에 붙고 순서대로 한 번만 적용 |
-| 마이그레이션 기록 | 공사 완료 도장 | 적용한 버전을 적는 테이블. Supabase CLI는 `supabase_migrations.schema_migrations` |
+| 마이그레이션(migration) | 리모델링 설계도 한 장 | DB 구조를 바꿀 SQL을 기록한 파일입니다. 파일명 앞에 시각을 붙여 순서대로 한 번씩 적용합니다. |
+| 마이그레이션 기록 | 공사 완료 도장 | 어떤 변경을 이미 적용했는지 기록합니다. Supabase CLI는 `supabase_migrations.schema_migrations` 테이블을 씁니다. |
 | 커넥션 풀(connection pool) | 공용 택시 대기열 | 미리 열어 둔 DB 연결을 요청끼리 돌려 씀. PostgREST·Auth·Storage가 각자 가짐 |
 | 풀러(pooler) | 택시 배차 센터 | 클라이언트 연결 여러 개를 DB 연결 몇 개로 묶는 중간 서버. Supabase는 Supavisor(이 LAB에는 없음) |
 | `max_connections` | 택시 총 대수 | Postgres가 받는 최대 연결 수. 넘으면 새 연결 거절 |
 | 논리 백업(logical backup) | 장부 사본 | `pg_dump`가 만든 SQL·아카이브. 테이블 단위 복구 가능 |
 | PITR(시점 복구) | 장부를 특정 시각으로 되감기 | 기본 백업 + WAL 보관으로 원하는 시각까지 복구. 호스팅 유료 기능 |
-| 키 교체(key rotation) | 도장 바꾸기 | JWT 비밀·API 키를 새것으로 바꾸고 옛것을 폐기 |
+| 키 교체(key rotation) | 도장 바꾸기 | JWT 서명에 쓰는 비밀 값이나 API 키를 새 값으로 바꾸고 이전 값을 폐기하는 작업입니다. |
 
 ## 2. 구조
 

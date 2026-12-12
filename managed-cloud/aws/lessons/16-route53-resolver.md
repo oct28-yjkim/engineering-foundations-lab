@@ -2,16 +2,16 @@
 
 [← AWS 15](15-glue-athena.md) · [AWS 코스](../README.md) · [대응표: 네트워크](../../shared/service-map/01-network.md#route53-resolver) · [다음: AWS 17 StackSet →](17-cloudformation-stacksets.md)
 
-**한 줄 요약:** 09의 VPC 3개를 그대로 씁니다. spoke-a VPC에 DNS Firewall을 붙여 특정 도메인을 막고(NXDOMAIN), 쿼리 로그로 누가 무엇을 물었는지 봅니다. 그다음 "사내 DNS"를 흉내 낸 spoke-b의 사설 존 `corp.internal`을, shared VPC의 **아웃바운드 엔드포인트 → 전달 규칙**으로 spoke-a에서 풀리게 만들고, 그 규칙을 RAM으로 다른 계정에 공유하는 방법까지 다룹니다.
+09강의 VPC 3개를 이용해 spoke-a에서 사내 도메인 `corp.internal`을 조회합니다. DNS 요청을 어느 서버로 보낼지는 **전달 규칙**으로, 어떤 도메인을 차단할지는 **DNS Firewall**로 정합니다. 쿼리 로그에서 정상 응답과 차단 결과를 구분합니다.
 
 ## 1. 쉬운 말 표
 
 | 용어 | 쉬운 말 |
 | --- | --- |
-| Resolver (.2 주소) | VPC마다 있는 기본 DNS 서버(VPC CIDR + 2). 사설 존·퍼블릭 DNS를 대신 물어봄 |
-| DNS Firewall | Resolver가 답하기 전에 도메인 목록을 보고 막거나(BLOCK) 기록만(ALERT) 하는 규칙 |
+| Resolver (.2 주소) | VPC의 기본 DNS 서버입니다. VPC 주소 대역의 시작 주소에 2를 더한 주소로 사설·공개 도메인을 조회합니다. |
+| DNS Firewall | 조회한 도메인이 목록에 있으면 요청을 차단하거나(BLOCK) 기록만 남길 수 있습니다(ALERT). |
 | 도메인 목록 | 막을 도메인 모음. 직접 만들거나 AWS 관리 목록(악성 도메인 등) 사용 |
-| 쿼리 로그 | VPC 안에서 나간 DNS 질문·답 기록. CloudWatch Logs·S3·Firehose로 |
+| 쿼리 로그 | VPC에서 어떤 이름을 조회했고 어떤 응답을 받았는지 기록합니다. CloudWatch Logs, S3, Firehose로 보낼 수 있습니다. |
 | 아웃바운드 엔드포인트 | VPC에서 **밖의 DNS 서버로** 물어보러 나가는 ENI(2개 이상) |
 | 인바운드 엔드포인트 | 밖(온프레미스)에서 **VPC의 사설 존을** 물어보러 들어오는 ENI |
 | 전달(FORWARD) 규칙 | "이 도메인은 저 IP의 DNS 서버에 물어봐라". VPC에 연결해야 적용 |

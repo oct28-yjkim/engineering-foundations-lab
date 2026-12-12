@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#02-적응과-정렬) · 원문 [P04 LoRA](https://arxiv.org/html/2106.09685v2) · [P05 QLoRA](https://arxiv.org/html/2305.14314v1) · [P06 InstructGPT](https://arxiv.org/html/2203.02155v1) · [P07 DPO](https://arxiv.org/html/2305.18290v3)
 
-**한 줄 요약:** LoRA는 원래 가중치 `W0`를 얼리고 저랭크 행렬 두 개 `B·A`만 학습하며, QLoRA는 얼린 `W0`를 4비트 NF4로 저장해 메모리를 더 줄입니다. 정렬(alignment)은 "무엇을 잘했다고 칠까"의 문제로, InstructGPT는 SFT → 보상 모델 → PPO 세 단계를, DPO는 보상 모델 없이 **선호쌍과 기준 모델(reference)의 로그 확률 비**로 바로 학습합니다.
+모델이 원하는 답을 내도록 학습할 때는 어떤 가중치를 바꿀지, 어떤 답을 더 좋다고 평가할지 정해야 합니다. LoRA는 원래 가중치를 고정한 채 작은 행렬 두 개만 학습합니다. DPO는 사람이 고른 답과 고르지 않은 답을 한 쌍으로 비교해 학습합니다.
 
 모듈: M03 LoRA·QLoRA(5–6주) · M04 SFT·보상 모델·RLHF(7–8주) · M05 DPO(9–10주)
 

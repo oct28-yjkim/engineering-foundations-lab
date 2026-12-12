@@ -4,7 +4,7 @@
 
 [TLS 설정](https://www.envoyproxy.io/docs/envoy/v1.40.2/start/quick-start/securing) · [동적 설정 개요](https://www.envoyproxy.io/docs/envoy/v1.40.2/intro/arch_overview/operations/dynamic_configuration) · [파일 기반 동적 설정](https://www.envoyproxy.io/docs/envoy/v1.40.2/start/quick-start/configuration-dynamic-filesystem) · [xDS 프로토콜](https://www.envoyproxy.io/docs/envoy/v1.40.2/api-docs/xds_protocol)
 
-**한 줄 요약:** TLS는 **Envoy가 "제가 shop.local 맞습니다"라는 신분증(인증서)을 보여 주는 것**, xDS는 **Envoy가 실행 중에 새 규칙표를 받아 바꿔 끼우는 것**입니다. 잘못된 규칙표가 오면 Envoy는 거절하고 이전 규칙으로 계속 일합니다.
+`shop.local`에 접속할 때는 인증서로 서버의 신원을 확인합니다. 접속한 뒤 요청을 어느 서버에 보낼지는 Envoy의 설정에 달려 있습니다. 실행 중에 xDS로 설정을 바꾸고 잘못된 설정을 보냈을 때의 응답도 확인합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Downstream TLS | 손님 쪽 문 잠금 | client ↔ Envoy 구간 암호화. `DownstreamTlsContext` |
-| Upstream TLS | 직원 통로 잠금 | Envoy ↔ backend 구간 암호화. `UpstreamTlsContext` |
-| mTLS | 서로 신분증 확인 | client도 인증서를 내고 Envoy가 검사 |
+| Downstream TLS | 손님 쪽 문 잠금 | 클라이언트와 Envoy 사이의 통신을 암호화하는 설정(`DownstreamTlsContext`) |
+| Upstream TLS | 직원 통로 잠금 | Envoy와 대상 서버 사이의 통신을 암호화하는 설정(`UpstreamTlsContext`) |
+| mTLS | 서로 신분증 확인 | 연결 양쪽이 서로의 인증서를 검사하는 방식 |
 | xDS | 본사에서 내려오는 지침서 | Envoy가 설정을 받는 API 묶음 |
 | LDS / RDS / CDS / EDS / SDS | 지침서 종류 | Listener / Route / Cluster / Endpoint / Secret(인증서) |
 | version_info | 지침서 판 번호 | 어떤 버전을 받아들였는지 표시 |

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Refresh](https://docs.opensearch.org/latest/api-reference/index-apis/refresh/) · [Translog 설정](https://docs.opensearch.org/latest/install-and-configure/configuring-opensearch/index-settings/) · [Bulk API](https://docs.opensearch.org/latest/api-reference/document-apis/bulk/)
 
-**한 줄 요약:** 쓰기 요청이 성공하면 문서는 **트랜스로그**(디스크)와 메모리 버퍼에 있습니다. **새로 고침**이 버퍼를 새 세그먼트로 열어야 검색에 보이고, **플러시**가 세그먼트를 디스크에 확정(Lucene 커밋)한 뒤에야 트랜스로그를 비울 수 있습니다. 세 시점을 구분하면 "넣었는데 안 보인다", "재시작했더니 사라졌다", "대량 요청은 200인데 일부가 없다"를 설명할 수 있습니다.
+문서를 저장했는데 곧바로 검색하면 보이지 않을 수 있습니다. 새로 쓴 문서가 검색에 보이려면 **새로 고침**이 필요합니다. 쓰기 성공 응답, 검색 결과에 등장하는 순간, 변경이 디스크에 확정되는 시점을 구분합니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 인덱싱 버퍼(indexing buffer) | 접수대 바구니 | 아직 세그먼트가 아닌 메모리 속 새 문서. 노드 힙의 10%까지 |
-| 트랜스로그(translog) | 접수 대장 | 샤드마다 쓰기 작업을 순서대로 적는 디스크 로그. 재시작 때 다시 재생 |
+| 트랜스로그(translog) | 접수 대장 | 샤드마다 쓰기 요청을 순서대로 남기는 기록. 서버를 다시 시작할 때 아직 반영하지 못한 변경을 복구하는 데 씁니다. |
 | 새로 고침(refresh) | 바구니를 서가에 꽂기 | 버퍼를 새 세그먼트로 열어 검색에 보이게 함. `refresh_interval` 기본 1초 |
 | 플러시(flush) | 서가 목록을 확정 | Lucene 커밋으로 세그먼트를 fsync하고 트랜스로그를 새로 시작 |
 | 병합(merge) | 작은 책자 합치기 | 작은 세그먼트를 큰 것으로 합치며 삭제 표시된 문서를 실제로 지움 |

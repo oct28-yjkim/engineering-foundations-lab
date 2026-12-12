@@ -2,15 +2,17 @@
 
 [← 03 프로세스](03-processes.md) · [학습 순서](../README.md) · [용어 사전](../glossary.md) · [05 소켓 →](05-sockets.md)
 
-매핑을 만든 순간과 페이지마다 실제로 쓴 순간을 분리해 관찰합니다. 프로세스 제한과 cgroup 제한은 적용 단위부터 비교합니다. [mmap(2)](https://man7.org/linux/man-pages/man2/mmap.2.html) · [proc_pid_statm(5)](https://man7.org/linux/man-pages/man5/proc_pid_statm.5.html) · [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+프로그램이 확보한 주소 공간이 커져도 실제 RAM 사용량은 그대로일 수 있습니다. 메모리를 요청할 때와 각 페이지에 처음 값을 쓸 때 사용량을 따로 측정합니다.
+
+[mmap(2)](https://man7.org/linux/man-pages/man2/mmap.2.html) · [proc_pid_statm(5)](https://man7.org/linux/man-pages/man5/proc_pid_statm.5.html) · [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 가상 주소 | 프로그램의 주소표 | 프로세스에서 보는 주소 공간의 위치 |
-| 매핑 | 주소 사용 계약 | 주소 구간과 메모리 또는 파일의 연결 |
-| RSS | 현재 펼쳐 둔 쪽 수 | 물리 메모리에 상주한 프로세스 페이지 크기 |
+| 가상 주소 | 프로그램의 주소표 | 프로그램이 자신의 메모리 위치를 지정할 때 쓰는 주소 |
+| 매핑 | 주소 사용 계약 | 프로그램의 주소 범위를 메모리나 파일의 일부와 연결하는 일 |
+| RSS | 현재 펼쳐 둔 쪽 수 | 프로세스의 메모리 중 현재 RAM에 올라와 있는 부분의 크기 |
 | minor fault | 가까운 곳에서 해결 | 저장 장치에서 읽는 작업 없이 해결된 페이지 폴트 |
 | cgroup | 묶음 계량기 | 여러 프로세스에 적용할 수 있는 Linux 자원 계층 |
 

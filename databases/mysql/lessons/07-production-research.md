@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Performance Schema](https://dev.mysql.com/doc/refman/8.4/en/performance-schema.html) · [sys 스키마](https://dev.mysql.com/doc/refman/8.4/en/sys-schema.html) · [슬로 쿼리 로그](https://dev.mysql.com/doc/refman/8.4/en/slow-query-log.html) · [KILL](https://dev.mysql.com/doc/refman/8.4/en/kill.html) · [역할](https://dev.mysql.com/doc/refman/8.4/en/roles.html) · [접근 제어](https://dev.mysql.com/doc/refman/8.4/en/access-control.html)
 
-**한 줄 요약:** "DB가 느리다"는 증상은 **어떤 쿼리가(다이제스트) 무엇을 기다리나(잠금·I/O·CPU)** 로 쪼개야 원인이 보입니다. MySQL은 그 재료를 `performance_schema`(원자료)와 `sys`(읽기 좋은 뷰), 슬로 쿼리 로그로 줍니다. 급한 불은 `KILL`로 끄되 원인 세션을 정확히 골라야 하고, 앱 계정은 역할(role)로 필요한 객체만 허용해 사고 범위를 줄입니다.
+느린 쿼리가 계산 중인지 다른 작업의 잠금이 풀리길 기다리는지부터 구분합니다. **`performance_schema`**의 기록과 이를 정리한 `sys` 뷰에서 대기의 원인을 찾아야 `KILL`로 엉뚱한 연결을 끊는 일을 피할 수 있습니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Performance Schema | 계기판 원자료 | 서버 안 계측. 문장·단계·대기·잠금·메모리를 메모리 테이블로 보여 줌. 기본 켜짐 |
+| Performance Schema | 계기판 원자료 | 어떤 쿼리가 얼마나 오래 실행되고 무엇을 기다리는지 기록해 표로 보여 주는 MySQL 기능. 기본으로 켜져 있습니다. |
 | sys 스키마 | 계기판 요약 화면 | Performance Schema를 사람이 읽기 좋게 묶은 뷰·프로시저 |
 | 다이제스트 | 같은 모양 쿼리 묶음 | 리터럴을 `?`로 바꾼 정규화 문장. 호출 수·총 시간·훑은 행 수를 모음 |
 | 슬로 쿼리 로그 | 지각 기록부 | `long_query_time`(기본 10초)보다 오래 걸린 문장을 파일에 기록 |

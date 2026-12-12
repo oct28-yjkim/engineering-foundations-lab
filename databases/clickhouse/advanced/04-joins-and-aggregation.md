@@ -1,5 +1,7 @@
 # M07–M08. JOIN의 의미와 집계 상태의 비용
 
+두 테이블을 합친 뒤 합계가 커졌다면 같은 행이 몇 번 연결됐는지부터 확인합니다. 이어서 부분 집계 결과를 합칠 때 필요한 메모리와 근사 계산의 오차를 비교합니다.
+
 [← 이전 강의](03-query-engine.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-ingestion-and-correctness.md)
 
 [커리큘럼](../curriculum.md) · 이전: [쿼리 엔진](03-query-engine.md) · 다음: [적재와 갱신](05-ingestion-and-correctness.md)

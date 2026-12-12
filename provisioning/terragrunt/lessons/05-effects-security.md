@@ -4,7 +4,7 @@
 
 [과정](../README.md) · [소스 지도](../source-reading.md) · [공식 문서: Hooks](https://docs.terragrunt.com/features/units/hooks)
 
-**한 줄 요약:** `terragrunt.hcl`은 값만 적는 파일이 아닙니다. **hook은 Terraform 명령 앞뒤에, run_cmd는 설정을 읽을 때마다** 셸 명령을 실행합니다. errors 블록은 실패를 다시 시도하거나 성공으로 바꿔 버립니다. 언제 무엇이 실행되는지 알면 안전하게 쓸 수 있습니다.
+설정 파일을 읽기만 해도 `run_cmd`에 적은 셸 명령이 실행될 수 있습니다. Terraform 명령 전후에 실행되는 **훅**과 실행 시점을 비교하고, `errors` 설정이 어떤 실패를 재시도하거나 무시하는지 확인합니다.
 
 이 강의를 마치면:
 
@@ -17,10 +17,10 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| before_hook | 출발 전 점검표 | 지정한 Terraform 명령(`plan`, `apply` 등) **직전**에 실행하는 셸 명령 |
-| after_hook | 도착 후 기록 | 명령 **직후** 실행. `run_on_error = true`면 실패해도 실행 |
+| before_hook | 출발 전 점검표 | `plan`이나 `apply`처럼 지정한 Terraform 명령을 실행하기 직전에 실행할 셸 명령입니다. |
+| after_hook | 도착 후 기록 | 지정한 명령이 끝난 직후 실행합니다. `run_on_error = true`로 설정하면 명령이 실패해도 실행합니다. |
 | error_hook | 사고 보고서 | 명령이 실패하고 오류 메시지가 `on_errors` 정규식과 맞을 때만 실행 |
-| run_cmd | 설정 파일 속 계산기 | HCL을 **파싱하는 순간** 명령을 실행하고 stdout을 값으로 씀 |
+| run_cmd | 설정 파일 속 계산기 | 설정을 읽어 값을 계산할 때 셸 명령을 실행하고 그 명령의 표준 출력을 사용합니다. |
 | errors.retry | 다시 걸기 | 오류 메시지가 정규식과 맞으면 몇 번 더 시도 |
 | errors.ignore | 못 본 척 | 오류 메시지가 맞으면 **실패를 성공(exit 0)으로 바꿈** |
 | error-signals.json | 쪽지 | ignore 블록의 `signals` 값을 파일로 남겨 CI가 읽게 함 |

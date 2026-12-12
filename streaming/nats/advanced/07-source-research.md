@@ -1,5 +1,7 @@
 # 07. KV·Object Store·소스·Kafka 비교·2주 미니 연구
 
+같은 키의 값을 여러 번 바꾸면 어느 기록까지 다시 읽을 수 있을까요? KV와 Object Store가 내부에서 쓰는 스트림을 살펴보고 보존 설정에 따른 차이를 비교합니다.
+
 > **심화 트랙**입니다. 같은 주제의 기본 강의 [07](../lessons/07-source-research.md)에서 구조·흐름·LAB을 먼저 끝낸 뒤 읽습니다. 서술은 가설·반례·독립 검산 중심입니다. [심화 트랙 안내](README.md)
 
 [← 이전 강의](06-security-operations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)

@@ -1,5 +1,7 @@
 # X05 — 직접 xDS 서버와 callback 만들기
 
+Envoy가 새 설정을 요청하면 직접 만든 서버가 사용 가능한 경로와 목적지를 알려 주도록 구성합니다. 설정을 보낸 뒤에는 Envoy가 받아들인 버전을 확인합니다.
+
 [이전: 외부 handler](04-external-handlers.md) · [다음: 검증·원복](06-validation.md)
 
 ## 여기서 custom handler의 의미

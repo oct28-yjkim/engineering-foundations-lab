@@ -1,5 +1,7 @@
 # M11–M12. 집계 상태, materialized view, backfill, TTL
 
+집계용 뷰를 만든 뒤 새로 들어온 데이터와 그전에 쌓인 데이터를 어떻게 함께 셀까요? 과거 기록을 채울 범위를 정하고 원본을 지운 뒤에도 필요한 집계가 남는지 확인합니다.
+
 [← 이전 강의](05-ingestion-and-correctness.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-distributed-and-recovery.md)
 
 [커리큘럼](../curriculum.md) · 이전: [적재와 갱신](05-ingestion-and-correctness.md) · 다음: [분산과 복구](07-distributed-and-recovery.md)

@@ -22,12 +22,12 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| System Log | 출입 기록부 | Okta의 모든 인증·관리 이벤트. 90일 보관, `/api/v1/logs`로 조회·내보내기 |
+| System Log | 출입 기록부 | Okta의 로그인과 관리 작업을 기록합니다. 90일간 보관하며 `/api/v1/logs`에서 조회하거나 내보낼 수 있습니다. |
 | 이벤트 유형(eventType) | 기록 분류 | `user.session.start`, `user.authentication.auth_via_mfa`, `user.lifecycle.deactivate`, `application.user_membership.add` 등 |
 | 이벤트 훅(event hook) | 기록이 생기면 알려 주는 전화 | 지정한 이벤트를 외부 HTTPS 주소로 POST. 비동기, 최소 1회 전달(중복 가능) |
 | 인라인 훅(inline hook) | 처리 도중 물어보는 전화 | 토큰 발급·등록 같은 흐름 중간에 외부 서비스 응답으로 결과를 바꿈. 동기 |
-| 키 교체(key rotation) | 도장 바꾸기 | 서명 키를 새것으로 바꿈. Okta는 연 4회 자동(일정은 바뀔 수 있음), 새 키를 몇 주 전에 JWKS에 미리 공개 |
-| `kid` | 도장 번호 | JWT 헤더의 키 ID. 검사하는 쪽이 JWKS에서 같은 번호의 키를 찾음 |
+| 키 교체(key rotation) | 도장 바꾸기 | 토큰 서명에 쓸 키를 바꾸는 일입니다. Okta는 통상 연 4회 교체하며 새 공개 키를 몇 주 전에 JWKS에 올립니다. 일정은 변경될 수 있습니다. |
+| `kid` | 도장 번호 | 토큰 서명에 사용한 키의 식별자입니다. 앱은 JWT 헤더의 이 값과 일치하는 공개 키를 JWKS에서 찾습니다. |
 | 시계 오차(clock skew) | 서로 다른 시계 | 발급 서버와 검사 서버의 시각 차이. `exp`·`nbf`·SAML `NotOnOrAfter` 판단을 틀어지게 함 |
 | 요청 한도(rate limit) | 창구별 분당 처리 수 | 엔드포인트·org별 한도. 넘으면 429, 헤더 `X-Rate-Limit-Limit`·`-Remaining`·`-Reset` |
 | API 토큰(SSWS) | 관리자 도장 사본 | 만든 관리자 권한을 그대로 가진 긴 수명 토큰. 30일 미사용 시 만료 |

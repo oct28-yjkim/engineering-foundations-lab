@@ -4,7 +4,7 @@
 
 [Prometheus 데이터 모델](https://prometheus.io/docs/concepts/data_model/) · [PromQL 기초](https://prometheus.io/docs/prometheus/latest/querying/basics/) · [node_exporter](https://github.com/prometheus/node_exporter) · [textfile collector](https://github.com/prometheus/node_exporter#textfile-collector)
 
-**한 줄 요약:** node_exporter는 리눅스 커널이 `/proc`·`/sys`에 내놓는 숫자를 HTTP `/metrics`로 보여 주는 작은 프로그램이고, Prometheus는 그 주소를 주기적으로 **당겨 와서(pull)** 시계열 DB에 쌓은 뒤 PromQL로 질문에 답합니다.
+서버의 디스크 여유 공간이 언제부터 줄었을까요? node_exporter가 현재 값을 `/metrics`에 공개하면 Prometheus가 일정한 간격으로 읽어 시각과 함께 저장합니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 시계열(series) | 엑셀의 한 줄 | `메트릭 이름{라벨=값,...}` 조합 하나에 쌓이는 (시각, 값) 목록 |
-| 라벨 | 엑셀 열 이름 | `instance="db-01"`, `mountpoint="/data"` 같은 꼬리표. 라벨 값이 하나라도 다르면 다른 시계열 |
-| Scrape(수집) | 검침 | Prometheus가 `scrape_interval`(LAB 15초)마다 `/metrics`를 GET |
+| 시계열(series) | 엑셀의 한 줄 | 같은 지표 이름과 라벨 조합에 대해 시간순으로 기록한 측정값 |
+| 라벨 | 엑셀 열 이름 | 어느 서버의 어느 항목인지 구별하는 값. 예를 들어 `instance="db-01"`은 서버를, `mountpoint="/data"`는 파일시스템 위치를 나타냅니다. |
+| Scrape(수집) | 검침 | Prometheus가 주기적으로 `/metrics`에 접속해 현재 값을 읽는 일. 실습에서는 15초마다 수집합니다. |
 | Counter | 누적 주행 거리계 | 계속 커지는 값(`*_total`). 재시작하면 0부터. `rate()`로 초당 값으로 바꿔서 봄 |
 | Gauge | 속도계 | 오르내리는 현재 값(남은 디스크, 온도) |
 | Histogram | 구간별 개수 표 | `_bucket{le="0.1"}`처럼 "0.1초 이하가 몇 건" 누적. 백분위 계산용 |

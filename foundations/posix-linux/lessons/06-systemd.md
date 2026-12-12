@@ -2,15 +2,17 @@
 
 [← 05 소켓](05-sockets.md) · [학습 순서](../README.md) · [용어 사전](../glossary.md) · [07 장애 실습 →](07-incident-lab.md)
 
-일반 사용자 systemd 세션에서 앞 강의의 HTTP 서버를 유닛으로 시작합니다. 프로세스·로그·리스너를 연결하고, 같은 설정으로 서비스를 재시작해 응답을 확인합니다. [systemd-run](https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html) · [systemd.resource-control](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html)
+HTTP 서버를 재시작한 뒤 같은 주소로 요청을 보내면 어느 프로세스가 답할까요? 사용자 계정에서 systemd로 서버를 관리하고 재시작 전후의 프로세스 번호와 포트, 로그를 대조합니다.
+
+[systemd-run](https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html) · [systemd.resource-control](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html)
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 서비스 유닛 | 작업 관리 항목 | systemd가 시작·정지·상태를 관리하는 서비스 |
-| 사용자 관리자 | 로그인 사용자의 작업 관리자 | 해당 사용자가 소유한 유닛을 관리하는 systemd |
-| 저널 | 실행 이력 | 유닛, 시각 등으로 조회할 수 있는 이벤트와 출력 |
+| 서비스 유닛 | 작업 관리 항목 | systemd가 어떤 프로그램을 어떻게 시작하고 멈출지 정한 관리 단위 |
+| 사용자 관리자 | 로그인 사용자의 작업 관리자 | 사용자 계정별로 서비스를 관리하는 systemd 프로세스 |
+| 저널 | 실행 이력 | 시각이나 서비스 이름으로 검색할 수 있는 시스템과 프로그램의 실행 기록 |
 | `MemoryMax` | 메모리 사용 한도 | 유닛의 cgroup에 적용하는 메모리 상한 |
 
 ## 2. 구조

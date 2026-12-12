@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#08-네이티브-멀티모달) · 원 강연 [V6 I From Language Models to Native Multimodal Intelligence](https://www.youtube.com/watch?v=NDdc39KYqDU) (65분, 2026-05-21) · 강연자: Victoria Lin (Thinking Machines Lab, 전 Meta AI·Salesforce)
 
-**한 줄 요약:** 네이티브 멀티모달 모델은 이미지·오디오·비디오를 모두 **토큰으로 바꿔** 하나의 트랜스포머에서 자기회귀로 다룬다. 출력까지 멀티모달인 Omni 모델에는 세 갈래가 있다. 이미지를 이산 코드로 바꾸는 **Chameleon**, 이미지 구간만 디퓨전으로 생성하는 **Transfusion**, 모달리티마다 별도 파라미터를 두는 **Mixture of Transformers(MoT)**. 이해가 생성을 돕지만, 생성 학습이 이해를 돕는다는 증거는 아직 거의 없다.
+사진을 보고 설명을 쓰는 모델이 설명을 보고 사진도 만들려면 무엇이 더 필요할까요? 이미지와 소리를 모델이 읽을 수 있는 단위로 나누는 과정부터, 글과 이미지를 함께 생성하는 구조까지 살펴봅니다.
 
 이 강연을 마치면:
 

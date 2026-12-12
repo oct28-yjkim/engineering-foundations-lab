@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Key/Value Store](https://docs.nats.io/nats-concepts/jetstream/key-value-store) · [Object Store](https://docs.nats.io/nats-concepts/jetstream/obj_store) · [소스 지도](../source-reading.md)
 
-**한 줄 요약:** KV와 Object Store는 새 저장 엔진이 아니라 **스트림의 이름 규칙과 설정을 정해 둔 사용법**입니다. KV 버킷 `config`는 스트림 `KV_config`이고, 키 `app.mode`는 서브젝트 `$KV.config.app.mode`, 값의 버전(revision)은 스트림 순번입니다. 서브젝트별 한도(`max_msgs_per_subject`)가 "키마다 최근 N개"를 남깁니다. Object Store는 큰 파일을 128KiB 조각 메시지로 나눠 저장합니다. 그래서 앞 강의의 보존·복제·권한 규칙이 그대로 적용됩니다.
+설정값 하나와 큰 파일은 JetStream에 어떻게 저장될까요? KV는 키별로 값의 변경 이력을 남기고 Object Store는 파일을 여러 조각으로 나눠 저장합니다. 두 방식이 실제로 만든 스트림을 열어 봅니다.
 
 이 강의를 마치면:
 
@@ -18,9 +18,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| KV 버킷(bucket) | 이름표 붙은 서랍장 | 스트림 `KV_<버킷>` 하나. 서브젝트 `$KV.<버킷>.>`를 담음 |
-| 키(key) | 서랍 이름 | 서브젝트의 마지막 부분. `app.mode`처럼 점으로 나눠 와일드카드 watch 가능 |
-| revision | 서랍에 넣은 순서 번호 | 그 값이 저장된 스트림 순번. 버킷 전체에서 증가 |
+| KV 버킷(bucket) | 이름표 붙은 서랍장 | 여러 키와 값을 담는 저장 단위. `config` 버킷을 만들면 `KV_config` 스트림이 생깁니다. |
+| 키(key) | 서랍 이름 | 값을 저장하거나 찾을 때 쓰는 이름. `app.mode`처럼 점으로 나눌 수 있습니다. |
+| revision | 서랍에 넣은 순서 번호 | 값을 저장할 때 부여하는 버전 번호. 버킷 전체에서 증가하는 스트림 순번을 사용합니다. |
 | history | 서랍마다 남기는 이전 값 수 | `max_msgs_per_subject`. 기본 1, 최대 64 |
 | CAS(비교 후 쓰기) | "내가 본 게 3번이면 바꿔" | `update(key, value, last=rev)`. 그사이 누가 바꿨으면 거부 |
 | create | 빈 서랍일 때만 넣기 | 키가 없을 때만 쓰기. 분산 잠금·선착순에 씀 |

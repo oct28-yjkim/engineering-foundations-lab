@@ -1,5 +1,7 @@
 # 심화 OS11–OS12 · Vector·hybrid — 후보 손실과 랭킹 품질을 분리한다
 
+원하는 문서가 검색 결과에 없다면 처음부터 후보에 들지 못했는지, 순위를 매길 때 밀렸는지 확인합니다.
+
 [← 이전 강의](05-operations-security.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
 
 > 기본 트랙 [06 벡터·하이브리드](../lessons/06-vector-hybrid.md) 강의와 LAB을 먼저 마친 뒤 읽는 심화 과제입니다. 심화 목록: [심화 강의](README.md) · [28주 커리큘럼](../curriculum.md)

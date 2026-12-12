@@ -2,7 +2,7 @@
 
 [← Azure 03](03-aks.md) · [Azure 코스](../README.md) · [공통 강의 04](../../shared/lessons/04-database.md) · [다음: Azure 05 Monitor →](05-monitor.md)
 
-**한 줄 요약:** 무료 계정이면 12개월간 무료인 **Burstable B1ms Flexible Server**를 만들고, 행을 넣고, 테이블을 지운 뒤 **지우기 직전 시각으로 새 서버를 복원**해 데이터를 되찾습니다.
+테이블을 잘못 지웠다면 삭제한 시각을 먼저 확인합니다. Azure Database for PostgreSQL의 시점 복원 기능은 삭제 직전 상태로 **새 서버**를 만듭니다. Burstable B1ms Flexible Server에 데이터를 넣고 삭제한 뒤 복원 결과를 대조합니다. 무료 계정의 12개월 혜택은 실습 전에 적용 여부를 확인하세요.
 
 ## 1. Azure에서의 이름
 

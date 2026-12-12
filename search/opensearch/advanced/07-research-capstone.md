@@ -7,7 +7,7 @@
 
 [커리큘럼](../curriculum.md) · [소스·논문 지도](../source-reading.md) · [평가](../assessment.md)
 
-이 강의는 저장소 전체를 읽는 것이 아니라 관찰한 작은 현상 한 개의 설명을 구현·논문·회귀 테스트로 좁히는 훈련입니다. OpenSearch core, Lucene, k-NN, Security 등 plugin과 관리형 서비스의 책임 경계를 분리합니다.
+검색 결과에서 예상과 다른 현상 하나를 고르고, 같은 입력으로 다시 확인할 수 있는 테스트를 만듭니다. 구현 코드와 논문을 근거로 관찰한 현상을 설명합니다. OpenSearch core, Lucene, k-NN, Security 등 plugin과 관리형 서비스의 책임 경계를 분리합니다.
 
 <a id="os13"></a>
 ## OS13 · 고정 소스·논문·반증

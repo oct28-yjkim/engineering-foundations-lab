@@ -2,18 +2,18 @@
 
 [← AWS 11](11-weighted-dns-cutover.md) · [AWS 코스](../README.md) · [대응표: Flow Logs·경로 분석](../../shared/service-map/01-network.md#flow-logs) · [다음: AWS 13 CloudTrail 조사 →](13-cloudtrail-investigation.md)
 
-**한 줄 요약:** 09~10의 네트워크에 VPC·TGW Flow Logs를 켜 두고, 누군가 **사설 대역 목록(Prefix List)에서 spoke-a 대역을 지운** 상황을 만듭니다. 증상(타임아웃) → Flow Logs(실제로 어디서 REJECT 됐나) → Reachability Analyzer(어떤 설정이 막았나) → 이전 버전으로 복구 → 재확인 순서로 장애를 처리합니다. 누가 지웠는지는 [AWS 13](13-cloudtrail-investigation.md)에서 찾습니다.
+09~10강에서 잘되던 요청이 시간 초과로 끝납니다. **Flow Logs**로 실제 트래픽이 거부된 지점을 찾고 **Reachability Analyzer**로 어떤 설정이 막았는지 확인합니다. 삭제된 spoke-a 대역을 복구한 뒤 다시 요청합니다. 누가 목록을 바꿨는지는 [AWS 13](13-cloudtrail-investigation.md)에서 조사합니다.
 
 ## 1. 쉬운 말 표
 
 | 용어 | 쉬운 말 |
 | --- | --- |
-| Flow Logs | 네트워크 인터페이스를 지나간 연결 요약(누가→누구, 포트, 허용/거부). **실제로 일어난 일** |
-| `action` | ACCEPT(SG·NACL 통과) / REJECT(막힘) |
+| Flow Logs | 실제로 관측한 네트워크 통신의 출발지, 목적지, 포트, 허용 여부 등을 요약한 기록입니다. |
+| `action` | 보안 그룹과 네트워크 ACL이 통신을 허용했는지(ACCEPT), 거부했는지(REJECT) 나타냅니다. |
 | `flow-direction` | 이 ENI 기준 ingress(들어옴) / egress(나감) |
 | TGW Flow Logs | TGW를 지나간 트래픽 기록. 계정·VPC 사이 흐름 확인 |
 | Logs Insights | CloudWatch Logs를 SQL 비슷한 문법으로 검색 |
-| Reachability Analyzer | 설정을 보고 길이 있는지 계산. **설정상 원인** |
+| Reachability Analyzer | 현재 네트워크 설정을 분석해 목적지까지 연결할 수 있는지, 어느 설정이 연결을 막는지 알려 줍니다. |
 | Prefix List 버전 | 목록을 고칠 때마다 버전이 올라가고, 이전 버전으로 되돌릴 수 있음 |
 
 두 도구는 서로 보완합니다. Flow Logs는 "막혔다"는 사실과 위치를, Reachability Analyzer는 "왜 막혔나(어느 SG·경로)"를 알려 줍니다.

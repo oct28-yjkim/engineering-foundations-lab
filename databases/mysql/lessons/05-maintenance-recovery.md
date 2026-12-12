@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 메타데이터 잠금](https://dev.mysql.com/doc/refman/8.4/en/metadata-locking.html) · [온라인 DDL](https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html) · [암묵적 커밋](https://dev.mysql.com/doc/refman/8.4/en/implicit-commit.html) · [mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) · [시점 복구](https://dev.mysql.com/doc/refman/8.4/en/point-in-time-recovery.html) · [START REPLICA UNTIL](https://dev.mysql.com/doc/refman/8.4/en/start-replica.html)
 
-**한 줄 요약:** `ALTER TABLE`은 아주 짧은 순간이라도 **메타데이터 잠금(MDL)** 을 배타로 잡아야 하므로, 앞에 열린 트랜잭션 하나가 DDL을 막고 그 뒤의 모든 SELECT가 DDL 뒤에 줄을 섭니다. 복구는 별개의 관문입니다. **백업(스냅샷)** 을 새 서버에 복원하고 binlog를 **나쁜 트랜잭션 직전까지** 다시 적용해야 원하는 시점의 업무 상태가 돌아옵니다.
+오래 열린 트랜잭션 하나가 `ALTER TABLE`을 막으면 뒤에 온 조회도 기다릴 수 있습니다. 먼저 누가 테이블 구조 변경을 막는지 확인합니다. 잘못된 변경을 복구할 때는 새 서버에 백업을 복원하고 실수 직전까지의 기록만 다시 적용합니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 메타데이터 잠금(MDL) | 설계도 열람·수정 허가 | 테이블 정의를 보호하는 서버 계층 잠금. SELECT도 `SHARED_READ`를 트랜잭션 끝까지 쥠 |
-| `lock_wait_timeout` | MDL 줄 서기 한도 | MDL 대기 한도. 기본 31,536,000초(1년) |
+| `lock_wait_timeout` | MDL 줄 서기 한도 | 테이블 구조를 보호하는 잠금을 기다릴 수 있는 최대 시간. 기본값은 31,536,000초(1년)입니다. |
 | INSTANT | 표지만 고침 | 데이터 딕셔너리만 바꿈. 열 추가·삭제(8.0.29+) 등. 거의 즉시 |
 | INPLACE | 제자리 공사 | 테이블 복사 없이 재구성. 대부분 쓰기 허용(`LOCK=NONE`). 인덱스 추가 등 |
 | COPY | 새 건물로 이사 | 새 테이블에 행을 복사. 그동안 쓰기 차단. 열 타입 변경 등 |

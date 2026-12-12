@@ -4,7 +4,7 @@
 
 [과정](../README.md) · [소스 지도](../source-reading.md) · [평가표](../assessment.md) · [공식 문서: Debugging](https://docs.terragrunt.com/troubleshooting/debugging)
 
-**한 줄 요약:** Terragrunt는 **설정 읽기 → unit 찾기·줄 세우기 → unit마다 cache 폴더 준비 → Terraform 실행**의 네 단계로 움직입니다. `--log-level debug` 로그의 각 줄이 소스의 어느 함수에서 나오는지 연결하면, 처음 보는 오류도 "어느 단계에서 났는가"로 좁힐 수 있습니다.
+오류가 Terraform을 실행하기 전에 발생했다면 어떤 설정을 읽다가 멈췄는지부터 살펴봅니다. `--log-level debug`로 설정 읽기, 작업 순서 결정, 캐시 준비, Terraform 실행 기록을 남기고 각 기록을 출력한 함수를 소스에서 찾아봅니다.
 
 이 강의를 마치면:
 
@@ -17,13 +17,13 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 파싱(parse) | 설명서 읽기 | `terragrunt.hcl`과 include한 파일을 읽어 값을 계산 |
-| 부분 파싱(partial parse) | 목차만 읽기 | DAG를 만들 때 `dependency`·`include` 같은 일부 블록만 먼저 읽음 |
+| 파싱(parse) | 설명서 읽기 | `terragrunt.hcl`과 이 파일이 불러온 설정을 읽고 각 항목의 값을 계산합니다. |
+| 부분 파싱(partial parse) | 목차만 읽기 | 작업 순서를 정하는 데 필요한 `dependency`, `include` 같은 일부 블록부터 읽습니다. |
 | discovery | 출석 확인 | 폴더를 돌며 unit을 찾고 의존 관계를 모음 |
 | queue | 줄 세우기 | 의존 순서대로 실행 순번과 상태를 관리 |
 | cache 폴더 | 작업대 | `.terragrunt-cache/<해시>/<해시>`. 모듈 복사 + `backend.tf` 생성 후 Terraform 실행 |
 | dependency output | 앞 unit의 결과표 | 앞 unit에서 `terraform output -json`을 실행해 읽은 값 |
-| debug 로그 | 블랙박스 | `--log-level debug`. 실행한 명령·생성한 파일·읽은 output이 줄마다 찍힘 |
+| debug 로그 | 블랙박스 | `--log-level debug`로 확인하는 상세 기록입니다. 실행한 명령과 만든 파일, 읽은 출력값을 보여 줍니다. |
 | 커밋 고정 | 판본 표시 | "v1.1.6"이라는 태그 대신 커밋 해시로 읽은 소스를 특정 |
 
 ## 2. 구조

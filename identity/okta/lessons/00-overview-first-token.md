@@ -24,18 +24,18 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| IdP(ID 공급자, identity provider) | 사원증 발급 창구 | 사용자를 확인하고 "이 사람이 맞다"는 증명서(토큰·어설션)를 발급. Okta가 IdP |
-| 앱(서비스 공급자, SP·RP) | 사원증을 보고 문을 여는 건물 | IdP의 증명서를 받아 사용자를 들여보냄. OIDC에서는 RP(relying party), SAML에서는 SP라고 부름 |
+| IdP(ID 공급자, identity provider) | 사원증 발급 창구 | 사용자의 신원을 확인하고 로그인 결과를 토큰이나 어설션으로 발급합니다. 여기서는 Okta가 맡습니다. |
+| 앱(서비스 공급자, SP·RP) | 사원증을 보고 문을 여는 건물 | 로그인 결과를 검증해 사용자를 확인하는 서비스입니다. OIDC에서는 RP, SAML에서는 SP라고 부릅니다. |
 | org | Okta 안의 우리 회사 한 칸 | `https://integrator-1234567.okta.com` 같은 주소 하나. 사용자·앱·정책이 모두 org 안에 있음 |
 | Universal Directory(UD) | 사원 명부 | 사용자·그룹·프로필 속성을 저장하는 Okta의 디렉터리 |
 | 앱 통합(app integration) | 건물마다 등록한 출입 규칙 | Okta에 등록한 앱 하나. 프로토콜(OIDC·SAML)·리디렉션 주소·할당된 사용자를 가짐 |
 | 인증 서버(authorization server) | 증명서 인쇄기 | OAuth 2.0·OIDC 토큰을 발급하는 엔드포인트 묶음. org 인증 서버와 커스텀 인증 서버(`default`) 두 종류 |
 | 정책(policy) | 출입 심사 규칙 | 누가, 어떤 요소로, 얼마나 자주 인증해야 하는지. 글로벌 세션 정책과 앱별 인증 정책 |
 | 인증 요소(authenticator) | 신분 확인 수단 | 비밀번호, Okta Verify(푸시·FastPass), FIDO2(WebAuthn), 이메일, 전화 |
-| 토큰 | 유효기간 있는 출입증 | ID 토큰(누구인지, 앱이 읽음), 액세스 토큰(무엇을 할 수 있는지, API가 읽음), 리프레시 토큰(재발급용) |
+| 토큰 | 유효기간 있는 출입증 | 앱은 ID 토큰으로 로그인한 사람을 확인하고, API는 액세스 토큰으로 요청 권한을 확인합니다. 리프레시 토큰은 재발급에 씁니다. |
 | Lifecycle Management(LCM) | 입사·퇴사 처리 담당 | Okta에서 사용자가 생기거나 비활성화되면 연결된 앱 계정도 SCIM으로 만들고 끔 |
 | System Log | 출입 기록부 | 로그인·관리 작업 이벤트. 90일 보관, API로 조회 |
-| Keycloak | 연습용 사원증 창구 | 같은 표준(OIDC·SAML)을 구현한 오픈소스 IdP. 이 코스의 로컬 LAB에서 Okta 대신 씀 |
+| Keycloak | 연습용 사원증 창구 | Okta와 같은 로그인 표준(OIDC·SAML)을 지원하는 오픈소스 프로그램입니다. 로컬 실습에서 Okta 대신 사용합니다. |
 
 ## 2. 구조
 

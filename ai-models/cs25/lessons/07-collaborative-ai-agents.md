@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#07-과학의학-ai-에이전트) · 원 강연 [V6 I Advancing Science and Medicine with Collaborative AI Agents](https://www.youtube.com/watch?v=jFdH7n6BAl0) (66분, 2026-05-14) · 강연자: Vivek Natarajan (Google DeepMind, Med-PaLM·AMIE 연구 책임)
 
-**한 줄 요약:** 보통 LLM 응답은 빠른 직관(시스템 1)이고, 과학적 발견에는 느리고 엄밀한 사고(시스템 2)가 필요하다. Co-Scientist는 AlphaGo의 **자기 대국**을 과학으로 옮겨, 여러 Gemini 에이전트가 가설을 생성·검토하고 **토론 토너먼트로 Elo 순위**를 매기며 진화시키는 while 루프다. 내부 미공개 연구를 재발견하고, 약물 재창출·간 섬유화·감자 면역 단백질 등에서 실험실 검증 결과를 냈다.
+여러 가설 중 무엇부터 실험할지 어떻게 정할까요? AI Co-Scientist는 여러 에이전트가 가설을 제안하고 서로 검토한 뒤 두 개씩 비교해 순위를 매깁니다. 이 순위와 실제 실험으로 확인한 결과를 구분해 봅니다.
 
 이 강연을 마치면:
 

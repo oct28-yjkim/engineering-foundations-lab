@@ -4,7 +4,7 @@
 
 [Grafana Loki 아키텍처](https://grafana.com/docs/loki/latest/get-started/architecture/) · [LogQL](https://grafana.com/docs/loki/latest/query/) · [라벨 설계 모범 사례](https://grafana.com/docs/loki/latest/get-started/labels/bp-labels/) · [Grafana Alloy 컴포넌트](https://grafana.com/docs/alloy/latest/reference/components/) · [RFC 5424 syslog](https://www.rfc-editor.org/rfc/rfc5424) · [RFC 3164 BSD syslog](https://www.rfc-editor.org/rfc/rfc3164)
 
-**한 줄 요약:** 서버의 로그 파일·journald, 네트워크 장비의 syslog를 **Alloy**(수집 에이전트)가 모아 **Loki**로 보냅니다. Loki는 로그 본문 전체를 인덱싱하지 않고 **라벨만 인덱스**해서 저장 비용이 작은 대신, 라벨을 잘못 설계하면 느려지거나 터집니다.
+여러 장비에서 같은 시간대에 발생한 오류를 찾으려면 로그를 한곳에서 검색할 수 있어야 합니다. Alloy가 로그를 모아 Loki에 보내면 서버와 서비스 이름으로 범위를 좁혀 내용을 검색할 수 있습니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 스트림 | 서랍 하나 | 라벨 조합이 같은 로그 묶음. `{source="app", host="web-01", level="info"}` |
-| 라벨 | 서랍 이름표 | 인덱싱되는 키. 값 종류가 적어야 함(호스트, 서비스, 레벨) |
-| 청크 | 서랍 속 서류 뭉치 | 스트림별로 압축 저장한 로그 본문. 검색할 때 풀어서 훑음 |
+| 스트림 | 서랍 하나 | 같은 라벨 조합을 가진 로그의 묶음 |
+| 라벨 | 서랍 이름표 | 서버나 서비스 이름처럼 로그를 찾는 데 쓰는 분류 기준. 값의 종류가 적은 항목이 적합합니다. |
+| 청크 | 서랍 속 서류 뭉치 | 같은 스트림의 로그 본문을 모아 압축한 저장 단위 |
 | structured metadata | 서류에 붙인 포스트잇 | 인덱싱하지 않지만 줄마다 붙는 키-값. `trace_id`처럼 값이 매번 다른 것 |
 | LogQL | 서랍 검색 문법 | 라벨로 스트림을 고른 뒤 문자열·JSON 필드로 거르고, 숫자로 집계까지 하는 쿼리 언어 |
 | Alloy | 우체부 | Grafana의 수집 에이전트(옛 Promtail·Grafana Agent 후속). 로그·지표·트레이스를 컴포넌트로 연결 |

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#행-수준-보안) · [공식 문서: Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security) · [PostgreSQL: Row Security Policies](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)
 
-**한 줄 요약:** 행 수준 보안(RLS)은 테이블에 붙는 정책입니다. **`USING`은 "이미 있는 행 중 어떤 행을 볼·고칠·지울 수 있나"**, **`WITH CHECK`는 "새로 쓰는 행이 어떤 모양이어야 하나"** 를 정합니다. 막힌 SELECT·UPDATE·DELETE는 오류 없이 0행이 되고, 막힌 INSERT·UPDATE 결과는 오류가 됩니다. 이 차이를 알면 "200인데 아무 일도 안 일어남"을 이해할 수 있습니다.
+메모를 고쳤는데 응답은 200이고 바뀐 행은 0개입니다. 행 수준 보안(RLS)에서 `USING`은 수정할 수 있는 기존 행을 고르고, `WITH CHECK`는 수정한 결과가 허용되는지 검사합니다. 조건에 따라 대상이 사라지는 경우와 오류가 나는 경우를 비교합니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 정책(policy) | 서랍에 붙인 출입 조건 | `create policy 이름 on 테이블 for 명령 to 역할 using (…) with check (…)` |
-| `USING` | "열어 볼 수 있는 서랍" | 기존 행에 대한 조건. SELECT·UPDATE·DELETE 대상 행을 거름 |
-| `WITH CHECK` | "넣어도 되는 물건" | 새 행(INSERT 값, UPDATE 결과)이 지켜야 하는 조건. 어기면 오류 |
+| 정책(policy) | 서랍에 붙인 출입 조건 | 특정 역할이 어떤 행을 읽거나 쓸 수 있는지 정합니다. `create policy 이름 on 테이블 for 명령 to 역할 using (…) with check (…)`로 작성합니다. |
+| `USING` | "열어 볼 수 있는 서랍" | SELECT·UPDATE·DELETE가 접근할 기존 행을 고르는 조건입니다. 조건을 만족하지 않는 행은 대상에서 빠집니다. |
+| `WITH CHECK` | "넣어도 되는 물건" | 새로 넣을 값(INSERT)이나 수정한 결과(UPDATE)가 지켜야 하는 조건입니다. 어기면 오류가 납니다. |
 | 허용 정책(permissive) | 열쇠 여러 개 중 하나만 맞으면 됨 | 기본값. 같은 명령의 허용 정책들은 OR로 합쳐짐 |
 | 제한 정책(restrictive) | 추가 잠금장치 | `as restrictive`. 허용 정책과 AND로 합쳐짐 |
 | `auth.uid()` | 요청한 사람 번호 | `request.jwt.claims`의 `sub`를 UUID로. 로그인 안 했으면 NULL |

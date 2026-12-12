@@ -2,15 +2,17 @@
 
 [학습 순서](../README.md) · [용어 사전](../glossary.md) · [01 셸과 권한 →](01-shell-permissions.md)
 
-호스트와 게스트를 구분한 뒤 배포판·커널·PID 1을 각기 다른 명령으로 확인합니다. 프로그램이 OS에 자원을 요청하는 위치를 그림에 표시할 수 있어야 합니다. [Ubuntu 설치 문서](https://ubuntu.com/server/docs/tutorial/basic-installation/) · [syscall(2)](https://man7.org/linux/man-pages/man2/syscall.2.html)
+한 서버에서 Ubuntu 버전과 Linux 버전이 다르게 나옵니다. Ubuntu는 운영체제에 필요한 도구를 모은 배포판이고, Linux는 그 안에서 CPU와 메모리 같은 자원을 관리하는 커널입니다.
+
+[Ubuntu 설치 문서](https://ubuntu.com/server/docs/tutorial/basic-installation/) · [syscall(2)](https://man7.org/linux/man-pages/man2/syscall.2.html)
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| POSIX | 연결 규격 | 소스 수준 호환성을 위한 셸·유틸리티·C 인터페이스 명세 |
-| Linux 커널 | 자원 관리자 | 프로세스 실행과 메모리·장치·파일시스템 접근을 제어하는 코드 |
-| Ubuntu | 작업 환경 | Linux 커널에 라이브러리·도구·패키지 저장소·설치를 묶은 배포판 |
+| POSIX | 연결 규격 | 여러 운영체제에서 같은 방식으로 쓸 수 있도록 셸과 명령, C 함수의 동작을 정한 표준 |
+| Linux 커널 | 자원 관리자 | 프로그램을 실행하고 메모리와 장치, 파일에 대한 접근을 관리하는 운영체제의 핵심 부분 |
+| Ubuntu | 작업 환경 | Linux 커널에 기본 프로그램과 설치 도구, 패키지 저장소를 더한 배포판 |
 | PID 1 | 첫 관리자 | 해당 PID 네임스페이스의 첫 프로세스. 기본 Ubuntu Server에서는 systemd |
 
 ## 2. 구조

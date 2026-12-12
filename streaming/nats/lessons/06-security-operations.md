@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Securing NATS](https://docs.nats.io/running-a-nats-service/configuration/securing_nats) · [Accounts](https://docs.nats.io/running-a-nats-service/configuration/securing_nats/accounts) · [Monitoring](https://docs.nats.io/running-a-nats-service/nats_admin/monitoring)
 
-**한 줄 요약:** NATS 보안은 세 겹입니다. **인증**(누구인가: 비밀번호·토큰·NKey·JWT·TLS 인증서), **계정**(어느 공간에 속하나: 계정마다 서브젝트 공간이 완전히 분리됨), **권한**(그 공간에서 어떤 서브젝트에 발행·구독할 수 있나). JetStream 관리도 `$JS.API.*` 서브젝트이므로 같은 권한 규칙으로 막고, 계정마다 저장 용량·스트림 수 한도를 둡니다. 운영 상태는 모니터링 포트(8222)의 HTTP 엔드포인트로 읽습니다.
+NATS에 로그인해도 원하는 메시지를 받지 못할 수 있습니다. 접속한 사용자가 어느 계정에 속하는지, 그 계정에서 어떤 이름의 메시지를 보내고 받을 수 있는지 순서대로 확인합니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 인증(authentication) | 신분증 확인 | 접속한 클라이언트가 누구인지 확인. 사용자·비밀번호, 토큰, NKey(Ed25519 서명), JWT, TLS 인증서 |
-| 계정(account) | 건물의 층 | 서브젝트 공간이 분리된 단위. 다른 계정의 `orders.new`는 이름만 같은 별개 서브젝트 |
-| 권한(permissions) | 층 안의 출입 카드 | 사용자별로 발행·구독할 수 있는 서브젝트(`allow`·`deny`) |
+| 인증(authentication) | 신분증 확인 | 서버에 접속하는 프로그램이 누구인지 확인하는 절차 |
+| 계정(account) | 건물의 층 | 메시지 이름을 구분하는 독립된 공간. 계정이 다르면 같은 `orders.new`라도 별개의 메시지 경로입니다. |
+| 권한(permissions) | 층 안의 출입 카드 | 사용자가 어떤 이름으로 메시지를 보내거나 받을 수 있는지 지정하는 규칙 |
 | export / import | 층 사이 공용 창구 | 한 계정이 서브젝트를 내보내고(export) 다른 계정이 들여와야(import) 계정 경계를 넘음. stream(일방 메시지)·service(요청·응답) 두 종류 |
 | `$G` | 공용 로비 | 계정을 설정하지 않았을 때 모두 속하는 전역 계정 |
 | 시스템 계정(`$SYS`) | 관리실 | 서버 내부 이벤트·관리 요청용 계정 |

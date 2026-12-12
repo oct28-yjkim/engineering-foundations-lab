@@ -1,5 +1,7 @@
 # 02. fan-out·queue·request/reply·client 수명과 backpressure
 
+메시지가 작업자에게 전달된 뒤에도 업무 처리가 끝나지 않았을 수 있습니다. 구독자 수와 처리 속도를 바꿔 어디에서 대기가 생기는지 확인합니다.
+
 > **심화 트랙**입니다. 같은 주제의 기본 강의 [02](../lessons/02-delivery-clients.md)에서 구조·흐름·LAB을 먼저 끝낸 뒤 읽습니다. 서술은 가설·반례·독립 검산 중심입니다. [심화 트랙 안내](README.md)
 
 [← 이전 강의](01-architecture-subjects.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-streams-publishing.md)

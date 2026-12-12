@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#인가와-신뢰) · [공식 문서: Authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) · [Security Considerations](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations)
 
-**한 줄 요약:** HTTP MCP 서버는 OAuth의 **리소스 서버**입니다. 토큰이 없거나 틀리면 401과 함께 보호 리소스 메타데이터(PRM) 위치를 알려 주고, 범위(scope)가 모자라면 403을 줍니다. 하지만 토큰 통과는 "누구인가"까지일 뿐입니다. 이 테넌트의 이 예약을 바꿔도 되는지, 사용자가 이 부작용에 동의했는지는 도구 핸들러와 호스트가 **따로** 확인합니다.
+재고를 조회할 수 있는 사용자가 다른 고객의 예약도 바꿀 수 있을까요? 서버는 토큰이 없거나 유효하지 않으면 401, 권한 범위가 부족하면 403을 반환합니다. 도구는 해당 예약의 변경 권한을, 앱은 사용자의 동의를 따로 확인합니다.
 
 이 강의를 마치면:
 
@@ -18,8 +18,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 인증(authentication) | 신분증 확인 | 토큰이 유효하고 누구에게 발급됐는지 확인 |
-| 인가(authorization) | 출입 권한 확인 | 그 주체가 이 대상에 이 작업을 해도 되는지 |
+| 인증(authentication) | 신분증 확인 | 토큰이 유효한지, 누구에게 발급됐는지 확인합니다. |
+| 인가(authorization) | 출입 권한 확인 | 확인한 사용자가 특정 대상에 요청한 작업을 수행해도 되는지 판단합니다. |
 | 리소스 서버(resource server) | 토큰을 받는 건물 | 보호된 MCP 서버. 토큰을 검증만 하고 발급하지 않음 |
 | 인가 서버(authorization server) | 신분증 발급처 | 토큰을 발급하는 OAuth 서버(이 LAB은 합성 주소만) |
 | 보호 리소스 메타데이터(PRM) | 건물 입구 안내판 | `/.well-known/oauth-protected-resource/...`. 어느 인가 서버를 쓰는지 알려 줌 |

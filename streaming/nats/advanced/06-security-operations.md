@@ -1,5 +1,7 @@
 # 06. accounts·NKeys/JWT·권한·관측·용량·운영
 
+접속에 성공한 계정으로도 허용된 메시지만 읽고 쓸 수 있어야 합니다. 허용된 요청과 거부할 요청을 구분하고 계정별 자원 사용량을 확인합니다.
+
 > **심화 트랙**입니다. 같은 주제의 기본 강의 [06](../lessons/06-security-operations.md)에서 구조·흐름·LAB을 먼저 끝낸 뒤 읽습니다. 서술은 가설·반례·독립 검산 중심입니다. [심화 트랙 안내](README.md)
 
 [← 이전 강의](05-raft-recovery.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-source-research.md)

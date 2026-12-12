@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Python API](https://duckdb.org/docs/2.0/clients/python/overview) · [Python 2.0 마이그레이션](https://duckdb.org/docs/2.0/clients/python/migration)
 
-**한 줄 요약:** DuckDB는 Python의 **pandas·Arrow 데이터를 복사 없이 SQL로 조회**하고 결과를 다시 DataFrame으로 돌려줍니다. 운영에서 자주 만나는 문제는 **파일 잠금, 메모리 부족, CSV 타입 변화, 버전 간 파일 호환, 백업**입니다. 이 강의에서 하나씩 일부러 일으키고 고칩니다.
+Python의 DataFrame을 파일로 저장하지 않고도 DuckDB에서 SQL로 조회할 수 있습니다. pandas와 Arrow 데이터를 읽어 결과를 다시 DataFrame으로 받고, 같은 파일을 다른 프로세스가 열었을 때의 잠금 오류를 재현합니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | Replacement scan | 이름표만 붙이면 표로 인식 | SQL의 `FROM targets`에서 테이블이 없으면 같은 이름의 Python 변수(DataFrame 등)를 찾아 읽음 |
-| Arrow | 프로그램끼리 쓰는 공용 표 형식 | 열 지향 메모리 형식. pandas·Polars·Spark와 복사 없이 주고받음 |
+| Arrow | 프로그램끼리 쓰는 공용 표 형식 | 여러 프로그램이 열별로 정리한 데이터를 공유할 수 있는 메모리 형식. pandas·Polars·Spark 등에서 지원합니다. |
 | Relation | 아직 실행 안 한 쿼리 | `con.sql(...)`이 돌려주는 객체. 읽을 때마다 다시 실행됨 |
 | Appender | 한 번에 쏟아붓기 | 행 묶음을 SQL 해석 없이 빠르게 넣는 API |
 | EXPORT DATABASE | 이삿짐 싸기 | 스키마(SQL)와 데이터(Parquet/CSV)를 폴더로 내보내는 논리 백업 |

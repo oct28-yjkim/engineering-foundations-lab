@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#13-duckdbyellowbrickredshift) · 원 강의 [#20 DuckDB](https://www.youtube.com/watch?v=4iD4h4sGLz4), [#21 Yellowbrick](https://www.youtube.com/watch?v=hkTK6Auh5vE), [#22 Amazon Redshift](https://www.youtube.com/watch?v=T9-MM8oHzsM) · 필수 논문 [DuckDB (SIGMOD 2019 데모)](https://15721.courses.cs.cmu.edu/spring2024/papers/20-duckdb/2019-duckdbdemo.pdf), [Yellowbrick (CIDR 2024)](https://15721.courses.cs.cmu.edu/spring2024/papers/21-yellowbrick/p2-cusack.pdf), [Amazon Redshift Re-invented (SIGMOD 2022)](https://15721.courses.cs.cmu.edu/spring2024/papers/22-redshift/redshift-sigmod2022.pdf)
 
-**한 줄 요약:** 마지막 세 시스템은 방향이 완전히 다르다. DuckDB는 서버 없이 **애플리케이션 프로세스 안에서** 도는 분석 엔진(분석용 SQLite)으로, 같은 메모리의 DataFrame을 그대로 쿼리한다. Yellowbrick은 고빈도 매매 시스템처럼 **OS를 최대한 피한다**(자체 메모리 할당자, huge page, 사용자 공간 스케줄러·네트워크). Redshift는 쿼리 조각을 C++로 만들어 컴파일하되 **전 세계 클러스터가 공유하는 캐시**로 컴파일 시간을 거의 없앴다.
+같은 분석 쿼리라도 시스템마다 줄이려는 비용이 다릅니다. DuckDB는 앱 안에서 데이터를 바로 읽고, Yellowbrick은 메모리와 작업 일정을 직접 관리합니다. Redshift는 한 번 컴파일한 코드를 보관해 다음 쿼리에서 다시 씁니다.
 
 이 강의를 마치면:
 
@@ -23,7 +23,7 @@
 | Huge page | 큰 쪽지 묶음 | 4KB 대신 2MB 페이지. TLB 미스 감소 |
 | THP | OS가 알아서 묶어 주는 huge page | Transparent Huge Pages. 백그라운드 병합 때문에 DB에는 예측 불가한 지연 |
 | Rendezvous hashing | 파일마다 워커 순위표 | hash(파일, 워커)가 가장 큰 워커에 배정. 워커 변화 시 그 워커 몫만 이동 |
-| 컴파일 캐시 | 만들어 둔 부품 창고 | 같은 모양 쿼리 조각의 컴파일 결과를 재사용 |
+| 컴파일 캐시 | 만들어 둔 부품 창고 | 같은 구조의 쿼리가 다시 들어올 때 이미 기계어로 바꾼 코드를 꺼내 쓰는 저장 공간 |
 | 정렬 키 / 분배 키 | 서랍 정리 순서 / 어느 서랍장에 넣을지 | Redshift `SORTKEY`(zone map 건너뛰기), `DISTKEY`(노드 배치) |
 | AZ64 | 숫자·날짜 전용 압축 | Redshift 독자 인코딩. 타입을 알고 압축하는 경량 코덱 |
 

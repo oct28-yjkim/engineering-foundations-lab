@@ -1,5 +1,7 @@
 # 06 보안·거버넌스 — IAM · KMS · Secrets Manager · ACM · WAF · Organizations · Identity Center · CloudTrail · Config · Backup · Resource Explorer
 
+누가 어떤 작업을 할 수 있는지, 비밀값을 어디에 보관하는지, 변경 기록을 어디서 확인하는지에 따라 필요한 서비스를 찾습니다.
+
 [← 05 메시징·이벤트](05-messaging-events.md) · [대응표 목록](README.md) · [다음: 07 관측 →](07-observability.md)
 
 ●● 많이 씀 · ● 씀 · 표시 없음 = 비교용 참고

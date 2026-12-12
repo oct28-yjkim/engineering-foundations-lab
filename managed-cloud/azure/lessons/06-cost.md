@@ -2,7 +2,7 @@
 
 [← Azure 05](05-monitor.md) · [Azure 코스](../README.md) · [공통 강의 06](../../shared/lessons/06-cost.md) · [다음: Azure 07 장애 훈련 →](07-incident-drills.md)
 
-**한 줄 요약:** Cost Management API로 서비스별·태그별 비용을 조회하고, **붙지 않은 디스크·연결 안 된 공인 IP·할당 해제 안 된 VM** 같은 고아 리소스를 찾고, Advisor 비용 권장을 읽고, **Retail Prices API**로 단가를 직접 조회합니다.
+VM을 껐는데도 요금이 나온다면 할당이 해제됐는지, 쓰지 않는 디스크와 공인 IP가 남았는지 살펴봅니다. Cost Management API로 서비스와 태그별 비용을 확인하고, Advisor의 절감 제안과 Retail Prices API의 단가를 대조합니다.
 
 ## 1. Azure에서의 이름
 

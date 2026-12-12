@@ -4,7 +4,7 @@
 
 [용어 사전](glossary.md) · [OpenBao Database 엔진](https://openbao.org/docs/secrets/databases/) · [Vault Database 엔진](https://developer.hashicorp.com/vault/docs/secrets/databases)
 
-**한 줄 요약:** 동적 비밀은 **도서관 대출**입니다. 요청할 때마다 DB 계정을 새로 만들어 빌려 주고, 대출증(lease)에 반납 기한을 적어 둡니다. 기한이 지나거나 반납(revoke)하면 서버가 DB에 들어가 그 계정을 직접 지웁니다.
+앱이 DB에 접속할 때마다 같은 비밀번호를 쓰는 대신 필요할 때만 쓸 계정을 발급받을 수 있습니다. **리스(lease)**에는 그 계정의 유효 기간이 기록됩니다. PostgreSQL에서 계정이 생기고 기한이 끝나거나 권한을 회수하면 사라지는 과정을 확인합니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Lease | 대출증 | 동적 비밀·토큰마다 붙는 기록. `lease_id`로 조회·연장·반납 |
-| TTL | 반납 기한 | 지금부터 남은 유효 시간. 지나면 자동 회수 |
-| max_ttl | 최대 대출 기간 | 아무리 연장해도 발급 시점부터 이 시간을 넘지 못함 |
+| Lease | 대출증 | 동적으로 만든 계정 등의 유효 기간을 관리하는 기록입니다. `lease_id`로 조회하거나 기간을 연장하고 권한을 회수합니다. |
+| TTL | 반납 기한 | 지금부터 유효 기간이 끝날 때까지 남은 시간입니다. 기간이 끝나면 서버가 계정을 회수합니다. |
+| max_ttl | 최대 대출 기간 | 연장할 수 있는 최대 기간입니다. 처음 발급한 시점부터 계산합니다. |
 | Renew | 대출 연장 | `sys/leases/renew`. max_ttl 안에서만 |
 | Revoke | 반납 | `sys/leases/revoke`. 서버가 즉시 DB 계정 삭제 |
 | Revoke-prefix | 서가 통째로 회수 | 경로 앞부분이 같은 lease 전부 반납. 사고 대응용 |

@@ -1,5 +1,7 @@
 # M13–M14. 분산 경계, 장애, 독립 복구
 
+여러 서버에 나눈 데이터 중 일부를 읽을 수 없게 되면 어느 결과까지 믿을 수 있을까요? 단일 노드에서 확인한 결과를 바탕으로 분산 환경의 장애와 복구 절차를 설계합니다.
+
 [← 이전 강의](06-materialization-and-lifecycle.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
 
 [커리큘럼](../curriculum.md) · 이전: [MV와 수명 관리](06-materialization-and-lifecycle.md) · 다음: [종합 평가](../assessment.md)

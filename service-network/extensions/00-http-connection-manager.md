@@ -1,5 +1,7 @@
 # X00 — HttpConnectionManager 안에 handler 연결하기
 
+Envoy에서 요청을 받아 처리하는 함수를 어디에 연결해야 할까요? 먼저 들어온 데이터를 HTTP 요청으로 해석하는 부분과 해석한 요청을 처리하는 부분을 구분합니다.
+
 [확장 과정](README.md) · [다음: xDS](01-xds.md)
 
 ## HttpConnectionManager가 있는 위치

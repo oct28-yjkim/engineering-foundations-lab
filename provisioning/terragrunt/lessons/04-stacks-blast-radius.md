@@ -4,7 +4,7 @@
 
 [과정](../README.md) · [공식 문서: stack 블록](https://docs.terragrunt.com/features/stacks/explicit/) · [filter](https://docs.terragrunt.com/features/filter/graph/)
 
-**한 줄 요약:** `terragrunt.stack.hcl`은 **unit 폴더를 찍어 내는 틀**입니다. `stack generate`가 틀에 값을 넣어 `.terragrunt-stack/` 아래에 진짜 unit들을 만들고, `--filter`로 그중 원하는 unit만 골라 실행해 한 번에 바뀌는 범위(blast radius)를 줄입니다.
+개발 환경과 운영 환경의 설정을 함께 만들더라도 한 번에 바꿀 범위는 따로 정할 수 있습니다. `terragrunt.stack.hcl`에 구성을 적고 `stack generate`로 실행할 폴더를 만듭니다. `--filter`로 대상만 골라 변경 계획을 확인합니다.
 
 이 강의를 마치면:
 
@@ -18,13 +18,13 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| `terragrunt.stack.hcl` | 찍어 내기 주문서 | 어떤 unit 틀을 어느 경로에 어떤 값으로 만들지 적은 파일 |
-| `unit` 블록 | 틀 하나 + 붙일 이름표 | `source`(unit 틀 폴더), `path`(생성 위치), `values`(넣을 값) |
+| `terragrunt.stack.hcl` | 찍어 내기 주문서 | 어떤 설정을 바탕으로 어느 폴더에 어떤 입력값을 가진 작업을 만들지 지정합니다. |
+| `unit` 블록 | 틀 하나 + 붙일 이름표 | 설정을 가져올 곳(`source`), 폴더를 만들 위치(`path`), 전달할 값(`values`)을 지정합니다. |
 | `stack` 블록 | 주문서 묶음 | 다른 `terragrunt.stack.hcl`을 통째로 불러옴. 환경(dev·prod) 단위로 쓰기 좋음 |
 | `values` | 이름표에 적는 값 | 생성된 unit 폴더의 `terragrunt.values.hcl`에 기록, unit에서 `values.x`로 읽음 |
 | `.terragrunt-stack/` | 찍어 낸 결과물 창고 | `stack generate`가 만드는 폴더. 사람이 고치지 않음 |
 | `stack run` | 결과물 전체 실행 | 생성(자동) 후 그 아래 unit 전부에 `run --all` |
-| `--filter` | 과녁 고르기 | 이름·경로·속성·의존 관계로 실행 대상을 고름 |
+| `--filter` | 과녁 고르기 | 이름, 경로, 속성, 의존 관계에 맞는 작업만 골라 실행하는 옵션입니다. |
 | blast radius | 폭발 반경 | 명령 한 번, 변경 하나로 영향받는 unit·state·리소스 범위 |
 
 ## 2. 구조

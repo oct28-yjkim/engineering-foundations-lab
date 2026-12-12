@@ -2,7 +2,7 @@
 
 [이전: 서빙](04-serving.md) · [목록](README.md) · [다음: 공유·분할](06-sharing.md)
 
-목표는 별도 GPU 부하를 실행하면서 CLI의 표본, exporter의 raw field, Prometheus 시계열, Grafana 화면이 같은 장치를 보는지 확인하는 것입니다.
+GPU에 작업을 하나 실행하고 같은 장치의 값이 명령줄에서 Grafana 화면까지 어떻게 전달되는지 확인합니다. 수집기가 내보낸 원래 값과 Prometheus에 저장된 시계열을 차례로 대조합니다.
 
 이 구성은 **Linux host network가 있는 Docker Engine**용입니다. WSL Ubuntu 내부 Engine도 이 경로를 사용합니다. Windows native 컨테이너·Docker Desktop의 bridge 주소에 그대로 적용하지 않습니다. 서버와 관측 포트는 loopback에 둡니다.
 

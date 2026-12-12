@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#05-추론-전략과-에이전트) · 원문 [P14 Chain-of-Thought](https://arxiv.org/abs/2201.11903) · [P15 Self-Consistency](https://arxiv.org/abs/2203.11171) · [P16 ReAct](https://arxiv.org/abs/2210.03629) · [P17 Toolformer](https://arxiv.org/html/2302.04761v1)
 
-**한 줄 요약:** 네 논문은 개입하는 자리가 다릅니다. CoT는 **프롬프트**에 풀이 예시를 넣고, Self-Consistency는 **디코딩**에서 여러 답을 뽑아 다수결하며, ReAct는 **실행 루프**에서 생각·행동·관측을 번갈아 하고, Toolformer는 도구 호출이 손실을 줄인 예시만 골라 **학습 데이터**로 씁니다. 에이전트에서 모델 출력은 명령이 아니라 **검증 전 요청**이고, 허용 목록·인자 검사·단계 한도를 실행기가 먼저 적용합니다.
+같은 문제를 여러 번 풀어 다수결로 답을 정할 수도 있고, 도중에 도구를 호출해 결과를 확인할 수도 있습니다. 도구를 호출할 때는 실행기가 모델의 요청을 받아 허용된 작업인지, 입력값과 단계 수가 정해 둔 조건에 맞는지 먼저 확인합니다.
 
 모듈: M10 CoT·Self-Consistency(19–20주) · M11 ReAct·Toolformer(21–22주)
 

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [튜토리얼: 분산 학습 검증 (nccl-tests)](https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/environment/slurm-pyxis-enroot/#distributed-training-validation) · [nccl-tests PERFORMANCE.md](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md)
 
-**한 줄 요약:** 분산 학습의 스텝마다 GPU들은 **all-reduce**로 gradient를 합칩니다. NCCL은 이것을 ring(또는 tree)으로 나눠 보내고, nccl-tests는 그 속도를 **algbw(겉보기)·busbw(하드웨어와 비교 가능한 값)**로 보여 줍니다. 학습을 돌리기 전에 이 숫자를 기준선으로 남기는 것이 튜토리얼의 "go/no-go 게이트"입니다.
+서로 다른 데이터를 학습한 GPU들이 다음 단계에서 같은 모델을 쓰려면 각자 계산한 기울기를 모아야 합니다. **all-reduce**는 그 합을 구해 모든 GPU에 돌려줍니다. 직접 구현한 뒤 nccl-tests 결과로 통신 속도를 읽어 봅니다.
 
 이 강의를 마치면:
 
@@ -18,8 +18,8 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | all-reduce | 모두 자기 점수를 내고 합계를 모두가 받음 | 각 rank의 배열을 원소별로 더해 모든 rank에 돌려줌 |
-| reduce-scatter | 합계를 조각별로 나눠 맡음 | rank r이 전체 합계의 r번째 조각만 갖게 됨 |
-| all-gather | 각자 맡은 조각을 돌려 봄 | 모든 rank가 모든 조각을 갖게 됨 |
+| reduce-scatter | 합계를 조각별로 나눠 맡음 | 각자 계산한 값을 더한 뒤 각 프로세스가 합계의 일부만 나눠 갖습니다. |
+| all-gather | 각자 맡은 조각을 돌려 봄 | 프로세스마다 맡은 조각을 서로 보내 모두가 전체 결과를 갖습니다. |
 | all-to-all | 편지 교환 | rank마다 다른 데이터를 다른 rank에게 보냄 (MoE) |
 | ring | 원탁 | 각 rank가 오른쪽에 보내고 왼쪽에서 받는 원형 연결 |
 | algbw | 겉보기 속도 | 메시지 크기 ÷ 걸린 시간 |

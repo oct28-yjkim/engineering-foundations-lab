@@ -1,5 +1,7 @@
 # M05–M06. 텍스트에서 Processor 실행까지
 
+SQL 한 줄이 실행되기까지 ClickHouse는 문장을 해석하고 작업 순서를 정합니다. 실행 계획에서 여러 작업이 동시에 진행되는 지점과 결과가 합쳐지는 지점을 찾습니다.
+
 [← 이전 강의](02-storage-and-pruning.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-joins-and-aggregation.md)
 
 [커리큘럼](../curriculum.md) · 이전: [저장 구조](02-storage-and-pruning.md) · 다음: [JOIN과 집계](04-joins-and-aggregation.md)

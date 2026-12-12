@@ -1,5 +1,7 @@
 # K09–K10. KRaft 제어 상태와 운영 복구
 
+토픽 생성이 멈추면 메시지를 저장하는 브로커와 클러스터 구성을 관리하는 컨트롤러 중 어느 쪽부터 확인할까요? 변경 기록을 읽고 복구가 필요한 범위를 정합니다.
+
 [← 이전 강의](04-transactions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-streams-connect.md)
 
 [커리큘럼](../curriculum.md) · 이전: [트랜잭션](04-transactions.md) · 다음: [Streams와 Connect](06-streams-connect.md)

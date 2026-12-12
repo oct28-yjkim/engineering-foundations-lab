@@ -1,5 +1,7 @@
 # SU13–SU14. 최소 재현에서 설계 판단까지
 
+서비스 전체를 만들기 전에 한 요청으로 재현할 수 있는 문제를 고릅니다. 예상과 다른 결과가 나오는 조건을 찾고 구현과 실험 결과를 근거로 설계 결정을 설명합니다.
+
 [← 이전 강의](06-operations-migrations.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
 
 [커리큘럼](../curriculum.md) · 이전: [운영·복구](06-operations-migrations.md) · [소스 읽기](../source-reading.md) · [평가](../assessment.md)

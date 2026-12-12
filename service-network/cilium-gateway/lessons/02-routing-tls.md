@@ -4,7 +4,7 @@
 
 [공식 문서: HTTP 예제](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/http/) · [HTTPS 예제](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/https/) · [Traffic splitting](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/splitting/) · [HTTPRoute 명세](https://gateway-api.sigs.k8s.io/api-types/httproute/) · [ReferenceGrant](https://gateway-api.sigs.k8s.io/api-types/referencegrant/)
 
-**한 줄 요약:** HTTPRoute 하나에 **match(조건) → filter(가공) → backendRefs(목적지·비율)** 규칙을 여러 개 쓰고, Gateway listener에 **인증서 Secret을 붙여 HTTPS를 종료**합니다. 다른 namespace의 Service·Secret을 쓰려면 **상대 namespace가 ReferenceGrant로 허락**해야 합니다.
+같은 HTTPS 주소로 들어온 요청도 경로나 헤더에 따라 서로 다른 서비스로 보낼 수 있습니다. Gateway에 인증서를 연결하고 HTTPRoute에 요청 조건과 목적지를 지정합니다. 다른 네임스페이스의 자원을 참조하려면 그쪽의 허용 여부도 확인해야 합니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| match | 안내 조건 | `path`(Exact/PathPrefix/RegularExpression), `headers`, `queryParams`, `method` |
+| match | 안내 조건 | 경로, 헤더, 요청 매개변수, HTTP 메서드 중 어떤 조건에 맞는 요청을 고를지 정하는 항목 |
 | 규칙 우선순위 | 더 구체적인 안내가 먼저 | Exact > 긴 PathPrefix > 짧은 PathPrefix, 그다음 header 개수가 많은 쪽 |
-| filter | 우편물 가공 | `RequestHeaderModifier`, `URLRewrite`, `RequestRedirect`, `RequestMirror` 등 |
+| filter | 우편물 가공 | 선택한 요청의 헤더나 경로를 바꾸거나 다른 주소로 안내하는 처리 규칙 |
 | weight | 차선 비율 | backendRefs마다 비율. 0이면 받지 않음 |
 | TLS 종료(Terminate) | 정문에서 봉투 개봉 | Gateway가 인증서로 HTTPS를 풀고 backend에는 HTTP로 |
 | TLS 통과(Passthrough) | 봉투째 전달 | TLSRoute로 SNI만 보고 backend까지 암호화 유지 |

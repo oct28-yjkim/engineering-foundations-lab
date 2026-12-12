@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#11-데이터) · 원 강의 Lecture 13 "Data I" + Lecture 14 "Data II" (Percy Liang) · [Lecture 13 실행형 코드](https://cs336.stanford.edu/lectures/?trace=lecture_13) · [Lecture 14 실행형 코드](https://cs336.stanford.edu/lectures/?trace=lecture_14) · [영상 재생목록](https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · 과제 [A4 data](https://github.com/stanford-cs336/assignment4-data)
 
-**한 줄 요약:** 모델 품쿼리 가장 큰 변수는 데이터인데, 데이터는 주어지는 것이 아니라 만드는 것입니다. 원천(Common Crawl, 위키, 코드, 논문, 책)에서 텍스트를 뽑고(HTML → 텍스트), 언어·품질·유해성으로 거르고(규칙 + 분류기), 중복을 없애고(정확 해시 + MinHash·LSH), 섞는 비율을 정합니다. 저작권과 라이선스는 처음부터 따라다니는 제약입니다.
+여러 웹사이트에 복사된 글을 그대로 학습시키면 그 글이 유난히 큰 비중을 차지합니다. 출처와 이용 조건을 확인한 뒤 웹페이지에서 본문을 추리고, 품질을 검사하고, 비슷한 글을 걸러 내는 과정을 따라갑니다.
 
 이 강의를 마치면:
 
@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Common Crawl | 인터넷 통째 스냅샷 | 월별 웹 크롤. WARC(원본 HTML)·WET(추출 텍스트) |
+| Common Crawl | 인터넷 통째 스냅샷 | 웹에서 수집한 자료를 공개하는 프로젝트입니다. WARC에는 원본 웹페이지, WET에는 추출한 텍스트가 담깁니다. |
 | 텍스트 추출 | 포장지 벗기기 | HTML에서 본문만(resiliparse, trafilatura) |
 | 규칙 필터 | 체 | Gopher 규칙: 단어 수·평균 길이·말줄임 줄·알파벳 비율 |
 | 모델 필터 | 감별사 | 좋은 글(위키·참고 링크)과 웹을 구분하는 분류기(fastText, DCLM) |

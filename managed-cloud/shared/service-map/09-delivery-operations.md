@@ -1,5 +1,7 @@
 # 09 CI/CD·운영 도구 — CodeBuild·CodePipeline·CodeDeploy · CloudFormation·StackSet · Systems Manager · 비용
 
+코드가 바뀐 뒤 어떤 서비스가 빌드와 테스트를 맡고 어느 단계에서 새 버전을 배포하는지 순서대로 살펴봅니다.
+
 [← 08 분석](08-analytics.md) · [대응표 목록](README.md) · [다음: 10 AI →](10-ai.md)
 
 ●● 많이 씀 · ● 씀 · 표시 없음 = 비교용 참고. AWS Backup·AWS Config는 [06 보안·거버넌스](06-security-governance.md#backup)에 있습니다.

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#라우팅과-장애-대응) · [Router·부하 분산](https://docs.litellm.ai/docs/routing) · [Proxy 신뢰성(재시도·fallback)](https://docs.litellm.ai/docs/proxy/reliability) · [라우팅 전략](https://docs.litellm.ai/docs/routing#advanced---routing-strategies)
 
-**한 줄 요약:** 같은 `model_name` 아래 배포를 여러 개 두면 **모델 그룹**이 됩니다. Router는 그룹 안에서 배포 하나를 고르고(라우팅 전략), 실패하면 **그룹 안에서 다시 시도**(retry)하고, 자주 실패하는 배포는 **잠시 빼 두며**(cooldown), 그룹 전체가 안 되면 **다른 그룹으로 넘깁니다**(fallback).
+같은 모델을 제공하는 서버 중 한 곳이 응답하지 않으면 요청을 어디로 보낼까요? LiteLLM은 같은 이름의 서버를 한 그룹으로 묶습니다. 그룹 안에서 다시 시도하고 자주 실패하는 서버는 잠시 제외합니다. 그룹 전체가 실패하면 미리 정한 다른 그룹으로 넘깁니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 모델 그룹 | 같은 내선번호에 묶인 여러 회선 | 같은 `model_name`을 가진 배포들. 클라이언트는 그룹 이름만 앎 |
-| 라우팅 전략 | 회선 고르는 규칙 | `simple-shuffle`(무작위, 기본·권장), `latency-based-routing`, `least-busy`, `usage-based-routing-v2`, `cost-based-routing` |
+| 라우팅 전략 | 회선 고르는 규칙 | 요청 한 건을 어느 서버로 보낼지 고르는 규칙입니다. 무작위 선택(`simple-shuffle`)이나 부하가 가장 낮은 서버 선택(`least-busy`) 등이 있습니다. |
 | `weight` | 회선 비중 | simple-shuffle에서 배포별 선택 확률. 3:1이면 75%:25% |
 | 재시도(`num_retries`) | 다시 걸기 | 같은 그룹 안에서 다시 시도. 직전에 실패한 배포를 피함 |
 | cooldown | 고장 회선 잠시 막기 | `allowed_fails`를 넘겨 실패한 배포를 `cooldown_time`초 동안 후보에서 뺌 |

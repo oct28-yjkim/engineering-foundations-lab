@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#트랜잭션) · [공식 문서: Design — Message delivery semantics](https://kafka.apache.org/43/design/design/) · [KIP-98 Exactly Once](https://cwiki.apache.org/confluence/display/KAFKA/KIP-98+-+Exactly+Once+Delivery+and+Transactional+Messaging)
 
-**한 줄 요약:** 트랜잭션 생산자(producer)는 여러 파티션에 쓴 레코드를 한 묶음으로 확정(commit)하거나 취소(abort)합니다. 레코드는 쓰는 즉시 로그에 들어가지만, `read_committed` 소비자(consumer)는 **확정 표시(commit marker)가 붙은 묶음만** 받습니다. 그래서 "읽고 → 가공하고 → 다른 토픽에 쓰고 → 책갈피 저장"을 한 번에 성공하거나 한 번에 실패하게 만들 수 있습니다.
+처리 결과를 다른 토픽에 쓴 직후 프로그램이 멈추면 같은 입력을 다시 처리할 수 있습니다. Kafka에서는 결과를 쓰는 일과 다음에 읽을 위치를 저장하는 일을 하나의 트랜잭션으로 묶어 함께 확정하거나 취소할 수 있습니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 최소 한 번 (at-least-once) | 택배가 두 번 올 수는 있어도 안 오지는 않음 | 실패하면 다시 보내거나 다시 읽음. 중복 가능 (Kafka 기본) |
-| 최대 한 번 (at-most-once) | 한 번만 보내고 잃어버리면 끝 | 먼저 책갈피를 저장하고 처리. 유실 가능 |
-| 정확히 한 번 (exactly-once) | 영수증 번호로 중복을 걸러 냄 | Kafka 안의 읽기·쓰기·책갈피를 트랜잭션으로 묶어 결과가 한 번만 반영 |
+| 최소 한 번 (at-least-once) | 택배가 두 번 올 수는 있어도 안 오지는 않음 | 실패하면 다시 처리하므로 같은 결과가 두 번 반영될 수 있는 방식 |
+| 최대 한 번 (at-most-once) | 한 번만 보내고 잃어버리면 끝 | 처리 전에 다음 위치를 저장해 두므로 실패한 메시지가 처리되지 않고 넘어갈 수 있는 방식 |
+| 정확히 한 번 (exactly-once) | 영수증 번호로 중복을 걸러 냄 | Kafka에 쓰는 결과와 다음에 읽을 위치를 한 번에 확정해 같은 결과가 중복 반영되지 않도록 하는 방식 |
 | Idempotent 생산자 | 같은 송장 번호는 한 번만 접수 | 생산자 ID + 일련번호로 재시도 중복을 broker가 거름 ([02](02-producer.md)) |
 | transactional.id | 계산대 번호 | 트랜잭션 생산자의 고정 이름. 재시작해도 같은 이름이면 같은 생산자로 인정 |
 | Transaction coordinator | 계산대 장부 담당 | 트랜잭션 상태를 `__transaction_state` 토픽에 기록하는 broker |

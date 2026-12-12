@@ -2,7 +2,7 @@
 
 [← Azure 06](06-cost.md) · [Azure 코스](../README.md) · [공통 강의 07](../../shared/lessons/07-incident-response.md)
 
-**한 줄 요약:** 03의 AKS와 04의 PostgreSQL이 살아 있는 상태에서 D0~D5를 진행합니다. 끝나면 **리소스 그룹을 삭제**해 코스 리소스를 정리하고, RG 밖에 남는 것(Network Watcher flow log, 예산)을 따로 지웁니다.
+03강의 AKS와 04강의 PostgreSQL을 실행한 상태에서 장애 훈련 D0~D5를 진행합니다. 각 증상이 구독 전체에 나타나는지 특정 자원에서만 나타나는지 먼저 확인합니다. 훈련 뒤에는 **실습 리소스 그룹**을 삭제하고 그룹 밖에 남은 Network Watcher 흐름 로그와 예산도 따로 정리합니다.
 
 ## 1. Azure에서 장애를 볼 곳
 

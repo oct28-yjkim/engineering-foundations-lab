@@ -2,15 +2,15 @@
 
 [← AWS 08](08-multi-account-iam.md) · [AWS 코스](../README.md) · [대응표: 네트워크](../../shared/service-map/01-network.md#transit-gateway) · [다음: AWS 10 NLB→ALB →](10-nlb-alb.md)
 
-**한 줄 요약:** 공유 VPC 1개와 스포크 VPC 2개를 Transit Gateway에 붙이고, TGW 라우팅 표를 둘로 나눠 **스포크는 공유 VPC만 보고 스포크끼리는 못 보게** 만듭니다. 사설 대역 목록은 Managed Prefix List로 관리해 라우팅 표와 Security Group이 함께 참조합니다. 경로가 맞는지는 Reachability Analyzer로 확인합니다. 이 네트워크를 **10~12에서 그대로 씁니다.**
+두 팀이 공용 서비스에는 접속하되 서로의 사설망에는 접근할 수 없어야 합니다. 공유 VPC 1개와 팀별 VPC 2개를 Transit Gateway에 연결하고 라우팅 표를 둘로 나눕니다. 접근이 허용된 경로와 차단된 경로를 모두 확인합니다. 이 네트워크는 10~12강에서 다시 씁니다.
 
 ## 1. 쉬운 말 표
 
 | 용어 | 쉬운 말 |
 | --- | --- |
-| Transit Gateway(TGW) | VPC·VPN을 꽂는 리전 단위 라우터 |
-| attachment | TGW에 꽂은 선 하나(VPC 하나, VPN 하나) |
-| TGW 라우팅 표 | TGW 안의 길 안내판. attachment마다 **어느 표를 볼지(연결)** 정함 |
+| Transit Gateway(TGW) | 같은 리전에서 여러 VPC나 VPN을 연결해 네트워크 사이의 트래픽을 전달하는 라우터입니다. |
+| attachment | VPC나 VPN 하나와 Transit Gateway를 잇는 연결입니다. |
+| TGW 라우팅 표 | 목적지 주소에 따라 트래픽을 어느 연결로 보낼지 정합니다. 들어오는 연결마다 참조할 표를 지정합니다. |
 | 전파(propagation) | attachment가 자기 CIDR을 어떤 표에 자동으로 적어 넣는 것 |
 | 블랙홀 | 표에 길이 없거나 막힌 경로. 패킷이 버려짐 |
 | Managed Prefix List | CIDR 묶음에 이름을 붙인 것. 여러 SG·라우팅 표가 같은 목록을 참조 |

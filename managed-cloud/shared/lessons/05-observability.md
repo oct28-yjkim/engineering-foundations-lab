@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#모니터링로깅) · [3사 비교표](../comparison.md#모니터링로깅)
 
-**한 줄 요약:** 클라우드 관측은 세 가지 기록을 구분하는 데서 시작합니다. **지표(숫자, 시계열)**, **로그(사건의 문장)**, **감사 로그(누가 API로 무엇을 바꿨나)**. 관리형 서비스는 지표와 감사 로그를 기본으로 주고, 상세 로그는 **켜야(그리고 돈을 내야)** 남습니다.
+DB가 느려졌다면 **지표**에서 지연 시간이 늘어난 시각을 찾습니다. 그때 어떤 오류가 났는지는 **로그**에, 누가 설정을 바꿨는지는 **감사 로그**에 남습니다. 서비스별로 어떤 기록을 미리 켜야 하는지와 보관 비용을 확인합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 지표 (metric) | 체온계 기록 | 시간별 숫자. CPU %, 연결 수, 지연 시간 |
-| 로그 (log) | 일기 | 시간 + 문장(또는 JSON). 앱 로그, DB 로그, K8s control plane 로그 |
-| 감사 로그 | CCTV + 출입 기록 | 누가·언제·어떤 API를 호출했나. AWS CloudTrail, GCP Cloud Audit Logs, Azure Activity log |
+| 지표 (metric) | 체온계 기록 | CPU 사용률, 연결 수, 응답 시간처럼 시간에 따라 측정한 수치입니다. |
+| 로그 (log) | 일기 | 앱이나 DB, Kubernetes의 제어 구성 요소에서 일어난 일을 시각과 함께 문장이나 JSON으로 기록합니다. |
+| 감사 로그 | CCTV + 출입 기록 | 누가 언제 어떤 API를 호출했는지 남기는 기록입니다. AWS CloudTrail, GCP Cloud Audit Logs, Azure Activity log에서 확인합니다. |
 | 경보 (alarm / alert) | 화재 경보기 | 지표가 조건을 일정 시간 넘으면 상태 전환 + 알림 |
 | 알림 경로 | 경보기와 연결된 전화 | SNS 토픽 / Notification channel / Action group |
 | 로그 쿼리 언어 | 일기 검색 | CloudWatch Logs Insights, Logging query language(+ Log Analytics SQL), **KQL** |

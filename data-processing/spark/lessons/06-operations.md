@@ -32,7 +32,7 @@
 | 클래식 PySpark | 주방 안에서 직접 주문 | Python이 Py4J로 같은 머신의 드라이버 JVM을 직접 호출. `sparkContext`·RDD 사용 가능 |
 | Spark UI · REST API | 실시간 상황판 | 드라이버가 4040 포트로 제공. `/api/v1/applications/<id>/jobs`, `/stages`, `/executors` |
 | 이벤트 로그(event log) | 블랙박스 기록 | 리스너 이벤트(작업 시작·태스크 끝 등)를 JSON 줄로 파일에 저장. `spark.eventLog.enabled` |
-| History Server | 블랙박스 판독기 | 이벤트 로그 폴더를 읽어 끝난 애플리케이션의 UI·REST API를 다시 보여 줌(기본 18080) |
+| History Server | 블랙박스 판독기 | 저장한 이벤트 기록을 읽어 종료된 애플리케이션의 화면과 REST API를 다시 제공하는 서버(기본 포트 18080) |
 | 실행기 손실(executor lost) | 요리사 결근 | 실행기 JVM이 죽음. 그 실행기의 태스크·캐시·셔플 출력이 사라져 다시 계산 |
 | 동적 할당(dynamic allocation) | 바쁠 때만 인력 추가 | 대기 태스크 수에 따라 실행기 수를 늘리고 줄임. `spark.dynamicAllocation.enabled` |
 | RPO · RTO | 잃어도 되는 기간 · 복구 목표 시간 | 장애 시 허용 데이터 손실 범위와 정상화까지 걸리는 시간 |

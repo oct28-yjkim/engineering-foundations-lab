@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#운영) · [공식 문서: Operations](https://kafka.apache.org/documentation/#operations) · [Monitoring](https://kafka.apache.org/documentation/#monitoring)
 
-**한 줄 요약:** Kafka 운영은 "지금 건강한가"를 몇 가지 숫자로 빠르게 판단하는 데서 시작합니다. 복제가 모자란 파티션, 쓰기가 거절되는 파티션, 리더 없는 파티션, controller 지연, 소비자(consumer) lag. 이 다섯 개가 0이면 대부분 정상입니다. 이 강의는 그 점검을 함수 하나로 만들고, 실무에서 가장 자주 하는 작업인 lag 진단, 순차 재시작, 리더 되돌리기, 파티션 이동을 직접 해 봅니다.
+메시지 처리가 밀렸을 때는 먼저 해당 파티션에 새 메시지를 쓸 수 있는지 확인합니다. 리더와 복제본 상태를 살핀 뒤 소비자가 어디까지 읽었는지 비교하면 지연이 생긴 구간을 좁힐 수 있습니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Under-replicated partition (URP) | 사본이 모자란 장부 | ISR 수 < 복제 계수. broker 장애·지연의 1차 신호 |
-| Under-min-ISR | 쓰기 금지된 장부 | ISR 수 < `min.insync.replicas`. `acks=all` 쓰기 실패 |
-| Unavailable / offline partition | 담당자 없는 장부 | 리더가 없음. 읽기·쓰기 모두 불가 |
+| Under-replicated partition (URP) | 사본이 모자란 장부 | 동기화된 복제본 수가 설정한 복제본 수보다 적은 파티션 |
+| Under-min-ISR | 쓰기 금지된 장부 | 동기화된 복제본 수가 `min.insync.replicas`보다 적어 `acks=all` 쓰기가 실패하는 상태 |
+| Unavailable / offline partition | 담당자 없는 장부 | 리더가 없어 정상적으로 읽거나 쓸 수 없는 파티션 |
 | Rolling restart | 한 명씩 교대 | broker를 하나씩 재시작해 서비스 중단 없이 설정·버전 변경 |
 | Controlled shutdown | 인수인계 후 퇴근 | 정상 종료 시 자기 리더 파티션을 미리 다른 broker로 넘김 |
 | Preferred leader election | 원래 담당자에게 돌려주기 | Replicas 목록 첫 broker를 다시 리더로 |

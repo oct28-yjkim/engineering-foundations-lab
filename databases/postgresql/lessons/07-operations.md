@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 통계 뷰](https://www.postgresql.org/docs/18/monitoring-stats.html) · [pg_stat_statements](https://www.postgresql.org/docs/18/pgstatstatements.html) · [접속 설정](https://www.postgresql.org/docs/18/runtime-config-connection.html) · [클라이언트 타임아웃](https://www.postgresql.org/docs/18/runtime-config-client.html)
 
-**한 줄 요약:** 운영 문제는 대부분 **① 접속이 꽉 참 ② 잠금 대기 ③ 특정 쿼리가 느려짐 ④ 청소가 밀림 ⑤ 디스크(WAL)가 참** 다섯 가지 중 하나로 시작합니다. 각각 먼저 볼 뷰가 정해져 있으므로, 증상 → 뷰 → 원인 세션·쿼리 → 조치 순서로 좁힙니다. 이 강의에서는 그중 접속·느린 쿼리·타임아웃을 직접 일으켜 봅니다.
+조회가 늦다는 신고를 받으면 먼저 서버에 연결할 수 있는지, 연결한 뒤 무엇을 기다리는지 확인합니다. 실습에서는 접속 한도와 느린 쿼리, 시간 초과를 차례로 재현해 어떤 상태 정보에서 원인을 찾을 수 있는지 확인합니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | `pg_stat_activity` | 지금 일하는 직원 명단 | 접속마다 상태(active, idle, idle in transaction), 실행 중 쿼리, 대기 이유 |
 | `pg_stat_statements` | 쿼리별 누적 근무 기록 | 같은 모양 쿼리(숫자는 `$1`로)를 묶어 호출 수·총 시간·읽은 블록 누적 |
-| idle in transaction | 계산대 앞에서 딴짓 | BEGIN 후 아무것도 안 하는 세션. 잠금·스냅샷을 계속 붙잡음 |
+| idle in transaction | 계산대 앞에서 딴짓 | 트랜잭션을 시작한 뒤 다음 요청을 기다리는 연결 상태. 이전에 얻은 잠금을 계속 보유할 수 있습니다. |
 | connection pool | 공용 직원 대기실 | 접속을 미리 만들어 두고 돌려 씀. PgBouncer 또는 앱의 풀 |
 | `statement_timeout` | 쿼리 시간 제한 | 이 시간을 넘긴 쿼리를 취소(`57014`) |
 | `idle_in_transaction_session_timeout` | 딴짓 시간 제한 | 트랜잭션 안에서 이 시간 동안 놀면 접속을 끊음 |

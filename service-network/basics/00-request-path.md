@@ -4,7 +4,7 @@
 
 [curl 종료 코드](https://curl.se/libcurl/c/libcurl-errors.html) · [curl -w 변수](https://everything.curl.dev/usingcurl/verbose/writeout.html) · [RFC 9110 HTTP](https://www.rfc-editor.org/rfc/rfc9110)
 
-**한 줄 요약:** `curl https://shop.local/version` 한 줄은 **이름 찾기 → 연결 → 암호화 → HTTP 요청** 4단계를 거칩니다. 어느 단계에서 멈췄는지 알면 원인의 절반을 찾은 것입니다.
+`curl https://shop.local/version`을 실행하면 서버 주소를 찾고 TCP 연결을 맺은 뒤 TLS로 통신을 보호하고 HTTP 요청을 보냅니다. 실패했을 때는 어느 단계까지 성공했는지부터 확인합니다.
 
 이 강의를 마치면:
 

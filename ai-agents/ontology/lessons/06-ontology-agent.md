@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#온톨로지-기반-에이전트) · [Claude tool use 문서](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) · [Claude 요금](https://platform.claude.com/docs/en/about-claude/pricing) · [GraphRAG 논문 (Edge et al., 2024)](https://arxiv.org/abs/2404.16130) · [MCP 코스](../../mcp/README.md)
 
-**한 줄 요약:** LLM은 회사 데이터의 단어와 규칙을 모릅니다. 온톨로지에서 **"용어 설명·읽기 전용 쿼리·행동 목록·행동 실행"** 네 가지 도구를 자동으로 만들어 주면, 에이전트는 사실을 쿼리로 확인하고 데이터는 정의된 행동으로만 바꿉니다. 이것이 특강 [Ontology-Based AI Agent Builder](https://www.youtube.com/watch?v=DWRDGv3eoug)가 말하는 "온톨로지 위에 에이전트를 세우는" 구조의 최소 구현입니다.
+‘배송이 늦은 주문’을 찾으려면 먼저 회사가 정한 지연 기준을 알아야 합니다. 에이전트는 온톨로지에서 용어의 뜻을 찾고 주문을 조회한 뒤, 허용된 행동으로만 데이터를 바꿉니다. [Ontology-Based AI Agent Builder](https://www.youtube.com/watch?v=DWRDGv3eoug)의 예를 작은 규모로 구현합니다.
 
 이 강의를 마치면:
 

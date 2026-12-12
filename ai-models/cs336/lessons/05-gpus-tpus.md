@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#05-gpu와-tpu) · 원 강의 Lecture 5 "GPUs, TPUs" (Tatsu Hashimoto) · [슬라이드 PDF](https://github.com/stanford-cs336/lectures/blob/main/lecture_05.pdf) · [영상 재생목록](https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · 과제 [A2 systems](https://github.com/stanford-cs336/assignment2-systems)
 
-**한 줄 요약:** GPU는 작은 계산기(SM) 수백 개가 먼 창고(HBM)와 가까운 책상(SRAM)을 공유하는 공장입니다. 계산은 메모리 이동보다 훨씬 빨리 늘었기 때문에, 빠른 알고리즘은 "HBM 왕복을 줄이는 것"(합치기, 재계산, 타일링)이고 그 결정판이 FlashAttention입니다.
+GPU가 계산을 끝내고 다음 값을 기다리는 시간이 길다면 무엇을 바꿔야 할까요? 메인 메모리에서 한 번 읽은 값을 칩 안의 빠른 메모리에서 여러 번 쓰도록 계산 순서를 바꿉니다. FlashAttention이 이 방식으로 데이터 이동을 줄이는 과정을 따라갑니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| SM | 공장의 작업반 | 스트리밍 멀티프로세서. H100 132개, A100 108개 |
+| SM | 공장의 작업반 | GPU 안에서 여러 스레드의 명령을 실행하는 연산 장치입니다. 강의에서 비교한 H100은 132개, A100은 108개를 갖춥니다. |
 | 워프 | 같은 동작을 하는 32명 조 | 연속된 스레드 32개가 같은 명령을 다른 데이터로(SIMT) |
 | 블록 | 작업반 하나에 배정된 일감 | 스레드 묶음. 한 SM에서 실행, 공유 메모리 사용 |
 | HBM | 먼 창고 | 전역 메모리 80GB. H100 3.35TB/s |

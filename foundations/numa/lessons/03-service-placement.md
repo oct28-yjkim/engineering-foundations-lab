@@ -2,14 +2,16 @@
 
 [← 02 측정](02-measurement.md) · [학습 순서](../README.md) · [용어 사전](../glossary.md) · [Kubernetes 고성능 사례](../kubernetes.md)
 
-서비스에 설정한 CPU·메모리 노드와 실제 적용된 허용 범위, 페이지 위치를 비교합니다. CPU와 RAM이 갈라진 사례를 재현하고 메모리 노드만 바로잡아 결과를 다시 기록합니다. [systemd 자원 제어](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html) · [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+서비스가 실행되는 CPU와 데이터가 저장된 RAM이 서로 다른 노드에 있습니다. 설정에서 허용한 범위와 실제 위치를 대조하고, 메모리 노드만 바꾼 뒤 다시 측정합니다.
+
+[systemd 자원 제어](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html) · [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| cpuset | 허용 구역 목록 | cgroup 안의 프로세스가 사용할 수 있는 CPU와 메모리 노드를 제한 |
-| 실효 허용 범위 | 최종 승인된 구역 | 요청한 범위에 상위 그룹의 제약과 온라인 자원을 반영한 결과 |
+| cpuset | 허용 구역 목록 | 같은 그룹의 프로세스가 사용할 수 있는 CPU와 메모리 노드를 정하는 기능 |
+| 실효 허용 범위 | 최종 승인된 구역 | 상위 그룹의 제한과 현재 사용 가능한 자원을 반영해 실제로 쓸 수 있는 범위 |
 | 노드별 메모리 통계 | 구역별 사용 장부 | cgroup에서 메모리 종류별로 각 NUMA 노드에 계상한 사용량 |
 | 자동 NUMA 균형 | 실행 중 배치 조정 | 접근 패턴을 따라 스레드나 페이지 위치를 조정하는 커널 기능 |
 

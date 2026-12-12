@@ -2,7 +2,7 @@
 
 [← Azure 02](02-network.md) · [Azure 코스](../README.md) · [공통 강의 03](../../shared/lessons/03-kubernetes.md) · [다음: Azure 04 PostgreSQL →](04-postgresql.md)
 
-**한 줄 요약:** 02의 사설 서브넷과 NAT Gateway를 쓰는 **Free 티어 AKS(Standard_B2s 2대)**를 만들고, 노드 리소스 그룹(`MC_*`), 노드 풀 조정, Workload ID로 01의 관리 ID 연결, control plane 업그레이드, 그리고 Azure에만 있는 **클러스터 stop/start**를 실습합니다.
+AKS 클러스터를 만들면 노드와 디스크는 왜 별도의 리소스 그룹(`MC_*`)에 생길까요? 02강의 사설 서브넷에 Standard_B2s 노드 2대를 배치하고, 노드 수를 바꾸거나 클러스터를 중지·재시작할 때 어떤 자원이 바뀌는지 봅니다. Free 티어에서도 노드 비용은 따로 듭니다.
 
 ## 1. Azure에서의 이름
 

@@ -4,7 +4,7 @@
 
 [과정](../curriculum.md) · [Terragrunt 확장](../../terragrunt/README.md) · [공식: 자동화 가이드](https://developer.hashicorp.com/terraform/tutorials/automation/automate-terraform)
 
-**한 줄 요약:** 안전한 배포는 **fmt → validate → plan -out → 사람이 검토 → 그 plan 파일만 apply** 순서입니다. 적용 도중 실패하면 Terraform은 되돌리지 않고 **성공한 만큼 state에 기록**합니다. 그래서 복구는 "state에 지금 무엇이 있나"를 보는 데서 시작합니다.
+`apply`가 중간에 실패해도 앞에서 성공한 변경은 남습니다. 배포 전에는 `plan -out`으로 저장한 계획을 검토해 그대로 적용하고, 실패한 뒤에는 **state에 기록된 변경**을 확인한 다음 남은 작업을 다시 계획합니다.
 
 이 강의를 마치면:
 
@@ -18,9 +18,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| saved plan (`-out`) | 결재받은 작업 지시서 | 계획 내용 + 그 시점의 state·설정 사본을 담은 파일. apply는 이 지시서대로만 실행 |
-| `-detailed-exitcode` | 신호등 | plan 결과를 exit 코드로: 0 변경 없음, 1 오류, 2 변경 있음 |
-| stale plan | 유통기한 지난 지시서 | plan 이후 state가 바뀌면 그 plan 파일은 적용 거부됨 |
+| saved plan (`-out`) | 결재받은 작업 지시서 | 변경 계획과 그 시점의 state, 설정을 함께 저장한 파일입니다. `apply`에 이 파일을 주면 검토한 계획을 실행합니다. |
+| `-detailed-exitcode` | 신호등 | 계획 결과를 종료 코드로 구분합니다. 0은 변경 없음, 1은 오류, 2는 변경 있음을 뜻합니다. |
+| stale plan | 유통기한 지난 지시서 | 계획을 저장한 뒤 state가 바뀌면 Terraform은 그 계획의 적용을 거부합니다. |
 | 부분 실패 | 이사 도중 트럭 고장 | 일부 리소스만 만들어진 채 apply가 멈춤. 자동 되돌리기 없음 |
 | state lock | 회의실 사용 중 팻말 | 한 번에 한 명만 state를 쓰도록 잠금. local은 파일 잠금, S3·GCS 등은 backend별 방식 |
 | `force-unlock` | 팻말 강제로 떼기 | 남은 잠금 해제. 실제로 작업 중인 사람이 있으면 state가 망가짐 |

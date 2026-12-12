@@ -7,7 +7,7 @@
 
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
-OS09는 resource와 관측, OS10은 권한·수명주기·복원 계약을 다룹니다. 두 주 안에 모든 운영 기능을 production 수준으로 구축하라는 뜻은 아닙니다. 전체 실패 모델을 설계하고 작은 대표 실험을 선택합니다. 기본 단일 노드 환경의 Security 비활성 설정은 합성 데이터 실습용이며 이 강의의 SECURITY-LAB을 통과시키지 않습니다.
+검색이 느려졌을 때 필요한 자원과 장애가 났을 때 복원해야 할 데이터, 복원 후에도 유지해야 할 접근 권한을 구분합니다. 두 주 안에 모든 운영 기능을 production 수준으로 구축하라는 뜻은 아닙니다. 전체 실패 모델을 설계하고 작은 대표 실험을 선택합니다. 기본 단일 노드 환경의 Security 비활성 설정은 합성 데이터 실습용이며 이 강의의 SECURITY-LAB을 통과시키지 않습니다.
 
 <a id="os09"></a>
 ## OS09 · heap·native memory·cache·merge·backpressure

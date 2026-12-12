@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 백업과 복원](https://www.postgresql.org/docs/18/backup.html) · [pg_basebackup](https://www.postgresql.org/docs/18/app-pgbasebackup.html) · [스트리밍 복제](https://www.postgresql.org/docs/18/warm-standby.html#STREAMING-REPLICATION) · [복제 슬롯](https://www.postgresql.org/docs/18/warm-standby.html#STREAMING-REPLICATION-SLOTS)
 
-**한 줄 요약:** 백업은 두 종류입니다. **논리 백업**(`pg_dump`)은 SQL 수준으로 꺼내서 다른 버전·다른 서버로 옮기기 좋고, **물리 백업**(`pg_basebackup`)은 데이터 디렉터리를 통째로 복사합니다. 물리 백업에 WAL을 계속 이어 받으면 **스트리밍 복제본**(standby)이 되고, 주 서버가 죽으면 복제본을 **promote**해서 새 주 서버로 씁니다.
+다른 버전의 서버로 옮길 때는 `pg_dump`로 표의 구조와 데이터를 내보낼 수 있습니다. 장애에 대비해 대기 서버를 두려면 `pg_basebackup`으로 데이터 파일을 복사하고 이후 변경 기록을 계속 받습니다. 대기 서버가 주 서버 역할을 넘겨받는 과정까지 확인합니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 논리 백업 | 장부를 손으로 옮겨 적기 | `pg_dump`. 테이블 정의와 데이터를 SQL/아카이브로 꺼냄. 한 DB 단위 |
-| 물리 백업 | 장부를 통째로 복사기에 | `pg_basebackup`. 데이터 디렉터리 전체 복사. 같은 메이저 버전에서만 사용 |
+| 물리 백업 | 장부를 통째로 복사기에 | `pg_basebackup`으로 데이터 디렉터리 전체를 복사한 백업. 같은 메이저 버전에서 사용합니다. |
 | primary | 원본 장부 | 쓰기를 받는 주 서버 |
 | standby (replica) | 실시간 사본 | WAL을 받아 계속 재생하는 서버. 읽기만 가능 |
 | streaming replication | 영수증을 실시간 전달 | primary의 walsender → standby의 walreceiver로 WAL 전송 |

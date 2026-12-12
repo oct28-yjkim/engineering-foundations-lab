@@ -1,5 +1,7 @@
 # 01. 아키텍처·wire protocol·subject·interest routing
 
+발행 프로그램이 전송을 마친 시점과 구독자가 메시지를 받은 시점 사이에는 어떤 일이 일어날까요? 실제로 오간 명령과 구독 이름을 대조합니다.
+
 > **심화 트랙**입니다. 같은 주제의 기본 강의 [01](../lessons/01-architecture-subjects.md)에서 구조·흐름·LAB을 먼저 끝낸 뒤 읽습니다. 서술은 가설·반례·독립 검산 중심입니다. [심화 트랙 안내](README.md)
 
 [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-delivery-clients.md)

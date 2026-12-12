@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: self-hosted 데이터 흐름](https://develop.sentry.dev/self-hosted/data-flow/) · [공식 문서: 아키텍처 개요](https://develop.sentry.dev/application-architecture/overview/) · [getsentry/self-hosted 26.11.0](https://github.com/getsentry/self-hosted/tree/26.11.0)
 
-**한 줄 요약:** self-hosted Sentry는 **컨테이너 53개**로 이루어집니다. 오류 하나는 **nginx → Relay → Kafka(`ingest-events`) → 수집 소비자(consumer) → 원문 저장(nodestore) → Kafka(`events`) → Snuba 소비자 → ClickHouse → 후처리(이슈·알림)** 순서로 흐르고, 각 단계는 Kafka 오프셋으로 떨어져 있습니다. Relay의 200 응답과 검색 가능 사이의 지연은 소비자 백로그가 정하고, Kafka 보존이 **3시간**이라 소비자가 그보다 오래 멈추면 처리 못 한 이벤트는 사라집니다.
+Sentry의 수집 서버인 Relay가 200을 응답해도 오류가 곧바로 검색되지는 않습니다. Kafka에 쌓인 이벤트가 저장과 검색 단계를 통과해야 합니다. 이 실습 환경에서는 처리가 3시간의 보존 기간보다 늦어지면 이벤트를 잃을 수 있습니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 수집 소비자(ingest 소비자) | 물류 센터 분류 담당 | `sentry run consumer ingest-events` 등. Kafka에서 원시 이벤트를 꺼내 전처리 작업을 시작 |
-| taskbroker·taskworker | 작업 지시판과 작업자 | Kafka 토픽에 쌓인 작업(전처리·저장·메일)을 나눠 실행. 26.x의 비동기 작업 실행기 |
-| nodestore | 원본 서류 창고 | 이벤트 JSON 전문 저장소. 26.11.0 self-hosted 기본은 S3 호환 SeaweedFS |
+| 수집 소비자(ingest 소비자) | 물류 센터 분류 담당 | Kafka에서 새 오류 기록을 읽어 전처리를 시작하는 프로그램. 예를 들어 `sentry run consumer ingest-events`로 실행합니다. |
+| taskbroker·taskworker | 작업 지시판과 작업자 | 전처리와 저장, 메일 발송 같은 작업을 전달하고 실행하는 구성 요소 |
+| nodestore | 원본 서류 창고 | 오류 이벤트의 JSON 원문을 보관하는 저장소. 이 실습의 Sentry 26.11.0에서는 SeaweedFS를 사용합니다. |
 | Snuba | 검색 창구 | ClickHouse 앞의 쿼리·적재 서비스. 소비자가 Kafka에서 읽어 ClickHouse에 씀 |
 | 후처리 포워더(post-process-forwarder) | 알림 담당 | Snuba가 저장을 마친 이벤트에 대해 이슈 갱신·알림 작업을 시작 |
 | 커밋 로그(commit log) | 저장 완료 장부 | Snuba 소비자가 어디까지 썼는지 기록하는 토픽. 후처리는 이 장부를 보고 따라감 |

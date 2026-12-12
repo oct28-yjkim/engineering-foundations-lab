@@ -4,7 +4,7 @@
 
 [BCC 저장소](https://github.com/iovisor/bcc) · [BCC 도구 튜토리얼](https://github.com/iovisor/bcc/blob/master/docs/tutorial.md) · [libbpf-tools](https://github.com/iovisor/bcc/tree/master/libbpf-tools) · [Brendan Gregg의 도구 지도](https://www.brendangregg.com/ebpf.html)
 
-**한 줄 요약:** BCC는 **eBPF로 만든 검증된 진단 도구 100여 개의 공구함**입니다. bpftrace로 직접 짜기 전에, 이미 있는 도구(`execsnoop`, `opensnoop`, `tcpconnect`, `biolatency` …)로 먼저 봅니다.
+새로 실행된 프로그램은 `execsnoop`으로, 각 프로그램이 열려고 한 파일은 `opensnoop`으로 확인합니다. 두 도구 모두 이미 만들어진 eBPF 프로그램을 사용합니다.
 
 이 강의를 마치면:
 
@@ -16,8 +16,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| BCC | 현장에서 조립하는 공구 | Python 프론트엔드 + C로 쓴 eBPF 코드. **실행할 때마다** 커널 헤더로 C를 컴파일 |
-| libbpf-tools | 공장에서 완성된 공구 | 같은 도구를 C + libbpf로 다시 쓴 것. 미리 컴파일, BTF로 커널 차이를 맞춤(CO-RE). 헤더 불필요, 시작 빠름 |
+| BCC | 현장에서 조립하는 공구 | 실행할 때 커널 헤더를 이용해 C 코드를 컴파일하는 eBPF 도구 모음. 주로 Python에서 제어합니다. |
+| libbpf-tools | 공장에서 완성된 공구 | 미리 컴파일한 eBPF 프로그램을 쓰는 도구 모음. 커널이 제공하는 형식 정보(BTF)로 환경 차이를 맞춥니다. |
 | `-bpfcc` 접미사 | 상표 | Ubuntu가 붙이는 이름. `execsnoop-bpfcc` |
 | `/usr/share/bcc/tools/` | 공구함 위치 | Amazon Linux·Fedora 계열의 BCC 도구 경로 |
 | snoop 류 | CCTV | 이벤트를 하나씩 출력 (`execsnoop`, `opensnoop`) |

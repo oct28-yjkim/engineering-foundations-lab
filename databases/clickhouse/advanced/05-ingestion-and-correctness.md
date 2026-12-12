@@ -1,5 +1,7 @@
 # M09–M10. 적재 응답, 병합, 갱신의 정확성
 
+삽입에 성공했다는 응답을 받아도 같은 항목의 이전 버전이 남아 있을 수 있습니다. 새 데이터가 기록되는 시점과 파일이 병합되는 시점을 구분해 최신 값을 찾습니다.
+
 [← 이전 강의](04-joins-and-aggregation.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-materialization-and-lifecycle.md)
 
 [커리큘럼](../curriculum.md) · 이전: [JOIN과 집계](04-joins-and-aggregation.md) · 다음: [MV와 수명 관리](06-materialization-and-lifecycle.md)

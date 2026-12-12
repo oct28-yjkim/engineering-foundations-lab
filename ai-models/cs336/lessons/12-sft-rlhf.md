@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#12-sft와-rlhf) · 원 강의 Lecture 15 "After pretraining (mid/post training)" (Tatsu Hashimoto) · [슬라이드 PDF](https://github.com/stanford-cs336/lectures/blob/main/lecture_15.pdf) · [영상 재생목록](https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · 과제 [A5 alignment](https://github.com/stanford-cs336/assignment5-alignment)
 
-**한 줄 요약:** 사전학습은 GPT-3까지 데려다 줍니다. InstructGPT처럼 지시를 따르게 하려면 두 단계가 더 필요합니다. 원하는 행동 예시를 그대로 따라 하게 하는 SFT, 그리고 사람이 "A가 B보다 낫다"고 고른 선호를 최대화하는 RLHF(PPO 또는 DPO)입니다. 사전학습 데이터는 원하는 행동이 아니지만 규모가 크고, 사후학습 데이터는 원하는 행동이지만 비쌉니다.
+지시에 맞는 답을 가르치려면 모범 답안을 보여 줄 수도 있고 두 답 중 사람이 더 좋다고 고른 쪽을 알려 줄 수도 있습니다. 예시를 따라 배우는 **SFT**와 선호를 반영하는 **RLHF**가 각각 어떤 데이터를 쓰는지 비교합니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | SFT | 모범 답안 베껴 쓰기 | (지시, 응답) 쌍으로 다음 토큰 예측. 응답 토큰만 손실 |
 | 중간학습 | 졸업 전 심화반 | 사전학습 끝무렵 고품질·지시·수학·코드 데이터를 섞어 감쇠 구간 학습 |
-| 선호 데이터 | 둘 중 나은 쪽 고르기 | (프롬프트, 선호 y_w, 비선호 y_l) |
+| 선호 데이터 | 둘 중 나은 쪽 고르기 | 같은 질문에 대한 두 답변에 사람이 선호한 쪽과 그렇지 않은 쪽을 표시한 자료입니다. |
 | 보상 모델 | 채점관 | 선호 쌍에 Bradley-Terry 손실로 학습한 점수 함수 |
 | PPO | 채점관 점수를 올리되 원래 모습에서 너무 멀어지지 않게 | 보상 − β·KL(정책 ‖ 참조)을 클리핑된 정책 경사로 최대화 |
 | DPO | 채점관 없이 선호 쌍에서 바로 학습 | 최적 정책의 닫힌 해를 이용해 분류 손실 하나로 |

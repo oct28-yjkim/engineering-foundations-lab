@@ -2,7 +2,7 @@
 
 [← GCP 04](04-cloud-sql.md) · [GCP 코스](../README.md) · [공통 강의 05](../../shared/lessons/05-observability.md) · [다음: GCP 06 비용 →](06-cost.md)
 
-**한 줄 요약:** 04의 Cloud SQL CPU 지표에 **알림 정책**을 걸어 이메일을 받고, DB 오류 로그를 **로그 기반 지표**로 세고, **Admin Activity 감사 로그**에서 누가 무엇을 바꿨는지 찾습니다.
+04강에서 만든 Cloud SQL의 CPU 사용률은 기본 지표로 볼 수 있습니다. 오류가 몇 번 났는지는 DB 로그에서 해당 항목을 세는 **로그 기반 지표**로 만듭니다. CPU 알림을 이메일로 받고, 같은 시각에 설정이 바뀌었는지 Admin Activity 감사 로그에서 찾습니다.
 
 ## 1. GCP에서의 이름
 

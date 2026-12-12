@@ -2,16 +2,18 @@
 
 [학습 순서](../README.md) · [용어 사전](../glossary.md) · [01 메모리 정책 →](01-memory-policy.md)
 
-논리 CPU를 코어·소켓·NUMA 노드와 대응시키고, CPU 고정 전후의 실행 허용 목록을 읽습니다. [lscpu 매뉴얼](https://man7.org/linux/man-pages/man1/lscpu.1.html) · [sched_setaffinity 매뉴얼](https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html)
+CPU 번호가 둘이면 물리 코어도 두 개일까요? 한 코어에 여러 번호가 붙을 수 있습니다. `lscpu`에서 각 번호가 어느 코어에 속하고 어느 메모리와 가까운지 확인합니다.
+
+[lscpu 매뉴얼](https://man7.org/linux/man-pages/man1/lscpu.1.html) · [sched_setaffinity 매뉴얼](https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html)
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 논리 CPU | 실행 좌석 | Linux 스케줄러가 작업을 배치할 수 있는 CPU 번호 |
-| 물리 코어 | 작업 장치 | SMT가 켜진 경우 여러 논리 CPU가 공유할 수 있는 실행 하드웨어 |
-| 소켓 | CPU 장착 자리 | 프로세서 패키지의 장착 단위 |
-| NUMA 노드 | 가까운 작업 구역 | CPU와 RAM의 근접성을 운영체제에 표현하는 단위 |
+| 논리 CPU | 실행 좌석 | Linux가 작업을 배정할 수 있는 실행 단위. 각 단위에 번호가 붙습니다. |
+| 물리 코어 | 작업 장치 | 연산을 수행하는 실제 회로. SMT를 켜면 한 코어가 여러 논리 CPU로 보입니다. |
+| 소켓 | CPU 장착 자리 | 메인보드에서 프로세서를 장착하는 자리 |
+| NUMA 노드 | 가까운 작업 구역 | CPU와 메모리의 물리적 거리를 운영체제가 구분할 때 쓰는 단위 |
 | CPU 친화도 | 앉을 수 있는 좌석 목록 | 한 스레드가 실제로 사용할 수 있는 논리 CPU 집합 |
 
 ## 2. 구조

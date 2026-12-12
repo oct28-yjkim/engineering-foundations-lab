@@ -20,7 +20,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Listener | 건물 출입문 | IP:포트에서 연결을 받음. 여기선 `127.0.0.1:10000` |
+| Listener | 건물 출입문 | Envoy가 연결을 받을 IP 주소와 포트를 지정하는 설정. 여기서는 `127.0.0.1:10000`에서 기다립니다. |
 | Filter chain | 출입문 뒤 검색대 줄 | 연결에 차례로 적용하는 처리기 목록 |
 | HTTP connection manager (HCM) | HTTP 통역사 | 바이트를 HTTP 요청으로 해석하고 route를 찾음 |
 | Virtual host | 층 안내판 | Host 이름(`shop.local`)별 규칙 묶음 |

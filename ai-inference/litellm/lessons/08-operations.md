@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#운영) · [운영 권장 설정](https://docs.litellm.ai/docs/proxy/prod) · [config 전체 항목](https://docs.litellm.ai/docs/proxy/config_settings) · [Proxy 신뢰성](https://docs.litellm.ai/docs/proxy/reliability) · [Health](https://docs.litellm.ai/docs/proxy/health)
 
-**한 줄 요약:** 게이트웨이는 모든 LLM 호출의 단일 길목이라 **게이트웨이 장애 = 전체 AI 기능 장애**입니다. 운영의 핵심은 세 가지입니다. 공급자 장애를 게이트웨이가 흡수하게 하고(timeout·재시도·fallback·cooldown), 게이트웨이의 의존성(DB·Redis) 장애에서 어떻게 동작할지 정해 두고, 여러 인스턴스가 상태를 공유하게 하는 것(Redis)입니다.
+여러 앱에서 동시에 답변이 멈췄다면 공통으로 거치는 게이트웨이부터 확인합니다. 모델 공급자가 느려졌을 때와 PostgreSQL이나 Redis 연결이 끊겼을 때를 나눠 보고, 재시도가 부하를 키우는 경우도 점검합니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | 배포별 `timeout` | 한 회선 대기 한도 | 공급자 한 번 호출의 최대 시간(초) |
 | `request_timeout` | 전체 통화 한도 | Proxy가 요청 하나에 쓸 전체 상한 |
-| 429 폭주 | 통신사 회선 부족 | 공급자 rate limit. 재시도를 세게 하면 더 악화 |
+| 429 폭주 | 통신사 회선 부족 | 공급자가 정한 호출 한도를 넘어 429 응답이 잇따르는 현상입니다. 즉시 재시도하면 요청이 더 몰릴 수 있습니다. |
 | fail-open / fail-closed | 정전 시 문 열림 / 잠김 | 의존성 장애 때 요청을 통과시키나 막나 |
 | `allow_requests_on_db_unavailable` | 정전 시 출입문 개방 | DB가 죽어도 요청 처리. 키 검증을 못 하므로 **모르는 키도 통과** |
 | 회로 차단기(circuit breaker) | 누전 차단기 | Redis 등 의존성이 계속 실패하면 잠시 호출을 멈춤 |

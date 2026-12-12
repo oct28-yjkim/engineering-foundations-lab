@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 페이지 구조](https://www.postgresql.org/docs/18/storage-page-layout.html) · [WAL 소개](https://www.postgresql.org/docs/18/wal-intro.html) · [WAL 설정](https://www.postgresql.org/docs/18/wal-configuration.html)
 
-**한 줄 요약:** 테이블은 **8KB 페이지가 이어진 파일**이고, 행은 페이지 안의 칸(ctid)에 들어갑니다. 행을 바꾸면 먼저 메모리 페이지와 WAL에 기록하고, commit 순간에는 **WAL만** 디스크에 확실히 씁니다. 데이터 파일은 나중에 checkpoint가 내려씁니다. 서버가 갑자기 죽어도 WAL을 다시 적용해 commit된 내용을 살립니다.
+주문을 저장하고 성공 응답을 받았는데 데이터 파일에는 아직 안 보일 수 있습니다. PostgreSQL은 기본 설정에서 변경 기록인 **WAL**부터 디스크에 남깁니다. 서버가 멈추면 이 기록을 읽어 8KB짜리 페이지에 변경을 다시 적용할 수 있습니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | page (block) | 공책 한 장 | 8KB 고정 크기. 테이블·인덱스 파일은 페이지의 연속 |
-| heap | 순서 없는 공책 | 테이블 본체. 행이 빈자리에 들어감 (정렬 안 됨) |
+| heap | 순서 없는 공책 | 행을 저장하는 테이블의 본체. 정해진 키 순서 없이 페이지의 빈자리에 행을 넣습니다. |
 | tuple | 공책에 적은 한 줄 | 행의 한 버전. UPDATE하면 tuple이 하나 더 생김 |
 | ctid | (쪽 번호, 줄 번호) | tuple의 물리 위치. `(0,3)` = 0번 페이지 3번 칸 |
 | line pointer | 목차 | 페이지 앞쪽의 칸 목록. 실제 tuple 위치를 가리킴 |

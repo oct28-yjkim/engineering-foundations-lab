@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#04-벡터화simd) · 원 강의 [#06 Vectorized Query Execution Using SIMD](https://www.youtube.com/watch?v=yU1S8gwjGEw) (79분) · 필수 논문 [Make the Most out of Your SIMD Investments (VLDBJ 2020)](https://15721.courses.cs.cmu.edu/spring2024/papers/06-vectorization/lang-vldbj2020.pdf)
 
-**한 줄 요약:** SIMD 레지스터(최대 512비트)에 32비트 정수 16개를 넣고 명령 하나로 비교·덧셈한다. 이론상 32코어 × 16레인이면 수백 배지만, 데이터를 레지스터에 넣고 빼는 비용 때문에 실제 벡터화 알고리즘은 **1.4배만 나와도 좋은 편**이다. 핵심은 분기를 없애고(branchless), 필터 뒤 비어 버린 레인을 다시 채우는 것이다.
+**SIMD**는 CPU 명령 하나로 여러 값을 동시에 처리합니다. 512비트 공간에는 32비트 정수 16개가 들어갑니다. 조건을 통과한 값이 몇 개뿐이라면 남은 공간은 어떻게 쓸까요? 빈자리를 채우는 과정과 데이터를 옮기는 데 드는 시간을 살펴봅니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | SIMD | 도장 16개를 한 번에 찍는 판 | Single Instruction, Multiple Data. 레지스터 하나에 값 여러 개 |
-| 레인(lane) | 도장 판의 칸 | SIMD 레지스터 안 값 하나의 자리 |
+| 레인(lane) | 도장 판의 칸 | CPU가 여러 값을 동시에 계산할 때 값 하나가 들어가는 자리 |
 | SSE / AVX2 / AVX-512 | 판 크기 128 / 256 / 512비트 | 인텔·AMD x86 SIMD 확장 세대 |
 | Mask 레지스터 | 칸별 on/off 스위치 | AVX-512에서 어떤 레인에만 연산을 적용할지 지정 |
 | Vertical 벡터화 | 두 줄을 칸끼리 더하기 | 두 레지스터의 같은 레인끼리 연산(가장 흔함) |

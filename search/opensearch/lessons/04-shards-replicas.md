@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Cluster formation](https://docs.opensearch.org/latest/tuning-your-cluster/) · [Cluster allocation explain](https://docs.opensearch.org/latest/api-reference/cluster-api/cluster-allocation/) · [Terms aggregation](https://docs.opensearch.org/latest/aggregations/bucket/terms/) · [AWS: 샤드 수 선택](https://docs.aws.amazon.com/ko_kr/opensearch-service/latest/developerguide/bp-sharding.html)
 
-**한 줄 요약:** 인덱스는 **기본 샤드** 여러 개로 나뉘고, 문서는 `hash(routing) % 기본 샤드 수`로 한 샤드에 놓입니다. 각 기본 샤드는 다른 노드에 **복제본 샤드**를 둡니다. 검색은 모든 샤드에 흩뿌렸다가 모으므로(**쿼리 단계 → 가져오기 단계**) 점수 통계와 `terms` 집계가 샤드 경계에서 달라집니다.
+책 한 권의 정보는 어느 서버에 저장되고, 전체 도서 검색은 어느 서버가 맡을까요? OpenSearch는 인덱스를 **샤드**로 나눠 저장합니다. 각 샤드에서 후보를 찾고 결과를 합칠 때 점수와 집계가 어떻게 달라지는지 확인합니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 기본 샤드(primary shard) | 원본 칸 | 쓰기를 먼저 받는 샤드. 개수는 인덱스를 만들 때 고정(`number_of_shards`) |
-| 복제본 샤드(replica shard) | 다른 건물의 사본 칸 | 기본 샤드의 사본. 장애 대비 + 검색 분산. 개수는 언제든 변경(`number_of_replicas`) |
+| 복제본 샤드(replica shard) | 다른 건물의 사본 칸 | 기본 샤드의 사본. 장애에 대비하고 검색 요청을 나눠 처리합니다. `number_of_replicas`로 개수를 바꿀 수 있습니다. |
 | 라우팅(routing) | 칸 번호 계산식 | 기본은 `_id`. `shard = hash(routing) % 기본 샤드 수`(정확히는 `routing_num_shards` 기준) |
 | 조정 노드(coordinating node) | 접수 창구 | 요청을 받은 노드. 샤드에 나눠 보내고 결과를 합침 |
 | 쿼리 단계·가져오기 단계 | 후보 명단 받기 → 책 꺼내기 | 샤드마다 상위 후보(ID·점수)만 받고, 최종 상위만 원문을 가져옴 |

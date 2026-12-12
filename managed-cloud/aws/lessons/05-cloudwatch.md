@@ -2,7 +2,7 @@
 
 [← AWS 04](04-rds.md) · [AWS 코스](../README.md) · [공통 강의 05](../../shared/lessons/05-observability.md) · [다음: AWS 06 비용 →](06-cost.md)
 
-**한 줄 요약:** 04의 RDS CPU 지표에 경보를 걸어 **SNS로 이메일**을 받고, RDS가 내보낸 PostgreSQL 로그를 **Logs Insights**로 검색하고, **CloudTrail**에서 누가 무엇을 바꿨는지 찾습니다.
+04강에서 만든 RDS의 CPU 사용률이 높아졌습니다. CloudWatch 경보를 설정해 SNS로 이메일을 받고, 같은 시간대의 PostgreSQL 로그를 Logs Insights에서 검색합니다. 누가 설정을 바꿨는지는 CloudTrail에서 확인합니다.
 
 ## 1. AWS에서의 이름
 

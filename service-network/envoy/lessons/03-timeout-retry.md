@@ -4,7 +4,7 @@
 
 [route timeout](https://www.envoyproxy.io/docs/envoy/v1.40.2/faq/configuration/timeouts) · [retry 정책](https://www.envoyproxy.io/docs/envoy/v1.40.2/api-v3/config/route/v3/route_components.proto#envoy-v3-api-msg-config-route-v3-retrypolicy) · [x-envoy-retry-on](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/http/http_filters/router_filter#x-envoy-retry-on)
 
-**한 줄 요약:** timeout은 **"이만큼만 기다린다"**, retry는 **"실패하면 몇 번 더 해 본다"** 입니다. 둘을 같이 쓰면 client의 요청 1번이 backend에는 3~4번이 될 수 있다는 것을 숫자로 확인합니다.
+사용자는 한 번 요청했는데 서버에는 같은 요청이 여러 번 기록됐습니다. Envoy가 응답을 얼마나 기다리고 어떤 실패에서 다시 시도했는지 요청 기록으로 확인합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| connect_timeout | 전화 신호 대기 | upstream TCP 연결이 맺어질 때까지 (cluster 설정) |
-| route timeout | 주문 후 총 대기 시간 | 요청 시작부터 응답 끝까지 전체 예산. 기본 15초, 재시도 포함 |
-| per_try_timeout | 시도 1번 대기 시간 | 한 번 시도에 쓸 시간. 넘으면 그 시도를 끊고 retry |
+| connect_timeout | 전화 신호 대기 | Envoy가 대상 서버와 TCP 연결을 맺을 때까지 기다리는 최대 시간 |
+| route timeout | 주문 후 총 대기 시간 | 재시도를 포함해 응답을 기다리는 전체 시간 한도. 기본값은 15초입니다. |
+| per_try_timeout | 시도 1번 대기 시간 | 개별 시도에 허용한 시간. 초과하면 재시도 설정에 따라 다시 요청할 수 있습니다. |
 | retry_on | 재시도할 실패 종류 | `5xx`, `gateway-error`(502·503·504), `reset`, `connect-failure` 등 |
 | num_retries | 추가 시도 횟수 | 2면 최대 3번(첫 시도 + 2번) |
 | UT | 시간 초과 표시 | upstream 응답 timeout (route timeout) |

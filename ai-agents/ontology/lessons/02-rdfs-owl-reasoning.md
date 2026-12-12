@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#rdfsowl-추론) · [RDF 1.1 Semantics](https://www.w3.org/TR/rdf11-mt/) · [OWL 2 Primer](https://www.w3.org/TR/owl2-primer/) · [OWL 2 RL 프로필](https://www.w3.org/TR/owl2-profiles/#OWL_2_RL) · [owlrl 문서](https://owl-rl.readthedocs.io/)
 
-**한 줄 요약:** RDFS와 OWL은 "VIP 고객은 고객이다", "주문한 고객의 역관계는 주문함이다" 같은 **단어 사이의 규칙**을 트리플로 적는 언어입니다. 추론기는 이 규칙으로 빠진 사실을 채우고, 서로 맞지 않는 사실(모순)을 찾아냅니다. 다만 **domain·range는 검사가 아니라 추론**이라서, 잘못 넣은 데이터도 조용히 "맞는 말"로 만들어 버립니다.
+김하늘을 VIP 고객으로만 등록해도 전체 고객 목록에서 찾을 수 있을까요? RDFS로 ‘VIP 고객도 고객이다’라는 규칙을 적으면 추론기가 두 분류를 연결합니다. 잘못된 주문에도 규칙이 적용되므로 입력값은 별도로 검사해야 합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 | 추론 결과 예 |
 | --- | --- | --- | --- |
-| `rdfs:subClassOf` | 포함 관계 | A의 모든 개체는 B의 개체 | VipCustomer 김하늘 → Customer, Party |
-| `rdfs:domain` | 문장 주어의 자격 | 이 관계의 주어는 이 클래스 | `?o placedBy ?c` → `?o a Order` |
-| `rdfs:range` | 문장 목적어의 자격 | 이 관계의 목적어는 이 클래스 | `?o placedBy ?c` → `?c a Customer` |
+| `rdfs:subClassOf` | 포함 관계 | 한 종류에 속한 모든 개체가 더 넓은 종류에도 속한다는 규칙입니다. | VipCustomer 김하늘 → Customer, Party |
+| `rdfs:domain` | 문장 주어의 자격 | 관계를 보고 그 관계의 주어가 어떤 종류인지 추론합니다. | `?o placedBy ?c` → `?o a Order` |
+| `rdfs:range` | 문장 목적어의 자격 | 관계를 보고 그 관계의 목적어가 어떤 종류인지 추론합니다. | `?o placedBy ?c` → `?c a Customer` |
 | `owl:inverseOf` | 같은 관계를 반대로 읽기 | A가 B를 주문함 ↔ B가 A에게 주문됨 | `o-1002 placedBy c-lee` → `c-lee placed o-1002` |
 | `owl:TransitiveProperty` | 이어 읽기 | a→b, b→c 이면 a→c | 김포 창고 → 서울 → 대한민국 |
 | `owl:FunctionalProperty` | 칸이 하나뿐 | 주어 하나에 값 하나 | 값이 둘이면 **둘이 같은 것**이라고 결론 |

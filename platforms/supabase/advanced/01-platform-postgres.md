@@ -1,5 +1,7 @@
 # SU01–SU02. 플랫폼의 경계와 PostgreSQL 기반
 
+관리자 화면에서는 보이는 데이터가 앱에서는 보이지 않을 수 있습니다. Supabase가 사용자 요청을 어떤 경로로 PostgreSQL에 전달하고 어디에서 권한을 확인하는지 살펴봅니다.
+
 [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-auth-jwt.md)
 
 [커리큘럼](../curriculum.md) · 다음: [Auth와 JWT](02-auth-jwt.md)

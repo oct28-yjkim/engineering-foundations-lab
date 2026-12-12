@@ -4,7 +4,7 @@
 
 [용어 사전](glossary.md) · [OpenBao 정책 문서](https://openbao.org/docs/concepts/policies/) · [Vault 정책 문서](https://developer.hashicorp.com/vault/docs/concepts/policies)
 
-**한 줄 요약:** 로그인(auth method)에 성공하면 **토큰**을 받고, 토큰에 붙은 **정책**이 "어느 경로에서 어떤 동작을 할 수 있는지"를 정합니다. Vault와 OpenBao 모두 모든 요청을 이 순서로 처리합니다.
+로그인이 성공해도 비밀번호를 읽거나 바꿀 권한이 없을 수 있습니다. Vault와 OpenBao는 로그인한 사용자에게 **토큰**을 발급하고, 토큰에 연결된 **정책**으로 경로마다 허용할 작업을 정합니다. 같은 토큰으로 읽기와 쓰기를 시도해 결과를 비교합니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Auth method | 출입 심사대 | 신분을 확인하는 플러그인. `userpass`(아이디·비밀번호), `approle`(프로그램용), `kubernetes`, `jwt`/`oidc` 등. `auth/<이름>/` 경로에 붙음 |
-| Token | 출입증 | 로그인하면 받는 문자열. 모든 API 요청의 `X-Vault-Token` 헤더에 넣음 |
-| Policy | 출입 가능 구역표 | "이 경로에서 read 가능, 저 경로는 deny" 같은 규칙. HCL로 씀 |
+| Auth method | 출입 심사대 | 사용자나 프로그램의 신원을 확인합니다. `auth/<이름>/`에 `userpass`, `approle`, `kubernetes`, `jwt`/`oidc` 등을 연결합니다. |
+| Token | 출입증 | 로그인 후 발급받아 권한이 필요한 API 요청의 `X-Vault-Token` 헤더에 넣는 값입니다. |
+| Policy | 출입 가능 구역표 | 각 경로에서 허용할 작업과 거부할 작업을 HCL로 작성한 규칙입니다. |
 | Capability | 할 수 있는 동작 | `create`, `read`, `update`, `patch`, `delete`, `list`, `sudo`, `deny` |
 | TTL | 출입증 유효시간 | 지나면 토큰이 자동 폐기. 갱신(renew)하면 연장 |
 | Max TTL | 연장 한도 | 아무리 갱신해도 이 시간을 넘지 못함 |

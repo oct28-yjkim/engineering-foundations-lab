@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Memory Management](https://duckdb.org/docs/2.0/guides/performance/how_to_tune_workloads) · [Configuration](https://duckdb.org/docs/2.0/configuration/overview)
 
-**한 줄 요약:** DuckDB는 **memory_limit(기본: RAM의 80%)** 안에서 일하고, 집계·조인·정렬이 그보다 커지면 **임시 폴더로 넘겨(spill)** 끝까지 처리합니다. 임시 폴더가 없거나 꽉 차면 `Out of Memory Error`가 납니다.
+정렬할 데이터가 메모리보다 많으면 DuckDB는 중간 결과를 임시 폴더에 씁니다. 이 동작을 **스필**이라고 합니다. 메모리 한도(기본 RAM의 80%)를 낮춰 보고, 임시 폴더에 쓸 공간까지 부족할 때 어떤 오류가 나는지 확인합니다.
 
 이 강의를 마치면:
 
@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| memory_limit | 책상 크기 | DuckDB가 쓸 메모리 상한. 기본은 물리 RAM의 80% |
+| memory_limit | 책상 크기 | DuckDB가 데이터 블록 등을 관리하는 데 쓰는 메모리의 한도. 기본값은 물리 RAM의 80%입니다. |
 | Buffer Manager | 책상 정리 담당 | 블록을 메모리에 올리고, 자리가 없으면 안 쓰는 블록부터 내림 |
 | Spill (넘기기) | 책상이 꽉 차면 바닥 상자에 잠시 두기 | 중간 결과를 임시 파일에 쓰고 필요할 때 다시 읽음 |
 | temp_directory | 바닥 상자 위치 | 파일 DB는 기본 `<DB파일>.tmp/`, 메모리 DB는 기본 없음 |

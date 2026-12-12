@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Query DSL](https://docs.opensearch.org/latest/query-dsl/) · [Boolean query](https://docs.opensearch.org/latest/query-dsl/compound/bool/) · [Paginate results](https://docs.opensearch.org/latest/search-plugins/searching-data/paginate/) · [Aggregations](https://docs.opensearch.org/latest/aggregations/)
 
-**한 줄 요약:** 검색은 **어떤 문서가 후보인가(일치)**와 **후보를 어떤 순서로 줄 것인가(점수)**를 따로 결정합니다. `bool` 쿼리의 `filter`는 일치만, `must`·`should`는 점수까지 정합니다. 점수는 **BM25**(드문 단어일수록, 짧은 필드에서 나올수록 높음)이고, 깊은 페이지는 `from`이 아니라 **PIT + `search_after`**로 넘깁니다.
+출간 연도로 책을 거르고, 제목이 검색어와 잘 맞는 순서로 보여 주고 싶습니다. `filter`는 후보를 좁힙니다. `must`와 `should`에 넣은 검색 조건은 후보의 점수에도 영향을 줍니다. **BM25**가 단어의 희소성과 필드 길이를 반영하는 방식도 봅니다.
 
 이 강의를 마치면:
 
@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | 쿼리 컨텍스트(query context) | "얼마나 잘 맞나?" | 일치 여부 + 점수 계산. `must`, `should`, `match` |
 | 필터 컨텍스트(filter context) | "맞나 안 맞나?" | 일치 여부만. 점수 0 기여, 결과를 캐시할 수 있음. `filter`, `must_not` |
-| BM25 | 채점 공식 | Lucene 기본 유사도. idf × tf를 텀마다 더함 |
+| BM25 | 채점 공식 | 검색어가 전체 문서에서 얼마나 드문지, 한 문서에 얼마나 자주 나오는지와 필드 길이를 반영해 점수를 매기는 방법 |
 | idf | 단어의 희귀함 | 그 텀이 든 문서가 적을수록 큼 |
 | tf | 문서 안 등장 정도 | 많이 나올수록 커지지만 `k1`(기본 1.2)로 포화, 필드가 길수록 `b`(기본 0.75)로 깎임 |
 | `_explain` | 채점표 | 문서 하나의 점수 계산 과정을 보여 주는 API |

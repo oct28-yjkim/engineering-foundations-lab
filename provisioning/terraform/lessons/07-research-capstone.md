@@ -4,7 +4,7 @@
 
 [과정](../curriculum.md) · [소스 지도](../source-reading.md) · [평가](../assessment.md) · [소스 v1.16.5](https://github.com/hashicorp/terraform/tree/ef47237fd0e03d6e93bdc510b526287f06e94c03)
 
-**한 줄 요약:** `terraform plan`은 **명령 처리(command) → 설정 읽기(configs) → backend에서 state 잠금·읽기 → 그래프 만들기(graph builder + transformer) → 그래프 걷기(walk) → provider 호출(gRPC) → plan 저장(planfile)** 순서로 흘러갑니다. `TF_LOG=TRACE` 로그를 켜면 이 순서가 그대로 보입니다.
+`terraform plan`을 실행하면 Terraform은 설정과 저장된 상태를 읽고 작업 순서를 정한 뒤 필요한 정보를 프로바이더에 요청합니다. `TF_LOG=TRACE`로 상세 로그를 남겨 계획 파일이 만들어지기까지 각 단계를 소스 코드와 대조합니다.
 
 이 강의를 마치면:
 
@@ -18,9 +18,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Core | 공사 총감독 | `terraform` 바이너리 본체. 설정·state·그래프·계획을 다룸. 실제 API 호출은 안 함 |
-| provider | 협력 업체 | 실제 API를 부르는 별도 프로그램. Core와 gRPC로 대화 |
-| graph builder | 공정표 작성자 | 설정·state를 보고 노드(리소스·변수·provider)와 순서(edge)를 만든다 |
+| Core | 공사 총감독 | 설정과 state를 읽고 작업 순서와 변경 계획을 정하는 `terraform` 프로그램 본체입니다. |
+| provider | 협력 업체 | Core와 gRPC로 통신하며 실제 서비스의 API를 호출하는 별도 프로그램입니다. |
+| graph builder | 공정표 작성자 | 설정과 state에서 자원, 변수, 프로바이더 사이의 의존 관계를 찾아 작업 순서를 정합니다. |
 | transformer | 공정표 수정 단계 | 그래프에 노드·edge를 하나씩 추가하는 작은 단계. 수십 개가 순서대로 실행 |
 | walk | 공정 진행 | 그래프를 따라 노드를 실행. 서로 의존이 없으면 동시에(기본 10개) |
 | walkValidate / walkPlan / walkApply | 공정 종류 | 같은 설정으로 목적별 그래프를 따로 만들어 걷는다 |

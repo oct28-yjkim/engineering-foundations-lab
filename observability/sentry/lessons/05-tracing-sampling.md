@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 분산 추적](https://docs.sentry.io/platforms/javascript/tracing/distributed-tracing/) · [공식 문서: 샘플링](https://docs.sentry.io/platforms/javascript/sampling/) · [공식 문서: 동적 샘플링 구조](https://develop.sentry.dev/application-architecture/dynamic-sampling/)
 
-**한 줄 요약:** 스팬은 부모 ID로 트리를 이루고, 서비스 경계를 넘을 때는 **`sentry-trace`와 `baggage` 헤더**가 `trace_id`·부모 스팬·샘플링 결정을 실어 나릅니다. 샘플링은 트레이스 시작점에서 `sample_rand < 비율`로 한 번 정하고 아래 서비스가 그 결정을 따르므로, **보내지 않은 트레이스는 서버에서 되살릴 수 없고, 남은 표본의 단순 평균은 모집단과 다를 수 있습니다**.
+하나의 요청이 여러 서비스를 거칠 때 각 서비스는 요청을 식별하는 값과 기록을 남길지에 대한 결정을 다음 서비스로 전달합니다. 이 정보가 담긴 HTTP 헤더를 읽고 표본에서 빠진 요청이 분석에 미치는 영향을 살펴봅니다.
 
 이 강의를 마치면:
 
@@ -17,8 +17,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 세그먼트 스팬(segment span) | 운송장의 첫 구간 | 서비스 하나 안에서 부모가 없는 루트 스팬(`is_segment: true`). 옛 이름은 트랜잭션 |
-| 자식 스팬 | 중간 구간 | `parent_span_id`로 부모를 가리키는 스팬 |
+| 세그먼트 스팬(segment span) | 운송장의 첫 구간 | 한 서비스에서 처리한 작업 묶음의 시작점이 되는 스팬. `is_segment: true`로 표시합니다. |
+| 자식 스팬 | 중간 구간 | 다른 작업 안에서 수행한 작업의 기록. `parent_span_id`로 상위 작업을 가리킵니다. |
 | `sentry-trace` 헤더 | 운송장 번호표 | `<trace_id>-<부모 span_id>-<샘플링 1/0>` |
 | `baggage` 헤더 | 운송장 부가 정보 | `sentry-` 접두어 키로 릴리스·환경·샘플링 비율·`sample_rand`를 전달(W3C Baggage 형식) |
 | 동적 샘플링 문맥(DSC) | 부가 정보 묶음 | baggage와 엔벌로프 헤더 `trace`에 실리는 같은 값. Relay가 본문 없이 샘플링 판단 |

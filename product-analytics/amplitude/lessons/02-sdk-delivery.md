@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#sdk-전송) · [공식 문서: Browser SDK 2 설정](https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/reference#configuration-options) · [HTTP V2 API](https://amplitude.com/docs/apis/analytics/http-v2)
 
-**한 줄 요약:** SDK는 `track()`을 받으면 **① 플러그인 단계에서 ID·시각을 붙이고 ② 메모리 큐에 넣고 ③ 1초가 지나거나 30개가 차면 배치로 보내고 ④ 실패하면 같은 배치를 최대 5번까지 다시 보낸** 뒤에야 결과를 알려 줍니다. 이벤트가 "사라졌다", "두 번 들어왔다"의 대부분은 이 네 단계 중 어디서 생깁니다.
+`track()`을 세 번 호출해도 브라우저에서는 전송 요청이 한 번만 보일 수 있습니다. SDK가 이벤트를 잠시 모았다가 한 요청에 담아 보내기 때문입니다. 전송이 실패하면 같은 묶음을 어떻게 다시 보내는지도 확인합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 타임라인·플러그인 | 우체국 분류 라인 | `track()` 이벤트가 지나가는 단계. before(ID 붙이기) → enrichment(값 보태기) → destination(전송) |
-| 큐(queue) | 우편 자루 | 보내기 전 이벤트를 모아 두는 메모리 목록. 기본은 `localStorage`에도 미전송분을 저장 |
-| 배치(batch) | 자루 하나 | 한 번의 HTTP 요청에 담는 이벤트 묶음. 최대 `flushQueueSize`(기본 30)개 |
+| 타임라인·플러그인 | 우체국 분류 라인 | SDK가 이벤트에 ID를 붙이고 속성을 보완한 뒤 전송하기까지 거치는 처리 단계 |
+| 큐(queue) | 우편 자루 | 보내기 전 이벤트가 기다리는 메모리 목록. 기본 설정에서는 미전송분을 `localStorage`에도 저장합니다. |
+| 배치(batch) | 자루 하나 | HTTP 요청 한 번에 보내는 이벤트 묶음. `flushQueueSize`의 기본값은 30개입니다. |
 | `flushIntervalMillis` | 자루 마감 시간 | 첫 이벤트가 큐에 들어온 뒤 전송까지 기다리는 시간(기본 1,000ms) |
 | 플러시(flush) | 지금 바로 발송 | `amplitude.flush()`. 기다리지 않고 큐를 비워 보냄 |
 | `flushMaxRetries` | 재배달 횟수 | 이벤트 하나당 전송 **시도** 최대 횟수(기본 5). 넘으면 버림 |

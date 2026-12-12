@@ -22,9 +22,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| SP(서비스 공급자) | 사원증을 확인하는 건물 | SAML로 로그인을 받는 앱. 엔티티 ID와 ACS 주소를 가짐 |
-| 엔티티 ID(entity ID) | 건물 등록 번호 | IdP·SP 각각의 고유 이름(URI). Okta 앱 설정의 Audience URI = SP 엔티티 ID |
-| 메타데이터(metadata) | 상대에게 주는 명함 | 엔티티 ID, SSO 주소, 서명 인증서를 담은 XML. 서로 교환해 신뢰를 설정 |
+| SP(서비스 공급자) | 사원증을 확인하는 건물 | SAML 로그인 결과를 받아 사용자를 확인하는 앱입니다. 고유 이름과 응답을 받을 주소(ACS)가 있습니다. |
+| 엔티티 ID(entity ID) | 건물 등록 번호 | 인증 서버와 앱을 각각 구분하는 고유한 이름(URI)입니다. Okta 앱 설정의 Audience URI에는 앱의 엔티티 ID를 씁니다. |
+| 메타데이터(metadata) | 상대에게 주는 명함 | 두 서비스가 로그인 설정을 공유하는 XML 문서입니다. 엔티티 ID, SSO 주소, 서명 인증서 등이 들어갑니다. |
 | AuthnRequest | 출입 확인 요청서 | SP가 IdP에 보내는 "이 사람 인증해 주세요" XML. 고유 `ID`를 가짐 |
 | 어설션(assertion) | 확인 도장이 찍힌 증명서 | IdP가 발급하는 XML. 누구(NameID), 어디에 쓸지(Audience), 언제까지(NotOnOrAfter), 속성 |
 | NameID | 증명서의 이름 칸 | 사용자 식별값. 형식은 emailAddress·persistent·transient·unspecified |

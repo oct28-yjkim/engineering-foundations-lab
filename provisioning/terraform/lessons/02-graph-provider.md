@@ -4,7 +4,7 @@
 
 [과정](../curriculum.md) · [소스 지도](../source-reading.md) · [환경 준비](../../shared/environment.md)
 
-**한 줄 요약:** Terraform은 코드의 참조 관계로 **작업 순서도(그래프)**를 그리고, 서로 기다릴 필요 없는 작업은 동시에 돌립니다. 실제 API 호출은 별도 프로그램인 **provider 플러그인**이 맡습니다.
+네트워크 주소를 받아야 서버를 만들 수 있다면 어떤 작업이 먼저 실행될까요? Terraform은 코드에서 다른 자원의 값을 참조하는 부분을 찾아 작업 순서를 정합니다. 서로 기다릴 필요가 없는 작업은 동시에 실행하고, 실제 서비스의 API 호출은 **프로바이더**에 맡깁니다.
 
 이 강의를 마치면:
 
@@ -17,11 +17,11 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 의존 그래프 (DAG) | 공정표 | "A가 끝나야 B 시작" 관계를 화살표로 이은 표. 순환(사이클)이 있으면 안 됨 |
-| 암묵 의존 | 재료 받아 쓰기 | `terraform_data.network.output`처럼 **다른 resource 값을 참조**하면 자동으로 생기는 순서 |
+| 의존 그래프 (DAG) | 공정표 | 다음 작업을 시작하려면 먼저 끝나야 할 작업을 선으로 연결한 그림입니다. 서로가 서로를 기다리는 순환이 없어야 합니다. |
+| 암묵 의존 | 재료 받아 쓰기 | `terraform_data.network.output`처럼 다른 자원의 값을 읽으면 Terraform이 자동으로 정하는 실행 순서입니다. |
 | `depends_on` | "저거 끝나면 시작해" 메모 | 값은 안 쓰지만 순서만 필요할 때 직접 적는 의존 |
 | 병렬도 (`-parallelism`) | 동시에 일하는 작업자 수 | 동시에 진행할 resource 작업 수. 기본 10 |
-| Provider | 현장 시공사 | AWS·Kubernetes 등 실제 API를 부르는 별도 실행 파일. Terraform 본체는 계획만 세움 |
+| Provider | 현장 시공사 | AWS, Kubernetes 등 실제 서비스의 API를 호출해 자원을 조회하거나 변경하는 별도 프로그램입니다. |
 | `required_providers` | 시공사 지정 | 어떤 provider(주소 `호스트/네임스페이스/이름`)를 어떤 버전 범위로 쓸지 선언 |
 | `.terraform.lock.hcl` | 시공사 계약서 사본 | 실제로 고른 provider 버전과 파일 체크섬 기록. Git에 커밋 |
 | gRPC / plugin protocol | 무전기 규약 | Terraform 본체와 provider 프로세스가 대화하는 방식 |

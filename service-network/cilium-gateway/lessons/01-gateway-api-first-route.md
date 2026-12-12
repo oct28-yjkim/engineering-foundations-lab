@@ -21,7 +21,7 @@ Kubernetes에 띄운 앱을 안에서 직접 부르면 `echo-v1`이라는 답이
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Gateway API | 건물 출입 관리 규정 | Ingress 후속 Kubernetes 표준. 역할별로 리소스를 나눔 |
+| Gateway API | 건물 출입 관리 규정 | 클러스터 밖에서 들어온 요청을 어떤 서비스로 보낼지 여러 담당자가 역할에 맞게 나눠 설정하는 Kubernetes 표준 |
 | GatewayClass | 경비 회사 선택 | 어떤 구현체가 Gateway를 처리할지. Cilium은 이름 `cilium`, controller `io.cilium/gateway-controller` |
 | Gateway | 정문 하나 | 포트·프로토콜·호스트 이름·TLS를 가진 listener 목록. 보통 인프라 담당자가 관리 |
 | HTTPRoute | 정문 안내 규칙 | 경로·header 조건과 backend Service. 보통 앱 담당자가 관리 |

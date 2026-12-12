@@ -2,20 +2,20 @@
 
 [← AWS 12](12-flowlogs-reachability.md) · [AWS 코스](../README.md) · [대응표: CloudTrail·GuardDuty](../../shared/service-map/06-security-governance.md#cloudtrail)
 
-**한 줄 요약:** 12에서 대역 목록을 바꾼 호출을 **이벤트 기록**(무료, 90일)에서 찾고, 장기 보관용 **추적(trail) → S3**(수명 주기로 자동 삭제)을 만든 뒤 **Athena**로 SQL 조사를 합니다. 마지막으로 GuardDuty 샘플 탐지 결과로 위협 탐지 흐름을 봅니다.
+12강에서 사설 대역 목록을 바꾼 사람과 시각을 CloudTrail에서 찾습니다. 최근 90일의 관리 이벤트는 무료로 조회할 수 있습니다. 더 오래 보관하려면 추적(trail)을 설정해 S3에 기록을 남기고 Athena에서 SQL로 검색합니다.
 
 ## 1. 쉬운 말 표
 
 | 용어 | 쉬운 말 |
 | --- | --- |
-| 관리 이벤트 | 리소스를 만들고·바꾸고·지우는 API 호출(`ModifyManagedPrefixList` 등) |
+| 관리 이벤트 | `ModifyManagedPrefixList`처럼 자원을 생성하거나 변경·삭제할 때 호출한 API의 기록입니다. |
 | 데이터 이벤트 | 리소스 **안의** 동작(S3 객체 읽기, Lambda 호출). 기본 꺼짐, 유료 |
 | 이벤트 기록 | 콘솔·`lookup-events`로 보는 최근 90일 관리 이벤트. 무료, 리전별 |
 | 추적(trail) | 이벤트를 S3(·CloudWatch Logs)에 계속 쌓는 설정. 장기 보관·조직 전체 수집 |
 | `userIdentity` | 누가: IAM 사용자·역할 세션·서비스 |
-| Athena | S3 파일에 SQL을 바로 실행. 스캔한 양만큼 과금 |
+| Athena | S3에 저장한 파일을 SQL로 검색하는 서비스입니다. 검색할 때 읽은 데이터양에 따라 비용이 듭니다. |
 | 파티션 프로젝션 | 날짜 경로를 계산으로 찾게 해서 스캔량을 줄이는 Athena 설정 |
-| GuardDuty | CloudTrail·Flow Logs·DNS 로그를 분석해 의심 행동을 알려 주는 서비스 |
+| GuardDuty | CloudTrail, Flow Logs, DNS 로그 등을 분석해 의심스러운 활동을 알립니다. |
 
 ## 2. 구조
 

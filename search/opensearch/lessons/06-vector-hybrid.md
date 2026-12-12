@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Vector search](https://docs.opensearch.org/latest/vector-search/) · [k-NN 메서드와 엔진](https://docs.opensearch.org/latest/field-types/supported-field-types/knn-methods-engines/) · [Filtering](https://docs.opensearch.org/latest/vector-search/filter-search-knn/) · [Hybrid search](https://docs.opensearch.org/latest/vector-search/ai-search/hybrid-search/index/)
 
-**한 줄 요약:** 문서를 숫자 배열(**벡터**)로 바꿔 `knn_vector` 필드에 넣으면, 검색 벡터와 **거리가 가까운 k개**를 찾을 수 있습니다. 전부 비교하면 느리므로 **HNSW 그래프**로 근사 탐색합니다. 키워드(BM25)와 벡터 점수는 단위가 달라 그냥 더할 수 없고, **검색 파이프라인**에서 정규화하거나 순위(RRF)로 섞습니다.
+같은 단어가 들어간 문서와 뜻이 비슷한 문서를 함께 찾고 싶습니다. **벡터 검색**은 문서와 검색어를 숫자 배열로 바꿔 가까운 후보를 찾습니다. 키워드 검색과는 점수의 기준이 달라 점수를 조정하거나 순위를 이용해 두 결과를 합칩니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 벡터·임베딩(embedding) | 의미를 좌표로 | 문장·이미지를 모델로 바꾼 숫자 배열. 의미가 비슷하면 가까움 |
+| 벡터·임베딩(embedding) | 의미를 좌표로 | 모델이 문장이나 이미지를 숫자 배열로 표현한 결과. 의미가 비슷할수록 가까운 위치에 오도록 만듭니다. |
 | `knn_vector` | 좌표 필드 | 차원(`dimension`)이 고정된 벡터 필드 타입. `index.knn: true` 인덱스에서 사용 |
 | 거리 공간(space type) | 거리 재는 자 | `l2`(유클리드), `cosinesimil`(각도), `innerproduct`(내적) |
 | k-NN | 가장 가까운 k명 | 검색 벡터와 가까운 문서 k개 |

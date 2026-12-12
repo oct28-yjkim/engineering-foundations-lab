@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: InnoDB 잠금](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html) · [SQL 문별 잠금](https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html) · [교착 상태](https://dev.mysql.com/doc/refman/8.4/en/innodb-deadlocks.html) · [오류 처리](https://dev.mysql.com/doc/refman/8.4/en/innodb-error-handling.html) · [data_locks](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-data-locks-table.html)
 
-**한 줄 요약:** InnoDB의 행 잠금은 "행"이 아니라 **인덱스 레코드와 그 사이 간격(갭)** 에 걸립니다. 그래서 잠금 범위는 WHERE 조건이 아니라 **실제로 훑은 인덱스 범위**가 정하고, 인덱스 없는 조건은 테이블 전체를 잠급니다. 서로의 잠금을 기다리는 순환이 생기면 InnoDB가 즉시 한쪽을 롤백(1213)하고, 잠금 대기 시간 초과(1205)는 기본으로 **문장 하나만** 되돌립니다.
+기존 행을 수정하는 동안 새 행을 추가하려는 작업까지 기다릴 수 있습니다. InnoDB가 인덱스 항목 사이의 **간격**도 잠글 수 있기 때문입니다. 교착(1213)은 한쪽 트랜잭션을, 대기 시간 초과(1205)는 기본적으로 실패한 문장만 되돌립니다.
 
 이 강의를 마치면:
 
@@ -22,7 +22,7 @@
 | 공유 잠금(S)·배타 잠금(X) | 열람용·수정용 열쇠 | S끼리는 함께 잡을 수 있고, X는 혼자만 |
 | 의도 잠금(IS·IX) | 건물 입구의 "안에 작업 중" 표지 | 행을 잠그기 전에 테이블에 거는 표시. 테이블 잠금과의 충돌만 빠르게 판단 |
 | 레코드 잠금 | 서류 한 장에 붙인 메모 | 인덱스 레코드 하나. `data_locks`에 `X,REC_NOT_GAP` |
-| 갭 잠금 | 서류 사이 빈 칸 막기 | 두 레코드 사이 간격. 그 사이 INSERT를 막음. `X,GAP` |
+| 갭 잠금 | 서류 사이 빈 칸 막기 | 인덱스의 두 항목 사이에 새 값을 넣지 못하게 하는 잠금. `X,GAP` 등으로 표시됩니다. |
 | 넥스트키 잠금 | 서류 + 그 앞 빈 칸 | 레코드와 바로 앞 갭을 함께. RR 범위 검색의 기본. `X` |
 | 삽입 의도 잠금 | "이 칸에 넣을게요" 줄서기 | INSERT가 갭에 거는 잠금. 서로 다른 위치 INSERT끼리는 충돌 안 함 |
 | supremum | 맨 끝 책갈피 | 페이지의 마지막 가상 레코드. 여기 잠금 = 마지막 값 뒤 전부 |

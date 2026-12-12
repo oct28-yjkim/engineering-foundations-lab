@@ -2,7 +2,7 @@
 
 [← Azure 04](04-postgresql.md) · [Azure 코스](../README.md) · [공통 강의 05](../../shared/lessons/05-observability.md) · [다음: Azure 06 비용 →](06-cost.md)
 
-**한 줄 요약:** Azure 리소스의 로그는 **진단 설정을 만들어야** Log Analytics에 쌓입니다. 04의 PostgreSQL 로그를 워크스페이스로 보내 **KQL**로 검색하고, CPU 지표에 **Metric alert + Action group(이메일)**을 걸고, **Activity log**에서 누가 무엇을 바꿨는지 찾습니다.
+PostgreSQL의 CPU 지표는 보이는데 Log Analytics에서 로그를 찾을 수 없다면 **진단 설정**부터 확인하세요. 04강의 서버 로그를 워크스페이스로 보내 KQL로 검색하고 CPU 경보를 이메일로 받아 봅니다. 서버 설정을 변경한 사람은 Activity log에서 찾습니다.
 
 ## 1. Azure에서의 이름
 

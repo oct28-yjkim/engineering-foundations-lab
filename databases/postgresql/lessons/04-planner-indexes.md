@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: EXPLAIN 사용법](https://www.postgresql.org/docs/18/using-explain.html) · [플래너 통계](https://www.postgresql.org/docs/18/planner-stats.html) · [인덱스 종류](https://www.postgresql.org/docs/18/indexes-types.html) · [확장 통계](https://www.postgresql.org/docs/18/planner-stats.html#PLANNER-STATS-EXTENDED)
 
-**한 줄 요약:** 플래너는 통계(행 수, 값 분포)로 **"이 조건에 몇 행이 걸릴까"를 추정**하고, 그 추정으로 방법별 비용을 계산해 가장 싼 계획을 고릅니다. 인덱스가 있어도 걸리는 행이 많으면 테이블 전체를 읽는 편이 싸서 인덱스를 안 씁니다. 계획이 이상하면 대개 **추정 행 수와 실제 행 수가 크게 다른 곳**이 원인입니다.
+인덱스를 만들었는데도 PostgreSQL이 표 전체를 읽습니다. 조건에 맞는 행이 많으면 그 편이 더 빠를 수 있습니다. 실행 방법을 정하는 **플래너**가 예상한 행 수와 실제 행 수를 비교해 선택의 이유를 확인합니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | Seq Scan | 책 처음부터 끝까지 넘기기 | 테이블 모든 페이지를 순서대로 읽음 |
 | Index Scan | 책 뒤 찾아보기를 보고 해당 쪽으로 바로 가기 | 인덱스에서 찾은 순서대로 테이블 행을 하나씩 읽음 |
-| Bitmap Heap Scan | 찾아보기로 쪽 번호를 모아 정렬 후 한 번에 | 인덱스로 페이지 목록을 만든 뒤 페이지 순서대로 읽음. 중간 규모 결과에 유리 |
+| Bitmap Heap Scan | 찾아보기로 쪽 번호를 모아 정렬 후 한 번에 | 인덱스로 읽을 페이지 목록을 먼저 만들고 페이지 순서대로 표를 읽는 방법 |
 | Index Only Scan | 찾아보기만 보고 답하기 | 필요한 열이 모두 인덱스에 있고, 페이지가 "모두 보임"이면 테이블을 안 읽음 |
 | selectivity | 걸러지는 비율 | 조건을 만족하는 행 비율. 플래너 추정의 핵심 |
 | cost | 예상 작업량 점수 | 페이지 읽기·CPU 처리를 점수로 환산. 시간(ms)이 아님 |

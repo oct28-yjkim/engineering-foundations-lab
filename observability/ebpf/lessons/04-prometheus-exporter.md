@@ -4,7 +4,7 @@
 
 [cloudflare/ebpf_exporter](https://github.com/cloudflare/ebpf_exporter) · [Cloudflare 소개 글](https://blog.cloudflare.com/introducing-ebpf_exporter/) · [Prometheus 히스토그램](https://prometheus.io/docs/practices/histograms/)
 
-**한 줄 요약:** 01~03 강의의 도구는 **사람이 켜고 보는** 진단 도구였습니다. ebpf_exporter는 같은 eBPF 측정을 **항상 켜 두고 Prometheus 지표로 내보내** 기준선과 추세를 남깁니다.
+잠깐 생겼다가 사라지는 지연은 문제가 끝난 뒤 측정을 시작하면 놓치기 쉽습니다. ebpf_exporter가 커널에서 측정한 값을 지표로 바꾸면 Prometheus가 주기적으로 수집해 시간별 변화를 남깁니다.
 
 이 강의를 마치면:
 
@@ -16,8 +16,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Exporter | 계량기 판독기 | 측정값을 `/metrics` HTTP 주소에 Prometheus 형식으로 내놓는 프로그램 |
-| ebpf_exporter | eBPF 계량기 판독기 | eBPF map의 카운터·히스토그램을 읽어 Prometheus 지표로 변환. 기본 포트 `9435` |
+| Exporter | 계량기 판독기 | 측정값을 Prometheus가 읽을 수 있도록 HTTP의 `/metrics` 경로에 제공하는 프로그램 |
+| ebpf_exporter | eBPF 계량기 판독기 | 커널의 eBPF 프로그램이 기록한 횟수와 분포를 Prometheus 지표로 바꾸는 프로그램. 기본 포트는 `9435`입니다. |
 | 설정(config) | 계량기 종류 | `examples/biolatency.yaml` + `biolatency.bpf.o` 한 쌍. 어떤 map을 어떤 지표 이름·라벨로 바꿀지 정의 |
 | Decoder | 번역표 | map 키(숫자)를 사람이 읽는 라벨로 바꿈. 예: 장치 번호 → `vda`, 커널 주소 → 함수 이름 |
 | Counter | 누적 계량기 | 계속 증가하는 값. `rate()`로 초당 값으로 바꿔 봄 |

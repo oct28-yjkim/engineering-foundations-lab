@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#sdk) · [SDK 빠른 시작](https://docs.litellm.ai/docs/learn/sdk_quickstart) · [입력 파라미터](https://docs.litellm.ai/docs/completion/input) · [예외 통일](https://docs.litellm.ai/docs/exception_mapping) · [Mock 응답](https://docs.litellm.ai/docs/completion/mock_requests) · [Router](https://docs.litellm.ai/docs/routing)
 
-**한 줄 요약:** `litellm.completion(model="공급자/모델", messages=[...])` 하나로 어느 공급자든 부르고, 응답·스트림·예외·비용을 **OpenAI 모양으로 똑같이** 받습니다. 공급자는 모델 이름 앞의 접두어(`openai/`, `anthropic/`, `hosted_vllm/`)로 정합니다.
+앱에서 `openai/gpt-lab`을 호출하면 LiteLLM은 앞의 `openai/`를 보고 요청을 보낼 방식을 고릅니다. 공급자를 바꿔도 같은 `litellm.completion()` 함수로 호출하고 응답 내용과 사용량을 같은 위치에서 읽을 수 있습니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 공급자 접두어 | 국제전화 국가 번호 | `openai/gpt-lab`의 `openai/`. LiteLLM이 어떤 번역기(provider config)를 쓸지 결정 |
+| 공급자 접두어 | 국제전화 국가 번호 | `openai/gpt-lab`에서 `openai/`에 해당합니다. 어떤 공급자의 요청 형식을 쓸지 정합니다. |
 | `api_base` | 전화번호 | 공급자 HTTP 주소. 공식 API는 생략 가능, 자체 서버(vLLM)·호환 API는 필수 |
 | `ModelResponse` | 표준 영수증 | 어느 공급자든 같은 모양의 응답 객체 (`choices`, `usage`) |
 | 스트리밍 chunk | 택배 분할 배송 | `stream=True`일 때 조금씩 오는 응답 조각. `delta.content`에 글자가 담김 |

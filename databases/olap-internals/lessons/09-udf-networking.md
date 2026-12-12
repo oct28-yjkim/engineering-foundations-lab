@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#09-udf네트워크) · 원 강의 [#11 Server-side Logic Execution](https://www.youtube.com/watch?v=FaS-E-oq-X4), [#12 Networking Protocols](https://www.youtube.com/watch?v=0tfDldfzlR8) · 필수 논문 [Froid (VLDB 2018)](https://15721.courses.cs.cmu.edu/spring2024/papers/11-udfs/p432-ramachandra.pdf), [Don't Hold My Data Hostage (VLDB 2017)](https://15721.courses.cs.cmu.edu/spring2024/papers/12-networking/p1022-muehleisen.pdf)
 
-**한 줄 요약:** 엔진이 아무리 빨라도 두 경계에서 느려진다. 하나는 **사용자 정의 함수(UDF)**다. 옵티마이저에게 블랙박스라 행마다 따로 호출되고 병렬화·재배치가 막힌다. 해법은 UDF를 SQL로 바꿔 쿼리 안에 **인라인**하는 것(Froid)이다. 다른 하나는 **결과를 클라이언트로 보내는 프로토콜**이다. 행 단위 텍스트로 보내면 실행보다 전송이 오래 걸린다. 해법은 열 단위 바이너리(Arrow, Native)다.
+계산이 빨라도 사용자 정의 함수(UDF)를 행마다 부르거나 결과를 텍스트로 바꿔 보내는 데 오래 걸릴 수 있습니다. 같은 계산을 SQL에 직접 넣었을 때와 결과를 열 단위로 보냈을 때 각각 어느 단계가 빨라지는지 측정합니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | UDF | 직접 만든 계산 도구 | 사용자가 정의한 함수. SQL 함수, 절차형(PL/pgSQL, T-SQL), 외부 언어(Python) |
 | RBAR | 한 줄씩 고통스럽게 | Row By Agonizing Row. UDF를 행마다 따로 호출 |
-| 블랙박스 | 안을 볼 수 없는 상자 | 옵티마이저가 비용·선택도·부작용을 몰라 재배치·병렬화를 못 함 |
+| 블랙박스 | 안을 볼 수 없는 상자 | 최적화기가 함수 내부에서 무엇을 하는지 몰라 실행 순서를 바꾸거나 일을 나누기 어려운 상태 |
 | 인라인 | 도구 대신 그 동작을 직접 적기 | 함수 호출 자리에 함수 본문(SQL 식)을 펼쳐 넣음 |
 | Froid | UDF → SQL 번역기 | SQL Server 2019의 scalar UDF inlining. 문장을 영역별 SQL로 바꿔 LATERAL로 연결 |
 | Wire protocol | 택배 포장 규격 | 서버·클라이언트가 TCP 위에서 주고받는 메시지 형식(PostgreSQL, MySQL 등) |

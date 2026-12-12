@@ -4,7 +4,7 @@
 
 [공식 문서: Traffic Management](https://istio.io/latest/docs/concepts/traffic-management/) · [VirtualService](https://istio.io/latest/docs/reference/config/networking/virtual-service/) · [DestinationRule](https://istio.io/latest/docs/reference/config/networking/destination-rule/) · [Fault Injection](https://istio.io/latest/docs/tasks/traffic-management/fault-injection/)
 
-**한 줄 요약:** **VirtualService는 "요청을 어디로, 어떤 조건으로 보낼지"**, **DestinationRule은 "도착지 묶음(subset)과 연결 방식"**을 정합니다. 둘 다 결국 호출하는 쪽 sidecar의 Envoy route·cluster 설정으로 바뀝니다.
+새 버전으로 요청의 10%를 보내려면 먼저 어느 파드가 새 버전인지 구분해야 합니다. Istio에서는 DestinationRule로 버전별 파드를 묶고 VirtualService로 각 묶음에 보낼 요청 비율을 정합니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| VirtualService | 교통 안내판 | host로 들어온 요청을 match 조건(경로·header)에 따라 어느 destination으로 보낼지, timeout·retry·fault를 정함 |
-| DestinationRule | 도착지 건물 안내도 | `host`의 파드를 label로 subset(v1, v2)으로 나누고 LB 방식·연결 제한·이상 감지·TLS를 정함 |
-| subset | 같은 건물의 동(棟) | `version: v1` 같은 label로 묶은 endpoint 그룹 |
+| VirtualService | 교통 안내판 | 어떤 요청을 어디로 보낼지 정하는 규칙. 응답을 기다리는 시간과 재시도 조건도 설정합니다. |
+| DestinationRule | 도착지 건물 안내도 | 대상 서비스의 파드를 라벨별로 묶고 각 묶음의 연결 방식과 한도를 정하는 규칙 |
+| subset | 같은 건물의 동(棟) | `version: v1`처럼 같은 라벨을 기준으로 묶은 서비스의 일부 |
 | weight | 차선 비율 | destination마다 받을 요청 비율 |
 | timeout | 기다릴 최대 시간 | 클라이언트 쪽 sidecar가 응답을 기다리는 총 시간. 넘으면 504 |
 | retry / perTryTimeout | 다시 걸기 / 한 통화 제한 시간 | 실패 조건에 맞으면 다시 보냄. 시도마다 제한 시간 |

@@ -4,7 +4,7 @@
 
 [과정](../README.md) · [로컬 실습](../labs/README.md) · [공식 문서: Run Queue](https://docs.terragrunt.com/features/stacks/run-queue)
 
-**한 줄 요약:** `run --all`은 unit을 의존 순서대로 줄 세워(queue) 실행합니다. 하나가 실패하면 **그 unit에 기대는 unit만 멈추고, 상관없는 unit은 끝까지 갑니다.** 그래서 실패 후에는 "어느 state까지 반영됐는가"를 unit별로 확인하고, 처음부터가 아니라 남은 부분을 다시 계획합니다.
+`run --all`로 여러 작업을 실행하다 하나가 실패하면 그 결과를 기다리던 작업도 멈춥니다. 독립적인 작업은 이미 끝났을 수 있습니다. 실행 보고서와 작업별 state를 대조해 다시 적용할 범위를 정합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Run queue | 줄 서기 | `run --all`이 의존 관계(DAG)로 정한 unit 실행 순서 |
-| Succeeded | 통과 | 그 unit의 Terraform 명령이 끝까지 성공 |
-| Failed | 탈락 | 그 unit의 명령이 실패 |
+| Run queue | 줄 서기 | `run --all`이 작업 간 의존 관계를 바탕으로 정한 실행 순서입니다. |
+| Succeeded | 통과 | 해당 작업의 Terraform 명령이 성공적으로 끝났습니다. |
+| Failed | 탈락 | 해당 작업을 실행하는 중 오류가 발생해 명령이 실패했습니다. |
 | Early Exit | 앞사람이 넘어져서 못 감 | 의존하는 unit이 실패해서 **아예 실행하지 않음** |
 | 합계 exit code | 반 전체 성적표 | unit별 exit code를 하나로 합친 값. 하나라도 1이면 1 |
 | `--report-file` | 출석부 | unit별 결과·이유·시간을 JSON/CSV로 저장 |

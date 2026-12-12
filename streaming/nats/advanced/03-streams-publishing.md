@@ -1,5 +1,7 @@
 # 03. stream·retention·저장 내부·PubAck·유한 중복 제거
 
+발행자가 저장 확인 응답을 받지 못한 채 같은 메시지를 다시 보냈습니다. 서버가 중복을 판단하는 기간과 저장한 메시지를 보관하는 기간을 구분합니다.
+
 > **심화 트랙**입니다. 같은 주제의 기본 강의 [03](../lessons/03-streams-publishing.md)에서 구조·흐름·LAB을 먼저 끝낸 뒤 읽습니다. 서술은 가설·반례·독립 검산 중심입니다. [심화 트랙 안내](README.md)
 
 [← 이전 강의](02-delivery-clients.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-consumers-ack.md)

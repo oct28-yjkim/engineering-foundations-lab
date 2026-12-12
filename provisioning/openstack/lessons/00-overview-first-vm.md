@@ -23,9 +23,9 @@ OpenStack에서 가상 머신의 실행을 맡는 서비스와 네트워크로 �
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 서비스 | 부서 | Keystone·Nova처럼 자기 API와 DB를 가진 프로그램 묶음 |
-| Control plane | 본사 사무실 | API·스케줄러·DB·메시지 큐처럼 자원을 "관리"하는 쪽 |
-| Compute 노드 | 공장 | nova-compute·libvirt·OVS가 돌며 VM이 실제로 실행되는 호스트 |
+| 서비스 | 부서 | 로그인이나 가상 머신 관리처럼 특정 기능을 맡은 프로그램의 묶음입니다. Keystone과 Nova는 각자 API와 DB를 갖습니다. |
+| Control plane | 본사 사무실 | API, 스케줄러, DB, 메시지 큐를 이용해 자원 생성 요청을 처리하고 상태를 관리합니다. |
+| Compute 노드 | 공장 | 가상 머신이 실제로 실행되는 서버입니다. 여기서 nova-compute, libvirt, OVS가 함께 동작합니다. |
 | 서비스 카탈로그 | 사내 전화번호부 | Keystone이 토큰과 함께 주는 서비스별 API 주소 목록 |
 | 이미지 | 설치 CD | Glance에 등록된 VM 디스크 원본(예: cirros) |
 | Flavor | 메뉴판 사이즈 | vCPU·RAM·디스크 크기 묶음(예: `m1.tiny`) |

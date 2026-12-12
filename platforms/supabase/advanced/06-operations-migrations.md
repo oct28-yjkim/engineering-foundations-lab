@@ -1,5 +1,7 @@
 # SU11–SU12. 변경을 배포하고 상태를 복구하기
 
+새 버전을 배포하면서 테이블을 변경했다면 앱과 데이터베이스를 각각 어디까지 되돌릴 수 있을까요? 배포 전 검사와 복구 후 확인할 데이터를 정합니다.
+
 [← 이전 강의](05-storage-functions.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](07-research-capstone.md)
 
 [커리큘럼](../curriculum.md) · 이전: [Storage/Functions](05-storage-functions.md) · 다음: [연구와 캡스톤](07-research-capstone.md)

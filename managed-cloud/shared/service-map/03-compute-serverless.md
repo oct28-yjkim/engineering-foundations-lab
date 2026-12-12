@@ -1,5 +1,7 @@
 # 03 컴퓨트 — ECS · EC2·EBS·ASG · Lambda · API Gateway · EKS · Step Functions · Amplify · ECR
 
+프로그램을 실행할 때 직접 관리할 범위를 정하면 가상 서버, 컨테이너, 함수 중 무엇이 적합한지 좁힐 수 있습니다.
+
 [← 02 트래픽·DNS](02-traffic-dns.md) · [대응표 목록](README.md) · [다음: 04 데이터 →](04-data.md)
 
 ●● 많이 씀 · ● 씀 · 표시 없음 = 비교용 참고

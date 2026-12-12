@@ -2,15 +2,17 @@
 
 [← 04 메모리](04-memory-resources.md) · [학습 순서](../README.md) · [용어 사전](../glossary.md) · [06 systemd →](06-systemd.md)
 
-리스닝 주소와 포트, 서버 PID, 요청 결과를 같은 실행에서 확인합니다. TCP 연결 거부와 HTTP 404가 각각 어느 층의 사건인지 증거로 설명합니다. [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html) · [tcp(7)](https://man7.org/linux/man-pages/man7/tcp.7.html)
+연결 거부와 HTTP 404는 모두 페이지를 열 수 없다는 증상으로 나타납니다. 연결 거부는 TCP 연결 단계에서 발생하고, 404는 연결된 서버가 요청한 대상을 찾지 못했다고 응답한 결과입니다.
+
+[socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html) · [tcp(7)](https://man7.org/linux/man-pages/man7/tcp.7.html)
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 소켓 | 통신 손잡이 | 주소로 연결하거나 데이터를 주고받는 OS 객체 |
-| 바인드 | 접수처 주소 등록 | 소켓에 로컬 주소·포트를 연결 |
-| 리슨 | 접수 대기 | 들어오는 TCP 연결을 받을 수 있는 상태 |
+| 소켓 | 통신 손잡이 | 프로그램이 네트워크로 데이터를 주고받을 때 사용하는 통신 지점 |
+| 바인드 | 접수처 주소 등록 | 소켓에 이 컴퓨터의 주소와 포트를 지정하는 일 |
+| 리슨 | 접수 대기 | 서버 소켓이 새 TCP 연결 요청을 받을 수 있게 된 상태 |
 | 루프백 | 같은 시스템 안의 길 | 네트워크 네임스페이스 내부의 자기 주소 |
 
 ## 2. 구조

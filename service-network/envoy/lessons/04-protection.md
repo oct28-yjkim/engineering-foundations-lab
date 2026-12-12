@@ -4,7 +4,7 @@
 
 [circuit breaking](https://www.envoyproxy.io/docs/envoy/v1.40.2/intro/arch_overview/upstream/circuit_breaking) · [outlier detection](https://www.envoyproxy.io/docs/envoy/v1.40.2/intro/arch_overview/upstream/outlier) · [cluster 통계](https://www.envoyproxy.io/docs/envoy/v1.40.2/configuration/upstream/cluster_manager/cluster_stats)
 
-**한 줄 요약:** circuit breaker는 **"동시에 이만큼 넘게는 안 보낸다"(입구 인원 제한)**, outlier detection은 **"자꾸 실패하는 서버는 잠깐 뺀다"(아픈 직원 조퇴)** 입니다. 이름이 비슷해 보여도 막는 대상이 다릅니다.
+요청이 너무 많이 몰리면 Envoy가 동시에 처리할 수를 제한합니다. 특정 서버에서만 실패가 반복될 때는 그 서버를 잠시 전송 대상에서 뺍니다. 두 조치가 각각 언제 작동하는지 살펴봅니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Circuit breaker | 매장 입장 인원 제한 | cluster 전체에 동시 연결·대기·요청·재시도 수 상한 |
-| max_connections | 계산대 수 | upstream TCP 연결 최대 수 (HTTP/1.1) |
-| max_pending_requests | 대기 줄 길이 | 연결을 기다리는 요청 최대 수 |
+| Circuit breaker | 매장 입장 인원 제한 | 서버 그룹에 동시에 보낼 요청과 연결, 대기, 재시도 수를 제한하는 기능 |
+| max_connections | 계산대 수 | 대상 서버 그룹에 동시에 열어 둘 수 있는 연결 수의 상한 |
+| max_pending_requests | 대기 줄 길이 | 연결을 배정받기 위해 대기할 수 있는 요청 수의 상한 |
 | max_requests | 동시에 처리 중인 주문 수 | 진행 중 요청 최대 수 (주로 HTTP/2) |
 | max_retries | 동시 재시도 수 | 진행 중인 retry 최대 수. 호출 증폭 방지 |
 | UO | 입장 거절 표시 | overflow로 Envoy가 바로 503 |

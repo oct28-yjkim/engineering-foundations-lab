@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 버퍼 풀](https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool.html) · [redo 로그](https://dev.mysql.com/doc/refman/8.4/en/innodb-redo-log.html) · [체크포인트](https://dev.mysql.com/doc/refman/8.4/en/innodb-checkpoints.html) · [다중 버전](https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html) · [일관된 읽기](https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html)
 
-**한 줄 요약:** InnoDB는 페이지를 **버퍼 풀**에서 고치고, 고친 내용을 **redo**에 먼저 적어 커밋을 보장합니다(WAL). 데이터 파일은 나중에 내려 씁니다. 동시에 고치기 전 값을 **undo**에 남겨, 다른 트랜잭션이 자기 **읽기 뷰(read view)** 시점의 옛 버전을 읽게 합니다. "커밋이 디스크에 남았나"(내구성)와 "누가 무엇을 보나"(가시성)는 서로 다른 장치가 맡습니다.
+한쪽에서는 변경을 확정했는데 다른 연결에서는 여전히 이전 값이 보입니다. InnoDB는 **redo**에 장애가 나도 변경을 복구할 기록을 남기고, **undo**에 이전 값을 복원할 정보를 남깁니다. 어느 시점의 값을 읽을지는 읽기 뷰가 정합니다.
 
 이 강의를 마치면:
 
@@ -26,7 +26,7 @@
 | LSN | 일지 쪽번호 | Log Sequence Number. redo에 쓴 바이트 누적 위치 |
 | 체크포인트 | "여기까지는 장부에 옮김" 표시 | 이 LSN 이전 변경은 모두 데이터 파일에 반영됨. 장애 복구는 여기서부터 redo를 다시 적용 |
 | undo 로그 | 수정 전 사본 | 롤백과 옛 버전 읽기에 쓰는 변경 전 값. undo 테이블스페이스에 저장 |
-| MVCC | 시점별 사진 | 다중 버전 동시성 제어. 읽기는 잠금 없이 자기 시점 버전을 봄 |
+| MVCC | 시점별 사진 | 한 행의 여러 버전을 보관하고, 일반 조회에는 읽는 시점에 맞는 버전을 보여 주는 방식 |
 | 읽기 뷰 | 사진 찍은 순간의 명단 | 만든 순간 "진행 중이던 트랜잭션 목록"과 경계 ID. 이걸로 각 행 버전을 볼지 정함 |
 | 일관된 읽기 | 사진 보기 | 잠금 없는 일반 `SELECT`. 읽기 뷰 시점의 버전을 undo로 재구성해 읽음 |
 | 현재 읽기 | 실물 보기 | `SELECT ... FOR UPDATE`·`UPDATE`·`DELETE`. 최신 커밋 버전을 읽고 잠금 |

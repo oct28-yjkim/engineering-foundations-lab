@@ -1,5 +1,7 @@
 # X01 — xDS는 무엇을 주고받나
 
+사용자는 주문 내역을 요청하고 Envoy는 그 요청을 보낼 경로를 알아야 합니다. Envoy가 실행 중에 경로와 서버 정보를 받아 오는 데 쓰는 API가 xDS입니다.
+
 [이전: HttpConnectionManager](00-http-connection-manager.md) · [다음: Lua handler](02-lua-handlers.md)
 
 ## 데이터 요청과 설정 요청

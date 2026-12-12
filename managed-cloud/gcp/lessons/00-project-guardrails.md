@@ -12,8 +12,8 @@
 
 | 공통 개념 | GCP |
 | --- | --- |
-| 리소스·권한 경계 | **Project** (프로젝트 ID는 전 세계 유일, 바꿀 수 없음) |
-| 결제 단위 | Billing account (여러 프로젝트 연결) |
+| 프로젝트 | **Project**는 자원을 만들고 권한을 부여하는 단위입니다. 프로젝트 ID는 전 세계에서 고유하며 바꿀 수 없습니다. |
+| 결제 계정 | Billing account 하나로 여러 프로젝트의 요금을 낼 수 있습니다. |
 | 조직 | Organization → Folder (Google Workspace·Cloud Identity가 있을 때) |
 | 기능 켜기 | 서비스 API 활성화 (`gcloud services enable`) — 꺼져 있으면 해당 리소스를 못 만듦 |
 | 예산 | Cloud Billing budgets |

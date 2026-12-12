@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#06-커널과-triton) · 원 강의 Lecture 6 "Kernels, Triton" · [강의 자료(실행형 코드)](https://cs336.stanford.edu/lectures/?trace=lecture_06) · [영상 재생목록](https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · 과제 [A2 systems](https://github.com/stanford-cs336/assignment2-systems)
 
-**한 줄 요약:** 성능 작업의 순서는 "벤치마크로 시간을 재고 → 프로파일러로 어디서 쓰는지 보고 → 메모리 병목 연산을 합친 커널로 바꾸고 → 다시 재기"입니다. 커널을 직접 쓰는 길은 CUDA, Triton(블록 단위 파이썬), torch.compile(자동 생성) 셋이고 강의는 Triton을 중심으로 합니다.
+간단한 연산을 여럿 이어 붙이면 중간값을 메모리에 썼다가 바로 다시 읽기도 합니다. 먼저 프로파일러로 시간이 많이 드는 곳을 찾습니다. 이어 Triton으로 여러 연산을 한 함수에 합치고, 같은 입력으로 시간을 다시 잽니다.
 
 이 강의를 마치면:
 
@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 커널 | GPU에 보내는 작업 지시서 한 장 | GPU에서 실행되는 함수. 실행마다 HBM에서 읽고 HBM에 씀 |
+| 커널 | GPU에 보내는 작업 지시서 한 장 | GPU에서 실행하는 함수입니다. 여러 데이터를 많은 스레드가 나눠 처리합니다. |
 | 커널 합치기 | 심부름 여러 번을 한 번에 | 여러 원소별 연산을 한 커널로. 중간 결과는 레지스터에만 |
 | 벤치마크 | 스톱워치 | 같은 연산을 여러 번 돌려 평균 시간 |
 | 프로파일러 | 영수증 | 커널별 시간·호출 수. torch.profiler, Nsight Systems |

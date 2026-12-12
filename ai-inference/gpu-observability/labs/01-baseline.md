@@ -2,7 +2,7 @@
 
 [이전: 환경](00-prepare.md) · [목록](README.md) · [다음: CUDA 부하](02-cuda-load.md)
 
-**질문:** GPU 사용률 0%인데 VRAM은 왜 사용 중일까? CUDA context·화면 출력·살아 있는 tensor·allocator cache를 구별합니다.
+GPU 사용률이 0%인데 그래픽 메모리(VRAM)가 사용 중입니다. 프로그램을 실행하고 메모리를 할당한 뒤 종료하면서 화면 출력, 실행 환경, 데이터와 캐시가 차지하는 공간을 구분합니다.
 
 ## 관측을 먼저 시작
 

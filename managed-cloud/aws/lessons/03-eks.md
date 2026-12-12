@@ -2,7 +2,7 @@
 
 [← AWS 02](02-network.md) · [AWS 코스](../README.md) · [공통 강의 03](../../shared/lessons/03-kubernetes.md) · [다음: AWS 04 RDS →](04-rds.md)
 
-**한 줄 요약:** 02에서 만든 VPC의 사설 서브넷에 **관리형 노드 그룹 2대짜리 EKS**를 만들고, 노드 수 조정·control plane 업그레이드·Pod Identity로 S3 읽기 권한 주기를 해 봅니다.
+Kubernetes에서 앱을 실행할 서버를 **노드**라고 합니다. 02강의 사설 서브넷에 노드 2대로 EKS 클러스터를 만들고 노드 수와 클러스터 버전을 바꿔 봅니다. 앱이 S3를 읽을 때 필요한 권한은 Pod Identity로 해당 앱에 부여합니다.
 
 ## 1. AWS에서의 이름
 

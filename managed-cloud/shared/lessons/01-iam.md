@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#iam) · [3사 비교표](../comparison.md#iam)
 
-**한 줄 요약:** 클라우드 IAM은 **"누가(신원) + 무엇을(작업) + 어디에(범위)"를 허용하는 기록**입니다. 운영의 핵심은 사람에게 장기 키를 주지 않고, 프로그램(파드·VM)에는 **클라우드가 자동으로 돌려 주는 짧은 토큰**을 쓰게 하는 것입니다.
+누가 가상 머신을 새로 만들 수 있을까요? **IAM**은 사용자나 프로그램이 어떤 자원에 어떤 작업을 할 수 있는지 정합니다. 사람의 로그인과 프로그램의 접속을 구분하고, 장기 키를 저장하는 대신 짧게 유효한 자격 증명을 받는 방법을 비교합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Principal (주체) | 출입증을 받는 사람 | 사용자, 그룹, 서비스 계정, 역할, 관리 ID |
-| 권한 (permission / action) | 문 하나를 여는 열쇠 | `ec2:RunInstances`, `compute.instances.create`, `Microsoft.Compute/virtualMachines/write` |
-| Role / Policy | 열쇠 꾸러미 | 권한을 묶은 것. AWS는 policy, GCP·Azure는 role |
+| Principal (주체) | 출입증을 받는 사람 | 권한을 부여할 대상입니다. 사용자, 그룹, 서비스 계정, 역할, 관리 ID 등이 해당합니다. |
+| 권한 (permission / action) | 문 하나를 여는 열쇠 | 자원에 수행할 작업 하나를 가리킵니다. VM 생성은 서비스에 따라 `ec2:RunInstances`, `compute.instances.create`, `Microsoft.Compute/virtualMachines/write` 등으로 표시합니다. |
+| Role / Policy | 열쇠 꾸러미 | 여러 작업의 권한을 묶어 부여합니다. AWS에서는 정책(policy), GCP와 Azure에서는 역할(role)을 사용합니다. |
 | 바인딩 / 할당 | 꾸러미를 사람에게 주는 기록 | AWS: policy를 role에 붙임 / GCP: IAM policy binding / Azure: role assignment |
 | Scope (범위) | 어느 건물에서 유효한가 | AWS: 정책의 Resource 칸 / GCP: Org·Folder·Project·리소스 / Azure: MG·Subscription·RG·리소스 |
 | 서비스 계정 / 관리 ID | 로봇 직원 | 사람이 아닌 프로그램용 신원. 비밀번호 없이 토큰을 받음 |

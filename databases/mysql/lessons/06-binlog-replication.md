@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 바이너리 로그](https://dev.mysql.com/doc/refman/8.4/en/binary-log.html) · [GTID 개념](https://dev.mysql.com/doc/refman/8.4/en/replication-gtids-concepts.html) · [GTID 함수](https://dev.mysql.com/doc/refman/8.4/en/gtid-functions.html) · [복제 구현](https://dev.mysql.com/doc/refman/8.4/en/replication-implementation.html) · [반동기 복제](https://dev.mysql.com/doc/refman/8.4/en/replication-semisync.html) · [Group Replication 일관성](https://dev.mysql.com/doc/refman/8.4/en/group-replication-consistency-guarantees.html)
 
-**한 줄 요약:** 원본(source)은 커밋한 트랜잭션을 **binlog**에 GTID와 함께 순서대로 씁니다. 복제본(replica)의 **수신 스레드**가 그것을 받아 relay log에 쌓고, **적용 스레드**가 다시 실행합니다. 그래서 "원본이 커밋 응답을 줬다", "복제본이 받았다", "복제본에 적용됐다", "내 쿼리가 그 값을 본다"는 각각 다른 순간입니다. 기본 비동기 복제는 원본이 복제본을 기다리지 않고, 반동기 복제는 **수신**까지만 기다립니다.
+주문 저장에 성공했는데 복제본에서는 아직 보이지 않습니다. 복제본이 원본의 **binlog**를 받은 시점과 변경을 적용한 시점이 다르기 때문입니다. 반동기 복제도 수신까지만 기다립니다. 트랜잭션 번호인 GTID로 적용 여부를 확인합니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| binlog | 거래 원장 | 커밋된 변경을 커밋 순서대로 쓴 서버 계층 로그. 복제·PITR의 원천 |
+| binlog | 거래 원장 | 변경을 확정한 순서대로 기록한 로그. 다른 서버에 변경을 복제하거나 원하는 시점까지 복구할 때 씁니다. |
 | 행 기반 형식(ROW) | 바뀐 칸을 그대로 적기 | 문장 대신 바뀐 행의 전·후 이미지를 기록. 8.4 기본값 |
 | GTID | 거래 고유번호 | `서버UUID:번호`. 트랜잭션마다 하나. 어느 서버에서 처음 커밋됐는지와 순번 |
 | GTID 집합 | 받은 번호 목록 | `uuid:1-100,uuid2:1-5`처럼 범위로 적은 집합. `gtid_executed`·`gtid_purged` |

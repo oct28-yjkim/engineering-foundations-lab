@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#운영과-진단) · [공식 문서: SDK 디버깅](https://amplitude.com/docs/sdks/sdk-debugging) · [Event Explorer](https://amplitude.com/docs/analytics/charts/event-explorer) · [SDK 소스(2.47.2 고정)](https://github.com/amplitude/Amplitude-TypeScript/tree/21b55e2576a33ca7b64d0136bc83e0389a9098ad)
 
-**한 줄 요약:** "전환율이 떨어졌다"는 신고를 받으면 차트부터 고치지 않고 **앞에서부터** 확인합니다. ① 앱이 몇 번 불렀나(호출) ② SDK가 무엇을 보냈나(요청·결과 code) ③ 서버가 받았나(Ingestion Debugger) ④ 누구로 묶였나(User Lookup) ⑤ 차트 정의가 같은가. 앞 단계가 맞으면 뒤 단계로 넘어가며, 단계마다 **정답 집합**과 비교합니다.
+전환율이 떨어졌다는 신고가 들어왔습니다. 앱에서 기록한 구매가 서버에 도착했는지, 올바른 사용자에게 연결됐는지, 차트의 집계 조건에 포함됐는지 순서대로 확인합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 관측 지점 | 검문소 | 단계마다 숫자를 볼 수 있는 곳: 앱 로그, DevTools Network, Ingestion Debugger, User Lookup, 차트 |
-| Ingestion Debugger | 입고 기록부 | 프로젝트가 받은 요청·이벤트 수와 오류(요청 단위)를 보여 주는 화면 |
-| User Lookup / User Activity | 손님 한 명의 기록 | Amplitude ID 하나의 이벤트를 시간순으로 실시간 확인 |
+| 관측 지점 | 검문소 | 이벤트를 기록하고 전송하고 집계하는 과정에서 건수나 내용을 직접 확인할 수 있는 곳 |
+| Ingestion Debugger | 입고 기록부 | 서버에 도착한 요청과 이벤트 수, 요청별 오류를 보여 주는 화면 |
+| User Lookup / User Activity | 손님 한 명의 기록 | 특정 Amplitude ID로 기록된 행동을 시간순으로 볼 수 있는 화면 |
 | 정답 집합(oracle) | 채점표 | 작은 입력에서 손으로 구한 사람·이벤트 집합 |
 | 기준선(baseline) | 평소 체온 | 정상일 때 같은 입력의 결과 |
 | 새 실행으로 검증 | 재검사 | 고친 뒤 새 ID로 다시 보내 정답과 맞는지 확인. 과거 잘못된 데이터는 그대로 남음 |

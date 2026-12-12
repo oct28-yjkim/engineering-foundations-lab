@@ -2,7 +2,7 @@
 
 [이전: 실습 순서](README.md) · [다음: 유휴 기준선](01-baseline.md)
 
-목표는 **같은 GPU에서 부하와 지표를 함께 재현하는 것**입니다. 이 경로의 명령은 WSL2 Ubuntu 또는 native Linux의 **Bash**에서 실행합니다. Windows PowerShell에 그대로 붙여 넣지 않습니다. Windows native, Ubuntu, Amazon Linux의 차이는 [플랫폼 표](../platforms.md)에서 먼저 선택합니다.
+GPU 사용량을 비교하려면 같은 장치에서 어떤 작업을 실행했는지 알아야 합니다. 먼저 GPU와 드라이버 버전, 실행 환경을 기록합니다. 이 경로의 명령은 WSL2 Ubuntu 또는 native Linux의 **Bash**에서 실행합니다. Windows PowerShell에 그대로 붙여 넣지 않습니다. Windows native, Ubuntu, Amazon Linux의 차이는 [플랫폼 표](../platforms.md)에서 먼저 선택합니다.
 
 ## 1. GPU와 버전 확인
 

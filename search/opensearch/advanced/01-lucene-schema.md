@@ -7,7 +7,7 @@
 
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
-이 강의의 목표는 “검색이 안 된다”를 analyzer, indexed term, field 자료구조, query 의미 중 어느 경계의 문제인지 좁히는 것입니다. OS01은 언어·token, OS02는 저장 구조·schema 계약을 담당합니다. 기본 LOCAL-ENGINE은 term/match/phrase 결과 비교를 제공합니다. `_analyze`의 단계별 관찰, 복잡한 동의어·한국어·nested 과제는 추가 구현입니다.
+문서에 적힌 단어가 검색되지 않으면 저장할 때 단어를 어떻게 나눴는지부터 살펴봅니다. 이어서 필드의 저장 방식과 검색 조건을 확인합니다. 기본 LOCAL-ENGINE은 term/match/phrase 결과 비교를 제공합니다. `_analyze`의 단계별 관찰, 복잡한 동의어·한국어·nested 과제는 추가 구현입니다.
 
 <a id="os01"></a>
 ## OS01 · 문자에서 token graph까지

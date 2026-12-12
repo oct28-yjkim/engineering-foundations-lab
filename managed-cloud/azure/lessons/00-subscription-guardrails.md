@@ -12,9 +12,9 @@
 
 | 공통 개념 | Azure |
 | --- | --- |
-| 신원 디렉터리 | Microsoft Entra ID **tenant** |
-| 결제·한도 경계 | **Subscription** |
-| 조직 계층 | Management group |
+| 사용자와 앱 관리 | Microsoft Entra ID의 **테넌트(tenant)**에서 조직의 사용자와 앱을 관리합니다. |
+| 구독 | **Subscription**은 자원 사용료와 사용 한도를 구분하는 단위입니다. |
+| 관리 그룹 | Management group으로 여러 구독을 묶어 관리합니다. |
 | 수명 주기 묶음 | **Resource group** (RG를 지우면 안의 리소스 전부 삭제) |
 | 기능 켜기 | **Resource provider 등록** (`Microsoft.ContainerService` 등) — 미등록이면 생성 실패 |
 | 예산 | Cost Management budgets |

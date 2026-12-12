@@ -1,5 +1,7 @@
 # SU09–SU10. 객체 저장과 함수 실행의 commit 경계
 
+파일 목록에 이름이 보여도 실제 파일이 복구됐다고 단정할 수 없습니다. 저장된 파일의 내용과 데이터베이스의 기록을 나누어 확인합니다.
+
 [← 이전 강의](04-realtime.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](06-operations-migrations.md)
 
 [커리큘럼](../curriculum.md) · 이전: [Realtime](04-realtime.md) · 다음: [운영과 복구](06-operations-migrations.md)

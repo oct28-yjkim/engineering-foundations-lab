@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [튜토리얼: Slurm + Pyxis + Enroot](https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/environment/slurm-pyxis-enroot/) · [Slurm Quick Start](https://slurm.schedmd.com/quickstart.html)
 
-**한 줄 요약:** Slurm은 **"노드 몇 대, rank 몇 개, CPU·GPU 몇 개"를 받아 자원을 배정하고, 각 노드에 프로세스를 띄워 주는 관리자**입니다. 노드끼리는 munge 공유 키로 서로를 믿고, 노드 간 SSH 없이 `srun` 한 줄로 전체 노드에 프로그램을 실행합니다.
+여러 서버에 학습 프로그램을 띄울 때마다 하나씩 접속할 필요는 없습니다. Slurm에 필요한 CPU와 GPU 수를 알려 주면 사용할 서버를 배정합니다. `srun`으로 배정받은 서버에서 프로그램을 한꺼번에 실행합니다.
 
 이 강의를 마치면:
 

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Subject-Based Messaging](https://docs.nats.io/nats-concepts/subjects) · [Client Protocol](https://docs.nats.io/reference/protocols/client)
 
-**한 줄 요약:** NATS 클라이언트와 서버는 TCP 위에서 `INFO`·`CONNECT`·`SUB`·`PUB`·`MSG`·`PING` 같은 **사람이 읽을 수 있는 텍스트 명령**으로 대화합니다. 서버는 구독마다 서브젝트 패턴을 트리(sublist)에 넣어 두고, 메시지가 오면 점(.)으로 나눈 토큰을 따라 내려가며 맞는 구독을 찾습니다. `*`는 토큰 하나, `>`는 끝의 토큰 하나 이상과 맞습니다.
+`orders.*`를 구독했는데 `orders.eu.created`는 도착하지 않습니다. NATS는 메시지의 목적지 이름을 점으로 나눠 비교합니다. `*`는 한 부분에만 맞고 마지막에 쓰는 `>`는 한 부분 이상에 맞습니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 토큰(token) | 주소의 시·구·동 한 칸 | 서브젝트를 점으로 나눈 한 조각. `orders.eu.created`는 토큰 3개 |
-| 와일드카드 `*` | "어느 구든" | 정확히 토큰 하나와 매칭. `orders.*`는 `orders.eu`는 받고 `orders.eu.created`는 안 받음 |
-| 와일드카드 `>` | "그 아래 전부" | 마지막 자리에만 쓰며 토큰 하나 이상과 매칭. `orders.>`는 `orders` 자체는 안 받음 |
+| 토큰(token) | 주소의 시·구·동 한 칸 | 메시지의 목적지 이름을 점으로 나눈 각 부분. `orders.eu.created`는 세 부분입니다. |
+| 와일드카드 `*` | "어느 구든" | 이름의 한 부분과 일치하는 기호. `orders.*`는 `orders.eu`에는 맞고 `orders.eu.created`에는 맞지 않습니다. |
+| 와일드카드 `>` | "그 아래 전부" | 이름 끝의 한 부분 이상과 일치하는 기호. `orders.>`로 구독하면 `orders` 자체는 받지 않습니다. |
 | 와일드카드 구독 | 여러 주소를 한 사서함으로 | 구독할 때만 와일드카드를 씀. 발행은 항상 구체적 서브젝트 |
 | sublist | 우체국의 주소별 사서함 장부 | 서버 메모리의 서브젝트 트리. 매칭 결과는 캐시함 |
 | INFO | 우체국 안내문 | 접속 직후 서버가 보내는 JSON(서버 이름·버전·max_payload·JetStream 여부) |

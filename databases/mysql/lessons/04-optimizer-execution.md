@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: EXPLAIN](https://dev.mysql.com/doc/refman/8.4/en/explain.html) · [EXPLAIN ANALYZE](https://dev.mysql.com/doc/refman/8.4/en/explain.html#explain-analyze) · [옵티마이저 통계](https://dev.mysql.com/doc/refman/8.4/en/optimizer-statistics.html) · [InnoDB 영구 통계](https://dev.mysql.com/doc/refman/8.4/en/innodb-persistent-stats.html) · [해시 조인](https://dev.mysql.com/doc/refman/8.4/en/hash-joins.html) · [ORDER BY 최적화](https://dev.mysql.com/doc/refman/8.4/en/order-by-optimization.html)
 
-**한 줄 요약:** 옵티마이저는 **"몇 행이 나올까"(카디널리티)를 추정**하고 그 추정으로 접근 경로·조인 순서·정렬 방법의 비용을 비교해 계획을 고릅니다. 추정은 인덱스 탐색(index dive), 표본 통계, 히스토그램에서 나오고, 각각 틀리는 방식이 다릅니다. `EXPLAIN ANALYZE`로 추정 행 수와 실제 행 수를 나란히 놓고 처음 크게 어긋나는 지점을 찾는 것이 튜닝의 출발점입니다.
+MySQL은 조건에 맞는 행이 몇 개일지 예상해 읽는 방법과 조인 순서를 정합니다. 쿼리가 느리다면 **`EXPLAIN ANALYZE`**에서 예상 행 수와 실제 행 수가 처음으로 크게 벌어지는 단계를 찾아봅니다.
 
 이 강의를 마치면:
 
@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | 실행 계획 | 길 찾기 경로 | 어떤 인덱스로 읽고, 어떤 순서로 조인하고, 어떻게 정렬할지 |
 | 비용(cost) | 예상 소요 점수 | 페이지 읽기·행 평가를 점수로 합친 값. 밀리초가 아님 |
-| 카디널리티 | 예상 인원 | 조건을 통과할 것으로 추정한 행 수. `EXPLAIN`의 `rows` |
+| 카디널리티 | 예상 인원 | 실행 단계에서 처리하는 행 수. `EXPLAIN`의 `rows`는 읽을 것으로 예상한 행 수입니다. |
 | index dive | 찾아보기 몇 장 넘겨 보기 | 조건 범위의 양 끝을 인덱스에서 실제로 찾아 그 사이 행 수를 추정 |
 | 영구 통계 | 표본 조사 결과 | `ANALYZE TABLE`이 리프 20페이지(기본)를 표본으로 세어 `mysql.innodb_index_stats`에 저장 |
 | 히스토그램 | 값 분포표 | 인덱스 없는 열의 값 분포. `ANALYZE TABLE ... UPDATE HISTOGRAM ON 열`로 만듦 |

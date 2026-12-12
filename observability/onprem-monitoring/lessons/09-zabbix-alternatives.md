@@ -4,7 +4,7 @@
 
 [Zabbix 8.0 문서](https://www.zabbix.com/documentation/8.0/en/manual) · [Zabbix API](https://www.zabbix.com/documentation/8.0/en/manual/api) · [Zabbix Docker 이미지](https://www.zabbix.com/documentation/8.0/en/manual/installation/containers) · [Zabbix 템플릿 저장소](https://git.zabbix.com/projects/ZBX/repos/zabbix/browse/templates)
 
-**한 줄 요약:** 앞의 강의는 Prometheus 생태계의 부품(exporter·Alertmanager·Loki·Thanos)을 조립했습니다. **Zabbix**는 수집·저장(관계형 DB)·트리거·알림·화면을 **한 제품**에 담은 전통적인 온프레미스 모니터링입니다. 같은 가상 데이터센터를 Zabbix로도 감시해 보고, 어떤 조직에 무엇이 맞는지 비교합니다.
+Zabbix에서는 서버 지표를 수집하고 저장하는 일부터 알림 규칙을 정하고 화면으로 확인하는 일까지 한 제품에서 관리합니다. 같은 가상 데이터센터를 Prometheus와 Zabbix로 각각 관찰해 운영 방법을 비교합니다.
 
 이 강의를 마치면:
 

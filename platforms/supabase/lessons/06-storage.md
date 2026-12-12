@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#storage) · [공식 문서: Storage](https://supabase.com/docs/guides/storage) · [Access Control](https://supabase.com/docs/guides/storage/security/access-control) · [Storage Schema](https://supabase.com/docs/guides/storage/schema/design)
 
-**한 줄 요약:** Storage API는 파일을 **버킷** 안의 **객체**로 다룹니다. 객체 정보(이름·소유자·크기·형식)는 Postgres의 `storage.objects` 테이블에, 파일 바이트는 디스크(또는 S3)에 따로 둡니다. 권한은 `storage.objects`에 거는 **RLS 정책**으로 정하기 때문에, 03 강의에서 배운 정책이 그대로 파일 접근 규칙이 됩니다.
+업로드한 파일의 이름과 소유자는 Postgres의 `storage.objects`에, 파일 내용은 디스크나 S3에 저장됩니다. 같은 파일을 두 곳에서 찾고, 03강의 **RLS 정책**을 적용해 비공개 버킷에서 각자 자기 폴더만 읽을 수 있게 만듭니다.
 
 이 강의를 마치면:
 
@@ -17,13 +17,13 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 버킷(bucket) | 창고 한 동 | 객체를 담는 최상위 묶음. 공개(public)·비공개, 크기·형식 제한을 가짐(`storage.buckets`) |
+| 버킷(bucket) | 창고 한 동 | 파일을 묶어 관리하는 단위입니다. `storage.buckets`에 공개 여부와 파일 크기·형식 제한을 저장합니다. |
 | 객체(object) | 창고 안 상자 | 파일 하나. 이름은 `폴더/폴더/파일` 경로 문자열(`storage.objects.name`) |
 | 폴더 | 상자에 붙인 라벨의 앞부분 | 실제 디렉터리가 아니라 이름의 `/` 앞부분. `storage.foldername(name)`이 배열로 나눠 줌 |
-| 메타데이터 | 상자 송장 | 크기·MIME 형식·ETag·소유자. DB에 저장 |
+| 메타데이터 | 상자 송장 | 파일 크기, MIME 형식, ETag, 소유자처럼 파일을 설명하는 정보입니다. DB에 저장합니다. |
 | 백엔드(backend) | 실제 선반 | 바이트를 두는 곳. 이 LAB은 파일 시스템(`STORAGE_BACKEND=file`), 운영은 보통 S3 호환 |
 | 서명 URL(signed URL) | 기한 있는 수령증 | 경로와 만료가 서명된 URL. 가진 사람은 로그인 없이 받음 |
-| 공개 버킷 | 누구나 들어오는 전시실 | `/object/public/버킷/경로`로 인증 없이 다운로드(목록·업로드는 여전히 정책 필요) |
+| 공개 버킷 | 누구나 들어오는 전시실 | `/object/public/버킷/경로`에서 인증 없이 파일을 내려받을 수 있습니다. 목록 조회와 업로드에는 여전히 정책이 필요합니다. |
 | 버전(version) | 상자 교체 번호 | 같은 이름으로 덮어쓰면 디스크에 새 버전 파일이 생기고 DB 행이 새 버전을 가리킴 |
 
 ## 2. 구조

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#07-병렬화) · 원 강의 Lecture 7 "Parallelism" (코드) + Lecture 8 "Parallelism basics" (Tatsu Hashimoto) · [Lecture 7 실행형 코드](https://cs336.stanford.edu/lectures/?trace=lecture_07) · [Lecture 8 슬라이드 PDF](https://github.com/stanford-cs336/lectures/blob/main/lecture_08.pdf) · [영상 재생목록](https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · 과제 [A2 systems](https://github.com/stanford-cs336/assignment2-systems)
 
-**한 줄 요약:** 모델이 GPU 한 장의 계산·메모리를 넘으면 나눠야 합니다. 배치를 나누면 데이터 병렬(DDP), 옵티마이저 상태·기울기·가중치까지 나누면 ZeRO 1·2·3(FSDP), 행렬을 나누면 텐서 병렬, 층을 나누면 파이프라인 병렬입니다. 큰 학습은 이것들을 네트워크 계층(노드 안 NVLink, 노드 사이 InfiniBand)에 맞춰 함께 씁니다.
+학습 데이터만 나누면 각 GPU에는 여전히 모델 전체가 있어야 합니다. 모델 자체가 한 장에 들어가지 않을 때 가중치와 기울기, 행렬, 층을 나누는 방법을 비교합니다. 나눈 뒤 GPU 사이에 어떤 값이 오가는지도 확인합니다.
 
 이 강의를 마치면:
 

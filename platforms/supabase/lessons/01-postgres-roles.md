@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#역할) · [공식 문서: Postgres Roles](https://supabase.com/docs/guides/database/postgres/roles) · [PostgreSQL: Database Roles](https://www.postgresql.org/docs/17/user-manag.html)
 
-**한 줄 요약:** Supabase 이미지는 처음부터 역할(role) 십여 개와 스키마 여러 개를 만들어 둡니다. 앱 요청은 모두 `anon`·`authenticated`·`service_role` 셋 중 하나로 실행되고, **`public`에 새로 만든 테이블은 자동으로 이 세 역할에게 모든 권한이 열립니다.** 그래서 테이블을 지키는 마지막 문은 GRANT가 아니라 RLS입니다.
+메모 앱에 새 테이블을 만들었더니 로그인하지 않은 사람도 내용을 읽을 수 있습니다. 실습 환경의 `public` 스키마에서 기본 역할 십여 개 중 `anon`, `authenticated`, `service_role`에 어떤 권한이 주어지는지 살펴봅니다. 이어서 **행 수준 보안(RLS)**으로 사용자마다 볼 수 있는 행을 제한합니다.
 
 이 강의를 마치면:
 
@@ -16,13 +16,13 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 역할(role) | 사원증 | Postgres의 사용자이자 그룹. 로그인 가능(`LOGIN`)·슈퍼유저·`BYPASSRLS` 같은 속성을 가짐 |
+| 역할(role) | 사원증 | Postgres에서 사용자나 그룹의 권한을 관리하는 단위입니다. 로그인(`LOGIN`), 슈퍼유저, `BYPASSRLS` 등의 속성을 지정합니다. |
 | 멤버십(membership) | 사원증에 추가로 붙은 출입 권한 | 역할 A가 역할 B의 멤버면 `SET ROLE B`로 B가 될 수 있음 |
 | `authenticator` | 대리 출입 담당 | PostgREST가 로그인하는 역할. 권한은 거의 없고 `anon`·`authenticated`·`service_role`로 바꿔 입는 일만 함 |
-| `anon` | 방문객 | 로그인하지 않은 요청이 실행되는 역할 |
+| `anon` | 방문객 | 로그인하지 않은 요청을 처리할 때 사용하는 DB 역할입니다. |
 | `authenticated` | 직원 | 로그인한 사용자 요청이 실행되는 역할. 사용자 구분은 JWT의 `sub`로 |
 | `service_role` | 경비실 마스터키 | 서버 전용. `BYPASSRLS`라 모든 정책을 건너뜀 |
-| 스키마(schema) | 층 | 테이블·함수를 묶는 이름 공간. `public`, `auth`, `storage`, `realtime` … |
+| 스키마(schema) | 층 | `public`, `auth`, `storage`, `realtime`처럼 테이블과 함수를 구분해 관리하는 이름 공간입니다. |
 | GRANT | 층 출입 허가 | 역할이 테이블·스키마에 무엇을 할 수 있나(SELECT·INSERT…) |
 | 기본 권한(default privileges) | "새로 만든 방은 자동으로 열어 둠" 규칙 | 앞으로 만들 객체에 자동으로 붙일 GRANT. Supabase는 `public`에 세 API 역할을 걸어 둠 |
 | `BYPASSRLS` | 자물쇠 무시 | 이 속성이 있는 역할(과 슈퍼유저, 테이블 주인)은 RLS 정책을 적용받지 않음 |

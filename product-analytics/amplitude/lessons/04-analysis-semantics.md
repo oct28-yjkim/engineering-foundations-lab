@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#분석-정의) · [공식 문서: 퍼널 계산 방식](https://amplitude.com/docs/analytics/charts/funnel-analysis/funnel-analysis-how-amplitude-computes) · [리텐션 FAQ](https://amplitude.com/docs/analytics/charts/retention-analysis/faq) · [Event Segmentation FAQ](https://amplitude.com/docs/analytics/charts/event-segmentation/faq)
 
-**한 줄 요약:** 같은 이벤트 10개로도 차트는 **무엇을 세느냐**(이벤트 건수인가 사람 수인가), **어떤 순서와 시간 창**(This order·전환 창), **어느 시간대의 날짜**로 자르느냐에 따라 전혀 다른 숫자를 냅니다. 차트를 믿으려면 작은 데이터로 **사람 집합**을 손으로 먼저 구해 두고 비교합니다.
+한 사람이 두 번 구매하면 구매 건수는 둘이고 구매자는 한 명입니다. 같은 이벤트 10개에서 사람 수와 행동 횟수를 따로 세고, 구매 순서와 집계 기간을 바꿨을 때 전환율이 어떻게 달라지는지 확인합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 총수(Event Totals) | 계산대 영수증 장수 | 이벤트 건수. 한 사람이 두 번 사면 2 |
-| 고유 사용자(Uniques) | 손님 수 | 이벤트를 한 번 이상 한 Amplitude ID 수. 합칠 때 **합집합** |
-| 퍼널(funnel) | 깔때기 | 단계 1을 한 사람 중 단계 2, 3까지 간 사람의 집합 |
+| 총수(Event Totals) | 계산대 영수증 장수 | 이벤트가 발생한 횟수. 한 사람이 두 번 구매하면 2건입니다. |
+| 고유 사용자(Uniques) | 손님 수 | 해당 행동을 한 사람을 Amplitude ID 기준으로 중복 없이 센 수 |
+| 퍼널(funnel) | 깔때기 | 첫 단계에 들어온 사람 중 다음 단계까지 도달한 사람이 얼마나 되는지 보여 주는 분석 |
 | This order | 순서대로만 | 단계가 정한 순서로 일어나야 함. 사이에 다른 이벤트는 허용 |
 | Any order | 순서 무관 | 전환 창 안에 모든 단계를 하면 됨 |
 | 전환 창(conversion window) | 제한 시간 | 단계 1부터 마지막 단계까지 허용하는 시간 |

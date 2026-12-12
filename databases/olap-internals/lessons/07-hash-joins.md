@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#07-병렬-해시-조인) · 원 강의 [#09 Parallel Hash Join Algorithms](https://www.youtube.com/watch?v=S40K8iGa8Ek) · 필수 논문 [An Experimental Comparison of Thirteen Relational Equi-Joins in Main Memory (SIGMOD 2016)](https://15721.courses.cs.cmu.edu/spring2024/papers/09-hashjoins/schuh-sigmod2016.pdf)
 
-**한 줄 요약:** 해시 조인은 작은 쪽으로 해시 테이블을 만들고(build) 큰 쪽으로 찾는다(probe). 병렬로 하려면 해시 테이블을 같이 쓰거나(no-partition) 먼저 키로 쪼개서 캐시에 들어가게 한다(radix partition). 13개 알고리즘을 같은 조건에서 비교한 결론은 "파티셔닝이 대체로 빠르지만, **단순한 linear probing 해시 테이블도 대부분 충분하다**"였다. 실제로 가장 큰 차이를 만드는 것은 **어느 쪽으로 build하느냐**다.
+고객 표에 주문을 연결할 때는 한쪽 표로 **해시 테이블**을 만들고 다른 쪽에서 같은 키를 찾습니다. 어느 쪽으로 만들면 메모리를 적게 쓸까요? 여러 코어가 표를 공유하는 방식과 키를 기준으로 먼저 나누는 방식을 비교합니다.
 
 이 강의를 마치면:
 
@@ -16,8 +16,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Build | 출석부 만들기 | 작은 테이블(내부)의 조인 키로 해시 테이블 생성 |
-| Probe | 출석부에서 이름 찾기 | 큰 테이블(외부)의 행마다 해시 테이블 조회 |
+| Build | 출석부 만들기 | 한쪽 표의 키로 해당 행을 빠르게 찾을 수 있도록 해시 테이블을 미리 만드는 단계 |
+| Probe | 출석부에서 이름 찾기 | 다른 쪽 표를 읽으면서 각 행의 키와 일치하는 행을 해시 테이블에서 찾는 단계 |
 | Partition | 성씨별로 반 나누기 | 두 테이블을 같은 해시 함수로 쪼개 같은 조각끼리만 조인 |
 | Radix partition | 키 하위 비트로 반 배정 | 해시값의 하위 몇 비트로 파티션 번호를 정함. 히스토그램 → prefix sum → 정확한 위치에 한 번만 씀 |
 | Linear probing | 자리 있으면 옆자리 | 충돌하면 다음 슬롯을 차례로 확인 |

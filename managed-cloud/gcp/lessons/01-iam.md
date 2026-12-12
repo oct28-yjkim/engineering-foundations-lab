@@ -2,7 +2,7 @@
 
 [← GCP 00](00-project-guardrails.md) · [GCP 코스](../README.md) · [공통 강의 01](../../shared/lessons/01-iam.md) · [다음: GCP 02 네트워크 →](02-network.md)
 
-**한 줄 요약:** GCP에서는 **리소스(프로젝트)에 "누가 어떤 역할" 바인딩**을 추가합니다. 읽기 전용 서비스 계정을 만들고, 키 파일 없이 **impersonation**으로 그 계정이 되어 조회는 성공·생성은 거부되는 것을 보고, Policy Troubleshooter와 감사 로그로 이유를 확인합니다.
+프로그램에 읽기 권한만 줬는지 확인하려면 조회와 생성을 모두 시도해야 합니다. 서비스 계정의 권한을 잠시 위임받아(impersonation) 키 파일 없이 두 요청을 보냅니다. 거부 사유는 Policy Troubleshooter와 감사 로그에서 찾습니다.
 
 ## 1. GCP에서의 이름
 

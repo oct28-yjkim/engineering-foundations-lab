@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Storage](https://qdrant.tech/documentation/manage-data/storage/) · [Optimizer](https://qdrant.tech/documentation/ops-optimization/optimizer/) · [Points](https://qdrant.tech/documentation/manage-data/points/)
 
-**한 줄 요약:** 쓰기 요청은 샤드의 **WAL**에 먼저 기록되고, 그다음 **변경 가능한 세그먼트**에 적용됩니다. 뒤에서 **옵티마이저**가 작은 세그먼트를 합치고 삭제된 포인트를 치우며 HNSW 인덱스를 만듭니다. 그래서 "응답을 받았다", "검색에 보인다", "인덱스가 다 만들어졌다", "프로세스가 죽어도 남는다"는 서로 다른 시점입니다.
+쓰기 요청에 응답이 왔다고 해서 검색 인덱스까지 완성된 것은 아닙니다. Qdrant는 변경 내용을 먼저 **WAL**에 기록하고 데이터를 저장하는 세그먼트에 적용합니다. 이후 작은 세그먼트를 합치고 인덱스를 만드는 과정을 추적합니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | upsert | 있으면 고치고 없으면 넣기 | 같은 ID가 있으면 통째로 교체, 없으면 추가. `PUT /points` |
-| WAL(Write-Ahead Log) | 일단 장부에 적기 | 샤드마다 있는 작업 기록. 세그먼트에 반영하기 전에 먼저 씀. 재시작 때 다시 실행(재생) |
+| WAL(Write-Ahead Log) | 일단 장부에 적기 | 변경을 저장하기 전에 샤드별로 남기는 기록. 재시작할 때 이 기록을 읽어 미처 적용하지 못한 작업을 다시 실행합니다. |
 | operation_id | 장부 줄 번호 | WAL에 기록된 작업 순번. 응답에 들어 있음 |
 | `wait` | 끝날 때까지 기다리기 | `true`면 세그먼트 적용 후 `completed`, `false`면 WAL 기록 후 바로 `acknowledged` |
 | 세그먼트(segment) | 서랍 | 포인트를 실제로 담는 파일 묶음. 변경 가능(appendable)한 것과 인덱스가 다 만들어진 읽기 전용이 있음 |

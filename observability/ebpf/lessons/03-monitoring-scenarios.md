@@ -4,7 +4,7 @@
 
 [Brendan Gregg — Linux Performance Analysis in 60,000 ms](https://netflixtechblog.com/linux-performance-analysis-in-60-000-milliseconds-accc10403c55) · [BCC 도구 튜토리얼](https://github.com/iovisor/bcc/blob/master/docs/tutorial.md)
 
-**한 줄 요약:** 이 강의는 **원인을 숨긴 "문제 있는 앱" 5개**를 실행하고, 기존 도구(`top`, `iostat`, 앱 로그)로는 안 보이던 원인을 eBPF 도구로 찾아내는 연습입니다.
+앱이 느려졌다는 사실만으로는 파일을 기다렸는지, CPU를 배정받지 못했는지 알기 어렵습니다. 증상이 다른 앱 5개를 실행하고 eBPF로 지연이 발생한 지점과 관련 프로세스를 찾습니다.
 
 이 강의를 마치면:
 
@@ -16,8 +16,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 증상 | 환자가 말하는 "배가 아파요" | 사용자·로그·지표에서 보이는 현상 (느림, 오류, CPU 높음) |
-| 영역 나누기 | 내과·외과 분류 | 프로세스 생성 / 파일 / 네트워크 / 디스크 / CPU 스케줄링 중 어디서 시간이 쓰이나 |
+| 증상 | 환자가 말하는 "배가 아파요" | 사용자가 겪거나 로그와 지표에서 확인한 문제 |
+| 영역 나누기 | 내과·외과 분류 | 프로세스 실행, 파일, 네트워크, 디스크, CPU 대기 중 시간이 걸린 곳을 구분하는 일 |
 | 요약 도구 | 혈액 검사 | `syscount`, `biolatency`, `runqlat`처럼 전체 분포를 먼저 보는 도구 |
 | 상세 도구 | MRI | `execsnoop`, `opensnoop`, `biosnoop`처럼 이벤트 하나하나를 보는 도구 |
 | 기준선(baseline) | 평소 건강 검진 결과 | 문제가 없을 때의 같은 측정값. 비교 대상이 없으면 이상인지 판단할 수 없음 |

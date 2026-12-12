@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#edge-functions) · [공식 문서: Edge Functions](https://supabase.com/docs/guides/functions) · [Architecture](https://supabase.com/docs/guides/functions/architecture) · [Limits](https://supabase.com/docs/guides/functions/limits) · [Edge Runtime](https://github.com/supabase/edge-runtime)
 
-**한 줄 요약:** Edge Functions는 Deno 기반 **Edge Runtime**에서 TypeScript 함수를 실행합니다. 런타임 안의 **메인 서비스**가 요청 경로로 함수를 고르고, JWT를 검사한 뒤, 함수마다 격리된 **사용자 워커**(V8 isolate)를 띄워 요청을 넘깁니다. 함수는 DB에 특별한 권한이 없고, 받은 사용자 JWT를 그대로 실어 Data API를 부르면 RLS가 그 사용자 기준으로 적용됩니다.
+두 사용자가 같은 함수를 호출해도 각자 자기 메모만 보여야 합니다. Edge Runtime에서 요청을 받은 함수가 사용자 JWT를 Data API에 그대로 전달하면 DB가 그 사용자의 RLS 정책을 적용합니다. 요청이 어떤 함수를 거쳐 DB에 도착하는지 따라가 봅니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Edge Runtime | 작업실 건물 | Supabase가 만든 Deno 호환 서버(Rust + V8). 이 LAB은 `supabase/edge-runtime:v1.79.2`(Deno 2.1 호환) |
-| 메인 서비스(main service) | 접수 데스크 | 런타임이 처음 띄우는 스크립트(`functions/main/index.ts`). 함수 이름을 보고 워커를 만들어 요청을 넘김 |
-| 사용자 워커(user worker) | 개인 작업실 | 함수 하나를 실행하는 격리된 V8 isolate. 메모리·시간 한도가 있음 |
+| Edge Runtime | 작업실 건물 | TypeScript 함수를 실행하는 Deno 호환 서버입니다. 이 실습은 `supabase/edge-runtime:v1.79.2`(Deno 2.1 호환)를 씁니다. |
+| 메인 서비스(main service) | 접수 데스크 | 요청 경로에서 함수 이름을 찾아 해당 워커에 요청을 넘깁니다. 실습에서는 `functions/main/index.ts`가 이 일을 합니다. |
+| 사용자 워커(user worker) | 개인 작업실 | 함수 하나를 다른 함수와 분리해 실행하는 환경(V8 isolate)입니다. 메모리와 실행 시간에 제한이 있습니다. |
 | 콜드 스타트(cold start) | 작업실 불 켜기 | 워커가 없을 때 새로 만들고 코드를 불러오는 시간 |
 | `VERIFY_JWT` | 접수 데스크의 신분 확인 | 켜져 있으면 메인 서비스가 Authorization JWT의 서명·만료를 먼저 검사 |
 | 환경 변수(secrets) | 작업실 금고 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` 등. 호스팅은 `supabase secrets set` |

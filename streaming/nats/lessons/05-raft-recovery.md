@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: JetStream Clustering](https://docs.nats.io/running-a-nats-service/configuration/clustering/jetstream_clustering) · [Clustering & Replication](https://docs.nats.io/learn/clustering/) · [Backup & Recovery](https://docs.nats.io/learn/backup-recovery/)
 
-**한 줄 요약:** NATS 서버 여러 대는 **라우트(route)로 서로 연결돼 Core 메시지를 어디서든 주고받게** 하고, JetStream은 그 위에 **Raft 합의 그룹**을 여러 개 만듭니다. 클러스터 전체 설정을 관리하는 메타 그룹 하나, 스트림마다 하나, 소비자(consumer)마다 하나입니다. 복제본 3개(R3) 스트림은 3대 중 **과반(2대)**이 살아 있어야 쓰기가 됩니다. 복제는 실수로 지운 것도 복제하므로 별도 백업(스냅샷)이 필요합니다.
+복제본 세 개를 둔 스트림은 두 서버가 서로 통신할 수 있어야 새 기록을 확정할 수 있습니다. 서버 장애에는 복제가 도움이 되지만 실수로 지운 데이터까지 복구하려면 별도 백업이 필요합니다.
 
 이 강의를 마치면:
 
@@ -18,9 +18,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 클러스터(cluster) | 같은 지역 우체국 연합 | 라우트로 서로 연결된 서버 묶음. 이름(`cluster.name`)이 같아야 함 |
-| 라우트(route) | 우체국 사이 직통 전화선 | 클러스터 서버끼리의 TCP 연결(기본 6222). 2.10부터 피어마다 여러 개를 묶어 씀(pool, 기본 3개) |
-| Raft | 다수결로 장부 맞추기 | 리더 한 명이 기록을 정하고 과반이 받아 적으면 확정되는 합의 알고리즘 |
+| 클러스터(cluster) | 같은 지역 우체국 연합 | 메시지를 주고받기 위해 서로 연결한 서버들의 모임. 같은 `cluster.name`을 사용합니다. |
+| 라우트(route) | 우체국 사이 직통 전화선 | 클러스터 안에서 서버끼리 메시지를 주고받는 TCP 연결. 기본 포트는 6222입니다. |
+| Raft | 다수결로 장부 맞추기 | 서버들이 기록 순서에 합의하는 방식. 리더가 제안한 기록을 과반의 서버에 복제해 확정합니다. |
 | 메타 그룹(meta group) | 연합 본부 | 클러스터 전체의 스트림·소비자 목록과 배치를 정하는 Raft 그룹. 모든 JetStream 서버가 참여 |
 | 스트림 그룹 · 소비자 그룹(consumer group) | 지점별 장부 | 스트림·소비자마다 따로 있는 Raft 그룹. 복제본 수만큼의 서버가 참여 |
 | 복제본 수(replicas, R) | 사본 개수 | R1·R3·R5. 홀수로 둠 |

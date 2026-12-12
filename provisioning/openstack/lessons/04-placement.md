@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#placement-자원-재고) · [공식 문서](https://docs.openstack.org/placement/2026.1/)
 
-**한 줄 요약:** Placement는 **클라우드 전체의 자원 재고 장부**입니다. "어느 노드에 CPU·RAM·디스크가 얼마나 있고, 누가 얼마나 쓰고 있는지"를 기록하고, Nova scheduler가 "이 VM을 받아 줄 노드가 어디냐"고 물으면 후보를 돌려줍니다.
+가상 머신을 한 대 더 실행하려면 CPU와 메모리, 디스크가 모두 충분한 서버를 찾아야 합니다. **Placement**는 서버별 자원 총량과 이미 할당한 양을 기록합니다. Nova는 이 정보를 바탕으로 후보를 받아 실행할 서버를 고릅니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Resource provider | 창고 하나 | 자원을 내놓는 주체. 보통 Compute 노드 한 대 |
-| Resource class | 물건 종류 | `VCPU`, `MEMORY_MB`, `DISK_GB` 등 |
-| Inventory | 창고 재고표 | 종류별 총량(`total`), 예약분(`reserved`), 초과 판매 배율(`allocation_ratio`) |
+| Resource provider | 창고 하나 | CPU, 메모리 같은 자원을 제공하는 대상입니다. 보통 가상 머신을 실행할 서버 한 대입니다. |
+| Resource class | 물건 종류 | 수량을 따로 관리할 자원의 종류입니다. `VCPU`, `MEMORY_MB`, `DISK_GB` 등이 있습니다. |
+| Inventory | 창고 재고표 | 할당 가능한 양을 계산하기 위해 자원별 총량(`total`), 예약분(`reserved`), 할당 배율(`allocation_ratio`)을 기록합니다. |
 | Allocation | 출고 장부 | "VM X가 노드 A의 VCPU 1, MEMORY_MB 512를 사용" |
 | 소비자(consumer) | 물건을 가져간 사람 | 보통 VM(서버 UUID) |
 | Allocation ratio | 초과 판매 배율 | CPU 4.0이면 물리 코어 1개를 vCPU 4개로 판매 |

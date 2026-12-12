@@ -2,7 +2,7 @@
 
 [← AWS 03](03-eks.md) · [AWS 코스](../README.md) · [공통 강의 04](../../shared/lessons/04-database.md) · [다음: AWS 05 CloudWatch →](05-cloudwatch.md)
 
-**한 줄 요약:** 02의 VPC에 가장 작은 RDS PostgreSQL(db.t4g.micro)을 만들고, 행을 넣고, 테이블을 지운 뒤 **지우기 직전 시각으로 새 인스턴스를 복원**해서 데이터를 되찾습니다.
+실수로 테이블을 지웠다면 원래 DB를 건드리지 않고 데이터를 되찾을 수 있을까요? 02강의 VPC에 RDS PostgreSQL(`db.t4g.micro`)을 만들고 데이터를 넣은 뒤 테이블을 삭제합니다. **삭제 직전 시점**으로 새 인스턴스를 복원해 원래 행이 있는지 확인합니다.
 
 ## 1. AWS에서의 이름
 

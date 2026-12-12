@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#04-자동미분-구현) · 원 강의 [Lecture 5 - Automatic Differentiation Implementation](https://www.youtube.com/watch?v=cNADlHfHQHg) (66분, Tianqi Chen)
 
-**한 줄 요약:** needle의 자동미분은 **Tensor(값 + 만든 연산 + 입력)** 와 **Op(compute + gradient)** 두 클래스가 전부입니다. gradient가 Tensor를 받아 Tensor를 돌려주기 때문에 기울기도 그래프가 되고, 바로 그 성질 때문에 "손실을 그냥 누적하면 메모리가 샌다"는 함정이 생깁니다.
+매번 계산한 손실을 더하기만 했는데 왜 메모리 사용량이 계속 늘어날까요? 이 실습의 `Tensor`는 값과 함께 그 값을 만든 연산과 입력을 기억합니다. 손실을 누적할 때 이전 계산까지 메모리에 남는 과정을 코드로 확인합니다.
 
 이 강의를 마치면:
 
@@ -16,8 +16,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Tensor(Value) | 영수증이 붙은 값 | `cached_data`(numpy 배열) + `op`(만든 연산) + `inputs`(재료) + `requires_grad` + `grad` |
-| Op | 조리법 카드 | `compute`(numpy로 실제 계산), `gradient`(출력 adjoint → 입력별 partial adjoint) |
+| Tensor(Value) | 영수증이 붙은 값 | 값을 담은 배열과 그 값을 만든 연산, 입력, 기울기를 함께 관리합니다. |
+| Op | 조리법 카드 | 실제 값을 구하는 `compute`와 입력별 기울기를 구하는 `gradient`를 정의합니다. |
 | 잎 노드 | 원재료 | `op=None`, `inputs=[]`. 파라미터·입력 데이터 |
 | eager 모드 | 주문 즉시 조리 | 노드를 만들 때 바로 계산(needle·PyTorch 기본) |
 | lazy 모드 | 주문을 모았다가 한 번에 | 값이 필요할 때(`.numpy()` 등) 계산 → 큰 그래프를 보고 최적화(PyTorch XLA) |

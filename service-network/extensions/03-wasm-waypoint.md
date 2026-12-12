@@ -1,5 +1,7 @@
 # X03 — Wasm과 waypoint 확장
 
+여러 서비스에서 같은 요청 처리 코드를 쓰려면 하나의 모듈로 묶어 버전별로 배포할 수 있습니다. Envoy에서 이 모듈을 실행하기 위한 조건을 확인합니다.
+
 [이전: Lua handler](02-lua-handlers.md) · [다음: 외부 handler](04-external-handlers.md)
 
 ## Lua 다음에 Wasm을 선택하는 이유

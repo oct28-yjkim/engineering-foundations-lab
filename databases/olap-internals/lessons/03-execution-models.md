@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#03-실행-모델) · 원 강의 [#04 Query Execution I](https://www.youtube.com/watch?v=tsbbwiWw9VE) (84분), [#05 Query Execution II](https://www.youtube.com/watch?v=et54i_Rplik) (85분) · 필수 논문 [MonetDB/X100 (CIDR 2005)](https://15721.courses.cs.cmu.edu/spring2024/papers/04-execution1/boncz-cidr2005.pdf), [Velox (VLDB 2022)](https://15721.courses.cs.cmu.edu/spring2024/papers/05-execution2/p3372-pedreira.pdf)
 
-**한 줄 요약:** 연산자끼리 데이터를 주고받는 단위가 성능을 가른다. 튜플 하나씩(Volcano)은 함수 호출이 너무 많고, 결과 전체를 한 번에(materialization)는 중간 결과가 너무 크다. **벡터(수천 행) 단위**로 주고받는 MonetDB/X100의 방식이 지금 거의 모든 OLAP 엔진의 기본이다.
+조건에 맞는 행을 하나 찾을 때마다 함수를 부르면 호출 횟수가 늘어납니다. 모두 찾고 나서 넘기면 중간 결과를 담을 메모리가 많이 필요합니다. **벡터화**는 여러 행을 적당한 크기로 묶어 다음 단계에 넘깁니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Iterator (Volcano) 모델 | 물건을 한 개씩 손으로 건넴 | 연산자마다 `next()`가 튜플 하나를 돌려줌 |
+| Iterator (Volcano) 모델 | 물건을 한 개씩 손으로 건넴 | 한 단계에서 `next()`를 호출할 때마다 앞 단계가 행 하나씩 넘겨주는 방식 |
 | Materialization 모델 | 트럭 한 대에 전부 실어 보냄 | 연산자가 결과 전체를 만들어 한 번에 넘김 |
 | Vectorized 모델 | 상자(수천 개 묶음) 단위로 건넴 | `next()`가 벡터(DuckDB 2,048행, ClickHouse 블록 최대 65,409행)를 돌려줌 |
 | 파이프라인 | 끊기지 않는 컨베이어 벨트 | 한 배치를 위 연산자까지 쭉 올려 보낼 수 있는 구간 |

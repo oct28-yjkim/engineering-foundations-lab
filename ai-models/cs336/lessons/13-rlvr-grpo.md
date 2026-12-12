@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#13-rlvr과-grpo) · 원 강의 Lecture 16 "Post-training 2: RL from verifiable rewards" (Tatsu Hashimoto) · [슬라이드 PDF](https://github.com/stanford-cs336/lectures/blob/main/lecture_16.pdf) · [영상 재생목록](https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · 과제 [A5 alignment](https://github.com/stanford-cs336/assignment5-alignment)
 
-**한 줄 요약:** RLHF는 보상 모델이 흉내 낸 사람 선호를 최적화하므로 오래 밀면 과최적화됩니다. 수학 정답·코드 테스트처럼 **정확히 채점할 수 있는** 영역에서는 보상을 그대로 최대화해도 됩니다(RLVR). o1·R1 계열 추론 모델이 이렇게 나왔고, 대표 알고리즘 GRPO는 PPO에서 가치 모델을 빼고 "같은 문제에 여러 답을 뽑아 그룹 평균과 비교"합니다.
+코드 문제는 작성한 답을 테스트에 넣어 통과 여부를 확인할 수 있습니다. 이처럼 검증 결과를 보상으로 삼는 강화학습이 **RLVR**입니다. GRPO는 같은 문제에 여러 답을 생성하고 각 답의 점수를 그룹 평균과 비교합니다.
 
 이 강의를 마치면:
 
@@ -17,8 +17,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| RLVR | 정답지가 있는 시험으로 연습 | 규칙 기반 검증기(정답 비교, 테스트 통과)를 보상으로 쓰는 RL |
-| 정책 경사 | 잘한 행동의 확률을 올림 | ∇ = E[A · ∇log π(y|x)] |
+| RLVR | 정답지가 있는 시험으로 연습 | 정답과 일치하는지, 테스트를 통과했는지 확인한 결과를 보상으로 쓰는 강화학습입니다. |
+| 정책 경사 | 잘한 행동의 확률을 올림 | 평균보다 좋은 답을 생성할 가능성을 높이는 방향을 계산합니다. ∇ = E[A · ∇log π(y\|x)] |
 | 이득(advantage) A | 평균보다 얼마나 잘했나 | 보상 − 기준선. 분산을 줄여 학습 안정 |
 | 가치 모델 | 상황별 기대 점수 예측기 | PPO의 기준선. 정책만 한 크기의 모델이 하나 더 |
 | GRPO 그룹 | 같은 문제를 여러 번 풀어 반 평균과 비교 | 문제당 G개 샘플, A = (r − 평균) / 표준편차 |

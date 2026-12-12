@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#인증) · [공식 문서: Auth](https://supabase.com/docs/guides/auth) · [JWT](https://supabase.com/docs/guides/auth/jwts) · [Sessions](https://supabase.com/docs/guides/auth/sessions) · [API keys](https://supabase.com/docs/guides/api/api-keys)
 
-**한 줄 요약:** Auth(GoTrue)는 로그인한 사용자에게 짧게 사는 **access token(JWT)** 과 오래 사는 **refresh token**을 줍니다. Data API·Storage·Realtime은 access token의 **서명과 만료만** 보고 믿기 때문에, 로그아웃해도 이미 발급된 access token은 만료될 때까지 데이터 요청에 통합니다. 즉시 막아야 하는 권한은 토큰이 아니라 DB의 현재 상태로 판단해야 합니다.
+로그아웃했는데 조금 전에 받은 토큰으로 메모를 읽을 수 있습니다. 이미 발급한 **액세스 토큰**은 만료 전까지 유효할 수 있기 때문입니다. 토큰을 새로 발급받는 **리프레시 토큰**과 비교하고, 접근을 즉시 막으려면 무엇을 확인해야 하는지 알아봅니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| access token | 1시간짜리 일일 출입증 | 사용자 JWT. 이 LAB은 `GOTRUE_JWT_EXP=3600`(1시간). 서비스들은 서명·만료만 검사 |
-| refresh token | 출입증 재발급 쿠폰 | 12자 정도의 불투명 문자열. 한 번 쓰면 새 쿠폰으로 바뀜(rotation). `auth.refresh_tokens`에 저장 |
-| 세션(session) | 출입 기록 장부의 한 줄 | 로그인 한 번 = `auth.sessions` 한 행. access token의 `session_id` 클레임이 가리킴 |
+| access token | 1시간짜리 일일 출입증 | 사용자가 API를 호출할 때 보내는 JWT입니다. 실습에서는 `GOTRUE_JWT_EXP=3600`으로 유효 시간을 1시간으로 설정합니다. |
+| refresh token | 출입증 재발급 쿠폰 | 새 액세스 토큰을 받을 때 쓰는 약 12자의 값입니다. 실습에서는 `auth.refresh_tokens`에 저장하고 사용할 때마다 교체합니다. |
+| 세션(session) | 출입 기록 장부의 한 줄 | 로그인 상태를 `auth.sessions`의 한 행에 기록합니다. 액세스 토큰의 `session_id`로 이 행을 찾습니다. |
 | `sub` | 신분증 번호 | 사용자 UUID(`auth.users.id`). RLS의 `auth.uid()`가 이 값을 읽음 |
 | `role` | 출입증 등급 | `authenticated`(로그인), `anon`, `service_role`. PostgREST가 이 이름으로 `SET ROLE` |
 | `aal` | 인증 강도 | `aal1`=비밀번호 등 1단계, `aal2`=MFA 통과 |

@@ -4,7 +4,7 @@
 
 [공식 문서: Ambient 개요](https://istio.io/latest/docs/ambient/overview/) · [Getting Started](https://istio.io/latest/docs/ambient/getting-started/) · [waypoint 사용](https://istio.io/latest/docs/ambient/usage/waypoint/) · [ztunnel 트래픽 확인](https://istio.io/latest/docs/ambient/usage/troubleshoot-ztunnel/)
 
-**한 줄 요약:** Ambient 모드는 파드 안에 Envoy를 넣지 않습니다. **노드마다 하나 있는 ztunnel이 L4(mTLS·신원·L4 인가)**를 맡고, **HTTP 기능(경로 인가·가중치·retry)이 필요한 서비스만 waypoint(Envoy 파드)**를 거치게 합니다.
+Istio의 Ambient 모드에서는 같은 노드의 파드들이 ztunnel을 통해 암호화된 연결을 맺습니다. HTTP 경로에 따라 요청을 나누거나 접근을 제한하려면 해당 서비스에 waypoint를 추가합니다.
 
 이 강의를 마치면:
 
@@ -17,8 +17,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Ambient mode | 집마다 비서 대신 동네 공용 경비실 | sidecar 없이 노드 단위 프록시로 mesh 기능 제공 |
-| ztunnel | 동네 경비실(노드당 1개) | Rust로 만든 L4 프록시 DaemonSet. 파드 대신 mTLS 연결을 맺고 신원 기반 L4 인가 |
+| Ambient mode | 집마다 비서 대신 동네 공용 경비실 | 파드마다 별도 프록시를 붙이지 않고 노드의 프록시를 함께 쓰는 방식 |
+| ztunnel | 동네 경비실(노드당 1개) | 각 노드에서 파드의 통신을 암호화하고 상대의 신원을 기준으로 연결을 허용하거나 거부하는 프로그램 |
 | HBONE | 경비실끼리 쓰는 봉인된 배달 상자 | mTLS 위의 HTTP CONNECT 터널(포트 15008)로 원래 TCP 연결을 실어 나름 |
 | waypoint | 특정 건물 전용 안내 데스크 | namespace나 Service 단위로 배치하는 Envoy 파드. HTTP 라우팅·L7 인가·retry 처리 |
 | istio-cni (ambient) | 경비실로 가는 배선 | 파드 네트워크 namespace 안에 리다이렉트 규칙을 넣어 트래픽을 ztunnel로 보냄 |

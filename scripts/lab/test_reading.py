@@ -51,6 +51,17 @@ class ReadingTest(unittest.TestCase):
         self.assertGreater(out.index(ref), out.index(code))
         self.assertEqual(out.count(nav), 1)
 
+    def test_intro_goals_keep_content_and_leave_other_lists_visible(self):
+        items = '<ul>\n<li>실행 시간을 비교합니다.</li>\n</ul>'
+        for label in ("이 강의를 마치면:", "이 강연을 마치면:", "이 강의를 마치면 다음을 할 수 있습니다.",
+                      "이 강의를 마치면 다음 두 가지를 할 수 있습니다."):
+            with self.subTest(label=label):
+                body = f'<h1>관측</h1>\n<p>{label}</p>\n{items}\n<p>주의 사항</p>\n{items}'
+                out = reading.introduction(body, lesson=True)
+                self.assertIn(f'</summary>{items}</details>', out)
+                self.assertIn(f'<p>주의 사항</p>\n{items}', out)
+                self.assertEqual(out.count('reading-goals'), 1)
+
     def test_terms_show_meaning_and_retain_full_table(self):
         prefix = '<p>배송 앱은 주문을 읽는다.</p><h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저</h2>'
         rows = ''.join(f'<tr><td>{x}</td><td>비유</td><td>뜻 {x}</td></tr>'

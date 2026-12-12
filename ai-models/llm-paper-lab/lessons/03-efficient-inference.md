@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#03-효율적-추론) · 원문 [P08 FlashAttention](https://arxiv.org/html/2205.14135v2) · [P09 PagedAttention(vLLM)](https://arxiv.org/html/2309.06180v1) · [P10 Speculative Decoding](https://arxiv.org/html/2211.17192v2)
 
-**한 줄 요약:** GPU 추론을 느리게 하는 것은 계산보다 **메모리 이동과 낭비**인 경우가 많습니다. FlashAttention은 어텐션을 타일로 쪼개 빠른 SRAM 안에서 끝내 HBM 왕복을 줄이고(근사 없음), PagedAttention은 KV 캐시를 고정 크기 블록으로 나눠 운영체제의 페이징처럼 빌려 줍니다. 추측 디코딩(speculative decoding)은 작은 모델이 쓴 초안을 큰 모델이 한 번에 검증하되, **거부 시 보정 분포에서 다시 뽑아** 큰 모델의 분포를 그대로 지킵니다.
+여러 사람이 동시에 질문할 때 GPU는 계산뿐 아니라 중간값을 옮기고 대화마다 메모리를 배정하는 데도 시간을 씁니다. FlashAttention이 데이터 이동을, PagedAttention이 메모리 낭비를 줄이는 원리를 살펴봅니다. 작은 모델이 쓴 초안을 큰 모델이 검증하는 방법도 비교합니다.
 
 모듈: M06 FlashAttention·PagedAttention(11–12주) · M07 추측 디코딩(13–14주)
 

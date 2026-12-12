@@ -2,20 +2,20 @@
 
 [← AWS 17](17-cloudformation-stacksets.md) · [AWS 코스](../README.md) · [대응표: CI/CD·운영 도구](../../shared/service-map/09-delivery-operations.md#cicd) · [다음: AWS 19 이벤트·메시징 →](19-events-messaging.md)
 
-**한 줄 요약:** S3에 올린 소스 zip을 CodePipeline이 받아 CodeBuild가 이미지를 빌드·ECR에 push하고, ECS 배포 액션이 14의 `web` 서비스를 새 이미지로 롤링 교체합니다. 소스를 바꿔 다시 배포하고, 실패한 빌드가 운영에 닿지 않는 것을 확인합니다. CodeDeploy 블루/그린과 ECS 기본 블루/그린의 차이는 표로 정리합니다.
+새 버전의 빌드가 실패해도 14강의 `web` 서비스는 기존 이미지로 계속 실행돼야 합니다. S3에 소스를 올리면 CodePipeline이 빌드와 배포를 차례로 진행합니다. 성공한 빌드와 실패한 빌드를 비교해 어느 단계에서 배포가 멈추는지 확인합니다.
 
 ## 1. 쉬운 말 표
 
 | 용어 | 쉬운 말 |
 | --- | --- |
-| 파이프라인 | 단계(Source → Build → Deploy)를 순서대로 실행하는 흐름 |
-| 액션 | 단계 안의 작업 하나(S3에서 받기, CodeBuild 실행, ECS 배포 등) |
+| 파이프라인 | 소스를 받고(Source), 실행할 이미지를 만들고(Build), 서비스에 배포하는(Deploy) 과정을 자동으로 진행합니다. |
+| 액션 | S3에서 소스 받기, CodeBuild 실행, ECS 배포처럼 한 단계 안에서 수행하는 개별 작업입니다. |
 | 아티팩트 | 단계 사이에 넘기는 zip. 파이프라인 전용 S3 버킷에 저장 |
 | buildspec | CodeBuild가 실행할 명령 목록(YAML) |
 | 특권 모드 | CodeBuild 컨테이너 안에서 `docker build`를 하려면 켜야 하는 옵션 |
 | imagedefinitions.json | "컨테이너 이름 → 새 이미지 URI" 목록. ECS 배포 액션이 읽음 |
 | V2 파이프라인 | 액션 실행 분 단위 과금, 트리거 필터·변수·실행 모드(QUEUED 등) 지원 |
-| 블루/그린 | 새 버전 태스크 묶음을 따로 띄우고 트래픽을 한 번에(또는 단계적으로) 넘김 |
+| 블루/그린 | 새 버전의 태스크를 따로 실행한 뒤 요청을 한 번에 또는 단계적으로 새 버전으로 전환합니다. |
 
 ## 2. 구조
 

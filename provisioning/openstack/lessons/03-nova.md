@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#nova-vm) · [공식 문서](https://docs.openstack.org/nova/2026.1/) · [Nova 아키텍처](https://docs.openstack.org/nova/latest/admin/architecture.html)
 
-**한 줄 요약:** Nova는 **VM의 생애를 관리하는 매니저**입니다. 만들기, 끄고 켜기, 크기 바꾸기, 옮기기, 지우기를 맡고, 실제로 VM을 돌리는 일은 각 Compute 노드의 hypervisor(KVM)에게 시킵니다.
+가상 머신 생성 요청은 **Nova**가 받습니다. Nova가 실행할 서버를 고르면 그 서버의 하이퍼바이저(KVM)가 가상 머신을 실행합니다. 생성부터 크기 변경, 이동, 삭제까지 두 구성 요소가 맡는 일을 구분합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Server (instance) | 빌린 컴퓨터 한 대 | Nova가 관리하는 VM |
-| Flavor | 메뉴판의 사이즈 | vCPU 수, RAM(MB), 루트 디스크(GB) 등의 묶음 |
-| Hypervisor | VM 엔진 | KVM. Nova는 libvirt를 통해 조종 |
+| Server (instance) | 빌린 컴퓨터 한 대 | Nova가 생성과 종료, 크기 변경, 이동을 관리하는 가상 머신입니다. |
+| Flavor | 메뉴판의 사이즈 | 가상 머신의 vCPU 개수, 메모리(MB), 루트 디스크 크기(GB) 등을 정한 사양입니다. |
+| Hypervisor | VM 엔진 | 실제 서버에서 가상 머신을 실행합니다. 이 실습에서 Nova는 libvirt를 통해 KVM을 제어합니다. |
 | Scheduler | 자리 배정 담당 | VM을 놓을 Compute 노드 선택 |
 | Conductor | 현장 감독 | 여러 단계 작업 지휘, Compute 대신 DB 접근 |
 | Cell | 지점 | Compute 노드 묶음. 각 cell은 자기 DB와 메시지 큐를 가짐 |

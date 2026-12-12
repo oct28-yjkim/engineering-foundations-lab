@@ -1,5 +1,7 @@
 # K05–K06. 소비 위치, 처리 완료, 그룹 소유권
 
+메시지를 읽은 순서와 처리를 마친 순서가 다를 수 있습니다. 담당 소비자가 바뀔 때 빠뜨리는 메시지가 없도록 다음에 읽을 위치를 언제 저장해야 하는지 살펴봅니다.
+
 [← 이전 강의](02-producer-replication.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](04-transactions.md)
 
 [커리큘럼](../curriculum.md) · 이전: [생산자와 복제](02-producer-replication.md) · 다음: [전달 의미와 트랜잭션](04-transactions.md)

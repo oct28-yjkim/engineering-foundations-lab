@@ -4,7 +4,7 @@
 
 [과정](../curriculum.md) · [평가](../assessment.md) · [공식: Tests](https://developer.hashicorp.com/terraform/language/tests)
 
-**한 줄 요약:** Terraform에는 검사 장치가 네 겹 있습니다. **변수 validation**(입력 검사) → **precondition/postcondition**(리소스 앞뒤 검사) → **check 블록**(경고만 하는 상시 점검) → **`terraform test`**(시나리오 테스트). 그리고 적용이 끝난 뒤 바깥 세상이 바뀐 것은 **drift 탐지**(`plan -refresh-only`)로 찾습니다.
+잘못된 값을 배포 전에 찾을 때와 배포 뒤 누군가 설정을 직접 바꿨는지 확인할 때는 검사 방법이 다릅니다. 변수와 자원의 조건을 정의해 `terraform test`로 검증하고, 실제 자원과 저장된 상태의 차이는 `plan -refresh-only`로 확인합니다.
 
 이 강의를 마치면:
 
@@ -22,11 +22,11 @@
 | precondition | 공사 전 체크리스트 | 리소스를 계획하기 **전에** 지켜야 할 조건. 틀리면 plan 오류 |
 | postcondition | 준공 검사 | 리소스 결과(`self`)가 나온 **뒤에** 확인. 값이 apply 후에야 정해지면 apply 중에 검사 |
 | check 블록 | 화재 감지기 | 매 plan/apply 끝에 점검하고, 틀려도 **경고만** 출력(작업은 계속) |
-| `terraform test` | 리허설 | `.tftest.hcl`의 `run` 블록을 순서대로 plan/apply 해 보고 `assert`로 채점 |
+| `terraform test` | 리허설 | `.tftest.hcl`의 `run` 블록에 따라 plan이나 apply를 실행하고 `assert`로 결과를 검증합니다. |
 | `expect_failures` | "여기서 넘어져야 정상" | 일부러 틀린 입력을 넣고, 지정한 검사가 실패하면 테스트 통과 |
 | `override_resource` / `mock_provider` | 소품 / 대역 배우 | 실제 provider 대신 정해 둔 값(또는 가짜 값)을 돌려줌 |
-| drift | 몰래 바뀐 가구 배치 | state에 기록된 모습과 실제(외부) 모습이 달라진 상태 |
-| `-refresh-only` | 재고 조사만 하기 | 실제를 다시 읽어 state만 맞추는 계획. 리소스는 바꾸지 않음 |
+| drift | 몰래 바뀐 가구 배치 | 누군가 콘솔에서 직접 수정하는 등 실제 자원의 상태가 state에 저장된 내용과 달라진 상태입니다. |
+| `-refresh-only` | 재고 조사만 하기 | 자원은 그대로 두고 실제 상태를 다시 읽어 state에 반영할 변경만 계획합니다. |
 
 ## 2. 구조
 

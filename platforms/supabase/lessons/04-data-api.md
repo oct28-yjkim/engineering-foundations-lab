@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#data-api) · [공식 문서: REST API](https://supabase.com/docs/guides/api) · [PostgREST v14 문서](https://docs.postgrest.org/en/v14/) · [오류 코드](https://docs.postgrest.org/en/v14/references/errors.html)
 
-**한 줄 요약:** PostgREST는 DB 스키마를 읽어 **테이블·뷰는 `/테이블`, 함수는 `/rpc/함수`** 로 자동 노출합니다. 요청 하나를 **트랜잭션 하나**로 실행하고, 그 안에서 JWT의 역할로 `SET ROLE`을 합니다. 그래서 별도 백엔드 코드 없이도 권한·검증·원자성을 DB가 맡습니다. 대신 한 번에 1,000행까지만 돌려주고, `security definer` 함수처럼 DB에서 권한을 넘는 객체를 만들면 그대로 인터넷에 열립니다.
+앱이 `/notes`로 메모를 요청하면 PostgREST가 주소의 조건을 SQL로 바꾸고 사용자 역할로 실행합니다. DB 로그에서 실제 쿼리를 확인하고 한 번에 1,000행까지만 반환되는 이유를 살펴봅니다. `security definer` 함수를 공개하면 호출자의 권한을 넘어 데이터가 노출될 수 있습니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 리소스(resource) | 메뉴판 항목 | 노출 스키마(`public`)의 테이블·뷰(`/notes`)와 함수(`/rpc/f`) |
-| 노출 스키마(exposed schema) | 메뉴판에 올린 층 | `PGRST_DB_SCHEMAS`. 이 LAB은 `public`만 |
-| 스키마 캐시(schema cache) | 외워 둔 메뉴판 | 테이블·열·외래 키·함수 목록을 메모리에 둠. DDL이 생기면 다시 읽음 |
+| 리소스(resource) | 메뉴판 항목 | API 주소로 접근할 수 있는 테이블과 뷰(`/notes`), 함수(`/rpc/f`)입니다. |
+| 노출 스키마(exposed schema) | 메뉴판에 올린 층 | API로 공개할 스키마입니다. 실습에서는 `PGRST_DB_SCHEMAS`에 `public`만 지정합니다. |
+| 스키마 캐시(schema cache) | 외워 둔 메뉴판 | PostgREST가 요청을 처리할 때 참조하는 테이블, 열, 외래 키, 함수 목록입니다. DB 구조를 바꾸면 갱신해야 합니다. |
 | 필터 연산자 | 주문 옵션 | `eq`, `neq`, `gt`, `gte`, `lt`, `in`, `like`, `ilike`, `is`, `or=(…)` |
 | 임베딩(embedding) | 세트 메뉴 | `select=name,categories(name)`. 외래 키를 따라 JOIN한 결과를 중첩 JSON으로 |
 | `Prefer` 헤더 | 요청 메모 | `return=representation`(바뀐 행 돌려받기), `count=exact`, `resolution=merge-duplicates`(upsert) |

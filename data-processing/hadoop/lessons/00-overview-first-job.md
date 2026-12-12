@@ -36,7 +36,7 @@
 | 복제본(replica) | 같은 상자를 다른 창고에 하나 더 | 같은 블록을 다른 서버에 둔 사본. 기본 3개(`dfs.replication`), 이 LAB은 2개 |
 | NameNode | 창고 장부 담당자 | 어떤 파일이 어떤 블록으로, 블록이 어느 서버에 있는지 메모리에 들고 있는 HDFS 관리 프로세스 |
 | DataNode | 창고 하나 | 블록을 실제 디스크에 저장하고 읽기·쓰기를 처리하는 HDFS 워커 프로세스 |
-| YARN | 일꾼 배정 사무소 | 클러스터의 메모리·CPU를 애플리케이션에 나눠 주는 자원 관리 계층(Yet Another Resource Negotiator) |
+| YARN | 일꾼 배정 사무소 | 여러 서버의 메모리와 CPU를 작업별로 배정하는 시스템(Yet Another Resource Negotiator) |
 | ResourceManager | 배정 사무소장 | 클러스터 전체 자원을 보고 어느 노드에 컨테이너를 줄지 정하는 YARN 관리 프로세스 |
 | NodeManager | 현장 반장 | 노드마다 하나. 받은 컨테이너를 실제로 띄우고 자원 사용을 감시 |
 | 컨테이너(container) | 일꾼 한 명에게 준 작업대 | YARN이 나눠 준 "메모리 N MB + vCPU M개" 묶음과 그 안에서 도는 프로세스. Docker 컨테이너와 다른 개념 |

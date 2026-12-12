@@ -32,7 +32,7 @@
 | 출력 파일 수 | 일꾼마다 따로 쓰는 공책 | 태스크마다 파티션 값별로 파일 하나. `maxRecordsPerFile`을 넘으면 파일을 더 나눔 |
 | 출력 커미터(output committer) | 검수 후 진열 | 태스크가 임시 폴더에 쓴 파일 중 성공한 시도의 것만 최종 위치로 옮기는 부품. Hadoop `FileOutputCommitter` |
 | `_temporary` | 작업대 | 쓰는 중인 파일이 있는 폴더. 작업이 끝나면(성공·실패 모두) 지움 |
-| `_SUCCESS` | 완료 도장 | 작업 커밋이 끝나면 만드는 빈 파일. 하류 작업이 "다 썼다"를 확인하는 표식 |
+| `_SUCCESS` | 완료 도장 | 작업을 끝내고 출력을 확정한 뒤 만드는 빈 파일. 다음 작업은 이 파일을 보고 결과를 읽어도 되는지 판단합니다. |
 | static 덮어쓰기 | 서랍장 통째로 교체 | `overwrite` 기본. 대상 폴더(또는 테이블) 아래를 모두 지우고 새로 씀 |
 | dynamic 덮어쓰기 | 쓴 서랍만 교체 | `spark.sql.sources.partitionOverwriteMode=dynamic`. 이번에 쓴 파티션 값의 폴더만 바꿈 |
 | 카탈로그(catalog) | 도서 목록 | 테이블 이름 → 위치·스키마·형식. 기본 `spark_catalog`(이 LAB은 세션 메모리, 운영은 Hive 메타스토어·Unity Catalog) |

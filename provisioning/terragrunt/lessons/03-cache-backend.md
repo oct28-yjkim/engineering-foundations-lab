@@ -4,7 +4,7 @@
 
 [과정](../README.md) · [로컬 실습](../labs/README.md) · [공식 문서: .terragrunt-cache](https://docs.terragrunt.com/features/units/terragrunt-cache/) · [state backend](https://docs.terragrunt.com/features/units/state-backend/)
 
-**한 줄 요약:** `terraform.source`가 있으면 Terragrunt는 모듈을 **`.terragrunt-cache` 안의 작업 폴더로 복사**하고, `backend.tf` 같은 파일을 그 자리에 **만들어 넣은 뒤** Terraform을 그 폴더에서 실행합니다. 그래서 state를 어디에 두는지가 매우 중요합니다.
+`terraform.source`를 지정하면 Terragrunt는 모듈을 `.terragrunt-cache`에 복사하고 그 안에서 Terraform을 실행합니다. 이 임시 폴더를 지울 때 상태 파일까지 사라지지 않도록 `backend.tf`가 만들어지는 위치와 실제 state 저장 위치를 구분합니다.
 
 이 강의를 마치면:
 
@@ -18,13 +18,13 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| `terraform.source` | 설계도 원본 위치 | 모듈을 가져올 곳. 로컬 경로, Git URL(`git::https://...//modules/vpc?ref=v1.2.0`), 레지스트리 등 |
-| `.terragrunt-cache` | 작업대 | unit 폴더 아래 생기는 임시 작업 폴더. 모듈 사본 + 생성 파일 + `.terraform` |
+| `terraform.source` | 설계도 원본 위치 | 가져올 모듈의 위치입니다. 로컬 경로, Git URL(`git::https://...//modules/vpc?ref=v1.2.0`), 레지스트리 등을 지정합니다. |
+| `.terragrunt-cache` | 작업대 | 모듈 사본과 생성된 파일, `.terraform` 등이 들어 있는 임시 작업 폴더입니다. |
 | 작업 폴더 (working dir) | 실제로 공사하는 자리 | `.terragrunt-cache/<해시1>/<해시2>/`. Terraform이 여기서 실행됨 |
 | `generate` 블록 | 현장에서 쪽지 써 붙이기 | 작업 폴더에 임의의 `.tf` 파일을 만들어 넣음 (provider·버전 설정 등) |
 | `remote_state` 블록 | 장부 보관소 지정 | backend 설정. `generate`를 쓰면 `backend.tf`를 만들어 넣음 |
 | `if_exists` | 같은 이름 파일이 있으면? | `overwrite_terragrunt`(Terragrunt가 만든 파일만 덮어씀) / `overwrite` / `skip` / `error` |
-| state | 장부 | 관리 중인 리소스 목록. **backend가 가리키는 곳**에 저장 |
+| state | 장부 | Terraform이 관리하는 자원과 실제 ID를 연결한 기록입니다. backend에 지정한 곳에 저장합니다. |
 | provider cache | 공구 창고 공유 | 여러 unit이 같은 provider 바이너리를 한 번만 받아 공유 (`--provider-cache`) |
 
 ## 2. 구조

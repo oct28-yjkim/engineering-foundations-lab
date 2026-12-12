@@ -1,5 +1,7 @@
 # SU03–SU04. 인증 정보의 수명과 SSR 경계
 
+프로젝트의 API 키와 로그인한 사용자의 토큰은 각각 무엇을 확인해 줄까요? 브라우저와 서버 사이에서 인증 정보가 전달되고 갱신되는 과정을 따라갑니다.
+
 [← 이전 강의](01-platform-postgres.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-rls-api.md)
 
 [커리큘럼](../curriculum.md) · 이전: [플랫폼](01-platform-postgres.md) · 다음: [RLS와 API](03-rls-api.md)

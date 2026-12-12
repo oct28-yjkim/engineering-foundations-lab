@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#추가-입력과-복구) · [공식 문서: MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr) · [Cancellation](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation) · [Elicitation](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation) · [Tasks 확장](https://modelcontextprotocol.io/extensions/tasks/overview)
 
-**한 줄 요약:** 서버가 사용자에게 더 물어볼 것이 있으면 `resultType: "input_required"` 결과에 질문(`inputRequests`)과 봉인된 `requestState`를 담아 돌려주고, 클라이언트는 답(`inputResponses`)과 상태를 넣어 **같은 요청을 새 id로 다시** 보냅니다(MRTR, multi round-trip request). 취소는 stdio에서는 알림, HTTP에서는 스트림 닫기입니다. 응답을 잃었을 때 안전하게 다시 보내려면 프로토콜 id가 아니라 **업무 멱등 키**가 필요합니다.
+예약 요청을 보낸 직후 연결이 끊기면 처리 결과를 알 수 없습니다. 다시 요청할 때도 같은 예약임을 알아보도록 **멱등 키**를 붙입니다. 서버가 추가 정보를 요청하면 답과 함께 서버가 보낸 상태값(`requestState`)을 새 요청 번호(`id`)로 돌려줍니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| MRTR | 창구 직원이 "서명이 빠졌어요" 하고 서류를 돌려줌 | 추가 입력이 필요하면 결과로 질문을 돌려주고 클라이언트가 재시도하는 방식 |
+| MRTR | 창구 직원이 "서명이 빠졌어요" 하고 서류를 돌려줌 | 서버가 부족한 정보를 요청하면 클라이언트가 답을 보태 다시 요청하는 절차입니다. |
 | `inputRequests` | 돌려받은 서류의 빈칸 목록 | 키별 질문. `elicitation/create`(사용자에게 묻기) 등 |
 | `inputResponses` | 채운 빈칸 | 키별 답. `action`(accept·decline·cancel)과 `content` |
 | `requestState` | 창구 직원이 찍은 접수 도장 | 서버가 만든 불투명 문자열. 클라이언트는 해석·수정하지 않고 되돌려 줌 |

@@ -22,13 +22,13 @@ Supabase에는 요청을 받아들이는 입구인 게이트웨이와, 노트를
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 프로젝트 | 건물 한 채 | Postgres DB 하나 + 그 앞의 서비스 묶음. URL 하나와 키 두 개를 받음 |
-| 게이트웨이(API gateway) | 건물 정문 경비 | `:8000` 한 곳에서 요청을 받아 경로(`/auth/v1`, `/rest/v1` …)로 서비스에 나눠 줌. Auth·Data API·Realtime은 `apikey`가 맞아야 통과. 이 LAB은 Envoy |
+| 프로젝트 | 건물 한 채 | Postgres 데이터베이스 하나와 여기에 연결된 서비스의 묶음입니다. 이 실습에서는 URL 하나와 키 두 개를 씁니다. |
+| 게이트웨이(API gateway) | 건물 정문 경비 | `:8000`으로 요청을 받아 `/auth/v1`, `/rest/v1` 등 경로에 맞게 전달합니다. 실습에서는 Envoy가 Auth·Data API·Realtime 요청의 `apikey`를 확인합니다. |
 | API 키 | 출입증 종류 | `anon`(공개용)·`service_role`(서버 전용) 두 가지. 둘 다 `role` 클레임만 든 JWT |
 | JWT | 위조 방지 도장이 찍힌 신분증 | `헤더.내용.서명` 세 덩어리. 서명이 맞으면 내용(누구, 어떤 역할, 언제 만료)을 믿음 |
 | Auth (GoTrue) | 신분증 발급 창구 | 가입·로그인을 받고 사용자용 JWT(access token)와 refresh token을 발급 |
 | Data API (PostgREST) | 통역사 | HTTP 요청(`GET /rest/v1/notes?id=eq.1`)을 SQL로 바꿔 실행 |
-| RLS(행 수준 보안) | 서랍마다 붙은 자물쇠 | 테이블에 붙인 정책. 같은 SQL도 누가 실행하느냐에 따라 보이는 행이 달라짐 |
+| RLS(행 수준 보안) | 서랍마다 붙은 자물쇠 | 사용자별로 테이블의 어느 행에 접근할 수 있는지 정하는 기능입니다. 같은 쿼리도 실행한 사람에 따라 결과가 달라집니다. |
 | Realtime | 방송실 | WebSocket으로 DB 변경·메시지·접속자 목록을 밀어 줌 |
 | Storage | 파일 창고 | 파일 바이트는 디스크(또는 S3)에, 파일 정보(메타데이터)는 DB에 |
 | Edge Functions | 즉석 작업실 | Deno로 쓴 TypeScript 함수를 요청마다 격리된 워커에서 실행 |

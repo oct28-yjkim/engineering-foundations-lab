@@ -1,5 +1,7 @@
 # M03–M04. MergeTree 저장 구조와 읽기 범위 선택
 
+조회 결과가 몇 행뿐이어도 실제로는 훨씬 많은 데이터를 읽을 수 있습니다. MergeTree가 데이터를 어떤 순서로 저장하고 검색할 때 어느 구간을 건너뛰는지 봅니다.
+
 [← 이전 강의](01-foundations-and-types.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-query-engine.md)
 
 [커리큘럼](../curriculum.md) · 이전: [기초](01-foundations-and-types.md) · 다음: [쿼리 엔진](03-query-engine.md)

@@ -1,5 +1,7 @@
 # M01–M02. 결과의 의미, 자료 표현, 비용 모델
 
+값이 비어 있는 행까지 세려면 어떤 함수를 써야 할까요? ClickHouse에서 같은 데이터에 두 가지 집계식을 적용해 결과를 비교하고 자료형이 저장 공간과 계산 비용에 미치는 영향을 살펴봅니다.
+
 [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-storage-and-pruning.md)
 
 [커리큘럼](../curriculum.md) · 다음: [저장 구조](02-storage-and-pruning.md)

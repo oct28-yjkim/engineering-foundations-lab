@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#sparql과-fuseki) · [SPARQL 1.1 Query](https://www.w3.org/TR/sparql11-query/) · [SPARQL 1.1 Update](https://www.w3.org/TR/sparql11-update/) · [SPARQL 1.1 Protocol](https://www.w3.org/TR/sparql11-protocol/) · [Fuseki 문서](https://jena.apache.org/documentation/fuseki2/)
 
-**한 줄 요약:** SPARQL은 **트리플 패턴에 변수를 넣어** 그래프에서 맞는 부분을 찾는 쿼리 언어입니다. SQL의 JOIN 대신 같은 변수 이름으로 연결하고, `+` `^` `/` 같은 경로식으로 여러 단계 관계를 한 줄에 따라갑니다. Apache Jena Fuseki는 이 쿼리를 HTTP로 받아 주는 서버입니다.
+주문 번호에서 출발해 고객과 상품을 함께 찾으려면 두 관계에서 같은 주문을 가리켜야 합니다. SPARQL에서는 두 줄에 같은 변수 `?order`를 써서 연결합니다. 이 쿼리를 HTTP로 받아 실행하는 서버가 Fuseki입니다.
 
 이 강의를 마치면:
 
@@ -17,8 +17,8 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 트리플 패턴 | 빈칸 있는 문장 | `?order shop:placedBy ?c` — `?`로 시작하면 변수 |
-| 기본 그래프 패턴(BGP) | 빈칸 문장 여러 개를 동시에 만족 | 같은 변수끼리 자동 JOIN |
-| `OPTIONAL` | 있으면 붙이고 없으면 빈칸 | SQL `LEFT JOIN` |
+| 기본 그래프 패턴(BGP) | 빈칸 문장 여러 개를 동시에 만족 | 여러 패턴에서 같은 이름의 변수에 같은 값이 들어가는 조합을 찾습니다. |
+| `OPTIONAL` | 있으면 붙이고 없으면 빈칸 | 해당 조건에 맞는 값이 없어도 나머지 결과를 남깁니다. SQL의 `LEFT JOIN`과 비슷합니다. |
 | `FILTER NOT EXISTS` | "이런 문장이 없을 때" | 반(anti) JOIN. 배송 완료 기록이 **없는** 배송 |
 | 경로식(property path) | 길 따라가기 | `locatedIn+`(1번 이상), `^placedBy`(역방향), `placedBy/name`(이어서) |
 | `CONSTRUCT` | 결과를 새 그래프로 | 표 대신 트리플을 만들어 돌려줌 |

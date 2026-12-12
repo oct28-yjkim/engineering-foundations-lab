@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Query API](https://qdrant.tech/documentation/search/search/) · [Hybrid queries](https://qdrant.tech/documentation/search/hybrid-queries/) · [Explore](https://qdrant.tech/documentation/search/explore/)
 
-**한 줄 요약:** `POST /points/query` 하나로 여러 단계 검색을 씁니다. **prefetch**가 후보를 뽑고, 바깥 `query`가 그 후보만 다시 순위를 매깁니다. 바깥 `query` 자리에는 다른 벡터(재순위), **RRF·DBSF**(여러 후보 목록 합치기), **formula**(점수 + 페이로드 계산), **recommend·discover**(예시로 방향 잡기)가 올 수 있습니다. 어느 경우든 **prefetch에 없는 포인트는 최종 결과에 나올 수 없습니다**.
+먼저 후보를 넓게 찾고 그중에서만 순위를 다시 매기면 계산량을 줄일 수 있습니다. Qdrant의 `prefetch`가 후보를 모으고 바깥쪽 `query`가 최종 순위를 정합니다. 서로 다른 검색에서 얻은 후보 목록을 합치는 방법도 비교합니다.
 
 이 강의를 마치면:
 
@@ -21,7 +21,7 @@
 | 하이브리드 검색 | 두 심사위원 의견 합치기 | 밀집(의미)과 희소(단어) 결과를 합침 |
 | RRF(Reciprocal Rank Fusion) | 등수만 보고 합산 | 목록마다 `1/(순위 + k)`를 더함. 점수 크기를 무시. Qdrant 기본 `k=2`, 순위는 0부터 |
 | DBSF(Distribution-Based Score Fusion) | 점수를 같은 눈금으로 바꿔 합산 | 목록마다 평균 ± 3 표준편차를 0~1로 바꾼 뒤 더함 |
-| 재순위(rerank) | 2차 면접 | 싼 방법으로 넉넉히 뽑고 비싼 표현(다른 벡터·멀티벡터)으로 다시 순위 |
+| 재순위(rerank) | 2차 면접 | 첫 검색으로 뽑은 후보에만 더 자세한 비교를 적용해 순서를 다시 정하는 작업 |
 | `group_by` | 같은 문서 조각 묶기 | 페이로드 값별로 묶어 그룹마다 `group_size`개씩. 문서를 조각(chunk)으로 넣었을 때 문서 단위 결과 |
 | recommend | "이건 좋고 저건 싫어" | 긍정·부정 예시 포인트로 검색 방향을 만듦 |
 | discover | 목표 + 방향 제약 | 목표 벡터에 가까우면서 (긍정, 부정) 쌍의 긍정 쪽에 있는 포인트 |

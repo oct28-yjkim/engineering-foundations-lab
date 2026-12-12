@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#운영) · [공식 문서: KRaft](https://kafka.apache.org/documentation/#kraft) · [KIP-500](https://cwiki.apache.org/confluence/display/KAFKA/KIP-500%3A+Replace+ZooKeeper+with+a+Self-Managed+Metadata+Quorum) · [KIP-595 Raft](https://cwiki.apache.org/confluence/display/KAFKA/KIP-595%3A+A+Raft+Protocol+for+the+Metadata+Quorum)
 
-**한 줄 요약:** 토픽 목록, 파티션 리더, ISR, 설정 같은 클러스터 정보(메타데이터)는 `__cluster_metadata`라는 특별한 로그에 한 줄씩 기록됩니다. 이 로그를 controller 3대가 Raft 방식으로 복제하고, 과반수(3대 중 2대)가 받아 적어야 변경이 확정됩니다. 리더 controller가 죽으면 나머지가 몇 초 안에 새 리더를 뽑습니다. 과반수가 무너지면 데이터 읽기·쓰기는 일부 계속되지만 **토픽 생성·리더 변경 같은 메타데이터 변경은 멈춥니다.**
+기존 메시지는 읽히는데 새 토픽은 만들어지지 않을 수 있습니다. 토픽과 파티션 정보를 관리하는 컨트롤러가 세 대라면 그중 두 대 이상이 변경에 동의해야 새 설정이 확정되기 때문입니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 메타데이터 | 도서관 목록 카드 | 토픽·파티션·리더·ISR·설정·broker 목록 |
-| `__cluster_metadata` | 목록 변경 일지 | 메타데이터 변경을 순서대로 쌓는 로그. 파티션 1개 |
-| Controller | 일지 담당 사서 | 메타데이터를 관리하는 노드 역할 (`process.roles`에 `controller`) |
+| 메타데이터 | 도서관 목록 카드 | 어떤 토픽과 파티션이 있고 어느 브로커가 각 파티션의 리더인지 등 클러스터를 관리하는 데 필요한 정보 |
+| `__cluster_metadata` | 목록 변경 일지 | 토픽 생성이나 리더 변경 같은 사건을 순서대로 기록한 전용 로그 |
+| Controller | 일지 담당 사서 | 클러스터의 구성과 파티션 리더 등 메타데이터를 관리하는 역할. `process.roles`에서 `controller`로 지정합니다. |
 | Voter | 투표권 있는 사서 | Raft 과반수 계산에 들어가는 controller. 이 환경은 3대 |
 | Active controller (리더) | 일지 쓰는 사서 | voter 중 리더 하나만 일지를 씀 |
 | Quorum (과반수) | 의결 정족수 | 3대 중 2대. 이만큼 받아 적어야 변경 확정 |

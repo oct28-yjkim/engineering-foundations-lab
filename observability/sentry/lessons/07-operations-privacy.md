@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 필터링](https://docs.sentry.io/platforms/javascript/configuration/filtering/) · [공식 문서: self-hosted 백업](https://develop.sentry.dev/self-hosted/backup/) · [공식 문서: 리플레이 개인정보](https://docs.sentry.io/platforms/javascript/session-replay/privacy/)
 
-**한 줄 요약:** 개인정보는 **신호마다 다른 훅**으로 지워야 합니다. `beforeSend`는 오류 이벤트만, 로그·스팬·메트릭·첨부는 각각 `beforeSendLog`·`beforeSendSpan`·`beforeSendMetric`·`hint.attachments`를 거칩니다. 운영에서는 **Sentry가 알려 주지 못하는 손실**(5xx 유실, 소비자(consumer) 정지)을 앱 쪽 독립 카운터로 찾고, 백업은 PostgreSQL·ClickHouse·SeaweedFS 볼륨을 같은 시점으로 맞춰야 복구가 됩니다.
+오류 메시지에서 이메일 주소를 지워도 로그나 첨부 파일에는 그대로 남을 수 있습니다. 가짜 식별값으로 각 전송 경로를 점검하고, 오류 기록 자체가 누락되는 경우는 앱에서 따로 센 건수와 대조합니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| PII | 신상 정보 | 이름·이메일·IP·카드 번호처럼 사람을 특정할 수 있는 정보 |
-| 스크러빙(scrubbing) | 서류의 개인정보 먹칠 | 보내기 전(SDK) 또는 받은 뒤(Relay·서버) 민감한 값을 지우는 것 |
-| 카나리(canary) | 시험용 표식 | `CANARY_CARD_4111`처럼 새 나가면 바로 찾을 수 있는 가짜 값 |
+| PII | 신상 정보 | 이름, 이메일 주소, IP 주소처럼 개인을 식별할 수 있는 정보 |
+| 스크러빙(scrubbing) | 서류의 개인정보 먹칠 | 앱이 보내기 전이나 서버가 받은 뒤 기록에서 민감한 값을 지우는 작업 |
+| 카나리(canary) | 시험용 표식 | 실제 개인정보 대신 넣어 두고 전송 기록에서 찾아보는 테스트 값. 예를 들어 `CANARY_CARD_4111`을 사용합니다. |
 | `sendDefaultPii` | 신상 자동 첨부 스위치 | IP·쿠키·요청 본문 등을 자동으로 붙일지. 기본 `false` |
 | 서버 측 데이터 스크러버 | 물류 센터의 먹칠 담당 | Relay가 비밀번호·카드 번호 같은 패턴을 지우는 프로젝트 설정 |
 | 인증 토큰(auth token) | 관리실 열쇠 | API로 프로젝트를 읽고 바꾸는 권한. 소스 맵 업로드에도 씀. 비밀 |

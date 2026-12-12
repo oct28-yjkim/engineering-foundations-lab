@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: CAT API](https://docs.opensearch.org/latest/api-reference/cat/index/) · [Nodes stats](https://docs.opensearch.org/latest/api-reference/nodes-apis/nodes-stats/) · [Snapshots](https://docs.opensearch.org/latest/tuning-your-cluster/availability-and-recovery/snapshots/snapshot-restore/) · [Query Insights](https://docs.opensearch.org/latest/observing-your-data/query-insights/index/) · [AWS: 운영 모범 사례](https://docs.aws.amazon.com/ko_kr/opensearch-service/latest/developerguide/bp.html)
 
-**한 줄 요약:** 운영 지표는 **클러스터 → 노드 → 인덱스 → 쿼리** 네 층으로 봅니다. 노드는 **JVM 힙**(서킷 브레이커가 지킴), **스레드 풀 대기열**(넘치면 429), **디스크 워터마크**(넘치면 쓰기 차단)로 막힙니다. 복제본은 노드 장애를 막지만 실수로 지운 인덱스는 못 살리므로, 되돌리기는 **스냅샷**(리포지토리로 증분 복사)과 **복원**으로 합니다.
+노드가 멈추면 다른 노드에 둔 복제본으로 검색을 이어 갈 수 있습니다. 하지만 인덱스를 실수로 지우면 복제본도 함께 사라집니다. **스냅샷**에서 복원하는 방법과 요청이 밀리거나 디스크가 찼을 때 먼저 볼 지표를 살펴봅니다.
 
 이 강의를 마치면:
 
@@ -24,7 +24,7 @@
 | 스레드 풀(thread pool) | 창구 직원 수와 대기 줄 | 작업 종류별 스레드 수·대기열. 대기열이 차면 `rejected` 증가, 429 |
 | 디스크 워터마크(watermark) | 창고 경고선 | 85% 새 샤드 배치 중단, 90% 샤드 밖으로 이동, 95% 쓰기 차단 |
 | 인덱스 차단(block) | 출입 통제 | `index.blocks.write`·`read_only`·`read_only_allow_delete` |
-| 스냅샷(snapshot) | 창고 밖 사본 | 인덱스의 세그먼트 파일을 리포지토리에 복사한 것. 증분 |
+| 스냅샷(snapshot) | 창고 밖 사본 | 인덱스를 복구할 수 있도록 저장소에 남긴 사본. 이미 저장한 데이터 파일은 다시 복사하지 않습니다. |
 | 리포지토리(repository) | 사본 보관 창고 | 스냅샷을 두는 곳(fs, Amazon S3 등). `path.repo` 아래만 허용 |
 | Query Insights | 느린 손님 명부 | 지연 시간·CPU·메모리 기준 상위 N개 쿼리를 모으는 플러그인 |
 | ISM(Index State Management) | 자동 정리 규칙 | 나이·크기에 따라 롤오버·병합·스냅샷·삭제를 자동 실행 |

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#04-어텐션-대안과-moe) · 원 강의 Lecture 4 "Attention alternatives, mixtures of experts" (Tatsu Hashimoto) · [슬라이드 PDF](https://github.com/stanford-cs336/lectures/blob/main/lecture_04.pdf) · [영상 재생목록](https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV)
 
-**한 줄 요약:** 표준 어텐션은 길이²로 비싸므로 두 방향의 개조가 있습니다. 어텐션 쪽은 선형 어텐션 계열(Mamba-2, Gated DeltaNet)을 일반 어텐션과 3:1~7:1로 섞는 하이브리드, FFN 쪽은 토큰마다 전문가 몇 개만 켜는 MoE입니다. 둘 다 "같은 계산으로 더 많이"가 목적입니다.
+긴 글을 읽을 때는 앞에서 본 토큰을 비교하는 비용이 커집니다. 모델을 키우면 토큰 하나를 처리하는 계산도 늘어납니다. 앞선 정보를 요약하는 방법과, 토큰마다 필요한 일부만 골라 쓰는 **전문가 혼합 모델(MoE)**이 각각 어느 비용을 줄이는지 구분합니다.
 
 이 강의를 마치면:
 

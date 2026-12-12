@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [튜토리얼: Capacity Blocks 실전 가이드](https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/capacity-blocks-guide/) · [CB/OD 가용량 모니터링](https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/operations/cb-monitoring-system/)
 
-**한 줄 요약:** AWS는 "남은 GPU가 몇 대인지"를 직접 알려 주지 않습니다. Capacity Block은 **"N대·M시간짜리 블록이 있나?"라는 질문을 수량을 바꿔 가며 반복(이진 탐색)**해서 최대 수량을 추정하고, Spot은 **placement score(1~10)**로 간접 확인합니다. 두 조회 모두 무료이고 아무것도 구매하지 않습니다.
+원하는 날짜에 GPU를 몇 대까지 예약할 수 있을까요? AWS는 남은 수량을 직접 알려 주지 않습니다. 요청 수량을 바꿔 가며 예약 가능한 최대치를 추정하고 Spot은 배치 가능성 점수로 확인합니다. 두 조회 모두 무료이며 실제 구매는 하지 않습니다.
 
 ## 1. 쉬운 말로 먼저
 

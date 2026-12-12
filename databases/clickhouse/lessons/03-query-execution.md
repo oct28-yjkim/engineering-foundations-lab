@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서](https://clickhouse.com/docs/guides/developer/understanding-query-execution-with-the-analyzer)
 
-**한 줄 요약:** ClickHouse는 SQL을 **나무 구조(AST) → 의미가 확정된 쿼리 트리(Analyzer) → 실행 계획(Plan) → 작업자들이 연결된 공장 라인(Pipeline)** 순서로 바꾼 뒤, 데이터를 수천~수만 행짜리 **블록** 단위로 흘려보내며 여러 스레드가 동시에 처리합니다.
+SQL 한 줄을 여러 스레드가 어떻게 나눠 실행할까요? ClickHouse는 어떤 표에서 무엇을 읽을지 정한 뒤, 읽기·필터링·집계 단계를 연결합니다. 실행 계획에서 수천~수만 행씩 묶은 **블록**이 어느 단계를 거치는지 따라갑니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | Parser / AST | 문장을 품사별로 쪼갠 문법 나무 | SQL 문자열을 구문 나무(Abstract Syntax Tree)로 바꾼 결과. 아직 열이 실제로 있는지 모름 |
 | Analyzer | 문장의 뜻을 확인하는 교정자 | 테이블·열 이름을 실제 객체에 연결하고 타입을 정하며, 상수 계산·조건 정리를 함. 26.8은 새 Analyzer가 기본 |
-| Query Plan | 작업 순서표 | "읽기 → 필터 → 집계 → 정렬" 같은 단계(Step)의 목록 |
+| Query Plan | 작업 순서표 | 읽고, 조건에 맞는 행을 고르고, 집계하고, 정렬하는 등 쿼리를 처리할 단계를 정한 계획 |
 | Pipeline / Processor | 공장 컨베이어와 작업자 | Plan의 각 단계를 실제로 일하는 작업자(Processor)로 펼쳐 포트로 연결한 것 |
 | Block | 컨베이어 위 상자 하나 | 여러 행을 열별 배열로 묶은 처리 단위. 한 번에 한 행이 아니라 한 상자씩 흐름 |
 | `max_threads` | 동시에 일하는 작업자 수 | 한 쿼리가 쓰는 처리 스레드 수. 기본은 CPU 코어 수 |

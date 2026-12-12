@@ -1,5 +1,7 @@
 # SU07–SU08. 실시간 알림과 복구 가능한 업무 상태
 
+실시간 알림을 받는 도중 연결이 끊기면 어떤 변경을 놓쳤는지 어떻게 알 수 있을까요? 다시 연결한 뒤 저장된 데이터와 화면 상태를 맞추는 방법을 살펴봅니다.
+
 [← 이전 강의](03-rls-api.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](05-storage-functions.md)
 
 [커리큘럼](../curriculum.md) · 이전: [RLS/API](03-rls-api.md) · 다음: [Storage/Functions](05-storage-functions.md)

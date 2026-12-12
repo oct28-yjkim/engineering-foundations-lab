@@ -12,9 +12,9 @@
 
 | 공통 개념 | AWS |
 | --- | --- |
-| 결제·리소스 경계 | Account (12자리 ID) |
-| 조직 | AWS Organizations, OU, SCP |
-| 사람 로그인 | IAM Identity Center(SSO) 권장. 루트 사용자는 MFA 걸고 봉인 |
+| 계정 | Account는 자원과 비용을 구분하는 단위입니다. 12자리 ID로 확인합니다. |
+| 조직 | AWS Organizations에서 여러 계정을 OU로 묶고 SCP로 권한의 범위를 제한합니다. |
+| 사용자 로그인 | 평소에는 IAM Identity Center(SSO)를 사용합니다. 루트 계정에는 다중 인증(MFA)을 설정하고 필요한 경우에만 사용하세요. |
 | 예산 알림 | AWS Budgets |
 | 태그 검색 | Resource Groups Tagging API |
 

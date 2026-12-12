@@ -2,7 +2,7 @@
 
 [← GCP 02](02-network.md) · [GCP 코스](../README.md) · [공통 강의 03](../../shared/lessons/03-kubernetes.md) · [다음: GCP 04 Cloud SQL →](04-cloud-sql.md)
 
-**한 줄 요약:** 02의 VPC 보조 대역을 쓰는 **Standard 존 클러스터(e2-medium 2대, 사설 노드)**를 만들고, 노드 풀 크기 조정·유지보수 창·control plane 업그레이드·Workload Identity Federation을 실습합니다. 관리 수수료는 **월 $74.40 무료 크레딧**으로 상쇄됩니다.
+02강에서 준비한 VPC에 사설 노드 2대(e2-medium)로 GKE Standard 존 클러스터를 만듭니다. 노드 수와 업그레이드 시간을 조정한 뒤 앱이 Google Cloud에 접근할 때 쓸 신원을 설정합니다. 월 $74.40 무료 크레딧은 관리 수수료에 적용됩니다. 노드 요금은 따로 확인하세요.
 
 ## 1. GCP에서의 이름
 

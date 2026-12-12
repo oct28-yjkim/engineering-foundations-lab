@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#02-인코딩압축) · 원 강의 [#02 Data Formats & Encoding I](https://www.youtube.com/watch?v=1hdynBJo3ew) 후반, [#03 Data Formats & Encoding II](https://www.youtube.com/watch?v=h3EOs7GH7hM) (82분) · 필수 논문 [FastLanes (VLDB 2023)](https://15721.courses.cs.cmu.edu/spring2024/papers/03-data2/p2132-afroozeh.pdf)
 
-**한 줄 요약:** 열 하나에는 비슷한 값이 몰려 있으니 **가벼운 인코딩**(dictionary, RLE, bit packing, FOR, delta)으로 크게 줄일 수 있다. 그런데 RLE·delta처럼 앞 값에 기대는 인코딩은 SIMD로 한 번에 풀기 어렵다. 최신 연구(BtrBlocks, FastLanes)는 "작게"보다 "**빨리 풀리게**"를 목표로 데이터를 일부러 섞어 저장하기까지 한다.
+같은 값이 연속되면 값과 반복 횟수만 적어 크기를 줄일 수 있습니다. 그런데 값을 다시 읽을 때는 앞부분부터 풀어야 할 수도 있습니다. **인코딩** 방식에 따라 저장 공간과 여러 값을 동시에 복원하는 속도가 어떻게 달라지는지 봅니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | Dictionary | 지역번호 표 | 고유값 목록을 두고 값 대신 작은 정수 코드를 저장 |
-| RLE (Run-Length) | "빨강 ×7, 파랑 ×3" | 같은 값이 연속되면 (값, 반복 수)로 |
+| RLE (Run-Length) | "빨강 ×7, 파랑 ×3" | 같은 값이 연달아 나오면 값 하나와 반복 횟수만 저장하는 방식 |
 | Bit packing | 0~5만 쓰면 3비트면 충분 | 값 범위에 필요한 비트 수만 써서 빽빽하게 |
 | FOR (Frame of Reference) | 기준 키 + 차이 | 묶음 최솟값을 기준으로 (값 − 기준)만 bit packing |
 | Delta | 어제보다 +1 | 앞 값과의 차이를 저장. 자동 증가 키에 최고 |

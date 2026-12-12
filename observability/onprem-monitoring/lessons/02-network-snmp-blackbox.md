@@ -4,7 +4,7 @@
 
 [snmp_exporter](https://github.com/prometheus/snmp_exporter) · [snmp_exporter generator](https://github.com/prometheus/snmp_exporter/tree/main/generator) · [blackbox_exporter](https://github.com/prometheus/blackbox_exporter) · [RFC 2863 IF-MIB](https://www.rfc-editor.org/rfc/rfc2863) · [RFC 3414 SNMPv3 USM](https://www.rfc-editor.org/rfc/rfc3414)
 
-**한 줄 요약:** 스위치·라우터·방화벽·UPS에는 node_exporter를 설치할 수 없습니다. 대신 장비가 내장한 **SNMP 에이전트**에 snmp_exporter가 쿼리해 지표로 번역하고, **blackbox_exporter**는 장비·서비스를 밖에서 직접 두드려(ping·TCP·HTTP·DNS) "사용자 입장에서 되는가"를 확인합니다.
+스위치의 포트가 정상이어도 사용자가 서비스에 접속하지 못할 수 있습니다. SNMP로 장비에서 읽은 포트 상태와 외부에서 직접 연결을 시도한 결과를 비교합니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| SNMP | 장비에 묻는 표준 질문지 | Simple Network Management Protocol. UDP 161로 값 조회(GET/WALK), UDP 162로 장비가 사건 통보(trap) |
-| OID | 주소록 번호 | `1.3.6.1.2.1.31.1.1.1.6.1` 같은 점 표기 주소. 값 하나의 위치 |
-| MIB | 주소록 | OID에 이름·자료형·설명을 붙인 정의 파일. IF-MIB, ENTITY-MIB, 벤더 MIB |
+| SNMP | 장비에 묻는 표준 질문지 | 스위치 같은 장비에 상태를 묻거나 장비에서 알림을 받는 통신 규약. 조회는 UDP 161, 알림은 UDP 162를 씁니다. |
+| OID | 주소록 번호 | 장비에서 읽을 항목을 지정하는 번호. 예를 들어 `1.3.6.1.2.1.31.1.1.1.6.1`처럼 점으로 구분합니다. |
+| MIB | 주소록 | 각 OID가 무엇을 뜻하고 어떤 형식의 값을 돌려주는지 정의한 파일 |
 | ifIndex | 포트 번호표 | 장비 안 인터페이스 번호. OID 마지막 숫자. 재부팅하면 바뀌는 장비도 있음 |
 | ifHCInOctets | 64비트 수신 바이트 계량기 | `HC`=High Capacity. 32비트 `ifInOctets`는 10Gbps에서 약 3.4초마다 0으로 돌아감 |
 | community | 공용 비밀번호 | SNMPv1/v2c 인증. 평문으로 전송되고 기본값 `public`이 흔함 |

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#백엔드) · [vLLM 공급자](https://docs.litellm.ai/docs/providers/vllm) · [OpenAI 호환 엔드포인트](https://docs.litellm.ai/docs/providers/openai_compatible) · [Anthropic 공급자](https://docs.litellm.ai/docs/providers/anthropic) · [vLLM OpenAI 호환 서버](https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html)
 
-**한 줄 요약:** 자체 GPU에서 돌리는 [vLLM](../../vllm/README.md)은 OpenAI 호환 API를 내놓으므로 LiteLLM에서는 `hosted_vllm/<served-model-name>` + `api_base` 두 줄이면 연결됩니다. 상용 API(예: Anthropic)는 `anthropic/<모델>` + 키 환경 변수로 붙입니다. 둘을 한 Proxy 뒤에 두면 "평소엔 싼 자체 모델, 길거나 고장 나면 상용 모델" 같은 정책을 클라이언트 수정 없이 만들 수 있습니다.
+사내 [vLLM](../../vllm/README.md) 서버와 상용 API를 같은 앱에서 쓰려면 두 곳을 LiteLLM Proxy에 등록합니다. 사내 서버는 모델 이름과 `api_base`로 연결하고, 상용 API 키는 환경 변수에서 읽습니다. 그러면 장애 때 요청을 넘길 곳도 Proxy에서 정할 수 있습니다.
 
 이 강의를 마치면:
 

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#05-컴파일코드-생성) · 원 강의 [#07 Query Compilation & Code Generation](https://www.youtube.com/watch?v=UPQ53hM6AWE) · 필수 논문 [Efficiently Compiling Efficient Query Plans for Modern Hardware (HyPer, VLDB 2011)](https://15721.courses.cs.cmu.edu/spring2024/papers/07-compilation/p539-neumann.pdf)
 
-**한 줄 요약:** 디스크·네트워크가 빨라지자 병목은 CPU 명령 수가 됐다. 10배 빨라지려면 명령을 90% 줄여야 한다. 벡터화가 "한 명령으로 여러 값"이라면, 코드 생성은 "쿼리 하나만을 위한 프로그램을 만들어 해석 비용 자체를 없애는 것"이다. 대가는 **컴파일 시간**과 **엔지니어링 난이도**다.
+같은 조건을 수많은 행에 적용한다면 그 조건만 검사하는 프로그램을 미리 만들어 두면 어떨까요? **코드 생성**은 쿼리에 맞는 프로그램을 만들어 반복 작업을 줄입니다. 다만 프로그램을 컴파일하는 데도 시간이 듭니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 해석(interpretation) | 요리책을 한 줄씩 읽으며 요리 | 표현식 트리를 행마다 따라가며 `switch(node.type)`로 계산 |
-| 코드 생성(codegen) | 이 메뉴만 위한 전용 기계를 만듦 | 쿼리에 맞는 소스 코드나 IR을 만들어 기계어로 컴파일 |
+| 코드 생성(codegen) | 이 메뉴만 위한 전용 기계를 만듦 | 쿼리에 맞는 소스 코드나 중간 표현(IR)을 만든 뒤 CPU가 실행할 수 있는 기계어로 바꾸는 과정 |
 | Transpilation | 다른 언어로 번역해 외부 컴파일러에 맡김 | 쿼리 → C/C++ 소스 → gcc → 공유 라이브러리 로드(HIQUE) |
 | JIT | 실행 중에 바로 기계어로 | 쿼리 → LLVM IR → 메모리 안에서 컴파일·실행(HyPer, PostgreSQL JIT) |
 | LLVM IR | 컴파일러용 공용 중간 언어 | C보다 낮고 어셈블리보다 높은 수준의 코드, 최적화 패스 적용 가능 |

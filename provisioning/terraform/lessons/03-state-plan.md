@@ -4,7 +4,7 @@
 
 [과정](../curriculum.md) · [workspace 실습](../labs/workspaces.md) · [공통 CPU 실험](../../shared/labs/README.md) · [환경 준비](../../shared/environment.md)
 
-**한 줄 요약:** state는 "코드의 이 주소 = 실제 이 객체"를 적은 **장부**입니다. 두 사람이 동시에 장부를 고치지 못하게 **잠금(lock)**을 걸고, 승인한 변경만 실행되도록 **저장된 plan**을 씁니다.
+Terraform은 코드에 적은 주소와 실제 자원의 ID를 **state**에 함께 저장합니다. 여러 사람이 동시에 이 기록을 바꾸지 못하게 잠금을 걸고, 검토한 변경 계획을 파일로 저장해 적용합니다.
 
 이 강의를 마치면:
 
@@ -20,9 +20,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| State | 장부 | 주소 → 실제 객체 ID와 마지막으로 본 속성값. 기본 파일 `terraform.tfstate` |
-| Backend | 장부 보관 장소 | state를 어디에 저장하고 어떻게 잠글지. 기본 `local`, 실무는 S3·GCS·HCP Terraform 등 |
-| `lineage` | 장부 고유번호 | state가 처음 만들어질 때 정해지는 ID. 다른 장부와 섞이지 않게 구별 |
+| State | 장부 | 코드의 주소와 실제 자원의 ID, 마지막으로 확인한 속성값을 연결한 기록입니다. 기본 파일은 `terraform.tfstate`입니다. |
+| Backend | 장부 보관 장소 | state를 저장하고 잠그는 방법을 정합니다. 기본은 `local`이며 S3, GCS, HCP Terraform 등도 사용합니다. |
+| `lineage` | 장부 고유번호 | state를 처음 만들 때 부여하는 고유 ID입니다. 서로 다른 state를 구분합니다. |
 | `serial` | 장부 개정 번호 | 쓸 때마다 올라가는 숫자. 같은 lineage 안에서 순서 비교 |
 | State lock | 장부 대출 중 표시 | 쓰기 작업 중 다른 실행이 같은 state를 못 쓰게 막음 |
 | `terraform.tfstate.backup` | 직전 장부 사본 | local backend가 덮어쓰기 전 남기는 바로 전 버전 |

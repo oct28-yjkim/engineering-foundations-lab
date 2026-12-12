@@ -20,7 +20,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 딥러닝 시스템 | 자동차 엔진 | 모델을 정의·학습·실행하게 해 주는 라이브러리(PyTorch, TensorFlow, JAX) |
+| 딥러닝 시스템 | 자동차 엔진 | 신경망을 만들고 학습시키고 실행하는 데 쓰는 소프트웨어. PyTorch, TensorFlow, JAX 등이 있습니다. |
 | needle | 교육용 조립 키트 | CMU 10-414 과제에서 학생이 직접 만드는 PyTorch 비슷한 라이브러리(NEcessary Elements of Deep LEarning) |
 | needle-mini | 이 코스의 축소판 키트 | 이 저장소의 `labs/needle/`. numpy만 써서 약 1,100줄 |
 | 자동미분 | 계산 과정을 녹화해 거꾸로 재생 | 계산 그래프를 기록했다가 역순으로 기울기를 구하는 기법 |

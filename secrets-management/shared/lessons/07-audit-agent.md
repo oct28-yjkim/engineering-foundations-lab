@@ -4,7 +4,7 @@
 
 [용어 사전](glossary.md) · [OpenBao audit 문서](https://openbao.org/docs/audit/) · [Vault Agent 문서](https://developer.hashicorp.com/vault/docs/agent-and-proxy/agent)
 
-**한 줄 요약:** **Audit device**는 모든 요청과 응답을 한 줄씩 기록하는 블랙박스이고, 비밀 값은 HMAC으로 바꿔서 남깁니다. **Agent**는 앱 옆에서 대신 로그인하고 비밀을 파일로 만들어 주는 비서입니다.
+앱이 비밀번호를 읽어 간 시각은 기록하되 비밀번호 자체는 로그에 남기지 않아야 합니다. **Agent**가 앱을 대신해 로그인하고 비밀 값을 파일에 쓰는 동안 **Audit device**는 요청과 응답을 기록합니다. 비밀 값이 로그에서 어떻게 표시되는지 확인합니다.
 
 이 강의를 마치면:
 
@@ -16,11 +16,11 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Audit device | 블랙박스 | 요청·응답을 JSON 한 줄씩 기록하는 장치. `file`, `socket`, `syslog` |
-| HMAC 처리 | 지문만 남기기 | 비밀 값·토큰을 서버만 아는 키로 해시해 `hmac-sha256:…`으로 기록. 원래 값은 복원 불가 |
+| Audit device | 블랙박스 | 요청과 응답을 한 줄씩 JSON으로 기록합니다. `file`, `socket`, `syslog` 등으로 보낼 수 있습니다. |
+| HMAC 처리 | 지문만 남기기 | 비밀 값이나 토큰을 서버가 보관하는 키로 해시합니다. 로그에는 원문 대신 `hmac-sha256:…` 형태로 남습니다. |
 | `sys/audit-hash` | 지문 대조기 | "이 값의 지문이 로그의 그 지문과 같은가?" 확인 |
 | 요청/응답 쌍 | 들어올 때·나갈 때 기록 | 요청마다 `type:"request"`와 `type:"response"` 두 줄 |
-| Agent | 비서 | 앱 옆에서 로그인·토큰 갱신·비밀 조회·파일 렌더링을 대신하는 데몬 |
+| Agent | 비서 | 앱을 대신해 로그인하고 토큰을 갱신하며, 비밀 값을 읽어 앱이 사용할 파일에 쓰는 프로그램입니다. |
 | Auto-auth | 비서의 자동 출근 카드 | Agent가 AppRole·Kubernetes 등으로 스스로 로그인하고 토큰을 갱신 |
 | Sink | 토큰 보관함 | Agent가 받은 토큰을 써 두는 파일 |
 | Template | 서식 | `{{ with secret "…" }}` 문법으로 비밀을 설정 파일 모양으로 출력 |

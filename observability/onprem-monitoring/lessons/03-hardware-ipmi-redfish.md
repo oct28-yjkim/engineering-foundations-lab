@@ -4,7 +4,7 @@
 
 [DMTF Redfish](https://www.dmtf.org/standards/redfish) · [Redfish 스키마 가이드(DSP2046)](https://www.dmtf.org/dsp/DSP2046) · [json_exporter](https://github.com/prometheus-community/json_exporter) · [ipmi_exporter](https://github.com/prometheus-community/ipmi_exporter) · [smartctl_exporter](https://github.com/prometheus-community/smartctl_exporter)
 
-**한 줄 요약:** 클라우드에서는 보이지 않던 **팬·온도·전원 공급 장치(PSU)·디스크**가 온프레미스에서는 내 책임입니다. 서버 메인보드의 관리 칩 **BMC**가 이 값을 IPMI(옛 바이너리 프로토콜)나 **Redfish(HTTPS + JSON REST API)**로 알려 주고, exporter가 지표로 바꿉니다. 디스크 건강은 OS에서 `smartctl`로 읽습니다.
+운영체제가 멈췄을 때도 서버의 온도와 팬 상태를 확인할 방법이 있습니다. 별도 관리 장치인 BMC의 센서 값을 읽고, 운영체제에서 확인할 수 있는 디스크 상태와 구분합니다.
 
 이 강의를 마치면:
 
@@ -17,8 +17,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| BMC | 건물 관리실 | Baseboard Management Controller. 서버 전원이 꺼져도 대기 전력으로 동작하는 별도 컴퓨터. 벤더 이름: Dell iDRAC, HPE iLO, Lenovo XClarity, Supermicro IPMI |
-| IPMI | 옛날 무전기 | Intelligent Platform Management Interface. UDP 623, 바이너리 프로토콜. `ipmitool`·FreeIPMI로 읽음 |
+| BMC | 건물 관리실 | 서버의 전원과 온도, 팬 등을 관리하는 독립된 장치. 대기 전력이 공급되면 서버 본체가 꺼져도 작동합니다. |
+| IPMI | 옛날 무전기 | BMC에서 센서 값과 전원 상태 등을 읽는 통신 규약. 이 실습에서는 `ipmitool`을 씁니다. |
 | Redfish | 웹 API | DMTF 표준. HTTPS + JSON. `GET /redfish/v1/Chassis/1/Thermal` |
 | 센서(SDR) | 계기판 | 온도·전압·팬 RPM 값과 임계값 목록 |
 | SEL | 블랙박스 기록 | System Event Log. "PSU2 입력 끊김", "메모리 ECC 오류" 같은 하드웨어 사건 |

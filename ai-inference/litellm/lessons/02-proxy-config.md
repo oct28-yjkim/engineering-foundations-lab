@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#proxy) · [Proxy 빠른 시작](https://docs.litellm.ai/docs/proxy/quick_start) · [Docker 배포](https://docs.litellm.ai/docs/proxy/docker_quick_start) · [config.yaml 전체 항목](https://docs.litellm.ai/docs/proxy/config_settings) · [Health 엔드포인트](https://docs.litellm.ai/docs/proxy/health)
 
-**한 줄 요약:** Proxy는 `config.yaml` 하나로 움직입니다. `model_list`는 "별명 → 실제 공급자" 표, `litellm_settings`는 SDK 전역 설정(캐시·콜백), `router_settings`는 Router 설정(재시도·fallback), `general_settings`는 서버 설정(마스터 키·DB)입니다. 비밀 값은 `os.environ/변수이름`으로 적어 파일 밖에 둡니다.
+여러 앱이 `fast`라는 같은 이름으로 모델을 부른다면 실제 서버를 바꿀 때 어디를 고치면 될까요? LiteLLM Proxy의 `config.yaml`에서 `model_list`로 별명과 서버를 연결합니다. 비밀 키는 파일에 적지 않고 환경 변수에서 읽습니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| `model_list` | 내선 번호표 | `model_name`(별명) + `litellm_params`(실제 공급자·주소·키) + `model_info`(단가·문맥 길이) 목록 |
+| `model_list` | 내선 번호표 | 앱이 호출하는 별명(`model_name`)에 실제 공급자 설정(`litellm_params`)과 단가 등의 정보(`model_info`)를 연결합니다. |
 | `litellm_params` | 회선 설정 | SDK `completion()`에 그대로 넘어가는 인자. `model`, `api_base`, `api_key`, `timeout`, `weight` 등 |
 | `model_info` | 회선 메모 | 단가(`input_cost_per_token`), 문맥 길이(`max_input_tokens`) 등. 비용 계산·사전 점검에 사용 |
 | `litellm_settings` | 교환기 공통 규칙 | `litellm.xxx` 전역 변수. `cache`, `callbacks`, `drop_params`, `request_timeout` |

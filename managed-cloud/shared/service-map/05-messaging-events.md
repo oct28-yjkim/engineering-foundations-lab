@@ -1,5 +1,7 @@
 # 05 메시징·이벤트 — EventBridge(+Scheduler) · SNS · SQS · Kinesis Data Streams · Data Firehose · MSK
 
+주문 한 건을 작업자 한 곳에서 처리할지, 여러 서비스에 동시에 알릴지, 나중에 다시 읽을지에 따라 메시지를 전달하고 보관하는 방법이 달라집니다.
+
 [← 04 데이터](04-data.md) · [대응표 목록](README.md) · [다음: 06 보안·신원·거버넌스 →](06-security-governance.md)
 
 ●● 많이 씀 · ● 씀 · 표시 없음 = 비교용 참고

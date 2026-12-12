@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree)
 
-**한 줄 요약:** MergeTree는 INSERT마다 **정렬된 작은 묶음(part)** 을 만들고 나중에 합칩니다. 각 part는 8,192행 단위(granule)로 나뉘고, 정렬 키의 **듬성듬성한 목차(primary index)** 로 읽지 않아도 되는 granule을 건너뜁니다.
+주문 한 건을 찾으려고 표 전체를 읽어야 할까요? MergeTree는 새 데이터를 정렬해 **파트(part)**로 저장합니다. 파트 안에서는 대표 키를 보고 이번 실습의 8,192행짜리 묶음 중 어디를 읽을지 고릅니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | part | 한 번에 들어온 택배 상자 | INSERT 한 번(또는 merge 결과)으로 생기는 정렬된 데이터 묶음. 디렉터리 하나 |
-| merge | 작은 상자를 큰 상자로 다시 포장 | 같은 파티션의 part 여러 개를 정렬 순서대로 합쳐 새 part를 만듦 |
+| merge | 작은 상자를 큰 상자로 다시 포장 | 같은 파티션에 있는 여러 파일 묶음(part)을 정렬 순서를 유지하며 하나로 합치는 작업 |
 | partition | 월별 서랍 | `PARTITION BY` 값이 같은 part끼리 묶음. 서로 다른 파티션은 합치지 않음 |
 | granule | 책의 한 페이지 | 기본 8,192행. 읽기의 최소 단위 |
 | mark | 페이지 번호 책갈피 | granule이 열 파일의 어디서 시작하는지 |

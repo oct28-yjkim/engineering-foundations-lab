@@ -4,7 +4,7 @@
 
 [OpenTelemetry 개념](https://opentelemetry.io/docs/concepts/) · [Collector 구성](https://opentelemetry.io/docs/collector/configuration/) · [spanmetrics connector](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/spanmetricsconnector) · [Grafana Tempo](https://grafana.com/docs/tempo/latest/) · [TraceQL](https://grafana.com/docs/tempo/latest/traceql/) · [W3C Trace Context](https://www.w3.org/TR/trace-context/)
 
-**한 줄 요약:** 메트릭은 "느려졌다", 로그는 "이 서버에서 이런 일이 있었다"를 알려 주지만, **어느 서버의 어느 구간에서 시간이 걸렸는지**는 트레이스가 보여 줍니다. 앱이 OpenTelemetry SDK로 span을 만들어 **Collector**로 보내고, Collector가 **Tempo**에 저장하면서 트레이스로부터 요청 수·오류·지연 지표(RED)도 만듭니다.
+요청 하나가 여러 서버를 거쳤을 때 어느 작업에서 시간이 오래 걸렸을까요? 앱에서 각 작업의 시작과 끝을 기록하고, OpenTelemetry Collector를 거쳐 Tempo에 저장한 기록을 요청별로 이어 봅니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| trace | 택배 한 건의 배송 기록 | 요청 하나가 거친 모든 작업. 128비트 trace_id로 식별 |
-| span | 배송 구간 하나 | 작업 하나의 시작·끝·속성·상태. 부모 span을 가리켜 트리를 이룸 |
-| context 전파 | 송장 번호 붙이기 | 서비스 호출 때 `traceparent: 00-<trace_id>-<span_id>-01` 헤더로 ID를 넘김 |
+| trace | 택배 한 건의 배송 기록 | 요청 하나가 여러 서비스를 거치면서 수행한 작업을 같은 `trace_id`로 연결한 기록 |
+| span | 배송 구간 하나 | 요청 중 한 작업의 시작과 끝, 상태를 담은 기록. 부모 작업의 ID로 앞뒤 관계를 표시합니다. |
+| context 전파 | 송장 번호 붙이기 | 다른 서비스를 호출할 때 `traceparent` 헤더로 요청과 작업의 식별자를 넘기는 일 |
 | SDK·계측 | 바코드 찍는 직원 | 앱 안에서 span을 만드는 라이브러리(수동 또는 자동 계측) |
 | OTLP | 표준 택배 상자 | OpenTelemetry 전송 규격. gRPC 4317, HTTP 4318 |
 | Collector | 물류 센터 | 받아서(receiver) 가공하고(processor) 내보내는(exporter) 중간 서버 |

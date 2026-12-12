@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Streams](https://docs.nats.io/nats-concepts/jetstream/streams) · [Retention policies](https://docs.nats.io/learn/jetstream/retention-policies) · [Publishing](https://docs.nats.io/learn/jetstream/publishing)
 
-**한 줄 요약:** 스트림은 **"이 서브젝트들로 오는 메시지는 순번을 붙여 디스크에 보관한다"는 서버 쪽 규칙**입니다. 발행자는 PubAck(스트림 이름·순번)로 저장을 확인하고, 같은 `Nats-Msg-Id`를 다시 보내면 정해진 시간(기본 2분) 안에서는 한 번만 저장됩니다. 얼마나 오래 남는지는 ACK가 아니라 보존 정책(limits·interest·workqueue)과 한도(개수·크기·기간)가 정합니다.
+메시지를 보낸 직후 연결이 끊겨 저장 여부를 알 수 없습니다. JetStream에서는 저장 확인 응답인 PubAck로 스트림 이름과 순번을 확인합니다. 정해진 중복 제거 시간 안에 같은 ID로 다시 보내면 한 번만 저장됩니다.
 
 이 강의를 마치면:
 
@@ -18,9 +18,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 스트림(stream) | 서브젝트별 보관함 | 정해진 서브젝트 메시지를 순번(sequence)과 함께 저장하는 JetStream 객체 |
-| 순번(sequence) | 접수 번호 | 스트림에 저장될 때 1부터 붙는 번호. 지워져도 재사용 안 함 |
-| PubAck | 접수증 | JetStream 발행에 대한 서버 응답 `{stream, seq, duplicate}` |
+| 스트림(stream) | 서브젝트별 보관함 | 지정한 이름의 메시지를 받아 순서대로 저장하는 JetStream의 저장 단위 |
+| 순번(sequence) | 접수 번호 | 저장할 때 1부터 매기는 번호. 메시지를 지워도 번호는 다시 쓰지 않습니다. |
+| PubAck | 접수증 | 서버가 저장 결과로 돌려주는 응답. 스트림 이름, 순번, 중복 여부를 담습니다. |
 | 메시지 ID(`Nats-Msg-Id`) | 중복 접수 방지 번호 | 발행자가 헤더로 붙이는 고유 ID. 중복 제거 창 안에서 같은 ID는 한 번만 저장 |
 | 중복 제거 창(duplicate window) | 접수 기록을 기억하는 기간 | 메시지 ID를 기억하는 시간. 기본 2분 |
 | 보존 정책(retention) | 보관함을 비우는 규칙 | `limits`(한도까지 보관), `interest`(모든 소비자(consumer)가 ACK하면 삭제), `workqueue`(아무 소비자나 ACK하면 삭제) |

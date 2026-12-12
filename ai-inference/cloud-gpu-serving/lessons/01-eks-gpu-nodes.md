@@ -6,7 +6,7 @@
 
 > **실습비:** EKS 클러스터 $0.10/h + g6.xlarge(L4 24GB) $0.805/h(Auto Mode 관리비 별도). 클러스터 생성 15분 + GPU 테스트 15분 + 삭제 10분이면 **1회 약 $1~2**입니다.
 
-**한 줄 요약:** 쿠버네티스가 GPU를 쓰려면 노드에 **드라이버, 컨테이너 툴킷, 디바이스 플러그인** 세 가지가 있어야 합니다. **EKS Auto Mode는 이것을 노드 AMI에 넣어 두고, NodePool 규칙대로 GPU 노드를 필요할 때만 띄웁니다.** 일반(Managed Node Group) EKS에서는 NVIDIA **GPU Operator**가 이 세 가지를 DaemonSet으로 설치합니다.
+GPU가 달린 서버를 추가해도 컨테이너가 곧바로 GPU를 쓸 수 있는 건 아닙니다. 드라이버가 장치를 제어하고, 컨테이너 툴킷이 접근을 열고, 디바이스 플러그인이 쓸 수 있는 GPU 수를 쿠버네티스에 알립니다. EKS Auto Mode와 GPU Operator가 이 구성을 어떻게 준비하는지 비교합니다.
 
 이 강의를 마치면:
 
@@ -19,9 +19,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| NVIDIA 드라이버 | GPU 운전면허 | 커널 모듈 + 사용자 라이브러리. CUDA가 GPU에 말을 거는 통로 |
+| NVIDIA 드라이버 | GPU 운전면허 | 서버에서 GPU를 제어하고 CUDA 프로그램이 장치를 쓸 수 있게 합니다. |
 | 컨테이너 툴킷 | 컨테이너에 GPU 꽂아 주는 어댑터 | containerd가 컨테이너 안에 `/dev/nvidia*`와 드라이버 라이브러리를 넣게 함 |
-| 디바이스 플러그인 | GPU 재고 신고 | 노드의 GPU 수를 `nvidia.com/gpu` 자원으로 등록 |
+| 디바이스 플러그인 | GPU 재고 신고 | 쿠버네티스가 GPU를 배정할 수 있도록 노드의 GPU 수를 `nvidia.com/gpu`로 등록합니다. |
 | NodePool | 노드 주문서 | "g6.xlarge만, 온디맨드만, GPU 최대 2장, 비면 5분 뒤 반납" |
 | taint `nvidia.com/gpu:NoSchedule` | GPU 노드 출입 제한 | 일반 파드가 비싼 GPU 노드에 올라가지 못하게 막음 |
 | GPU Operator | GPU 설치 기사 | 위 세 가지 + DCGM exporter + 검증기를 DaemonSet으로 관리 |

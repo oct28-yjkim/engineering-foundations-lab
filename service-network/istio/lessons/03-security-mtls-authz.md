@@ -4,7 +4,7 @@
 
 [공식 문서: Security 개념](https://istio.io/latest/docs/concepts/security/) · [PeerAuthentication](https://istio.io/latest/docs/reference/config/security/peer_authentication/) · [AuthorizationPolicy](https://istio.io/latest/docs/reference/config/security/authorization-policy/) · [Mutual TLS Migration](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)
 
-**한 줄 요약:** istiod가 파드마다 **ServiceAccount 이름이 박힌 인증서(SPIFFE ID)**를 발급하고, sidecar끼리 mTLS로 서로 확인합니다. **PeerAuthentication은 "평문을 받을지"**, **AuthorizationPolicy는 "이 신원·메서드·경로를 허용할지"**를 정합니다.
+서비스가 상대방의 인증서를 확인해도 특정 경로로 보낸 요청이 거부될 수 있습니다. Istio에서는 mTLS로 호출한 서비스의 신원을 확인하고 인가 정책으로 그 서비스에 허용할 요청을 정합니다.
 
 이 강의를 마치면:
 
@@ -17,8 +17,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| mTLS | 서로 신분증 보여주기 | 서버만이 아니라 클라이언트도 인증서를 내는 TLS |
-| SPIFFE ID | 신분증의 이름 칸 | `spiffe://cluster.local/ns/<ns>/sa/<serviceaccount>`. 인증서 SAN(URI)에 들어감 |
+| mTLS | 서로 신분증 보여주기 | 서로 통신하는 양쪽이 각각 인증서를 제시하고 상대의 신원을 확인하는 방식 |
+| SPIFFE ID | 신분증의 이름 칸 | 인증서에 담긴 서비스의 식별자. `spiffe://cluster.local/ns/<ns>/sa/<serviceaccount>`에서 네임스페이스와 계정을 읽을 수 있습니다. |
 | istiod CA | 신분증 발급처 | 워크로드 인증서를 발급·자동 갱신(기본 24시간 유효) |
 | PeerAuthentication | 출입문 규칙 | `PERMISSIVE`: 평문·mTLS 둘 다 받음 / `STRICT`: mTLS만 / `DISABLE`: 평문만 |
 | AuthorizationPolicy | 출입 명단 | source(신원·namespace·IP)·operation(메서드·경로·포트)·when(조건)으로 ALLOW/DENY/CUSTOM/AUDIT |

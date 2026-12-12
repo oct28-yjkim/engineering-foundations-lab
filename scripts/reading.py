@@ -20,7 +20,9 @@ LINK = re.compile(r'<a href="[^"]+"[^>]*>.*?</a>')
 LINK_ROWS = re.compile(
     r'^<(blockquote|details|ul|ol|pre|table|div)\b[^>]*>.*?</\1>'
     r'|^<p>((?:← )?<a href="[^"\n]+"[^\n]*)</p>$', re.S | re.M)
-GOALS = re.compile(r'<p>이 강의를 마치면:?</p>\s*(<ul>\s*(?:<li>[^\n]*</li>\s*)+</ul>)')
+GOALS = re.compile(
+    r'<p>이 (?:강의를|강연을) 마치면(?::| 다음(?: 두 가지를|을) 할 수 있습니다\.)?</p>\s*'
+    r'(<ul>\s*(?:<li>[^\n]*</li>\s*)+</ul>)')
 TERMS = re.compile(
     r'(<h2 id="1-쉬운-말[^"]*">[^\n]*</h2>)\s*'
     r'(<table>\s*<thead>\s*<tr>\s*<th>용어</th>\s*'

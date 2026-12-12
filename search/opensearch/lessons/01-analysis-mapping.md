@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Text analysis](https://docs.opensearch.org/latest/analyzers/) · [Mappings](https://docs.opensearch.org/latest/mappings/) · [Analyze API](https://docs.opensearch.org/latest/api-reference/analyze-apis/)
 
-**한 줄 요약:** `text` 필드는 **분석기**가 문자열을 소문자 토큰으로 쪼개 역인덱스에 넣고, 검색어도 같은 분석기로 쪼갠 뒤 텀끼리 비교합니다. `keyword`는 쪼개지 않고 통째로 비교합니다. "검색이 안 된다"는 대부분 **저장된 텀과 검색 텀이 다른 것**이고, `_analyze`와 `_mapping`으로 확인할 수 있습니다.
+제목에 `Search`가 있는데 `search`로 찾으면 결과가 나올까요? `text` 필드에서는 **분석기**가 문장을 나누고 대소문자를 처리합니다. `keyword` 필드는 값 전체를 비교합니다. `_mapping`과 `_analyze`로 실제 비교에 쓰인 단어를 확인합니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 분석기(analyzer) | 책 내용을 찾아보기 카드로 옮기는 사람 | 문자 필터 + 토크나이저 1개 + 토큰 필터의 묶음 |
+| 분석기(analyzer) | 책 내용을 찾아보기 카드로 옮기는 사람 | 문장을 검색에 쓸 단위로 나누고 정리하는 기능. 문자 필터, 토크나이저 1개, 토큰 필터를 조합합니다. |
 | 문자 필터(char filter) | 오려 내기 | 토큰으로 자르기 전에 문자열을 고침(`html_strip` 등) |
 | 토크나이저(tokenizer) | 가위 | 문자열을 토큰으로 자름. `standard`는 공백·문장부호 기준 |
 | 토큰 필터(token filter) | 카드 다듬기 | 소문자화(`lowercase`), 어간 추출(`stemmer`), 불용어 제거, 동의어 |

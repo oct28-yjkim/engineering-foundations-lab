@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Execution Format](https://duckdb.org/docs/2.0/internals/vector) · [Profiling](https://duckdb.org/docs/2.0/dev/profiling)
 
-**한 줄 요약:** DuckDB는 행을 하나씩이 아니라 **2,048행 묶음(vector)** 으로 처리하고, 쿼리를 **파이프라인**으로 쪼개서 **row group 단위로 여러 스레드에 나눠** 실행합니다. `EXPLAIN ANALYZE`로 이 과정을 연산자별 행 수·시간으로 확인합니다.
+시간이 오래 걸린 쿼리에서 읽기와 집계 중 어느 쪽이 느렸을까요? DuckDB는 최대 2,048행씩 묶어 처리합니다. **`EXPLAIN ANALYZE`**로 각 단계를 통과한 행 수와 소요 시간을 확인합니다.
 
 이 강의를 마치면:
 
@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Vector | 택배 한 상자에 2,048개 담기 | 연산자 사이를 오가는 데이터 묶음. 한 열의 값 2,048개 |
+| Vector | 택배 한 상자에 2,048개 담기 | 한 열의 값을 한 번에 최대 2,048개씩 모아 다음 처리 단계로 넘기는 단위 |
 | 연산자(Operator) | 공장 작업대 | Scan, Filter, Projection, Hash Join, Hash Group By 등 |
 | 파이프라인(Pipeline) | 컨베이어 벨트 한 줄 | 중간에 멈추지 않고 이어서 처리되는 연산자 묶음 |
 | Sink (파이프라인 끝) | 벨트 끝의 큰 통 | 결과를 다 모아야 다음으로 갈 수 있는 지점. 해시 테이블 만들기, 정렬, 집계 |

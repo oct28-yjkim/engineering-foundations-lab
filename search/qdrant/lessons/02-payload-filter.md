@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: Payload](https://qdrant.tech/documentation/manage-data/payload/) · [Filtering](https://qdrant.tech/documentation/search/filtering/) · [Indexing](https://qdrant.tech/documentation/manage-data/indexing/)
 
-**한 줄 요약:** 필터는 유사도를 계산하기 전에 **어떤 포인트가 후보가 될 자격이 있는지**를 페이로드로 정합니다. 조건은 `must`(모두)·`should`(하나 이상)·`must_not`(제외)로 묶고, 값의 **타입까지** 같아야 맞습니다. 자주 거는 필드에는 페이로드 인덱스를 만들어 필터를 빠르게 하고, `facet`(값별 개수)·`order_by`(페이로드 정렬)처럼 인덱스가 있어야만 되는 기능을 엽니다.
+우리 팀 문서만 검색하려면 문서와 함께 저장한 팀 정보에 조건을 겁니다. 이 추가 정보가 **페이로드**입니다. 값이 같아 보여도 숫자와 문자열은 구별됩니다. 필터가 기대대로 동작하는지 확인한 뒤 자주 찾는 항목에 인덱스를 만듭니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 페이로드(payload) | 카드 뒷면 메모 | 포인트에 붙은 JSON. 키 경로(`offers[].color`)로 조건을 검 |
+| 페이로드(payload) | 카드 뒷면 메모 | 문서에 붙인 팀 이름이나 상품 색상 같은 추가 정보. JSON으로 저장하고 `offers[].color`처럼 경로를 지정해 검색합니다. |
 | 필터(filter) | 입장 조건 | `{"must":[...],"should":[...],"must_not":[...]}`. 조건을 통과한 포인트만 유사도 순위에 들어감 |
 | `match` | 값이 같나 | `{"value":x}` 정확히 같음, `{"any":[...]}` 하나라도, `{"except":[...]}` 그 외 |
 | `range` | 범위 안인가 | `gt`·`gte`·`lt`·`lte`. 숫자(그리고 `datetime_range`는 시각) |

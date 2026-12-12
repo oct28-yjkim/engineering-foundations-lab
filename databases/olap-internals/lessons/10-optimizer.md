@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#10-옵티마이저) · 원 강의 [#13 Optimizer Implementation 1](https://www.youtube.com/watch?v=DwX0X8CyBSg), [#14 Optimizer 2](https://www.youtube.com/watch?v=B9gJa5ZLg8s), [#15 Adaptive Query Optimization](https://www.youtube.com/watch?v=anVC4AJeXqw) · 필수 논문 [An Overview of Query Optimization (Chaudhuri, PODS 1998)](https://15721.courses.cs.cmu.edu/spring2024/papers/13-optimizer1/chaudhuri-pods1998.pdf), [Unnesting Arbitrary Queries (BTW 2015)](https://15721.courses.cs.cmu.edu/spring2024/papers/14-optimizer2/neumann-btw2015.pdf), [Plan Stitch (SIGMOD 2019)](https://15721.courses.cs.cmu.edu/spring2024/papers/15-optimizer3/p1123-ding.pdf)
 
-**한 줄 요약:** SQL은 "무엇을"만 말하고 "어떻게"는 옵티마이저가 정한다. 규칙(휴리스틱)으로 확실히 좋은 변환을 먼저 하고, 조인 순서처럼 경우의 수가 폭발하는 결정은 비용을 추정해 탐색한다. 탐색 방식은 System R의 bottom-up 동적 계획법과 Cascades의 top-down memo 탐색 두 갈래다. 추정은 자주 틀리므로 최근에는 **실행하면서 고치는(adaptive)** 방향으로 간다. 데이터베이스에서 가장 어렵고, 가장 차이가 큰 부분이다.
+여러 표를 연결할 때 어느 표부터 읽어야 중간 결과가 작아질까요? **옵티마이저**는 조건을 먼저 적용해 후보를 줄이고, 여러 조인 순서의 비용을 비교합니다. 실행 도중 예상이 빗나갔을 때 계획을 바꾸는 방법도 살펴봅니다.
 
 이 강의를 마치면:
 
@@ -17,7 +17,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 논리 계획 | 요리 순서 개요 | 무엇을 할지(조인, 필터, 집계)만 정한 트리 |
-| 물리 계획 | 어떤 도구로 할지까지 | 해시 조인 vs 정렬 병합, 순차 스캔 vs 인덱스 |
+| 물리 계획 | 어떤 도구로 할지까지 | 표를 순서대로 읽을지 인덱스를 쓸지, 두 표를 어떤 방법으로 연결할지 정한 계획 |
 | 휴리스틱(규칙) | 항상 옳은 요령 | "필터는 최대한 아래로" 같은 무조건 적용하는 변환 |
 | 비용 기반 탐색 | 견적을 여러 개 받아 비교 | 후보 계획마다 비용을 추정해 최솟값 선택 |
 | 동적 계획법(DP) | 작은 조합의 최선을 기록해 큰 조합에 재사용 | {A,B}의 최선 순서를 저장했다가 {A,B,C} 계산에 씀 |

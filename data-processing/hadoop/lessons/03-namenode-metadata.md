@@ -26,7 +26,7 @@
 | fsimage | 장부를 통째로 복사해 둔 사진 | 어느 시점의 이름 공간 전체(디렉터리·파일·블록 ID 목록·권한)를 담은 파일. `fsimage_<트랜잭션 ID>` |
 | edits(편집 로그) | 사진 뒤에 적은 변경 메모 | fsimage 이후의 변경을 순서대로 적은 로그. `edits_<시작>-<끝>`(닫힌 구간), `edits_inprogress_<시작>`(쓰는 중) |
 | 트랜잭션 ID(txid) | 변경 메모 번호 | 이름 공간을 바꾸는 연산마다 1씩 증가하는 번호 |
-| seen_txid | 마지막으로 본 메모 번호 | 재시작할 때 여기까지 edits가 있어야 한다는 확인용 숫자 |
+| seen_txid | 마지막으로 본 메모 번호 | 재시작할 때 변경 기록이 필요한 지점까지 남아 있는지 확인하는 번호 |
 | 체크포인트(checkpoint) | 사진을 새로 찍기 | fsimage + edits를 합쳐 새 fsimage를 만드는 것. Standby NameNode나 Secondary NameNode가 주기적으로 수행 |
 | 안전 모드(safe mode) | 개점 준비 중 | 읽기만 되고 이름 공간 변경·복제는 막힌 상태. 시작 직후 블록의 99.9%가 보고될 때까지 |
 | Secondary NameNode | 사진 찍어 주는 조수 | HA가 아닐 때 체크포인트만 대신 해 주는 프로세스. 이름과 달리 대기 NameNode가 아님 |

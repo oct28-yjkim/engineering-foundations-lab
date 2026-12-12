@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 소비자](https://docs.nats.io/nats-concepts/jetstream/consumers) · [Ack responses and redelivery](https://docs.nats.io/learn/jetstream/acknowledgment) · [Pull consumers](https://docs.nats.io/learn/jetstream/pull-consumers)
 
-**한 줄 요약:** 소비자는 **스트림을 읽는 사람마다 서버가 들고 있는 열람 기록**입니다. 어디까지 전달했는지(delivered), 어디까지 빈틈없이 확인받았는지(ack_floor), 전달했지만 아직 확인 안 된 것(ack pending)을 기억합니다. 확인(ACK)이 30초(AckWait) 안에 안 오면 같은 메시지를 다시 줍니다. 그래서 JetStream의 기본 보장은 **최소 한 번(at-least-once)**이고, 업무 중복은 처리하는 쪽이 막아야 합니다.
+메시지를 처리했어도 서버가 정해진 시간 안에 확인 응답(ACK)을 받지 못하면 같은 메시지를 다시 보낼 수 있습니다. JetStream에 남은 전달 기록과 확인 기록을 비교해 재전송 이유를 찾습니다.
 
 이 강의를 마치면:
 
@@ -18,8 +18,8 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 소비자(consumer) | 열람 기록 카드 | 스트림의 어떤 메시지를 어떤 규칙으로 전달·확인할지 서버가 관리하는 상태 |
-| durable | 이름 붙은 카드 | 이름이 있어 클라이언트가 끊겨도 서버에 남는 소비자. 이름 없는 것은 ephemeral(쓰지 않으면 사라짐) |
+| 소비자(consumer) | 열람 기록 카드 | 어떤 메시지를 보냈고 어디까지 처리 확인을 받았는지 서버가 관리하는 상태 |
+| durable | 이름 붙은 카드 | 프로그램의 연결이 끊긴 후에도 전달 기록을 유지할 수 있도록 이름을 붙인 소비자 |
 | pull / push | 내가 가서 가져옴 / 집으로 배달 | pull은 클라이언트가 `fetch(N)`으로 요청, push는 서버가 정해진 서브젝트로 계속 보냄. 새 코드는 pull 권장 |
 | 전달 순번(consumer_seq) | 카드에 적힌 전달 횟수 | 이 소비자가 전달을 시도할 때마다 1 증가. 재전달도 증가 |
 | delivered | 어디까지 줬나 | 마지막으로 전달한 stream_seq·consumer_seq |

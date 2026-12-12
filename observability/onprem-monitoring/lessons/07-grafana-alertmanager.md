@@ -4,7 +4,7 @@
 
 [Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/) · [Prometheus 알림 규칙](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) · [Alertmanager 설정](https://prometheus.io/docs/alerting/latest/configuration/) · [amtool](https://github.com/prometheus/alertmanager#amtool) · [Google SRE — 알림 원칙](https://sre.google/sre-book/monitoring-distributed-systems/)
 
-**한 줄 요약:** Grafana는 여러 저장소(Thanos·Loki·Tempo·Alertmanager)를 한 화면에 모으고, Alertmanager는 Prometheus·Loki가 보낸 알림을 **묶고(group), 원인 알림이 있으면 결과 알림을 누르고(inhibit), 작업 중에는 잠재우고(silence), 두 대가 중복 없이** 알맞은 채널로 보냅니다. 온프레미스 모니터링에서 사람이 지치지 않게 하는 마지막 단계입니다.
+한 장비의 장애로 여러 서비스에서 동시에 경보가 울릴 수 있습니다. Grafana에서 관련 지표와 로그를 함께 살펴보고, Alertmanager에서 같은 원인의 알림을 묶어 담당자에게 보냅니다.
 
 이 강의를 마치면:
 
@@ -18,9 +18,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| provisioning | 설계도로 짓기 | 데이터 소스·대시보드를 YAML·JSON 파일로 정의해 Grafana가 기동 때 읽음 |
-| 알림 규칙 | 경보 조건 | `expr`이 참인 시계열마다 알림 하나. `for` 동안 계속 참이어야 firing |
-| pending | 경보 대기 | 조건은 참이지만 `for` 시간이 아직 안 지남 |
+| provisioning | 설계도로 짓기 | Grafana가 시작할 때 데이터 소스와 대시보드를 설정 파일에서 불러오는 방식 |
+| 알림 규칙 | 경보 조건 | 어떤 지표가 어느 조건을 얼마 동안 만족하면 알림을 보낼지 정한 기준 |
+| pending | 경보 대기 | 조건은 충족했지만 알림을 보내기까지 정한 시간(`for`)이 지나지 않은 상태 |
 | 라우팅 트리 | 우편 분류 | 라벨(`severity`, `team`)로 받는 사람(receiver)을 고름 |
 | group_by | 한 봉투에 담기 | 같은 라벨 값의 알림을 한 번에 보냄. `group_wait` 동안 모았다가 발송 |
 | inhibit | 원인만 알리기 | A 알림이 울리는 동안 관련 B 알림을 보내지 않음(스위치 다운 → 그 뒤 서버 다운 알림 생략) |

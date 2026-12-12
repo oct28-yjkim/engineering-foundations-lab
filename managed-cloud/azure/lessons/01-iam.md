@@ -2,7 +2,7 @@
 
 [← Azure 00](00-subscription-guardrails.md) · [Azure 코스](../README.md) · [공통 강의 01](../../shared/lessons/01-iam.md) · [다음: Azure 02 네트워크 →](02-network.md)
 
-**한 줄 요약:** Azure 권한은 **두 체계**입니다. Entra ID 역할은 "디렉터리(사용자·앱)" 관리, **Azure RBAC**는 "구독·리소스" 관리. 리소스 그룹 범위에 Reader를 가진 서비스 주체로 로그인해 조회는 성공·생성은 거부되는 것을 확인하고, 관리 ID(managed identity)를 만들어 03 AKS에서 씁니다.
+사용자 계정을 관리할 수 있어도 가상 머신을 만들 권한은 없을 수 있습니다. **Entra ID 역할**은 사용자와 앱을, **Azure RBAC**는 구독 안의 자원을 관리할 권한을 정합니다. 리소스 그룹에 Reader 역할을 부여한 프로그램으로 조회와 생성을 시도하고 03강 AKS에서 쓸 관리 ID를 만듭니다.
 
 ## 1. Azure에서의 이름
 

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#realtime) · [공식 문서: Realtime](https://supabase.com/docs/guides/realtime) · [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes) · [Realtime Authorization](https://supabase.com/docs/guides/realtime/authorization) · [Protocol](https://supabase.com/docs/guides/realtime/protocol)
 
-**한 줄 요약:** Realtime은 WebSocket 위에 **채널**을 열고 세 가지를 실어 나릅니다. **Postgres Changes**(테이블 변경을 WAL에서 읽어 RLS로 걸러 전달), **Broadcast**(클라이언트끼리 또는 DB에서 보내는 메시지), **Presence**(지금 접속한 사람 목록)입니다. 전달은 "지금 연결된 사람에게 한 번"이고 저장되지 않으므로, 끊겼던 동안의 변경은 Data API로 다시 읽어야 합니다.
+메모를 고치면 다른 사용자의 화면도 바로 바뀝니다. 이때 Realtime은 **채널**을 통해 변경 소식을 전합니다. DB 변경, 사용자 메시지, 접속자 목록을 각각 구독해 보고 연결이 끊긴 동안 놓친 변경은 Data API로 다시 읽습니다.
 
 이 강의를 마치면:
 
@@ -17,11 +17,11 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 채널(channel) | 무전기 채널 | 이름(topic)으로 구분되는 대화방. 프로토콜상 `realtime:<이름>` |
-| Postgres Changes | 장부 변경 알림 | 발행에 넣은 테이블의 INSERT·UPDATE·DELETE를 구독자에게 전달 |
+| 채널(channel) | 무전기 채널 | 같은 주제의 메시지를 주고받으려는 사용자가 구독하는 단위입니다. `realtime:<이름>`으로 구분합니다. |
+| Postgres Changes | 장부 변경 알림 | 구독한 테이블에서 행이 추가·수정·삭제되면 해당 변경 내용을 알려 줍니다. |
 | Broadcast | 확성기 | 채널에 보낸 임의 JSON 메시지를 같은 채널 구독자에게 전달 |
 | Presence | 출석부 | 채널에 누가 있는지 상태를 공유. 들어오고 나갈 때 `presence_diff` |
-| WAL | 장부 원본 일지 | Postgres의 변경 기록(Write-Ahead Log) |
+| WAL | 장부 원본 일지 | Postgres가 데이터 변경 내용을 미리 기록하는 로그입니다. Realtime은 이 기록을 읽어 변경 사실을 알립니다. |
 | 논리 복제 슬롯(logical replication slot) | 일지 읽기 책갈피 | 어디까지 읽었는지 기억하는 표시. 읽어 가지 않으면 WAL이 쌓임 |
 | 발행(publication) | 알림 대상 목록 | `supabase_realtime`에 넣은 테이블만 변경을 내보냄 |
 | 비공개 채널(private channel) | 출입 명부가 있는 방 | join할 때 `realtime.messages`의 RLS 정책으로 권한 확인 |

@@ -1,5 +1,7 @@
 # K01–K02. 이벤트 로그와 저장 구조
 
+같은 주문을 두 번 보냈을 때 Kafka에 기록된 위치가 다르면 서로 다른 주문일까요? 업무에서 주문을 구분하는 값과 파티션에서 메시지의 위치를 나타내는 번호를 비교합니다.
+
 [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](02-producer-replication.md)
 
 [커리큘럼](../curriculum.md) · 다음: [생산자와 복제](02-producer-replication.md)

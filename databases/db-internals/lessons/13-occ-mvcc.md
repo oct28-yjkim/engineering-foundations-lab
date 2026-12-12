@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#13-낙관적-제어와-mvcc) · 원 강의 [#19 Timestamp Ordering](https://www.youtube.com/watch?v=risHwKeWbBM) · [#20 MVCC](https://www.youtube.com/watch?v=tUFha9-DuSk) · 노트 [20-timestampordering.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/20-timestampordering.pdf) · [21-multiversioning.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/21-multiversioning.pdf)
 
-**한 줄 요약:** 대부분의 트랜잭션은 짧고 충돌이 드물다. 그래서 **잠그지 않고 실행한 뒤 커밋 때 검사**(OCC)하거나, **값을 덮어쓰지 않고 버전을 여러 개 남겨**(MVCC) 읽기와 쓰기가 서로를 막지 않게 한다. MVCC 위의 스냅샷 격리(SI)는 대부분의 이상을 막지만 **쓰기 치우침**은 못 막는다.
+여러 작업이 같은 데이터를 읽고 쓸 때, 일단 실행한 뒤 확정 직전에 충돌을 검사하는 방식이 **OCC**입니다. **MVCC**는 이전 값도 남겨 읽는 작업마다 알맞은 버전을 보여 줍니다. 서로 다른 행을 고쳤는데도 전체 조건이 어긋나는 사례를 살펴봅니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 타임스탬프 순서(T/O) | 번호표 순서 | 타임스탬프가 작은 트랜잭션이 직렬 순서에서 앞 |
-| OCC | 일단 쓰고 제출할 때 검사 | 개인 작업 공간에서 실행 → 검증 → 쓰기 |
+| OCC | 일단 쓰고 제출할 때 검사 | 각자 별도로 변경을 준비하고 충돌이 없는지 검사한 다음 결과를 반영하는 방식 |
 | 팬텀 | 세는 동안 손님이 들어옴 | 조건 조회를 두 번 했더니 새 행이 나타남 |
 | gap 잠금 | 빈자리 예약 | 인덱스 키 사이 빈 구간에 삽입을 막는 잠금 |
 | MVCC | 문서 버전 기록 | 갱신마다 새 버전, 트랜잭션은 자기 시점에 맞는 버전만 봄 |

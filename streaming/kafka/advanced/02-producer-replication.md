@@ -1,5 +1,7 @@
 # K03–K04. 생산자(producer)의 상태와 복제된 로그
 
+생산자가 성공 응답을 기다리던 중 연결이 끊겼습니다. 브로커가 어느 시점에 응답하는지, 복제본에 어디까지 기록됐는지 확인해 다시 보낼 때의 영향을 판단합니다.
+
 [← 이전 강의](01-log-storage.md) · [학습 순서·지원 범위](../learning-path.md) · [다음 강의 →](03-consumer-groups.md)
 
 [커리큘럼](../curriculum.md) · 이전: [저장 구조](01-log-storage.md) · 다음: [소비자](03-consumer-groups.md)

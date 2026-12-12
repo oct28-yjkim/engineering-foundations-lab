@@ -20,9 +20,9 @@ Vault와 OpenBao는 이런 값을 한곳에 보관하고, 요청한 쪽의 신�
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Secret | 금고 안 서류 | DB 비밀번호, API 키, 인증서 같은 민감한 값 |
-| Path | 서랍 주소 | 모든 것은 `secret/data/app`처럼 경로로 부름. API 주소는 `/v1/<경로>` |
-| Secrets engine | 서랍장 종류 | 경로 아래에서 실제 일을 하는 모듈. KV(보관), Database(계정 발급), Transit(암호화), PKI(인증서) |
+| Secret | 금고 안 서류 | DB 비밀번호, API 키처럼 허용된 사용자나 프로그램만 읽어야 하는 값입니다. |
+| Path | 서랍 주소 | 이름을 통해 값이나 기능을 찾는 주소입니다. `secret/data/app` 같은 경로를 API에서 쓸 때는 `/v1/<경로>`로 요청합니다. |
+| Secrets engine | 서랍장 종류 | 경로별로 기능을 제공하는 모듈입니다. KV는 값 보관, Database는 계정 발급, Transit은 암호화, PKI는 인증서 발급을 맡습니다. |
 | Mount | 서랍장 설치 위치 | 엔진을 어느 경로에 붙였나. `secret/`에 KV v2가 붙어 있는 식 |
 | Auth method | 신분 확인 창구 | userpass, AppRole, Kubernetes, JWT/OIDC 등. 통과하면 토큰을 줌 |
 | Token | 출입증 | 모든 요청에 `X-Vault-Token` 헤더로 붙이는 문자열 |

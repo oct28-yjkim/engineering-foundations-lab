@@ -4,7 +4,7 @@
 
 [과정](../README.md) · [공식 문서: dependency 블록](https://docs.terragrunt.com/reference/hcl/blocks/#dependency) · [실행 큐](https://docs.terragrunt.com/features/stacks/run-queue/)
 
-**한 줄 요약:** `dependency` 블록은 **"다른 unit의 output을 내 입력으로 쓴다"**는 선언입니다. Terragrunt는 이 선언을 모아 화살표 그림(DAG)을 만들고, `run --all` 때 그 순서대로 unit을 줄 세워(큐) 실행합니다.
+한 작업의 결과가 다음 작업에 필요하면 `dependency`에 그 관계를 적습니다. Terragrunt는 이 정보를 보고 실행 순서를 정합니다. `run --all`로 작업 네 개를 실행해 어떤 작업이 동시에 시작되고 어떤 작업이 결과를 기다리는지 로그에서 확인합니다.
 
 이 강의를 마치면:
 
@@ -18,12 +18,12 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| `dependency "x"` | "x팀 결과물을 받아 쓴다" | `config_path`의 unit에서 `terraform output -json`을 읽어 `dependency.x.outputs.*`로 제공. 실행 순서도 생김 |
-| `dependencies { paths = [...] }` | "x팀 다음에 하겠다" | 값은 안 받고 **순서만** 정함 |
+| `dependency "x"` | "x팀 결과물을 받아 쓴다" | `config_path`가 가리키는 작업의 결과를 `terraform output -json`으로 읽어 `dependency.x.outputs.*`로 제공합니다. 실행 순서도 정해집니다. |
+| `dependencies { paths = [...] }` | "x팀 다음에 하겠다" | 다른 작업의 결과값을 가져오지 않고 그 작업이 끝난 뒤에 실행하도록 지정합니다. |
 | `mock_outputs` | 견본품 | 상대 unit이 아직 적용 전이라 output이 없을 때 쓸 가짜 값 |
 | `mock_outputs_allowed_terraform_commands` | 견본품 허용 범위 | 가짜 값을 쓸 수 있는 명령. 보통 `["validate", "plan"]`. apply에서는 진짜 값 필수 |
 | DAG | 선후 관계 화살표 그림 | 순환 없는 의존 그래프. Terraform 리소스 그래프와 별개로 **unit 단위** |
-| 실행 큐 | 은행 번호표 | `run --all`이 DAG를 보고 "앞 unit이 끝난 것"부터 꺼내 실행 |
+| 실행 큐 | 은행 번호표 | `run --all`이 먼저 필요한 작업이 끝난 순서에 따라 실행할 대상을 고르는 대기열입니다. |
 | `--parallelism N` | 창구 수 | 동시에 실행할 unit 최대 개수 |
 | early exit | 앞사람 실패로 접수 취소 | 의존하는 unit이 실패해서 실행하지 않고 끝난 상태 |
 

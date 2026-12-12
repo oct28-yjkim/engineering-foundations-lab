@@ -4,7 +4,7 @@
 
 [공식 문서: Network Policy](https://docs.cilium.io/en/stable/security/policy/) · [L7 HTTP 정책](https://docs.cilium.io/en/stable/security/policy/language/#layer-7-examples) · [Hubble 설정](https://docs.cilium.io/en/stable/observability/hubble/setup/) · [Hubble CLI](https://docs.cilium.io/en/stable/observability/hubble/hubble-cli/) · [Troubleshooting](https://docs.cilium.io/en/stable/operations/troubleshooting/)
 
-**한 줄 요약:** Cilium은 IP가 아니라 **label로 만든 identity(신원 번호)**로 정책을 집행하고, **Hubble은 노드에서 eBPF가 본 모든 연결·HTTP 요청을 "허용/차단 + 이유"와 함께** 보여 줍니다. Gateway 장애는 **status → 번역된 Envoy 설정 → 노드 LB → Hubble 흐름** 순서로 좁힙니다.
+Gateway에 경로를 등록했는데도 앱에 요청이 도착하지 않습니다. 설정이 적용됐는지 먼저 확인하고, Hubble에서 실제로 어떤 연결이 허용되거나 차단됐는지 찾습니다.
 
 이 강의를 마치면:
 
@@ -17,9 +17,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Identity | 사원증 번호 | 같은 label 집합의 파드에 붙는 숫자 ID. 정책은 이 번호로 비교 |
-| Reserved identity | 외부인·특수 출입증 | `world`(클러스터 밖), `host`(노드), `ingress`(Gateway/Ingress의 Envoy) 등 |
-| CiliumNetworkPolicy (CNP) | 출입 규칙 | Kubernetes NetworkPolicy 확장. endpointSelector, ingress/egress, entities, L7 규칙 |
+| Identity | 사원증 번호 | 파드에 붙은 보안 관련 라벨을 바탕으로 Cilium이 부여하는 번호. 정책을 적용할 대상을 구분합니다. |
+| Reserved identity | 외부인·특수 출입증 | 클러스터 외부(`world`), 노드(`host`), 게이트웨이 프록시(`ingress`) 등에 미리 지정한 신원 |
+| CiliumNetworkPolicy (CNP) | 출입 규칙 | 어떤 파드의 연결을 허용할지 정하는 Cilium 정책. 요청 방향과 HTTP 경로 등으로 조건을 지정할 수 있습니다. |
 | Default deny | 명단 없으면 출입 금지 | 어떤 파드에 ingress 규칙이 하나라도 생기면 나머지 ingress는 차단 |
 | L7 정책 | 들어온 뒤 할 수 있는 일 제한 | HTTP 메서드·경로 단위 허용. Cilium의 Envoy가 집행, 위반 시 403 |
 | Hubble | 출입 기록 CCTV | eBPF가 본 흐름(flow)을 수집. `hubble observe`로 조회 |

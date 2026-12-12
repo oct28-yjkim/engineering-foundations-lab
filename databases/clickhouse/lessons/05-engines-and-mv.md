@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서](https://clickhouse.com/docs/engines/table-engines/mergetree-family)
 
-**한 줄 요약:** Replacing·Aggregating 같은 엔진은 **merge할 때 행을 합치는 규칙**을 더한 MergeTree입니다. Materialized View는 **INSERT가 들어올 때마다 실행되는 트리거**입니다. 둘 다 "언젠가 정리된다"는 약속이라서, 지금 정확한 답이 필요하면 쿼리에서 한 번 더 합쳐야 합니다.
+같은 주문의 이전 값과 수정한 값을 모두 넣었습니다. ReplacingMergeTree가 **병합**을 마치기 전에는 두 행이 함께 보일 수 있습니다. 최신 값만 읽는 방법을 알아보고, 입력할 때마다 계산하는 뷰에서도 합계가 맞는지 확인합니다.
 
 이 강의를 마치면:
 
@@ -23,7 +23,7 @@
 | `FINAL` | 지금 바로 정리한 척 보기 | 읽는 순간 merge 규칙을 적용해서 결과를 냄. 테이블 파일은 바꾸지 않음 |
 | AggregatingMergeTree | 반쯤 계산한 메모를 합치는 서랍 | 정렬 키가 같은 행의 집계 상태(`-State`)를 merge 때 합침 |
 | `-State` / `-Merge` | 중간 계산 메모 / 메모 합쳐 답 내기 | `uniqState(x)`는 중간 상태(바이너리), `uniqMerge(s)`는 상태를 합쳐 최종 숫자로 |
-| Materialized View(MV) | 우편함에 붙은 자동 복사기 | 원본에 INSERT된 **그 블록만** SELECT해서 대상 테이블에 넣는 트리거 |
+| Materialized View(MV) | 우편함에 붙은 자동 복사기 | 원본에 새로 들어온 행 묶음에만 SELECT를 실행하고 그 결과를 대상 표에 저장하는 기능 |
 | backfill | 복사기 설치 전 편지 다시 넣기 | MV 생성 전부터 있던 데이터를 `INSERT ... SELECT`로 직접 넣는 작업 |
 | Refreshable MV | 정해진 시각에 다시 찍는 사진 | `REFRESH EVERY`마다 SELECT 전체를 다시 실행해 결과를 통째로 바꿈 |
 | Projection | 같은 책을 다른 순서로 엮은 찾아보기 | 테이블 안에 다른 정렬 순서(또는 미리 집계)의 사본을 숨겨 두고 옵티마이저가 골라 씀 |

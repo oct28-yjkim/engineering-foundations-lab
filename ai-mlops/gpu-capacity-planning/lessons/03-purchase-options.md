@@ -4,14 +4,14 @@
 
 [용어 사전](../glossary.md) · [튜토리얼: 구매 옵션](https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/purchase-options/) · [리전 선택 고려사항](https://awslabs.github.io/accelerated-compute-tutorials/ko/ai-infra/self-hosted-llm-considerations/)
 
-**한 줄 요약:** GPU 구매는 **확실성(지금 꼭 있어야 하나)과 가격(얼마나 할인받나)의 교환**입니다. 상시 서비스는 On-Demand + Savings Plans(필요하면 ODCR로 자리 확보), 기간이 정해진 학습은 Capacity Blocks, 끊겨도 되는 작업은 Spot을 씁니다.
+중간에 멈춰도 다시 시작할 수 있는 작업과 정해진 날에 시작해야 하는 학습에는 다른 구매 조건이 필요합니다. Spot은 작업이 도중에 멈출 수 있고, 온디맨드는 원하는 시점에 자리가 없을 수 있습니다. 이 두 방식과 미리 예약하는 방식의 비용을 비교합니다.
 
 ## 1. 쉬운 말로 먼저
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | On-Demand (OD) | 택시 잡기 | 쓸 때 시작, 초 단위 과금. 재고가 없으면 `InsufficientInstanceCapacity` |
-| ODCR | 식당 자리 예약 (노쇼 요금 있음) | 특정 AZ에 용량을 잡아 둠. 안 써도 OD 요금 청구, 기간 약정 없음 |
+| ODCR | 식당 자리 예약 (노쇼 요금 있음) | 특정 가용 영역(AZ)에 서버를 확보합니다. 기간 약정은 없지만 쓰지 않아도 온디맨드 요금을 냅니다. |
 | Capacity Blocks for ML | 콘도 기간 예약 | GPU 인스턴스를 정해진 날짜·기간만큼 선불 예약. 최소 1일, 환불 불가 |
 | Spot | 남는 좌석 땡처리 | 크게 할인, 대신 AWS가 2분 예고 후 회수할 수 있음 |
 | Savings Plans (SP) | 통신사 약정 | 1·3년 동안 시간당 사용 금액을 약정하고 할인. 용량을 보장하지는 않음 |

@@ -1,5 +1,7 @@
 # K13–K14. 내부 구현 연구와 최소 시스템의 설계 방어
 
+Kafka에서 관찰한 동작 하나를 골라 구현 코드와 실험 결과를 대조합니다. 그 결과를 바탕으로 필요한 기능만 갖춘 작은 시스템을 설계하고 동작 조건을 설명합니다.
+
 [← 이전 강의](06-streams-connect.md) · [학습 순서·지원 범위](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
 
 [커리큘럼](../curriculum.md) · 이전: [Streams와 Connect](06-streams-connect.md) · [평가](../assessment.md)

@@ -21,7 +21,7 @@
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
 | 작업 공간(workspace) | 회사 안 팀 사무실 | 노트북·작업·웨어하우스·권한이 모인 단위. URL 하나(`https://<이름>.cloud.databricks.com`) |
-| 컨트롤 플레인(control plane) | 관리 사무소 | 웹 화면, 작업 예약, Unity Catalog 같은 관리 서비스. Databricks 계정 안에서 돌아감 |
+| 컨트롤 플레인(control plane) | 관리 사무소 | Databricks가 웹 화면, 작업 예약, Unity Catalog 같은 관리 서비스를 실행하는 영역 |
 | 컴퓨트 플레인(compute plane) | 공장 작업장 | SQL·Spark를 실행하는 VM들. 클래식은 내 클라우드 계정, 서버리스는 Databricks 계정 안 |
 | SQL 웨어하우스(SQL warehouse) | SQL 전용 작업반 | SQL만 받는 컴퓨트. 크기(2X-Small~4X-Large)를 고르면 켜지고 꺼짐 |
 | 클러스터(cluster) | 범용 작업반 | 드라이버 1대 + 워커 N대의 Spark 실행 묶음. 노트북·작업에 붙여 씀 |

@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#상호-운용과-이전) · [공식 문서: Versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) · [Key Changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog) · [Extensions 지원 표](https://modelcontextprotocol.io/extensions/client-matrix)
 
-**한 줄 요약:** 호환성은 "MCP 지원" 한 칸이 아니라 규격 세대·전송·기능·확장·인증의 조합입니다. SDK 2.3.0 서버는 2026-07-28과 핸드셰이크 세대(2025-11-25)를 함께 받되 **연결의 첫 메시지(stdio)나 버전 헤더(HTTP)로 세대를 정합니다.** 이전(migration)은 이름 바꾸기가 아니라 세션·서버발 요청·SSE 재개처럼 사라진 의미를 새 방식(요청별 봉투·MRTR·새 요청 재시도)으로 옮기는 일입니다.
+같은 MCP 서버에 연결해도 클라이언트에 따라 첫 메시지가 다릅니다. SDK 2.3.0 서버가 stdio의 첫 메시지나 HTTP의 버전 헤더로 2025-11-25와 2026-07-28 규격을 구별하는 과정을 살펴봅니다.
 
 이 강의를 마치면:
 

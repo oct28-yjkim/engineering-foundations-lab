@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#08-다중-조인) · 원 강의 [#10 Multi-Way Join Algorithms](https://www.youtube.com/watch?v=1aHT3KitTYo) · 필수 논문 [Adopting Worst-Case Optimal Joins in Relational Database Systems (Umbra, VLDB 2020)](https://15721.courses.cs.cmu.edu/spring2024/papers/10-multiwayjoins/p1891-freitag.pdf)
 
-**한 줄 요약:** "친구의 친구 중 나와도 친구인 사람(삼각형)" 같은 순환 쿼리는 테이블을 두 개씩 조인하면 어떤 순서로 해도 중간 결과가 출력보다 수십 배 커지고 대부분 버려진다. WCOJ(worst-case optimal join)는 테이블 순서 대신 **속성(열) 순서**를 정하고 모든 테이블을 동시에 교집합한다. Umbra는 이것을 "중간 결과 폭발이 예상될 때만" 쓰도록 이진 해시 조인과 섞었다. 후반부는 성능 문제를 찾는 도구(Amdahl의 법칙, perf, Valgrind)다.
+나와 친구인 두 사람이 서로도 친구인지 확인하려고 합니다. 친구의 친구를 모두 구한 뒤 걸러 내면 버릴 조합이 많습니다. **다중 조인**으로 여러 관계에 공통으로 등장하는 후보부터 좁혀 봅니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | 순환(cyclic) 쿼리 | 친구 관계 삼각형 찾기 | R(a,b) ⋈ S(b,c) ⋈ T(a,c)처럼 조인 조건이 고리를 이루는 쿼리 |
 | 중간 결과 폭발 | 후보 명단이 정답보다 훨씬 김 | 첫 두 테이블 조인 결과가 최종 결과보다 수십~수천 배 큼 |
 | AGM bound | 정답이 아무리 많아도 이 이상은 아님 | 입력 크기로 계산한 출력 최대 크기. 삼각형은 간선 수 N에 대해 N^1.5 |
-| WCOJ | 최악의 경우에도 최적 | 실행 시간이 AGM bound에 비례하는 조인 알고리즘 |
+| WCOJ | 최악의 경우에도 최적 | 여러 표의 조건을 함께 확인해 후보를 줄이고, 최악의 경우에도 결과 크기의 상한(AGM bound)을 기준으로 작업량을 제한하는 조인 방식 |
 | 속성 순서 | a 먼저, 그다음 b, 그다음 c | 변수 하나씩 값을 정하며 관련 테이블 전부의 교집합을 구함 |
 | Leapfrog Triejoin | 정렬된 목록끼리 서로 뛰어넘기 | 정렬된 반복자들이 seek로 다른 쪽 현재 값까지 건너뜀(LogicBlox) |
 | Hash Trie Join | 속성 순서대로 층이 있는 해시 표 | Umbra 방식. 필요한 부분만 처음 지날 때 만듦(lazy expansion) |

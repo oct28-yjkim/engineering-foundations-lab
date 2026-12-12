@@ -2,15 +2,15 @@
 
 [← AWS 20](20-bedrock-sagemaker.md) · [AWS 코스](../README.md) · [대응표: 트래픽 진입·엣지](../../shared/service-map/02-traffic-dns.md#cdn) · [다음: AWS 22 Control Tower →](22-control-tower-landing-zone.md)
 
-**한 줄 요약:** 퍼블릭 접근을 모두 막은 S3 버킷을 CloudFront **OAC**(Origin Access Control)로만 읽게 해서, 버킷 URL은 403이고 CDN 주소는 200인 상태를 만듭니다. 캐시 적중·무효화를 확인하고, CloudFront용 WAF(AWS 관리 규칙 + 요청 속도 제한 + 사용자 정의 차단 규칙)를 붙여 엣지에서 요청을 막습니다.
+같은 파일인데 S3 주소로 요청하면 403, CloudFront 주소로 요청하면 200이 돌아옵니다. S3 버킷은 비공개로 두고 CloudFront가 서명한 요청만 허용하는 **OAC**를 설정한 결과입니다. 이어서 캐시를 갱신하고 WAF 규칙으로 특정 요청을 차단합니다.
 
 ## 1. 쉬운 말 표
 
 | 용어 | 쉬운 말 |
 | --- | --- |
-| 배포(distribution) | CloudFront 설정 단위. `dxxxx.cloudfront.net` 주소를 받음 |
-| 오리진 | CloudFront가 원본을 가지러 가는 곳(S3, ALB, 임의 HTTP 서버) |
-| OAC | CloudFront가 S3에 **서명된 요청**으로 접근하게 하는 설정. 예전 OAI의 후속 |
+| 배포(distribution) | CloudFront에서 원본 위치와 캐시 규칙 등을 관리하는 단위입니다. `dxxxx.cloudfront.net` 같은 주소가 생깁니다. |
+| 오리진 | CloudFront가 원본 파일이나 응답을 가져올 S3 버킷, ALB, HTTP 서버 등입니다. |
+| OAC | CloudFront가 요청에 서명해 S3에 접근하도록 하는 설정입니다. 기존 OAI의 후속 기능입니다. |
 | 캐시 정책 | 무엇을 캐시 키로 쓰고(경로·쿼리·헤더) 얼마나 보관할지. 관리형 정책 사용 권장 |
 | 무효화 | 엣지 캐시에서 특정 경로를 지워 원본을 다시 가져오게 함 |
 | Web ACL | WAF 규칙 묶음. CloudFront용은 **us-east-1**에 `CLOUDFRONT` 범위로 만듦 |

@@ -7,7 +7,7 @@
 
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
-OS05는 query 의미와 BM25, OS06은 relevance 판단의 실험 설계를 다룹니다. 제공 OFFLINE `bm25`는 수식·tokenization을 명시한 교육용 계산입니다. 실제 Lucene norm encoding, segment 통계·query rewrite·boost와 byte 단위로 같은 구현이라는 뜻이 아닙니다.
+검색 점수가 높은 문서가 사용자에게도 유용할까요? 점수가 계산되는 과정을 확인하고 실제로 필요한 문서가 앞에 오는지 별도로 평가합니다. 제공 OFFLINE `bm25`는 수식·tokenization을 명시한 교육용 계산입니다. 실제 Lucene norm encoding, segment 통계·query rewrite·boost와 byte 단위로 같은 구현이라는 뜻이 아닙니다.
 
 <a id="os05"></a>
 ## OS05 · bool·phrase·BM25와 explain

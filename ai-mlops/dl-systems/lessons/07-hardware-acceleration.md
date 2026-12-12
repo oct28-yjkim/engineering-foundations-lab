@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#07-하드웨어-가속) · 원 강의 [Lecture 11 - Hardware Acceleration](https://www.youtube.com/watch?v=es6s6T1bTtI) (45분) · [Lecture 12 - GPU Acceleration](https://www.youtube.com/watch?v=jYCxVirq4d0) (44분) · [Lecture 13 - Hardware Acceleration Implementation](https://www.youtube.com/watch?v=XdhUZRXA7fg) (50분), 모두 Tianqi Chen
 
-**한 줄 요약:** 빠른 텐서 연산의 비밀은 세 가지입니다. (1) **strides**로 transpose·slice·broadcast를 복사 없이 표현하고 필요할 때만 compact, (2) **타일링**으로 한 번 읽은 데이터를 레지스터·캐시에서 여러 번 재사용, (3) GPU에서는 **수천 스레드 + 공유 메모리**로 같은 원리를 한 단계 더.
+행렬의 행과 열을 바꾸려면 메모리 속 숫자도 모두 옮겨야 할까요? 숫자를 읽을 때 건너뛸 칸 수만 바꿔도 됩니다. 이어 행렬을 작게 나눠 한 번 읽은 값을 여러 계산에 재사용하는 방법을 살펴봅니다.
 
 이 강의를 마치면:
 
@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| strides | 책장 칸 건너뛰기 규칙 | 각 축 인덱스를 1 늘릴 때 평평한 메모리에서 몇 칸 이동하는지 |
+| strides | 책장 칸 건너뛰기 규칙 | 행이나 열의 번호를 하나 늘릴 때 메모리에서 몇 칸 이동해야 하는지를 나타냅니다. |
 | compact | 흩어진 책을 순서대로 다시 꽂기 | 연속(row-major) 메모리로 실제 복사 |
 | 벡터화 | 한 손에 여러 개 집기 | SIMD로 float 4·8개를 한 명령에. 정렬된 연속 메모리 필요 |
 | 타일링 | 자주 쓰는 재료를 작업대에 올려 두기 | 행렬을 블록으로 잘라 레지스터·캐시에서 재사용 |

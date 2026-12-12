@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#비즈니스-온톨로지) · [Palantir Ontology 핵심 개념](https://palantir.com/docs/foundry/ontology/core-concepts/) · [Palantir Action types](https://www.palantir.com/docs/foundry/action-types/overview/) · [W3C R2RML](https://www.w3.org/TR/r2rml/) · [W3C PROV-O](https://www.w3.org/TR/prov-o/)
 
-**한 줄 요약:** 업무용 온톨로지는 **명사(객체 유형)·관계(링크 유형)에 더해 동사(행동 유형)**까지 정의합니다. 여러 시스템의 표(CSV·DB)를 객체로 옮기는 매핑 계층, 데이터를 바꾸는 유일한 통로인 행동, 누가 무엇을 했는지 남기는 감사 기록이 합쳐져 "에이전트에게 맡겨도 되는 업무 모델"이 됩니다.
+주문의 현재 상태를 읽는 일과 상태를 바꾸는 일에는 서로 다른 규칙이 필요합니다. 주문과 고객을 **객체**로, 둘의 관계를 **링크**로 나타냅니다. 상태 변경은 허용된 **행동**을 거쳐 실행하고 누가 바꿨는지 기록합니다.
 
 이 강의를 마치면:
 
@@ -16,9 +16,9 @@
 
 | 용어 | 비유 | 실제 뜻 | 이 코스 구현 |
 | --- | --- | --- | --- |
-| Object type (객체 유형) | 명사 | 실제 세계의 개체·사건의 틀 | `owl:Class` (`shop:Order`) |
-| Property (속성) | 형용사 | 객체를 설명하는 값 | `owl:DatatypeProperty` (`shop:status`) |
-| Link type (링크 유형) | 관계 | 두 객체 유형의 연결 틀 | `owl:ObjectProperty` (`shop:placedBy`) |
+| Object type (객체 유형) | 명사 | 고객, 주문처럼 같은 종류의 객체에 공통으로 적용할 틀입니다. | `owl:Class` (`shop:Order`) |
+| Property (속성) | 형용사 | 주문 상태처럼 객체 하나의 특징을 나타내는 값입니다. | `owl:DatatypeProperty` (`shop:status`) |
+| Link type (링크 유형) | 관계 | 주문과 주문한 고객처럼 두 객체를 잇는 관계의 종류입니다. | `owl:ObjectProperty` (`shop:placedBy`) |
 | Action type (행동 유형) | 동사 | 객체·속성·링크를 함께 바꾸는 정의된 변경 묶음 | `shop:Action` + SPARQL ASK/UPDATE + SHACL (`shop-actions.ttl`) |
 | Function (함수) | 계산 규칙 | 입력을 받아 객체 기반 결과를 계산하는 로직 | SPARQL CONSTRUCT·SELECT (03강 `delayedFor`) |
 | Interface (인터페이스) | 공통 양식 | 여러 객체 유형이 공유하는 구조 | 상위 클래스 (`shop:Party`) |

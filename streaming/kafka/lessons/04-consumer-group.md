@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#소비자) · [공식 문서: 소비자 재조정 protocol](https://kafka.apache.org/documentation/#consumer_rebalance_protocol)
 
-**한 줄 요약:** 같은 `group.id`를 쓰는 소비자들은 한 팀이 되어 파티션을 나눠 맡습니다. 파티션 하나는 팀 안에서 **한 명만** 읽습니다. 각자 "어디까지 처리했다"는 책갈피(committed offset)를 broker에 저장하므로, 소비자가 죽거나 새로 와도 그 책갈피부터 이어서 읽습니다.
+결제 기록을 읽던 프로그램이 멈추면 다른 프로그램이 어디서부터 이어서 읽을까요? 같은 소비자 그룹은 파티션을 나눠 맡고, 파티션마다 다음에 읽을 위치를 Kafka에 저장합니다.
 
 이 강의를 마치면:
 
@@ -17,12 +17,12 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 소비자 | 장부를 읽는 직원 | 브로커에 Fetch 요청을 보내 레코드를 가져가는 클라이언트 |
-| 소비자 그룹 | 같은 일을 나눠 하는 팀 | 같은 `group.id`를 쓰는 소비자 묶음 |
-| Assignment | 담당 구역 | 이 소비자가 읽을 파티션 목록 |
-| 재조정(rebalance) | 담당 구역 재배치 | 팀원이 늘거나 줄 때 파티션을 다시 나누는 과정 |
-| Group coordinator | 팀장 역할 broker | 팀 명단·담당·책갈피를 관리하는 broker. 그룹마다 하나 |
-| Committed offset | 책갈피 | "다음엔 이 offset부터 읽으면 된다"는 위치. `__consumer_offsets` 토픽에 저장 |
+| 소비자 | 장부를 읽는 직원 | 브로커에 읽기 요청(Fetch)을 보내 메시지를 가져오는 프로그램 |
+| 소비자 그룹 | 같은 일을 나눠 하는 팀 | 같은 `group.id`를 사용해 파티션을 나누어 읽는 소비자들의 모임 |
+| Assignment | 담당 구역 | 각 소비자에게 배정된 파티션 목록 |
+| 재조정(rebalance) | 담당 구역 재배치 | 소비자가 들어오거나 나갈 때 파티션의 담당을 다시 정하는 과정 |
+| Group coordinator | 팀장 역할 broker | 그룹의 구성원과 읽기 위치를 관리하는 브로커 |
+| Committed offset | 책갈피 | 그룹이 다음에 읽을 위치로 저장한 번호. Kafka의 `__consumer_offsets` 토픽에 기록됩니다. |
 | Lag | 밀린 일 | log end offset − committed offset |
 | auto.offset.reset | 책갈피가 없을 때 시작점 | `latest`(기본, 새로 오는 것부터) / `earliest`(처음부터) / `by_duration:<기간>` |
 | Heartbeat | "저 살아 있어요" 신호 | 이게 끊기면 coordinator가 팀에서 빼고 담당을 넘김 |

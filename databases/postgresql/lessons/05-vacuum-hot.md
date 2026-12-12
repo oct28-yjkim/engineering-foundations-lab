@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 정기 VACUUM](https://www.postgresql.org/docs/18/routine-vacuuming.html) · [VACUUM 명령](https://www.postgresql.org/docs/18/sql-vacuum.html) · [HOT](https://www.postgresql.org/docs/18/storage-hot.html) · [autovacuum 설정](https://www.postgresql.org/docs/18/runtime-config-vacuum.html)
 
-**한 줄 요약:** UPDATE·DELETE는 옛 버전(dead tuple)을 남깁니다(01·02강). **VACUUM**은 아무 트랜잭션도 더 이상 볼 수 없는 옛 버전의 자리를 "다시 써도 됨"으로 표시합니다. 파일 크기를 줄이지는 않고 **재사용**하게 만듭니다. 오래 열린 트랜잭션이 하나라도 있으면 그 시점 이후의 옛 버전은 치울 수 없습니다. **HOT update**는 인덱스를 건드리지 않고 같은 페이지 안에서 새 버전을 만드는 최적화입니다.
+행을 많이 지우고 **`VACUUM`**까지 실행했는데 파일 크기가 그대로입니다. 일반적인 VACUUM은 더 이상 읽을 일이 없는 옛 행의 자리를 다시 쓸 수 있게 정리합니다. 오래 열린 트랜잭션이 이 정리를 언제 막는지도 살펴봅니다.
 
 이 강의를 마치면:
 
@@ -16,7 +16,7 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| dead tuple | 줄 그어 지운 옛 기록 | 삭제·갱신된 옛 버전. 아직 공간을 차지 |
+| dead tuple | 줄 그어 지운 옛 기록 | 행을 수정하거나 삭제한 뒤 더 이상 조회할 필요가 없지만 아직 공간을 차지하는 이전 버전 |
 | VACUUM | 지운 줄 자리를 빈칸으로 표시 | dead tuple 제거, 빈 공간을 FSM에 등록, Visibility Map 갱신. 파일은 안 줄어듦 |
 | VACUUM FULL | 공책을 새로 옮겨 적기 | 테이블을 새 파일로 다시 씀. 크기는 줄지만 **AccessExclusive 잠금**으로 읽기·쓰기 모두 막음 |
 | autovacuum | 자동 청소부 | dead tuple이 `50 + 행 수 × 20%`를 넘으면 자동으로 VACUUM·ANALYZE |

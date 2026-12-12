@@ -7,7 +7,7 @@
 
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
-이 강의는 refresh를 데이터 안전성의 동의어로 쓰지 않는 데서 시작합니다. 제공 OFFLINE `refresh`는 검색 가시성의 단순 모형일 뿐 fsync·translog·crash 복구를 구현하지 않습니다. 실제 LOCAL-ENGINE의 refresh·OCC·bulk 항목 검사는 시작점이며 강제 종료·복제·CDC는 추가 과제입니다.
+문서 저장에 성공한 시점, 검색 결과에 나타나는 시점, 장애 뒤에 복구할 수 있는 시점을 구분합니다. 제공 OFFLINE `refresh`는 검색 가시성의 단순 모형일 뿐 fsync·translog·crash 복구를 구현하지 않습니다. 실제 LOCAL-ENGINE의 refresh·OCC·bulk 항목 검사는 시작점이며 강제 종료·복제·CDC는 추가 과제입니다.
 
 <a id="os03"></a>
 ## OS03 · segment·refresh·flush·translog

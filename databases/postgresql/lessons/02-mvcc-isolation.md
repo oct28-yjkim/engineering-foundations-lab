@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 동시성 제어](https://www.postgresql.org/docs/18/mvcc.html) · [격리 수준](https://www.postgresql.org/docs/18/transaction-iso.html) · [직렬화 실패 처리](https://www.postgresql.org/docs/18/mvcc-serialization-failure-handling.html)
 
-**한 줄 요약:** PostgreSQL은 행을 고칠 때 옛 버전을 남겨 두고(01강), 각 트랜잭션은 **스냅샷**(어느 트랜잭션까지 commit된 것으로 볼지 적은 목록)으로 자기가 볼 버전을 고릅니다. 그래서 **읽기와 쓰기가 서로 기다리지 않습니다**. 격리 수준은 이 스냅샷을 언제 새로 찍느냐의 차이입니다.
+같은 주문을 연달아 읽는 사이 다른 사람이 금액을 고쳤습니다. 두 번째 조회에서는 어느 금액이 보일까요? PostgreSQL은 이전 값도 남겨 두고 **스냅샷**을 기준으로 보여 줄 값을 고릅니다. 스냅샷을 갱신하는 시점은 격리 수준에 따라 다릅니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | MVCC | 문서의 버전 기록 | 행마다 여러 버전을 두고, 각자 자기 시점 버전을 읽게 하는 방식 |
 | XID | 트랜잭션 번호표 | 쓰기를 하는 트랜잭션에 붙는 32비트 번호 |
-| xmin | 이 버전을 만든 번호표 | tuple을 INSERT(또는 UPDATE로 생성)한 XID |
+| xmin | 이 버전을 만든 번호표 | 이 버전의 행을 새로 넣거나 수정해서 만든 트랜잭션의 번호 |
 | xmax | 이 버전을 지운 번호표 | tuple을 DELETE·UPDATE(또는 잠금)한 XID. 0이면 아직 살아 있음 |
 | snapshot | 찍어 둔 사진 | "이 시점에 commit 끝난 XID는 여기까지, 진행 중인 XID는 이것들" |
 | READ COMMITTED (RC) | 매번 새로 찍는 사진 | **문장마다** 새 스냅샷. PostgreSQL 기본값 |

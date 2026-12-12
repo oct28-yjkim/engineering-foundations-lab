@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#08-스케일링-법칙) · 원 강의 Lecture 9 "Scaling laws basics" + Lecture 11 "Scaling: case study and details" (Tatsu Hashimoto) · [Lecture 9 슬라이드 PDF](https://github.com/stanford-cs336/lectures/blob/main/lecture_09.pdf) · [Lecture 11 슬라이드 PDF](https://github.com/stanford-cs336/lectures/blob/main/lecture_11.pdf) · [영상 재생목록](https://www.youtube.com/watch?v=JuoVZkPBiKk&list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · 과제 [A3 scaling](https://github.com/stanford-cs336/assignment3-scaling)
 
-**한 줄 요약:** 친구가 B200 1만 장을 한 달 빌려 주면 어떤 크기 모델을 몇 토큰으로 학습해야 할까요? 답은 "작은 모델 여러 개를 여러 계산 예산으로 학습해 손실 곡선의 규칙(멱법칙)을 찾고, 그 선을 큰 예산으로 연장"입니다. Chinchilla는 이렇게 "파라미터와 토큰을 같은 비율로 키워라(토큰 ≈ 20 x 파라미터)"를 찾았습니다.
+학습에 쓸 연산량이 정해져 있다면 큰 모델에 적은 글을 읽힐까요, 작은 모델에 많은 글을 읽힐까요? 작은 실험에서 모델 크기와 학습량을 바꿔 가며 손실을 재고, 그 관계로 더 큰 실험의 결과를 예측합니다.
 
 이 강의를 마치면:
 
@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | 멱법칙 | 로그 눈금 종이에서 직선 | L(x) = A·x^(−α) + E. x = 계산·데이터·파라미터 |
 | 줄일 수 없는 손실 E | 아무리 공부해도 남는 운 | 데이터 자체의 엔트로피 |
-| 계산 최적(compute-optimal) | 정해진 예산으로 최고 점수 | C 고정에서 손실 최소인 (N, D) 조합 |
+| 계산 최적(compute-optimal) | 정해진 예산으로 최고 점수 | 같은 연산 예산에서 손실을 가장 작게 만드는 모델 크기와 학습 토큰 수의 조합입니다. |
 | IsoFLOP 곡선 | 같은 예산, 다른 모델 크기 | C 고정, N을 바꿔 학습한 손실. U자 모양, 바닥이 최적 N |
 | Chinchilla 비율 | 파라미터 1개당 토큰 20개 | 2022년 결과. 추론 비용까지 보면 더 많은 토큰(과학습)이 흔함 |
 | muP | 크기를 바꿔도 같은 학습률이 통하게 하는 규칙 | 폭에 따라 초기화·학습률을 스케일. 작은 모델에서 찾은 값을 큰 모델에 이전 |

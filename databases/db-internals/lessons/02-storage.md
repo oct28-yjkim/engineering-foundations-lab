@@ -4,7 +4,7 @@
 
 [용어 사전](../glossary.md#02-디스크-저장소) · 원 강의 [#03 Database Storage: Files, Pages, Tuples](https://www.youtube.com/watch?v=PRLXdIMJhOg) · [#05 Log-Structured Database Storage](https://www.youtube.com/watch?v=2_sTdS4h-bY) · 노트 [03-storage1.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/03-storage1.pdf) · [05-storage2.pdf](https://15445.courses.cs.cmu.edu/fall2026/notes/05-storage2.pdf)
 
-**한 줄 요약:** DBMS는 데이터베이스가 메모리보다 크다고 가정하고, 디스크를 **고정 크기 페이지**로 나눠 다룬다. 페이지 안에서는 **슬롯 배열**로 가변 길이 튜플을 관리하고, 쓰기가 많으면 제자리 갱신 대신 **로그 구조(LSM)**로 순차 쓰기만 한다.
+한 행을 읽을 때 데이터베이스는 디스크에서 일정한 크기의 **페이지**를 가져옵니다. 페이지 안에서 길이가 다른 행의 위치를 어떻게 찾는지, 변경 사항을 따로 모아 쓰면 디스크에 쓰는 순서가 어떻게 달라지는지 살펴봅니다.
 
 이 강의를 마치면:
 
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | 휘발성 경계 | 화이트보드와 공책 | 위(메모리)는 꺼지면 사라지고 바이트 단위 접근, 아래(디스크)는 남고 블록 단위 접근 |
 | 페이지 | 공책 한 장 | 고정 크기 데이터 블록. PostgreSQL 8KB, MySQL 16KB, SQLite 4KB |
-| 힙 파일 | 순서 없이 끼워 넣은 바인더 | 순서 없는 페이지 모음. 페이지 디렉터리로 위치를 찾음 |
+| 힙 파일 | 순서 없이 끼워 넣은 바인더 | 정렬 순서를 정하지 않고 행을 저장한 페이지들의 모음. 페이지의 위치는 별도 목록에서 찾습니다. |
 | 슬롯 페이지 | 목차가 앞에 있는 장 | 앞쪽 슬롯 배열이 뒤쪽 튜플 위치를 가리킴 |
 | record ID | 주소(장 번호, 줄 번호) | (페이지, 슬롯). PostgreSQL ctid 6바이트 |
 | NULL 비트맵 | 결석 체크 칸 | 튜플 헤더의 비트 하나가 열 하나의 NULL 여부 |

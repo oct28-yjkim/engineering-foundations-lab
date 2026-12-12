@@ -20,9 +20,9 @@
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| 공급자(provider) | 통신사 | OpenAI, Anthropic, Bedrock, 자체 vLLM처럼 모델을 실제로 돌리는 곳. LiteLLM은 100개 넘는 공급자를 지원 |
+| 공급자(provider) | 통신사 | 요청을 받아 모델을 실행하는 서비스나 서버입니다. OpenAI, Anthropic, Bedrock, 자체 vLLM 등이 있습니다. |
 | OpenAI 형식 | 공용 콘센트 규격 | `POST /v1/chat/completions` + `messages` 배열. LiteLLM은 입력·출력을 모두 이 모양으로 맞춤 |
-| SDK | 멀티 어댑터 | `pip install litellm` 후 `litellm.completion(...)`. 내 프로그램 안에서 번역 |
+| SDK | 멀티 어댑터 | 앱 안에서 `litellm.completion(...)`으로 호출하는 라이브러리입니다. 공급자마다 다른 요청 형식을 맞춰 줍니다. |
 | Proxy (AI Gateway) | 회사 공용 교환기 | `litellm --config config.yaml`로 띄우는 HTTP 서버. 클라이언트는 OpenAI SDK 그대로 주소만 바꿔 씀 |
 | 모델 이름(`model_name`) | 내선 번호 | 클라이언트가 부르는 별명(`fast`, `smart`). 실제 공급자·모델은 설정 파일이 결정 |
 | 배포(deployment) | 내선에 연결된 실제 회선 | `model_name` 하나 아래 붙은 실제 공급자 설정 한 줄. 같은 이름에 여러 개를 붙이면 부하 분산 |

@@ -25,7 +25,7 @@ HDFS에는 여전히 블록 열 개가 있습니다. Spark는 이 파일을 읽�
 
 | 용어 | 비유 | 실제 뜻 |
 | --- | --- | --- |
-| Spark on YARN | 외부 인력 사무소를 쓰는 주방 | Spark가 실행기 자리를 YARN ResourceManager에 요청해 받는 배포 방식(`--master yarn`) |
+| Spark on YARN | 외부 인력 사무소를 쓰는 주방 | Spark가 계산에 쓸 CPU와 메모리를 YARN의 자원 관리자에게 요청하는 실행 방식(`--master yarn`) |
 | client 모드 | 주방장이 사무실(게이트웨이)에서 지휘 | 드라이버가 `spark-submit`을 실행한 프로세스 안에서 돎. 결과를 바로 화면에 출력. 대화형·개발용 |
 | cluster 모드 | 주방장도 현장 작업대에서 지휘 | 드라이버가 YARN ApplicationMaster 컨테이너 안에서 돎. 제출한 터미널이 끊겨도 계속됨. 운영 배치용 |
 | Spark ApplicationMaster | 인력 사무소와 통화하는 담당 | 실행기 컨테이너를 RM에 요청하는 Spark의 AM. cluster 모드면 드라이버도 여기 들어 있음 |
