@@ -13,6 +13,7 @@
 | [공통 강의](shared/README.md) | 00 계정·가드레일 → 01 IAM → 02 네트워크 → 03 관리형 Kubernetes → 04 관리형 DB → 05 모니터링·로깅 → 06 비용 → 07 장애 대응, [3사 비교표](shared/comparison.md) |
 | [AWS](aws/README.md) | IAM·VPC·EKS·RDS·CloudWatch·Cost Explorer LAB 00~07 + 업무 시나리오 LAB 08~13(멀티 계정 IAM·Transit Gateway·NLB→ALB·가중치 DNS·Flow Logs·CloudTrail) + 많이 쓰는 서비스 LAB 14~22(ECS·Glue·Athena·Resolver·StackSet·CodePipeline·이벤트·Bedrock·SageMaker·CloudFront·WAF·Control Tower) |
 | [GCP](gcp/README.md) | IAM·VPC·GKE·Cloud SQL·Cloud Monitoring/Logging·Recommender, `gcloud` LAB 8개 |
+| [GCP 운영 심화](gcp-reliability/README.md) | 08~21강 · 무중단 배포, 연결 한도, 스키마 변경, 트래픽 원복과 복구 판단을 로컬에서 연습합니다. |
 | [Azure](azure/README.md) | Entra ID/RBAC·VNet·AKS·PostgreSQL Flexible·Azure Monitor·Cost Management, `az` LAB 8개 |
 | [실습 비용 총정리](shared/cost.md) | 강의별 단가·무료 혜택·코스 전체 예상 비용·정리 체크리스트 |
 

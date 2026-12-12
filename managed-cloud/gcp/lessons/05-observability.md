@@ -60,7 +60,7 @@ flowchart TB
 | 로그 수집 | GiB당 $0.50 | **프로젝트당 월 50GiB 무료** | [Observability 요금](https://cloud.google.com/stackdriver/pricing) |
 | Google Cloud 기본 지표 | 무료 | — | 같은 페이지 |
 | 사용자 지정·로그 기반 지표 | 수집량 MiB 기준 (월 150MiB 무료) | 무료 범위 | 같은 페이지 |
-| 알림 정책 | 조건당 월 소액(정책 평가 시계열 기준) | 실습량은 무료 수준 | 같은 페이지 |
+| 알림 정책 | 공식 문서상 과금 개시는 2027-09-01 이후 예정 | 실행 전 최신 일정 확인 | [알림 요금](https://cloud.google.com/products/observability/pricing) |
 | Admin Activity 감사 로그 | 무료 | — | [Cloud Audit Logs](https://cloud.google.com/logging/docs/audit) |
 
 이 LAB의 추가 비용은 **0원~수 센트**입니다. 04 DB가 켜져 있는 동안의 요금은 별도입니다.

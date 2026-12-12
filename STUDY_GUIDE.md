@@ -17,7 +17,7 @@
 - **[AI를 배우고 앱에 연결하기](#ai를-배우고-앱에-연결하기)** · AI 모델 원리 / MLOps / AI 추론 / AI 에이전트
 - **[실습 뒤에 할 일](#실습-뒤에-할-일)** · 문제 해결 / 프로젝트 / 심화 학습
 
-**질문**을 누르면 첫 글이나 실습이 열리고, **과정 이름**을 누르면 그 과정의 순서나 준비 안내가 열립니다. 53개 경로 중 필요한 것만 고르세요. [실습 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서는 비용과 검증 범위를 따로 볼 수 있습니다.
+**질문**을 누르면 첫 글이나 실습이 열리고, **과정 이름**을 누르면 그 과정의 순서나 준비 안내가 열립니다. 54개 경로 중 필요한 것만 고르세요. [실습 목록](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서는 비용과 검증 범위를 따로 볼 수 있습니다.
 
 ## 데이터를 저장하고 분석하기
 
@@ -130,6 +130,7 @@
 | --- | --- | --- |
 | [AWS 운영](managed-cloud/aws/environment.md) | [연습용 계정에서 비용이 늘면 어떻게 알 수 있을까요?](managed-cloud/aws/lessons/00-account-guardrails.md) | AWS 계정, 과금 가능 |
 | [GCP 운영](managed-cloud/gcp/environment.md) | [연습용 자원과 비용을 어떤 프로젝트에 모을까요?](managed-cloud/gcp/lessons/00-project-guardrails.md) | GCP 계정, 과금 가능 |
+| [GCP 운영 심화](managed-cloud/gcp-reliability/README.md) | [배포할 때만 주문 조회가 한 번 실패하는 이유는 무엇일까요?](managed-cloud/gcp-reliability/lessons/08-rollout.md) | 로컬 Python, 계정 없이 0원 |
 | [Azure 운영](managed-cloud/azure/environment.md) | [실습이 끝나면 어떤 자원을 함께 지워야 할까요?](managed-cloud/azure/lessons/00-subscription-guardrails.md) | Azure 구독, 과금 가능 |
 
 ## AI를 배우고 앱에 연결하기

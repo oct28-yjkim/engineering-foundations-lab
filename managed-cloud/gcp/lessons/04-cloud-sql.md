@@ -45,7 +45,7 @@ flowchart LR
 | db-f1-micro | **$0.0105/시간** (HA $0.021) | 체험 크레딧 | [Cloud SQL 요금](https://cloud.google.com/sql/pricing) |
 | SSD 스토리지 10GB | GiB당 월 약 $0.17 → 시간당 약 $0.0023 | — | 같은 페이지 |
 | 백업 | 사용량 기준 GiB당 월 약 $0.08 (실습량 미미) | — | 같은 페이지 |
-| 공인 IP (인스턴스에 붙은 동안) | 시간당 소액 | — | 같은 페이지 "네트워크" |
+| 유휴 IPv4 | $0.01/시간 | — | 같은 페이지 네트워크 항목 |
 
 원본 + 클론을 1시간씩 쓰면 약 **$0.03**입니다. 생성(약 10분)·클론(약 10분) 시간도 과금됩니다.
 
@@ -138,6 +138,8 @@ gcloud sql instances describe "$SQL" --format='value(settings.databaseFlags)'
 ```
 
 ### LAB 4-6. 재시작과 멈추기
+
+[14강](../../gcp-reliability/lessons/14-recovery.md)에서 한 번의 성공과 안정적인 복구를 먼저 구분합니다. 재시작 직후 쿼리가 성공해도 아직 재시작이 시작되지 않았을 수 있습니다. [07강 D2](07-incident-drills.md)에서 재시작 전부터 측정하세요.
 
 <!-- lab: paid tier=cloud -->
 ```bash
