@@ -58,12 +58,29 @@ class NavigationTest(unittest.TestCase):
         nav = yaml.safe_load(config.split("\ntheme:", 1)[0])
         top = nav["nav"]
         self.assertEqual([next(iter(x)) for x in top if isinstance(x, dict)],
-                         ["홈", "전체 학습 지도", "학습 가이드"])
-        guide = next(x["학습 가이드"] for x in top if "학습 가이드" in x)
+                         ["홈", "전체 학습 지도"])
+        guide = next(x["전체 학습 지도"] for x in top if "전체 학습 지도" in x)
+        self.assertEqual(guide[0], {"과정 찾기": "STUDY_GUIDE.md"})
+        self.assertIn("/foundations/README.md", nav["not_in_nav"].splitlines())
         self.assertIn({"실습 환경과 비용": "labs.md"}, guide)
-        self.assertIn({"장애 진단": "operations/README.md"}, guide)
+        self.assertIn({"장애 진단": ["operations/README.md"]}, guide)
         self.assertIn("... | capstones/**", guide)
         self.assertIn("/REFERENCE.md", nav["not_in_nav"].splitlines())
+
+    def test_home_and_map_links(self):
+        home = Path(site.ROOT, "README.md").read_text(encoding="utf-8")
+        topics = home.split('class="start-links"', 1)[1].split("</div>", 1)[0]
+        for row in topics.splitlines():
+            if row.startswith("- **"):
+                self.assertNotIn("[", row.split("**")[1])
+                self.assertEqual(row.count("]("), 1)
+        self.assertIn("(foundations/posix-linux/lessons/00-interfaces.md)", topics)
+        self.assertIn("[전체 학습 지도](STUDY_GUIDE.md)", home)
+        self.assertNotIn("(foundations/README.md)", home)
+        study = Path(site.ROOT, "STUDY_GUIDE.md").read_text(encoding="utf-8")
+        for link in ("[실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)",
+                     "[장애 진단](operations/README.md)", "[실전 프로젝트](capstones/README.md)"):
+            self.assertIn(link, study)
 
     def test_yaml_characters_in_title(self):
         title = '주제: "실습" #1'

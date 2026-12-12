@@ -1,6 +1,6 @@
 # 실전 프로젝트
 
-[학습 가이드](../foundations/README.md) · [장애 진단](../operations/README.md) · [보고서 양식](../foundations/templates/README.md)
+[전체 학습 지도](../STUDY_GUIDE.md) · [장애 진단](../operations/README.md) · [보고서 양식](../foundations/templates/README.md)
 
 주문은 한 건인데 창고에서 배송 요청을 두 번 받았습니다. 주문을 저장한 곳과 전달한 곳, 집계한 곳에는 각각 몇 건이 남아 있을까요? [데이터 파이프라인 프로젝트](data-pipeline-pg-kafka-ch.md)에서는 같은 주문 번호가 어디에서 다시 나타나는지 끝까지 따라갑니다.
 

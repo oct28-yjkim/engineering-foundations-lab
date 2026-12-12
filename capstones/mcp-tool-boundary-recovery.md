@@ -1,6 +1,6 @@
 # MCP 도구 권한·복구 · 8주
 
-[학습 가이드](../foundations/README.md) · [실전 프로젝트](README.md)
+[전체 학습 지도](../STUDY_GUIDE.md) · [실전 프로젝트](README.md)
 
 
 [MCP 트랙](../ai-agents/mcp/README.md) · [호환성](../ai-agents/mcp/compatibility.md) · [LLM 실험](../ai-models/llm-paper-lab/README.md) · [비밀·신원](../secrets-management/README.md)

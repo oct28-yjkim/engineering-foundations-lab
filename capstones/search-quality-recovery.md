@@ -1,6 +1,6 @@
 # 검색 품질·복구 · 8주
 
-[학습 가이드](../foundations/README.md) · [실전 프로젝트](README.md)
+[전체 학습 지도](../STUDY_GUIDE.md) · [실전 프로젝트](README.md)
 
 
 [OpenSearch](../search/opensearch/README.md) OS14의 2주 미니 캡스톤 이후 선택하는 별도 8주 연구입니다. 검색 결과가 나오는 데서 끝내지 않고 **검색 품질, 변경의 가시성, 접근 권한, 장애 이후의 결과**를 함께 방어합니다. 모든 제품 연결을 필수로 요구하지 않습니다.

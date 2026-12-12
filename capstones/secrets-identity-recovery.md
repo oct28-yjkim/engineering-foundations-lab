@@ -1,6 +1,6 @@
 # 비밀 관리·권한 회수 · 8주
 
-[학습 가이드](../foundations/README.md) · [실전 프로젝트](README.md)
+[전체 학습 지도](../STUDY_GUIDE.md) · [실전 프로젝트](README.md)
 
 
 [OpenBao](../secrets-management/openbao/README.md) · [Vault](../secrets-management/vault/README.md) · [제품 차이](../secrets-management/shared/comparison.md)

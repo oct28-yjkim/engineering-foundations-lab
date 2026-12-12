@@ -129,7 +129,7 @@ def write_labs_page(out_dir, category_titles, course_titles):
         rows_by_cat.setdefault(c.split("/")[0], []).append(
             f"| {name} | {runtime} | {plat} | {cost} | {dur_text} | {' '.join(html[3:])} | {html[0]} |")
     lines = ["# 실습 환경과 비용", "",
-             "[학습 가이드](foundations/README.md) · [실습 준비](foundations/preparation.md) · "
+             "[전체 학습 지도](STUDY_GUIDE.md) · [실습 준비](foundations/preparation.md) · "
              "[Compose 파일 찾기](foundations/preparation.md#제품별-compose-파일)", "",
              "**과정 이름**을 누르면 목차가, **실행 환경**을 누르면 설치나 실행 안내가 열립니다. "
              "무료로 시작해도 선택한 클라우드 실습에는 요금이 생길 수 있습니다. "

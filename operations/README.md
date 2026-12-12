@@ -1,6 +1,6 @@
 # 장애 진단
 
-[학습 가이드](../foundations/README.md) · [제품별 시작점](#제품별-시작점) · [운영 실습 보고서](../foundations/templates/incident-report.md)
+[전체 학습 지도](../STUDY_GUIDE.md) · [제품별 시작점](#제품별-시작점) · [운영 실습 보고서](../foundations/templates/incident-report.md)
 
 결제 화면이 뜨는 데 5초가 걸렸습니다. 평소에는 1초였는지, 늘 5초였는지에 따라 조사할 내용이 달라집니다. 먼저 같은 입력으로 정상일 때의 결과와 시간을 기록하세요.
 

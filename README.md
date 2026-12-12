@@ -8,7 +8,7 @@
 
 <div class="start-links" markdown="1">
 
-- **[운영체제](foundations/operating-systems/README.md)** [Ubuntu와 Linux는 어떻게 다를까요?](foundations/posix-linux/lessons/00-interfaces.md)
+- **운영체제** [Ubuntu와 Linux는 어떻게 다를까요?](foundations/posix-linux/lessons/00-interfaces.md)
 - **데이터 분석** [주문 내역에서 도시별 매출을 어떻게 구할까요?](databases/duckdb/lessons/00-overview-first-query.md)
 - **접근 권한** [같은 앱에서 왜 내가 쓴 메모만 보일까요?](platforms/supabase/lessons/00-overview-first-request.md)
 - **오류 추적** [결제 오류는 어디에 기록될까요?](observability/sentry/lessons/00-overview-first-event.md)
@@ -17,7 +17,7 @@
 
 </div>
 
-[전체 학습 지도](STUDY_GUIDE.md) · [학습 가이드](foundations/README.md)
+[전체 학습 지도](STUDY_GUIDE.md)
 
 ## 새로 올라온 글
 

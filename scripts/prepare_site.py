@@ -35,7 +35,7 @@ PRIORITY = [
     "source-reading.md", "project", "reference", "advanced",
 ]
 
-# 기술 분야와 같은 깊이에 있지만 학습 가이드 안에서 읽는 자료입니다.
+# 기술 분야와 같은 깊이에 있지만 전체 학습 지도에서 연결하는 자료입니다.
 GUIDE_FOLDERS = {"operations", "capstones"}
 
 # 학습 지도에 없는 공통 폴더만 경로별로 이름을 지정합니다.
@@ -169,7 +169,7 @@ def write_order_files(cats, courses):
         dirs = [d for d in dirnames if has_markdown(os.path.join(dirpath, d))]
         entries = sorted(dirs + [f for f in filenames if f.endswith(".md")], key=order_key)
         if rel == "foundations":
-            # 같은 폴더의 학습 가이드 문서는 mkdocs.yml에서 별도로 구성합니다.
+            # 같은 폴더의 공통 문서는 mkdocs.yml에서 별도로 구성합니다.
             entries = ["operating-systems", *courses[rel], "..."]
         elif rel == "capstones":
             if set(entries) != {"README.md", *projects}:
