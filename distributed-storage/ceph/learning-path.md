@@ -33,6 +33,14 @@
 | [10 평균만으로 보이지 않는 느린 요청](lessons/10-monitoring.md) | 응답 시간 20개로 평균과 95번째 백분위수를 구합니다. |
 | [11 주문을 계속 받으면서 Ceph 디스크를 바꿀 수 있을까?](lessons/11-recovery.md) | 사본을 복구하는 동안 들어온 주문이 제시간에 한 번씩만 처리됐는지 대조합니다. |
 
+## 서버가 일하는 동안 프로세스를 바꾸기
+
+**[12 영수증을 발급하는 중에 Ceph 프로세스 하나를 바꿔도 될까?](lessons/12-daemons.md)**
+
+1. [역할별 요건](lessons/12-daemons.md)에서 누구에게 일을 넘기고 무엇을 확인할지 정합니다.
+2. [Docker 프로세스 실험](labs/process.md)에서 한 번에 하나를 바꿉니다. [결과표](labs/validation.md#live)에서는 응답 기한과 내용 일치를 따로 읽습니다.
+3. 별도 실습망에서는 [MON·MGR·OSD 변경](labs/control.md) 또는 [MDS·RGW·HAProxy·Keepalived 전환](labs/access.md)을 진행합니다.
+
 ## 11강에서 이어 읽는 무중단 정비와 복구
 
 처음에는 [가상 주문 다섯 건](labs/handoff.html)을 비교해 보세요. 실제 상황에서는 아래에서 지금 겪고 있는 문제를 골라 읽어도 좋습니다.

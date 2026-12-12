@@ -23,7 +23,7 @@
 
 - [주문은 세 건인데 왜 답이 늦을까요?](observability/linux-monitoring/lessons/00-first-request.md) · [Linux 모니터링 실습](observability/linux-monitoring/README.md#실습-준비)
 - [파일 검사가 20배 빨라지면 백업도 그만큼 빨라질까요?](foundations/acceleration/lessons/09-accelerators.md) · [하드웨어 가속](foundations/acceleration/README.md)
-- [영수증을 세 번 저장했는데 왜 한 장도 못 열까요?](distributed-storage/ceph/lessons/00-why-ceph.md) · [Ceph 12강](distributed-storage/ceph/learning-path.md)
+- [영수증을 세 번 저장했는데 왜 한 장도 못 열까요?](distributed-storage/ceph/lessons/00-why-ceph.md) · [Ceph 전체 13강](distributed-storage/ceph/learning-path.md) · [프로세스 교체 실습](distributed-storage/ceph/lessons/12-daemons.md)
 - [회사 계정으로 로그인하면 앱은 무엇을 받을까요?](identity/okta/lessons/00-overview-first-token.md) · Okta
 - [여러 컴퓨터가 나눠 센 단어 수를 어디서 합칠까요?](data-processing/hadoop/lessons/00-overview-first-job.md) · Hadoop
 - [날짜는 세 개인데 왜 파일은 열두 개일까요?](data-processing/spark/lessons/08-tables-writes.md) · [Spark 입문](data-processing/spark/lessons/00-overview-first-job.md)

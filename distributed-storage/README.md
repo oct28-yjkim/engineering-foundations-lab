@@ -12,7 +12,7 @@
 
 | 과정 | 배우는 내용 | 시작하는 방법 |
 | --- | --- | --- |
-| [Ceph](ceph/README.md) | 저장 위치 선택, 블록·파일·객체 사용, 상태 확인과 복구 | [00~11강 학습 순서](ceph/learning-path.md) · [Python 실습](ceph/labs/README.md) |
+| [Ceph](ceph/README.md) | 저장 위치 선택, 블록·파일·객체 사용, 상태 확인과 복구 | [00~12강 학습 순서](ceph/learning-path.md) · [Python 실습](ceph/labs/README.md) · [실제 데몬 교체](ceph/labs/process.md) |
 
 ## 다른 강의에서 넘어왔다면
 

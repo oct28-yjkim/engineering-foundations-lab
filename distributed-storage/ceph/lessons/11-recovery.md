@@ -241,4 +241,4 @@ ceph osd pool get "$POOL" min_size
 
 처음에는 영수증 사진을 세 번 저장하는 것만으로 충분한지 물었습니다. 이제는 그 세 벌이 어디에 있는지, 고장 뒤 누가 다시 채우는지, 복구됐다는 판단에 무엇이 필요한지 차례로 설명할 수 있습니다. [첫 실험](00-why-ceph.md)으로 돌아가 처음 고른 배치를 다시 살펴보세요.
 
-[← 10 성능 관찰](10-monitoring.md) · [정비 순서](../maintenance.md) · [장애 대응](../incidents.md) · [앱별 확인](../continuity.md) · [판정 연습](../rehearsal.md) · [마지막 문제 →](../assessment.md)
+[← 10 성능 관찰](10-monitoring.md) · [정비 순서](../maintenance.md) · [장애 대응](../incidents.md) · [앱별 확인](../continuity.md) · [판정 연습](../rehearsal.md) · [12 프로세스 교체 →](12-daemons.md)

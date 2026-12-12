@@ -57,7 +57,7 @@
 
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
-| [Ceph](distributed-storage/ceph/learning-path.md) | [영수증을 세 번 저장했는데 왜 한 장도 못 열까요?](distributed-storage/ceph/lessons/00-why-ceph.md) | 첫 실험은 브라우저, 기본 실습은 Python, 실제 구축은 별도 가상 머신 |
+| [Ceph](distributed-storage/ceph/learning-path.md) | [영수증을 세 번 저장했는데 왜 한 장도 못 열까요?](distributed-storage/ceph/lessons/00-why-ceph.md) | 브라우저와 Python · [실제 데몬 교체는 Docker](distributed-storage/ceph/labs/process.md) · 다중 호스트는 별도 가상 머신 |
 
 ### [이벤트 스트리밍](streaming/README.md)
 
