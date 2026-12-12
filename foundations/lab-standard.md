@@ -169,4 +169,4 @@ chq "SELECT count() FROM orders"
 4. 확인할 출력 아래에 `<!-- lab: expect -->` + 빈 `text` 블록을 두고 `--fill`로 채웁니다.
 5. `python3 scripts/lab_run.py <코스>`가 통과하면 `status`를 올리고 `ci`를 `smoke`나 `full`로 바꿉니다.
 6. `python3 scripts/lab_lint.py`와 `python3 scripts/check_links.py`를 통과시킵니다.
-7. `scripts/prepare_site.py`의 `NAME_TITLES`에 코스 이름을 등록합니다.
+7. `STUDY_GUIDE.md`에서 해당 카테고리의 표에 코스를 추가합니다. 첫 칸의 링크 이름과 행 순서가 2차 메뉴에 쓰입니다. 링크는 `카테고리/코스/문서.md`를 가리키고, 학교·강좌 번호나 기간은 링크 바깥에 적습니다.

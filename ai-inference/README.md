@@ -9,7 +9,7 @@ GPU가 없어도 [LiteLLM](litellm/learning-path.md)에서 모의 응답을 받�
 | 코스 | 기간 | 첫 문서 | 선수·환경 |
 | --- | --- | --- | --- |
 | [LiteLLM AI 게이트웨이](litellm/README.md) | 9강·약 20시간 | [학습 순서](litellm/learning-path.md) | [LAB 환경](litellm/labs/README.md): Docker만, API 키·GPU 불필요(무료) |
-| [효율적 AI (MIT 6.5940)](efficient-ai/README.md) | 11강·약 32시간 | [학습 순서](efficient-ai/learning-path.md) | [LAB 안내](efficient-ai/labs/README.md): CPU + PyTorch만, GPU·API 키 불필요(무료) |
+| [효율적 AI](efficient-ai/README.md)<br>MIT 6.5940 | 11강·약 32시간 | [학습 순서](efficient-ai/learning-path.md) | [LAB 안내](efficient-ai/labs/README.md): CPU + PyTorch만, GPU·API 키 불필요(무료) |
 | [vLLM 기본 코스](vllm/README.md) | 8회·약 20시간 | [학습 순서](vllm/learning-path.md) | [환경과 선수 조건](vllm/environment.md) |
 | [GPT-2 구현 → 추론 → 배포](vllm/gpt2/README.md) | 6회 | [학습 순서](vllm/gpt2/learning-path.md) | DL 기초 |
 | [llm-d 기본 코스](llm-d/README.md) | 8회·약 20시간 | [학습 순서](llm-d/learning-path.md) | [환경과 선수 조건](llm-d/environment.md) |

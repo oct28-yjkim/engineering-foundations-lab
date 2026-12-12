@@ -15,11 +15,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lab.common import ROOT, lab_file  # noqa: E402
-
-try:
-    from prepare_site import NAME_TITLES
-except Exception:  # noqa: BLE001
-    NAME_TITLES = {}
+from prepare_site import read_guide  # noqa: E402
 
 ENTRY_FUNCS = {"up": "lab_up", "down": "lab_down", "check": "lab_check"}
 
@@ -71,10 +67,11 @@ def infer(course):
         tier = "api"
     entry = {k: v for k, v in ENTRY_FUNCS.items() if re.search(rf"^\s*{v}\s*\(\)", env_text, re.M)}
     tests = sorted({str(p.parent.relative_to(d)) for p in files if re.match(r"test_.*\.py$", p.name)})
-    title = NAME_TITLES.get(d.name) or d.name
+    _, labels = read_guide()
+    title = labels.get(d.parent.name, {}).get(d.name)
     m = re.search(r"^#\s+(.+)$", (d / "README.md").read_text(encoding="utf-8"), re.M) if (d / "README.md").exists() else None
-    if d.name not in NAME_TITLES and m:
-        title = m.group(1).strip()
+    if not title:
+        title = m.group(1).strip() if m else d.name
     return {"title": title, "runtime": runtime, "requires": requires, "tier": tier, "entry": entry,
             "unit": [f"python3 -B -m unittest discover -s {t} -p 'test_*.py'" for t in tests]}
 

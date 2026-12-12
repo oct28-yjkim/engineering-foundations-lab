@@ -9,7 +9,7 @@
 | 코스 | 기간 | 첫 문서 | 선수·환경 |
 | --- | --- | --- | --- |
 | [ML 시스템 설계](ml-systems/README.md) | 16주·8모듈·192시간 | [학습 순서](ml-systems/learning-path.md) | [ML 논문 실험](../ai-models/ml-paper-lab/README.md) 기본 |
-| [DL 시스템 (CMU 10-414)](dl-systems/README.md) | 강의 14개, 약 6주·40시간 | [학습 순서](dl-systems/learning-path.md) | Python·numpy만, 비용 0원 |
+| [DL 시스템](dl-systems/README.md)<br>CMU 10-414 | 강의 14개, 약 6주·40시간 | [학습 순서](dl-systems/learning-path.md) | Python·numpy만, 비용 0원 |
 | [Kubeflow 로컬 랩](kubeflow/README.md) | 8회·약 20시간 | [학습 순서](kubeflow/learning-path.md) | [환경과 선수 조건](kubeflow/environment-choice.md) |
 | [GPT-2 from scratch × Kubeflow](kubeflow/llm/README.md) | Kubeflow 기본 이후 확장 | [학습 순서](kubeflow/llm/learning-path.md) | Kubeflow 로컬 랩, DL 기초 |
 | [GPU 용량 계획](gpu-capacity-planning/README.md) | 강의 5개, 약 6시간 | [00 개요](gpu-capacity-planning/lessons/00-overview.md) | Python 3만, 비용 $0 |

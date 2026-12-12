@@ -15,8 +15,8 @@
 | [MySQL](mysql/README.md) | InnoDB·read view·next-key lock·optimizer·redo/binlog·GTID·복구 | [실제 MySQL·SQL 진단 환경](mysql/labs/README.md) |
 | [ClickHouse](clickhouse/README.md) | MergeTree·column/pipeline·집계·분산 | [공통 DB 환경](shared/environment.md) |
 | [Neo4j](neo4j/README.md) | 그래프 모델·Cypher·index-free adjacency·인덱스/실행 계획·경로·잠금/교착 | [Docker 컨테이너와 실습 그래프](neo4j/labs/README.md) |
-| [DB 내부 구조(CMU 15-445)](db-internals/README.md) | 엔진을 만드는 원리 15강: 페이지·버퍼 풀·해시·B+트리·조인·옵티마이저·2PL·MVCC·ARIES·분산, [PostgreSQL·MySQL 대응표](db-internals/mapping.md) | [python3 LAB(설치 없음)](db-internals/labs/README.md) |
-| [OLAP 내부 구조(CMU 15-721)](olap-internals/README.md) | 15-445 다음 단계 14강: Parquet·인코딩·벡터화·SIMD·코드 생성·morsel·병렬 해시 조인·WCOJ·옵티마이저·카디널리티·클라우드 웨어하우스 6종 | [DuckDB·ClickHouse 실측 LAB](olap-internals/labs/README.md) |
+| [DB 내부 구조](db-internals/README.md)<br>CMU 15-445 | 엔진을 만드는 원리 15강: 페이지·버퍼 풀·해시·B+트리·조인·옵티마이저·2PL·MVCC·ARIES·분산, [PostgreSQL·MySQL 대응표](db-internals/mapping.md) | [python3 LAB(설치 없음)](db-internals/labs/README.md) |
+| [OLAP 내부 구조](olap-internals/README.md)<br>CMU 15-721 | 15-445 다음 단계 14강: Parquet·인코딩·벡터화·SIMD·코드 생성·morsel·병렬 해시 조인·WCOJ·옵티마이저·카디널리티·클라우드 웨어하우스 6종 | [DuckDB·ClickHouse 실측 LAB](olap-internals/labs/README.md) |
 
 **공식 벤치마크와 재현 LAB:** TPC·pgbench·sysbench·ClickBench·SSB·db-benchmark·LDBC SNB 등 공식 벤치마크의 목적·지표·함정은 [DB 벤치마크](benchmarks/README.md)에 정리했고, 각 코스의 `labs/benchmark.md`에서 로컬 Docker로 재현합니다.
 

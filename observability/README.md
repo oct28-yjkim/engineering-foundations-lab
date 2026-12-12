@@ -6,17 +6,6 @@
 
 오류 기록도 없고 서버가 바빠 보이지도 않는데 여전히 느리다면 어떨까요? [eBPF](ebpf/lessons/00-overview.md)를 이용하면 리눅스 안에서 프로그램이 파일이나 네트워크를 기다린 시간을 조사할 수 있습니다. 모델 서버라면 [GPU 관측](../ai-inference/gpu-observability/learning-path.md)도 함께 살펴보세요.
 
-## Sentry 시작점
-
-- [28주 커리큘럼](sentry/curriculum.md): 14모듈, 원리·실험·내부 추적·운영
-- [실제 관측·진단 실습](sentry/operations.md): 오류·trace·release·ingestion 지표, 경쟁 가설과 회복 검증
-- [실습 준비와 선택 원리 부록](sentry/labs/local-lab.md): SDK/서버 준비, 검증 범위, 원본 분모와 표본
-- [소스 지도](sentry/source-reading.md): 컴포넌트별 snapshot과 실제 runtime의 차이
-- [평가](sentry/assessment.md): 오류 정확성·privacy·수집 손실·복구의 필수 관문
-- [보안·관측 앱 캡스톤](../capstones/secure-observable-app.md): Supabase 기반 앱의 권한·상태·관측 검증
-
-공통 [실험 방법](../foundations/experiment-method.md)과 [보고서 양식](../foundations/templates/experiment-report.md)을 재사용합니다. Sentry는 “에러가 있으면 알림이 온다”로만 배우지 않습니다. 이벤트가 없어도 앱에 오류가 없었다고 단정하지 않고, 입력 원장→수집 시도→처리/제외→가시성→사용자 조치의 경계를 분리합니다.
-
 ## Linux 모니터링 시작점
 
 서버 한 대에서 먼저 [주문 세 건의 응답 시간](linux-monitoring/lessons/00-first-request.md)을 재 보세요. 똑같이 120ms가 걸려도 CPU를 쓴 시간은 크게 다를 수 있습니다. Linux나 WSL2의 일반 사용자 터미널에서 시작합니다.
@@ -45,6 +34,17 @@ Docker Compose로 만든 가상 데이터센터(서버 4대, 스위치 2대, BMC
 - [03 모니터링 시나리오](ebpf/lessons/03-monitoring-scenarios.md): 원인을 숨긴 문제 앱 5종을 도구로 진단
 - [04 Prometheus 상시 수집](ebpf/lessons/04-prometheus-exporter.md): ebpf_exporter, PromQL p99, eBPF 비용 측정
 - [검증 기록](ebpf/labs/validation.md): 실제 실행한 범위와 직접 확인할 항목
+
+## Sentry 시작점
+
+- [28주 커리큘럼](sentry/curriculum.md): 14모듈, 원리·실험·내부 추적·운영
+- [실제 관측·진단 실습](sentry/operations.md): 오류·trace·release·ingestion 지표, 경쟁 가설과 회복 검증
+- [실습 준비와 선택 원리 부록](sentry/labs/local-lab.md): SDK/서버 준비, 검증 범위, 원본 분모와 표본
+- [소스 지도](sentry/source-reading.md): 컴포넌트별 snapshot과 실제 runtime의 차이
+- [평가](sentry/assessment.md): 오류 정확성·privacy·수집 손실·복구의 필수 관문
+- [보안·관측 앱 캡스톤](../capstones/secure-observable-app.md): Supabase 기반 앱의 권한·상태·관측 검증
+
+공통 [실험 방법](../foundations/experiment-method.md)과 [보고서 양식](../foundations/templates/experiment-report.md)을 재사용합니다. Sentry는 “에러가 있으면 알림이 온다”로만 배우지 않습니다. 이벤트가 없어도 앱에 오류가 없었다고 단정하지 않고, 입력 원장→수집 시도→처리/제외→가시성→사용자 조치의 경계를 분리합니다.
 
 ## GPU·모델 서버 관측 시작점
 

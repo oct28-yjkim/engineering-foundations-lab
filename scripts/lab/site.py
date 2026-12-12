@@ -80,14 +80,15 @@ def rel_link(src, dst):
     return os.path.relpath(dst, src.parent).replace(os.sep, "/")
 
 
-def write_labs_page(out_dir, category_titles, foundations_order=()):
+def write_labs_page(out_dir, category_titles, course_titles):
     today = datetime.date.today().isoformat()
     ci = load_ci()
     rows_by_cat, totals = {}, {"courses": 0, "verified": 0, "free": 0, "ci": 0}
-    # 운영체제 과정은 학습 지도와 같은 순서로 표시합니다.
-    rank = {f"foundations/{name}": i for i, name in enumerate(foundations_order)}
+    # 실습별 설명과 비용은 lab.yaml에 두고 같은 카테고리 안에서는 메뉴 순서를 따릅니다.
+    rank = {f"{cat}/{name}": i for cat, names in course_titles.items()
+            for i, name in enumerate(names, start=1)}
     paths = (pathlib.Path(course).as_posix() for course in courses())
-    for c in sorted(paths, key=lambda path: rank.get(path, len(rank))):
+    for c in sorted(paths, key=lambda path: (rank.get(path, 0), path)):
         lab = load_lab(c)
         if not lab or lab.get("lifecycle") == "retired":
             continue

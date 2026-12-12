@@ -1,0 +1,54 @@
+"""학습 지도에서 읽은 과정과 웹 메뉴의 이름·순서·경로를 비교합니다."""
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import prepare_site as site  # noqa: E402
+
+
+class NavigationTest(unittest.TestCase):
+    def test_guide_uses_parent_and_ignores_extra_text(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(site, "ROOT", root):
+            Path(root, "STUDY_GUIDE.md").write_text(
+                "### [분류](demo/README.md)\n"
+                "| [확장](demo/parent/extra/README.md) |\n"
+                "| [두 번째](demo/second/learning-path.md)<br>학교 123 |\n"
+                "| [상위 과정](demo/parent/README.md) |\n", encoding="utf-8")
+            _, groups = site.read_guide()
+            self.assertEqual(list(groups["demo"].items()),
+                             [("second", "두 번째"), ("parent", "상위 과정")])
+
+    def test_section_titles_and_order(self):
+        cats, groups = site.navigation()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(site, "OUT", tmp):
+            # 원본 트리를 바꾸지 않고 문서의 경로만 재현합니다.
+            root = Path(tmp)
+            for _, category in cats:
+                base = Path(site.ROOT, category)
+                for path in base.rglob("*.md"):
+                    target = root / category / path.relative_to(base)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.touch()
+            site.write_order_files(cats, groups)
+
+            def menu(path):
+                return yaml.safe_load((path / ".pages").read_text(encoding="utf-8"))
+
+            for group, labels in groups.items():
+                nav = menu(root / group)["nav"]
+                self.assertEqual([entry for entry in nav if isinstance(entry, str) and entry in labels],
+                                 list(labels), group)
+                for folder, title in labels.items():
+                    self.assertEqual(menu(root / group / folder)["title"], title, folder)
+            projects = menu(root / "capstones")["nav"]
+            self.assertEqual(projects[0], "README.md")
+            self.assertEqual(projects[1:], [{v: k} for k, v in site.project_links().items()])
+
+    def test_yaml_characters_in_title(self):
+        title = '주제: "실습" #1'
+        self.assertEqual(yaml.safe_load(site.menu_label(title)), title)

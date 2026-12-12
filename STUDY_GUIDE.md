@@ -10,7 +10,7 @@
 
 ### 관심 있는 주제 고르기
 
-- **[운영체제](#운영체제)** · POSIX·Linux / NUMA / 인프라 하드웨어 가속
+- **[운영체제](#운영체제)** · POSIX·Linux / NUMA / 하드웨어 가속
 - **[데이터를 저장하고 분석하기](#데이터를-저장하고-분석하기)** · 데이터베이스 / 분산 스토리지 / 이벤트 스트리밍 / 검색 / 데이터 처리·Lakehouse
 - **[로그인과 접근 권한 이해하기](#로그인과-접근-권한-이해하기)** · 앱 백엔드 플랫폼 / ID·접근 관리 / 비밀 관리
 - **[오류와 사용자 행동 살펴보기](#오류와-사용자-행동-살펴보기)** · 관측 / 제품 분석
@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | [POSIX·Linux](foundations/posix-linux/README.md) | [Ubuntu 버전이 같으면 실행 중인 커널도 같을까요?](foundations/posix-linux/lessons/00-interfaces.md) | Ubuntu 24.04, 8주 |
 | [NUMA](foundations/numa/README.md) | [일할 CPU를 정하면 메모리도 그 옆에 놓일까요?](foundations/numa/lessons/00-topology.md) | CPU 고정부터 시작, 4주 |
-| [인프라 하드웨어 가속](foundations/acceleration/README.md) | [배치를 맞춰도 늦는 백업을 어느 서버에서 다시 시험할까요?](foundations/acceleration/lessons/00-hardware.md) | Ubuntu VM 또는 [기록 분석](foundations/acceleration/labs/validation.md), 12주 |
+| [하드웨어 가속](foundations/acceleration/README.md) | [배치를 맞춰도 늦는 백업을 어느 서버에서 다시 시험할까요?](foundations/acceleration/lessons/00-hardware.md) | Ubuntu VM 또는 [기록 분석](foundations/acceleration/labs/validation.md), 12주 |
 
 ## 데이터를 저장하고 분석하기
 
@@ -43,8 +43,8 @@
 | [MySQL](databases/mysql/learning-path.md) | [금액이 비어 있는 주문과 0원인 주문은 평균에 어떻게 들어갈까요?](databases/mysql/lessons/00-overview-first-query.md) | Docker Compose |
 | [ClickHouse](databases/clickhouse/learning-path.md) | [집계하는 항목을 바꾸면 읽어야 하는 데이터도 달라질까요?](databases/clickhouse/lessons/00-overview-first-query.md) | SQL과 Docker Compose |
 | [Neo4j](databases/neo4j/learning-path.md) | [친구의 친구를 찾을 때 사람 사이의 관계를 어떻게 저장할까요?](databases/neo4j/lessons/00-overview-first-graph.md) | Docker |
-| [DB 내부 구조(CMU 15-445)](databases/db-internals/learning-path.md) | [가수와 앨범을 다른 표에 적고 다시 연결하려면요?](databases/db-internals/lessons/01-relational-sql.md) | SQL 기초와 Python |
-| [OLAP 내부 구조(CMU 15-721)](databases/olap-internals/learning-path.md) | [분석 프로그램을 바꾸면 판매 기록도 모두 옮겨야 할까요?](databases/olap-internals/lessons/00-overview.md) | DB 기초, DuckDB와 Docker |
+| [DB 내부 구조](databases/db-internals/learning-path.md)<br>CMU 15-445 | [가수와 앨범을 다른 표에 적고 다시 연결하려면요?](databases/db-internals/lessons/01-relational-sql.md) | SQL 기초와 Python |
+| [OLAP 내부 구조](databases/olap-internals/learning-path.md)<br>CMU 15-721 | [분석 프로그램을 바꾸면 판매 기록도 모두 옮겨야 할까요?](databases/olap-internals/lessons/00-overview.md) | DB 기초, DuckDB와 Docker |
 
 ### [분산 스토리지](distributed-storage/README.md)
 
@@ -107,12 +107,14 @@
 
 ### [관측](observability/README.md)
 
+서버 한 대의 응답 시간은 Linux 모니터링에서 잽니다. 여러 서버의 기록을 모으려면 온프레미스 모니터링을, 커널에서 기다린 시간을 보려면 eBPF를 고르세요. 앱에서 발생한 오류를 찾을 때는 Sentry부터 시작합니다.
+
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
-| [Sentry](observability/sentry/learning-path.md) | [오류 번호를 받았는데 왜 화면에 기록이 없을까요?](observability/sentry/lessons/00-overview-first-event.md) | Node.js, 로컬에서 시작 |
 | [Linux 모니터링](observability/linux-monitoring/README.md) | [주문은 세 건인데 왜 답이 늦을까요?](observability/linux-monitoring/lessons/00-first-request.md) | Linux 또는 WSL2, Bash와 Python 3 |
 | [온프레미스 모니터링](observability/onprem-monitoring/README.md) | [그래프가 끊겼을 때 서버와 수집기 중 어디를 먼저 볼까요?](observability/onprem-monitoring/lessons/00-overview.md) | Docker Compose |
 | [eBPF](observability/ebpf/environment.md) | [어느 프로그램이 갑자기 파일을 많이 열었을까요?](observability/ebpf/lessons/00-overview.md) | 지원되는 Linux와 권한 |
+| [Sentry](observability/sentry/learning-path.md) | [오류 번호를 받았는데 왜 화면에 기록이 없을까요?](observability/sentry/lessons/00-overview-first-event.md) | Node.js, 로컬에서 시작 |
 
 ### [제품 분석](product-analytics/README.md)
 
@@ -150,10 +152,10 @@
 
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
-| [AWS 운영](managed-cloud/aws/environment.md) | [연습용 계정에서 비용이 늘면 어떻게 알 수 있을까요?](managed-cloud/aws/lessons/00-account-guardrails.md) | AWS 계정, 과금 가능 |
-| [GCP 운영](managed-cloud/gcp/environment.md) | [연습용 자원과 비용을 어떤 프로젝트에 모을까요?](managed-cloud/gcp/lessons/00-project-guardrails.md) | GCP 계정, 과금 가능 |
+| [AWS](managed-cloud/aws/environment.md) | [연습용 계정에서 비용이 늘면 어떻게 알 수 있을까요?](managed-cloud/aws/lessons/00-account-guardrails.md) | AWS 계정, 과금 가능 |
+| [GCP](managed-cloud/gcp/environment.md) | [연습용 자원과 비용을 어떤 프로젝트에 모을까요?](managed-cloud/gcp/lessons/00-project-guardrails.md) | GCP 계정, 과금 가능 |
 | [GCP 운영 심화](managed-cloud/gcp-reliability/README.md) | [배포할 때만 주문 조회가 한 번 실패하는 이유는 무엇일까요?](managed-cloud/gcp-reliability/lessons/08-rollout.md) | 로컬 Python, 계정 없이 0원 |
-| [Azure 운영](managed-cloud/azure/environment.md) | [실습이 끝나면 어떤 자원을 함께 지워야 할까요?](managed-cloud/azure/lessons/00-subscription-guardrails.md) | Azure 구독, 과금 가능 |
+| [Azure](managed-cloud/azure/environment.md) | [실습이 끝나면 어떤 자원을 함께 지워야 할까요?](managed-cloud/azure/lessons/00-subscription-guardrails.md) | Azure 구독, 과금 가능 |
 
 ## AI를 배우고 앱에 연결하기
 
@@ -166,10 +168,10 @@
 | [수학 기초](ai-models/math/learning-path.md) | [정답과 오답 개수로 퀴즈 점수를 어떻게 계산할까요?](ai-models/math/lessons/01-vectors-matrices.md) | 종이와 연필, 검산은 Python |
 | [ML 논문 실험](ai-models/ml-paper-lab/learning-path.md) | [스팸을 하나도 못 잡았는데 정확도가 95%일 수 있을까요?](ai-models/ml-paper-lab/lessons/00-overview.md) | 기초 수학과 Python |
 | [DL 논문 실험](ai-models/dl-paper-lab/learning-path.md) | [같은 계산을 두 번 했더니 기울기가 왜 두 배가 됐을까요?](ai-models/dl-paper-lab/lessons/01-backprop-optimization.md) | 머신러닝 기초 |
-| [CME295 트랜스포머·LLM](ai-models/cme295/learning-path.md) | [비슷한 영어 단어를 모델은 어떤 조각으로 읽을까요?](ai-models/cme295/lessons/01-transformers.md) | 행렬과 확률 기초 |
+| [트랜스포머와 LLM](ai-models/cme295/learning-path.md)<br>Stanford CME295 | [비슷한 영어 단어를 모델은 어떤 조각으로 읽을까요?](ai-models/cme295/lessons/01-transformers.md) | 행렬과 확률 기초 |
 | [LLM 논문 실험](ai-models/llm-paper-lab/learning-path.md) | [문장의 뒷부분을 미리 보지 않고 다음 단어를 예측하려면요?](ai-models/llm-paper-lab/lessons/01-transformers-scaling.md) | 딥러닝 기초 |
-| [CS336 LLM 밑바닥부터](ai-models/cs336/learning-path.md) | [문장을 직접 쪼개 작은 언어 모델을 만들려면요?](ai-models/cs336/lessons/01-overview-tokenization.md) | Python과 PyTorch |
-| [CS25 트랜스포머 연구 강연](ai-models/cs25/learning-path.md) | [없는 버튼을 누른 일과 길을 돌아간 일을 같은 실수로 셀까요?](ai-models/cs25/lessons/01-overview-of-transformers.md) | 트랜스포머 기초 |
+| [LLM 직접 구현](ai-models/cs336/learning-path.md)<br>Stanford CS336 | [문장을 직접 쪼개 작은 언어 모델을 만들려면요?](ai-models/cs336/lessons/01-overview-tokenization.md) | Python과 PyTorch |
+| [트랜스포머 강연](ai-models/cs25/learning-path.md)<br>Stanford CS25 | [없는 버튼을 누른 일과 길을 돌아간 일을 같은 실수로 셀까요?](ai-models/cs25/lessons/01-overview-of-transformers.md) | 트랜스포머 기초 |
 
 ### [MLOps](ai-mlops/README.md)
 
@@ -178,7 +180,7 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
 | [ML 시스템 설계](ai-mlops/ml-systems/README.md) | [열두 문제 중 열한 개를 맞힌 모델을 바로 배포해도 될까요?](ai-mlops/ml-systems/learning-path.md) | 머신러닝 기초와 Python |
-| [DL 시스템(CMU 10-414)](ai-mlops/dl-systems/learning-path.md) | [학습 도구는 각 숫자를 얼마나 바꿀지 어떻게 계산할까요?](ai-mlops/dl-systems/lessons/00-overview.md) | 딥러닝 기초와 NumPy |
+| [DL 시스템](ai-mlops/dl-systems/learning-path.md)<br>CMU 10-414 | [학습 도구는 각 숫자를 얼마나 바꿀지 어떻게 계산할까요?](ai-mlops/dl-systems/lessons/00-overview.md) | 딥러닝 기초와 NumPy |
 | [Kubeflow](ai-mlops/kubeflow/README.md) | [작업 공간을 껐다가 다시 켜면 어제 만든 파일이 남아 있을까요?](ai-mlops/kubeflow/learning-path.md) | 로컬 쿠버네티스 환경 선택 |
 | [GPT-2 × Kubeflow](ai-mlops/kubeflow/llm/README.md) | [내 PC에서 돌린 학습을 같은 설정으로 다시 실행하려면요?](ai-mlops/kubeflow/llm/learning-path.md) | Kubeflow 기본 실습과 딥러닝 |
 | [GPU 용량 계획](ai-mlops/gpu-capacity-planning/README.md) | [모델을 올리기 전에 필요한 GPU 메모리를 계산할 수 있을까요?](ai-mlops/gpu-capacity-planning/lessons/00-overview.md) | Python, 계산에 GPU 불필요 |
@@ -189,7 +191,7 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
 | [LiteLLM](ai-inference/litellm/learning-path.md) | [앱에서 쓰는 이름을 바꾸지 않고 모델을 교체하려면요?](ai-inference/litellm/lessons/00-overview-first-request.md) | Docker, 모의 응답으로 시작 |
-| [효율적 AI (MIT 6.5940)](ai-inference/efficient-ai/learning-path.md) | [여러 질문을 한꺼번에 받으면 내 답변도 빨라질까요?](ai-inference/efficient-ai/lessons/00-overview-metrics.md) | 딥러닝 기초와 PyTorch, CPU 가능 |
+| [효율적 AI](ai-inference/efficient-ai/learning-path.md)<br>MIT 6.5940 | [여러 질문을 한꺼번에 받으면 내 답변도 빨라질까요?](ai-inference/efficient-ai/lessons/00-overview-metrics.md) | 딥러닝 기초와 PyTorch, CPU 가능 |
 | [GPT-2 구현 → 추론 → 배포](ai-inference/vllm/gpt2/README.md) | [모델을 다른 형식으로 저장해도 같은 답을 낼까요?](ai-inference/vllm/gpt2/learning-path.md) | 딥러닝 기초, CPU는 G02부터 |
 | [vLLM](ai-inference/vllm/README.md) | [내가 띄운 모델이 첫 문장을 돌려줄 때까지 무엇이 필요할까요?](ai-inference/vllm/learning-path.md) | NVIDIA GPU와 Docker |
 | [llm-d](ai-inference/llm-d/README.md) | [질문 스무 건은 서버 두 대에 열 건씩 나뉠까요?](ai-inference/llm-d/learning-path.md) | 쿠버네티스, 모의 서버로 시작 |
