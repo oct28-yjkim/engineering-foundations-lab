@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>교체 중에도 주문이 저장될까요? · Ceph 11</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#172643;--sub:#485d77;--line:#d0dce8;--quiet:#f3f7fb;--on:#134578;--fill:#fff;--ok:#04604c;--okbg:#d8f5e9;--bad:#9c291e;--badbg:#ffe6dd;--wait:#835000;--waitbg:#fff1c7}
+@media(prefers-color-scheme:dark){:root{--bg:#202736;--ink:#edf2ff;--sub:#bdc9dd;--line:#45526b;--quiet:#2a3448;--on:#bbd9ff;--fill:#14233e;--ok:#94f4d4;--okbg:#12413d;--bad:#ffbeb4;--badbg:#542925;--wait:#ffdc87;--waitbg:#46361b}}
+*{box-sizing:border-box}
+body{font:15px/1.52 system-ui,sans-serif;color:var(--ink);background:var(--bg);margin:0;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:740px;margin:auto;padding:16px;border:1px solid var(--line);border-radius:14px}
+h1,h2,p{margin:0}h1{font-size:1.13em}h2{font-size:1.04em;margin-top:14px}
+small,.sub{color:var(--sub);font-size:.92em}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+button{appearance:none;font:inherit;color:var(--ink);background:var(--quiet);cursor:pointer;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:5px 2px}
+button[aria-pressed=true]{background:var(--on);color:var(--fill);border-color:var(--on)}
+button:focus-visible{outline:3px solid #7596df;outline-offset:2px}
+#ticks{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:6px}
+#ticks button{font-variant-numeric:tabular-nums}
+#ticks button[aria-current=step]{border:2px solid var(--on);box-shadow:inset 0 0 0 2px var(--bg)}
+#ticks b,.host strong{display:block;font-size:1.02em}
+#ticks span{font-size:.9em}
+.host{background:var(--quiet);border-radius:7px;text-align:center;padding:7px 0;font-size:.95em}
+.ok{background:var(--okbg);color:var(--ok)}.bad{background:var(--badbg);color:var(--bad)}.wait{background:var(--waitbg);color:var(--wait)}
+#why{margin-top:6px}
+#evidence{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+#decision{margin-top:9px;border-radius:6px;padding:8px;font-weight:650}
+@media (max-width:470px){body{font-size:14px}main{padding:11px}.grid{gap:4px}#modes{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<h1>디스크를 바꾸는 동안 들어온 주문 5건</h1>
+<p class="sub">사례를 고른 뒤 주문 번호를 눌러 보세요. 한도는 800ms입니다.</p>
+<div id="modes" class="grid" role="group" aria-label="교체 사례">
+<button data-case="planned" aria-pressed="true">계획 교체</button>
+<button data-case="delay" aria-pressed="false">응답 지연</button>
+<button data-case="double" aria-pressed="false">연속 장애</button>
+<button data-case="gap" aria-pressed="false">관측 공백</button>
+</div>
+<div class="grid" id="ticks" role="group" aria-label="관측한 가상 주문 다섯 건"></div>
+<section aria-live="polite" aria-atomic="true">
+<h2 id="title">예시 기록을 읽고 있습니다.</h2>
+<div class="grid" id="hosts"></div>
+<p id="why"></p>
+<p id="evidence"></p>
+<p id="decision"></p>
+</section>
+<noscript>계획 교체에서는 다섯 건이 모두 통과했습니다. 응답 지연 사례에서는 D1 한 건이 기한을 넘겼습니다.</noscript>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const choose=(...values)=>values;
+const start=choose("작업 전","+++-","a, b, c가 같은 영수증을 한 장씩 맡습니다. d는 아직 비어 있습니다.");
+const done=choose("보호 수준 회복","+-++","이 영수증의 최신 사본은 a, c, d에 있습니다. 직전 주문에 어떤 일이 있었는지는 기록을 따로 봐야 합니다.");
+const planned=[start,
+ choose("먼저 여유 공간 확보","+++-","건강한 b는 아직 일합니다. d가 같은 규칙에 맞고 용량이 충분한지 확인했습니다."),
+ choose("옮기면서 영업","+++~","b가 계속 응답하는 동안 d가 내용을 받습니다. 전송 중인 조각을 완성된 사본으로 세지 않습니다."),
+ choose("인계 확인","+-++","이 영수증의 새 담당은 a, c, d입니다. b의 다른 데이터와 서비스도 빠져나갔는지 확인해야 합니다."),done];
+const modes={planned,gap:planned,delay:[start,
+ choose("갑자기 b가 멈춤","+x+-","이력을 맞추는 사이 응답이 끊겼습니다. 나중에 D1은 한 건으로 확인됐습니다. 같은 주문을 새 번호로 다시 넣으면 위험합니다."),
+ choose("두 사본으로 처리","+x+-","이 그룹이 다시 요청을 받습니다. 다음 고장에 대한 여유가 작아 추가 정비를 멈춥니다."),
+ choose("d에 채우는 중","+x+~","새 주문을 받는 동안 빠진 내용을 d에 옮깁니다. 이전 시간 초과 기록은 남습니다."),done],
+ double:[start,
+ choose("b 정지 뒤 요청 재개","+x+-","a와 c가 이력을 맞춘 뒤 기한 안에 응답했습니다. 여기서 또 한 곳이 멈춘다면 어떨까요?"),
+ choose("c까지 멈춤","+xx-","한 장만 남아 이 예의 최소 두 장을 채울 수 없습니다. 원래 장치와 이력을 보존하고 추가 교체를 중단합니다."),
+ choose("c 복귀 뒤 확인","+x+~","c가 돌아와 다시 처리할 수 있게 됐습니다. F2가 반영됐는지는 아직 확인해야 합니다."),done]};
+const hosts={"+":["사본","ok"],"x":["응답 없음","bad"],"~":["전송 중","wait"],"-":["미배정",""]};
+const ids={planned:"P",delay:"D",double:"F",gap:"G"};
+let current="planned", selected=2, records=[];
+function render(){
+ const steps=modes[current], rows=steps.map((_,i)=>records.find(r=>r[0]===current && Number(r[1])===i));
+ const ok=r=>r&&r[3]==="ok"&&r[4]==="ack"&&r[5]==="ok"&&Number(r[6])<=800&&r[7]==="1";
+ document.querySelectorAll("[data-case]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.case===current)));
+ rows.forEach((r,i)=>{
+  const btn=el("ticks").children[i];
+  btn.className=!r?"wait":ok(r)?"ok":"bad";
+  btn.setAttribute("aria-current",selected===i?"step":"false");
+  btn.firstChild.textContent=ids[current]+i;
+  btn.lastChild.textContent=!r?"미관측":ok(r)?r[6]+"ms":"시간 초과";
+ });
+ const [stage,states,why]=steps[selected];
+ el("title").textContent=(selected+1)+"/5 · "+stage;
+ el("hosts").replaceChildren(...Array.from(states,(s,i)=>{
+  const host=document.createElement("div"),name=document.createElement("strong");
+  name.textContent="서버 "+"abcd"[i];
+  host.className="host "+hosts[s][1];
+  host.append(name,hosts[s][0]);return host;
+ }));
+ el("why").textContent=why;
+ const r=rows[selected];
+ el("evidence").textContent=!r?"앱 기록이 비었습니다. 당시 서버 상태만으로 주문 결과를 알 수 없습니다.":
+  r[2]+" · 기존 읽기 "+(r[3]==="ok"?"일치":"시간 초과")+" · 쓰기 "+(r[4]==="ack"?"응답":"시간 초과")+" · 새 내용 "+(r[5]==="ok"?"일치":"미확인")+" · 사후 대조 "+(r[7]==="?"?"미확인":r[7]+"건");
+ const pass=rows.filter(ok).length, failed=rows.some(r=>r&&!ok(r)), gap=rows.some(r=>!r);
+ el("decision").className=failed?"bad":gap?"wait":"ok";
+ el("decision").textContent="전체 기록 · "+pass+"/5 통과 · "+(failed?"추가 정비 중단":gap?"판정 보류":"표본 통과");
+}
+async function init(){
+ const res=await fetch("requests.csv");
+ if(!res.ok)throw Error();
+ records=(await res.text()).trim().split(/\r?\n/).slice(1).map(line=>line.split(","));
+ if(records.length!==19||records.some(r=>r.length!==8))throw Error();
+ for(let i=0;i<5;i++){
+  const b=document.createElement("button");
+  b.append(document.createElement("b"),document.createElement("span"));
+  b.addEventListener("click",()=>{selected=i;render()});el("ticks").append(b);
+ }
+ document.querySelectorAll("[data-case]").forEach(b=>b.addEventListener("click",()=>{
+  current=b.dataset.case;selected=current==="delay"?1:2;render();
+ }));
+ render();
+}
+init().catch(()=>{el("title").textContent="기록을 불러오지 못했습니다. 공개 사이트에서 다시 열거나 11강의 표를 확인하세요."});
+</script>
+</body></html>

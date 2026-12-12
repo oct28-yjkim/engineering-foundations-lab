@@ -38,7 +38,9 @@ python3 distributed-storage/ceph/labs/demo.py 04
 python3 distributed-storage/ceph/labs/demo.py 11
 ```
 
-[06강](../lessons/06-cephfs.md)만 임시 폴더에 짧은 예시 파일을 만들고 이름을 바꾼 뒤 정리합니다. 나머지는 메모리에서만 계산합니다. 한꺼번에 볼 때는 마지막 인수로 `all`을 줍니다.
+[06강](../lessons/06-cephfs.md)만 임시 폴더에 짧은 예시 파일을 만들고 이름을 바꾼 뒤 정리합니다. 나머지 원리 모형은 메모리에서만 계산합니다. 한꺼번에 볼 때는 마지막 인수로 `all`을 줍니다.
+
+**11강 추가 실험**에서는 [작업 중에 들어온 주문](handoff.html)을 시점별로 살펴봅니다. [관측 기록 판정 연습](../rehearsal.md)에서는 `python3 distributed-storage/ceph/labs/audit.py`로 [가상 기록](requests.csv)을 읽어 시간 초과와 관측 공백을 따로 셉니다. `demo.py all`과 별도로 실행하세요.
 
 ## 3. 화면에 다른 결과가 나온다면
 
