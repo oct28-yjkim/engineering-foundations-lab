@@ -1,0 +1,3400 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/observability/sentry/lessons/04-grouping-sourcemaps-releases/">
+      
+      
+        <link rel="prev" href="../03-transport-rate-limits/">
+      
+      
+        <link rel="next" href="../05-tracing-sampling/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>04. 그룹화·소스 맵·릴리스 딥다이브 — 어떤 오류가 한 이슈가 되고, 어느 줄을 가리키나 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#04-그룹화소스-맵릴리스-딥다이브--어떤-오류가-한-이슈가-되고-어느-줄을-가리키나" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              04. 그룹화·소스 맵·릴리스 딥다이브 — 어떤 오류가 한 이슈가 되고, 어느 줄을 가리키나
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12" id="__nav_12_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    관측
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../linux-monitoring/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux 모니터링
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../distributed-performance/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 시스템 성능 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../onprem-monitoring/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    온프레미스 모니터링
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ebpf/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    eBPF
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentry
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12_6" id="__nav_12_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_12_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Sentry
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentry — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_6_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_12_6_3" id="__nav_12_6_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_12_6_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_12_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-event/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. Sentry 개요 딥다이브 — 오류 하나가 화면에 뜨기까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-data-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 데이터 모델 딥다이브 — 이벤트·이슈·세션·스팬·로그는 서로 다른 단위다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-sdk-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. SDK 내부 딥다이브 — 스코프, 처리 순서, 엔벌로프 직렬화
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-transport-rate-limits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 전송과 속도 제한 딥다이브 — 보냈는데 왜 안 들어왔나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 그룹화·소스 맵·릴리스 딥다이브 — 어떤 오류가 한 이슈가 되고, 어느 줄을 가리키나
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 그룹화·소스 맵·릴리스 딥다이브 — 어떤 오류가 한 이슈가 되고, 어느 줄을 가리키나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-핑거프린트-세-가지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. 핑거프린트 세 가지
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-축소-코드의-오류를-원본-줄로-되돌리기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. 축소 코드의 오류를 원본 줄로 되돌리기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-다른-빌드의-맵을-쓰면" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. 다른 빌드의 맵을 쓰면
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-릴리스환경dist가-실리는-곳" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. 릴리스·환경·dist가 실리는 곳
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-tracing-sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 트레이싱·샘플링 딥다이브 — 서비스 사이를 잇고, 일부만 남긴다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-ingestion-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 서버 파이프라인 딥다이브 — Relay 뒤에서 일어나는 일 (self-hosted 26.11.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations-privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 운영·개인정보 딥다이브 — 무엇이 새 나가고, 무엇이 조용히 사라지나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/basics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentry 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentry 심화 커리큘럼 — 28주 / 14모듈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentry 평가: telemetry를 믿을 수 있는 범위까지 증명하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentry 운영 실습: 애플리케이션 장애와 관측 누락을 분리하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentry 소스 읽기: 구성요소별 계약과 증거
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-핑거프린트-세-가지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. 핑거프린트 세 가지
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-축소-코드의-오류를-원본-줄로-되돌리기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. 축소 코드의 오류를 원본 줄로 되돌리기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-다른-빌드의-맵을-쓰면" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. 다른 빌드의 맵을 쓰면
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-릴리스환경dist가-실리는-곳" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. 릴리스·환경·dist가 실리는 곳
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/observability/sentry/lessons/04-grouping-sourcemaps-releases.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="04-그룹화소스-맵릴리스-딥다이브--어떤-오류가-한-이슈가-되고-어느-줄을-가리키나">04. 그룹화·소스 맵·릴리스 딥다이브 — 어떤 오류가 한 이슈가 되고, 어느 줄을 가리키나<a class="headerlink" href="#04-그룹화소스-맵릴리스-딥다이브--어떤-오류가-한-이슈가-되고-어느-줄을-가리키나" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../03-transport-rate-limits/">← 03 전송과 속도 제한</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../05-tracing-sampling/">다음: 05 트레이싱·샘플링 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://docs.sentry.io/concepts/data-management/event-grouping/">공식 문서: 이벤트 그룹화</a> · <a href="https://docs.sentry.io/platforms/javascript/sourcemaps/troubleshooting_js/">공식 문서: 소스 맵 문제 해결</a> · <a href="https://docs.sentry.io/product/releases/">공식 문서: 릴리스</a></p>
+<p><strong>한 줄 요약:</strong> 서버는 <strong>핑거프린트 → 스택(앱 코드 프레임) → 예외 type·value → 메시지</strong> 순서로 이벤트를 이슈로 묶습니다. 축소(minify)된 코드의 스택은 <strong>디버그 ID로 짝지은 소스 맵</strong>이 있어야 원본 줄로 되돌릴 수 있고, 다른 빌드의 맵을 쓰면 그럴듯한 엉뚱한 줄을 가리킵니다. 릴리스·환경·dist는 "어느 빌드가 어디서 돌았나"를 이벤트에 새기는 값입니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>기본·고정·동적 핑거프린트를 이벤트에 넣어 보고, 각각이 이슈를 어떻게 합치거나 쪼갤지 설명합니다.</li>
+<li>esbuild로 축소한 코드의 오류 위치를 소스 맵으로 원본 줄에 되돌립니다.</li>
+<li>다른 빌드의 소스 맵을 쓰면 틀린 줄이 나오고, 디버그 ID 비교로 그 불일치를 잡는 것을 확인합니다.</li>
+<li>릴리스·환경·dist가 이벤트와 엔벌로프 헤더의 어디에 실리는지 확인합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>그룹화(grouping)</td>
+<td>비슷한 서류를 같은 철에 넣기</td>
+<td>서버가 이벤트마다 핑거프린트를 계산해 같은 값끼리 이슈로 묶는 것</td>
+</tr>
+<tr>
+<td>핑거프린트(fingerprint)</td>
+<td>서류철 라벨</td>
+<td>그룹화 키. SDK가 지정하거나(<code>event.fingerprint</code>) 서버가 스택 등으로 계산</td>
+</tr>
+<tr>
+<td><code>{{ default }}</code></td>
+<td>"원래 라벨 + 덧붙임"</td>
+<td>핑거프린트 배열에서 기본 계산값 자리. <code>['{{ default }}', 'tenant-a']</code>처럼 쪼갤 때 씀</td>
+</tr>
+<tr>
+<td>앱 코드 프레임(in-app)</td>
+<td>우리 회사 서류</td>
+<td>스택 프레임 중 내 코드로 표시된 것. 그룹화는 이 프레임만 봄</td>
+</tr>
+<tr>
+<td>축소(minify)</td>
+<td>압축 포장</td>
+<td>변수 이름을 줄이고 줄을 합친 배포용 코드. 오류 위치가 <code>1줄 30열</code>처럼 나옴</td>
+</tr>
+<tr>
+<td>소스 맵(source map)</td>
+<td>압축 전후 대응표</td>
+<td>축소 코드의 줄·열 → 원본 파일·줄·열 대응 JSON(<code>.map</code>)</td>
+</tr>
+<tr>
+<td>디버그 ID(Debug ID)</td>
+<td>빌드 일련번호</td>
+<td>번들과 그 소스 맵에 같이 새기는 UUID. 파일 이름 대신 이 값으로 짝을 찾음</td>
+</tr>
+<tr>
+<td>심볼리케이션(symbolication)</td>
+<td>대응표로 원래 위치 찾기</td>
+<td>서버(Symbolicator 등)가 스택을 원본 위치로 되돌리는 작업</td>
+</tr>
+<tr>
+<td>릴리스(release)</td>
+<td>배포 버전 이름</td>
+<td><code>shop@2.0.0</code>처럼 코드 버전을 가리키는 문자열</td>
+</tr>
+<tr>
+<td>dist</td>
+<td>같은 버전의 변형</td>
+<td>같은 릴리스 안의 빌드 구분(예: 모바일 빌드 번호)</td>
+</tr>
+<tr>
+<td>환경(environment)</td>
+<td>무대 이름</td>
+<td><code>production</code>, <code>staging</code> 등 실행 환경</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 4-1. 물리 구조: 빌드 산출물과 오류 이벤트가 만나는 곳</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph CI["빌드 호스트 (LAB: 같은 컨테이너)"]
+        SRC[("src/app.js&lt;br/&gt;원본")]
+        ESB["esbuild&lt;br/&gt;축소 + 소스 맵 + 디버그 ID"]
+        MIN[("dist/app.min.mjs&lt;br/&gt;//# debugId=UUID")]
+        MAP[("dist/app.min.mjs.map&lt;br/&gt;debug_id=UUID")]
+    end
+    subgraph RUN["실행 호스트"]
+        NODE["Node 프로세스&lt;br/&gt;app.min.mjs + SDK"]
+    end
+    subgraph SERVER["Sentry 서버"]
+        ART[("아티팩트 저장소&lt;br/&gt;업로드된 .map")]
+        SYM["심볼리케이션&lt;br/&gt;디버그 ID로 맵 찾기"]
+        GRP["그룹화&lt;br/&gt;이슈 결정"]
+    end
+    SRC --&gt;|"입력"| ESB
+    ESB --&gt;|"출력"| MIN
+    ESB --&gt;|"출력"| MAP
+    MIN --&gt;|"배포"| NODE
+    MAP -.-&gt;|"업로드 (sentry-cli 등)"| ART
+    NODE --&gt;|"이벤트 + debug_meta"| SYM
+    SYM --&gt;|"조회"| ART
+    SYM --&gt;|"원본 프레임"| GRP
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class ESB,NODE,SYM,GRP proc
+    class SRC,MIN,MAP,ART store</code></pre>
+<p>LAB은 서버 대신 Node 내장 <code>node:module</code>의 <code>SourceMap</code>으로 같은 대응을 직접 계산합니다. 업로드·서버 심볼리케이션은 실제 프로젝트가 필요해 실행하지 않습니다.</p>
+<p><strong>그림 4-2. 논리 구조: 이벤트에서 이슈와 원본 위치로</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    EV["이벤트"] --&gt;|"있으면 최우선"| FP["fingerprint 배열"]
+    EV --&gt;|"없으면"| ST["스택의 앱 코드 프레임&lt;br/&gt;모듈·정규화 파일명·문맥 줄"]
+    ST --&gt;|"없으면"| EX["예외 type·value"]
+    EX --&gt;|"없으면"| MSG["메시지"]
+    FP --&gt;|"해시"| ISSUE["이슈"]
+    ST --&gt;|"해시"| ISSUE
+    EX --&gt;|"해시"| ISSUE
+    MSG --&gt;|"해시"| ISSUE
+    EV --&gt;|"debug_meta.images"| DID["디버그 ID"]
+    DID --&gt;|"같은 ID의 맵"| MAPX["소스 맵"]
+    MAPX --&gt;|"줄·열 변환"| ST
+    EV --&gt;|"태그"| REL["release · dist · environment"]
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class ISSUE,MAPX store</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+<th>주의</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>핑거프린트</td>
+<td>이슈 키를 직접 정함</td>
+<td>고정 문자열은 서로 다른 원인을 합치고, 사용자 ID 같은 값은 끝없이 쪼갬</td>
+</tr>
+<tr>
+<td>스택 그룹화</td>
+<td>앱 코드 프레임의 모듈·정규화 파일명·문맥 줄로 계산</td>
+<td>축소 코드 그대로면 빌드마다 파일명·줄이 바뀌어 이슈가 쪼개짐</td>
+</tr>
+<tr>
+<td>그룹화 설정 버전</td>
+<td>기본 규칙 변경을 버전으로 배포</td>
+<td>바꾼 규칙은 새 이벤트부터 적용, 기존 이슈는 그대로</td>
+</tr>
+<tr>
+<td>디버그 ID</td>
+<td>번들 ↔ 소스 맵 짝짓기</td>
+<td>파일 이름이 같아도 빌드가 다르면 ID가 다름</td>
+</tr>
+<tr>
+<td>릴리스</td>
+<td>회귀 판단·커밋 연결의 기준</td>
+<td>시각·호스트 이름을 넣으면 실행마다 새 릴리스가 생김</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 4-3. 동작 흐름: 축소 코드 오류가 원본 위치의 이슈가 되기까지</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant B as 빌드 (esbuild)
+    participant A as 앱 (app.min.mjs)
+    participant S as SDK
+    participant Y as 심볼리케이션
+    participant G as 그룹화
+    B-&gt;&gt;B: 축소 + .map 생성, 둘에 같은 디버그 ID 기록
+    B-&gt;&gt;Y: .map 업로드 (배포 전에)
+    A-&gt;&gt;S: throw → captureException
+    S-&gt;&gt;S: 스택 파싱(1줄 30열), _sentryDebugIds로 debug_meta 첨부
+    S-&gt;&gt;Y: 이벤트 전송
+    Y-&gt;&gt;Y: 디버그 ID로 맵 찾기, 줄·열 → 원본 4줄
+    alt 맵 없음 또는 ID 불일치
+        Y-&gt;&gt;G: 축소된 프레임 그대로
+    else 맵 일치
+        Y-&gt;&gt;G: 원본 프레임
+    end
+    G-&gt;&gt;G: 핑거프린트 계산 → 기존 이슈에 붙이거나 새 이슈</code></pre>
+<ol>
+<li>빌드가 번들과 소스 맵에 같은 디버그 ID를 새깁니다. 번들 안의 작은 코드 조각이 실행될 때 <code>globalThis._sentryDebugIds</code>에 "이 파일 = 이 ID"를 등록합니다.</li>
+<li>맵은 <strong>오류가 나기 전에</strong> 업로드해야 합니다. 이미 처리된 이벤트에 나중에 올린 맵이 소급 적용되지 않을 수 있습니다.</li>
+<li>SDK는 스택의 파일명으로 <code>_sentryDebugIds</code>를 찾아 이벤트의 <code>debug_meta.images</code>에 디버그 ID를 붙입니다(LAB 4-2).</li>
+<li>서버는 그 ID의 맵으로 줄·열을 원본으로 바꾼 뒤 그룹화합니다. 맵이 틀리면 원본처럼 보이지만 틀린 위치가 되고, 그룹화도 그 틀린 위치로 계산됩니다.</li>
+</ol>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 일</th>
+<th>방법</th>
+<th>효과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>서로 다른 원인을 갈라 놓기</td>
+<td><code>scope.setFingerprint(['{{ default }}', 결제사])</code></td>
+<td>기본 키 + 추가 값으로 쪼갬</td>
+</tr>
+<tr>
+<td>메시지 속 숫자 때문에 쪼개진 이슈 합치기</td>
+<td><code>beforeSend</code>에서 <code>event.fingerprint = ['payment-timeout']</code></td>
+<td>하나로 합침(다른 원인도 합쳐질 위험)</td>
+</tr>
+<tr>
+<td>프로젝트 전체 규칙</td>
+<td>서버의 핑거프린트 규칙·스택 트레이스 규칙</td>
+<td>SDK 수정 없이 적용, 새 이벤트부터</td>
+</tr>
+<tr>
+<td>소스 맵 연결</td>
+<td>번들러 플러그인 또는 <code>sentry-cli sourcemaps inject</code> + <code>upload</code></td>
+<td>디버그 ID 삽입·업로드</td>
+</tr>
+<tr>
+<td>버전 표시</td>
+<td><code>release: 'shop@2.0.0'</code>, <code>dist</code>, <code>environment</code></td>
+<td>회귀·릴리스 헬스·커밋 연결의 기준</td>
+</tr>
+<tr>
+<td>스택 없는 메시지</td>
+<td><code>attachStacktrace: false</code></td>
+<td>기본(<code>true</code>)과 그룹화 결과가 달라짐</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<h3 id="lab-4-1-핑거프린트-세-가지">LAB 4-1. 핑거프린트 세 가지<a class="headerlink" href="#lab-4-1-핑거프린트-세-가지" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>observability/sentry/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>lab_up<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SENTRY_SDK_DIR</span><span class="s2">"</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>fingerprint.mjs<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="s">import * as Sentry from '@sentry/node';</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s">import { memoryTransport, itemsOf } from './kit.mjs';</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="s">const envelopes = [];</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="s">Sentry.init({ dsn: 'https://lab@127.0.0.1/1', defaultIntegrations: false, skipOpenTelemetrySetup: true,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="s">  transport: memoryTransport(envelopes) });</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="s">function pay(provider, orderId) { throw new Error(`timeout provider=${provider} order=${orderId}`); }</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="s">const cases = [</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="s">  ['기본(서버가 계산)', null],</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="s">  ['고정 문자열', () =&gt; ['payment-timeout']],</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="s">  ['기본 + 결제사', p =&gt; ['{{ default }}', p]],</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="s">  ['주문 ID(나쁜 예)', (p, o) =&gt; ['payment', o]],</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="s">];</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="s">for (const [label, fp] of cases) {</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="s">  for (const [p, o] of [['toss', 101], ['kakao', 102]]) {</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="s">    Sentry.withScope(scope =&gt; {</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="s">      scope.setTag('case', label);</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="s">      if (fp) scope.setFingerprint(fp(p, String(o)));</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="s">      try { pay(p, o); } catch (e) { Sentry.captureException(e); }</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="s">    });</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="s">  }</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="s">}</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="s">await Sentry.close(2000);</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="s">const byCase = {};</span>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="s">for (const [, e] of itemsOf(envelopes)) (byCase[e.tags.case] ??= []).push(JSON.stringify(e.fingerprint ?? null));</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="s">for (const [label, fps] of Object.entries(byCase)) {</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="s">  console.log(label.padEnd(14), fps.join('  '), `→ 서로 다른 값 ${new Set(fps).size}개`);</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="s">}</span>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="s">EOF</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>node<span class="w"> </span>fingerprint.mjs
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>기본(서버가 계산)     null  null → 서로 다른 값 1개
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>고정 문자열         ["payment-timeout"]  ["payment-timeout"] → 서로 다른 값 1개
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>기본 + 결제사       ["{{ default }}","toss"]  ["{{ default }}","kakao"] → 서로 다른 값 2개
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>주문 ID(나쁜 예)    ["payment","101"]  ["payment","102"] → 서로 다른 값 2개
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>경우</th>
+<th>이슈 수(서버)</th>
+<th>판단</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>기본</td>
+<td>스택이 같으므로 1개</td>
+<td>결제사별 원인이 달라도 합쳐짐</td>
+</tr>
+<tr>
+<td>고정 문자열</td>
+<td>1개</td>
+<td>앞으로 생길 다른 원인의 타임아웃도 모두 여기로</td>
+</tr>
+<tr>
+<td>기본 + 결제사</td>
+<td>2개</td>
+<td>스택은 기본대로, 결제사만 추가로 구분</td>
+</tr>
+<tr>
+<td>주문 ID</td>
+<td>주문마다 1개</td>
+<td>이슈가 끝없이 늘어 알림·할당량을 망침</td>
+</tr>
+</tbody>
+</table>
+<p>서버의 기본 계산값은 이 LAB에서 볼 수 없습니다(SDK는 <code>fingerprint</code>를 비워 둠). 표의 "이슈 수"는 공식 문서의 규칙(핑거프린트가 같으면 한 이슈)에 따른 예상이며, 실제 확인은 시험 프로젝트에서 합니다.</p>
+<h3 id="lab-4-2-축소-코드의-오류를-원본-줄로-되돌리기">LAB 4-2. 축소 코드의 오류를 원본 줄로 되돌리기<a class="headerlink" href="#lab-4-2-축소-코드의-오류를-원본-줄로-되돌리기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>src<span class="w"> </span>dist
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>src/app.js<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s">// 원본 소스: 카드 결제 함수</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s">export function chargeCard(amount) {</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="s">  if (amount &gt; 100) {</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="s">    throw new Error('한도 초과: ' + amount);</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="s">  }</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="s">  return 'ok';</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="s">}</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="s">EOF</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>build<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">   </span><span class="c1"># build &lt;출력 이름&gt; &lt;디버그 ID&gt; — esbuild로 축소하고 번들·맵에 디버그 ID를 넣음</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span>npx<span class="w"> </span>esbuild<span class="w"> </span>src/app.js<span class="w"> </span>--bundle<span class="w"> </span>--minify<span class="w"> </span>--format<span class="o">=</span>esm<span class="w"> </span>--sourcemap<span class="w"> </span>--log-level<span class="o">=</span>warning<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span>--outfile<span class="o">=</span><span class="s2">"dist/</span><span class="nv">$1</span><span class="s2">.mjs"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span>--banner:js<span class="o">=</span><span class="s2">"!function(){var e=new Error().stack;globalThis._sentryDebugIds=globalThis._sentryDebugIds||{};globalThis._sentryDebugIds[e]='</span><span class="nv">$2</span><span class="s2">'}();"</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"//# debugId=</span><span class="nv">$2</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="s2">"dist/</span><span class="nv">$1</span><span class="s2">.mjs"</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">  </span>node<span class="w"> </span>-e<span class="w"> </span><span class="s2">"const f='dist/</span><span class="nv">$1</span><span class="s2">.mjs.map',m=JSON.parse(require('fs').readFileSync(f));m.debug_id='</span><span class="nv">$2</span><span class="s2">';require('fs').writeFileSync(f,JSON.stringify(m))"</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="o">}</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>build<span class="w"> </span>app-v1<span class="w"> </span><span class="m">11111111</span>-1111-4111-8111-111111111111
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>wc<span class="w"> </span>-l<span class="w"> </span>&lt;<span class="w"> </span>dist/app-v1.mjs
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>symbolicate.mjs<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="s">import * as Sentry from '@sentry/node';</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="s">import { readFileSync } from 'node:fs';</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="s">import { SourceMap } from 'node:module';</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="s">import { memoryTransport, itemsOf } from './kit.mjs';</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="s">const [bundle, mapFile] = process.argv.slice(2);       // 실행한 번들, 되돌릴 때 쓸 맵</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="s">const envelopes = [];</span>
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="s">Sentry.init({ dsn: 'https://lab@127.0.0.1/1', defaultIntegrations: false, skipOpenTelemetrySetup: true,</span>
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="s">  transport: memoryTransport(envelopes) });</span>
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="s">const { chargeCard } = await import(`./dist/${bundle}.mjs`);</span>
+<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="s">try { chargeCard(500); } catch (e) { Sentry.captureException(e); }</span>
+<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="s">await Sentry.close(2000);</span>
+<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>
+<a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="s">const [, ev] = itemsOf(envelopes)[0];</span>
+<a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a><span class="s">const frame = ev.exception.values[0].stacktrace.frames.at(-1);</span>
+<a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a><span class="s">const eventDebugId = ev.debug_meta.images[0].debug_id;</span>
+<a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a><span class="s">const map = JSON.parse(readFileSync(`dist/${mapFile}.mjs.map`, 'utf8'));</span>
+<a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a><span class="s">console.log(`축소 위치: ${bundle}.mjs ${frame.lineno}줄 ${frame.colno}열, 함수 이름 '${frame.function}'`);</span>
+<a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a><span class="s">console.log('디버그 ID 일치:', eventDebugId === map.debug_id, `(이벤트 ${eventDebugId.slice(0, 8)} / 맵 ${map.debug_id.slice(0, 8)})`);</span>
+<a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a><span class="s">const o = new SourceMap(map).findEntry(frame.lineno - 1, frame.colno - 1);</span>
+<a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a><span class="s">const inMap = map.sourcesContent[0].split('\n')[o.originalLine].trim();</span>
+<a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a><span class="s">const deployed = readFileSync('src/app.js', 'utf8').split('\n')[o.originalLine].trim();  // 실제로 배포한 v1 원본</span>
+<a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a><span class="s">console.log(`원본 위치: ${o.originalSource} ${o.originalLine + 1}줄`);</span>
+<a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a><span class="s">console.log(`  맵에 든 원본의 그 줄: ${inMap}`);</span>
+<a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a><span class="s">console.log(`  실제 배포 코드의 그 줄: ${deployed}`);</span>
+<a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a><span class="s">EOF</span>
+<a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a>node<span class="w"> </span>symbolicate.mjs<span class="w"> </span>app-v1<span class="w"> </span>app-v1
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>4
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>축소 위치: app-v1.mjs 2줄 30열, 함수 이름 'e'
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>디버그 ID 일치: true (이벤트 11111111 / 맵 11111111)
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>원본 위치: ../src/app.js 4줄
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  맵에 든 원본의 그 줄: throw new Error('한도 초과: ' + amount);
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>  실제 배포 코드의 그 줄: throw new Error('한도 초과: ' + amount);
+</code></pre></div>
+<ul>
+<li>축소 코드는 배너 1줄 + 코드 1줄이라 오류가 <code>2줄 30열</code>, 함수 이름은 <code>e</code>로 보입니다. 이 상태로 그룹화하면 빌드마다 위치가 바뀌어 이슈가 쪼개집니다.</li>
+<li>이벤트의 <code>debug_meta</code>에 실린 디버그 ID가 맵의 <code>debug_id</code>와 같으므로 이 맵을 써도 됩니다.</li>
+<li>맵으로 되돌리면 원본 4줄의 <code>throw</code> 문이 나오고, 맵 안의 원본과 실제 배포 코드가 같은 줄을 가리킵니다.</li>
+</ul>
+<h3 id="lab-4-3-다른-빌드의-맵을-쓰면">LAB 4-3. 다른 빌드의 맵을 쓰면<a class="headerlink" href="#lab-4-3-다른-빌드의-맵을-쓰면" title="Permanent link">&para;</a></h3>
+<p>원본 앞에 주석 두 줄을 넣은 v2를 만듭니다. 축소 결과의 위치는 같지만 원본 줄 번호가 달라집니다. v1 번들의 오류를 v2 맵으로 되돌려 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="o">{</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'// v2: 로깅 추가 예정\n// v2: 리뷰 반영\n'</span><span class="p">;</span><span class="w"> </span>cat<span class="w"> </span>src/app.js<span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span>&gt;<span class="w"> </span>src/app.v2.js
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>mv<span class="w"> </span>src/app.js<span class="w"> </span>src/app.v1.js<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cp<span class="w"> </span>src/app.v2.js<span class="w"> </span>src/app.js
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>build<span class="w"> </span>app-v2<span class="w"> </span><span class="m">22222222</span>-2222-4222-8222-222222222222
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>mv<span class="w"> </span>src/app.v1.js<span class="w"> </span>src/app.js
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>node<span class="w"> </span>symbolicate.mjs<span class="w"> </span>app-v1<span class="w"> </span>app-v2
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>축소 위치: app-v1.mjs 2줄 30열, 함수 이름 'e'
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>디버그 ID 일치: false (이벤트 11111111 / 맵 22222222)
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>원본 위치: ../src/app.js 6줄
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>  맵에 든 원본의 그 줄: throw new Error('한도 초과: ' + amount);
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>  실제 배포 코드의 그 줄: return 'ok';
+</code></pre></div>
+<p>틀린 맵을 쓰자 줄 번호가 4가 아니라 6으로 나왔습니다. 맵 안에 들어 있는 v2 원본으로 보면 6줄이 <code>throw</code>라서 화면은 그럴듯해 보이지만, 실제로 배포된 v1 코드의 6줄은 예외를 낼 수 없는 <code>return 'ok';</code>입니다. 개발자가 리포지토리에서 v1의 6줄을 열면 엉뚱한 곳을 보게 됩니다. 파일 이름만으로 맵을 고르면 이런 일이 생기고, 디버그 ID를 비교하면 <code>false</code>로 바로 드러납니다.</p>
+<h3 id="lab-4-4-릴리스환경dist가-실리는-곳">LAB 4-4. 릴리스·환경·dist가 실리는 곳<a class="headerlink" href="#lab-4-4-릴리스환경dist가-실리는-곳" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>release.mjs<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="s">import * as Sentry from '@sentry/node';</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="s">import { startRelay } from './kit.mjs';</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="s">const relay = await startRelay();</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="s">Sentry.init({ dsn: relay.dsn, defaultIntegrations: false, skipOpenTelemetrySetup: true,</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="s">  release: 'shop@2.0.0', dist: 'build-42', environment: 'staging' });</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="s">Sentry.captureException(new Error('회귀?'));</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="s">await Sentry.close(2000);</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="s">await relay.close();</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="s">const [header, [[, event]]] = relay.requests[0].envelope;</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="s">console.log('이벤트:', JSON.stringify({ release: event.release, dist: event.dist, environment: event.environment }));</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="s">console.log('엔벌로프 헤더 trace:', JSON.stringify({ release: header.trace.release, environment: header.trace.environment }));</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="s">EOF</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>node<span class="w"> </span>release.mjs
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>이벤트: {"release":"shop@2.0.0","dist":"build-42","environment":"staging"}
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>엔벌로프 헤더 trace: {"release":"shop@2.0.0","environment":"staging"}
+</code></pre></div>
+<p>릴리스와 환경은 이벤트 본문에도, 엔벌로프 헤더의 <code>trace</code>(동적 샘플링 문맥, 05강)에도 실립니다. Relay는 본문을 풀기 전에 헤더만 보고 샘플링 규칙을 적용할 수 있습니다. <code>dist</code>는 헤더에는 없습니다.</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>그룹화 규칙 변경은 새 이벤트부터</td>
+<td>기존 이슈는 다시 묶지 않음(공식 문서)</td>
+<td>규칙을 바꾼 시각을 기록하고 전후 이슈를 따로 봄</td>
+</tr>
+<tr>
+<td>그룹화는 앱 코드 프레임만 봄</td>
+<td>라이브러리 프레임 차이는 무시</td>
+<td><code>in_app</code> 판정이 틀리면 스택 트레이스 규칙으로 고침</td>
+</tr>
+<tr>
+<td>늦게 올린 소스 맵은 이미 처리된 이벤트에 소급되지 않을 수 있음</td>
+<td>심볼리케이션은 처리 시점에 한 번</td>
+<td>CI에서 배포 전에 업로드</td>
+</tr>
+<tr>
+<td>파일 이름이 같아도 맵이 맞다는 보장 없음</td>
+<td>빌드마다 내용이 다름(LAB 4-3)</td>
+<td>디버그 ID로 짝짓기</td>
+</tr>
+<tr>
+<td>메시지 이벤트에도 기본으로 스택이 붙음</td>
+<td><code>attachStacktrace</code> 기본 <code>true</code>(11.x)</td>
+<td>바꾸면 그룹화가 달라져 새 이슈가 생김</td>
+</tr>
+<tr>
+<td>릴리스에 시각·호스트 이름 금지</td>
+<td>실행마다 새 릴리스가 되어 비교 불가</td>
+<td>커밋 SHA나 시맨틱 버전</td>
+</tr>
+<tr>
+<td>해결(resolve)한 이슈의 재발 = 원인 재발이 아닐 수 있음</td>
+<td>옛 버전 인스턴스가 남아 있거나 늦게 도착한 이벤트</td>
+<td>이벤트의 <code>release</code>와 발생 시각을 함께 확인</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>같은 오류가 배포마다 새 이슈</td>
+<td>축소 코드로 그룹화(맵 없음)</td>
+<td>이벤트 JSON의 프레임 <code>lineno</code>가 1·2처럼 작은지</td>
+</tr>
+<tr>
+<td>스택이 엉뚱한 원본 줄</td>
+<td>다른 빌드의 맵</td>
+<td><code>debug_meta.images[].debug_id</code>와 업로드한 맵의 <code>debug_id</code> 비교</td>
+</tr>
+<tr>
+<td>서로 다른 원인이 한 이슈</td>
+<td>고정 핑거프린트, 공통 래퍼 함수</td>
+<td>이벤트의 <code>fingerprint</code> 값, <code>{{ default }}</code> 사용 여부</td>
+</tr>
+<tr>
+<td>이슈가 수천 개로 폭증</td>
+<td>핑거프린트에 ID·시각</td>
+<td>이슈 제목의 공통 패턴, SDK 코드의 <code>setFingerprint</code></td>
+</tr>
+<tr>
+<td>릴리스 헬스에 버전이 너무 많음</td>
+<td>릴리스 문자열에 실행마다 바뀌는 값</td>
+<td><code>Sentry.getClient().getOptions().release</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>beforeSend</code>에서 모든 이벤트에 <code>fingerprint = ['all-errors']</code>를 넣으면 어떤 일이 생기나요?</li>
+<li>소스 맵을 배포 30분 뒤에 업로드했습니다. 그 30분 동안의 이벤트는 어떻게 보일 수 있나요?</li>
+<li>LAB 4-3에서 화면(맵 안의 원본)만 보고 틀린 맵이라는 것을 알 수 있었을까요?</li>
+</ol>
+<details>
+<summary>답</summary>
+
+1. 모든 오류가 이슈 하나로 합쳐집니다. 새 원인이 생겨도 "새 이슈" 알림이 오지 않습니다.
+2. 축소된 위치 그대로 처리되어 원본 위치가 안 보이고, 그 위치로 그룹화되어 맵 적용 뒤의 이벤트와 다른 이슈로 갈릴 수 있습니다.
+3. 어렵습니다. 맵 안의 원본으로는 6줄이 `throw`라서 정상처럼 보입니다. 실제 배포한 커밋의 같은 줄과 대조하거나, 디버그 ID를 비교해야 드러납니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../03-transport-rate-limits/" class="md-footer__link md-footer__link--prev" aria-label="이전: 03. 전송과 속도 제한 딥다이브 — 보냈는데 왜 안 들어왔나">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                03. 전송과 속도 제한 딥다이브 — 보냈는데 왜 안 들어왔나
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../05-tracing-sampling/" class="md-footer__link md-footer__link--next" aria-label="다음: 05. 트레이싱·샘플링 딥다이브 — 서비스 사이를 잇고, 일부만 남긴다">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                05. 트레이싱·샘플링 딥다이브 — 서비스 사이를 잇고, 일부만 남긴다
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

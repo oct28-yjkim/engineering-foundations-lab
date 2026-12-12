@@ -1,0 +1,3193 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/data-processing/hadoop/lessons/02-hdfs-replication-failure/">
+      
+      
+        <link rel="prev" href="../01-hdfs-architecture/">
+      
+      
+        <link rel="next" href="../03-namenode-metadata/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>02. 서버를 껐는데 HDFS는 왜 계속 읽힐까? - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#02-서버를-껐는데-hdfs는-왜-계속-읽힐까" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              02. 서버를 껐는데 HDFS는 왜 계속 읽힐까?
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터 처리·Lakehouse
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../spark/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Spark
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Hadoop
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8_3" id="__nav_8_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apache Hadoop
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Hadoop — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8_3_3" id="__nav_8_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-job/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. 세 줄짜리 파일로 Hadoop의 일을 따라가 보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-hdfs-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. HDFS에서 파일 이름을 바꿔도 블록은 그대로인 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 서버를 껐는데 HDFS는 왜 계속 읽힐까?
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 서버를 껐는데 HDFS는 왜 계속 읽힐까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-쓰기-파이프라인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 쓰기 파이프라인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-노드-손실과-재복제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 노드 손실과 재복제
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-3-손상-복제본-교체" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-3. 손상 복제본 교체
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-1-게이트웨이에서-쓰면-첫-복제본은-임의-노드" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-1. 게이트웨이에서 쓰면 첫 복제본은 임의 노드
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-2-datanode에서-쓰면-첫-복제본은-자기-자신" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-2. DataNode에서 쓰면 첫 복제본은 자기 자신
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-3-같은-랙-복제본이-먼저-읽힌다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-3. 같은 랙 복제본이 먼저 읽힌다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-4-복제-계수-올리고-내리기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-4. 복제 계수 올리고 내리기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-5-복제본-하나를-깨뜨리고-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-5. 복제본 하나를 깨뜨리고 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-6-노드-하나-멈추기--죽은-노드-판정--재복제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-6. 노드 하나 멈추기 → 죽은 노드 판정 → 재복제
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-namenode-metadata/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. NameNode를 다시 켜도 파일 목록이 남는 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-yarn-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. YARN에 메모리가 남았는데도 일이 밀릴 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-mapreduce/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. MapReduce로 단어를 셀 때 무엇을 옮길까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-spark-on-yarn/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. Spark on YARN으로 같은 파일을 다르게 읽기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations-incidents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. Hadoop 장애 훈련 — 파일이 읽혀도 복구가 필요한 순간
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hadoop 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../databricks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-쓰기-파이프라인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 쓰기 파이프라인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-노드-손실과-재복제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 노드 손실과 재복제
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-3-손상-복제본-교체" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-3. 손상 복제본 교체
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-1-게이트웨이에서-쓰면-첫-복제본은-임의-노드" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-1. 게이트웨이에서 쓰면 첫 복제본은 임의 노드
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-2-datanode에서-쓰면-첫-복제본은-자기-자신" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-2. DataNode에서 쓰면 첫 복제본은 자기 자신
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-3-같은-랙-복제본이-먼저-읽힌다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-3. 같은 랙 복제본이 먼저 읽힌다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-4-복제-계수-올리고-내리기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-4. 복제 계수 올리고 내리기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-5-복제본-하나를-깨뜨리고-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-5. 복제본 하나를 깨뜨리고 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-6-노드-하나-멈추기--죽은-노드-판정--재복제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-6. 노드 하나 멈추기 → 죽은 노드 판정 → 재복제
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/data-processing/hadoop/lessons/02-hdfs-replication-failure.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="02-서버를-껐는데-hdfs는-왜-계속-읽힐까">02. 서버를 껐는데 HDFS는 왜 계속 읽힐까?<a class="headerlink" href="#02-서버를-껐는데-hdfs는-왜-계속-읽힐까" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../01-hdfs-architecture/">← 이전: 01 HDFS 구조</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../03-namenode-metadata/">다음: 03 NameNode 메타데이터 →</a></p>
+<p>파일을 저장한 서버 한 대를 멈췄습니다. 파일은 여전히 잘 읽히고, 상태 화면에도 잠시 동안 서버 세 대가 모두 살아 있다고 나옵니다. 어떻게 된 걸까요?</p>
+<p>두 현상은 이유가 다릅니다. 읽는 쪽은 다른 서버에 남은 <strong>복제본</strong>을 쓸 수 있습니다. 한편 서버 상태를 관리하는 NameNode는 잠깐 통신이 늦은 경우까지 고장으로 처리하지 않도록 주기적인 생존 신호를 기다립니다. 이번 실습에서는 그 대기 시간을 약 60초로 설정했습니다. 초시계를 켜고 서버를 멈춘 순간부터 새 복제본이 생기기까지 어떤 변화가 있는지 따라가 봅니다.</p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html#Data_Replication">공식 문서: 복제와 랙 인식</a> · <a href="https://hadoop.apache.org/docs/r3.5.0/hadoop-project-dist/hadoop-common/RackAwareness.html">랙 인식</a></p>
+<details>
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
+<ul>
+<li>복제본 배치 규칙으로 어느 노드가 블록을 받을지 예측하고 <code>fsck</code>로 확인합니다.</li>
+<li>같은 랙의 복제본이 먼저 읽힌다는 것을 DataNode 지표로 확인합니다.</li>
+<li>노드 하나를 멈추고 죽은 노드 판정 시간 계산식과 실측을 맞춥니다.</li>
+<li>손상된 복제본이 읽기 중에 발견·보고·교체되는 과정을 설명합니다.</li>
+</ul>
+</details>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>복제 계수(replication factor)</td>
+<td>같은 상자를 몇 군데 둘지</td>
+<td>파일마다 정하는 복제본 수. 기본 <code>dfs.replication</code>, 바꾸려면 <code>hdfs dfs -setrep</code></td>
+</tr>
+<tr>
+<td>쓰기 파이프라인(write pipeline)</td>
+<td>양동이 릴레이</td>
+<td>클라이언트 → DataNode1 → DataNode2로 패킷(64KB)을 흘려 보내고, 확인(ack)은 거꾸로 돌아오는 방식</td>
+</tr>
+<tr>
+<td>배치 정책(placement policy)</td>
+<td>상자를 둘 창고 고르는 규칙</td>
+<td>기본 정책: 첫 복제본은 쓰는 노드(아니면 임의), 둘째는 다른 랙, 셋째는 둘째와 같은 랙의 다른 노드</td>
+</tr>
+<tr>
+<td>랙 인식(rack awareness)</td>
+<td>건물 정보까지 아는 배정</td>
+<td>노드가 어느 랙에 있는지 스크립트로 알려 줘서 배치·읽기 순서에 쓰는 기능</td>
+</tr>
+<tr>
+<td>네트워크 거리</td>
+<td>같은 방 &lt; 같은 건물 &lt; 다른 건물</td>
+<td>같은 노드 0, 같은 랙 2, 다른 랙 4. 읽을 때 가까운 복제본부터</td>
+</tr>
+<tr>
+<td>죽은 노드(dead node)</td>
+<td>연락 끊긴 창고</td>
+<td>하트비트가 <code>2 × recheck-interval + 10 × heartbeat.interval</code> 동안 없으면 판정. 기본 10분 30초</td>
+</tr>
+<tr>
+<td>복제 부족 블록(under-replicated)</td>
+<td>사본이 모자란 상자</td>
+<td>살아 있는 복제본이 복제 계수보다 적은 블록. NameNode가 다시 복제할 목록</td>
+</tr>
+<tr>
+<td>복제 과잉 블록(over/excess)</td>
+<td>사본이 남는 상자</td>
+<td>복제본이 복제 계수보다 많은 블록. 죽었던 노드가 돌아오면 생김. 남는 것을 지움</td>
+</tr>
+<tr>
+<td>손상 복제본(corrupt replica)</td>
+<td>내용이 상한 사본</td>
+<td>체크섬이 맞지 않는 복제본. 다른 정상 복제본으로 새 복제본을 만든 뒤 지움</td>
+</tr>
+<tr>
+<td>유실 블록(missing block)</td>
+<td>모든 사본이 사라진 상자</td>
+<td>정상 복제본이 하나도 없는 블록. 파일을 읽으면 오류. 자동 복구 불가</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 2-1. 물리 구조: LAB의 랙 배치와 복제본 2개의 자리</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    CL["client (게이트웨이)&lt;br/&gt;DataNode 아님 → 첫 복제본은 임의 노드"]
+    subgraph R1["/rack1 (스위치 1)"]
+        W1["worker1&lt;br/&gt;DataNode"]
+        W2["worker2&lt;br/&gt;DataNode"]
+    end
+    subgraph R2["/rack2 (스위치 2)"]
+        W3["worker3&lt;br/&gt;DataNode · 이 랙에 혼자"]
+    end
+    NN["NameNode&lt;br/&gt;배치 결정 · 복제 명령"]
+    CL --&gt;|"패킷"| W1
+    W1 --&gt;|"파이프라인 전달 (다른 랙)"| W3
+    W3 -.-&gt;|"ack"| W1
+    W1 -.-&gt;|"ack"| CL
+    NN -.-&gt;|"하트비트 응답에 복제·삭제 명령"| W2
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class W1,W2,W3 proc
+    class NN ctrl
+    class CL ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../labs/conf/rack.sh">rack.sh</a></td>
+<td>NameNode·ResourceManager가 IP를 주면 랙 경로를 돌려줌(<code>net.topology.script.file.name</code>). worker1·2 = <code>/rack1</code>, worker3 = <code>/rack2</code></td>
+</tr>
+<tr>
+<td>NameNode 배치 정책</td>
+<td><code>BlockPlacementPolicyDefault</code>. 블록마다 복제본 자리를 고르고, 부족·과잉을 하트비트 응답으로 고침</td>
+</tr>
+<tr>
+<td>DataNode</td>
+<td>파이프라인으로 패킷을 받아 디스크에 쓰고 다음 노드로 넘김. 받은 명령에 따라 다른 노드로 블록 복사·삭제</td>
+</tr>
+<tr>
+<td>클라이언트</td>
+<td>패킷 전송, ack 확인, 읽을 때 체크섬 검증과 손상 보고</td>
+</tr>
+</tbody>
+</table>
+<p>이 LAB은 랙 하나에 노드가 하나(worker3)라서, 복제 2개를 "서로 다른 랙"에 두는 규칙 때문에 <strong>worker3가 모든 블록을 받습니다</strong>. 운영에서 랙마다 노드 수가 크게 다르면 작은 랙의 디스크가 먼저 차는 이유입니다. 이 배치가 장애 복구까지 막는 경우는 <a href="../07-operations-incidents/">07 강의</a> LAB 7-6에서 봅니다.</p>
+<p><strong>그림 2-2. 논리 구조: 복제본 상태가 바뀌는 길</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    OK["정상&lt;br/&gt;살아 있는 복제본 = 복제 계수"]
+    UNDER["복제 부족&lt;br/&gt;노드 사망 · 손상 · setrep 증가"]
+    OVER["복제 과잉&lt;br/&gt;노드 복귀 · setrep 감소"]
+    MISSING["유실&lt;br/&gt;정상 복제본 0"]
+    OK --&gt;|"노드 사망 판정"| UNDER
+    UNDER --&gt;|"남은 복제본에서 복사"| OK
+    OK --&gt;|"죽었던 노드 복귀"| OVER
+    OVER --&gt;|"남는 복제본 삭제"| OK
+    UNDER --&gt;|"마지막 복제본도 잃음"| MISSING
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class OK store
+    class UNDER,OVER,MISSING ctrl</code></pre>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<h3 id="3-1-쓰기-파이프라인">3-1. 쓰기 파이프라인<a class="headerlink" href="#3-1-쓰기-파이프라인" title="Permanent link">&para;</a></h3>
+<p><strong>그림 2-3. 동작 흐름: 블록 하나를 복제 2로 쓰기</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant NN as NameNode
+    participant D1 as DataNode 1
+    participant D2 as DataNode 2 (다른 랙)
+    C-&gt;&gt;NN: create(경로) → 이름 공간에 파일 추가 (쓰는 중)
+    C-&gt;&gt;NN: addBlock → 새 블록 ID + DataNode 2대 (배치 정책)
+    C-&gt;&gt;D1: 파이프라인 연결 (D2 주소 포함)
+    D1-&gt;&gt;D2: 파이프라인 연결
+    loop 패킷(64KB)마다
+        C-&gt;&gt;D1: 패킷 + 체크섬
+        D1-&gt;&gt;D2: 같은 패킷 전달 (디스크 쓰기와 동시에)
+        D2--&gt;&gt;D1: ack
+        D1--&gt;&gt;C: ack
+    end
+    C-&gt;&gt;NN: complete → 블록 확정, 파일 닫힘
+    D1--&gt;&gt;NN: 블록 받음 보고 (incremental block report)
+    D2--&gt;&gt;NN: 블록 받음 보고</code></pre>
+<ol>
+<li>클라이언트는 블록마다 NameNode에 자리를 받고, 데이터는 DataNode끼리 릴레이로 넘깁니다. 클라이언트 네트워크는 복제 수와 관계없이 한 번만 보냅니다.</li>
+<li><code>hdfs dfs -put</code>은 먼저 <code>파일명._COPYING_</code>으로 쓰고 끝나면 이름을 바꿉니다. 쓰다 실패해도 완성된 것처럼 보이는 파일이 남지 않습니다(<a href="../03-namenode-metadata/">03 강의</a> LAB 3-2에서 edits로 확인).</li>
+<li>파이프라인 중간 노드가 죽으면 클라이언트는 남은 노드로 파이프라인을 다시 짜고(세대 스탬프 증가) 계속 씁니다. 모자란 복제본은 나중에 NameNode가 채웁니다.</li>
+</ol>
+<h3 id="3-2-노드-손실과-재복제">3-2. 노드 손실과 재복제<a class="headerlink" href="#3-2-노드-손실과-재복제" title="Permanent link">&para;</a></h3>
+<p><strong>그림 2-4. 동작 흐름: DataNode가 멈췄을 때</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant W1 as worker1 (멈춤)
+    participant NN as NameNode
+    participant W3 as worker3 (남은 복제본)
+    participant W2 as worker2 (새 자리)
+    W1--xNN: 하트비트 끊김 (3초 간격)
+    Note over NN: 2 x 15초 + 10 x 3초 = 60초 기다림
+    NN-&gt;&gt;NN: worker1 = dead, 그 노드의 블록 = 복제 부족
+    NN-&gt;&gt;W3: 하트비트 응답: 블록을 worker2로 복사하라
+    W3-&gt;&gt;W2: 블록 전송
+    W2--&gt;&gt;NN: 블록 받음 보고
+    Note over NN: 복제 부족 0
+    W1-&gt;&gt;NN: (재시작) 등록 + 블록 보고
+    NN-&gt;&gt;W2: 남는 복제본 삭제 (복제 과잉 해소)</code></pre>
+<p>죽은 노드 판정 시간 = <code>2 × dfs.namenode.heartbeat.recheck-interval + 10 × dfs.heartbeat.interval</code>입니다. 기본값은 2 × 300초 + 10 × 3초 = 630초(10분 30초), 이 LAB은 recheck를 15초로 줄여 2 × 15 + 10 × 3 = 60초입니다. 판정을 일부러 늦게 하는 이유는, 노드 재부팅처럼 잠깐 사라진 경우까지 블록을 대량 복사하면 네트워크가 마비되기 때문입니다.</p>
+<h3 id="3-3-손상-복제본-교체">3-3. 손상 복제본 교체<a class="headerlink" href="#3-3-손상-복제본-교체" title="Permanent link">&para;</a></h3>
+<p>클라이언트가 읽다가 체크섬 불일치를 만나면 ① 그 복제본을 건너뛰고 다른 복제본에서 읽어 사용자에게는 정상 데이터를 주고 ② NameNode에 <code>reportBadBlocks</code>로 알립니다. NameNode는 정상 복제본에서 새 복제본을 만든 뒤 손상 복제본을 지우라고 명령합니다. DataNode의 블록 스캐너도 읽히지 않는 블록을 미리 검사해 같은 보고를 합니다. 블록마다 <code>dfs.datanode.scan.period.hours</code>(기본 504시간 = 3주)에 한 번, 디스크당 초당 1MB(<code>dfs.block.scanner.volume.bytes.per.second</code>) 속도로 훑습니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>복제 계수 바꾸기(완료까지 대기)</td>
+<td><code>hdfs dfs -setrep -w 3 경로</code></td>
+</tr>
+<tr>
+<td>랙·노드 목록</td>
+<td><code>hdfs dfsadmin -printTopology</code></td>
+</tr>
+<tr>
+<td>노드별 상태·블록 수</td>
+<td><code>hdfs dfsadmin -report</code>, <code>hx python3 /opt/efl/tools/hview.py nodes</code></td>
+</tr>
+<tr>
+<td>복제 부족·손상·유실 요약</td>
+<td><code>hdfs fsck /</code>, <code>hx python3 /opt/efl/tools/hview.py health</code></td>
+</tr>
+<tr>
+<td>손상 블록이 있는 파일</td>
+<td><code>hdfs fsck / -list-corruptfileblocks</code></td>
+</tr>
+<tr>
+<td>특정 노드에서 블록 보고 강제</td>
+<td><code>hdfs dfsadmin -triggerBlockReport worker3:9867</code></td>
+</tr>
+<tr>
+<td>DataNode 읽기 지표</td>
+<td><code>/jmx?qry=Hadoop:service=DataNode,name=DataNodeActivity-*</code>의 <code>ReadsFromLocalClient</code>·<code>ReadsFromRemoteClient</code></td>
+</tr>
+<tr>
+<td>이 코스 도구</td>
+<td><code>hwait_dn N</code>(살아 있는 노드 수 대기), <code>hwait_repl 경로</code>(복구 대기), <code>hlog 노드 패턴</code>(로그)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<h3 id="lab-2-1-게이트웨이에서-쓰면-첫-복제본은-임의-노드">LAB 2-1. 게이트웨이에서 쓰면 첫 복제본은 임의 노드<a class="headerlink" href="#lab-2-1-게이트웨이에서-쓰면-첫-복제본은-임의-노드" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'hdfs dfs -rm -r -f -skipTrash /user/hadoop/l02 &gt;/dev/null</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="s1">hdfs dfs -mkdir -p /user/hadoop/l02</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="s1">seq 1 300000 &gt; /tmp/l02.txt</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="s1">hdfs dfs -D dfs.blocksize=1048576 -put -f /tmp/l02.txt /user/hadoop/l02/from-client.txt</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s1">python3 /opt/efl/tools/hview.py blocks /user/hadoop/l02/from-client.txt'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>블록 0   1048576 B  복제 2  worker2(/rack1) worker3(/rack2)
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>블록 1    940319 B  복제 2  worker2(/rack1) worker3(/rack2)
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>블록 2개, 노드별 복제본: worker2=2 worker3=2
+</code></pre></div>
+<p><code>client</code>는 DataNode가 아니라서 첫 복제본은 임의 노드에, 둘째는 첫째와 다른 랙에 갑니다. 랙이 둘뿐이고 <code>/rack2</code>에 worker3 하나라서 어느 쪽이 먼저 뽑혀도 결과는 "worker3 + rack1의 한 노드"입니다.</p>
+<h3 id="lab-2-2-datanode에서-쓰면-첫-복제본은-자기-자신">LAB 2-2. DataNode에서 쓰면 첫 복제본은 자기 자신<a class="headerlink" href="#lab-2-2-datanode에서-쓰면-첫-복제본은-자기-자신" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>hon<span class="w"> </span>worker1<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'seq 1 300000 &gt; /tmp/l02.txt</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="s1">hdfs dfs -D dfs.blocksize=1048576 -put -f /tmp/l02.txt /user/hadoop/l02/from-worker1.txt 2&gt;/dev/null</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s1">python3 /opt/efl/tools/hview.py blocks /user/hadoop/l02/from-worker1.txt | tee /tmp/l02-blocks.txt</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s1">echo "worker1에 복제본이 있는 블록: $(grep -c "worker1(" /tmp/l02-blocks.txt)개 / 2개"'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>블록 0   1048576 B  복제 2  worker1(/rack1) worker3(/rack2)
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>블록 1    940319 B  복제 2  worker1(/rack1) worker3(/rack2)
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>블록 2개, 노드별 복제본: worker1=2 worker3=2
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>worker1에 복제본이 있는 블록: 2개 / 2개
+</code></pre></div>
+<p>블록 2개 모두 worker1에 있습니다. 쓰는 프로세스가 DataNode와 같은 노드에 있으면 첫 복제본을 그 노드에 둡니다(네트워크를 타지 않는 쓰기). MapReduce·Spark 태스크가 출력 파일을 쓸 때 이 규칙 때문에 첫 복제본이 태스크를 돌린 노드에 남습니다.</p>
+<h3 id="lab-2-3-같은-랙-복제본이-먼저-읽힌다">LAB 2-3. 같은 랙 복제본이 먼저 읽힌다<a class="headerlink" href="#lab-2-3-같은-랙-복제본이-먼저-읽힌다" title="Permanent link">&para;</a></h3>
+<p>worker2(<code>/rack1</code>)에서 방금 파일을 읽습니다. 복제본은 worker1(같은 랙, 거리 2)과 worker3(다른 랙, 거리 4)에 있습니다. 어느 DataNode가 읽기 요청을 받았는지 지표로 셉니다. DataNode 지표는 약 10초마다 갱신되므로 값이 바뀔 때까지 기다립니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>rr<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>hjmx<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span><span class="s1">'Hadoop:service=DataNode,name=DataNodeActivity-*'</span><span class="w"> </span><span class="s1">'.beans[0].ReadsFromRemoteClient'</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nv">b1</span><span class="o">=</span><span class="k">$(</span>rr<span class="w"> </span>worker1<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nv">b3</span><span class="o">=</span><span class="k">$(</span>rr<span class="w"> </span>worker3<span class="k">)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>hon<span class="w"> </span>worker2<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'hdfs dfs -cat /user/hadoop/l02/from-worker1.txt 2&gt;/dev/null | wc -l'</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">20</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nv">a1</span><span class="o">=</span><span class="k">$(</span>rr<span class="w"> </span>worker1<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$a1</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span><span class="s2">"</span><span class="nv">$b1</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nv">a3</span><span class="o">=</span><span class="k">$(</span>rr<span class="w"> </span>worker3<span class="k">)</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"블록 읽기 요청: worker1 +</span><span class="k">$((</span><span class="nv">a1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">b1</span><span class="k">))</span><span class="s2">, worker3 +</span><span class="k">$((</span><span class="nv">a3</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">b3</span><span class="k">))</span><span class="s2">"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>300000
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>블록 읽기 요청: worker1 +2, worker3 +0
+</code></pre></div>
+<p>블록 2개를 모두 worker1에서 읽었습니다. NameNode가 위치 목록을 worker2 기준 거리 순(같은 랙 worker1 먼저)으로 정렬해 주기 때문입니다. 다른 랙으로 가는 트래픽은 랙 사이 상위 스위치를 지나므로 보통 더 비싸고 느립니다.</p>
+<h3 id="lab-2-4-복제-계수-올리고-내리기">LAB 2-4. 복제 계수 올리고 내리기<a class="headerlink" href="#lab-2-4-복제-계수-올리고-내리기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'hdfs dfs -setrep -w 3 /user/hadoop/l02/from-client.txt 2&gt;/dev/null | tail -1</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="s1">python3 /opt/efl/tools/hview.py blocks /user/hadoop/l02/from-client.txt</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="s1">hdfs dfs -setrep 2 /user/hadoop/l02/from-client.txt 2&gt;/dev/null</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="s1">hdfs dfs -stat "복제 계수 %r" /user/hadoop/l02/from-client.txt'</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>hwait_repl<span class="w"> </span>/user/hadoop/l02/from-client.txt
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Waiting for /user/hadoop/l02/from-client.txt
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>블록 0   1048576 B  복제 3  worker1(/rack1) worker2(/rack1) worker3(/rack2)
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>블록 1    940319 B  복제 3  worker1(/rack1) worker2(/rack1) worker3(/rack2)
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>블록 2개, 노드별 복제본: worker1=2 worker2=2 worker3=2
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>Replication 2 set: /user/hadoop/l02/from-client.txt
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>복제 계수 2
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>회복 완료: 상태 HEALTHY | 블록 2 | 복제 부족 0 | 복제 과잉 0 | 손상 0 | 유실 0
+</code></pre></div>
+<ul>
+<li>3으로 올리면 노드 3대 모두가 블록마다 복제본 하나씩 가집니다. <code>-w</code>는 복제가 끝날 때까지 기다립니다.</li>
+<li>2로 내리면 파일의 복제 계수는 즉시 바뀌고, 남는 복제본은 NameNode가 하트비트 응답으로 지웁니다(복제 과잉 → 정상). 어느 복제본을 지울지는 랙 분산을 유지하는 쪽으로 고릅니다.</li>
+</ul>
+<h3 id="lab-2-5-복제본-하나를-깨뜨리고-읽기">LAB 2-5. 복제본 하나를 깨뜨리고 읽기<a class="headerlink" href="#lab-2-5-복제본-하나를-깨뜨리고-읽기" title="Permanent link">&para;</a></h3>
+<p>worker1에 있는 <code>from-worker1.txt</code>의 첫 블록 파일 중간 8바이트를 덮어씁니다. 그다음 worker1에서 파일을 읽습니다(같은 노드라 손상된 worker1 복제본을 먼저 읽음).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">ID</span><span class="o">=</span><span class="k">$(</span>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"hdfs fsck /user/hadoop/l02/from-worker1.txt -files -blocks 2&gt;/dev/null | grep -o 'blk_[0-9]*' | head -1"</span><span class="k">)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>hon<span class="w"> </span>worker1<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"f=\$(find /tmp/hadoop-hadoop/dfs/data -name </span><span class="nv">$ID</span><span class="s2">)</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="s2">printf XXXXXXXX | dd of=\$f bs=1 seek=100 conv=notrunc 2&gt;/dev/null</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="s2">echo \"읽은 내용: \$(hdfs dfs -cat /user/hadoop/l02/from-worker1.txt 2&gt;/tmp/err | md5sum | cut -c1-12)\"</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="s2">echo \"원본 내용: \$(md5sum &lt; /tmp/l02.txt | cut -c1-12)\"</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="s2">echo \"클라이언트 경고: \$(grep -c 'Found Checksum error' /tmp/err)줄\""</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>hwait_repl<span class="w"> </span>/user/hadoop/l02/from-worker1.txt
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>hx<span class="w"> </span>python3<span class="w"> </span>/opt/efl/tools/hview.py<span class="w"> </span>blocks<span class="w"> </span>/user/hadoop/l02/from-worker1.txt
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>hlog<span class="w"> </span>namenode<span class="w"> </span>reportBadBlocks<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span><span class="nv">$ID</span><span class="s2">"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>읽은 내용: daef482d6c69
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>원본 내용: daef482d6c69
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>클라이언트 경고: 1줄
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>회복 완료: 상태 HEALTHY | 블록 2 | 복제 부족 0 | 복제 과잉 0 | 손상 0 | 유실 0
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>블록 0   1048576 B  복제 2  worker2(/rack1) worker3(/rack2)
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>블록 1    940319 B  복제 2  worker1(/rack1) worker3(/rack2)
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>블록 2개, 노드별 복제본: worker1=1 worker2=1 worker3=2
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>1
+</code></pre></div>
+<ul>
+<li>읽은 내용의 해시가 원본과 같습니다. 클라이언트가 체크섬 오류를 발견하고 worker3 복제본으로 넘어가 다시 읽었기 때문입니다. 사용자에게는 경고 한 줄(표준 오류)만 남습니다.</li>
+<li>클라이언트의 <code>reportBadBlocks</code> 보고를 받은 NameNode는 손상 복제본을 빼고 worker2에 새 복제본을 만들었습니다(같은 <code>/rack1</code>에 남은 노드). 몇 초 안에 끝납니다.</li>
+</ul>
+<h3 id="lab-2-6-노드-하나-멈추기--죽은-노드-판정--재복제">LAB 2-6. 노드 하나 멈추기 → 죽은 노드 판정 → 재복제<a class="headerlink" href="#lab-2-6-노드-하나-멈추기--죽은-노드-판정--재복제" title="Permanent link">&para;</a></h3>
+<p>worker1 컨테이너를 통째로 멈춥니다(DataNode·NodeManager 모두). <code>from-worker1.txt</code>의 둘째 블록은 worker1·worker3에 있었으므로 복제 부족이 됩니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>hx<span class="w"> </span>python3<span class="w"> </span>/opt/efl/tools/hview.py<span class="w"> </span>blocks<span class="w"> </span>/user/hadoop/l02/from-worker1.txt<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>data-processing/hadoop/labs/compose.yaml<span class="w"> </span>stop<span class="w"> </span>worker1<span class="w"> </span><span class="m">2</span>&gt;/dev/null
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="nv">start</span><span class="o">=</span><span class="k">$(</span>date<span class="w"> </span>+%s<span class="k">)</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>hwait_dn<span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="nv">took</span><span class="o">=</span><span class="k">$((</span><span class="w"> </span><span class="k">$(</span>date<span class="w"> </span>+%s<span class="k">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">start</span><span class="w"> </span><span class="k">))</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$took</span><span class="s2">"</span><span class="w"> </span>-ge<span class="w"> </span><span class="m">45</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$took</span><span class="s2">"</span><span class="w"> </span>-le<span class="w"> </span><span class="m">90</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"죽은 노드 판정까지 약 60초 (계산값 60초)"</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>hx<span class="w"> </span>python3<span class="w"> </span>/opt/efl/tools/hview.py<span class="w"> </span>nodes
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>hwait_repl<span class="w"> </span>/user/hadoop/l02
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>hx<span class="w"> </span>python3<span class="w"> </span>/opt/efl/tools/hview.py<span class="w"> </span>blocks<span class="w"> </span>/user/hadoop/l02/from-worker1.txt
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>블록 2개, 노드별 복제본: worker1=1 worker2=1 worker3=2
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>live DataNode 2
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>죽은 노드 판정까지 약 60초 (계산값 60초)
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>worker1  dead   dead                     블록 -
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>worker2  live   In Service               블록 23
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>worker3  live   In Service               블록 123
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>회복 완료: 상태 HEALTHY | 블록 4 | 복제 부족 0 | 복제 과잉 0 | 손상 0 | 유실 0
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>블록 0   1048576 B  복제 2  worker2(/rack1) worker3(/rack2)
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>블록 1    940319 B  복제 2  worker2(/rack1) worker3(/rack2)
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>블록 2개, 노드별 복제본: worker2=2 worker3=2
+</code></pre></div>
+<ul>
+<li>컨테이너를 멈춘 직후에는 NameNode가 아직 worker1을 살아 있다고 봅니다. 60초 동안 하트비트가 없어야 <code>dead</code>가 됩니다. 그 사이 worker1에 있는 블록을 읽으려는 클라이언트는 연결 실패 후 다른 복제본으로 넘어갑니다.</li>
+<li>판정 뒤 몇 초 안에 worker3의 복제본이 worker2로 복사됐습니다. worker1이 가지고 있던 블록이 모두 다시 복제 2가 됩니다.</li>
+</ul>
+<p>worker1을 다시 켜고, 남는 복제본이 정리되는지 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>data-processing/hadoop/labs/compose.yaml<span class="w"> </span>start<span class="w"> </span>worker1<span class="w"> </span><span class="m">2</span>&gt;/dev/null
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>hwait_dn<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>hwait_repl<span class="w"> </span>/user/hadoop/l02
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>hjmx<span class="w"> </span>namenode<span class="w"> </span><span class="s1">'Hadoop:service=NameNode,name=FSNamesystem'</span><span class="w"> </span><span class="s1">'.beans[0] | {UnderReplicatedBlocks, CorruptBlocks, MissingBlocks}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>live DataNode 3
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>회복 완료: 상태 HEALTHY | 블록 4 | 복제 부족 0 | 복제 과잉 0 | 손상 0 | 유실 0
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>{
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>  "UnderReplicatedBlocks": 0,
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>  "CorruptBlocks": 0,
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>  "MissingBlocks": 0
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>}
+</code></pre></div>
+<p>돌아온 worker1이 블록 보고를 보내면 일부 블록은 복제본이 3개가 됩니다(복제 과잉). NameNode는 랙 분산을 해치지 않는 복제본 하나를 골라 지웁니다. 남은 지표가 모두 0이면 정상입니다.</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>기본 죽은 노드 판정 10분 30초</td>
+<td>잠깐 끊긴 노드 때문에 대량 복사가 일어나지 않게</td>
+<td>이 LAB만 60초. 운영은 기본값 유지가 보통. 계획 정지는 <a href="../07-operations-incidents/">07 강의</a>의 디커미션·유지 보수 모드</td>
+</tr>
+<tr>
+<td>작은 랙이 블록을 몰아서 받음</td>
+<td>서로 다른 랙에 복제본을 두는 규칙</td>
+<td>랙마다 노드 수를 비슷하게. 불균형이면 <a href="../07-operations-incidents/">07 강의</a> LAB 7-6의 복구 멈춤까지 생김</td>
+</tr>
+<tr>
+<td>복제 2는 노드 2대 동시 손실을 못 견딤</td>
+<td>같은 블록의 두 복제본이 동시에 사라지면 유실</td>
+<td>운영 기본 3. 비용이 크면 이레이저 코딩(RS-6-3 등, 저장 1.5배)</td>
+</tr>
+<tr>
+<td>재복제는 네트워크·디스크를 씀</td>
+<td>큰 노드 하나를 잃으면 수 TB 복사</td>
+<td><code>dfs.namenode.replication.work.multiplier.per.iteration</code>, <code>dfs.namenode.replication.max-streams</code>로 속도 조절</td>
+</tr>
+<tr>
+<td>손상은 읽거나 스캔할 때만 발견</td>
+<td>DataNode가 블록을 늘 검사하지는 않음</td>
+<td>블록 스캐너 주기(기본 504시간 = 3주) 안에 발견. 중요한 데이터는 주기적 <code>fsck</code></td>
+</tr>
+<tr>
+<td>클라이언트 경고는 표준 오류로</td>
+<td>이 LAB의 <a href="../../labs/conf/log4j.properties">log4j.properties</a>가 콘솔 로그를 stderr로 보냄</td>
+<td>이미지 기본값은 stdout이라 <code>hdfs dfs -cat &gt; 파일</code>에 경고 줄이 섞임. 운영 설정에서도 확인</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Under replicated blocks</code>가 줄지 않음</td>
+<td>복사할 자리가 없음(노드 부족, 랙 규칙, 디스크 꽉 참)</td>
+<td><code>hlog namenode 'Failed to place enough replicas'</code>, <code>hx hdfs dfsadmin -report</code></td>
+</tr>
+<tr>
+<td><code>Missing blocks: N</code></td>
+<td>모든 복제본을 잃음</td>
+<td><code>hx hdfs fsck / -list-corruptfileblocks</code>, 잃은 노드를 되살리거나 원본에서 다시 적재</td>
+</tr>
+<tr>
+<td>노드를 멈췄는데 <code>live</code>로 보임</td>
+<td>죽은 노드 판정 시간 전</td>
+<td><code>hjmx namenode 'Hadoop:service=NameNode,name=NameNodeInfo' '.beans[0].LiveNodes'</code>의 <code>lastContact</code></td>
+</tr>
+<tr>
+<td>읽기가 다른 랙에서만 일어남</td>
+<td>랙 스크립트가 <code>/default-rack</code>을 돌려줌</td>
+<td><code>hx hdfs dfsadmin -printTopology</code>, <code>hx /opt/efl/rack.sh worker1</code></td>
+</tr>
+<tr>
+<td><code>Found Checksum error</code> 경고</td>
+<td>복제본 손상(디스크 오류, 손으로 수정)</td>
+<td><code>hlog namenode reportBadBlocks</code>, <code>hx python3 /opt/efl/tools/hview.py blocks 경로</code>의 <code>[CORRUPT]</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>복제 3, 랙 2개(<code>/r1</code>에 4대, <code>/r2</code>에 4대)에서 게이트웨이가 파일을 쓰면 복제본은 어떻게 배치되나요?</li>
+<li><code>dfs.heartbeat.interval=3</code>, <code>recheck-interval=300000</code>(밀리초)일 때 죽은 노드 판정 시간은?</li>
+<li>LAB 2-5에서 손상된 블록을 읽었는데 결과가 정상인 이유는?</li>
+<li>노드를 잠깐 껐다 켤 때 재복제를 피하려면 판정 시간을 늘리는 것 말고 어떤 방법이 있나요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 첫 복제본은 임의 노드(예: `/r1`의 A), 둘째는 다른 랙(`/r2`의 B), 셋째는 둘째와 같은 랙의 다른 노드(`/r2`의 C)입니다. 한 랙에 2개, 다른 랙에 1개가 됩니다.
+2. 2 × 300초 + 10 × 3초 = 630초(10분 30초)입니다.
+3. 클라이언트가 512바이트 단위로 체크섬을 검증하다가 불일치를 발견하면 그 복제본을 버리고 다른 복제본에서 같은 위치부터 다시 읽기 때문입니다. 동시에 NameNode에 손상을 보고합니다.
+4. 유지 보수 모드를 씁니다. `CombinedHostFileManager`의 JSON 호스트 파일에 노드의 `adminState`를 `IN_MAINTENANCE`, 만료 시각을 적고 `-refreshNodes` 하면, 그동안은 다른 노드에 복제본이 `dfs.namenode.maintenance.replication.min`(기본 1)개 이상 있는 한 재복제하지 않습니다. 오래 빼는 노드는 디커미션합니다([07 강의](07-operations-incidents.md)).
+
+</details>
+
+<hr />
+<p><a href="../01-hdfs-architecture/">← 이전: 01 HDFS 구조</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../03-namenode-metadata/">다음: 03 NameNode 메타데이터 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../01-hdfs-architecture/" class="md-footer__link md-footer__link--prev" aria-label="이전: 01. HDFS에서 파일 이름을 바꿔도 블록은 그대로인 이유">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                01. HDFS에서 파일 이름을 바꿔도 블록은 그대로인 이유
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../03-namenode-metadata/" class="md-footer__link md-footer__link--next" aria-label="다음: 03. NameNode를 다시 켜도 파일 목록이 남는 이유">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                03. NameNode를 다시 켜도 파일 목록이 남는 이유
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

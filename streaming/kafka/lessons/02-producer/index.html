@@ -1,0 +1,3264 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/streaming/kafka/lessons/02-producer/">
+      
+      
+        <link rel="prev" href="../01-topic-partition-log/">
+      
+      
+        <link rel="next" href="../03-replication-isr/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>02. 생산자(producer) 딥다이브 — 어디로, 얼마나 모아서, 몇 곳에 저장되면 성공인가 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#02-생산자producer-딥다이브--어디로-얼마나-모아서-몇-곳에-저장되면-성공인가" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              02. 생산자(producer) 딥다이브 — 어디로, 얼마나 모아서, 몇 곳에 저장되면 성공인가
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    이벤트 스트리밍
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../nats/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Kafka
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apache Kafka
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Kafka — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_3_3" id="__nav_6_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-message/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. Kafka 한눈에 보기와 첫 메시지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-topic-partition-log/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Topic·Partition·로그 저장 딥다이브 — 장부는 디스크에 어떻게 쌓이나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 생산자(producer) 딥다이브 — 어디로, 얼마나 모아서, 몇 곳에 저장되면 성공인가
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 생산자(producer) 딥다이브 — 어디로, 얼마나 모아서, 몇 곳에 저장되면 성공인가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-정상-전송" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 정상 전송
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-재전송과-중복-방지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 재전송과 중복 방지
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-1-key가-파티션을-정한다--그리고-쏠린다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-1. key가 파티션을 정한다 — 그리고 쏠린다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-2-lingerms가-배치를-키운다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-2. linger.ms가 배치를 키운다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-3-압축은-배치-단위로-일어난다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-3. 압축은 배치 단위로 일어난다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-4-acks별-지연-비교" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-4. acks별 지연 비교
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-5-멱등성의-흔적-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-5. 멱등성의 흔적 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-replication-isr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 복제·ISR·리더 선출 딥다이브 — broker가 죽어도 데이터가 남는 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-consumer-group/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 소비자(consumer)·소비자 그룹(consumer group) 딥다이브 — 일을 나눠 읽고, 어디까지 읽었는지 기억하는 법
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-transactions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 트랜잭션·정확히 한 번 딥다이브 — 여러 쓰기를 "전부 반영 또는 전부 취소"로 묶기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-kraft-controller/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. KRaft controller 딥다이브 — 클러스터의 "장부"를 누가, 어떻게 지키나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 운영·장애 훈련 — 매일 보는 점검표와 자주 하는 작업 네 가지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/basics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 완료 기준: 전달·가시성·외부 상태·복구를 따로 검증하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 운영 실습: lag를 발견한 뒤 무엇을 확인하는가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 4.3.1 소스 읽기: 요청, 로그, 상태 전이, 복구
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-정상-전송" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 정상 전송
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-재전송과-중복-방지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 재전송과 중복 방지
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-1-key가-파티션을-정한다--그리고-쏠린다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-1. key가 파티션을 정한다 — 그리고 쏠린다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-2-lingerms가-배치를-키운다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-2. linger.ms가 배치를 키운다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-3-압축은-배치-단위로-일어난다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-3. 압축은 배치 단위로 일어난다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-4-acks별-지연-비교" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-4. acks별 지연 비교
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-5-멱등성의-흔적-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-5. 멱등성의 흔적 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/streaming/kafka/lessons/02-producer.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="02-생산자producer-딥다이브--어디로-얼마나-모아서-몇-곳에-저장되면-성공인가">02. 생산자(producer) 딥다이브 — 어디로, 얼마나 모아서, 몇 곳에 저장되면 성공인가<a class="headerlink" href="#02-생산자producer-딥다이브--어디로-얼마나-모아서-몇-곳에-저장되면-성공인가" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../01-topic-partition-log/">← 01 Topic·Partition·로그</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../03-replication-isr/">다음: 03 복제·ISR →</a></p>
+<p><a href="../../glossary/#생산자">용어 사전</a> · <a href="https://kafka.apache.org/43/configuration/producer-configs/">공식 문서: Producer Configs</a></p>
+<p><strong>한 줄 요약:</strong> 생산자는 <code>send()</code>를 호출하면 바로 보내지 않습니다. <strong>① 어느 파티션에 넣을지 정하고 ② 같은 파티션 것끼리 잠깐 모아(batch) ③ 백그라운드 스레드가 리더 broker에 보내고 ④ 몇 곳에 저장됐는지(acks) 확인한 뒤</strong> 성공을 알려 줍니다. 처리량, 지연, 안전성은 대부분 이 네 단계의 설정으로 정해집니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>key가 파티션을 정하는 방식과, key가 적을 때 생기는 쏠림을 직접 확인합니다.</li>
+<li><code>linger.ms</code>와 압축이 배치 크기와 전송량을 어떻게 바꾸는지 숫자로 비교합니다.</li>
+<li><code>acks</code>, 멱등성(idempotence)이 각각 어떤 실패를 막는지 설명합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Partitioner</td>
+<td>우편물 분류기</td>
+<td>key 해시 % 파티션 수로 파티션 결정. key가 없으면 한 파티션에 배치를 채운 뒤 다른 파티션으로 이동</td>
+</tr>
+<tr>
+<td>RecordAccumulator</td>
+<td>파티션별 우편 자루</td>
+<td>보내기 전 레코드를 파티션별 배치로 모아 두는 메모리 (<code>buffer.memory</code>, 기본 32MB)</td>
+</tr>
+<tr>
+<td>batch.size</td>
+<td>자루 크기</td>
+<td>파티션당 배치 최대 크기 (기본 16KB)</td>
+</tr>
+<tr>
+<td>linger.ms</td>
+<td>자루를 더 채우려고 기다리는 시간</td>
+<td>기본 5ms. 늘리면 배치가 커지고 지연이 조금 늘어남</td>
+</tr>
+<tr>
+<td>Sender thread</td>
+<td>집배원</td>
+<td>배치를 꺼내 리더 broker로 보내는 백그라운드 스레드</td>
+</tr>
+<tr>
+<td>acks</td>
+<td>수령 확인 방식</td>
+<td><code>0</code>: 확인 안 함, <code>1</code>: 리더만 저장, <code>all</code>(기본): ISR 전체 저장</td>
+</tr>
+<tr>
+<td>Idempotence</td>
+<td>중복 등기 방지 번호</td>
+<td>생산자 ID + 파티션별 순번으로 재전송 중복을 broker가 걸러 냄 (기본 켜짐)</td>
+</tr>
+<tr>
+<td>delivery.timeout.ms</td>
+<td>배달 포기 시한</td>
+<td>재시도를 포함해 이 시간(기본 2분) 안에 성공 못 하면 실패 처리</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 2-1. 논리 구조: 생산자 안 직렬화·파티션·배치 단계</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    APP["애플리케이션&lt;br/&gt;producer.send(record)"] --&gt; SER["Serializer&lt;br/&gt;key·value → 바이트"]
+    SER --&gt; PART["Partitioner&lt;br/&gt;파티션 결정"]
+    PART --&gt; ACC["RecordAccumulator&lt;br/&gt;파티션별 배치"]
+    ACC --&gt;|"배치가 차거나&lt;br/&gt;linger.ms 경과"| SND["Sender 스레드&lt;br/&gt;(압축, 리더별 요청 묶기)"]
+    SND --&gt;|"Produce 요청"| LDR["리더 broker"]
+    LDR --&gt;|"acks 조건 충족 후 응답"| SND
+    SND --&gt;|"성공/실패 콜백"| APP</code></pre>
+<p><strong>그림 2-2. 물리 구조: 생산자 프로세스의 스레드·메모리와 broker 연결</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph APP["애플리케이션 프로세스 (JVM)"]
+        MT["호출 스레드&lt;br/&gt;send()"]
+        BUF[("RecordAccumulator&lt;br/&gt;buffer.memory 기본 32MiB")]
+        SND["Sender I/O 스레드 1개"]
+        MT --&gt; BUF --&gt; SND
+    end
+    SND -- "리더 broker마다 TCP 연결" --&gt; B1["kafka-1"]
+    SND --&gt; B2["kafka-2"]
+    SND --&gt; B3["kafka-3"]
+    SND -. "metadata 요청: 파티션 리더 위치" .-&gt; B1
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class MT,SND proc
+    class BUF store
+    class B1,B2,B3 ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>핵심 설정</th>
+<th>기본값 (4.3)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>직렬화</td>
+<td><code>key.serializer</code>, <code>value.serializer</code></td>
+<td>(필수)</td>
+</tr>
+<tr>
+<td>파티션 결정</td>
+<td><code>partitioner.ignore.keys</code></td>
+<td><code>false</code> (key가 있으면 key로 결정)</td>
+</tr>
+<tr>
+<td>모으기</td>
+<td><code>batch.size</code>, <code>linger.ms</code>, <code>buffer.memory</code></td>
+<td>16384, 5, 33554432</td>
+</tr>
+<tr>
+<td>압축</td>
+<td><code>compression.type</code></td>
+<td><code>none</code></td>
+</tr>
+<tr>
+<td>전송·재시도</td>
+<td><code>max.in.flight.requests.per.connection</code>, <code>retries</code>, <code>delivery.timeout.ms</code></td>
+<td>5, 사실상 무한, 120000</td>
+</tr>
+<tr>
+<td>확인</td>
+<td><code>acks</code></td>
+<td><code>all</code></td>
+</tr>
+<tr>
+<td>중복 방지</td>
+<td><code>enable.idempotence</code></td>
+<td><code>true</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<h3 id="3-1-정상-전송">3-1. 정상 전송<a class="headerlink" href="#3-1-정상-전송" title="Permanent link">&para;</a></h3>
+<p><strong>그림 2-3. 동작 흐름: 정상 전송</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant A as 애플리케이션
+    participant R as Accumulator
+    participant S as Sender
+    participant L as 리더 broker
+    participant F as 팔로워
+    A-&gt;&gt;R: send(key=user-1)
+    Note over R: hash(user-1) % 3 = 2 → 파티션 2 배치에 추가
+    A-&gt;&gt;R: send(...) 여러 번
+    R-&gt;&gt;S: 배치 준비 (batch.size 도달 또는 linger.ms 경과)
+    S-&gt;&gt;L: Produce(파티션 2 배치, producerId=7, seq=0..9)
+    L-&gt;&gt;L: 순번 확인 후 로그에 추가
+    F-&gt;&gt;L: Fetch로 복제
+    L--&gt;&gt;S: 성공 (acks=all: ISR 모두 복제 후)
+    S--&gt;&gt;A: 콜백: offset 정보</code></pre>
+<h3 id="3-2-재전송과-중복-방지">3-2. 재전송과 중복 방지<a class="headerlink" href="#3-2-재전송과-중복-방지" title="Permanent link">&para;</a></h3>
+<p>응답이 네트워크에서 사라지면 생산자는 같은 배치를 다시 보냅니다. 이때 broker는 이미 저장한 배치일 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>상황</th>
+<th>멱등성 끔</th>
+<th>멱등성 켬 (기본)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>저장은 됐는데 응답 유실 → 재전송</td>
+<td><strong>같은 레코드가 두 번 저장</strong></td>
+<td>broker가 (producerId, 순번)을 보고 중복으로 판단, 저장 없이 성공 응답</td>
+</tr>
+<tr>
+<td>배치 1 실패, 배치 2 성공 후 배치 1 재전송</td>
+<td>순서가 2 → 1로 뒤바뀔 수 있음</td>
+<td>순번이 맞지 않으면 거절하고 순서대로 다시 보냄</td>
+</tr>
+</tbody>
+</table>
+<p>멱등성이 막는 것은 <strong>한 생산자 세션 안의 재전송 중복</strong>입니다. 애플리케이션이 재시작해서 같은 데이터를 처음부터 다시 보내는 경우는 막지 못합니다(그건 <a href="../05-transactions/">05 트랜잭션</a>이나 업무 키 기반 중복 제거의 몫입니다).</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>설정·명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>같은 고객 이벤트를 순서대로</td>
+<td>고객 ID를 key로 보냄</td>
+</tr>
+<tr>
+<td>처리량 올리기</td>
+<td><code>linger.ms</code> 10~50, <code>batch.size</code> 64KB~, <code>compression.type=lz4</code> 또는 <code>zstd</code></td>
+</tr>
+<tr>
+<td>지연 최소화</td>
+<td><code>linger.ms=0</code> (배치가 작아지고 요청 수가 늘어남)</td>
+</tr>
+<tr>
+<td>데이터 유실 최소화</td>
+<td><code>acks=all</code> + 토픽 <code>min.insync.replicas=2</code> + replication factor 3</td>
+</tr>
+<tr>
+<td>성능 측정</td>
+<td><code>kafka-producer-perf-test.sh ... --print-metrics</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p><a href="../00-overview-first-message/#lab-0-1-3대짜리-클러스터-띄우기">00 강의 LAB 0-1</a>처럼 <code>source streaming/kafka/labs/env.sh</code>와 <code>lab_up</code>을 실행한 터미널에서 시작합니다.</p>
+<h3 id="lab-2-1-key가-파티션을-정한다--그리고-쏠린다">LAB 2-1. key가 파티션을 정한다 — 그리고 쏠린다<a class="headerlink" href="#lab-2-1-key가-파티션을-정한다--그리고-쏠린다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>--create<span class="w"> </span>--topic<span class="w"> </span>keytest<span class="w"> </span>--partitions<span class="w"> </span><span class="m">3</span><span class="w"> </span>--replication-factor<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">6</span><span class="w"> </span><span class="m">7</span><span class="w"> </span><span class="m">8</span><span class="w"> </span><span class="m">9</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"user-</span><span class="nv">$i</span><span class="s2">|v</span><span class="nv">$i</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span>kafka-console-producer.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>--topic<span class="w"> </span>keytest<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>--reader-property<span class="w"> </span>parse.key<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--reader-property<span class="w"> </span>key.separator<span class="o">=</span><span class="s1">'|'</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>kafka-console-consumer.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>--topic<span class="w"> </span>keytest<span class="w"> </span>--from-beginning<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span>--max-messages<span class="w"> </span><span class="m">9</span><span class="w"> </span>--timeout-ms<span class="w"> </span><span class="m">10000</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span>--formatter-property<span class="w"> </span>print.key<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--formatter-property<span class="w"> </span>print.partition<span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Created topic keytest.
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>Processed a total of 9 messages
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Partition:0 user-8  v8
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>Partition:1 user-4  v4
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>Partition:1 user-5  v5
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>Partition:2 user-1  v1
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>Partition:2 user-2  v2
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>Partition:2 user-3  v3
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>Partition:2 user-6  v6
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>Partition:2 user-7  v7
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>Partition:2 user-9  v9
+</code></pre></div>
+<ul>
+<li>같은 key는 몇 번을 보내도 같은 파티션에 들어갑니다(해시가 같으므로). 다시 보내서 확인해 봅니다.</li>
+<li>key 9개 중 6개가 2번 파티션에 몰렸습니다. key 종류가 적거나 특정 key에 트래픽이 몰리면 <strong>한 파티션만 바빠지는(hot partition)</strong> 문제가 생깁니다.</li>
+</ul>
+<h3 id="lab-2-2-lingerms가-배치를-키운다">LAB 2-2. linger.ms가 배치를 키운다<a class="headerlink" href="#lab-2-2-lingerms가-배치를-키운다" title="Permanent link">&para;</a></h3>
+<p>같은 속도(초당 5,000건)로 보내면서 <code>linger.ms</code>만 바꿔 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">for</span><span class="w"> </span>l<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">100</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"== linger.ms=</span><span class="nv">$l</span><span class="s2">"</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>kafka-producer-perf-test.sh<span class="w"> </span>--topic<span class="w"> </span>keytest<span class="w"> </span>--num-records<span class="w"> </span><span class="m">20000</span><span class="w"> </span>--record-size<span class="w"> </span><span class="m">200</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span>--throughput<span class="w"> </span><span class="m">5000</span><span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>--command-property<span class="w"> </span>linger.ms<span class="o">=</span><span class="nv">$l</span><span class="w"> </span>--print-metrics<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'records sent|batch-size-avg|records-per-request-avg'</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">done</span>
+</code></pre></div>
+<p>출력 예시(숫자는 환경마다 다름):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>== linger.ms=0
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>20000 records sent, 4996 records/sec, 3.69 ms avg latency ...
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>producer-metrics:batch-size-avg      : 2545
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>producer-metrics:records-per-request-avg : 11.8
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>== linger.ms=100
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>20000 records sent, 4998 records/sec, 14.35 ms avg latency ...
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>producer-metrics:batch-size-avg      : 15145
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>producer-metrics:records-per-request-avg : 72.5
+</code></pre></div>
+<p>기다리는 시간을 늘리니 <strong>배치가 6배 커지고 요청 수가 그만큼 줄었습니다</strong>. 대가로 평균 지연이 수 ms에서 십여 ms로 늘었습니다. 요청 수가 줄면 broker CPU와 네트워크 부담이 줄어듭니다.</p>
+<blockquote>
+<p>옵션을 여러 개 줄 때는 <code>--command-property a=1 b=2</code>처럼 <strong>한 번에</strong> 적습니다. <code>--command-property</code>를 여러 번 쓰면 마지막 것만 적용되는 것을 이 환경에서 확인했습니다.</p>
+</blockquote>
+<h3 id="lab-2-3-압축은-배치-단위로-일어난다">LAB 2-3. 압축은 배치 단위로 일어난다<a class="headerlink" href="#lab-2-3-압축은-배치-단위로-일어난다" title="Permanent link">&para;</a></h3>
+<p>JSON처럼 반복이 많은 데이터를 압축 방식별로 보내 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">200</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"{\"order_id\":</span><span class="nv">$i</span><span class="s2">,\"user\":\"user-</span><span class="k">$((</span><span class="nv">i</span><span class="o">%</span><span class="m">10</span><span class="k">))</span><span class="s2">\",\"status\":\"CREATED\",\"amount\":1000}"</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">done</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'cat &gt; /tmp/orders.json'</span><span class="w">    </span><span class="c1"># perf-test가 읽을 파일은 컨테이너 안에 만듭니다</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">for</span><span class="w"> </span>c<span class="w"> </span><span class="k">in</span><span class="w"> </span>none<span class="w"> </span>lz4<span class="w"> </span>zstd<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"== </span><span class="nv">$c</span><span class="s2">"</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span>kafka-producer-perf-test.sh<span class="w"> </span>--topic<span class="w"> </span>keytest<span class="w"> </span>--num-records<span class="w"> </span><span class="m">20000</span><span class="w"> </span>--payload-file<span class="w"> </span>/tmp/orders.json<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span>--throughput<span class="w"> </span>-1<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>--command-property<span class="w"> </span>linger.ms<span class="o">=</span><span class="m">20</span><span class="w"> </span>compression.type<span class="o">=</span><span class="nv">$c</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span>--print-metrics<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'records sent|batch-size-avg|compression-rate-avg'</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="k">done</span>
+</code></pre></div>
+<p>출력 예시(실행 결과를 세 줄로 정리, 숫자는 환경마다 다름):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>== none   batch-size-avg: 16350   compression-rate-avg: 1.000
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>== lz4    batch-size-avg:  2625   compression-rate-avg: 0.146
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>== zstd   batch-size-avg:  1845   compression-rate-avg: 0.098
+</code></pre></div>
+<p><code>compression-rate-avg</code>는 압축 후 크기 / 압축 전 크기입니다. lz4는 약 1/7, zstd는 약 1/10로 줄었습니다. 압축은 <strong>배치 전체를 한 덩어리로</strong> 압축하므로, 배치가 클수록(=<code>linger.ms</code>가 클수록) 압축률이 좋아집니다. broker는 압축된 배치를 그대로 저장하고 소비자(consumer)가 풉니다.</p>
+<h3 id="lab-2-4-acks별-지연-비교">LAB 2-4. acks별 지연 비교<a class="headerlink" href="#lab-2-4-acks별-지연-비교" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>--create<span class="w"> </span>--topic<span class="w"> </span>acks-lab<span class="w"> </span>--partitions<span class="w"> </span><span class="m">1</span><span class="w"> </span>--replication-factor<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">for</span><span class="w"> </span>a<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>all<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"acks=</span><span class="nv">$a</span><span class="s2">"</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span>kafka-producer-perf-test.sh<span class="w"> </span>--topic<span class="w"> </span>acks-lab<span class="w"> </span>--num-records<span class="w"> </span><span class="m">15000</span><span class="w"> </span>--record-size<span class="w"> </span><span class="m">200</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span>--throughput<span class="w"> </span><span class="m">3000</span><span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span>--command-property<span class="w"> </span><span class="nv">acks</span><span class="o">=</span><span class="nv">$a</span><span class="w"> </span>linger.ms<span class="o">=</span><span class="m">0</span><span class="w"> </span>enable.idempotence<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="k">done</span>
+</code></pre></div>
+<p>한 PC 안의 컨테이너끼리는 네트워크 왕복이 거의 0이라 <code>acks=1</code>과 <code>acks=all</code>의 차이가 작게 나옵니다(이 환경에서 평균 2~3ms로 비슷했습니다). 실제 서버 사이에서는 <code>acks=all</code>이 <strong>팔로워 복제 왕복 시간만큼</strong> 느려집니다. 숫자보다 다음 차이를 기억합니다.</p>
+<table>
+<thead>
+<tr>
+<th>acks</th>
+<th>성공 응답 시점</th>
+<th>리더가 응답 직후 죽으면</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td>보내자마자 (응답 안 기다림)</td>
+<td>저장됐는지조차 모름</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>리더 디스크(페이지 캐시)에 쓴 직후</td>
+<td>팔로워에 복제 안 된 레코드는 <strong>유실 가능</strong></td>
+</tr>
+<tr>
+<td><code>all</code></td>
+<td>ISR 전체가 복제한 후</td>
+<td>ISR 중 하나가 새 리더가 되므로 유실 없음</td>
+</tr>
+</tbody>
+</table>
+<p><code>acks=all</code>에 <code>min.insync.replicas</code>가 더해졌을 때 일어나는 일은 <a href="../03-replication-isr/">03 복제·ISR</a>에서 broker를 직접 멈춰 가며 봅니다.</p>
+<h3 id="lab-2-5-멱등성의-흔적-보기">LAB 2-5. 멱등성의 흔적 보기<a class="headerlink" href="#lab-2-5-멱등성의-흔적-보기" title="Permanent link">&para;</a></h3>
+<p>멱등성을 켠 생산자(기본)와 끈 생산자가 남긴 배치를 비교합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"a|idem-on"</span><span class="w">  </span><span class="p">|</span><span class="w"> </span>kafka-console-producer.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>--topic<span class="w"> </span>acks-lab<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span>--reader-property<span class="w"> </span>parse.key<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--reader-property<span class="w"> </span>key.separator<span class="o">=</span><span class="s1">'|'</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"b|idem-off"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>kafka-console-producer.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>--topic<span class="w"> </span>acks-lab<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span>--reader-property<span class="w"> </span>parse.key<span class="o">=</span><span class="nb">true</span><span class="w"> </span>--reader-property<span class="w"> </span>key.separator<span class="o">=</span><span class="s1">'|'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span>--command-property<span class="w"> </span>enable.idempotence<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="nv">acks</span><span class="o">=</span><span class="m">1</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="nv">f</span><span class="o">=</span><span class="k">$(</span>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'ls /var/lib/kafka/data/logs/acks-lab-0/*.log'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>kafka-dump-log.sh<span class="w"> </span>--files<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-2
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>count: 1 baseSequence: 0 lastSequence: 0 producerId: 1002 producerEpoch: 0
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>count: 1 baseSequence: -1 lastSequence: -1 producerId: -1 producerEpoch: -1
+</code></pre></div>
+<p>(앞뒤 칸은 줄였습니다.) 멱등성을 켠 배치는 <code>producerId: 1002 baseSequence: 0</code>처럼 번호가 있고, 끈 배치는 <code>producerId: -1 baseSequence: -1</code>입니다. broker는 이 번호로 재전송 중복을 걸러 냅니다. 번호가 없으면 걸러 낼 방법이 없습니다.</p>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>--delete<span class="w"> </span>--topic<span class="w"> </span>keytest
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>--delete<span class="w"> </span>--topic<span class="w"> </span>acks-lab
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>순서는 같은 파티션 안에서만</td>
+<td>key가 다르면 다른 파티션 → 처리 순서 보장 없음</td>
+<td>순서가 필요한 단위(주문 ID, 고객 ID)를 key로</td>
+</tr>
+<tr>
+<td>파티션 수를 바꾸면 key 매핑이 바뀜</td>
+<td>같은 key가 예전과 다른 파티션으로 감 → 과도기에 순서 꼬임</td>
+<td>파티션 증설 전 순서 영향 검토, 필요하면 새 토픽으로 이전</td>
+</tr>
+<tr>
+<td>key 쏠림</td>
+<td>특정 파티션·broker만 과부하, 그 파티션 소비자만 lag 증가</td>
+<td>key 설계 재검토(세분화), 파티션별 처리량 모니터링</td>
+</tr>
+<tr>
+<td><code>send()</code> 성공 ≠ 저장 성공</td>
+<td><code>send()</code>는 버퍼에 넣었다는 뜻. 실제 실패는 콜백/Future로 옴</td>
+<td>콜백에서 오류 처리. <code>flush()</code>/<code>close()</code> 없이 종료하면 버퍼 속 레코드 유실</td>
+</tr>
+<tr>
+<td>버퍼가 가득 차면 send가 막힘</td>
+<td><code>buffer.memory</code> 초과 시 <code>max.block.ms</code>(기본 60초) 동안 대기 후 예외</td>
+<td>broker 장애·느림 감지, 버퍼·타임아웃 조정</td>
+</tr>
+<tr>
+<td>멱등성은 세션 안에서만</td>
+<td>앱 재시작 후 같은 데이터를 다시 보내면 중복</td>
+<td>트랜잭션 또는 소비자 쪽 업무 키 중복 제거</td>
+</tr>
+<tr>
+<td>메시지 최대 크기</td>
+<td>기본 약 1MB(<code>max.request.size</code>, broker <code>message.max.bytes</code>) 초과 시 거절</td>
+<td>큰 데이터는 외부 저장소에 두고 주소만 전송</td>
+</tr>
+<tr>
+<td><code>acks=1</code>은 유실 가능</td>
+<td>리더가 복제 전에 죽으면 성공 응답을 받은 레코드가 사라짐</td>
+<td>유실이 안 되는 데이터는 <code>acks=all</code> + <code>min.insync.replicas=2</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TimeoutException: Expiring N record(s)</code></td>
+<td>broker 도달 가능 여부, 리더 존재 여부(<code>--describe</code>), <code>delivery.timeout.ms</code></td>
+</tr>
+<tr>
+<td><code>NotEnoughReplicasException</code></td>
+<td>ISR 수 &lt; <code>min.insync.replicas</code> (<a href="../03-replication-isr/">03</a>)</td>
+</tr>
+<tr>
+<td><code>RecordTooLargeException</code></td>
+<td>메시지 크기, <code>max.request.size</code>, <code>message.max.bytes</code></td>
+</tr>
+<tr>
+<td>처리량이 안 나옴</td>
+<td><code>batch-size-avg</code>(너무 작으면 linger 늘리기), <code>records-per-request-avg</code>, 압축</td>
+</tr>
+<tr>
+<td>특정 파티션만 lag</td>
+<td>key 분포 확인 (LAB 2-1 방법)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>linger.ms=0</code>에서 <code>100</code>으로 바꾸면 처리량, 지연, 압축률이 각각 어떻게 변하나요?</li>
+<li>결제 이벤트를 <code>acks=1</code>로 보내고 있습니다. 어떤 상황에서 "성공 응답을 받았는데 데이터가 사라질" 수 있나요?</li>
+<li>멱등성 생산자를 쓰는데도 소비자에서 같은 주문이 두 번 보였습니다. 가능한 원인은?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 배치가 커져 요청 수가 줄고 처리량·압축률이 좋아집니다. 대신 레코드당 지연이 최대 100ms까지 늘 수 있습니다.
+2. 리더가 저장하고 응답한 직후, 팔로워가 복제하기 전에 리더 broker가 죽어서 다른 복제본이 리더가 될 때.
+3. 애플리케이션이 재시작하면서 같은 주문을 다시 보냈거나(멱등성 범위 밖), 소비자가 처리 후 offset 커밋 전에 죽어서 다시 읽었을 때([04](04-consumer-group.md)).
+
+</details>
+
+<hr />
+<p><a href="../01-topic-partition-log/">← 01 Topic·Partition·로그</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../03-replication-isr/">다음: 03 복제·ISR →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../01-topic-partition-log/" class="md-footer__link md-footer__link--prev" aria-label="이전: 01. Topic·Partition·로그 저장 딥다이브 — 장부는 디스크에 어떻게 쌓이나">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                01. Topic·Partition·로그 저장 딥다이브 — 장부는 디스크에 어떻게 쌓이나
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../03-replication-isr/" class="md-footer__link md-footer__link--next" aria-label="다음: 03. 복제·ISR·리더 선출 딥다이브 — broker가 죽어도 데이터가 남는 이유">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                03. 복제·ISR·리더 선출 딥다이브 — broker가 죽어도 데이터가 남는 이유
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

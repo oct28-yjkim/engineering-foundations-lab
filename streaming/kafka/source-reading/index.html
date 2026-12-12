@@ -1,0 +1,2660 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/streaming/kafka/source-reading/">
+      
+      
+        <link rel="prev" href="../operations/">
+      
+      
+        <link rel="next" href="../advanced/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Kafka 4.3.1 소스 읽기: 요청, 로그, 상태 전이, 복구 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#kafka-431-소스-읽기-요청-로그-상태-전이-복구" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Kafka 4.3.1 소스 읽기: 요청, 로그, 상태 전이, 복구
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    이벤트 스트리밍
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../nats/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Kafka
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apache Kafka
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Kafka — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../lessons/00-overview-first-message/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../labs/basics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 완료 기준: 전달·가시성·외부 상태·복구를 따로 검증하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 운영 실습: lag를 발견한 뒤 무엇을 확인하는가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 4.3.1 소스 읽기: 요청, 로그, 상태 전이, 복구
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 4.3.1 소스 읽기: 요청, 로그, 상태 전이, 복구
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#기준-버전과-실제-실행-환경" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        기준 버전과 실제 실행 환경
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#검증된-구현-경로" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        검증된 구현 경로
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="검증된 구현 경로">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#k0104-produce-저장-복제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K01–04: produce, 저장, 복제
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#k0508-소비자-protocol-coordinator-transaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K05–08: 소비자 protocol, coordinator, transaction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#k0912-metadata-quorum-streams-connect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K09–12: metadata quorum, Streams, Connect
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#k13-빌드와-검증된-테스트-출발점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K13: 빌드와 검증된 테스트 출발점
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="K13: 빌드와 검증된 테스트 출발점">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#최소-재현--구현--회귀-검증" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        최소 재현 → 구현 → 회귀 검증
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#기준-버전과-실제-실행-환경" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        기준 버전과 실제 실행 환경
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#검증된-구현-경로" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        검증된 구현 경로
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="검증된 구현 경로">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#k0104-produce-저장-복제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K01–04: produce, 저장, 복제
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#k0508-소비자-protocol-coordinator-transaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K05–08: 소비자 protocol, coordinator, transaction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#k0912-metadata-quorum-streams-connect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K09–12: metadata quorum, Streams, Connect
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#k13-빌드와-검증된-테스트-출발점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K13: 빌드와 검증된 테스트 출발점
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="K13: 빌드와 검증된 테스트 출발점">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#최소-재현--구현--회귀-검증" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        최소 재현 → 구현 → 회귀 검증
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/streaming/kafka/source-reading.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="kafka-431-소스-읽기-요청-로그-상태-전이-복구">Kafka 4.3.1 소스 읽기: 요청, 로그, 상태 전이, 복구<a class="headerlink" href="#kafka-431-소스-읽기-요청-로그-상태-전이-복구" title="Permanent link">&para;</a></h1>
+<p>소스 탐색의 단위는 파일 수가 아니라 <strong>검증할 주장</strong>입니다. “이 요청은 언제 성공으로 응답하는가”, “어느 offset까지 읽을 수 있는가”, “재시작하면 외부 부작용이 반복되는가”를 정한 뒤 client 입력 → protocol 요청 → broker/coordinator 상태 → 영속 기록 → 관측 결과로 추적합니다. <a href="../curriculum/">커리큘럼</a>, <a href="../labs/local-lab/">로컬 환경</a>, <a href="../assessment/">평가 관문</a>을 함께 사용합니다.</p>
+<h2 id="기준-버전과-실제-실행-환경">기준 버전과 실제 실행 환경<a class="headerlink" href="#기준-버전과-실제-실행-환경" title="Permanent link">&para;</a></h2>
+<p>공식 Apache 저장소에서 확인한 기준은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>release tag</td>
+<td><code>4.3.1</code></td>
+</tr>
+<tr>
+<td>annotated tag object</td>
+<td><code>a07059eb9b5bac1bfdbb1e74313f2fae4ca20fd9</code></td>
+</tr>
+<tr>
+<td>실제 commit, peeled tag</td>
+<td><code>26b251a451ce941d3d7a55e6487bcb7f16b5ad48</code></td>
+</tr>
+<tr>
+<td>고정 소스</td>
+<td><a href="https://github.com/apache/kafka/tree/26b251a451ce941d3d7a55e6487bcb7f16b5ad48">Apache Kafka commit</a></td>
+</tr>
+</tbody>
+</table>
+<p>태그 object SHA와 실제 소스 commit SHA는 다릅니다. 아래 지도는 읽기 편의를 위해 <code>4.3.1</code> 링크를 사용하며, 재현 보고서에서는 위 commit과 로컬 checkout을 대조합니다. upstream 소스 기준이 같아도 Docker 이미지의 빌드 옵션·JDK·라이브러리·설정까지 같다는 뜻은 아닙니다. 제공 이미지의 tag/digest, broker와 client 버전, <code>metadata.version</code>, feature 상태, effective config를 따로 기록합니다. <code>4.3.1</code>이라는 이미지 이름만으로 배포 바이너리와 소스의 완전한 동일성을 주장하지 않습니다.</p>
+<p>읽기 전용 확인 예시:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>ls-remote<span class="w"> </span>https://github.com/apache/kafka.git<span class="w"> </span>refs/tags/4.3.1<span class="w"> </span><span class="s1">'refs/tags/4.3.1^{}'</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>git<span class="w"> </span>rev-parse<span class="w"> </span>HEAD
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--always
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>git<span class="w"> </span>status<span class="w"> </span>--short
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>java<span class="w"> </span>-version
+</code></pre></div>
+<p>Git 확인은 <strong>Kafka 소스 checkout 안에서</strong> 수행합니다. 학습 저장소 engineering-foundations-lab의 HEAD를 Kafka source SHA로 기록하지 않습니다. 로컬 broker 점검은 저장소 루트에서 다음을 사용합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>streaming/kafka/compose.yaml<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>kafka<span class="w"> </span>bash<span class="w"> </span>/lab/scripts/00-inspect.sh
+</code></pre></div>
+<p>이 스크립트의 관측과 source build/test는 서로 다른 증거입니다. 컨테이너 내부 bootstrap은 <code>kafka:19092</code>, host에서 실행하는 client는 <code>localhost:9092</code>를 사용하며, host용 주소를 container 내부 client에 그대로 쓰지 않습니다.</p>
+<h2 id="검증된-구현-경로">검증된 구현 경로<a class="headerlink" href="#검증된-구현-경로" title="Permanent link">&para;</a></h2>
+<p>아래 경로는 공식 <code>4.3.1</code> 원본 또는 해당 commit의 Git tree에서 존재를 확인했습니다. 줄 번호 대신 클래스·메서드와 commit을 기록합니다. 실제 source를 수정하거나 실행했다는 의미는 아닙니다. 첫 탐색에서는 각 경로의 caller/callee 한 단계와 상태 변경 한 개만 추적합니다.</p>
+<h3 id="k0104-produce-저장-복제">K01–04: produce, 저장, 복제<a class="headerlink" href="#k0104-produce-저장-복제" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>경로·출발점</th>
+<th>추적할 불변식과 연결할 실험</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/producer/KafkaProducer.java"><code>clients/src/main/java/org/apache/kafka/clients/producer/KafkaProducer.java</code></a> · <code>send</code></td>
+<td>API 반환·Future 완료·callback 실행을 구분. 전송 timeout 뒤 실제 기록 여부를 확인</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/producer/internals/RecordAccumulator.java"><code>clients/src/main/java/org/apache/kafka/clients/producer/internals/RecordAccumulator.java</code></a> · <code>RecordAccumulator</code></td>
+<td>partition별 batch/버퍼와 drain 조건. batch.size·linger·압축·buffer exhaustion 비교</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/producer/internals/Sender.java"><code>clients/src/main/java/org/apache/kafka/clients/producer/internals/Sender.java</code></a> · <code>Sender</code></td>
+<td>요청 생성, 응답 분류, retry, delivery deadline. app 재전송과 client 내부 retry 차이</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/NetworkClient.java"><code>clients/src/main/java/org/apache/kafka/clients/NetworkClient.java</code></a> · <code>send</code>, <code>poll</code></td>
+<td>socket readiness, in-flight request, correlation, timeout·disconnect의 응답 완료 경로</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/storage/src/main/java/org/apache/kafka/storage/internals/log/UnifiedLog.java"><code>storage/src/main/java/org/apache/kafka/storage/internals/log/UnifiedLog.java</code></a> · <code>lastStableOffset</code>, <code>fetchOffsetSnapshot</code></td>
+<td>log start/end, HW, LSO와 transaction state의 관계. 열린 transaction이 읽기를 막는 경계</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/storage/src/main/java/org/apache/kafka/storage/internals/log/LocalLog.java"><code>storage/src/main/java/org/apache/kafka/storage/internals/log/LocalLog.java</code></a> · <code>LocalLog</code></td>
+<td>segment 집합, append·roll·truncate의 책임. 파일 크기와 offset을 같은 단위로 읽지 않기</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/storage/src/main/java/org/apache/kafka/storage/internals/log/LogSegment.java"><code>storage/src/main/java/org/apache/kafka/storage/internals/log/LogSegment.java</code></a> · <code>LogSegment</code></td>
+<td>record batch, offset/time index와 실제 파일 위치. index는 전체 record 복제본인가?</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/storage/src/main/java/org/apache/kafka/storage/internals/log/LogCleaner.java"><code>storage/src/main/java/org/apache/kafka/storage/internals/log/LogCleaner.java</code></a> · <code>LogCleaner</code></td>
+<td>cleanable/uncleanable 경계, key별 과거 버전 정리, tombstone. compaction을 즉시 중복 제거·백업으로 해석하는 반례</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/core/src/main/scala/kafka/server/ReplicaManager.scala"><code>core/src/main/scala/kafka/server/ReplicaManager.scala</code></a> · <code>ReplicaManager</code></td>
+<td>append/fetch 요청과 replica 상태의 연결. ACK 조건·ISR·HW·leader epoch를 같은 것으로 취급하지 않기</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/core/src/main/scala/kafka/cluster/Partition.scala"><code>core/src/main/scala/kafka/cluster/Partition.scala</code></a> · <code>Partition</code></td>
+<td>partition별 leader/follower·ISR·HW 상태와 append/fetch 판정. min ISR 조건의 위치</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/core/src/main/scala/kafka/server/ReplicaFetcherThread.scala"><code>core/src/main/scala/kafka/server/ReplicaFetcherThread.scala</code></a> · <code>ReplicaFetcherThread</code></td>
+<td>follower fetch·append·epoch/truncation 경로. 노드 기동과 catch-up 완료의 차이</td>
+</tr>
+</tbody>
+</table>
+<p>4.3.1에서는 위 로그 구현 경로가 Java의 <code>storage</code> 모듈에 있습니다. 과거 블로그의 Scala 경로를 찾지 못했다는 이유로 기능이 없어졌다고 판단하지 않습니다. compaction 후 남은 record의 offset을 재번호 매긴다고 가정하지 않고, 소비자(consumer)가 gap을 어떻게 통과하는지 관측합니다.</p>
+<h3 id="k0508-소비자-protocol-coordinator-transaction">K05–08: 소비자 protocol, coordinator, transaction<a class="headerlink" href="#k0508-소비자-protocol-coordinator-transaction" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>경로·출발점</th>
+<th>추적할 불변식과 연결할 실험</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/consumer/ConsumerConfig.java"><code>clients/src/main/java/org/apache/kafka/clients/consumer/ConsumerConfig.java</code></a> · <code>GROUP_PROTOCOL_CONFIG</code></td>
+<td>실제 protocol·설정 기본값과 유효성. 기존 client heartbeat 설정이 새 protocol에서도 적용되는가?</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/consumer/internals/ConsumerDelegateCreator.java"><code>clients/src/main/java/org/apache/kafka/clients/consumer/internals/ConsumerDelegateCreator.java</code></a> · <code>create</code></td>
+<td><code>group.protocol=consumer</code>가 AsyncKafkaConsumer를 선택하는 분기와 classic 경로 비교</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/consumer/internals/ClassicKafkaConsumer.java"><code>clients/src/main/java/org/apache/kafka/clients/consumer/internals/ClassicKafkaConsumer.java</code></a> · <code>ClassicKafkaConsumer</code></td>
+<td>classic poll/network/coordinator 흐름. 오래된 재조정(rebalance) 설명이 어느 구현에 해당하는가?</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/consumer/internals/AsyncKafkaConsumer.java"><code>clients/src/main/java/org/apache/kafka/clients/consumer/internals/AsyncKafkaConsumer.java</code></a> · <code>AsyncKafkaConsumer</code></td>
+<td>application/network event 경계. poll 호출, 처리 완료, offset commit을 분리</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/consumer/internals/ConsumerMembershipManager.java"><code>clients/src/main/java/org/apache/kafka/clients/consumer/internals/ConsumerMembershipManager.java</code></a> · <code>ConsumerMembershipManager</code></td>
+<td>member epoch·assignment reconciliation. 해제된 partition에서 이전 작업이 계속 쓰는 문제</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupMetadataManager.java"><code>group-coordinator/src/main/java/org/apache/kafka/coordinator/group/GroupMetadataManager.java</code></a> · <code>GroupMetadataManager</code></td>
+<td>broker-side membership·target/current assignment와 coordinator record. client 계획과 서버 상태를 대조</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/group-coordinator/src/main/java/org/apache/kafka/coordinator/group/OffsetMetadataManager.java"><code>group-coordinator/src/main/java/org/apache/kafka/coordinator/group/OffsetMetadataManager.java</code></a> · <code>OffsetMetadataManager</code></td>
+<td>commit/fetch 및 내부 offset record. 현재 position과 복구용 committed offset이 다른 이유</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/main/java/org/apache/kafka/clients/producer/internals/TransactionManager.java"><code>clients/src/main/java/org/apache/kafka/clients/producer/internals/TransactionManager.java</code></a> · <code>TransactionManager</code></td>
+<td>생산자(producer) ID/epoch/sequence, transactional state, retryable/abortable/fatal 구분과 fencing</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/storage/src/main/java/org/apache/kafka/storage/internals/log/ProducerStateManager.java"><code>storage/src/main/java/org/apache/kafka/storage/internals/log/ProducerStateManager.java</code></a> · <code>ProducerStateManager</code></td>
+<td>broker의 생산자/sequence·미완료 transaction·snapshot 복구 상태. 내부 retry 판정과 업무 중복의 차이</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/core/src/main/scala/kafka/coordinator/transaction/TransactionCoordinator.scala"><code>core/src/main/scala/kafka/coordinator/transaction/TransactionCoordinator.scala</code></a> · <code>TransactionCoordinator</code></td>
+<td>transaction 상태 기록·완료 처리·marker 전파. 생산자 API 성공과 소비 가시성 경계</td>
+</tr>
+</tbody>
+</table>
+<p>4.3 문서에서 <code>group.protocol</code> 기본값은 <code>classic</code>이며 <code>consumer</code>를 지정하면 새로운 protocol 경로를 사용합니다. heartbeat/session timeout의 설정 주체도 달라지므로 둘을 같은 실험 결과로 묶지 않습니다. <a href="https://kafka.apache.org/43/configuration/consumer-configs/">공식 소비자 설정</a>.</p>
+<p>Offset은 이 과정의 구현 추적에서 <strong>exclusive 경계</strong>로 통일합니다. LEO는 다음 append 위치, HW는 복제 관점의 읽기 경계, LSO는 <code>UnifiedLog.lastStableOffset()</code>에서 아직 결정되지 않은 transaction의 첫 offset과 HW를 고려한 경계입니다. 보통의 같은 로그 상태에서 <code>LSO &lt;= HW &lt;= LEO</code>를 확인하되, 서로 다른 broker·시점의 값을 하나의 snapshot처럼 비교하지 않습니다. <code>offset &lt; LSO</code>인 record도 aborted transaction이면 <code>read_committed</code>의 결과에서 제외될 수 있습니다. 경계값을 record 건수로 해석하지 않습니다.</p>
+<p>강화된 transaction protocol은 <code>transaction.version=2</code>와 이를 지원하는 생산자 조합을 확인합니다. 이 경로에서는 transaction마다 생산자 epoch를 올려 이전 transaction의 늦은 요청이 다음 transaction에 섞이는 경우를 방어합니다. protocol 변경 인지는 연결/재연결과 다음 transaction 경계에 연관되며 진행 중 transaction을 임의로 새 protocol로 바꾼다고 해석하지 않습니다. 동일 API 이름이어도 과거의 epoch 설명을 그대로 적용하지 않는 이유입니다. <a href="https://kafka.apache.org/43/operations/transaction-protocol/">공식 transaction protocol</a>.</p>
+<h3 id="k0912-metadata-quorum-streams-connect">K09–12: metadata quorum, Streams, Connect<a class="headerlink" href="#k0912-metadata-quorum-streams-connect" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>경로·출발점</th>
+<th>추적할 불변식과 연결할 실험</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/raft/src/main/java/org/apache/kafka/raft/KafkaRaftClient.java"><code>raft/src/main/java/org/apache/kafka/raft/KafkaRaftClient.java</code></a> · <code>KafkaRaftClient</code></td>
+<td>quorum election, epoch, commit와 snapshot. metadata quorum과 data partition 복제의 별도 역할</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/metadata/src/main/java/org/apache/kafka/controller/QuorumController.java"><code>metadata/src/main/java/org/apache/kafka/controller/QuorumController.java</code></a> · <code>QuorumController</code></td>
+<td>controller 요청→metadata record→적용. active controller 상태와 영속 로그를 구분</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/metadata/src/main/java/org/apache/kafka/controller/ReplicationControlManager.java"><code>metadata/src/main/java/org/apache/kafka/controller/ReplicationControlManager.java</code></a> · <code>ReplicationControlManager</code></td>
+<td>partition 등록·leader/ISR/ELR 변경. feature 활성 상태가 선출 조건에 미치는 영향</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/streams/src/main/java/org/apache/kafka/streams/processor/internals/StreamTask.java"><code>streams/src/main/java/org/apache/kafka/streams/processor/internals/StreamTask.java</code></a> · <code>StreamTask</code></td>
+<td>task 입력·처리·punctuation·commit 상태. event time과 wall clock, 입력 offset과 출력 가시성</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/streams/src/main/java/org/apache/kafka/streams/processor/internals/ProcessorStateManager.java"><code>streams/src/main/java/org/apache/kafka/streams/processor/internals/ProcessorStateManager.java</code></a> · <code>ProcessorStateManager</code></td>
+<td>state store 등록·changelog·checkpoint·restore. local store 제거 후 무엇으로 상태를 복원하는가?</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/connect/runtime/src/main/java/org/apache/kafka/connect/runtime/WorkerSourceTask.java"><code>connect/runtime/src/main/java/org/apache/kafka/connect/runtime/WorkerSourceTask.java</code></a> · <code>WorkerSourceTask</code></td>
+<td>source record 전송과 source offset commit의 경계. snapshot/CDC 위치와 Kafka offset 구별</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/connect/runtime/src/main/java/org/apache/kafka/connect/runtime/ExactlyOnceWorkerSourceTask.java"><code>connect/runtime/src/main/java/org/apache/kafka/connect/runtime/ExactlyOnceWorkerSourceTask.java</code></a> · <code>ExactlyOnceWorkerSourceTask</code></td>
+<td>지원 connector·worker 설정·transaction 경계 확인. 클래스 존재만으로 모든 source의 EOS 보장 주장 금지</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/connect/runtime/src/main/java/org/apache/kafka/connect/runtime/WorkerSinkTask.java"><code>connect/runtime/src/main/java/org/apache/kafka/connect/runtime/WorkerSinkTask.java</code></a> · <code>WorkerSinkTask</code></td>
+<td>sink put/flush/preCommit와 offset 관리. 외부 DB commit 뒤 장애가 나면 무엇이 반복되는가?</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/connect/runtime/src/main/java/org/apache/kafka/connect/runtime/distributed/DistributedHerder.java"><code>connect/runtime/src/main/java/org/apache/kafka/connect/runtime/distributed/DistributedHerder.java</code></a> · <code>DistributedHerder</code></td>
+<td>connector/task assignment·재설정·재시작. REST 성공과 실제 task 정상 상태 차이</td>
+</tr>
+</tbody>
+</table>
+<p>ELR은 “Kafka 4.x이면 같은 기본값”으로 취급하지 않습니다. 실제 4.3.1의 feature 상태, broker/topic 설정, ISR/ELR 목록과 선출 이력을 함께 기록합니다. 선출을 바꾸는 설정은 해당 버전의 <a href="https://kafka.apache.org/43/configuration/broker-configs/">broker 설정</a>과 위 controller 코드로 검증합니다. 단일 combined broker/controller 구성에서는 quorum 상실과 RF=3 leader 선출을 실행 검증할 수 없습니다.</p>
+<p>Streams/Connect의 exactly-once 범위가 HTTP 결제·메일·외부 DB에 자동 확장되지는 않습니다. 외부 시스템의 transaction·idempotency·unique key·checkpoint 저장 위치를 별도 모델링하고, 해당 connector의 구현과 source system 계약까지 추적해야 합니다.</p>
+<h2 id="k13-빌드와-검증된-테스트-출발점">K13: 빌드와 검증된 테스트 출발점<a class="headerlink" href="#k13-빌드와-검증된-테스트-출발점" title="Permanent link">&para;</a></h2>
+<p>4.3.1의 <a href="https://github.com/apache/kafka/blob/4.3.1/README.md">공식 README</a>는 JDK 17과 25로 빌드/테스트하며, clients/Streams는 Java release target 11, 나머지는 17로 설정한다고 설명합니다. Scala는 2.13을 사용합니다. 이는 학습용 source build에 JDK 11이면 충분하다는 뜻이 아닙니다. <a href="https://github.com/apache/kafka/blob/4.3.1/gradle/wrapper/gradle-wrapper.properties">Gradle wrapper</a>는 <strong>9.2.1</strong>을 지정합니다. 시스템 Gradle을 임의로 바꾸기보다 checkout의 wrapper를 사용합니다.</p>
+<p>필요 환경은 JDK 17 또는 25, Git, shell, wrapper/dependency를 받을 네트워크·저장 공간, 테스트 프로세스용 메모리입니다. 최초 빌드가 의존성 다운로드 때문에 실패했는지 테스트 assertion 때문에 실패했는지 구별합니다. 제공 Compose에는 Kafka source checkout, IDE, debugger, Connect/Streams 앱이 자동으로 준비되지 않습니다. Windows에서는 WSL2/Linux의 별도 소스 작업 디렉터리를 사용할 수 있습니다.</p>
+<p>Kafka source checkout에서:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>./gradlew<span class="w"> </span>--version
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>./gradlew<span class="w"> </span>jar
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>./gradlew<span class="w"> </span>clients:test<span class="w"> </span>--tests<span class="w"> </span>org.apache.kafka.clients.producer.internals.RecordAccumulatorTest
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>./gradlew<span class="w"> </span>clients:test<span class="w"> </span>--tests<span class="w"> </span>org.apache.kafka.clients.producer.internals.SenderTest
+</code></pre></div>
+<p>다음 테스트 클래스는 모두 위 commit의 실제 경로를 확인했습니다. 전체를 무조건 실행하는 대신 연구 질문에 맞는 1–2개를 선택합니다. 테스트가 많은 클래스를 반복하는 시간과 비용도 측정합니다.</p>
+<table>
+<thead>
+<tr>
+<th>실제 테스트 소스</th>
+<th>선택 실행 task</th>
+<th>읽을 관점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/test/java/org/apache/kafka/clients/producer/internals/RecordAccumulatorTest.java"><code>clients/src/test/java/org/apache/kafka/clients/producer/internals/RecordAccumulatorTest.java</code></a></td>
+<td><code>clients:test --tests org.apache.kafka.clients.producer.internals.RecordAccumulatorTest</code></td>
+<td>batch/drain·모의 시간·버퍼 전제</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/test/java/org/apache/kafka/clients/producer/internals/SenderTest.java"><code>clients/src/test/java/org/apache/kafka/clients/producer/internals/SenderTest.java</code></a></td>
+<td><code>clients:test --tests org.apache.kafka.clients.producer.internals.SenderTest</code></td>
+<td>응답·retry·실패 분류의 mock 경계</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/clients/src/test/java/org/apache/kafka/clients/consumer/internals/ConsumerMembershipManagerTest.java"><code>clients/src/test/java/org/apache/kafka/clients/consumer/internals/ConsumerMembershipManagerTest.java</code></a></td>
+<td><code>clients:test --tests org.apache.kafka.clients.consumer.internals.ConsumerMembershipManagerTest</code></td>
+<td>새 group protocol의 membership 전이</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/raft/src/test/java/org/apache/kafka/raft/KafkaRaftClientTest.java"><code>raft/src/test/java/org/apache/kafka/raft/KafkaRaftClientTest.java</code></a></td>
+<td><code>raft:test --tests org.apache.kafka.raft.KafkaRaftClientTest</code></td>
+<td>제어된 시간·응답 순서 아래 quorum 상태</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/streams/src/test/java/org/apache/kafka/streams/processor/internals/StreamTaskTest.java"><code>streams/src/test/java/org/apache/kafka/streams/processor/internals/StreamTaskTest.java</code></a></td>
+<td><code>streams:test --tests org.apache.kafka.streams.processor.internals.StreamTaskTest</code></td>
+<td>task·commit·복구 전제</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/kafka/blob/4.3.1/connect/runtime/src/test/java/org/apache/kafka/connect/runtime/WorkerSinkTaskTest.java"><code>connect/runtime/src/test/java/org/apache/kafka/connect/runtime/WorkerSinkTaskTest.java</code></a></td>
+<td><code>connect:runtime:test --tests org.apache.kafka.connect.runtime.WorkerSinkTaskTest</code></td>
+<td>sink 호출과 offset 처리 순서</td>
+</tr>
+</tbody>
+</table>
+<p>task 앞에는 <code>./gradlew</code>를 붙입니다. 모듈 이름은 같은 태그의 <a href="https://github.com/apache/kafka/blob/4.3.1/settings.gradle">settings.gradle</a>과 일치시켰습니다. 테스트 경로 확인과 테스트 실행 성공은 다릅니다. 문서 작성 시 위 테스트를 실행한 결과를 제공하는 것은 아니며 학습자가 자신의 로그·XML/HTML 결과·실행 건수를 제출해야 합니다. <code>UP-TO-DATE</code>, <code>SKIPPED</code>, 필터에 맞는 테스트 0개를 성공 증거로 쓰지 않습니다. 재실행이 필요하면 선택 task에 <code>--rerun-tasks</code>를 사용합니다.</p>
+<h3 id="최소-재현--구현--회귀-검증">최소 재현 → 구현 → 회귀 검증<a class="headerlink" href="#최소-재현--구현--회귀-검증" title="Permanent link">&para;</a></h3>
+<ol>
+<li>K03 batch, K06 membership, K08 열린 transaction 중 한 현상을 작은 입력·단일 질문으로 줄입니다. topic/group/transactional.id와 client 버전을 기록합니다.</li>
+<li>API에서 보이는 결과를 먼저 확인합니다. CLI 출력만으로 확인할 수 없는 retry/fencing/transaction 상태는 별도 Java 앱 또는 해당 모듈 테스트가 필요합니다.</li>
+<li>선택 코드의 입력 상태, 소유 thread, 큐/lock, 바뀌는 필드, 영속 record, 반환/오류를 1쪽에 씁니다. 모든 함수가 직접 연속 호출된다고 가정하지 말고 network/event 경계를 표시합니다.</li>
+<li>관련 테스트를 그대로 실행해 baseline을 확보합니다. 실제 broker가 없는 mock test라면 그 사실을 기록합니다. debugger 옵션은 <code>./gradlew help --task clients:test</code> 등으로 확인하고 해당 테스트 JVM에만 연결합니다.</li>
+<li>현상을 만드는 입력 A와 경계를 넘는 입력 B를 비교합니다. 예: batch가 채워진/비어 있는 경우, revoke된/할당된 partition, commit/abort된 transaction. 두 경로의 stack·상태·응답 차이를 보관합니다.</li>
+<li>실제 결함이면 실패하는 최소 회귀 테스트를 먼저 추가합니다. 정상 동작이면 관측된 계약을 검증하는 테스트/설명으로 제출합니다. 정상 코드를 억지로 수정하지 않습니다.</li>
+<li>변경된 경로와 연관 테스트를 다시 실행하고, mock의 제한 때문에 필요한 별도 multi-broker/외부 sink 시험을 <a href="../assessment/">평가표</a>에 미완료로 표시합니다.</li>
+</ol>
+<p>필수 source note는 <code>runtime/source fingerprint → 주장 → 입력 A/B → 실제 stack/상태 → 소스 분기 → 보장 범위 → 반례 → 테스트 결과</code>입니다. 한 줄의 코드 주석을 운영 보장 전체로 확대하지 않고, 관측 사실과 코드에서의 추론을 분리합니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../operations/" class="md-footer__link md-footer__link--prev" aria-label="이전: Kafka 운영 실습: lag를 발견한 뒤 무엇을 확인하는가">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                Kafka 운영 실습: lag를 발견한 뒤 무엇을 확인하는가
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../advanced/" class="md-footer__link md-footer__link--next" aria-label="다음: Apache Kafka 심화 트랙">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                Apache Kafka 심화 트랙
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

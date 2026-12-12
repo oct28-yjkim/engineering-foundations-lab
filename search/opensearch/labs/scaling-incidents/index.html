@@ -1,0 +1,2954 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/search/opensearch/labs/scaling-incidents/">
+      
+      
+        <link rel="prev" href="../offline/">
+      
+      
+        <link rel="next" href="../validation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>OpenSearch 확장·복제 장애 실습 — 실제 3→4노드 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#opensearch-확장복제-장애-실습--실제-34노드" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              OpenSearch 확장·복제 장애 실습 — 실제 3→4노드
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    검색
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OpenSearch
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../lessons/00-overview-first-search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_2_4" id="__nav_7_2_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_2_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    실습
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 실습
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 벤치마크 재현 LAB — OpenSearch Benchmark와 로컬 워크로드
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../incident-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    기본 LAB 재편·OpenSearch 신규 실습 검증 기록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../incidents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 기본 실습: 정상 동작을 이해하고 흔한 문제를 해결하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../observation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 관측 LAB — 정상 쿼리에서 비용 원인까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../offline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    선택 원리 부록: 검색 결과가 달라지는 이유의 모형
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 확장·복제 장애 실습 — 실제 3→4노드
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 확장·복제 장애 실습 — 실제 3→4노드
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-범위와-비용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. 범위와 비용
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-기동식별정상-기준선" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 기동·식별·정상 기준선
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-사건-a--노드-3개인데-replica를-3개로-올리니-yellow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 사건 A — 노드 3개인데 replica를 3개로 올리니 yellow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-사건-b--노드는-정상인데-새-index만-red" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 사건 B — 노드는 정상인데 새 index만 red
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-사건-c--한-노드-중지-조회와-cluster-manager-quorum-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 사건 C — 한 노드 중지, 조회와 cluster-manager quorum 확인
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-사건-d--노드를-늘렸는데-특정-routing-편중은-그대로" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 사건 D — 노드를 늘렸는데 특정 routing 편중은 그대로
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-증거종료" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 증거·종료
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검증 기록 — 제공물과 미검증 경계
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 운영 실습: 요청 실패·검색 가시성·shard·자원 압력
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../qdrant/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-범위와-비용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. 범위와 비용
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-기동식별정상-기준선" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 기동·식별·정상 기준선
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-사건-a--노드-3개인데-replica를-3개로-올리니-yellow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 사건 A — 노드 3개인데 replica를 3개로 올리니 yellow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-사건-b--노드는-정상인데-새-index만-red" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 사건 B — 노드는 정상인데 새 index만 red
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-사건-c--한-노드-중지-조회와-cluster-manager-quorum-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 사건 C — 한 노드 중지, 조회와 cluster-manager quorum 확인
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-사건-d--노드를-늘렸는데-특정-routing-편중은-그대로" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 사건 D — 노드를 늘렸는데 특정 routing 편중은 그대로
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-증거종료" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 증거·종료
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/search/opensearch/labs/scaling-incidents.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="opensearch-확장복제-장애-실습--실제-34노드">OpenSearch 확장·복제 장애 실습 — 실제 3→4노드<a class="headerlink" href="#opensearch-확장복제-장애-실습--실제-34노드" title="Permanent link">&para;</a></h1>
+<p><a href="../basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../../learning-path/">← 이 코스의 학습 순서·다음 단계</a></p>
+<p><a href="../">실습 입구</a> · <a href="../../operations/">운영 진단</a> · <a href="../../compose.cluster.yaml">별도 cluster Compose</a></p>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>목적</td>
+<td>3노드에서 복제본 자리 부족·새 인덱스 red·노드 이탈과 과반·라우팅 편중을 재현하고, 4번째 노드를 더해 해소</td>
+</tr>
+<tr>
+<td>관련 강의</td>
+<td><a href="../../lessons/04-shards-replicas/">04 샤드·복제본·분산 검색</a></td>
+</tr>
+<tr>
+<td>구조</td>
+<td><a href="../../lessons/04-shards-replicas/#2-구조">그림 4-1 3→4노드 샤드 배치</a></td>
+</tr>
+<tr>
+<td>제약</td>
+<td>노드 4개가 한 호스트의 컨테이너라 호스트·가용 영역 장애는 검증하지 않음. 노드당 메모리 2GB, <code>vm.max_map_count</code> 262144·파일 디스크립터 65535 이상 필요. 비용 없음, 약 4분</td>
+</tr>
+</tbody>
+</table>
+<p>목표는 “노드를 늘리면 해결된다”를 외우는 것이 아니라 <strong>복제본 자리 부족, allocation 설정 오류, 한 노드 이탈, routing 편중을 구분하고 복구하는 것</strong>입니다. 단일 노드 정확성 실습을 마친 뒤 순서대로 수행합니다. 각 카드에서 예상 → 관측 → 경쟁 가설 → 조치 → 정확한 문서 검산을 기록합니다.</p>
+<p>이 페이지의 명령은 2026-12-06 GitHub Actions <code>ubuntu-latest</code> 러너(4코어·16GB)에서 공통 러너(<code>python3 scripts/lab_run.py search/opensearch scaling</code>)로 실행해 모두 통과했습니다(약 4분). 결과는 <a href="../validation/">검증 기록</a>에 남깁니다. 각 블록의 <code>fail</code>(STOP) 검사가 기대와 다른 상태를 만나면 종료 코드 1로 멈춥니다.</p>
+<h2 id="0-범위와-비용">0. 범위와 비용<a class="headerlink" href="#0-범위와-비용" title="Permanent link">&para;</a></h2>
+<ul>
+<li>기존 <code>compose.yaml</code>/19200/volume과 별도 프로젝트입니다. 기존 서버나 실제 데이터에는 사용하지 않습니다. 모든 명령은 저장소 루트의 <strong>bash</strong>(Ubuntu, Amazon Linux, macOS, Windows는 WSL2 Ubuntu)에서 실행하며 <code>curl</code>, <code>jq</code>가 필요합니다.</li>
+<li>기본 3개 노드 각각 memory limit 2GiB, heap 512MiB, CPU 1개입니다. 기본 memory limit 합계 6GiB, 선택 4번째 노드 포함 8GiB이며 Docker VM/OS/다른 프로세스 여유가 추가로 필요합니다. limit 합계가 예약량이나 충분한 호스트 메모리 보장은 아닙니다. 여유가 없으면 이 실습을 시작하지 않습니다.</li>
+<li>HTTP는 <code>127.0.0.1:19210</code> 하나만 공개하며 transport host port는 없습니다. 보안 플러그인/TLS/인증을 끈 <strong>개인 로컬 합성 데이터 환경</strong>입니다. 같은 호스트/컨테이너 네트워크 접근까지 차단하는 경계가 아니므로 공유 서버·포트 포워딩·운영에 쓰지 않습니다.</li>
+<li><code>os-a/b/c</code>는 cluster-manager-eligible + data + ingest, 선택 <code>os-d</code>는 data + ingest입니다. 노드 4개가 되어도 manager 후보는 3개입니다. 전용 manager/다중 AZ 토폴로지를 재현하지 않습니다.</li>
+<li>최초 bootstrap 목록은 <code>os-a,b,c</code>만 사용합니다. <code>os-d</code>는 기존 cluster에 join하며 bootstrap 설정이 없습니다. 이 파일은 <strong>새 프로젝트/새 volume용</strong>입니다. 실제 클러스터 확장/이전/재부트스트랩에 복사하지 않습니다. cluster UUID를 잃었을 때 volume 삭제나 강제 bootstrap으로 고치지 않습니다. <a href="https://docs.opensearch.org/latest/tuning-your-cluster/discovery-cluster-formation/bootstrapping/">공식 bootstrap 설명</a></li>
+<li>Linux 호스트는 <code>vm.max_map_count</code>가 262144 이상이어야 3노드가 bootstrap check를 통과합니다(<code>sudo sysctl -w vm.max_map_count=262144</code>). 컨테이너 파일 디스크립터 한도도 65535 이상이어야 하므로, 단일 노드에서 <code>os_limited_host</code>가 필요했던 환경(컨테이너 안의 Docker 등)에서는 이 실습을 할 수 없습니다.</li>
+<li>자동 설치·host sysctl 변경·disk 채우기·무제한 부하·전체 index 설정 변경·volume 삭제는 없습니다. Docker daemon이 꺼졌거나 <code>vm.max_map_count</code>/메모리 조건이 부족하면 로그를 확인하고 여기서 멈춥니다. <a href="https://docs.opensearch.org/latest/install-and-configure/install-opensearch/docker/">공식 Docker 조건</a></li>
+<li>최대 <strong>4개 신규 index, 합성 문서 73개</strong>입니다. 고정 ID는 각 신규 index 안에서만 사용합니다. 재실행은 새 UUID를 쓰므로 데이터가 누적됩니다. 이름·용량·실행 일시를 원장에 남깁니다. HTTP 요청별 timeout 70초, 대기 API 60초를 두며 무한 재시도하지 않습니다. 전체 절차에는 전역 자동 종료 타이머가 없습니다.</li>
+</ul>
+<h2 id="1-기동식별정상-기준선">1. 기동·식별·정상 기준선<a class="headerlink" href="#1-기동식별정상-기준선" title="Permanent link">&para;</a></h2>
+<p><code>up</code>은 이미지 다운로드·컨테이너/network/volume 생성을 수행합니다. 먼저 예산과 프로젝트 격리를 확인한 뒤 직접 실행합니다. 원래 single-node Compose와 함께 기동할 필요는 없습니다.</p>
+<p><code>env.sh</code>의 <code>cluster_up</code>은 <code>vm.max_map_count</code>를 먼저 확인하고 <code>os-a·os-b·os-c</code>를 <code>up -d --wait</code>로 띄웁니다. <code>$OSCC</code>는 cluster Compose 명령을 담은 변수입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>search/opensearch/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">$OSCC</span><span class="w"> </span>config<span class="w"> </span>--quiet<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'compose OK'</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cluster_up<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'기동 실패: 아래 로그를 확인하고 다음 단계로 진행하지 않습니다.'</span><span class="p">;</span><span class="w"> </span><span class="nv">$OSCC</span><span class="w"> </span>logs<span class="w"> </span>--tail<span class="o">=</span><span class="m">60</span><span class="w"> </span>os-a<span class="w"> </span>os-b<span class="w"> </span>os-c<span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nv">$OSCC</span><span class="w"> </span>ps<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{.Service}} {{.State}}'</span>
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>compose OK
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>...
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>os-a running
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>os-b running
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>os-c running
+</code></pre></div>
+<p>다음 helper는 이 문서 전용 loopback URL을 고정합니다. redirect/proxy를 사용하지 않습니다. cluster 식별자는 실수 방지 장치이지 인증은 아닙니다. 이후 모든 코드 블록은 <strong>같은 bash 세션</strong>에서 순서대로 실행합니다(함수와 변수가 이어집니다). 실패하면 다음 블록으로 넘어가지 않고 해당 카드의 복구 명령부터 확인합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>jq<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'jq 설치 필요: Ubuntu는 sudo apt-get install -y jq, Amazon Linux는 sudo dnf install -y jq'</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">OS</span><span class="o">=</span>http://127.0.0.1:19210
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># os METHOD PATH [JSON본문] : 이 실습 전용 로컬 API 호출 (proxy 우회, 요청당 70초 제한)</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>os<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">method</span><span class="o">=</span><span class="nv">$1</span><span class="w"> </span><span class="nv">path</span><span class="o">=</span><span class="nv">$2</span><span class="w"> </span><span class="nv">body</span><span class="o">=</span><span class="si">${</span><span class="nv">3</span><span class="p">-</span><span class="si">}</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="nv">$path</span><span class="w"> </span><span class="k">in</span><span class="w"> </span>/*<span class="o">)</span><span class="w"> </span><span class="p">;;</span><span class="w"> </span>*<span class="o">)</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'Use a local API path.'</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">;;</span><span class="w"> </span><span class="k">esac</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$body</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span>curl<span class="w"> </span>-sS<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span>-m<span class="w"> </span><span class="m">70</span><span class="w"> </span>-X<span class="w"> </span><span class="s2">"</span><span class="nv">$method</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$OS$path</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$body</span><span class="s2">"</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="k">else</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span>curl<span class="w"> </span>-sS<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span>-m<span class="w"> </span><span class="m">70</span><span class="w"> </span>-X<span class="w"> </span><span class="s2">"</span><span class="nv">$method</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$OS$path</span><span class="s2">"</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="k">fi</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="o">}</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>fail<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"STOP: </span><span class="nv">$*</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>os<span class="w"> </span>GET<span class="w"> </span>/<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'.cluster_name == "engineering-foundations-opensearch-cluster-lab" and</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="s1">  .version.distribution == "opensearch" and .version.number == "3.9.0" and .name == "os-a"'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Unexpected lab server; stop.'</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="nv">OS_UUID</span><span class="o">=</span><span class="k">$(</span>os<span class="w"> </span>GET<span class="w"> </span>/<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.cluster_uuid<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"cluster_uuid=</span><span class="nv">$OS_UUID</span><span class="s2">"</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_cluster/health?wait_for_nodes=3&amp;wait_for_status=yellow&amp;timeout=60s'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'.timed_out == false and .number_of_nodes == 3 and .number_of_data_nodes == 3'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Expected exactly three baseline nodes.'</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_nodes?filter_path=nodes.*.name,nodes.*.roles'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.nodes[] | "\(.name) \(.roles | join(","))"'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="nv">RUN</span><span class="o">=</span><span class="k">$(</span>od<span class="w"> </span>-An<span class="w"> </span>-N16<span class="w"> </span>-tx1<span class="w"> </span>/dev/urandom<span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">' \n'</span><span class="k">)</span>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="nv">IDX</span><span class="o">=</span>efl-scale-<span class="nv">$RUN</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="nv">BAD</span><span class="o">=</span>efl-allocation-<span class="nv">$RUN</span>
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="nv">SKEW</span><span class="o">=</span>efl-skew-<span class="nv">$RUN</span>
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="nv">BAL</span><span class="o">=</span>efl-balanced-<span class="nv">$RUN</span>
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$BAD</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SKEW</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$BAL</span><span class="s2">"</span>
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>os-a cluster_manager,data,ingest
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>os-b cluster_manager,data,ingest
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>os-c cluster_manager,data,ingest
+</code></pre></div>
+<p>Index 생성과 검산 함수를 준비합니다. <code>create</code>의 <code>acknowledged=false</code> 또는 응답 유실은 생성 여부가 불확정이므로 아래 함수는 후속 쓰기를 허용하지 않고 중단합니다. <code>shards_acknowledged=false</code>도 “index가 없다”가 아닙니다. 재생성하지 말고 <code>os GET "/$IDX/_mapping"</code>처럼 <strong>해당 사건의 exact 이름</strong>으로 mapping/meta·settings·health를 읽어 확인합니다. 자동 재시도나 확인 목록 강제 등록은 하지 않습니다. 생성 응답의 index·ack와 run marker가 확인된 신규 index만 이후 변경을 허용하고, 매 mutation 전에 marker를 다시 읽습니다. 이 장치는 실수 방지이며 인증/동시 관리자 차단이 아닙니다. <a href="https://docs.opensearch.org/latest/api-reference/index-apis/create-index/">Create Index 응답 의미</a></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># new_index 이름 primary수 [추가settings JSON] [routing필수 true/false]</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>new_index<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">name</span><span class="o">=</span><span class="nv">$1</span><span class="w"> </span><span class="nv">shards</span><span class="o">=</span><span class="nv">$2</span><span class="w"> </span><span class="nv">extra</span><span class="o">=</span><span class="si">${</span><span class="nv">3</span><span class="k">:-</span><span class="s1">'{}'</span><span class="si">}</span><span class="w"> </span><span class="nv">routing</span><span class="o">=</span><span class="si">${</span><span class="nv">4</span><span class="k">:-</span><span class="nv">false</span><span class="si">}</span><span class="w"> </span>body
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nv">body</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-n<span class="w"> </span>--argjson<span class="w"> </span>shards<span class="w"> </span><span class="s2">"</span><span class="nv">$shards</span><span class="s2">"</span><span class="w"> </span>--argjson<span class="w"> </span>extra<span class="w"> </span><span class="s2">"</span><span class="nv">$extra</span><span class="s2">"</span><span class="w"> </span>--arg<span class="w"> </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">"</span><span class="w"> </span>--argjson<span class="w"> </span>routing<span class="w"> </span><span class="s2">"</span><span class="nv">$routing</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="s1">    settings: ({number_of_shards: $shards, number_of_replicas: 1} + $extra),</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="s1">    mappings: ({dynamic: "strict", _meta: {lab: "efl-scaling-v1", run_id: $run},</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="s1">      properties: {seq: {type: "integer"}, category: {type: "keyword"}, value: {type: "integer"}}}</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="s1">      + (if $routing then {_routing: {required: true}} else {} end))}'</span><span class="k">)</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span>os<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/</span><span class="nv">$name</span><span class="s2">?wait_for_active_shards=0&amp;timeout=10s"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$body</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span>--arg<span class="w"> </span>n<span class="w"> </span><span class="s2">"</span><span class="nv">$name</span><span class="s2">"</span><span class="w"> </span><span class="s1">'.acknowledged == true and .index == $n'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s2">"Creation unconfirmed for </span><span class="nv">$name</span><span class="s2">; read its exact mapping/settings/health before any decision."</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="o">}</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="c1"># wait_green 이름 primary수 : green, 미배치 0, primary+replica 1벌씩</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>wait_green<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">name</span><span class="o">=</span><span class="nv">$1</span><span class="w"> </span><span class="nv">p</span><span class="o">=</span><span class="nv">$2</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">  </span>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cluster/health/</span><span class="nv">$name</span><span class="s2">?wait_for_status=green&amp;wait_for_no_relocating_shards=true&amp;wait_for_no_initializing_shards=true&amp;timeout=60s"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">    </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span>--argjson<span class="w"> </span>p<span class="w"> </span><span class="s2">"</span><span class="nv">$p</span><span class="s2">"</span><span class="w"> </span><span class="s1">'.timed_out == false and .status == "green" and .unassigned_shards == 0 and</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="s1">        .active_primary_shards == $p and .active_shards == 2 * $p'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="w">    </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s2">"Index did not recover: </span><span class="nv">$name</span><span class="s2">"</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="o">}</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="c1"># put_docs 이름 [routing값] : doc-1..doc-24 생성</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>put_docs<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">name</span><span class="o">=</span><span class="nv">$1</span><span class="w"> </span><span class="nv">routing</span><span class="o">=</span><span class="si">${</span><span class="nv">2</span><span class="p">:+&amp;routing=</span><span class="nv">$2</span><span class="si">}</span><span class="w"> </span>i
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="w">  </span><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">24</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="w">    </span>os<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/</span><span class="nv">$name</span><span class="s2">/_create/doc-</span><span class="nv">$i</span><span class="s2">?wait_for_active_shards=all&amp;timeout=10s</span><span class="nv">$routing</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="w">      </span><span class="s2">"{\"seq\":</span><span class="nv">$i</span><span class="s2">,\"category\":\"synthetic\",\"value\":</span><span class="k">$((</span><span class="nv">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">10</span><span class="k">))</span><span class="s2">}"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="w">      </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'.result == "created" and ._shards.failed == 0'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>fail<span class="w"> </span><span class="s2">"create doc-</span><span class="nv">$i</span><span class="s2"> failed"</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="w">  </span><span class="k">done</span>
+<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="w">  </span>os<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/</span><span class="nv">$name</span><span class="s2">/_refresh"</span><span class="w"> </span>&gt;/dev/null
+<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a><span class="o">}</span>
+<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a><span class="c1"># assert_docs 이름 개수 : doc-1..N의 ID와 seq/category/value를 정확히 비교</span>
+<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>assert_docs<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">name</span><span class="o">=</span><span class="nv">$1</span><span class="w"> </span><span class="nv">n</span><span class="o">=</span><span class="nv">$2</span>
+<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="w">  </span>os<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/</span><span class="nv">$name</span><span class="s2">/_search?allow_partial_search_results=false"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a><span class="w">    </span><span class="s1">'{"size":100,"track_total_hits":true,"sort":[{"seq":"asc"}],"query":{"match_all":{}}}'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a><span class="w">    </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span>--argjson<span class="w"> </span>n<span class="w"> </span><span class="s2">"</span><span class="nv">$n</span><span class="s2">"</span><span class="w"> </span><span class="s1">'.timed_out == false and ._shards.failed == 0 and</span>
+<a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="s1">        .hits.total.relation == "eq" and .hits.total.value == $n and</span>
+<a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a><span class="s1">        ([.hits.hits[] | [._id, ._source.seq, ._source.category, ._source.value]]</span>
+<a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a><span class="s1">          == [range(1; $n + 1) | ["doc-\(.)", ., "synthetic", (. * 10)]])'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a><span class="w">    </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"PASS </span><span class="nv">$name</span><span class="s2"> : exact IDs and seq/category/value (</span><span class="nv">$n</span><span class="s2"> documents)"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a><span class="w">    </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s2">"Search failed, partial, or wrong documents in </span><span class="nv">$name</span><span class="s2">"</span>
+<a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a><span class="o">}</span>
+<a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a>
+<a id="__codelineno-4-44" name="__codelineno-4-44" href="#__codelineno-4-44"></a>new_index<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">4</span>
+<a id="__codelineno-4-45" name="__codelineno-4-45" href="#__codelineno-4-45"></a>wait_green<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">4</span>
+<a id="__codelineno-4-46" name="__codelineno-4-46" href="#__codelineno-4-46"></a>put_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span>
+<a id="__codelineno-4-47" name="__codelineno-4-47" href="#__codelineno-4-47"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+<a id="__codelineno-4-48" name="__codelineno-4-48" href="#__codelineno-4-48"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cat/shards/</span><span class="nv">$IDX</span><span class="s2">?v&amp;h=index,shard,prirep,state,docs,node"</span>
+<a id="__codelineno-4-49" name="__codelineno-4-49" href="#__codelineno-4-49"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_nodes/stats/jvm,process,fs,thread_pool?filter_path=nodes.*.name,nodes.*.jvm.mem.heap_used_percent,nodes.*.process.cpu.percent,nodes.*.fs.total.available_in_bytes,nodes.*.thread_pool.write.rejected,nodes.*.thread_pool.search.rejected'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-50" name="__codelineno-4-50" href="#__codelineno-4-50"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.nodes[] | {name, heap_pct: .jvm.mem.heap_used_percent, cpu_pct: .process.cpu.percent,</span>
+<a id="__codelineno-4-51" name="__codelineno-4-51" href="#__codelineno-4-51"></a><span class="s1">        disk_free: .fs.total.available_in_bytes, write_rejected: .thread_pool.write.rejected,</span>
+<a id="__codelineno-4-52" name="__codelineno-4-52" href="#__codelineno-4-52"></a><span class="s1">        search_rejected: .thread_pool.search.rejected}'</span>
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>: exact IDs and seq/category/value (24 documents)
+</code></pre></div>
+<p>기준선은 primary 4 + replica 4 = active copy 8개, exact index green, 문서 ID <code>doc-1</code>…<code>doc-24</code>, <code>seq=n/category=synthetic/value=10n</code>입니다. CPU/heap는 gauge, <code>rejected</code>는 프로세스 수명 누적 counter입니다. 사건 전후 UTC 시각과 node ID를 남기고 restart/reset을 고려합니다. shard docs는 replica까지 합산하면 중복이므로 primary만 비교합니다. 정상 기준선이 틀리면 장애를 주입하지 않습니다.</p>
+<h2 id="2-사건-a--노드-3개인데-replica를-3개로-올리니-yellow">2. 사건 A — 노드 3개인데 replica를 3개로 올리니 yellow<a class="headerlink" href="#2-사건-a--노드-3개인데-replica를-3개로-올리니-yellow" title="Permanent link">&para;</a></h2>
+<p><strong>현상/경쟁 가설:</strong> CPU 부족, 디스크 watermark, 노드 미등록, allocation filter, 같은 shard copy를 놓을 서로 다른 data node 부족. replica 수는 primary를 제외한 추가 copy 수입니다. 이 fixture에서는 primary 1 + replica 3을 위해 서로 다른 data node 4개가 필요합니다. replica 추가는 primary shard 수를 늘리지 않습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>os<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/</span><span class="nv">$IDX</span><span class="s2">/_settings"</span><span class="w"> </span><span class="s1">'{"index":{"number_of_replicas":3}}'</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cluster/health/</span><span class="nv">$IDX</span><span class="s2">?wait_for_status=yellow&amp;wait_for_no_initializing_shards=true&amp;timeout=60s"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'.timed_out == false and .status == "yellow" and .active_primary_shards == 4 and</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="s1">      .unassigned_shards == 4 and .number_of_data_nodes == 3'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Expected four unassigned replicas on three data nodes; inspect the actual cause.'</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>os<span class="w"> </span>POST<span class="w"> </span><span class="s1">'/_cluster/allocation/explain?include_disk_info=true'</span><span class="w"> </span><span class="s2">"{\"index\":\"</span><span class="nv">$IDX</span><span class="s2">\",\"shard\":0,\"primary\":false}"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'{reason: .unassigned_info.reason, nodes: [.node_allocation_decisions[]? |</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="s1">        {node: .node_name, no: [.deciders[]? | select(.decision == "NO") | .decider]}]}'</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cat/shards/</span><span class="nv">$IDX</span><span class="s2">?v&amp;h=index,shard,prirep,state,docs,node"</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>"same_shard"
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>...
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>: exact IDs and seq/category/value (24 documents)
+</code></pre></div>
+<p><code>allocation/explain</code>의 node별 decider를 읽습니다. 같은 copy가 이미 있는 노드에는 <code>same_shard</code>가 거부해야 합니다. disk/filter 같은 다른 거부도 있으면 이 가설만으로 결론 내리지 않습니다. 읽기가 성공해도 요청한 replica 수를 충족한 것은 아닙니다. 일시적인 allocation 진행 상태 때문에 정확한 수가 다르면 실패로 기록하고 설정·shard 상태를 읽습니다. 상태가 안정된 뒤 <strong>관측 GET과 explain만 한 번 더</strong> 수행할 수 있으나 설정 재주입·새 index 생성·무한 polling으로 통과시키지 않습니다. <a href="https://docs.opensearch.org/latest/api-reference/cluster-api/cluster-allocation/">Allocation Explain</a></p>
+<p><strong>복구 선택:</strong> 예산이 부족하면 replica를 원래 1로 되돌리고 green·정확성 검산 후 다음 사건으로 갑니다. 예산과 <code>os-d</code> 추가를 직접 승인했다면 아래 확장 경로를 수행합니다. 두 경로를 동시에 실행할 필요는 없습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># 선택 확장: 추가 memory limit 2GiB / CPU 1개, 새 volume 생성</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nv">$OSCC</span><span class="w"> </span>--profile<span class="w"> </span>expansion<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--wait<span class="w"> </span>--quiet-pull<span class="w"> </span>os-d<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'Expansion failed; inspect logs and restore replica=1.'</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cluster/health/</span><span class="nv">$IDX</span><span class="s2">?wait_for_nodes=4&amp;wait_for_status=green&amp;wait_for_no_relocating_shards=true&amp;wait_for_no_initializing_shards=true&amp;timeout=60s"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'.timed_out == false and .status == "green" and .number_of_nodes == 4 and</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="s1">      .number_of_data_nodes == 4 and .active_shards == 16 and .unassigned_shards == 0'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Expansion has not allocated all sixteen copies.'</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_nodes?filter_path=nodes.*.name,nodes.*.roles'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'([.nodes[] | select(.roles | index("cluster_manager"))] | length) == 3 and</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="s1">      ([.nodes[] | select(.name == "os-d" and (.roles | index("data")) and ((.roles | index("cluster_manager")) | not))] | length) == 1'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Unexpected expansion roles.'</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cat/shards/</span><span class="nv">$IDX</span><span class="s2">?v&amp;h=index,shard,prirep,state,docs,node"</span>
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>: exact IDs and seq/category/value (24 documents)
+</code></pre></div>
+<p>다음 원복 블록은 확장을 수행했든 생략했든 실행합니다. 확장 오류로 중단했을 때도 예산/로그를 확인한 후 같은 exact index에 적용할 수 있습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># 확장 수행/생략 모두 공통: 원래 replica 설정으로 복구</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>os<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/</span><span class="nv">$IDX</span><span class="s2">/_settings"</span><span class="w"> </span><span class="s1">'{"index":{"number_of_replicas":1}}'</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>wait_green<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">4</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>: exact IDs and seq/category/value (24 documents)
+</code></pre></div>
+<p>확장에 성공했다면 <code>os-d</code>는 이후 카드 동안 유지합니다. 종료 시 같이 stop합니다. 이 사건은 <strong>copy 배치 가능성</strong>을 검증하며 처리량 향상·검색 지연 개선은 측정하지 않습니다. 예산 부족/확장 미수행이면 확장 통과로 기록하지 않습니다. 원복 기준은 replica 1, active copy 8개, unassigned 0, 정확한 24개 문서입니다.</p>
+<h2 id="3-사건-b--노드는-정상인데-새-index만-red">3. 사건 B — 노드는 정상인데 새 index만 red<a class="headerlink" href="#3-사건-b--노드는-정상인데-새-index만-red" title="Permanent link">&para;</a></h2>
+<p><strong>현상/경쟁 가설:</strong> 없는 노드 이름을 require filter로 지정한 신규 index는 primary조차 배치되지 않습니다. 노드 장애·disk watermark·부트스트랩 실패와 구분해야 합니다. 기존 index에 강제 이주 설정을 걸지 않고 <strong>빈 신규 index 하나</strong>로 재현합니다. red 상태 동안 cluster health도 red가 될 수 있어 Compose healthcheck가 unhealthy로 표시되는 것은 이 카드의 예상 영향입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>new_index<span class="w"> </span><span class="s2">"</span><span class="nv">$BAD</span><span class="s2">"</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="s1">'{"routing.allocation.require._name":"efl-no-such-node"}'</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cluster/health/</span><span class="nv">$BAD</span><span class="s2">?timeout=10s"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'.status == "red" and .active_primary_shards == 0'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Expected an unassigned primary.'</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/</span><span class="nv">$BAD</span><span class="s2">/_settings?flat_settings=true"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>os<span class="w"> </span>POST<span class="w"> </span><span class="s1">'/_cluster/allocation/explain?include_disk_info=true'</span><span class="w"> </span><span class="s2">"{\"index\":\"</span><span class="nv">$BAD</span><span class="s2">\",\"shard\":0,\"primary\":true}"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'{reason: .unassigned_info.reason, nodes: [.node_allocation_decisions[]? |</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="s1">        {node: .node_name, no: [.deciders[]? | select(.decision == "NO") | {decider, explanation}]}]}'</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_nodes?filter_path=nodes.*.name,nodes.*.roles'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.nodes[].name'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="c1"># 복구 대상은 방금 만든 exact index 하나뿐이다. cluster-wide settings는 변경하지 않는다.</span>
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>os<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/</span><span class="nv">$BAD</span><span class="s2">/_settings"</span><span class="w"> </span><span class="s1">'{"index":{"routing.allocation.require._name":null}}'</span>
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>wait_green<span class="w"> </span><span class="s2">"</span><span class="nv">$BAD</span><span class="s2">"</span><span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>os<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/</span><span class="nv">$BAD</span><span class="s2">/_create/doc-1?wait_for_active_shards=all&amp;timeout=10s"</span><span class="w"> </span><span class="s1">'{"seq":1,"category":"synthetic","value":10}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{result, _shards}'</span>
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>os<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/</span><span class="nv">$BAD</span><span class="s2">/_refresh"</span><span class="w"> </span>&gt;/dev/null
+<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$BAD</span><span class="s2">"</span><span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>"index.routing.allocation.require._name": "efl-no-such-node"
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>...
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>"filter"
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>...
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>: exact IDs and seq/category/value (24 documents)
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>...
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>{"result":"created"
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>: exact IDs and seq/category/value (1 documents)
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>: exact IDs and seq/category/value (24 documents)
+</code></pre></div>
+<p>실제 결과의 <code>filter</code> decider와 <code>efl-no-such-node</code> 조건을 연결합니다. 존재하는 노드를 계속 추가해도 잘못된 이름 조건은 해결되지 않습니다. index 생성이 <code>acknowledged=true</code>여도 shard 준비와 데이터 요청 성공을 따로 검증해야 합니다. 복구는 require 조건을 <code>null</code>로 해제한 해당 index green, primary 1 + replica 1, 정확한 <code>doc-1</code>의 필드, 기존 24개 문서 보존입니다. 실패 시 새 index에 데이터를 더 넣거나 모든 index filter를 해제하지 않습니다. <a href="https://docs.opensearch.org/latest/api-reference/index-apis/shard-allocation/">Index allocation filtering</a> · <a href="https://docs.opensearch.org/latest/api-reference/index-apis/update-settings/">Index 설정 변경</a></p>
+<h2 id="4-사건-c--한-노드-중지-조회와-cluster-manager-quorum-확인">4. 사건 C — 한 노드 중지, 조회와 cluster-manager quorum 확인<a class="headerlink" href="#4-사건-c--한-노드-중지-조회와-cluster-manager-quorum-확인" title="Permanent link">&para;</a></h2>
+<p><strong>사전 조건:</strong> 사건 B의 red를 복구했고 모든 실습 index는 replica 1/green입니다. <code>os-a</code>는 HTTP 입구이므로 중지하지 않습니다. 세 manager 후보 중 <strong>os-c 하나만</strong> 중지합니다. 다른 프로세스가 멈췄거나 노드 수가 예상과 다르면 진행하지 않습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>wait_green<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>wait_green<span class="w"> </span><span class="s2">"</span><span class="nv">$BAD</span><span class="s2">"</span><span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nv">BEFORE</span><span class="o">=</span><span class="k">$(</span>os<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_cluster/health?wait_for_status=green&amp;timeout=60s'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.number_of_nodes<span class="k">)</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"nodes before stop: </span><span class="nv">$BEFORE</span><span class="s2">"</span><span class="w">    </span><span class="c1"># 3 또는 4가 아니면 진행하지 않습니다</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_cluster/state?filter_path=cluster_manager_node,metadata.cluster_coordination.last_committed_config'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="c1"># --- 사건: os-c 하나만 중지 ---</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="nv">$OSCC</span><span class="w"> </span>stop<span class="w"> </span>os-c
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="nv">REMAINING</span><span class="o">=</span><span class="k">$((</span><span class="nv">BEFORE</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="m">1</span><span class="k">))</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cluster/health/</span><span class="nv">$IDX</span><span class="s2">?wait_for_nodes=</span><span class="nv">$REMAINING</span><span class="s2">&amp;wait_for_status=yellow&amp;timeout=60s"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span>--argjson<span class="w"> </span>r<span class="w"> </span><span class="s2">"</span><span class="nv">$REMAINING</span><span class="s2">"</span><span class="w"> </span><span class="s1">'.timed_out == false and .number_of_nodes == $r and</span>
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a><span class="s1">      .active_primary_shards == 4 and .status != "red"'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Expected surviving active primaries; inspect before further changes.'</span>
+<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_nodes?filter_path=nodes.*.name,nodes.*.roles'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'([.nodes[] | select(.roles | index("cluster_manager"))] | length) == 2 and</span>
+<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a><span class="s1">      ([.nodes[] | select(.name == "os-c")] | length) == 0'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Unexpected remaining manager candidates.'</span>
+<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s1">'/_cluster/state?filter_path=cluster_manager_node,metadata.cluster_coordination.last_committed_config'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
+<a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cat/shards/</span><span class="nv">$IDX</span><span class="s2">?v&amp;h=index,shard,prirep,state,docs,node"</span>
+<a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/</span><span class="nv">$IDX</span><span class="s2">/_doc/doc-1"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'.found and ._source.seq == 1 and ._source.category == "synthetic" and ._source.value == 10'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Realtime document read failed.'</span>
+<a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+<a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$BAD</span><span class="s2">"</span><span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>
+<a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a><span class="c1"># --- 복구: 위 단계 중 하나가 실패했더라도 반드시 실행 ---</span>
+<a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a><span class="nv">$OSCC</span><span class="w"> </span>start<span class="w"> </span>os-c<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'os-c restart failed; inspect logs before continuing.'</span>
+<a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cluster/health?wait_for_nodes=</span><span class="nv">$BEFORE</span><span class="s2">&amp;wait_for_status=green&amp;wait_for_no_relocating_shards=true&amp;wait_for_no_initializing_shards=true&amp;timeout=60s"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-14-29" name="__codelineno-14-29" href="#__codelineno-14-29"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span>--argjson<span class="w"> </span>b<span class="w"> </span><span class="s2">"</span><span class="nv">$BEFORE</span><span class="s2">"</span><span class="w"> </span><span class="s1">'.timed_out == false and .status == "green" and</span>
+<a id="__codelineno-14-30" name="__codelineno-14-30" href="#__codelineno-14-30"></a><span class="s1">      .unassigned_shards == 0 and .number_of_nodes == $b'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-14-31" name="__codelineno-14-31" href="#__codelineno-14-31"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Cluster has not recovered.'</span>
+<a id="__codelineno-14-32" name="__codelineno-14-32" href="#__codelineno-14-32"></a><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>os<span class="w"> </span>GET<span class="w"> </span>/<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.cluster_uuid<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"</span><span class="nv">$OS_UUID</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Cluster UUID changed; stop.'</span>
+<a id="__codelineno-14-33" name="__codelineno-14-33" href="#__codelineno-14-33"></a>wait_green<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">4</span>
+<a id="__codelineno-14-34" name="__codelineno-14-34" href="#__codelineno-14-34"></a>wait_green<span class="w"> </span><span class="s2">"</span><span class="nv">$BAD</span><span class="s2">"</span><span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-14-35" name="__codelineno-14-35" href="#__codelineno-14-35"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$IDX</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+<a id="__codelineno-14-36" name="__codelineno-14-36" href="#__codelineno-14-36"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$BAD</span><span class="s2">"</span><span class="w"> </span><span class="m">1</span>
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>: exact IDs and seq/category/value (24 documents)
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>: exact IDs and seq/category/value (1 documents)
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>...
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>: exact IDs and seq/category/value (24 documents)
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>: exact IDs and seq/category/value (1 documents)
+</code></pre></div>
+<p><strong>해석:</strong> 노드 이탈 후 일시적인 yellow/relocation이 가능하며 남은 노드에 replica를 다시 놓아 green이 먼저 될 수도 있습니다. yellow가 반드시 60초 유지된다고 가정하지 않습니다. <code>os-c</code>가 당시에 manager였다면 선출을, 아니었다면 manager 유지 상태를 기록합니다. 두 후보 생존·cluster state·정확한 조회로 관측한 범위를 설명하되, quorum을 잃는 두 노드 중지는 수행하지 않습니다. HTTP 단일 입구 장애, 프로세스 강제 kill, 네트워크 partition, AZ 손실, 디스크 손실·snapshot DR를 증명한 실험은 아닙니다. 클라이언트 retry/latency SLO 검증도 별도입니다. <a href="https://docs.opensearch.org/latest/tuning-your-cluster/discovery-cluster-formation/">Discovery와 quorum 문서 입구</a> · <a href="https://docs.opensearch.org/latest/api-reference/cluster-api/cluster-health/">Cluster Health</a></p>
+<h2 id="5-사건-d--노드를-늘렸는데-특정-routing-편중은-그대로">5. 사건 D — 노드를 늘렸는데 특정 routing 편중은 그대로<a class="headerlink" href="#5-사건-d--노드를-늘렸는데-특정-routing-편중은-그대로" title="Permanent link">&para;</a></h2>
+<p>이 카드는 실제 index의 <strong>데이터 편중</strong>을 재현합니다. 문서 24개로 CPU 병목/hot-thread/429를 재현했다고 주장하지 않습니다. “노드 개수”, “primary shard 개수”, “routing 분산”이 다른 레버라는 점을 직접 확인합니다. 카드 A에서 확장을 생략해도 3개 data node에서 수행할 수 있지만 “확장 후 실측”으로 제출하지 않습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>new_index<span class="w"> </span><span class="s2">"</span><span class="nv">$SKEW</span><span class="s2">"</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="s1">'{}'</span><span class="w"> </span><span class="nb">true</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>wait_green<span class="w"> </span><span class="s2">"</span><span class="nv">$SKEW</span><span class="s2">"</span><span class="w"> </span><span class="m">4</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>put_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$SKEW</span><span class="s2">"</span><span class="w"> </span>one-tenant
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$SKEW</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cat/shards/</span><span class="nv">$SKEW</span><span class="s2">?format=json&amp;h=shard,prirep,state,docs,node"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.[] | select(.prirep == "p") | "shard \(.shard)\tdocs \(.docs)\t\(.node)"'</span>
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cat/shards/</span><span class="nv">$SKEW</span><span class="s2">?format=json&amp;h=shard,prirep,docs"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'[.[] | select(.prirep == "p")] | length == 4 and</span>
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="s1">      ([.[] | select((.docs | tonumber) &gt; 0)] | length) == 1 and (map(.docs | tonumber) | add) == 24'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Expected a single populated primary.'</span>
+<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/</span><span class="nv">$SKEW</span><span class="s2">/_doc/doc-1?routing=one-tenant"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'.found and ._source.value == 10'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Routed GET failed.'</span>
+<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>
+<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a><span class="c1"># 적용 후보 비교: 별도 새 index에 원본 fixture를 ID routing으로 다시 넣는다.</span>
+<a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a><span class="c1"># 기존 routing index/애플리케이션/alias를 바꾸는 운영 migration이 아니다.</span>
+<a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>new_index<span class="w"> </span><span class="s2">"</span><span class="nv">$BAL</span><span class="s2">"</span><span class="w"> </span><span class="m">4</span>
+<a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a>wait_green<span class="w"> </span><span class="s2">"</span><span class="nv">$BAL</span><span class="s2">"</span><span class="w"> </span><span class="m">4</span>
+<a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a>put_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$BAL</span><span class="s2">"</span>
+<a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$BAL</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+<a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cat/shards/</span><span class="nv">$BAL</span><span class="s2">?format=json&amp;h=shard,prirep,state,docs,node"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.[] | select(.prirep == "p") | "shard \(.shard)\tdocs \(.docs)\t\(.node)"'</span>
+<a id="__codelineno-16-22" name="__codelineno-16-22" href="#__codelineno-16-22"></a>os<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/_cat/shards/</span><span class="nv">$BAL</span><span class="s2">?format=json&amp;h=shard,prirep,docs"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-23" name="__codelineno-16-23" href="#__codelineno-16-23"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'[.[] | select(.prirep == "p")] | ([.[] | select((.docs | tonumber) &gt; 0)] | length) &gt;= 2 and</span>
+<a id="__codelineno-16-24" name="__codelineno-16-24" href="#__codelineno-16-24"></a><span class="s1">      (map(.docs | tonumber) | add) == 24'</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-25" name="__codelineno-16-25" href="#__codelineno-16-25"></a><span class="w">  </span><span class="o">||</span><span class="w"> </span>fail<span class="w"> </span><span class="s1">'Expected multiple populated primaries; record actual routing distribution.'</span>
+<a id="__codelineno-16-26" name="__codelineno-16-26" href="#__codelineno-16-26"></a>assert_docs<span class="w"> </span><span class="s2">"</span><span class="nv">$SKEW</span><span class="s2">"</span><span class="w"> </span><span class="m">24</span>
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>: exact IDs and seq/category/value (24 documents)
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>...
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>: exact IDs and seq/category/value (24 documents)
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>...
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>: exact IDs and seq/category/value (24 documents)
+</code></pre></div>
+<p><strong>진단과 조치 판단:</strong> 노드별 CPU만 보지 말고 primary별 docs·store bytes·indexing/search counters를 확인합니다. 같은 routing 값은 같은 primary에 모이며 노드 추가만으로 그 routing을 여러 primary로 나누지 않습니다. 반면 replica로 검색을 분산할 수 있으므로 “추가 노드는 항상 무의미하다”고 결론 내리지 않습니다. 비교 index의 ID routing이 완전히 균등해진다는 보장도 없습니다.</p>
+<p>운영에서는 tenant locality, 정확한 GET/update/delete routing, 권한 경계, dual-write/backfill, 검산, alias 전환과 rollback을 검토해야 합니다. 이 작은 카드의 복구/비교 완료 조건은 두 index의 정확한 24개 업무 문서 일치, 원본 routing index 보존, 비교 index에 둘 이상의 populated primary 관측입니다. 기존 index의 routing을 즉석에서 바꾸거나 routing 없이 update하지 않습니다. 실제 성능 개선은 동일 부하/시간 창/오류율로 별도 측정해야 합니다. <a href="https://docs.opensearch.org/latest/search-plugins/searching-data/search-shard-routing/">Search shard routing</a> · <a href="https://docs.opensearch.org/latest/mappings/metadata-fields/routing/">Routing metadata와 CRUD 일관성</a></p>
+<h2 id="6-증거종료">6. 증거·종료<a class="headerlink" href="#6-증거종료" title="Permanent link">&para;</a></h2>
+<p>각 사건마다 환경/version/digest/commit, cluster UUID, exact index 목록, UTC 시작/종료, node 역할, health/shard 상태, allocation decider, 가설 기각 근거, 조치, 원복, ID·업무 필드 비교를 기록합니다. green·문서 count만으로 통과시키지 않습니다. 정상/장애/복구의 관측을 <a href="../../../../foundations/templates/incident-report/">사건 보고서</a>에 남깁니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nv">$OSCC</span><span class="w"> </span>--profile<span class="w"> </span>expansion<span class="w"> </span>ps<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{.Service}} {{.State}}'</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>docker<span class="w"> </span>image<span class="w"> </span>inspect<span class="w"> </span>opensearchproject/opensearch:3.9.0<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{json .RepoDigests}}'</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="nv">$OSCC</span><span class="w"> </span>--profile<span class="w"> </span>expansion<span class="w"> </span>stop
+</code></pre></div>
+<!-- lab: skip reason="로그 확인용(출력이 길고 실행마다 다름)" -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nv">$OSCC</span><span class="w"> </span>--profile<span class="w"> </span>expansion<span class="w"> </span>logs<span class="w"> </span>--tail<span class="o">=</span><span class="m">60</span>
+</code></pre></div>
+<p><code>stop</code>은 이 별도 프로젝트의 노드만 중지하고 volume을 보존합니다. 학습을 끝낼 때는 <code>lab_down</code>이 단일 노드·cluster(os-d 포함)의 컨테이너와 volume을 지웁니다. wildcard index 삭제나 시스템 데이터 디렉터리 삭제는 제공하지 않습니다. 같은 volume로 다시 시작하면 이전 index와 replica/routing 설정도 남습니다. 새 run을 시작하기 전 기존 장애 원복·노드 수·디스크 여유를 확인합니다. <code>os-d</code>가 계속 존재하는 4노드 상태에서는 사건 A의 “3노드인데 copy 4개” 전제가 성립하지 않으므로 무작정 반복하지 않습니다. 학습용 데이터 정리는 소유권과 보존 필요를 확인한 별도 결정입니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../offline/" class="md-footer__link md-footer__link--prev" aria-label="이전: 선택 원리 부록: 검색 결과가 달라지는 이유의 모형">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                선택 원리 부록: 검색 결과가 달라지는 이유의 모형
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../validation/" class="md-footer__link md-footer__link--next" aria-label="다음: 검증 기록 — 제공물과 미검증 경계">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                검증 기록 — 제공물과 미검증 경계
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

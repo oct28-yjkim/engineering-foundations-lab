@@ -1,0 +1,2931 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/streaming/nats/labs/offline/">
+      
+      
+        <link rel="prev" href="../native/">
+      
+      
+        <link rel="next" href="../validation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>NATS CPU 실험: 라우팅, 중복, 재전달, 보존 경계 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#nats-cpu-실험-라우팅-중복-재전달-보존-경계" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              NATS CPU 실험: 라우팅, 중복, 재전달, 보존 경계
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    이벤트 스트리밍
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    NATS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 환경과 증거 경계
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../lessons/00-overview-first-message/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_2_5" id="__nav_6_2_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_2_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    실습
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 실습
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../native/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실제 Core NATS·JetStream 정확성 실습
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS CPU 실험: 라우팅, 중복, 재전달, 보존 경계
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS CPU 실험: 라우팅, 중복, 재전달, 보존 경계
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#실행과-독립적인-예상값" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        실행과 독립적인 예상값
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-subject-routing-어느-구독에-사본이-가는가" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. subject-routing: 어느 구독에 사본이 가는가
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. subject-routing: 어느 구독에 사본이 가는가">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#반례-과제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        반례 과제
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-publish-dedup-id-window는-업무-영구-중복-방지가-아니다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. publish-dedup: ID window는 업무 영구 중복 방지가 아니다
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. publish-dedup: ID window는 업무 영구 중복 방지가 아니다">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#업무-효과와-비교" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        업무 효과와 비교
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#반례-과제_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        반례 과제
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-ack-redelivery-delivery-수와-업무-완료-수가-다르다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. ack-redelivery: delivery 수와 업무 완료 수가 다르다
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. ack-redelivery: delivery 수와 업무 완료 수가 다르다">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ackfloor로-가장하지-않는-이유" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AckFloor로 가장하지 않는 이유
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#좁게-고정한-상태-전이" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        좁게 고정한 상태 전이
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#반례-과제_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        반례 과제
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-retention-gates-ack와-stream-보존을-별도로-판정한다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. retention-gates: ACK와 stream 보존을 별도로 판정한다
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. retention-gates: ACK와 stream 보존을 별도로 판정한다">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#반례-과제_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        반례 과제
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#입력-경계와-제출-기준" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        입력 경계와 제출 기준
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 검증 기록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 운영 실습: pending·ACK·재전달·저장·quorum 진단
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 고정 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../kafka/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Kafka
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#실행과-독립적인-예상값" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        실행과 독립적인 예상값
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-subject-routing-어느-구독에-사본이-가는가" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. subject-routing: 어느 구독에 사본이 가는가
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. subject-routing: 어느 구독에 사본이 가는가">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#반례-과제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        반례 과제
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-publish-dedup-id-window는-업무-영구-중복-방지가-아니다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. publish-dedup: ID window는 업무 영구 중복 방지가 아니다
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. publish-dedup: ID window는 업무 영구 중복 방지가 아니다">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#업무-효과와-비교" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        업무 효과와 비교
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#반례-과제_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        반례 과제
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-ack-redelivery-delivery-수와-업무-완료-수가-다르다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. ack-redelivery: delivery 수와 업무 완료 수가 다르다
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. ack-redelivery: delivery 수와 업무 완료 수가 다르다">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ackfloor로-가장하지-않는-이유" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AckFloor로 가장하지 않는 이유
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#좁게-고정한-상태-전이" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        좁게 고정한 상태 전이
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#반례-과제_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        반례 과제
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-retention-gates-ack와-stream-보존을-별도로-판정한다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. retention-gates: ACK와 stream 보존을 별도로 판정한다
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. retention-gates: ACK와 stream 보존을 별도로 판정한다">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#반례-과제_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        반례 과제
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#입력-경계와-제출-기준" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        입력 경계와 제출 기준
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/streaming/nats/labs/offline.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="nats-cpu-실험-라우팅-중복-재전달-보존-경계">NATS CPU 실험: 라우팅, 중복, 재전달, 보존 경계<a class="headerlink" href="#nats-cpu-실험-라우팅-중복-재전달-보존-경계" title="Permanent link">&para;</a></h1>
+<p><a href="../">실습 시작점</a> · <a href="../../">트랙</a> · <a href="../offline_lab.py">코드</a> · <a href="../test_offline_lab.py">테스트</a></p>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>목적</td>
+<td>서브젝트 매칭·중복 제거·ACK 재전달·보존 정책의 상태 전이를 서버 없이 손으로 검산(선택 부록)</td>
+</tr>
+<tr>
+<td>관련 강의</td>
+<td><a href="../../lessons/01-architecture-subjects/">01</a> · <a href="../../lessons/03-streams-publishing/">03</a> · <a href="../../lessons/04-consumers-ack/">04</a></td>
+</tr>
+<tr>
+<td>구조</td>
+<td><strong>물리 구조: 해당 없음</strong> — 파이썬 프로세스 하나 안의 메모리 모형. 실제 배치는 <a href="../../lessons/00-overview-first-message/#2-구조">그림 0-1</a></td>
+</tr>
+<tr>
+<td>제약</td>
+<td>실제 소켓·디스크·Raft·시간 경계를 검증하지 않음. 비용 0원, 1초 미만</td>
+</tr>
+</tbody>
+</table>
+<p>검토 기준일 <strong>2026-10-04</strong>. 이 코드는 NATS 서버·SDK·호환성 시험이 아니라, 서로 혼동하기 쉬운 네 가지 상태를 분리한 교육용 모델이다. Python 3.10+ 표준 라이브러리만 사용한다. 네트워크, 파일, 외부 프로세스, Docker, 클라우드, API key가 필요 없다. 실험의 논리 시간은 실행 시간이나 서버 성능과 무관하다.</p>
+<p>트랙의 실제 엔진 기준은 nats-server <strong>2.15.0</strong>, Python SDK <strong>nats-py 2.16.0</strong>이다. CPU 모델이 이 버전의 전체 동작을 복제한다는 의미가 아니다. 공식 문서는 rolling이므로 <a href="../../environment/">환경·버전 기준</a>과 고정 소스도 함께 읽는다.</p>
+<h2 id="실행과-독립적인-예상값">실행과 독립적인 예상값<a class="headerlink" href="#실행과-독립적인-예상값" title="Permanent link">&para;</a></h2>
+<p>저장소 루트에서 실행한다. <code>python</code>은 실제 Python 3.10+ 실행 파일을 가리켜야 한다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python3<span class="w"> </span>-B<span class="w"> </span>streaming/nats/labs/offline_lab.py<span class="w"> </span>--list
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python3<span class="w"> </span>-B<span class="w"> </span>streaming/nats/labs/offline_lab.py<span class="w"> </span>--lab<span class="w"> </span>all
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python3<span class="w"> </span>-B<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>-s<span class="w"> </span>streaming/nats/labs<span class="w"> </span>-p<span class="w"> </span>test_offline_lab.py<span class="w"> </span>-v
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>python3<span class="w"> </span>-B<span class="w"> </span>-O<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>-s<span class="w"> </span>streaming/nats/labs<span class="w"> </span>-p<span class="w"> </span>test_offline_lab.py
+</code></pre></div>
+<p>기본 호출은 도움말만 출력한다. <code>--lab subject-routing</code>처럼 하나만 실행할 수도 있다. <code>-B</code>는 bytecode cache 생성도 막는다. 런타임 검증에 <code>assert</code>를 쓰지 않으므로 최적화 모드 <code>-O</code>에서도 입력 거부가 유지된다.</p>
+<table>
+<thead>
+<tr>
+<th>실험</th>
+<th>손으로 계산할 핵심 oracle</th>
+<th>해석</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>subject-routing</code></td>
+<td>일반 구독 2개 + 서로 다른 queue group 2개 = 전달 대상 4개</td>
+<td>fan-out과 queue 내 선택을 구분한다</td>
+</tr>
+<tr>
+<td><code>publish-dedup</code></td>
+<td>PubAck <code>(seq, duplicate)</code>가 <code>(1,false) → (1,true) → (2,false)</code></td>
+<td>같은 ID도 유한 window 밖에서는 새 저장이 가능하다</td>
+</tr>
+<tr>
+<td><code>ack-redelivery</code></td>
+<td>stream sequence <code>1 → 1 → 2</code>, 소비자(consumer) sequence <code>1 → 2 → 3</code></td>
+<td>재전달도 새 delivery이며 새 stream record는 아니다</td>
+</tr>
+<tr>
+<td><code>retention-gates</code></td>
+<td>모두 ACK 후 Limits 1건 / Interest 0건, WorkQueue는 ACK와 age로 각각 삭제</td>
+<td>처리 상태와 저장 수명은 다른 축이다</td>
+</tr>
+</tbody>
+</table>
+<p>테스트의 리터럴 예상값은 구현 함수를 다시 호출해서 만들지 않는다. CLI 자체도 전체 출력이 손으로 계산한 독립 oracle와 같은지 타입까지 확인하고, 틀리면 성공 JSON 없이 종료 코드 1을 반환한다. <code>true</code>, <code>1</code>, <code>1.0</code>은 혼동하지 않는다. 결과 동일성, invalid-input 원자성, 경계 시간, immutable snapshot, 반례와 고의로 깨뜨린 CLI 결과를 확인한다. <strong>95개 CPU 테스트</strong>가 Python 3.12.14에서 일반·<code>-O</code> 모드 각각 통과했다. 실제 엔진 검증은 <a href="../validation/">별도 기록</a>을 확인한다.</p>
+<h2 id="1-subject-routing-어느-구독에-사본이-가는가">1. subject-routing: 어느 구독에 사본이 가는가<a class="headerlink" href="#1-subject-routing-어느-구독에-사본이-가는가" title="Permanent link">&para;</a></h2>
+<p><code>matches(pattern, subject)</code>는 token 단위로 판정한다. 발행 subject는 literal이고, <code>*</code>는 token 하나, 마지막 <code>&gt;</code>는 하나 이상의 나머지 token을 받는다. 그래서 <code>orders.&gt;</code>는 <code>orders.created</code>를 받지만 <code>orders</code> 자체는 받지 않는다. <code>orders</code> 문자열 prefix만 비교하면 틀린 결과가 나온다. <a href="https://docs.nats.io/concepts/subjects">공식 subject 규칙</a></p>
+<p><code>route(subject, members, turn)</code>의 모델 규칙:</p>
+<ol>
+<li>matching 일반 구독마다 하나씩 전달 대상을 만든다. 동일 subject를 서로 다른 구독으로 두 번 구독하면 두 구독을 별개로 센다.</li>
+<li>matching queue group마다 해당 group의 matching member 하나를 선택한다.</li>
+<li>출력은 이름 정렬이며, group 안에서는 <code>turn % matching_member_count</code>로 예시 member를 고른다.</li>
+<li>matching 구독이 없으면 빈 tuple이다. 나중 구독을 위한 저장·재전송은 이 모델에 없다.</li>
+</ol>
+<p>3번은 재현성을 위한 <strong>모델의 선택 규칙</strong>이다. 서버가 round-robin 공정성, 전역 순서, 균등 부하 또는 처리 성공을 보장한다는 뜻이 아니다. Core queue group은 JetStream 소비자의 durable 상태와도 다르다.</p>
+<h3 id="반례-과제">반례 과제<a class="headerlink" href="#반례-과제" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>orders.*</code>, <code>orders.&gt;</code>, <code>orders.*.&gt;</code>에 <code>orders</code>, <code>orders.us</code>, <code>orders.us.created</code>를 각각 대입하고 3×3 결과를 먼저 적는다.</li>
+<li>같은 queue 이름을 가진 두 member 중 하나의 filter를 <code>payments.*</code>로 바꾼다. 선택 후보가 실제 matching member로 좁혀지는지 확인한다.</li>
+<li>구독 전체를 queue group 하나로 묶은 결과와, audit 일반 구독을 남긴 결과를 비교한다. 업무 처리 copy와 감사 copy의 책임은 같은가?</li>
+<li>출력의 <code>bad_control_zero_token_tail_would_match=true</code>는 의도적으로 잘못된 prefix matcher다. 정상 판정의 반례가 사라지면 검증이 약해진 것이다.</li>
+</ul>
+<p>모델의 추가 제한: subject 256자·32 token, subscription 256개까지다. 빈 token, 공백·제어문자, wildcard가 섞인 literal token을 거부한다. 구독/queue 이름은 ASCII 영숫자·<code>_</code>·<code>-</code> 64자까지다. 이 제한을 서버 전체의 문법/최대값으로 인용하지 않는다. Unicode literal은 정규화하지 않는다. 계정·permission·route·leafnode·mapping·slow 소비자·reconnect는 구현하지 않았다.</p>
+<h2 id="2-publish-dedup-id-window는-업무-영구-중복-방지가-아니다">2. publish-dedup: ID window는 업무 영구 중복 방지가 아니다<a class="headerlink" href="#2-publish-dedup-id-window는-업무-영구-중복-방지가-아니다" title="Permanent link">&para;</a></h2>
+<p><code>DedupPublisher(window=10)</code>는 stream 하나를 나타낸다. <code>publish(subject, payload, now, message_id)</code>는 저장 sequence와 duplicate 표시를 돌려준다. <code>Nats-Msg-Id</code>에 해당하는 ID는 해당 stream 전체에서 비교한다. window 안의 재발행은 기존 sequence를 돌려주고 새 body를 저장하지 않는다. header 없이 같은 body를 다시 보내면 새 메시지다. <a href="https://docs.nats.io/learn/jetstream/publishing">공식 publishing과 PubAck</a></p>
+<p>이 모델의 시간 구간은 <code>[최초 수락 시각, 최초 수락 시각 + window)</code>이다. 시각 <code>0, 9, 10</code>에서 ID <code>id-1</code>을 보내면 sequence는 <code>1, 1, 2</code>다. duplicate 호출이 최초 수락 시각을 갱신하지 않는다. 이것은 경계를 선명하게 만들기 위한 정수 시간 모델이다. 실제 서버의 timer 정밀도, 정리 시점, concurrent publish, 저장 실패, 기대 sequence 조건, restart 시 복구는 별도 실험 대상이다.</p>
+<p>두 번째 호출에서 body를 <code>changed-body</code>로 바꿔도 기존 <code>order-1</code>이 남는다. ID 충돌은 payload 비교 오류로 친절하게 드러나지 않을 수 있다. 생산자(producer)는 동일 ID가 동일 의도를 뜻하도록 설계해야 한다. 이 모델은 저장 제한 없이 모든 nonduplicate publish가 성공했다고 가정하며, PubAck 유실 자체를 구현하지는 않는다.</p>
+<h3 id="업무-효과와-비교">업무 효과와 비교<a class="headerlink" href="#업무-효과와-비교" title="Permanent link">&para;</a></h3>
+<p><code>BusinessCounter.apply(tenant, key, intent)</code>는 <strong>별도의</strong> 합성 업무 저장소다. tenant+business key를 기준으로 효과와 기록을 원자적으로 반영한다고 가정한다. 같은 의도면 재호출 효과가 없고, 다른 의도로 key를 재사용하면 거부한다. 이는 원자성이 구현되었다는 증거가 아니라, 데이터베이스 실험에서 검증해야 할 가정이다.</p>
+<p>시각 10 이후 stream에 저장된 두 메시지에 단순 counter를 적용하면 효과가 2회다. 업무 key를 적용하면 1회다. 이 차이를 PubAck나 소비자 ACK가 대신 해결하지 않는다. 반대로 publisher에서 중복으로 버린 변경 body는 업무 저장소까지 도착하지 않으므로 그 충돌을 이 counter가 검출해 주지도 않는다.</p>
+<h3 id="반례-과제_1">반례 과제<a class="headerlink" href="#반례-과제_1" title="Permanent link">&para;</a></h3>
+<ol>
+<li>window를 1로 줄이고, 재시도 ID를 매번 새로 만들고, ID를 아예 생략하는 세 변형을 비교한다.</li>
+<li>동일 ID를 같은 stream의 서로 다른 subject에 보낸다. 업무 영역별 ID namespace가 필요한 이유를 설명한다.</li>
+<li>같은 business key를 다른 tenant에서 사용한다. 독립 업무가 잘못 억제되지 않아야 한다.</li>
+<li>효과 적용 후 key 기록 전에 crash하는 실제 저장소 구현을 설계한다. 이 CPU 모델은 그 crash를 구현하지 않았으므로 DB transaction/outbox/inbox가 별도로 필요한 이유를 적는다.</li>
+</ol>
+<p>payload는 최대 4096바이트의 immutable <code>bytes</code>이며 빈 payload도 허용한다. ID의 64자 ASCII 제한은 모델 전용이다. hash, 재전송 backoff, external transaction, publisher failover, 무한 기간 dedup을 구현하지 않는다.</p>
+<h2 id="3-ack-redelivery-delivery-수와-업무-완료-수가-다르다">3. ack-redelivery: delivery 수와 업무 완료 수가 다르다<a class="headerlink" href="#3-ack-redelivery-delivery-수와-업무-완료-수가-다르다" title="Permanent link">&para;</a></h2>
+<p><code>ConsumerLedger</code>는 고정된 stream sequence 목록에 대해 explicit ACK와 한 번에 한 건의 pull만 모델링한다. <code>Delivery</code>에는 <code>stream_sequence</code>, <code>consumer_sequence</code>, <code>attempt</code>, <code>deadline</code> 네 값이 있다. 같은 stream message를 다시 전송해도 소비자 delivery sequence는 증가한다.</p>
+<p>이 모델에서 <code>MaxAckPending</code>은 미완료 메시지 수의 상한이고, 이미 pending인 메시지의 재전달은 별도 새 slot을 쓰지 않는다. <code>now &gt;= deadline</code>이면 재전달 후보다. <code>MaxDeliver</code>를 소진한 항목은 다음 <code>pull()</code>의 timer 처리에서 exhausted로 분류되며 stream 목록은 그대로다. 자동 DLQ도 없다. <a href="https://docs.nats.io/learn/jetstream/acknowledgment">ACK·재전달 제어</a></p>
+<table>
+<thead>
+<tr>
+<th>논리 시각</th>
+<th>조작</th>
+<th>관찰</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>첫 pull</td>
+<td>stream 1 / 소비자 1 / attempt 1 / deadline 5</td>
+</tr>
+<tr>
+<td>1</td>
+<td>다시 pull</td>
+<td><code>max_pending=1</code>이므로 새 stream 2 전달 중지</td>
+</tr>
+<tr>
+<td>5</td>
+<td>다시 pull</td>
+<td>stream 1 / 소비자 2 / attempt 2</td>
+</tr>
+<tr>
+<td>6</td>
+<td>첫 attempt의 늦은 ACK 후 pull</td>
+<td>stream 1 pending 해제, stream 2 / 소비자 3</td>
+</tr>
+<tr>
+<td>11</td>
+<td>stream 2 ACK 없이 pull</td>
+<td>stream 2 재전달</td>
+</tr>
+<tr>
+<td>16</td>
+<td>또 ACK 없이 pull</td>
+<td>stream 2 exhausted, stream 저장 목록은 <code>(1,2)</code></td>
+</tr>
+</tbody>
+</table>
+<p>늦은 ACK를 받았더라도 이미 dispatch된 두 번째 worker의 업무 효과가 취소되는 것은 아니다. 예제의 같은 주문 효과는 단순 구현이면 2회, 가정된 atomic business key 저장소를 쓰면 1회다.</p>
+<h3 id="ackfloor로-가장하지-않는-이유">AckFloor로 가장하지 않는 이유<a class="headerlink" href="#ackfloor로-가장하지-않는-이유" title="Permanent link">&para;</a></h3>
+<p><code>settled_prefix</code>는 주어진 stream sequence 목록을 앞에서부터 훑다가 최초 미ACK 메시지 직전까지의 마지막 sequence를 돌려주는 <strong>교육용 값</strong>이다. 입력이 <code>(10,20)</code>이고 20만 ACK하면 0, 둘 다 ACK하면 20이다. 이는 서버의 <code>AckFloor</code>가 아니다. 실제 <code>AckFloor</code>는 소비자/stream sequence pair이며 필터, 삭제, 재전달, pending 및 서버 구현 경로를 함께 읽어야 한다. CPU 출력 이름에도 <code>not_server_ack_floor</code>를 넣었다.</p>
+<h3 id="좁게-고정한-상태-전이">좁게 고정한 상태 전이<a class="headerlink" href="#좁게-고정한-상태-전이" title="Permanent link">&para;</a></h3>
+<ul>
+<li>시계는 감소하지 않는 정수다. 대기 thread나 sleep이 없고 <code>pull()</code>에서만 만료 처리를 한다.</li>
+<li>여러 재전달 후보 중 작은 stream sequence를 먼저 고른다. 서버 scheduling 계약이 아니다.</li>
+<li>ACK는 이 모델에서 발급된 <strong>소비자 delivery sequence</strong>로 요청한다. 오래된 attempt의 ACK도 같은 메시지를 완료할 수 있게 모델링하며 exhausted 상태에서도 수락한다. 이를 모든 실제 race에서의 성공 보장으로 해석하지 않는다.</li>
+<li><code>backoff=(2,7)</code>이면 timeout 대기는 <code>2,7,7,…</code>이며 <code>ack_wait</code>를 대체한다. NAK는 구현하지 않았으므로 timeout BackOff를 NAK 지연으로 읽지 않는다.</li>
+<li>stream sequence는 양의 정수·오름차순·중복 없음이며 gap은 허용한다. 입력 최대 4096개다. 이 모델의 pending/delivery 설정은 양수만 허용한다. 실제 서버의 <code>-1</code> 등 unlimited sentinel은 지원하지 않는다.</li>
+</ul>
+<h3 id="반례-과제_2">반례 과제<a class="headerlink" href="#반례-과제_2" title="Permanent link">&para;</a></h3>
+<ol>
+<li>두 메시지를 동시에 전달한 뒤 두 번째를 먼저 ACK한다. <code>settled_prefix</code>가 먼저 이동하면 안 된다.</li>
+<li><code>max_deliver=1</code>로 낮춘다. 업무 미완료 항목이 stream에서 사라지거나 성공 처리된 것으로 분류되면 안 된다.</li>
+<li>ACK 유실 대신 업무 실패를 주입했을 때 같은 재시도 전략이 안전한지 구분한다.</li>
+<li>실제 서버에서 <code>AckFloor</code> pair, pending, redelivery count를 수집하고 모델과 다른 값을 기록한다. 차이를 숨기지 말고 누락된 상태를 설명한다.</li>
+</ol>
+<p>AckAll/AckNone, NAK/TERM/progress ACK, 여러 worker의 실제 race, push flow control, pull expiry, 소비자 삭제·재생성, filter, ack persistence, Raft는 제외했다. 이 코드를 SDK 대체물이나 SLO 측정기로 쓰지 않는다.</p>
+<h2 id="4-retention-gates-ack와-stream-보존을-별도로-판정한다">4. retention-gates: ACK와 stream 보존을 별도로 판정한다<a class="headerlink" href="#4-retention-gates-ack와-stream-보존을-별도로-판정한다" title="Permanent link">&para;</a></h2>
+<p><code>RetentionStore</code>는 시작할 때 소비자 이름/filter를 고정하고 <code>publish → deliver → ack</code>의 증거를 따로 기록한다. <code>deliver()</code>는 이 메시지가 해당 소비자에 전달되었다는 가정된 사건이지 SDK pull이나 처리 성공이 아니다. Core queue group을 이 소비자 목록에 넣으면 거부한다.</p>
+<table>
+<thead>
+<tr>
+<th>정책</th>
+<th>모델의 ACK 삭제 조건</th>
+<th>ACK가 없을 때</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limits</code></td>
+<td>ACK로 삭제하지 않음</td>
+<td>MaxAge 또는 MaxMsgs/DiscardOld까지 유지</td>
+</tr>
+<tr>
+<td><code>interest</code></td>
+<td>matching 소비자가 모두 ACK하면 삭제; matching 소비자가 0이면 즉시 제거</td>
+<td>한 소비자라도 미완료면 남지만 limit이 우선할 수 있음</td>
+</tr>
+<tr>
+<td><code>workqueue</code></td>
+<td>해당 메시지를 담당하는 소비자의 ACK로 삭제</td>
+<td>소비자가 아직 없어도 저장; limit은 여전히 적용</td>
+</tr>
+</tbody>
+</table>
+<p>이는 static 소비자 집합과 단순 저장 제한에 대한 모델이다. WorkQueue 소비자 filter의 교집합은 허용하지 않으며, 여러 worker가 소비자 하나를 공유하는 것과 여러 독립 소비자를 만드는 것을 구분한다. <a href="https://docs.nats.io/learn/jetstream/retention-policies">공식 retention 정책</a></p>
+<p>모든 정책에 <code>max_age</code>와 <code>max_messages</code>를 적용한다. <code>DiscardOld</code>만 구현하므로 미ACK여도 오래된 메시지를 제거할 수 있다. <code>max_age=5</code>일 때 시각 0의 메시지는 시각 5의 <code>advance()</code>에서 제거한다. publish도 먼저 age 처리를 한 뒤 새 메시지를 넣고 count를 제한한다. 이 순서를 테스트의 독립 oracle로 고정했다.</p>
+<h3 id="반례-과제_3">반례 과제<a class="headerlink" href="#반례-과제_3" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Interest에서 audit 소비자만 ACK를 멈춘다. 다른 소비자가 모두 끝났어도 저장이 남는지 확인한다.</li>
+<li>소비자 없는 Interest와 WorkQueue에 각각 발행한다. 같은 0 소비자가 정반대 보존 결과를 만드는 이유를 설명한다.</li>
+<li>모든 정책에서 <code>max_messages=1</code>로 놓고 미ACK 두 건을 발행한다. 첫 메시지 손실이 ACK 완료를 의미하지 않는다는 것을 삭제 reason으로 증명한다.</li>
+<li><code>max_age</code> 경계에서 ACK한다. 이미 limit으로 지워진 record를 ACK가 되살리지 않아야 한다.</li>
+<li>동일 subject에 WorkQueue 소비자 두 개를 만들려는 설계를 고쳐라. worker pool과 소비자 filter 분할 중 업무 요구에 맞는 것을 선택한다.</li>
+</ol>
+<p>실제 소비 진행 상태는 앞의 <code>ConsumerLedger</code>와 자동 연결하지 않았다. 따라서 이 모델의 repeated <code>deliver()</code>를 실제 소비자가 ACK된 메시지를 다시 전달한다는 증거로 사용하면 안 된다. 소비자 동적 생성·삭제, retention 변경, MaxBytes/MaxMsgsPerSubject, DiscardNew, purge, mirror/source, per-message TTL, rollup, 실제 파일 회수 시점은 제외했다. 삭제 이력은 관찰용 메모리에 남으며 실제 저장 압축이나 공간 회수를 흉내 내지 않는다.</p>
+<h2 id="입력-경계와-제출-기준">입력 경계와 제출 기준<a class="headerlink" href="#입력-경계와-제출-기준" title="Permanent link">&para;</a></h2>
+<p>숫자 인자는 bool, float, NaN/Infinity, 문자열을 정수로 암묵 변환하지 않는다. collection과 ID를 검증한 뒤 hash/sort하므로 <code>[]</code>나 <code>{}</code>를 잘못 넣어도 의미 없는 TypeError 대신 <code>ModelError</code>로 거부한다. 잘못된 입력은 clock/record를 먼저 변경하지 않아야 한다. public snapshot은 tuple과 frozen dataclass다. 이 검증을 보안 인증이나 tenant ACL이라고 주장하지 않는다.</p>
+<p>각 실험 제출물은 다음 다섯 가지를 포함한다.</p>
+<ol>
+<li>실행 전 직접 계산한 oracle와 선택한 논리 시각.</li>
+<li>정상 trace와 의도적인 bad control 하나.</li>
+<li>stream 저장, 소비자 전달, 업무 효과를 서로 다른 counter로 센 결과.</li>
+<li>이 모델이 보장하지 않는 것 세 가지와 실제 엔진에서 검증할 가설.</li>
+<li>재전달/보존 실패가 발생했을 때 탐지 신호와 업무 복구 방법.</li>
+</ol>
+<p>CPU 통과는 원리 검증이다. 실제 wire 형식, 인증, 영속성, 장애 복구, throughput, quorum, 운영 readiness의 증명은 아니다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../native/" class="md-footer__link md-footer__link--prev" aria-label="이전: 실제 Core NATS·JetStream 정확성 실습">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                실제 Core NATS·JetStream 정확성 실습
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../validation/" class="md-footer__link md-footer__link--next" aria-label="다음: NATS 검증 기록">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                NATS 검증 기록
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

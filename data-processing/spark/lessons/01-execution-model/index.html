@@ -1,0 +1,3371 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/data-processing/spark/lessons/01-execution-model/">
+      
+      
+        <link rel="prev" href="../00-overview-first-job/">
+      
+      
+        <link rel="next" href="../02-sql-catalyst/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>01. Spark는 어느 줄에서 계산을 시작할까? - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#01-spark는-어느-줄에서-계산을-시작할까" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              01. Spark는 어느 줄에서 계산을 시작할까?
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터 처리·Lakehouse
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Spark
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8_2" id="__nav_8_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apache Spark
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Spark — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_2_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8_2_3" id="__nav_8_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_2_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-job/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. Spark로 주문 여섯 건을 고객별로 더해 보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Spark는 어느 줄에서 계산을 시작할까?
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Spark는 어느 줄에서 계산을 시작할까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-action-하나가-작업이-되기까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. action 하나가 작업이 되기까지
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-태스크-실패와-재계산" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 태스크 실패와 재계산
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-1-action-전후-작업-수와-스테이지태스크" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-1. action 전후 작업 수와 스테이지·태스크
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-2-action-하나가-작업-여러-개를-만드는-경우" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-2. action 하나가 작업 여러 개를 만드는 경우
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-3-같은-action을-두-번-셔플-재사용과-캐시" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-3. 같은 action을 두 번: 셔플 재사용과 캐시
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-4-계보에서-좁은-의존성과-셔플-찾기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-4. 계보에서 좁은 의존성과 셔플 찾기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-5-파티션-수를-바꿔도-결과는-같아야-한다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-5. 파티션 수를 바꿔도 결과는 같아야 한다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-6-재계산과-부수-효과-누산기와-태스크-재시도" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-6. 재계산과 부수 효과: 누산기와 태스크 재시도
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-sql-catalyst/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. SQL과 Catalyst — 실행 계획에서 조인이 바뀐 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-shuffle-joins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 셔플과 조인 — 세 줄과 네 줄을 연결했는데 다섯 줄이 됐다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-memory-io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. Spark의 메모리가 부족하면 디스크에 무엇을 쓸까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-structured-streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. Structured Streaming — 재시작했더니 주문이 두 번 기록됐다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. Spark 운영 — 실행기가 멈췄던 흔적을 찾아서
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-research-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. Spark 소스에서 실험 결과의 근거 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-tables-writes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08. Spark로 테이블 쓰기 — 날짜는 셋인데 파일은 왜 열두 개일까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spark 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spark 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spark 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spark 운영 실습: 실행계획·UI·event log로 원인을 설명하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spark 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../hadoop/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Hadoop
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../databricks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-action-하나가-작업이-되기까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. action 하나가 작업이 되기까지
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-태스크-실패와-재계산" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 태스크 실패와 재계산
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-1-action-전후-작업-수와-스테이지태스크" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-1. action 전후 작업 수와 스테이지·태스크
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-2-action-하나가-작업-여러-개를-만드는-경우" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-2. action 하나가 작업 여러 개를 만드는 경우
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-3-같은-action을-두-번-셔플-재사용과-캐시" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-3. 같은 action을 두 번: 셔플 재사용과 캐시
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-4-계보에서-좁은-의존성과-셔플-찾기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-4. 계보에서 좁은 의존성과 셔플 찾기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-5-파티션-수를-바꿔도-결과는-같아야-한다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-5. 파티션 수를 바꿔도 결과는 같아야 한다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-6-재계산과-부수-효과-누산기와-태스크-재시도" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-6. 재계산과 부수 효과: 누산기와 태스크 재시도
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/data-processing/spark/lessons/01-execution-model.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="01-spark는-어느-줄에서-계산을-시작할까">01. Spark는 어느 줄에서 계산을 시작할까?<a class="headerlink" href="#01-spark는-어느-줄에서-계산을-시작할까" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../00-overview-first-job/">← 00 개요</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../02-sql-catalyst/">다음: 02 SQL·Catalyst →</a></p>
+<p>주문을 고객별로 묶는 코드는 금방 끝났습니다. 그런데 결과를 딱 세 줄만 보려는 순간 기다리는 시간이 길어집니다. 앞에서 이미 계산한 표를 보여 주는 데 왜 이렇게 오래 걸릴까요?</p>
+<p>Spark는 어떤 계산을 할지 먼저 적어 둡니다. 실제로 결과가 필요한 순간에야 이 계획을 실행합니다. 그래서 앞에서 짧게 끝난 부분의 계산까지 마지막 줄에서 일어날 수 있습니다. 작업 목록을 앞뒤로 비교하고, 세 줄을 요청한 <code>take(3)</code> 한 번이 이 예제에서는 왜 두 번의 작업으로 나뉘는지 살펴봅니다.</p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://spark.apache.org/docs/4.3.0/rdd-programming-guide.html">공식 문서: RDD 프로그래밍 가이드</a> · <a href="https://spark.apache.org/docs/4.3.0/job-scheduling.html">작업 스케줄링</a></p>
+<details>
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
+<ul>
+<li>action 전후의 작업 수와, 작업 하나가 몇 개의 스테이지·태스크로 나뉘는지 REST API로 셉니다.</li>
+<li>"action 1번 = 작업 1개"가 아닌 경우(점진적 <code>take</code>, 셔플 재사용으로 건너뛴 스테이지)를 직접 봅니다.</li>
+<li>좁은 의존성과 넓은 의존성(셔플)을 계보 출력에서 찾습니다.</li>
+<li>태스크 재시도와 재계산이 외부 부수 효과를 두 번 일으키는 것을 확인하고, 캐시가 무엇을 바꾸는지 설명합니다.</li>
+</ul>
+<p><a id="sp01"></a></p>
+</details>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>변환(transformation)</td>
+<td>요리 순서를 적은 레시피</td>
+<td><code>filter</code>, <code>select</code>, <code>groupBy</code>, <code>join</code>. 새 DataFrame을 돌려주고 계산은 하지 않음</td>
+</tr>
+<tr>
+<td>action</td>
+<td>"이제 요리하세요" 주문</td>
+<td><code>collect</code>, <code>count</code>, <code>take</code>, <code>write</code>. 결과가 필요해서 작업을 만듦</td>
+</tr>
+<tr>
+<td>지연 실행(lazy evaluation)</td>
+<td>주문이 들어올 때까지 장보지 않기</td>
+<td>action 전까지 계획만 쌓아 두고 한꺼번에 최적화. 단 스키마 추론·파일 목록 조회는 계획 중에도 I/O를 일으킬 수 있음</td>
+</tr>
+<tr>
+<td>작업(job)</td>
+<td>주문 한 건</td>
+<td>action이 드라이버에 제출하는 실행 단위. action 하나가 작업 여러 개를 만들 수도 있음</td>
+</tr>
+<tr>
+<td>스테이지(stage)</td>
+<td>한 조리대에서 끝내는 구간</td>
+<td>셔플 없이 이어지는 연산 묶음. 셔플마다 경계가 생김</td>
+</tr>
+<tr>
+<td>태스크(task)</td>
+<td>접시 하나</td>
+<td>스테이지 하나가 파티션 하나에 대해 실행하는 일. 태스크 수 = 그 스테이지의 파티션 수</td>
+</tr>
+<tr>
+<td>태스크 시도(attempt)</td>
+<td>같은 접시를 다시 만들기</td>
+<td>실패한 태스크를 다시 실행할 때 붙는 번호. <code>spark.task.maxFailures</code>(클러스터 기본 4). local 모드는 기본 재시도 없음</td>
+</tr>
+<tr>
+<td>좁은 의존성(narrow dependency)</td>
+<td>내 접시 재료만 쓰기</td>
+<td>자식 파티션이 부모 파티션 하나(또는 정해진 몇 개)만 필요. <code>filter</code>, <code>map</code></td>
+</tr>
+<tr>
+<td>넓은 의존성 · 셔플(shuffle)</td>
+<td>모든 접시에서 같은 재료를 모으기</td>
+<td>자식 파티션이 부모 파티션 전부에서 데이터를 받아야 함. <code>groupBy</code>, <code>join</code>, <code>repartition</code></td>
+</tr>
+<tr>
+<td>계보(lineage)</td>
+<td>레시피 이력</td>
+<td>파티션을 처음부터 다시 만드는 방법(부모와 변환)의 기록. 장애 시 이걸로 재계산</td>
+</tr>
+<tr>
+<td>캐시(cache · persist)</td>
+<td>만든 소스를 냉장고에 보관</td>
+<td>계산한 파티션을 실행기 메모리·디스크에 두고 다음 action에서 재사용. 지연 실행이라 첫 action 때 채워짐</td>
+</tr>
+<tr>
+<td>누산기(accumulator)</td>
+<td>계산대 옆 집계표</td>
+<td>태스크가 더하고 드라이버만 읽는 공유 변수. 재계산·재시도 때 다시 더해질 수 있음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><code>groupBy</code> 하나가 있는 작업이 실행되는 동안 데이터가 놓이는 곳입니다.</p>
+<p><strong>그림 1-1. 물리 구조: 2스테이지 작업의 태스크와 셔플 파일(local[2])</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph JVM["JVM (드라이버 + 실행기)"]
+        SCHED["DAGScheduler · TaskScheduler&lt;br/&gt;스테이지·태스크 배정"]
+        subgraph SLOTS["실행기 태스크 슬롯 2개"]
+            T1["스테이지 1 태스크&lt;br/&gt;파티션 0..3 (4개)"]
+            T2["스테이지 2 태스크&lt;br/&gt;셔플 파티션 0..2 (3개)"]
+        end
+        BM[("BlockManager 메모리&lt;br/&gt;캐시 블록")]
+        MOT["MapOutputTracker&lt;br/&gt;셔플 출력 위치표"]
+    end
+    DISK[("spark.local.dir&lt;br/&gt;shuffle_*.data · .index")]
+    SCHED --&gt;|"태스크 배정"| T1
+    SCHED --&gt;|"앞 스테이지가 끝난 뒤 배정"| T2
+    T1 --&gt;|"셔플 쓰기"| DISK
+    T1 -.-&gt;|"출력 위치 등록"| MOT
+    T2 --&gt;|"셔플 읽기"| DISK
+    T1 -.-&gt;|"persist 했으면 저장"| BM
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class T1,T2 proc
+    class BM,DISK store
+    class SCHED,MOT ctrl</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DAGScheduler</td>
+<td>작업을 셔플 경계에서 스테이지로 자르고, 부모 스테이지부터 제출. 출력이 이미 있으면 그 스테이지를 건너뜀</td>
+</tr>
+<tr>
+<td>TaskScheduler</td>
+<td>스테이지의 태스크를 실행기 슬롯에 배정하고 실패하면 재시도</td>
+</tr>
+<tr>
+<td>MapOutputTracker</td>
+<td>셔플 쓰기 결과가 어느 실행기·파일에 있는지 기록. 뒤 스테이지가 이 표로 읽을 곳을 찾음</td>
+</tr>
+<tr>
+<td>BlockManager</td>
+<td>캐시 블록과 셔플 블록을 메모리·디스크에 보관</td>
+</tr>
+<tr>
+<td>셔플 파일</td>
+<td>맵 쪽 태스크마다 <code>.data</code>(정렬된 데이터)와 <code>.index</code>(파티션 경계) 한 쌍</td>
+</tr>
+</tbody>
+</table>
+<p><strong>그림 1-2. 논리 구조: 계보와 스테이지 경계</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    SRC["입력 파티션 2개&lt;br/&gt;createDataFrame"] --&gt;|"좁은: repartition 앞 처리"| R4["셔플 1 → 파티션 4개"]
+    R4 --&gt;|"좁은: filter · 부분 집계"| P4["부분 집계 4개"]
+    P4 --&gt;|"넓은: hashpartitioning(customer)"| S3["셔플 2 → 파티션 3개"]
+    S3 --&gt;|"좁은: 최종 집계"| OUT["결과 3개 파티션"]
+    OUT --&gt;|"collect"| DRV["드라이버"]
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class DRV ext</code></pre>
+<p>화살표의 "넓은" 자리마다 스테이지가 끊깁니다. 위 계보는 셔플이 두 번이라 스테이지가 셋입니다(입력 2 → 4 → 3 태스크). LAB 1-1과 1-4에서 실제 숫자로 확인합니다.</p>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<h3 id="3-1-action-하나가-작업이-되기까지">3-1. action 하나가 작업이 되기까지<a class="headerlink" href="#3-1-action-하나가-작업이-되기까지" title="Permanent link">&para;</a></h3>
+<p><strong>그림 1-3. 동작 흐름: collect → 작업 → 스테이지 → 태스크</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant U as 사용자 코드
+    participant D as 드라이버 (SparkContext)
+    participant G as DAGScheduler
+    participant T as TaskScheduler
+    participant E as 실행기 슬롯
+    U-&gt;&gt;D: agg.collect()
+    D-&gt;&gt;G: runJob(최종 RDD)
+    G-&gt;&gt;G: 셔플 의존성으로 스테이지 그래프 생성
+    G-&gt;&gt;T: 부모 스테이지 태스크 묶음 (파티션 수만큼)
+    T-&gt;&gt;E: 태스크 실행
+    E--&gt;&gt;G: 맵 출력 위치 (MapOutputTracker)
+    G-&gt;&gt;T: 자식 스테이지 태스크 묶음
+    T-&gt;&gt;E: 셔플 읽기 + 집계
+    E--&gt;&gt;D: 결과 파티션
+    D--&gt;&gt;U: 행 목록</code></pre>
+<p>같은 DataFrame으로 action을 다시 부르면 DAGScheduler는 셔플 출력이 남아 있는 부모 스테이지를 <strong>건너뜁니다(skipped)</strong>. 반대로 <code>take(n)</code>처럼 일부만 필요한 action은 파티션 하나부터 읽고 모자라면 더 읽는 작업을 다시 제출하므로 작업이 여러 개 생깁니다.</p>
+<p><a id="sp02"></a></p>
+<h3 id="3-2-태스크-실패와-재계산">3-2. 태스크 실패와 재계산<a class="headerlink" href="#3-2-태스크-실패와-재계산" title="Permanent link">&para;</a></h3>
+<p><strong>그림 1-4. 동작 흐름: 태스크 재시도가 부수 효과를 두 번 남기는 경우</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant T as TaskScheduler
+    participant E as 실행기
+    participant X as 외부 시스템 (파일·DB·HTTP)
+    T-&gt;&gt;E: 파티션 0, attempt 0
+    E-&gt;&gt;X: 부수 효과 기록 (예: 결제 요청)
+    E--xT: 예외로 실패
+    T-&gt;&gt;E: 파티션 0, attempt 1 (계보로 처음부터 다시)
+    E-&gt;&gt;X: 같은 부수 효과 다시 기록
+    E--&gt;&gt;T: 성공
+    Note over X: 최종 합계는 맞지만 외부에는 기록이 2번</code></pre>
+<p>Spark는 <strong>결과 파티션</strong>이 정확하도록 재계산을 보장할 뿐, 태스크 안에서 외부에 한 일을 되돌리지 않습니다. 외부 쓰기는 업무 키로 멱등하게 만들어야 합니다(<a href="../05-structured-streaming/#3-3-foreachbatch와-재실행">05 강의</a>에서 스트리밍 싱크로 다시 봅니다).</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>계산을 일으키기</td>
+<td><code>collect()</code>, <code>count()</code>, <code>take(n)</code>, <code>write...save()</code>, <code>foreach()</code></td>
+</tr>
+<tr>
+<td>결과를 버리고 전체 계산만</td>
+<td><code>df.write.format("noop").mode("overwrite").save()</code></td>
+</tr>
+<tr>
+<td>파티션 수 보기·바꾸기</td>
+<td><code>df.rdd.getNumPartitions()</code>, <code>repartition(n)</code>(셔플), <code>coalesce(n)</code>(셔플 없이 줄이기)</td>
+</tr>
+<tr>
+<td>계보 보기</td>
+<td><code>df.rdd.toDebugString()</code>, <code>rdd.toDebugString()</code></td>
+</tr>
+<tr>
+<td>재사용</td>
+<td><code>df.cache()</code> = <code>persist(MEMORY_AND_DISK)</code>, <code>unpersist()</code></td>
+</tr>
+<tr>
+<td>작업·스테이지 지표</td>
+<td>Spark UI 4040, REST <code>/api/v1/applications/&lt;id&gt;/jobs</code>, <code>/stages</code></td>
+</tr>
+<tr>
+<td>셔플 파티션 수</td>
+<td><code>spark.sql.shuffle.partitions</code>(기본 200, AQE가 실행 중에 합침)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p><a href="../00-overview-first-job/#lab-0-1-환경-준비">00 강의 LAB 0-1</a>처럼 <code>source data-processing/spark/labs/env.sh</code>와 <code>lab_up</code>을 실행한 터미널에서 시작합니다. 이 강의는 숫자를 읽기 쉽게 AQE를 끄고(<code>spark.sql.adaptive.enabled=false</code>) 셔플 파티션을 3개로 고정합니다. AQE는 <a href="../03-shuffle-joins/">03 강의</a>에서 켭니다.</p>
+<h3 id="lab-1-1-action-전후-작업-수와-스테이지태스크">LAB 1-1. action 전후 작업 수와 스테이지·태스크<a class="headerlink" href="#lab-1-1-action-전후-작업-수와-스테이지태스크" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>spy<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="s">from lab_session import session, show, _rest</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="s">spark = session(ui=True, conf={"spark.sql.adaptive.enabled": "false", "spark.sql.shuffle.partitions": "3"})</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="s">orders = spark.createDataFrame(</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s">    [(i, f"c{i % 3}" if i % 5 else None, i * 100) for i in range(1, 13)],</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s">    "event_id INT, customer STRING, amount INT").repartition(4)</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="s">print("정의 전 작업 수:", len(_rest(spark, "/jobs")))</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="s">agg = orders.filter("amount &gt; 0").groupBy("customer").count()</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="s">print("변환 정의 후 작업 수:", len(_rest(spark, "/jobs")))</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="s">show(agg)</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="s">jobs = _rest(spark, "/jobs")</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="s">print("collect 후 작업 수:", len(jobs))</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="s">stages = {s["stageId"]: s for s in _rest(spark, "/stages")}</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="s">for sid in sorted(jobs[0]["stageIds"]):</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="s">    print(f"스테이지 {sid}: 태스크 {stages[sid]['numTasks']}개")</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="s">PY</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>정의 전 작업 수: 0
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>변환 정의 후 작업 수: 0
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>c0 4
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>c1 3
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>c2 3
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>NULL 2
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>collect 후 작업 수: 1
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>스테이지 0: 태스크 2개
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>스테이지 1: 태스크 4개
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>스테이지 2: 태스크 3개
+</code></pre></div>
+<ul>
+<li>변환을 정의해도 작업은 0개입니다. <code>collect</code>(도우미 <code>show()</code> 안)가 처음으로 작업 1개를 만들었습니다.</li>
+<li>작업 하나가 스테이지 3개로 나뉘었습니다. 그림 1-2처럼 입력 2개 → <code>repartition(4)</code> 셔플 → <code>groupBy</code> 셔플(3개)이라 태스크가 2·4·3개입니다.</li>
+<li>결과에서 <code>NULL 2</code>는 고객이 NULL인 행(5, 10번 주문)입니다.</li>
+</ul>
+<h3 id="lab-1-2-action-하나가-작업-여러-개를-만드는-경우">LAB 1-2. action 하나가 작업 여러 개를 만드는 경우<a class="headerlink" href="#lab-1-2-action-하나가-작업-여러-개를-만드는-경우" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>spy<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="s">from lab_session import session, _rest</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s">spark = session(ui=True, conf={"spark.sql.adaptive.enabled": "false", "spark.sql.shuffle.partitions": "3"})</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s">orders = spark.createDataFrame(</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="s">    [(i, f"c{i % 3}", i * 100) for i in range(1, 13)], "event_id INT, customer STRING, amount INT")</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="s">agg = orders.groupBy("customer").count()</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="s">print("take(3) 결과 행 수:", len(agg.take(3)))</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="s">for j in sorted(_rest(spark, "/jobs"), key=lambda j: j["jobId"]):</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="s">    print(f"작업 {j['jobId']}: 스테이지 {len(j['stageIds'])}개, 실행 태스크 {j['numTasks'] - j['numSkippedTasks']}개, 건너뛴 스테이지 {j['numSkippedStages']}개")</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="s">PY</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>take(3) 결과 행 수: 3
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>작업 0: 스테이지 2개, 실행 태스크 3개, 건너뛴 스테이지 0개
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>작업 1: 스테이지 2개, 실행 태스크 1개, 건너뛴 스테이지 1개
+</code></pre></div>
+<p><code>take(3)</code>은 결과 파티션 하나만 먼저 읽어 보고, 3행이 모자라면 파티션을 늘려 작업을 한 번 더 냅니다. 두 번째 작업은 첫 작업이 남긴 셔플 출력을 재사용하므로 맵 쪽 스테이지를 건너뜁니다. Spark UI에서 "작업 수"를 action 수로 읽으면 안 되는 이유입니다.</p>
+<h3 id="lab-1-3-같은-action을-두-번-셔플-재사용과-캐시">LAB 1-3. 같은 action을 두 번: 셔플 재사용과 캐시<a class="headerlink" href="#lab-1-3-같은-action을-두-번-셔플-재사용과-캐시" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>spy<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s">from lab_session import session, _rest</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s">spark = session(ui=True, conf={"spark.sql.adaptive.enabled": "false", "spark.sql.shuffle.partitions": "3"})</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="s">orders = spark.createDataFrame(</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="s">    [(i, f"c{i % 3}", i * 100) for i in range(1, 13)], "event_id INT, customer STRING, amount INT")</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="s">agg = orders.groupBy("customer").count()</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="s">agg.collect(); agg.collect()</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="s">other = orders.groupBy("customer").count()          # 같은 식이지만 새 DataFrame</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="s">other.collect()</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="s">for j in sorted(_rest(spark, "/jobs"), key=lambda j: j["jobId"]):</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="s">    print(f"작업 {j['jobId']}: 실행 태스크 {j['numTasks'] - j['numSkippedTasks']}, 건너뛴 스테이지 {j['numSkippedStages']}")</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="s">cached = orders.groupBy("customer").count().cache()</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="s">print("cache() 직후 캐시된 RDD 수:", spark.sparkContext._jsc.sc().getRDDStorageInfo().__len__())</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="s">cached.count()</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="s">info = spark.sparkContext._jsc.sc().getRDDStorageInfo()</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="s">print("첫 action 후 캐시된 파티션:", info[0].numCachedPartitions(), "/", info[0].numPartitions())</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="s">PY</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>작업 0: 실행 태스크 5, 건너뛴 스테이지 0
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>작업 1: 실행 태스크 3, 건너뛴 스테이지 1
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>작업 2: 실행 태스크 5, 건너뛴 스테이지 0
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>cache() 직후 캐시된 RDD 수: 0
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>첫 action 후 캐시된 파티션: 3 / 3
+</code></pre></div>
+<ul>
+<li>같은 DataFrame 객체(<code>agg</code>)를 다시 <code>collect</code>하면 맵 쪽 스테이지를 건너뛰고 셔플 출력만 다시 읽습니다. 셔플 파일은 실행기가 살아 있는 동안 남기 때문입니다.</li>
+<li>같은 식이어도 새로 만든 DataFrame(<code>other</code>)은 처음부터 다시 계산합니다.</li>
+<li><code>cache()</code>는 지연 실행입니다. 호출 직후에는 저장된 것이 없고, 첫 action이 파티션을 채웁니다.</li>
+</ul>
+<h3 id="lab-1-4-계보에서-좁은-의존성과-셔플-찾기">LAB 1-4. 계보에서 좁은 의존성과 셔플 찾기<a class="headerlink" href="#lab-1-4-계보에서-좁은-의존성과-셔플-찾기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>spy<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="s">import re</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="s">from lab_session import session</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="s">spark = session(conf={"spark.sql.adaptive.enabled": "false", "spark.sql.shuffle.partitions": "3"})</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="s">orders = spark.createDataFrame(</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="s">    [(i, f"c{i % 3}", i * 100) for i in range(1, 13)], "event_id INT, customer STRING, amount INT").repartition(4)</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="s">agg = orders.groupBy("customer").count()</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="s">for line in agg.rdd.toDebugString().decode().splitlines():</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="s">    print(re.sub(r"\[\d+\].*", "", line))</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="s">PY</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>(3) MapPartitionsRDD
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a> |  MapPartitionsRDD
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a> |  SQLExecutionRDD
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a> |  MapPartitionsRDD
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a> |  ShuffledRowRDD
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a> +-(4) MapPartitionsRDD
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    |  MapPartitionsRDD
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    |  ShuffledRowRDD
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    +-(2) MapPartitionsRDD
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>       |  MapPartitionsRDD
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>       |  MapPartitionsRDD
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>       |  MapPartitionsRDD
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>       |  MapPartitionsRDD
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>       |  MapPartitionsRDD
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>       |  PythonRDD
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>       |  ParallelCollectionRDD
+</code></pre></div>
+<ul>
+<li><code>(N)</code>은 그 구간의 파티션 수, <code>+-</code>로 들여쓰기가 한 단계 깊어지는 곳이 <strong>셔플 경계</strong>입니다. <code>ShuffledRowRDD</code>가 두 번 보이고 파티션이 2 → 4 → 3으로 바뀝니다.</li>
+<li>같은 들여쓰기 안의 <code>MapPartitionsRDD</code> 여러 개는 좁은 의존성이라 한 태스크 안에서 이어서 실행됩니다.</li>
+</ul>
+<h3 id="lab-1-5-파티션-수를-바꿔도-결과는-같아야-한다">LAB 1-5. 파티션 수를 바꿔도 결과는 같아야 한다<a class="headerlink" href="#lab-1-5-파티션-수를-바꿔도-결과는-같아야-한다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>spy<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="s">from lab_session import session</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="s">from pyspark.sql import functions as F</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="s">spark = session()</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="s">base = spark.createDataFrame([(i, i % 4, i * 10) for i in range(1, 101)], "id INT, k INT, v INT")</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="s">for n in [1, 2, 8]:</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="s">    df = base.repartition(n)</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="s">    r = df.groupBy("k").agg(F.sum("v").alias("s")).orderBy("k").collect()</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="s">    ids = df.agg(F.sum("id"), F.count("id")).first()</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="s">    print(f"파티션 {n}: 실제 {df.rdd.getNumPartitions()}개, 그룹 합 {[x.s for x in r]}, id 합·개수 {tuple(ids)}")</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="s">PY</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>파티션 1: 실제 1개, 그룹 합 [13000, 12250, 12500, 12750], id 합·개수 (5050, 100)
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>파티션 2: 실제 2개, 그룹 합 [13000, 12250, 12500, 12750], id 합·개수 (5050, 100)
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>파티션 8: 실제 8개, 그룹 합 [13000, 12250, 12500, 12750], id 합·개수 (5050, 100)
+</code></pre></div>
+<p>파티션 수는 병렬성과 태스크 수만 바꿉니다. 결과가 달라진다면 순서에 의존하는 코드(<code>first</code>, <code>limit</code> 없이 정렬 안 한 출력)나 비결정적 함수가 있다는 신호입니다. 출력 순서는 계약이 아니므로 비교할 때 <code>orderBy</code>를 붙였습니다.</p>
+<h3 id="lab-1-6-재계산과-부수-효과-누산기와-태스크-재시도">LAB 1-6. 재계산과 부수 효과: 누산기와 태스크 재시도<a class="headerlink" href="#lab-1-6-재계산과-부수-효과-누산기와-태스크-재시도" title="Permanent link">&para;</a></h3>
+<p><code>local[2,3]</code>은 태스크 슬롯 2개에 <strong>태스크당 최대 3번 시도</strong>를 허용합니다(local 모드 기본은 재시도 없음). 파티션 0의 첫 시도를 일부러 실패시키고, 태스크마다 파일에 한 줄씩 남깁니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>spy<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s">from pyspark import TaskContext</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="s">from lab_session import session, workdir</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="s">d = workdir("l01")</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="s">spark = session(master="local[2,3]")</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="s">sc = spark.sparkContext</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="s">log = d / "side-effects.txt"</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="s">def charge(rows):</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="s">    tc, rows = TaskContext.get(), list(rows)</span>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="s">    with open(log, "a") as f:</span>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="s">        f.write(f"partition={tc.partitionId()} attempt={tc.attemptNumber()} rows={len(rows)}\n")</span>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="s">    if tc.partitionId() == 0 and tc.attemptNumber() == 0:</span>
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="s">        raise RuntimeError("일부러 낸 첫 시도 실패")</span>
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="s">    return rows</span>
+<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="s">print("합계:", sc.parallelize(range(1, 13), 3).mapPartitions(charge).sum())</span>
+<a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="s">print("".join(sorted(log.read_text().splitlines(True))), end="")</span>
+<a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>
+<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="s">calls = sc.accumulator(0)</span>
+<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a><span class="s">def touch(x):</span>
+<a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="s">    calls.add(1)</span>
+<a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="s">    return x</span>
+<a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a><span class="s">plain = sc.parallelize(range(12), 3).map(touch)</span>
+<a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a><span class="s">plain.count(); plain.sum()</span>
+<a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a><span class="s">print("cache 없이 action 2번 → map 호출", calls.value)</span>
+<a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a><span class="s">calls2 = sc.accumulator(0)</span>
+<a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a><span class="s">def touch2(x):</span>
+<a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a><span class="s">    calls2.add(1)</span>
+<a id="__codelineno-10-28" name="__codelineno-10-28" href="#__codelineno-10-28"></a><span class="s">    return x</span>
+<a id="__codelineno-10-29" name="__codelineno-10-29" href="#__codelineno-10-29"></a><span class="s">kept = sc.parallelize(range(12), 3).map(touch2).cache()</span>
+<a id="__codelineno-10-30" name="__codelineno-10-30" href="#__codelineno-10-30"></a><span class="s">kept.count(); kept.sum()</span>
+<a id="__codelineno-10-31" name="__codelineno-10-31" href="#__codelineno-10-31"></a><span class="s">print("cache 후 action 2번 → map 호출", calls2.value)</span>
+<a id="__codelineno-10-32" name="__codelineno-10-32" href="#__codelineno-10-32"></a><span class="s">PY</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>합계: 78
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>partition=0 attempt=0 rows=4
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>partition=0 attempt=1 rows=4
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>partition=1 attempt=0 rows=4
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>partition=2 attempt=0 rows=4
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>cache 없이 action 2번 → map 호출 24
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>cache 후 action 2번 → map 호출 12
+</code></pre></div>
+<ul>
+<li>합계 78(1~12의 합)은 정확합니다. 그러나 파티션 0은 <code>attempt=0</code>과 <code>attempt=1</code> 두 줄이 남았습니다. 실패한 시도가 외부에 쓴 것은 Spark가 지우지 않습니다.</li>
+<li>캐시가 없으면 action마다 계보 전체를 다시 실행해 <code>map</code>이 24번 불립니다. 캐시하면 12번입니다. 누산기를 변환 안에서 쓰면 이렇게 재계산 횟수만큼 더해지므로, 정확한 수는 action(<code>foreach</code>) 안에서만 셉니다.</li>
+</ul>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>action 1번 ≠ 작업 1개</td>
+<td><code>take</code>·<code>show</code>의 점진적 조회, broadcast·통계 수집, AQE가 작업을 더 만듦</td>
+<td>작업 수 대신 SQL 실행 ID 단위로 묶어 봄(<a href="../06-operations/">06</a>)</td>
+</tr>
+<tr>
+<td>재계산은 입력이 그대로일 때만 같은 결과</td>
+<td>계보는 "어떻게 만드는지"만 기억. 원본 파일이 바뀌거나 지워지면 다른 값이 나오거나 실패</td>
+<td>원본을 덮어쓰지 않음, 중요 중간 결과는 파일로 저장·체크포인트</td>
+</tr>
+<tr>
+<td>태스크 재시도는 외부 부수 효과를 반복</td>
+<td>클러스터 기본 <code>spark.task.maxFailures=4</code>. Spark는 태스크 안의 외부 쓰기를 되돌리지 않음</td>
+<td>외부 쓰기는 업무 키로 멱등하게, 결과는 Spark 싱크로 쓰기</td>
+</tr>
+<tr>
+<td>local 모드는 기본 재시도 없음</td>
+<td><code>local[N]</code>은 실패 1번이면 작업 실패</td>
+<td>재시도 동작을 보려면 <code>local[N,F]</code></td>
+</tr>
+<tr>
+<td>캐시는 지연·용량 제한</td>
+<td>첫 action 때 채워짐. 메모리가 모자라면 디스크로 내리거나 버리고 다시 계산</td>
+<td>두 번 이상 쓰는 것만 캐시, 다 쓰면 <code>unpersist()</code></td>
+</tr>
+<tr>
+<td>셔플 파티션 기본 200</td>
+<td>작은 데이터에서는 빈 태스크가 많음</td>
+<td>AQE 파티션 합치기(기본 켜짐) 또는 값 조정(<a href="../03-shuffle-joins/">03</a>)</td>
+</tr>
+<tr>
+<td>비결정적 함수는 재계산 때 값이 바뀔 수 있음</td>
+<td><code>rand()</code>는 파티션 번호에 따라 달라지고, 외부 조회·현재 시각은 실행 시점마다 다름</td>
+<td>업무 ID에서 값을 유도하거나 한 번 계산해 저장</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>같은 쿼리인데 두 번째가 훨씬 빠름</td>
+<td>셔플 출력 재사용(건너뛴 스테이지) 또는 캐시</td>
+<td>REST <code>/jobs</code>의 <code>numSkippedStages</code>, Storage 탭</td>
+</tr>
+<tr>
+<td>작업 하나에 태스크가 200개 넘게 생김</td>
+<td>셔플 파티션 기본값 200</td>
+<td><code>spark.conf.get("spark.sql.shuffle.partitions")</code>, AQE 설정</td>
+</tr>
+<tr>
+<td>외부 테이블에 행이 중복됨</td>
+<td>태스크 재시도·재계산 중 외부 쓰기</td>
+<td>스테이지의 실패 태스크 수, <code>TaskContext.attemptNumber()</code> 로그</td>
+</tr>
+<tr>
+<td>누산기 값이 예상보다 큼</td>
+<td>변환 안 누산기가 재계산마다 더해짐</td>
+<td>캐시 여부, action 횟수</td>
+</tr>
+<tr>
+<td><code>cache()</code>했는데 Storage 탭이 비어 있음</td>
+<td>아직 action이 없음</td>
+<td><code>getRDDStorageInfo()</code>, action 한 번 실행</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>df.filter(...).select(...)</code>만 실행했는데 실행기 CPU가 움직이지 않습니다. 정상인가요?</li>
+<li>스테이지 3개, 태스크 2·4·3개인 작업에서 셔플은 몇 번 일어났나요?</li>
+<li><code>show()</code>를 한 번 불렀는데 Spark UI에 작업이 두 개 생겼습니다. 가능한 이유는?</li>
+<li>태스크가 재시도돼도 최종 집계는 맞는데 외부 DB에는 행이 중복됐습니다. Spark가 막아 주지 않는 이유는?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 정상입니다. 변환만 있고 action이 없으므로 작업이 생기지 않습니다.
+2. 두 번입니다. 스테이지 경계마다 셔플이 하나씩 있습니다.
+3. `show()`는 내부적으로 `take`처럼 일부 파티션부터 읽고 모자라면 작업을 다시 냅니다(LAB 1-2). broadcast 준비 작업이 따로 생길 수도 있습니다.
+4. Spark는 결과 파티션을 계보로 다시 계산할 뿐, 태스크가 외부에 한 일을 알지 못하고 되돌리지도 않습니다. 외부 쓰기는 업무 키로 멱등하게 만들어야 합니다.
+
+</details>
+
+<hr />
+<p><a href="../00-overview-first-job/">← 00 개요</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../02-sql-catalyst/">다음: 02 SQL·Catalyst →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../00-overview-first-job/" class="md-footer__link md-footer__link--prev" aria-label="이전: 00. Spark로 주문 여섯 건을 고객별로 더해 보기">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                00. Spark로 주문 여섯 건을 고객별로 더해 보기
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../02-sql-catalyst/" class="md-footer__link md-footer__link--next" aria-label="다음: 02. SQL과 Catalyst — 실행 계획에서 조인이 바뀐 이유">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                02. SQL과 Catalyst — 실행 계획에서 조인이 바뀐 이유
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,3081 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/managed-cloud/gcp/lessons/03-gke/">
+      
+      
+        <link rel="prev" href="../02-network/">
+      
+      
+        <link rel="next" href="../04-cloud-sql/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>GCP 03. GKE — 존 클러스터·노드 풀·업그레이드·Workload Identity - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#gcp-03-gke--존-클러스터노드-풀업그레이드workload-identity" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              GCP 03. GKE — 존 클러스터·노드 풀·업그레이드·Workload Identity
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_16" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_16" id="__nav_16_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_16_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_16">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    매니지드 클라우드 운영
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    업무별 학습 순서
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 강의
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../aws/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../aws-reliability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS 운영 심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_16_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_16_6" id="__nav_16_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_16_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_16_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    GCP
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 환경 준비 — gcloud·kubectl·인증 플러그인·로그인
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_16_6_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_16_6_3" id="__nav_16_6_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_16_6_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_16_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-project-guardrails/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 00. 실습 프로젝트·결제 연결·예산 알림
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-iam/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 01. IAM — 서비스 계정 impersonation과 거부 원인 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 02. 네트워크 — 커스텀 VPC·보조 대역·방화벽·Cloud NAT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 03. GKE — 존 클러스터·노드 풀·업그레이드·Workload Identity
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 03. GKE — 존 클러스터·노드 풀·업그레이드·Workload Identity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-gcp에서의-이름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. GCP에서의 이름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-실습-비용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 실습 비용
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-준비" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 준비
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-채널의-버전-보고-기본보다-낮은-버전으로-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. 채널의 버전 보고, 기본보다 낮은 버전으로 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-무엇이-만들어졌나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. 무엇이 만들어졌나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-워크로드와-노드-풀-크기-조정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. 워크로드와 노드 풀 크기 조정
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-4-workload-identity-federation--k8s-sa에-gcp-권한-주기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-4. Workload Identity Federation — K8s SA에 GCP 권한 주기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-5-유지보수-창-서지-설정-control-plane-업그레이드" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-5. 유지보수 창, 서지 설정, control plane 업그레이드
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 정리
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약함정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약·함정
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-cloud-sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 04. Cloud SQL for PostgreSQL — 생성·백업·PITR 클론·재시작
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 05. Cloud Monitoring·Logging — 알림 정책, 로그 쿼리, 감사 로그
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-cost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 06. 비용 — 라벨·고아 리소스·Recommender·요금 카탈로그
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-incident-drills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 07. 장애 훈련 — 노드 VM 삭제·DB 재시작·권한 회수·할당량·범인 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/basics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../gcp-reliability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GCP 운영 심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../azure/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Azure
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-gcp에서의-이름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. GCP에서의 이름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-실습-비용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 실습 비용
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-준비" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 준비
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-채널의-버전-보고-기본보다-낮은-버전으로-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. 채널의 버전 보고, 기본보다 낮은 버전으로 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-무엇이-만들어졌나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. 무엇이 만들어졌나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-워크로드와-노드-풀-크기-조정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. 워크로드와 노드 풀 크기 조정
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-4-workload-identity-federation--k8s-sa에-gcp-권한-주기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-4. Workload Identity Federation — K8s SA에 GCP 권한 주기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-5-유지보수-창-서지-설정-control-plane-업그레이드" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-5. 유지보수 창, 서지 설정, control plane 업그레이드
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 정리
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약함정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약·함정
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/managed-cloud/gcp/lessons/03-gke.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="gcp-03-gke--존-클러스터노드-풀업그레이드workload-identity">GCP 03. GKE — 존 클러스터·노드 풀·업그레이드·Workload Identity<a class="headerlink" href="#gcp-03-gke--존-클러스터노드-풀업그레이드workload-identity" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#local-03">로컬 예제와 예상 출력</a> · <a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../02-network/">← GCP 02</a> · <a href="../../">GCP 코스</a> · <a href="../../../shared/lessons/03-kubernetes/">공통 강의 03</a> · <a href="../04-cloud-sql/">다음: GCP 04 Cloud SQL →</a></p>
+<p><strong>한 줄 요약:</strong> 02의 VPC 보조 대역을 쓰는 <strong>Standard 존 클러스터(e2-medium 2대, 사설 노드)</strong>를 만들고, 노드 풀 크기 조정·유지보수 창·control plane 업그레이드·Workload Identity Federation을 실습합니다. 관리 수수료는 <strong>월 $74.40 무료 크레딧</strong>으로 상쇄됩니다.</p>
+<h2 id="1-gcp에서의-이름">1. GCP에서의 이름<a class="headerlink" href="#1-gcp에서의-이름" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>공통 개념</th>
+<th>GKE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>모드</td>
+<td><strong>Standard</strong>(노드 직접 관리) / <strong>Autopilot</strong>(노드까지 Google, 파드 요청량 과금)</td>
+</tr>
+<tr>
+<td>위치</td>
+<td>존 클러스터(control plane 1개 존) / 리전 클러스터(3개 존, 무료 크레딧 대상 아님)</td>
+</tr>
+<tr>
+<td>노드 풀</td>
+<td>Node pool = Managed Instance Group (MIG)</td>
+</tr>
+<tr>
+<td>버전 정책</td>
+<td>Release channel (Rapid·Regular·Stable·Extended) + 유지보수 창·제외 기간</td>
+</tr>
+<tr>
+<td>워크로드 신원</td>
+<td>Workload Identity Federation for GKE (<code>PROJECT.svc.id.goog</code> 풀)</td>
+</tr>
+<tr>
+<td>노드 자동 복구·업그레이드</td>
+<td>노드 풀 옵션 (기본 켜짐)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>그림 3-1. 물리 구조: Google 관리 control plane과 내 프로젝트의 노드</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph G["Google 관리"]
+        CP["control plane (us-central1-a)&lt;br/&gt;공인 엔드포인트"]
+    end
+    subgraph P["내 프로젝트 · VPC efl...-vpc"]
+        subgraph MIG["node pool default-pool (MIG)"]
+            N1["e2-medium&lt;br/&gt;노드 IP 10.30.x&lt;br/&gt;파드 IP 10.64.x"]
+            N2["e2-medium"]
+        end
+        NAT["Cloud NAT"]
+    end
+    N1 &amp; N2 --&gt; CP
+    N1 --&gt; NAT
+    ME["kubectl (gke-gcloud-auth-plugin)"] --&gt; CP</code></pre>
+<p><strong>그림 3-2. 논리 구조: GKE 클러스터를 이루는 객체</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    CL["GKE 클러스터 (zonal)&lt;br/&gt;릴리스 채널"] --&gt;|"가짐"| NP["노드 풀 default-pool&lt;br/&gt;e2-medium × 2"]
+    NP --&gt;|"구현"| MIG["관리형 인스턴스 그룹 (MIG)"]
+    CL --&gt;|"VPC-native"| SN["서브넷 + 보조 대역&lt;br/&gt;pods · services"]
+    CL --&gt;|"워크로드 아이덴티티 풀"| WI["PROJECT.svc.id.goog"]
+    WI --&gt;|"주체 principal://…/ns/default/sa/net-reader"| KSA["K8s 서비스 계정"]
+    KSA --&gt;|"IAM 역할 직접 부여"| ROLE["roles/compute.viewer"]
+    NP --&gt;|"노드 SA"| NSA["노드 서비스 계정"]</code></pre>
+<h2 id="2-실습-비용">2. 실습 비용<a class="headerlink" href="#2-실습-비용" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>리소스</th>
+<th>요금(us-central1)</th>
+<th>무료 혜택</th>
+<th>공식 요금</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>클러스터 관리 수수료</td>
+<td>$0.10/시간 (연장 지원 $0.60)</td>
+<td><strong>결제 계정당 월 $74.40 크레딧</strong> = 존 클러스터 1개 상시</td>
+<td><a href="https://cloud.google.com/kubernetes-engine/pricing">GKE 요금</a></td>
+</tr>
+<tr>
+<td>노드 e2-medium × 2</td>
+<td>약 $0.0335/시간 × 2</td>
+<td>체험 크레딧</td>
+<td><a href="https://cloud.google.com/compute/vm-instance-pricing">VM 요금</a></td>
+</tr>
+<tr>
+<td>노드 부팅 디스크 pd-balanced 30GB × 2</td>
+<td>GB당 월 $0.10 → 시간당 약 $0.008</td>
+<td>—</td>
+<td><a href="https://cloud.google.com/compute/disks-image-pricing">디스크 요금</a></td>
+</tr>
+<tr>
+<td>Cloud NAT</td>
+<td>노드 2대 × $0.0014/시간 + 외부 IP 1개 $0.005/시간 + $0.045/GiB</td>
+<td>—</td>
+<td><a href="https://cloud.google.com/nat/pricing">Cloud NAT 요금</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>고정분 약 $0.083/시간</strong>입니다. 관리비 크레딧을 소진하면 시간당 $0.10가 추가됩니다. NAT 처리량, 전송, 로그, 업그레이드 중 임시 노드는 별도입니다.</p>
+<h2 id="3-준비">3. 준비<a class="headerlink" href="#3-준비" title="Permanent link">&para;</a></h2>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>managed-cloud/gcp/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$VPC</span><span class="s2"> </span><span class="nv">$SUBNET</span><span class="s2">"</span><span class="w">                                     </span><span class="c1"># 02에서 만든 값</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>gke-gcloud-auth-plugin<span class="w"> </span>--version<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kubectl<span class="w"> </span>version<span class="w"> </span>--client<span class="w">   </span><span class="c1"># 환경 준비 문서 참고</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nv">CLUSTER</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PREFIX</span><span class="s2">-gke"</span><span class="p">;</span><span class="w"> </span>lab_save<span class="w"> </span>CLUSTER<span class="w"> </span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span>
+</code></pre></div>
+<h2 id="4-lab">4. LAB<a class="headerlink" href="#4-lab" title="Permanent link">&para;</a></h2>
+<h3 id="lab-3-1-채널의-버전-보고-기본보다-낮은-버전으로-만들기">LAB 3-1. 채널의 버전 보고, 기본보다 낮은 버전으로 만들기<a class="headerlink" href="#lab-3-1-채널의-버전-보고-기본보다-낮은-버전으로-만들기" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>gcloud<span class="w"> </span>container<span class="w"> </span>get-server-config<span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>--flatten<span class="o">=</span>channels<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>--filter<span class="o">=</span><span class="s2">"channels.channel=REGULAR"</span><span class="w"> </span>--format<span class="o">=</span><span class="s2">"yaml(channels.channel, channels.defaultVersion, channels.validVersions)"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nv">K_DEFAULT</span><span class="o">=</span><span class="k">$(</span>gcloud<span class="w"> </span>container<span class="w"> </span>get-server-config<span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>--flatten<span class="o">=</span>channels<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span>--filter<span class="o">=</span><span class="s2">"channels.channel=REGULAR"</span><span class="w"> </span>--format<span class="o">=</span><span class="s2">"value(channels.defaultVersion)"</span><span class="k">)</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nv">K_OLD</span><span class="o">=</span><span class="k">$(</span>gcloud<span class="w"> </span>container<span class="w"> </span>get-server-config<span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>--flatten<span class="o">=</span>channels<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>--filter<span class="o">=</span><span class="s2">"channels.channel=REGULAR"</span><span class="w"> </span>--format<span class="o">=</span><span class="s2">"value(channels.validVersions)"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span><span class="s1">';,'</span><span class="w"> </span><span class="s1">'\n\n'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-V<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span>-v<span class="w"> </span><span class="nv">d</span><span class="o">=</span><span class="s2">"</span><span class="nv">$K_DEFAULT</span><span class="s2">"</span><span class="w"> </span><span class="s1">'$0 &lt; d'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"기본 </span><span class="nv">$K_DEFAULT</span><span class="s2"> / 생성 </span><span class="si">${</span><span class="nv">K_OLD</span><span class="k">:-</span><span class="nv">$K_DEFAULT</span><span class="si">}</span><span class="s2">"</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>create<span class="w"> </span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span>--release-channel<span class="o">=</span>regular<span class="w"> </span>--cluster-version<span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">K_OLD</span><span class="k">:-</span><span class="nv">$K_DEFAULT</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">  </span>--network<span class="o">=</span><span class="s2">"</span><span class="nv">$VPC</span><span class="s2">"</span><span class="w"> </span>--subnetwork<span class="o">=</span><span class="s2">"</span><span class="nv">$SUBNET</span><span class="s2">"</span><span class="w"> </span>--enable-ip-alias<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span>--cluster-secondary-range-name<span class="o">=</span>pods<span class="w"> </span>--services-secondary-range-name<span class="o">=</span>services<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span>--enable-private-nodes<span class="w"> </span>--master-ipv4-cidr<span class="o">=</span><span class="m">172</span>.16.0.32/28<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">  </span>--num-nodes<span class="o">=</span><span class="m">2</span><span class="w"> </span>--machine-type<span class="o">=</span>e2-medium<span class="w"> </span>--disk-type<span class="o">=</span>pd-balanced<span class="w"> </span>--disk-size<span class="o">=</span><span class="m">30</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">  </span>--workload-pool<span class="o">=</span><span class="s2">"</span><span class="nv">$PROJECT</span><span class="s2">.svc.id.goog"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">  </span>--labels<span class="o">=</span><span class="s2">"</span><span class="nv">$LABELS</span><span class="s2">"</span><span class="w">                                      </span><span class="c1"># 5~10분</span>
+</code></pre></div>
+<p><code>--enable-private-nodes</code>: 노드에 외부 IP가 없고, 02의 Cloud NAT로 나갑니다. control plane 엔드포인트는 공인으로 남아 내 PC에서 <code>kubectl</code>이 됩니다.</p>
+<h3 id="lab-3-2-무엇이-만들어졌나">LAB 3-2. 무엇이 만들어졌나<a class="headerlink" href="#lab-3-2-무엇이-만들어졌나" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>describe<span class="w"> </span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>--format<span class="o">=</span><span class="s1">'yaml(currentMasterVersion, currentNodeVersion, releaseChannel, location, ipAllocationPolicy.clusterSecondaryRangeName, workloadIdentityConfig, privateClusterConfig.enablePrivateNodes)'</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>gcloud<span class="w"> </span>container<span class="w"> </span>node-pools<span class="w"> </span>list<span class="w"> </span>--cluster<span class="o">=</span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>gcloud<span class="w"> </span>compute<span class="w"> </span>instance-groups<span class="w"> </span>managed<span class="w"> </span>list<span class="w"> </span>--filter<span class="o">=</span><span class="s2">"name~gke-</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w">   </span><span class="c1"># 노드 풀 = MIG</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>get-credentials<span class="w"> </span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>kubectl<span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>-o<span class="w"> </span>wide<span class="w">                                </span><span class="c1"># INTERNAL-IP 10.30.x, EXTERNAL-IP &lt;none&gt;</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-A<span class="w"> </span>-o<span class="w"> </span>wide<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w">                       </span><span class="c1"># Pod IP 10.64.x (보조 대역)</span>
+</code></pre></div>
+<h3 id="lab-3-3-워크로드와-노드-풀-크기-조정">LAB 3-3. 워크로드와 노드 풀 크기 조정<a class="headerlink" href="#lab-3-3-워크로드와-노드-풀-크기-조정" title="Permanent link">&para;</a></h3>
+<p>파드의 Ready 개수와 실제 요청 성공을 구분하세요. <a href="../../../gcp-reliability/lessons/08-rollout/">08강 준비 검사</a>와 <a href="../../../gcp-reliability/practice/">선택 실습</a>에서 변경 도중 요청을 계속 보낼 수 있습니다. <a href="../../../gcp-reliability/lessons/10-node-upgrade/">10강</a>에서 퇴거와 노드 소실도 비교합니다.</p>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kubectl<span class="w"> </span>create<span class="w"> </span>deployment<span class="w"> </span>web<span class="w"> </span>--image<span class="o">=</span>nginx:1.29.8<span class="w"> </span>--replicas<span class="o">=</span><span class="m">4</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>kubectl<span class="w"> </span><span class="nb">wait</span><span class="w"> </span>--for<span class="o">=</span><span class="nv">condition</span><span class="o">=</span>available<span class="w"> </span>deploy/web<span class="w"> </span>--timeout<span class="o">=</span>180s
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-o<span class="w"> </span>wide
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>resize<span class="w"> </span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--node-pool<span class="o">=</span>default-pool<span class="w"> </span>--num-nodes<span class="o">=</span><span class="m">3</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>--quiet
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>kubectl<span class="w"> </span>get<span class="w"> </span>nodes
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>resize<span class="w"> </span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--node-pool<span class="o">=</span>default-pool<span class="w"> </span>--num-nodes<span class="o">=</span><span class="m">2</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>--quiet
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>gcloud<span class="w"> </span>container<span class="w"> </span>operations<span class="w"> </span>list<span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>--limit<span class="o">=</span><span class="m">5</span><span class="w"> </span>--sort-by<span class="o">=</span>~startTime<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span>--format<span class="o">=</span><span class="s1">'table(name, operationType, status, startTime)'</span>
+</code></pre></div>
+<p>오토스케일러를 켜려면 <code>gcloud container node-pools update default-pool --cluster="$CLUSTER" --zone="$ZONE" --enable-autoscaling --min-nodes=1 --max-nodes=3</code>입니다.</p>
+<h3 id="lab-3-4-workload-identity-federation--k8s-sa에-gcp-권한-주기">LAB 3-4. Workload Identity Federation — K8s SA에 GCP 권한 주기<a class="headerlink" href="#lab-3-4-workload-identity-federation--k8s-sa에-gcp-권한-주기" title="Permanent link">&para;</a></h3>
+<p>GKE는 K8s 서비스 계정을 <strong>그대로 IAM principal</strong>로 쓸 수 있습니다. GCP 서비스 계정을 따로 만들 필요가 없습니다.</p>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>kubectl<span class="w"> </span>create<span class="w"> </span>serviceaccount<span class="w"> </span>net-reader
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>gcloud<span class="w"> </span>projects<span class="w"> </span>add-iam-policy-binding<span class="w"> </span><span class="s2">"</span><span class="nv">$PROJECT</span><span class="s2">"</span><span class="w"> </span>--role<span class="o">=</span>roles/compute.viewer<span class="w"> </span>--condition<span class="o">=</span>None<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>--member<span class="o">=</span><span class="s2">"principal://iam.googleapis.com/projects/</span><span class="nv">$PROJECT_NUMBER</span><span class="s2">/locations/global/workloadIdentityPools/</span><span class="nv">$PROJECT</span><span class="s2">.svc.id.goog/subject/ns/default/sa/net-reader"</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>kubectl<span class="w"> </span>run<span class="w"> </span>wi-test<span class="w"> </span>--rm<span class="w"> </span>-i<span class="w"> </span>--restart<span class="o">=</span>Never<span class="w"> </span>--image<span class="o">=</span>google/cloud-sdk:594.0.1-slim<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span>--overrides<span class="o">=</span><span class="s1">'{"spec":{"serviceAccountName":"net-reader"}}'</span><span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span>gcloud<span class="w"> </span>compute<span class="w"> </span>networks<span class="w"> </span>list<span class="w"> </span>--project<span class="o">=</span><span class="s2">"</span><span class="nv">$PROJECT</span><span class="s2">"</span><span class="w">            </span><span class="c1"># 성공</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>kubectl<span class="w"> </span>run<span class="w"> </span>wi-test2<span class="w"> </span>--rm<span class="w"> </span>-i<span class="w"> </span>--restart<span class="o">=</span>Never<span class="w"> </span>--image<span class="o">=</span>google/cloud-sdk:594.0.1-slim<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span>gcloud<span class="w"> </span>compute<span class="w"> </span>networks<span class="w"> </span>list<span class="w"> </span>--project<span class="o">=</span><span class="s2">"</span><span class="nv">$PROJECT</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-2<span class="w">   </span><span class="c1"># default SA: 거부</span>
+</code></pre></div>
+<p>파드 안에서 메타데이터 서버(<code>169.254.169.254</code>)를 부르면 GKE 메타데이터 서버가 가로채 K8s SA에 해당하는 토큰을 줍니다. 노드의 Compute SA 권한은 파드에 노출되지 않습니다.</p>
+<h3 id="lab-3-5-유지보수-창-서지-설정-control-plane-업그레이드">LAB 3-5. 유지보수 창, 서지 설정, control plane 업그레이드<a class="headerlink" href="#lab-3-5-유지보수-창-서지-설정-control-plane-업그레이드" title="Permanent link">&para;</a></h3>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>update<span class="w"> </span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>--maintenance-window-start<span class="o">=</span><span class="m">2026</span>-01-03T18:00:00Z<span class="w"> </span>--maintenance-window-end<span class="o">=</span><span class="m">2026</span>-01-03T22:00:00Z<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>--maintenance-window-recurrence<span class="o">=</span><span class="s2">"FREQ=WEEKLY;BYDAY=SA,SU"</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>gcloud<span class="w"> </span>container<span class="w"> </span>node-pools<span class="w"> </span>update<span class="w"> </span>default-pool<span class="w"> </span>--cluster<span class="o">=</span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span>--max-surge-upgrade<span class="o">=</span><span class="m">1</span><span class="w"> </span>--max-unavailable-upgrade<span class="o">=</span><span class="m">0</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>upgrade<span class="w"> </span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>--master<span class="w"> </span>--cluster-version<span class="o">=</span><span class="s2">"</span><span class="nv">$K_DEFAULT</span><span class="s2">"</span><span class="w"> </span>--quiet<span class="w">   </span><span class="c1"># 5~10분</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>kubectl<span class="w"> </span>version<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>upgrade<span class="w"> </span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>--node-pool<span class="o">=</span>default-pool<span class="w"> </span>--quiet<span class="w">               </span><span class="c1"># 노드 교체 10분+</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>kubectl<span class="w"> </span>get<span class="w"> </span>nodes
+</code></pre></div>
+<p>유지보수 창 시각은 UTC입니다(토·일 18~22시 UTC = 일·월 03~07시 KST). 릴리스 채널에 등록된 클러스터는 이 창 안에서 <strong>자동 업그레이드</strong>됩니다. 수동 업그레이드는 창과 무관하게 즉시 실행됩니다.</p>
+<h2 id="5-정리">5. 정리<a class="headerlink" href="#5-정리" title="Permanent link">&para;</a></h2>
+<p>07 장애 훈련을 이어서 하면 남겨 둡니다.</p>
+<!-- lab: paid tier=cloud -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>kubectl<span class="w"> </span>delete<span class="w"> </span>deployment<span class="w"> </span>web<span class="w"> </span>--ignore-not-found
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>gcloud<span class="w"> </span>projects<span class="w"> </span>remove-iam-policy-binding<span class="w"> </span><span class="s2">"</span><span class="nv">$PROJECT</span><span class="s2">"</span><span class="w"> </span>--role<span class="o">=</span>roles/compute.viewer<span class="w"> </span>--condition<span class="o">=</span>None<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>--member<span class="o">=</span><span class="s2">"principal://iam.googleapis.com/projects/</span><span class="nv">$PROJECT_NUMBER</span><span class="s2">/locations/global/workloadIdentityPools/</span><span class="nv">$PROJECT</span><span class="s2">.svc.id.goog/subject/ns/default/sa/net-reader"</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>delete<span class="w"> </span><span class="s2">"</span><span class="nv">$CLUSTER</span><span class="s2">"</span><span class="w"> </span>--zone<span class="o">=</span><span class="s2">"</span><span class="nv">$ZONE</span><span class="s2">"</span><span class="w"> </span>--quiet<span class="w">     </span><span class="c1"># 5분 안팎</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>gcloud<span class="w"> </span>container<span class="w"> </span>clusters<span class="w"> </span>list
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>gcloud<span class="w"> </span>compute<span class="w"> </span>disks<span class="w"> </span>list<span class="w"> </span>--filter<span class="o">=</span><span class="s2">"name~pvc-"</span><span class="w">           </span><span class="c1"># PVC가 남긴 디스크가 있으면 삭제</span>
+</code></pre></div>
+<h2 id="6-제약함정">6. 제약·함정<a class="headerlink" href="#6-제약함정" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>함정</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>리전 클러스터</td>
+<td>무료 크레딧 대상 아님. 실습은 존 클러스터</td>
+</tr>
+<tr>
+<td>사설 노드 + NAT 없음</td>
+<td>노드가 이미지를 못 받음 (02 Cloud NAT 필수)</td>
+</tr>
+<tr>
+<td>기본 노드 디스크</td>
+<td>지정하지 않으면 100GB → 비용 3배</td>
+</tr>
+<tr>
+<td><code>--cluster-version</code> 범위</td>
+<td>채널의 <code>validVersions</code> 밖은 거부</td>
+</tr>
+<tr>
+<td>Autopilot 비교</td>
+<td>노드 관리가 없는 대신 파드 요청량 과금, DaemonSet·특권 파드 제약</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gke-gcloud-auth-plugin not found</code></td>
+<td>환경 준비 문서의 플러그인 설치</td>
+</tr>
+<tr>
+<td>노드 풀 생성 실패 <code>IP_SPACE_EXHAUSTED</code></td>
+<td>보조 대역 크기</td>
+</tr>
+<tr>
+<td>파드 <code>ImagePullBackOff</code> (docker.io)</td>
+<td>Cloud NAT, 방화벽 egress 거부 규칙</td>
+</tr>
+<tr>
+<td>WI 테스트가 노드 SA로 동작</td>
+<td>노드 풀 <code>workloadMetadataConfig.mode=GKE_METADATA</code> 확인</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-확인-문제">8. 확인 문제<a class="headerlink" href="#8-확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>이 클러스터를 리전 클러스터로 만들었다면 한 달 관리 수수료는 얼마이고, 왜 크레딧이 적용되지 않나요?</li>
+<li>Workload Identity 없이 파드가 GCP API를 호출하면 어떤 신원으로 호출되나요?</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../02-network/" class="md-footer__link md-footer__link--prev" aria-label="이전: GCP 02. 네트워크 — 커스텀 VPC·보조 대역·방화벽·Cloud NAT">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                GCP 02. 네트워크 — 커스텀 VPC·보조 대역·방화벽·Cloud NAT
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../04-cloud-sql/" class="md-footer__link md-footer__link--next" aria-label="다음: GCP 04. Cloud SQL for PostgreSQL — 생성·백업·PITR 클론·재시작">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                GCP 04. Cloud SQL for PostgreSQL — 생성·백업·PITR 클론·재시작
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

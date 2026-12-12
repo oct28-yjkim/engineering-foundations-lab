@@ -1,0 +1,3398 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/provisioning/terraform/lessons/03-state-plan/">
+      
+      
+        <link rel="prev" href="../02-graph-provider/">
+      
+      
+        <link rel="next" href="../04-modules-lifecycle/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>03. state와 plan 딥다이브 — 장부, 잠금, 저장된 견적서 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#03-state와-plan-딥다이브--장부-잠금-저장된-견적서" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              03. state와 plan 딥다이브 — 장부, 잠금, 저장된 견적서
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_15" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_15" id="__nav_15_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_15_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_15">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    프로비저닝
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/environment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습 환경·모듈
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_15_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terraform
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_15_3" id="__nav_15_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_15_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_15_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Terraform
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terraform — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_15_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_15_3_3" id="__nav_15_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_15_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_15_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-language-values/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. HCL과 값 딥다이브 — 변수·타입·unknown, 그리고 init→plan→apply
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-graph-provider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 의존 그래프와 provider 딥다이브 — 순서는 누가 정하고, 실제 일은 누가 하나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. state와 plan 딥다이브 — 장부, 잠금, 저장된 견적서
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. state와 plan 딥다이브 — 장부, 잠금, 저장된 견적서
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-잠금--비교--저장된-plan-적용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 잠금 → 비교 → 저장된 plan 적용
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-장부-열어-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. 장부 열어 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-serial-lineage-backup의-변화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. serial, lineage, backup의 변화
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-state-명령으로-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. state 명령으로 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-4-잠금-충돌-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-4. 잠금 충돌 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-5-저장된-plan을-json으로-읽고-stale-plan-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-5. 저장된 plan을 JSON으로 읽고, stale plan 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-6-sensitive는-화면만-가린다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-6. sensitive는 화면만 가린다
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-공식-문서소스로-더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 공식 문서·소스로 더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-modules-lifecycle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 모듈과 lifecycle 딥다이브 — 주소를 지키며 고치고, 옮기고, 데려오기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-testing-drift/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 테스트·조건·drift 딥다이브 — 적용 전에 틀린 것을 잡고, 적용 후에 달라진 것을 찾는다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-delivery-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 배포 파이프라인·복구 딥다이브 — 검토한 계획만 적용하고, 중간에 실패하면 state부터 본다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-research-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. Terraform 내부 구조 딥다이브 — 명령 한 번이 소스 코드 어디를 지나가나, 그리고 2주 캡스톤
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terraform 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terraform 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terraform 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terraform 운영 실습: 계획·실행·상태 문제를 증거로 좁히기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terraform 소스·공식 자료 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../terragrunt/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terragrunt
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../openstack/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenStack
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-잠금--비교--저장된-plan-적용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 잠금 → 비교 → 저장된 plan 적용
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-1-장부-열어-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-1. 장부 열어 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-2-serial-lineage-backup의-변화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-2. serial, lineage, backup의 변화
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-3-state-명령으로-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-3. state 명령으로 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-4-잠금-충돌-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-4. 잠금 충돌 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-5-저장된-plan을-json으로-읽고-stale-plan-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-5. 저장된 plan을 JSON으로 읽고, stale plan 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-3-6-sensitive는-화면만-가린다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 3-6. sensitive는 화면만 가린다
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-공식-문서소스로-더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 공식 문서·소스로 더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/provisioning/terraform/lessons/03-state-plan.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="03-state와-plan-딥다이브--장부-잠금-저장된-견적서">03. state와 plan 딥다이브 — 장부, 잠금, 저장된 견적서<a class="headerlink" href="#03-state와-plan-딥다이브--장부-잠금-저장된-견적서" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../02-graph-provider/">← 02 그래프와 provider</a> · <a href="../../learning-path/">학습 순서·지원 범위</a> · <a href="../04-modules-lifecycle/">다음: 04 모듈과 lifecycle →</a></p>
+<p><a href="../../curriculum/">과정</a> · <a href="../../labs/workspaces/">workspace 실습</a> · <a href="../../../shared/labs/">공통 CPU 실험</a> · <a href="../../../shared/environment/">환경 준비</a></p>
+<p><strong>한 줄 요약:</strong> state는 "코드의 이 주소 = 실제 이 객체"를 적은 <strong>장부</strong>입니다. 두 사람이 동시에 장부를 고치지 못하게 <strong>잠금(lock)</strong>을 걸고, 승인한 변경만 실행되도록 <strong>저장된 plan</strong>을 씁니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li><code>terraform.tfstate</code>를 열어 <code>version</code>, <code>serial</code>, <code>lineage</code>, <code>resources</code>가 무엇인지 설명합니다.</li>
+<li>잠금 충돌을 직접 만들고, <code>-lock-timeout</code>으로 기다리는 방법을 확인합니다.</li>
+<li>저장된 plan을 <code>show -json</code>으로 읽고, 장부가 바뀌면 오래된 plan이 거부되는 것을 봅니다.</li>
+<li><code>sensitive</code>가 화면만 가리고 state에는 평문으로 남는다는 것을 확인합니다.</li>
+</ul>
+<p>같은 코드로 state를 여러 개 두는 방법은 <a href="../../labs/workspaces/">workspace별 state·입력 비교 실습</a>에서 이어서 다룹니다.</p>
+<p><a id="tf05"></a></p>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>State</td>
+<td>장부</td>
+<td>주소 → 실제 객체 ID와 마지막으로 본 속성값. 기본 파일 <code>terraform.tfstate</code></td>
+</tr>
+<tr>
+<td>Backend</td>
+<td>장부 보관 장소</td>
+<td>state를 어디에 저장하고 어떻게 잠글지. 기본 <code>local</code>, 실무는 S3·GCS·HCP Terraform 등</td>
+</tr>
+<tr>
+<td><code>lineage</code></td>
+<td>장부 고유번호</td>
+<td>state가 처음 만들어질 때 정해지는 ID. 다른 장부와 섞이지 않게 구별</td>
+</tr>
+<tr>
+<td><code>serial</code></td>
+<td>장부 개정 번호</td>
+<td>쓸 때마다 올라가는 숫자. 같은 lineage 안에서 순서 비교</td>
+</tr>
+<tr>
+<td>State lock</td>
+<td>장부 대출 중 표시</td>
+<td>쓰기 작업 중 다른 실행이 같은 state를 못 쓰게 막음</td>
+</tr>
+<tr>
+<td><code>terraform.tfstate.backup</code></td>
+<td>직전 장부 사본</td>
+<td>local backend가 덮어쓰기 전 남기는 바로 전 버전</td>
+</tr>
+<tr>
+<td>Saved plan</td>
+<td>서명한 견적서</td>
+<td><code>-out</code>으로 저장한 plan 파일. 그대로만 실행됨</td>
+</tr>
+<tr>
+<td>Stale plan</td>
+<td>유효기간 지난 견적서</td>
+<td>plan 이후 장부가 바뀌어 더 이상 적용할 수 없는 plan</td>
+</tr>
+<tr>
+<td><code>sensitive</code></td>
+<td>화면 가림 테이프</td>
+<td>출력에서 <code>(sensitive value)</code>로 가림. <strong>암호화 아님</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 3-1. 논리 구조: state 파일 안의 구조와 plan·apply가 만지는 파일</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph SF["terraform.tfstate (JSON)"]
+        M["version: 4&lt;br/&gt;terraform_version&lt;br/&gt;serial · lineage"]
+        O["outputs"]
+        RS["resources[]&lt;br/&gt;module · mode · type · name"]
+        IN["instances[]&lt;br/&gt;index_key · attributes · sensitive_attributes"]
+        RS --&gt; IN
+    end
+    T["terraform plan/apply"] --&gt;|1. 잠금| LK[".terraform.tfstate.lock.info"]
+    T --&gt;|2. 읽기| SF
+    T --&gt;|3. 쓰기 전 백업| BK["terraform.tfstate.backup"]
+    T --&gt;|4. 새 serial로 쓰기| SF
+    T --&gt;|-out| PL["saved plan 파일&lt;br/&gt;변경 목록 + 당시 state + 설정"]</code></pre>
+<p><strong>그림 3-2. 물리 구조: local backend와 원격 backend의 저장 위치</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph PC["작업 PC (local backend, 이 강의 LAB)"]
+        CLI["terraform 프로세스"]
+        ST[("terraform.tfstate")]
+        BK[("terraform.tfstate.backup")]
+        LK[(".terraform.tfstate.lock.info&lt;br/&gt;fcntl 파일 잠금")]
+        PL[("v1.tfplan&lt;br/&gt;저장된 plan")]
+    end
+    subgraph REMOTE["원격 backend (팀 운영 예: S3)"]
+        BUCKET[("버킷 객체&lt;br/&gt;env/terraform.tfstate&lt;br/&gt;버전 관리")]
+        RLOCK[("잠금 객체&lt;br/&gt;.tflock")]
+    end
+    CLI --&gt;|"1 잠금"| LK
+    CLI --&gt;|"2 읽기 · 4 쓰기"| ST
+    CLI --&gt;|"3 쓰기 전 복사"| BK
+    CLI --&gt;|"-out 저장"| PL
+    CLI -.-&gt;|"backend 설정 시 HTTPS"| BUCKET
+    CLI -.-&gt;|"조건부 쓰기로 잠금"| RLOCK
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class CLI proc
+    class ST,BK,LK,PL,BUCKET,RLOCK store</code></pre>
+<table>
+<thead>
+<tr>
+<th>필드</th>
+<th>뜻</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>state 파일 형식 버전</td>
+<td><code>4</code></td>
+</tr>
+<tr>
+<td><code>terraform_version</code></td>
+<td>마지막으로 쓴 Terraform</td>
+<td><code>"1.16.5"</code></td>
+</tr>
+<tr>
+<td><code>serial</code></td>
+<td>쓸 때마다 증가</td>
+<td><code>4</code> → <code>7</code></td>
+</tr>
+<tr>
+<td><code>lineage</code></td>
+<td>이 장부의 고유 ID, 바뀌지 않음</td>
+<td><code>"19576ca5-..."</code></td>
+</tr>
+<tr>
+<td><code>resources[].module</code> / <code>type</code> / <code>name</code></td>
+<td>주소 조각</td>
+<td><code>module.contract</code> / <code>terraform_data</code> / <code>unit</code></td>
+</tr>
+<tr>
+<td><code>instances[].index_key</code></td>
+<td><code>count</code>·<code>for_each</code> 키</td>
+<td><code>"ingest"</code>, <code>0</code>, 없으면 <code>null</code></td>
+</tr>
+<tr>
+<td><code>instances[].attributes</code></td>
+<td>provider가 돌려준 속성 전체</td>
+<td><code>id</code>, <code>input</code>, <code>output</code></td>
+</tr>
+<tr>
+<td><code>sensitive_attributes</code></td>
+<td>민감 표시된 경로(값은 attributes에 평문)</td>
+<td><code>input.password</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름-잠금--비교--저장된-plan-적용">3. 동작 흐름: 잠금 → 비교 → 저장된 plan 적용<a class="headerlink" href="#3-동작-흐름-잠금--비교--저장된-plan-적용" title="Permanent link">&para;</a></h2>
+<p><strong>그림 3-3. 동작 흐름: 잠금 → 비교 → 저장된 plan 적용</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant A as 작업자 A
+    participant B as 작업자 B
+    participant L as lock
+    participant S as state (serial 7)
+    A-&gt;&gt;L: 잠금 획득
+    A-&gt;&gt;S: 읽기
+    A--&gt;&gt;A: plan -out=r3.tfplan (serial 7 기준)
+    A-&gt;&gt;L: 잠금 해제
+    B-&gt;&gt;L: 잠금 획득
+    B-&gt;&gt;S: apply → serial 10
+    B-&gt;&gt;L: 잠금 해제
+    A-&gt;&gt;L: 잠금 획득
+    A-&gt;&gt;S: r3.tfplan 적용 시도
+    S--&gt;&gt;A: 거부: Saved plan is stale
+    Note over A,B: 같은 시간에 B가 잠금을 원하면&lt;br/&gt;"Error acquiring the state lock" (또는 -lock-timeout 동안 대기)</code></pre>
+<ul>
+<li><strong>잠금은 동시에 쓰는 것을 막고, stale 검사는 "내가 본 장부가 아직 최신인가"를 확인합니다.</strong> 둘은 다른 보호 장치입니다. <a href="https://developer.hashicorp.com/terraform/language/state/locking">Locking</a></li>
+<li><strong>apply 중에도 state는 여러 번 쓰입니다.</strong> 처음 apply 하나로 serial이 1이 아니라 4가 되는 이유입니다. 중간에 죽어도 끝난 작업까지는 장부에 남습니다.</li>
+<li><strong>state 파일은 직접 편집하지 않습니다.</strong> <code>terraform state</code> 명령, <code>moved</code>·<code>import</code>·<code>removed</code> 블록(04강)을 씁니다. <a href="https://developer.hashicorp.com/terraform/language/state/purpose">State 목적</a></li>
+</ul>
+<p><a id="tf06"></a></p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>명령 예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>관리 중인 주소 목록</td>
+<td><code>terraform state list</code></td>
+</tr>
+<tr>
+<td>한 객체 자세히</td>
+<td><code>terraform state show 'module.contract.terraform_data.unit'</code></td>
+</tr>
+<tr>
+<td>state 전체 JSON</td>
+<td><code>terraform show -json \| jq .values</code></td>
+</tr>
+<tr>
+<td>잠금 대기</td>
+<td><code>terraform plan -lock-timeout=30s</code></td>
+</tr>
+<tr>
+<td>남은 잠금 강제 해제 (주인 확인 후)</td>
+<td><code>terraform force-unlock &lt;LOCK_ID&gt;</code></td>
+</tr>
+<tr>
+<td>plan 저장</td>
+<td><code>terraform plan -out=r3.tfplan</code></td>
+</tr>
+<tr>
+<td>저장된 plan 읽기</td>
+<td><code>terraform show r3.tfplan</code>, <code>terraform show -json r3.tfplan</code></td>
+</tr>
+<tr>
+<td>저장된 plan 적용</td>
+<td><code>terraform apply r3.tfplan</code></td>
+</tr>
+<tr>
+<td>민감 output 꺼내기</td>
+<td><code>terraform output -raw db_password</code></td>
+</tr>
+<tr>
+<td>실제와 장부만 맞추기</td>
+<td><code>terraform plan -refresh-only</code> (05강)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p><a href="../../../shared/environment/">환경 준비</a>의 새 사본 터미널(<code>$IAC_RUN</code>, <code>$TERRAFORM</code>)에서 진행합니다. LAB 3-1~3-5는 저장소의 <a href="../../labs/">로컬 fixture</a>(<code>terraform_data</code> 3개)를 씁니다. 기본 LAB을 이미 적용한 사본이라면 serial 숫자만 다르게 나옵니다.</p>
+<h3 id="lab-3-1-장부-열어-보기">LAB 3-1. 장부 열어 보기<a class="headerlink" href="#lab-3-1-장부-열어-보기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$IAC_RUN</span><span class="s2">/provisioning/terraform/labs/local"</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>init<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-auto-approve<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>ls
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>jq<span class="w"> </span><span class="s1">'{version, terraform_version, serial, lineage}'</span><span class="w"> </span>terraform.tfstate
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.resources[] | "\(.module).\(.type).\(.name)  instances=\([.instances[].index_key] | tostring)"'</span><span class="w"> </span>terraform.tfstate
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>jq<span class="w"> </span><span class="s1">'.resources[] | select(.name=="unit") | .instances[0].attributes | {id, input: .input.value}'</span><span class="w"> </span>terraform.tfstate
+</code></pre></div>
+<p>예상 출력(ID·lineage는 실행마다 다름):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>main.tf
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>terraform.tfstate
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>tests
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>{
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>  "version": 4,
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  "terraform_version": "1.16.5",
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>  "serial": 4,
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>  "lineage": "53a6818b-63b1-4e1e-43d8-82842d920ef5"
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>}
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>module.contract.terraform_data.component  instances=["ingest","serve"]
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>module.contract.terraform_data.unit  instances=[null]
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>{
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>  "id": "3bc3d073-8de3-e91e-fe8d-36f61cd745bd",
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>  "input": {
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    "revision": 1,
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    "unit_name": "terraform-lab",
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    "upstream_unit": "none"
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>  }
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>}
+</code></pre></div>
+<p>처음 apply인데 serial이 4입니다. apply는 resource 하나가 끝날 때마다 장부를 씁니다.</p>
+<h3 id="lab-3-2-serial-lineage-backup의-변화">LAB 3-2. serial, lineage, backup의 변화<a class="headerlink" href="#lab-3-2-serial-lineage-backup의-변화" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">L1</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span>.lineage<span class="w"> </span>terraform.tfstate<span class="k">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>plan<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-var<span class="o">=</span><span class="nv">revision</span><span class="o">=</span><span class="m">2</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^  # |Plan:'</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-auto-approve<span class="w"> </span>-var<span class="o">=</span><span class="nv">revision</span><span class="o">=</span><span class="m">2</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">'Apply complete'</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>jq<span class="w"> </span><span class="s1">'{serial, lineage}'</span><span class="w"> </span>terraform.tfstate
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>jq<span class="w"> </span>.serial<span class="w"> </span>terraform.tfstate.backup
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span>.lineage<span class="w"> </span>terraform.tfstate<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"</span><span class="nv">$L1</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"lineage 같음"</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>plan<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-var<span class="o">=</span><span class="nv">revision</span><span class="o">=</span><span class="m">2</span><span class="w"> </span>-detailed-exitcode<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"exit=</span><span class="nv">$?</span><span class="s2">"</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>jq<span class="w"> </span>.serial<span class="w"> </span>terraform.tfstate
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>  # module.contract.terraform_data.component["ingest"] will be updated in-place
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  # module.contract.terraform_data.component["serve"] will be updated in-place
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  # module.contract.terraform_data.unit must be replaced
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>Plan: 1 to add, 2 to change, 1 to destroy.
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>Apply complete! Resources: 1 added, 0 changed, 1 destroyed.
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>{
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>  "serial": 7,
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>  "lineage": "53a6818b-63b1-4e1e-43d8-82842d920ef5"
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>}
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>4
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>lineage 같음
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>exit=0
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>7
+</code></pre></div>
+<p>읽을 점:</p>
+<ul>
+<li>plan은 "2 to change"였는데 apply는 "0 changed"입니다. plan 때 component의 <code>unit_name</code>은 새 unit에서 오는 <strong>unknown</strong>이라 바뀔 수도 있다고 표시했고, apply해 보니 값이 같아서 실제 수정이 없었습니다.</li>
+<li>serial은 4 → 7로 올랐고, backup에는 직전 serial 4가 남았습니다. lineage는 그대로입니다.</li>
+<li>변경 없는 plan은 serial을 올리지 않습니다.</li>
+</ul>
+<h3 id="lab-3-3-state-명령으로-읽기">LAB 3-3. state 명령으로 읽기<a class="headerlink" href="#lab-3-3-state-명령으로-읽기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>state<span class="w"> </span>list
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>state<span class="w"> </span>show<span class="w"> </span>-no-color<span class="w"> </span><span class="s1">'module.contract.terraform_data.component["serve"]'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>module.contract.terraform_data.component["ingest"]
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>module.contract.terraform_data.component["serve"]
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>module.contract.terraform_data.unit
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a># module.contract.terraform_data.component["serve"]:
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>resource "terraform_data" "component" {
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    id     = "d87233bc-10ad-df95-a1cc-ff4443fd1dcb"
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    input  = {
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>        capacity  = 2
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>        key       = "serve"
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        unit_name = "terraform-lab"
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    }
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    output = {
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>        capacity  = 2
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>        key       = "serve"
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>        unit_name = "terraform-lab"
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    }
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>}
+</code></pre></div>
+<p><code>for_each</code> 키가 있는 주소는 셸에서 작은따옴표로 감쌉니다.</p>
+<h3 id="lab-3-4-잠금-충돌-만들기">LAB 3-4. 잠금 충돌 만들기<a class="headerlink" href="#lab-3-4-잠금-충돌-만들기" title="Permanent link">&para;</a></h3>
+<p>확인 질문(<code>Enter a value:</code>)에서 기다리는 apply는 잠금을 쥐고 있습니다. 10초 뒤 <code>no</code>를 입력하는 apply를 뒤에서 돌리고, 그 사이에 plan을 실행합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="o">(</span><span class="w"> </span><span class="o">(</span>sleep<span class="w"> </span><span class="m">10</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>no<span class="o">)</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="nv">TF_INPUT</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>-no-color<span class="w"> </span>-var<span class="o">=</span><span class="nv">revision</span><span class="o">=</span><span class="m">3</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/holder.txt<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="o">)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>sleep<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>ls<span class="w"> </span>-a<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>lock
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>jq<span class="w"> </span>.<span class="w"> </span>.terraform.tfstate.lock.info
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>plan<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-var<span class="o">=</span><span class="nv">revision</span><span class="o">=</span><span class="m">2</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'/Error/,/Created/p'</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>sleep<span class="w"> </span><span class="m">9</span><span class="p">;</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="w"> </span>/tmp/holder.txt
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>.terraform.tfstate.lock.info
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>{
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  "ID": "fd70a12c-738a-326f-e368-c1119150a7c4",
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>  "Operation": "OperationTypeApply",
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>  "Info": "",
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>  "Who": "root@vm",
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>  "Version": "1.16.5",
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  "Created": "2026-12-06T08:16:21.462881466Z",
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>  "Path": "terraform.tfstate"
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>}
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>Error: Error acquiring the state lock
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>Error message: resource temporarily unavailable
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>Lock Info:
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>  ID:        fd70a12c-738a-326f-e368-c1119150a7c4
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>  Path:      terraform.tfstate
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>  Operation: OperationTypeApply
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>  Who:       root@vm
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>  Version:   1.16.5
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>  Created:   2026-12-06 08:16:21.462881466 +0000 UTC
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>Apply cancelled.
+</code></pre></div>
+<p><code>Who</code>와 <code>Created</code>로 <strong>누가 언제</strong> 잠갔는지 알 수 있습니다. 이번에는 기다려 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="o">(</span><span class="w"> </span><span class="o">(</span>sleep<span class="w"> </span><span class="m">10</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>no<span class="o">)</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="nv">TF_INPUT</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>-no-color<span class="w"> </span>-var<span class="o">=</span><span class="nv">revision</span><span class="o">=</span><span class="m">3</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="o">)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>sleep<span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="nv">SECONDS</span><span class="o">=</span><span class="m">0</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>plan<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-var<span class="o">=</span><span class="nv">revision</span><span class="o">=</span><span class="m">2</span><span class="w"> </span>-lock-timeout<span class="o">=</span>30s<span class="w"> </span>-detailed-exitcode<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"exit=</span><span class="nv">$?</span><span class="s2"> waited=</span><span class="si">${</span><span class="nv">SECONDS</span><span class="si">}</span><span class="s2">s"</span>
+</code></pre></div>
+<p>예상 출력: <code>exit=0 waited=15s</code> 전후. 잠금이 풀릴 때까지 기다렸다가 정상 실행됩니다. CI에서는 <code>-lock-timeout</code>을 주는 것이 <code>force-unlock</code>보다 안전합니다.</p>
+<h3 id="lab-3-5-저장된-plan을-json으로-읽고-stale-plan-만들기">LAB 3-5. 저장된 plan을 JSON으로 읽고, stale plan 만들기<a class="headerlink" href="#lab-3-5-저장된-plan을-json으로-읽고-stale-plan-만들기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>plan<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-var<span class="o">=</span><span class="nv">revision</span><span class="o">=</span><span class="m">3</span><span class="w"> </span>-out<span class="o">=</span>r3.tfplan<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>show<span class="w"> </span>-json<span class="w"> </span>r3.tfplan<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.resource_changes[] | "\(.address)  \(.change.actions | join(","))"'</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>show<span class="w"> </span>-json<span class="w"> </span>r3.tfplan<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.resource_changes[] | select(.address | test("ingest")) | .change.after_unknown'</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>show<span class="w"> </span>-json<span class="w"> </span>r3.tfplan<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'{format_version, terraform_version, applyable, errored}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>module.contract.terraform_data.component["ingest"]  update
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>module.contract.terraform_data.component["serve"]  update
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>module.contract.terraform_data.unit  delete,create
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>{
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>  "input": {
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    "unit_name": true
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>  },
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>  "output": true
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>}
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>{
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>  "format_version": "1.2",
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>  "terraform_version": "1.16.5",
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>  "applyable": true,
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>  "errored": false
+<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>}
+</code></pre></div>
+<p>교체는 <code>delete,create</code> 두 동작의 배열입니다. 정책 스크립트에서 <code>actions == ["update"]</code> 같은 문자열 비교만 하면 교체를 놓칩니다. 이제 다른 사람이 먼저 apply한 상황을 만듭니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-auto-approve<span class="w"> </span>-var<span class="o">=</span><span class="nv">revision</span><span class="o">=</span><span class="m">4</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>r3.tfplan<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'/Error/,/created/p'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>Error: Saved plan is stale
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>The given plan file can no longer be applied because the state was changed by
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>another operation after the plan was created.
+</code></pre></div>
+<p>plan을 새로 만들고 다시 검토해야 합니다.</p>
+<h3 id="lab-3-6-sensitive는-화면만-가린다">LAB 3-6. sensitive는 화면만 가린다<a class="headerlink" href="#lab-3-6-sensitive는-화면만-가린다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$IAC_RUN</span><span class="s2">/tf-lab/sensitive"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$IAC_RUN</span><span class="s2">/tf-lab/sensitive"</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>main.tf<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="s">variable "db_password" {</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="s">  type      = string</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="s">  sensitive = true</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="s">  default   = "lab-only-not-a-secret"</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="s">}</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="s">resource "terraform_data" "db" {</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="s">  input = {</span>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="s">    user     = "app"</span>
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="s">    password = var.db_password</span>
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="s">  }</span>
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="s">}</span>
+<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>
+<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a><span class="s">output "db_password" {</span>
+<a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a><span class="s">  value     = var.db_password</span>
+<a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a><span class="s">  sensitive = true</span>
+<a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a><span class="s">}</span>
+<a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a><span class="s">EOF</span>
+<a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>init<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>apply<span class="w"> </span>-input<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-no-color<span class="w"> </span>-auto-approve<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'password|db_password'</span>
+<a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>output
+<a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>output<span class="w"> </span>-raw<span class="w"> </span>db_password<span class="p">;</span><span class="w"> </span><span class="nb">echo</span>
+<a id="__codelineno-13-25" name="__codelineno-13-25" href="#__codelineno-13-25"></a>grep<span class="w"> </span>-c<span class="w"> </span><span class="s1">'lab-only-not-a-secret'</span><span class="w"> </span>terraform.tfstate
+<a id="__codelineno-13-26" name="__codelineno-13-26" href="#__codelineno-13-26"></a>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.resources[0].instances[0].sensitive_attributes'</span><span class="w"> </span>terraform.tfstate
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>          + password = (sensitive value)
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>  + db_password = (sensitive value)
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>db_password = &lt;sensitive&gt;
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>db_password = &lt;sensitive&gt;
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>lab-only-not-a-secret
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>3
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>[[{"type":"get_attr","value":"input"},{"type":"get_attr","value":"password"}]]
+</code></pre></div>
+<p>화면에는 가려졌지만 <code>-raw</code>로 바로 꺼낼 수 있고, state 파일에는 평문으로 3번 들어 있습니다. state를 읽을 수 있는 사람은 비밀을 읽을 수 있습니다.</p>
+<p>state에 아예 남기지 않으려면 <code>ephemeral</code> 변수를 씁니다. 대신 state에 저장되는 속성에는 넣을 수 없습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>cat<span class="w"> </span>&gt;<span class="w"> </span>main.tf<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="s">variable "token" {</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="s">  type      = string</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="s">  ephemeral = true</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="s">  default   = "lab-ephemeral"</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="s">}</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="s">resource "terraform_data" "t" {</span>
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="s">  input = var.token</span>
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a><span class="s">}</span>
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="s">EOF</span>
+<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a><span class="s2">"</span><span class="nv">$TERRAFORM</span><span class="s2">"</span><span class="w"> </span>validate<span class="w"> </span>-no-color<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'/Error/,$p'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>Error: Invalid use of ephemeral value
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>  with terraform_data.t,
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>  on main.tf line 8, in resource "terraform_data" "t":
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>   8:   input = var.token
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>Ephemeral values are not valid for "input", because it is not a write-only
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>attribute and must be persisted to state.
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>state에 비밀이 평문으로 저장</td>
+<td>state 파일·백업을 읽으면 비밀 노출</td>
+<td>암호화·접근 제어되는 원격 backend, Git 커밋 금지, 가능하면 ephemeral·write-only</td>
+</tr>
+<tr>
+<td>local backend 잠금은 같은 컴퓨터 안에서만 의미</td>
+<td>두 사람이 각자 PC에서 실행하면 막지 못함</td>
+<td>팀은 잠금을 지원하는 원격 backend 사용</td>
+</tr>
+<tr>
+<td>잠금 지원은 backend마다 다름</td>
+<td>잠금 없는 backend에서는 동시 실행 시 장부 손상</td>
+<td>backend 문서에서 locking 지원 확인</td>
+</tr>
+<tr>
+<td><code>force-unlock</code>은 살아 있는 작업도 풀어 버림</td>
+<td>두 작업이 같이 써서 장부 꼬임</td>
+<td><code>Who</code>·<code>Created</code>로 주인 확인, 끝난 게 확실할 때만</td>
+</tr>
+<tr>
+<td>저장된 plan에도 비밀이 들어 있음</td>
+<td>plan 파일 유출 = 비밀 유출</td>
+<td>CI artifact 접근 제한, 적용 후 삭제</td>
+</tr>
+<tr>
+<td>plan과 apply 사이 실제 시스템은 바뀔 수 있음</td>
+<td>승인 내용과 다른 결과</td>
+<td>plan 유효 시간을 짧게, 오래되면 다시 plan</td>
+</tr>
+<tr>
+<td>apply는 전체가 한 번에 성공/실패하지 않음</td>
+<td>중간 실패 시 일부만 반영</td>
+<td>실패 후 바로 plan으로 남은 차이 확인 (06강)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Error acquiring the state lock</code></td>
+<td>Lock Info의 <code>Who</code>·<code>Created</code>·<code>Operation</code>. 그 작업이 아직 도는지</td>
+</tr>
+<tr>
+<td><code>Saved plan is stale</code></td>
+<td>plan 이후 누가 apply했는지. 새로 plan 후 재검토</td>
+</tr>
+<tr>
+<td>plan의 change 수와 apply 결과가 다름</td>
+<td>plan에 unknown(<code>known after apply</code>)이 있었는지</td>
+</tr>
+<tr>
+<td>state에 없는데 실제로는 있는 객체</td>
+<td>다른 state가 관리 중인지, import 필요(04강)</td>
+</tr>
+<tr>
+<td><code>terraform.tfstate</code>를 실수로 덮어씀</td>
+<td><code>terraform.tfstate.backup</code>, 원격 backend의 버전 기록</td>
+</tr>
+<tr>
+<td>output이 <code>&lt;sensitive&gt;</code>로만 보임</td>
+<td><code>terraform output -raw 이름</code> 또는 <code>-json</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-공식-문서소스로-더-보기">8. 공식 문서·소스로 더 보기<a class="headerlink" href="#8-공식-문서소스로-더-보기" title="Permanent link">&para;</a></h2>
+<ul>
+<li>state: <a href="https://developer.hashicorp.com/terraform/language/state/purpose">Purpose of state</a> · <a href="https://developer.hashicorp.com/terraform/language/state/locking">Locking</a> · <a href="https://developer.hashicorp.com/terraform/language/backend">Backend 설정</a> · <a href="https://developer.hashicorp.com/terraform/language/state/workspaces">Workspaces</a></li>
+<li>plan JSON: <a href="https://developer.hashicorp.com/terraform/internals/json-format">JSON output format</a></li>
+<li>민감 값: <a href="https://developer.hashicorp.com/terraform/language/manage-sensitive-data">Manage sensitive data</a></li>
+<li>소스: <code>internal/states/statemgr</code>(잠금·스냅샷), <code>internal/plans/planfile</code>(저장된 plan) — <a href="../../source-reading/">소스 지도</a></li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>변경 없는 plan을 여러 번 실행하면 serial은 어떻게 되나요?</li>
+<li>잠금 오류가 났습니다. <code>force-unlock</code> 전에 확인할 것은?</li>
+<li>저장된 plan이 "stale"로 거부되는 조건은?</li>
+<li><code>sensitive = true</code>를 주면 state 파일에서 값이 암호화되나요?</li>
+<li>plan의 <code>actions</code>가 <code>["delete","create"]</code>입니다. 무슨 뜻인가요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 그대로입니다. 장부를 쓰지 않기 때문입니다.
+2. Lock Info의 `Who`·`Created`·`Operation`으로 누가 무엇을 하는 중인지, 그 프로세스가 정말 끝났는지 확인합니다. 살아 있으면 기다리거나 `-lock-timeout`을 씁니다.
+3. plan을 만든 뒤 다른 작업이 같은 state를 바꿨을 때입니다(serial/lineage가 plan 당시와 다름).
+4. 아닙니다. 화면 출력만 가립니다. state에는 평문이고 `sensitive_attributes`에 경로만 표시됩니다.
+5. 교체(replace)입니다. 먼저 지우고 새로 만듭니다. `create_before_destroy`면 `["create","delete"]`가 됩니다(04강).
+
+</details>
+
+<hr />
+<p><a href="../02-graph-provider/">← 02 그래프와 provider</a> · <a href="../../learning-path/">학습 순서·지원 범위</a> · <a href="../04-modules-lifecycle/">다음: 04 모듈과 lifecycle →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../02-graph-provider/" class="md-footer__link md-footer__link--prev" aria-label="이전: 02. 의존 그래프와 provider 딥다이브 — 순서는 누가 정하고, 실제 일은 누가 하나">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                02. 의존 그래프와 provider 딥다이브 — 순서는 누가 정하고, 실제 일은 누가 하나
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../04-modules-lifecycle/" class="md-footer__link md-footer__link--next" aria-label="다음: 04. 모듈과 lifecycle 딥다이브 — 주소를 지키며 고치고, 옮기고, 데려오기">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                04. 모듈과 lifecycle 딥다이브 — 주소를 지키며 고치고, 옮기고, 데려오기
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llmd-gpt2
+  namespace: llmd-lab
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: llmd-lab-model, lab-backend: gpt2}
+  template:
+    metadata:
+      labels: {app: llmd-lab-model, lab-backend: gpt2}
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: model
+          image: vllm/vllm-openai:v0.30.0
+          args:
+            - --model
+            - openai-community/gpt2
+            - --revision
+            - 607a30d783dfa663caf39e06633721c8d4cfcd7e
+            - --tokenizer-revision
+            - 607a30d783dfa663caf39e06633721c8d4cfcd7e
+            - --served-model-name
+            - lab-model
+            - --dtype
+            - float16
+            - --max-model-len
+            - "128"
+            - --max-num-seqs
+            - "4"
+            - --max-num-batched-tokens
+            - "128"
+            - --kv-cache-memory-bytes
+            - "268435456"
+            - --enforce-eager
+            - --enable-prefix-caching
+            - --generation-config
+            - vllm
+          ports:
+            - {name: http, containerPort: 8000}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 180
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: "1", memory: 2Gi, nvidia.com/gpu: "1"}
+            limits: {memory: 6Gi, nvidia.com/gpu: "1"}
+          volumeMounts:
+            - {name: shm, mountPath: /dev/shm}
+            - {name: cache, mountPath: /root/.cache/huggingface}
+      volumes:
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 1Gi}
+        - name: cache
+          emptyDir: {sizeLimit: 3Gi}

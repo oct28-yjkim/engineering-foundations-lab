@@ -1,0 +1,3133 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/data-processing/hadoop/lessons/04-yarn-resources/">
+      
+      
+        <link rel="prev" href="../03-namenode-metadata/">
+      
+      
+        <link rel="next" href="../05-mapreduce/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>04. YARN에 메모리가 남았는데도 일이 밀릴 때 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#04-yarn에-메모리가-남았는데도-일이-밀릴-때" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              04. YARN에 메모리가 남았는데도 일이 밀릴 때
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터 처리·Lakehouse
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../spark/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Spark
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Hadoop
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8_3" id="__nav_8_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apache Hadoop
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Hadoop — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8_3_3" id="__nav_8_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-job/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. 세 줄짜리 파일로 Hadoop의 일을 따라가 보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-hdfs-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. HDFS에서 파일 이름을 바꿔도 블록은 그대로인 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-hdfs-replication-failure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 서버를 껐는데 HDFS는 왜 계속 읽힐까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-namenode-metadata/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. NameNode를 다시 켜도 파일 목록이 남는 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. YARN에 메모리가 남았는데도 일이 밀릴 때
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. YARN에 메모리가 남았는데도 일이 밀릴 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-클러스터-자원과-노드" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. 클러스터 자원과 노드
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-큐-설정-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. 큐 설정 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-etl-큐에서-작업-하나-상태-변화와-동시-컨테이너" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. etl 큐에서 작업 하나: 상태 변화와 동시 컨테이너
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-같은-작업을-default-큐에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. 같은 작업을 default 큐에
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-5-끝난-작업의-컨테이너-로그-모아-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-5. 끝난 작업의 컨테이너 로그 모아 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-6-실행-중인-애플리케이션-끝내기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-6. 실행 중인 애플리케이션 끝내기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-mapreduce/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. MapReduce로 단어를 셀 때 무엇을 옮길까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-spark-on-yarn/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. Spark on YARN으로 같은 파일을 다르게 읽기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations-incidents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. Hadoop 장애 훈련 — 파일이 읽혀도 복구가 필요한 순간
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hadoop 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../databricks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-클러스터-자원과-노드" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. 클러스터 자원과 노드
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-큐-설정-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. 큐 설정 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-etl-큐에서-작업-하나-상태-변화와-동시-컨테이너" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. etl 큐에서 작업 하나: 상태 변화와 동시 컨테이너
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-같은-작업을-default-큐에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. 같은 작업을 default 큐에
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-5-끝난-작업의-컨테이너-로그-모아-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-5. 끝난 작업의 컨테이너 로그 모아 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-6-실행-중인-애플리케이션-끝내기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-6. 실행 중인 애플리케이션 끝내기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/data-processing/hadoop/lessons/04-yarn-resources.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="04-yarn에-메모리가-남았는데도-일이-밀릴-때">04. YARN에 메모리가 남았는데도 일이 밀릴 때<a class="headerlink" href="#04-yarn에-메모리가-남았는데도-일이-밀릴-때" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../03-namenode-metadata/">← 이전: 03 NameNode 메타데이터</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../05-mapreduce/">다음: 05 MapReduce →</a></p>
+<p>작업 하나를 넣고 기다리는데, 메모리가 남아 있어도 일을 더 시작하지 않습니다. 실행 중인 작업을 세어 보니 한꺼번에 세 개까지만 자리를 차지합니다. 어디에서 막힌 걸까요?</p>
+<p>이번 실습에서 <strong>YARN</strong>이 나눠 줄 수 있는 가상 CPU는 여섯 개입니다. 작업을 넣은 대기열인 <code>etl</code>은 그중 절반까지만 쓸 수 있습니다. 자리를 하나씩 빌려 쓰면 세 자리인데, 작업을 지휘하는 프로그램도 한 자리를 씁니다. 실제로 데이터를 읽는 작업은 몇 개까지 동시에 실행될까요? 같은 작업을 다른 대기열에도 넣어 결과를 비교합니다.</p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://hadoop.apache.org/docs/r3.5.0/hadoop-yarn/hadoop-yarn-site/YARN.html">공식 문서: YARN 아키텍처</a> · <a href="https://hadoop.apache.org/docs/r3.5.0/hadoop-yarn/hadoop-yarn-site/CapacityScheduler.html">Capacity Scheduler</a> · <a href="https://hadoop.apache.org/docs/r3.5.0/hadoop-yarn/hadoop-yarn-site/ResourceManagerRest.html">RM REST API</a></p>
+<details>
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
+<ul>
+<li>ResourceManager·NodeManager·ApplicationMaster·컨테이너의 관계를 그림으로 설명합니다.</li>
+<li>애플리케이션 상태 변화(ACCEPTED → RUNNING → FINISHED)를 REST API로 관찰합니다.</li>
+<li>큐 용량(capacity)과 최대 용량(maximum-capacity)이 동시 실행 수를 정하는 방식을 계산합니다.</li>
+<li>요청한 메모리가 최소 할당 단위로 올림되는 것을 확인합니다.</li>
+<li><code>yarn logs</code>로 끝난 작업의 컨테이너 로그를 모아 봅니다.</li>
+</ul>
+</details>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ResourceManager(RM)</td>
+<td>배정 사무소장</td>
+<td>클러스터 자원 전체를 보는 YARN 관리 프로세스. 스케줄러 + 애플리케이션 관리자(ApplicationsManager)</td>
+</tr>
+<tr>
+<td>스케줄러(scheduler)</td>
+<td>배정 규칙표</td>
+<td>어느 큐·애플리케이션에 자원을 줄지 정하는 RM 안의 부품. 기본 Capacity Scheduler</td>
+</tr>
+<tr>
+<td>NodeManager(NM)</td>
+<td>현장 반장</td>
+<td>노드마다 하나. 컨테이너 시작·감시·종료, 노드 자원과 상태를 RM에 하트비트로 보고</td>
+</tr>
+<tr>
+<td>ApplicationMaster(AM)</td>
+<td>작업 현장 감독</td>
+<td>애플리케이션마다 하나. 첫 컨테이너로 뜨고, 나머지 컨테이너를 RM에 요청해 태스크를 배치</td>
+</tr>
+<tr>
+<td>컨테이너(container)</td>
+<td>작업대 하나</td>
+<td>"메모리 N MB + vCPU M개" 할당과 그 안에서 도는 프로세스</td>
+</tr>
+<tr>
+<td>큐(queue)</td>
+<td>부서별 예산</td>
+<td>자원을 나눠 쓰는 단위. <code>root.default</code>, <code>root.etl</code>처럼 트리 구조</td>
+</tr>
+<tr>
+<td>용량(capacity)</td>
+<td>부서 보장 예산</td>
+<td>큐가 보장받는 몫(부모 대비 %). 다른 큐가 비면 이보다 더 쓸 수 있음</td>
+</tr>
+<tr>
+<td>최대 용량(maximum-capacity)</td>
+<td>부서 지출 상한</td>
+<td>다른 큐가 비어 있어도 넘을 수 없는 상한(%)</td>
+</tr>
+<tr>
+<td>사용자 한도 배수(user-limit-factor)</td>
+<td>한 사람이 쓸 수 있는 부서 예산 배수</td>
+<td>사용자 한 명이 큐 용량의 몇 배까지 쓸 수 있는지. 기본 1이면 최대 용량이 커도 큐 용량에서 멈춤. LAB 2</td>
+</tr>
+<tr>
+<td>최소 할당(minimum-allocation)</td>
+<td>작업대 최소 크기</td>
+<td>컨테이너 메모리 요청을 이 값의 배수로 올림. 기본 1024MB, LAB 256MB</td>
+</tr>
+<tr>
+<td>DRF(Dominant Resource Fairness)</td>
+<td>가장 빠듯한 자원 기준 공평</td>
+<td><code>DominantResourceCalculator</code>. 메모리·vCPU 중 더 많이 쓴 비율로 사용량을 계산</td>
+</tr>
+<tr>
+<td>로그 모으기(log aggregation)</td>
+<td>현장 일지를 본사로</td>
+<td>끝난 컨테이너 로그를 HDFS(<code>/app-logs</code>)로 옮겨 <code>yarn logs</code>로 보게 하는 기능</td>
+</tr>
+<tr>
+<td>선점(preemption)</td>
+<td>예산 회수</td>
+<td>보장 용량보다 덜 받은 큐를 위해 다른 큐의 컨테이너를 끝내는 기능. 이 LAB은 꺼짐</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 4-1. 물리 구조: LAB의 YARN 자원(노드 3대 × 2GB · vCPU 2)</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    CL["client&lt;br/&gt;yarn · mapred · spark-submit"]
+    subgraph RMN["resourcemanager"]
+        RM["ResourceManager&lt;br/&gt;Capacity Scheduler · REST 8088"]
+    end
+    subgraph W1["worker1 · 2048MB · vCPU 2"]
+        NM1["NodeManager"]
+        C11["컨테이너&lt;br/&gt;MRAppMaster 512MB"]
+        C12["컨테이너&lt;br/&gt;맵 태스크 768MB"]
+    end
+    subgraph W2["worker2 · 2048MB · vCPU 2"]
+        NM2["NodeManager"]
+        C21["컨테이너&lt;br/&gt;맵 태스크 768MB"]
+    end
+    subgraph W3["worker3 · 2048MB · vCPU 2"]
+        NM3["NodeManager"]
+    end
+    LOGS[("HDFS /app-logs&lt;br/&gt;모은 컨테이너 로그")]
+    CL --&gt;|"앱 제출 :8032"| RM
+    NM1 -.-&gt;|"하트비트 · 자원·컨테이너 상태"| RM
+    NM2 -.-&gt;|"하트비트"| RM
+    NM3 -.-&gt;|"하트비트"| RM
+    C11 --&gt;|"컨테이너 요청·반납 :8030"| RM
+    C11 --&gt;|"태스크 시작 요청"| NM2
+    NM1 --&gt;|"앱 종료 후 로그 업로드"| LOGS
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class NM1,NM2,NM3,C12,C21 proc
+    class RM,C11 ctrl
+    class LOGS store
+    class CL ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+<th>이 LAB 설정(<a href="../../labs/conf/yarn-site.xml">yarn-site.xml</a>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ResourceManager</td>
+<td>큐별 자원 계산, 컨테이너 배정, 애플리케이션 상태 관리</td>
+<td><code>yarn.resourcemanager.hostname=resourcemanager</code></td>
+</tr>
+<tr>
+<td>NodeManager</td>
+<td>컨테이너 실행·감시, 메모리 초과 컨테이너 종료, 디스크 상태 검사</td>
+<td><code>resource.memory-mb=2048</code>, <code>resource.cpu-vcores=2</code>, 주소 <code>:45454</code></td>
+</tr>
+<tr>
+<td>ApplicationMaster</td>
+<td>앱별 계획·재시도. MapReduce는 <code>MRAppMaster</code>, Spark는 <code>ExecutionLauncher</code>/<code>ApplicationMaster</code></td>
+<td>MapReduce AM 512MB(<a href="../../labs/conf/mapred-site.xml">mapred-site.xml</a>)</td>
+</tr>
+<tr>
+<td>보조 서비스(aux service)</td>
+<td>NodeManager 안에서 도는 공용 서비스. MapReduce 셔플 서버</td>
+<td><code>aux-services=mapreduce_shuffle</code></td>
+</tr>
+<tr>
+<td>Capacity Scheduler</td>
+<td>큐 트리와 용량 규칙</td>
+<td><a href="../../labs/conf/capacity-scheduler.xml">capacity-scheduler.xml</a>: default 60%, etl 40%(최대 50%), 사용자 한도 배수 2, DRF</td>
+</tr>
+</tbody>
+</table>
+<p><strong>그림 4-2. 논리 구조: 큐 트리와 이 LAB의 한도</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    ROOT["root&lt;br/&gt;6,144MB · vCPU 6"]
+    DEF["root.default&lt;br/&gt;용량 60% · 최대 100%"]
+    ETL["root.etl&lt;br/&gt;용량 40% · 최대 50%"]
+    ROOT --&gt; DEF
+    ROOT --&gt; ETL
+    ETL --&gt;|"최대 50% = vCPU 3"| CAP["etl 동시 컨테이너 최대 3개&lt;br/&gt;AM 1 + 태스크 2"]
+    DEF --&gt;|"최대 100% = vCPU 6"| CAP2["default 동시 컨테이너 최대 6개&lt;br/&gt;AM 1 + 태스크 5"]
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class ROOT,DEF,ETL ctrl</code></pre>
+<p>DRF에서는 컨테이너 하나가 메모리 512MB(전체의 8.3%)와 vCPU 1개(전체의 16.7%)를 쓰므로 vCPU 쪽이 "지배 자원"입니다. etl의 최대 50%는 vCPU 3개, 즉 컨테이너 3개입니다. 메모리만 보는 기본 계산기(<code>DefaultResourceCalculator</code>)였다면 3,072MB ÷ 512MB = 6개까지 들어갔을 것입니다.</p>
+<p>사용자 한 명이 실제로 쓸 수 있는 상한은 <code>min(최대 용량, 큐 용량 × user-limit-factor)</code>입니다. 기본값 1이면 default 큐의 한 사용자는 60%(vCPU 3.6)에서 멈춥니다. 이 코스를 만들 때 기본값으로 먼저 돌렸더니 default 큐 작업이 최대 용량 100%가 아니라 컨테이너 4개(vCPU 4, 한도를 컨테이너 하나만큼 넘는 것까지 허용)에서 멈췄습니다. 그래서 LAB 설정은 두 큐 모두 2로 올렸습니다(default 120% → 최대 100%로 잘림, etl 80% → 최대 50%로 잘림).</p>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 4-3. 동작 흐름: 애플리케이션 하나의 일생</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant RM as ResourceManager
+    participant NM as NodeManager
+    participant AM as ApplicationMaster
+    C-&gt;&gt;RM: 새 애플리케이션 ID 요청 → 제출 (큐, AM 크기)
+    Note over RM: NEW → SUBMITTED → ACCEPTED (AM 자리 기다림)
+    RM-&gt;&gt;NM: AM 컨테이너 시작
+    NM-&gt;&gt;AM: 프로세스 실행
+    AM-&gt;&gt;RM: 등록 (RUNNING)
+    loop 하트비트마다 (기본 1초)
+        AM-&gt;&gt;RM: 컨테이너 요청 (크기, 선호 노드·랙)
+        RM--&gt;&gt;AM: 배정된 컨테이너 목록
+        AM-&gt;&gt;NM: 컨테이너 시작 (명령, 환경, 파일)
+        NM--&gt;&gt;AM: 컨테이너 종료 상태
+    end
+    AM-&gt;&gt;RM: 등록 해제 (성공·실패)
+    Note over RM: FINISHED, 최종 상태 SUCCEEDED · FAILED · KILLED
+    NM-&gt;&gt;NM: 로그를 HDFS /app-logs로 모음</code></pre>
+<p><strong>그림 4-4. 상태 변화: YARN 애플리케이션 상태</strong></p>
+<pre class="mermaid"><code>stateDiagram-v2
+    [*] --&gt; NEW
+    NEW --&gt; SUBMITTED: 제출
+    SUBMITTED --&gt; ACCEPTED: 큐가 받아 줌
+    ACCEPTED --&gt; RUNNING: AM 등록
+    RUNNING --&gt; FINISHED: AM이 등록 해제
+    RUNNING --&gt; FAILED: AM 재시도 소진
+    ACCEPTED --&gt; KILLED: yarn application -kill
+    RUNNING --&gt; KILLED: yarn application -kill
+    FINISHED --&gt; [*]
+    FAILED --&gt; [*]
+    KILLED --&gt; [*]</code></pre>
+<ol>
+<li><code>ACCEPTED</code>는 "큐가 받아 줬지만 AM 컨테이너를 아직 못 받음"입니다. 큐의 AM 한도(<code>maximum-am-resource-percent</code>, 기본 10%, LAB 50%)나 클러스터 자원이 모자라면 여기서 오래 머뭅니다.</li>
+<li>AM 프로세스가 죽으면 RM이 새 AM을 다시 띄웁니다(<code>yarn.resourcemanager.am.max-attempts</code> 기본 2). MapReduce AM은 이전 시도에서 끝난 태스크 결과를 재사용할 수 있습니다.</li>
+<li>컨테이너 배정은 AM의 요청에 담긴 <strong>선호 위치</strong>(블록이 있는 노드 → 같은 랙 → 아무 곳)를 따릅니다. Capacity Scheduler는 <code>node-locality-delay</code>(LAB 40번의 스케줄링 기회)만큼 원하는 노드를 기다린 뒤 랙·아무 곳으로 넓힙니다.</li>
+</ol>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>명령·API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>노드 목록과 상태</td>
+<td><code>yarn node -list -all</code>, REST <code>/ws/v1/cluster/nodes</code></td>
+</tr>
+<tr>
+<td>클러스터 자원</td>
+<td>REST <code>/ws/v1/cluster/metrics</code> (<code>totalMB</code>, <code>availableMB</code>, <code>totalVirtualCores</code>)</td>
+</tr>
+<tr>
+<td>큐 상태</td>
+<td><code>yarn queue -status etl</code>, REST <code>/ws/v1/cluster/scheduler</code></td>
+</tr>
+<tr>
+<td>큐를 정해 제출</td>
+<td>MapReduce <code>-D mapreduce.job.queuename=etl</code>, Spark <code>--queue etl</code></td>
+</tr>
+<tr>
+<td>애플리케이션 목록·상태</td>
+<td><code>yarn application -list -appStates ALL</code>, <code>yarn application -status ID</code></td>
+</tr>
+<tr>
+<td>애플리케이션 종료</td>
+<td><code>yarn application -kill ID</code></td>
+</tr>
+<tr>
+<td>컨테이너 로그</td>
+<td><code>yarn logs -applicationId ID [-log_files stderr]</code></td>
+</tr>
+<tr>
+<td>큐 설정 다시 읽기</td>
+<td><code>yarn rmadmin -refreshQueues</code></td>
+</tr>
+<tr>
+<td>이 코스 도구</td>
+<td><code>yrm 경로 [jq]</code>(REST), <code>ywatch 앱이름</code>(상태 변화·최대 동시 컨테이너)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<h3 id="lab-4-1-클러스터-자원과-노드">LAB 4-1. 클러스터 자원과 노드<a class="headerlink" href="#lab-4-1-클러스터-자원과-노드" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>yrm<span class="w"> </span>metrics<span class="w"> </span><span class="s1">'.clusterMetrics | "전체 \(.totalMB)MB · vCPU \(.totalVirtualCores) · 노드 \(.activeNodes) · 사용 중 \(.allocatedMB)MB"'</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>yrm<span class="w"> </span>nodes<span class="w"> </span><span class="s1">'.nodes.node | sort_by(.id)[] | "\(.id) \(.rack) 가용 \(.availMemoryMB)MB · vCPU \(.availableVirtualCores) · \(.state)"'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>전체 6144MB · vCPU 6 · 노드 3 · 사용 중 0MB
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>worker1:45454 /rack1 가용 2048MB · vCPU 2 · RUNNING
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>worker2:45454 /rack1 가용 2048MB · vCPU 2 · RUNNING
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>worker3:45454 /rack2 가용 2048MB · vCPU 2 · RUNNING
+</code></pre></div>
+<p>ResourceManager도 <a href="../../labs/conf/rack.sh">rack.sh</a>로 노드의 랙을 압니다. AM이 "이 블록이 있는 노드나 같은 랙"을 요청하면 이 정보로 배정합니다.</p>
+<h3 id="lab-4-2-큐-설정-읽기">LAB 4-2. 큐 설정 읽기<a class="headerlink" href="#lab-4-2-큐-설정-읽기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'yarn queue -status etl 2&gt;/dev/null | grep -E "Queue Name|Capacity"'</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>yrm<span class="w"> </span>scheduler<span class="w"> </span><span class="s1">'.scheduler.schedulerInfo.queues.queue[] | "\(.queueName): 용량 \(.capacity | round)% · 최대 \(.maxCapacity | round)% · AM 한도 \(.AMResourceLimit.memory)MB"'</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>grep<span class="w"> </span>-o<span class="w"> </span><span class="s1">'resource-calculator&lt;/name&gt;&lt;value&gt;[^&lt;]*'</span><span class="w"> </span>data-processing/hadoop/labs/conf/capacity-scheduler.xml<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/.*\.//'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Scheduler Name : CapacityScheduler
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Queue Name : etl
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    Capacity : 40.00%
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    Current Capacity : .00%
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    Maximum Capacity : 50.00%
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>default: 용량 60% · 최대 100% · AM 한도 3072MB
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>etl: 용량 40% · 최대 50% · AM 한도 1536MB
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>DominantResourceCalculator
+</code></pre></div>
+<p><code>Current Capacity</code>는 보장 용량 대비 현재 사용률입니다. 100%를 넘을 수 있고(남는 자원을 빌려 씀), 최대 용량에서 멈춥니다.</p>
+<h3 id="lab-4-3-etl-큐에서-작업-하나-상태-변화와-동시-컨테이너">LAB 4-3. etl 큐에서 작업 하나: 상태 변화와 동시 컨테이너<a class="headerlink" href="#lab-4-3-etl-큐에서-작업-하나-상태-변화와-동시-컨테이너" title="Permanent link">&para;</a></h3>
+<p>입력 6줄을 한 줄씩 맵 태스크 6개에 나누고(<code>NLineInputFormat</code>), 맵마다 4초 기다리게 합니다. 맵 컨테이너 메모리는 일부러 700MB를 요청합니다. <code>-D</code>·<code>-files</code> 같은 공통 옵션은 <code>-input</code>·<code>-mapper</code> 같은 Streaming 옵션보다 앞에 와야 합니다(뒤에 두면 <code>Unrecognized option: -files</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'seq 1 6 &gt; /tmp/six.txt</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s1">hdfs dfs -rm -r -f -skipTrash /user/hadoop/l04 &gt;/dev/null; hdfs dfs -mkdir -p /user/hadoop/l04</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s1">hdfs dfs -put -f /tmp/six.txt /user/hadoop/l04/six.txt'</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>submit<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">  </span><span class="c1"># submit 큐 출력이름</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"mapred streaming -D mapreduce.job.queuename=</span><span class="nv">$1</span><span class="s2"> -D mapreduce.job.name=sleep-</span><span class="nv">$1</span><span class="s2"> \</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="s2">    -D mapreduce.map.memory.mb=700 -D mapreduce.input.lineinputformat.linespermap=1 -files /opt/efl/jobs/sleep_mapper.sh \</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="s2">    -inputformat org.apache.hadoop.mapred.lib.NLineInputFormat -input /user/hadoop/l04/six.txt -output /user/hadoop/l04/</span><span class="nv">$2</span><span class="s2"> -mapper sleep_mapper.sh -numReduceTasks 0"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span>&gt;<span class="w"> </span>/tmp/l04-<span class="nv">$2</span>.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="o">}</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>submit<span class="w"> </span>etl<span class="w"> </span>out-etl
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>ywatch<span class="w"> </span>sleep-etl
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="nb">wait</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"completed successfully|Launched map tasks"</span><span class="w"> </span>/tmp/l04-out-etl.log
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ACCEPTED → RUNNING → FINISHED
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>최대 동시 컨테이너 3 (메모리 2048MB, vCPU 3)
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>2026-12-09 15:07:54 INFO  Job:1765 - Job job_1796828737379_0002 completed successfully
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>        Launched map tasks=6
+</code></pre></div>
+<ul>
+<li>상태가 <code>ACCEPTED</code>(AM 자리 대기) → <code>RUNNING</code> → <code>FINISHED</code>로 바뀝니다. <code>NEW</code>·<code>SUBMITTED</code>는 1초도 안 걸려 0.5초 간격 관찰에는 보통 잡히지 않습니다.</li>
+<li>동시 컨테이너가 3개(AM 1 + 맵 2)에서 멈췄습니다. etl 최대 용량 50% = vCPU 3개이기 때문입니다(DRF, 그림 4-2). 맵 6개가 2개씩 3번에 나눠 돌았습니다.</li>
+<li>메모리 2,048MB = AM 512 + 맵 768 × 2입니다. 700MB 요청이 최소 할당 256MB의 배수인 768MB로 올림됐습니다. 요청을 512나 768처럼 배수로 맞추지 않으면 그 차이만큼 버려집니다.</li>
+</ul>
+<h3 id="lab-4-4-같은-작업을-default-큐에">LAB 4-4. 같은 작업을 default 큐에<a class="headerlink" href="#lab-4-4-같은-작업을-default-큐에" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>submit<span class="w"> </span>default<span class="w"> </span>out-default
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>ywatch<span class="w"> </span>sleep-default
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nb">wait</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>yrm<span class="w"> </span><span class="s2">"apps?states=FINISHED"</span><span class="w"> </span><span class="s1">'.apps.app | map(select(.name == "sleep-etl" or .name == "sleep-default")) | group_by(.name) | map(max_by(.finishedTime))[] | "\(.name): 큐 \(.queue) · \(.finalStatus) · \((.finishedTime - .startedTime) / 1000 | floor)초"'</span>
+</code></pre></div>
+<p>예상 출력(정규식 비교, 초는 PC마다 다름. 실측: default 20초, etl 27초):</p>
+<!-- lab: expect match=regex -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>상태 변화: .*ACCEPTED → RUNNING → FINISHED
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>최대 동시 컨테이너 6 \(메모리 4352MB, vCPU 6\)
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>sleep-default: 큐 root.default · SUCCEEDED · \d+초
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>sleep-etl: 큐 root.etl · SUCCEEDED · \d+초
+</code></pre></div>
+<ul>
+<li>default는 최대 100%(사용자 한도 60% × 2 = 120%도 넘음)라서 vCPU 6개를 모두 써 컨테이너 6개(AM 1 + 맵 5)까지 늘었습니다. 메모리 4,352MB = 512 + 768 × 5. 맵 6개가 두 번(5개 + 1개)에 끝나 etl보다 빠릅니다.</li>
+<li><code>user-limit-factor</code>가 기본값 1이었다면 같은 작업이 컨테이너 4개에서 멈춥니다(그림 4-2 아래 설명). 큐 최대 용량을 올렸는데 작업이 빨라지지 않으면 이 값을 먼저 봅니다.</li>
+<li>두 작업을 동시에 넣으면 default가 보장 60%(vCPU 3.6)를 넘겨 쓰던 자원을, etl이 보장 40%를 요구할 때 돌려받아야 합니다. 선점이 꺼져 있으면 default 컨테이너가 끝날 때까지 기다립니다.</li>
+</ul>
+<h3 id="lab-4-5-끝난-작업의-컨테이너-로그-모아-보기">LAB 4-5. 끝난 작업의 컨테이너 로그 모아 보기<a class="headerlink" href="#lab-4-5-끝난-작업의-컨테이너-로그-모아-보기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">APP</span><span class="o">=</span><span class="k">$(</span>yrm<span class="w"> </span><span class="s2">"apps?states=FINISHED"</span><span class="w"> </span><span class="s1">'.apps.app | map(select(.name == "sleep-etl")) | max_by(.finishedTime) | .id'</span><span class="k">)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"yarn logs -applicationId </span><span class="nv">$APP</span><span class="s2"> -log_files stderr 2&gt;/dev/null | grep -c '^map on worker'"</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"yarn logs -applicationId </span><span class="nv">$APP</span><span class="s2"> -log_files stderr 2&gt;/dev/null | grep -o '^Container: container_[0-9_]* on worker[0-9]' | wc -l"</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'hdfs dfs -ls -C /app-logs/hadoop/bucket-logs-tfile 2&gt;/dev/null | head -1 | sed -E "s#/[0-9]+\$#/&lt;번호&gt;#"'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>6
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>7
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>/app-logs/hadoop/bucket-logs-tfile/&lt;번호&gt;
+</code></pre></div>
+<ul>
+<li>맵 6개가 남긴 <code>map on workerN</code> 줄이 6개 모였습니다. 컨테이너 7개(AM 1 + 맵 6)의 로그가 각 NodeManager에서 HDFS로 옮겨져 한 명령으로 보입니다.</li>
+<li>로그 모으기가 꺼져 있으면(<code>yarn.log-aggregation-enable</code> 기본 false) 로그는 각 노드의 <code>userlogs</code> 폴더에 흩어져 남고, 일정 시간 뒤 지워집니다.</li>
+</ul>
+<h3 id="lab-4-6-실행-중인-애플리케이션-끝내기">LAB 4-6. 실행 중인 애플리케이션 끝내기<a class="headerlink" href="#lab-4-6-실행-중인-애플리케이션-끝내기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"SLEEP_SECONDS=60 mapred streaming -D mapreduce.job.name=sleep-kill -cmdenv SLEEP_SECONDS=60 \</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s2">  -input /user/hadoop/l04/six.txt -output /user/hadoop/l04/out-kill -mapper /opt/efl/jobs/sleep_mapper.sh -numReduceTasks 0"</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/l04-kill.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">60</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="nv">APP</span><span class="o">=</span><span class="k">$(</span>yrm<span class="w"> </span><span class="s2">"apps?states=RUNNING"</span><span class="w"> </span><span class="s1">'.apps.app // [] | map(select(.name == "sleep-kill"))[0].id // empty'</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$APP</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">done</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>hx<span class="w"> </span>yarn<span class="w"> </span>application<span class="w"> </span>-kill<span class="w"> </span><span class="s2">"</span><span class="nv">$APP</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-o<span class="w"> </span><span class="s2">"Killed application.*"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-E<span class="w"> </span><span class="s1">'s/application_[0-9_]+/application_&lt;ID&gt;/'</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="nb">wait</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>yrm<span class="w"> </span><span class="s2">"apps/</span><span class="nv">$APP</span><span class="s2">"</span><span class="w"> </span><span class="s1">'.app | "\(.state) · \(.finalStatus) · 진단: \(.diagnostics | split("\n")[0])"'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>KILLED · KILLED · 진단: Application application_1796828737379_0004 was killed by user hadoop at 172.18.0.3
+</code></pre></div>
+<p><code>-kill</code>은 RM이 AM과 모든 컨테이너를 끝내고 상태를 <code>KILLED</code>로 바꿉니다. 이미 HDFS에 쓴 중간 출력은 MapReduce 커밋 규칙상 최종 출력 폴더로 옮겨지지 않습니다(<a href="../05-mapreduce/">05 강의</a> 그림 5-4).</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>요청 메모리가 최소 할당 배수로 올림</td>
+<td>스케줄러가 단위 블록으로 계산</td>
+<td>컨테이너 크기를 <code>minimum-allocation-mb</code> 배수로. 운영 기본 1024MB면 1,100MB 요청 = 2,048MB</td>
+</tr>
+<tr>
+<td>DRF에서는 vCPU가 먼저 바닥날 수 있음</td>
+<td>지배 자원 기준 계산</td>
+<td>노드 vCPU 수를 실제 코어에 맞추고, 큰 메모리 작업은 <code>executor-cores</code>를 늘려 비율을 맞춤</td>
+</tr>
+<tr>
+<td>최대 용량을 넘을 수 없음</td>
+<td>큐 상한</td>
+<td>급한 작업용 큐를 따로 두거나 <code>maximum-capacity</code>를 높임. 바꾼 뒤 <code>yarn rmadmin -refreshQueues</code></td>
+</tr>
+<tr>
+<td>사용자 한 명은 기본적으로 큐 용량까지만</td>
+<td><code>user-limit-factor</code> 기본 1</td>
+<td>혼자 쓰는 큐면 1보다 크게. 여러 사용자가 나눠 쓰면 <code>minimum-user-limit-percent</code>와 함께 조정</td>
+</tr>
+<tr>
+<td>AM 한도에 걸리면 <code>ACCEPTED</code>에서 멈춤</td>
+<td>큐의 AM 자원 비율(기본 10%)</td>
+<td>작은 작업이 많으면 <code>maximum-am-resource-percent</code> 조정</td>
+</tr>
+<tr>
+<td>메모리를 넘긴 컨테이너는 NodeManager가 종료</td>
+<td>물리 메모리 감시(<code>pmem-check</code>)</td>
+<td><code>Container killed ... beyond physical memory limits</code>면 컨테이너 크기와 JVM <code>-Xmx</code>(약 75~80%)를 같이 조정</td>
+</tr>
+<tr>
+<td>죽은 NodeManager 판정 10분</td>
+<td><code>yarn.nm.liveness-monitor.expiry-interval-ms</code> 기본 600000</td>
+<td>그동안 그 노드의 컨테이너는 실행 중으로 보임. AM이 태스크 시간 초과로 먼저 감지하기도 함</td>
+</tr>
+<tr>
+<td>로그 모으기는 앱이 끝난 뒤</td>
+<td>NodeManager가 앱 종료 후 업로드</td>
+<td>실행 중 로그는 NM 웹(<code>:8042</code>)이나 노드의 <code>userlogs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>앱이 <code>ACCEPTED</code>에서 안 넘어감</td>
+<td>AM 자리 없음(큐 AM 한도·자원 부족)</td>
+<td><code>yrm "apps?states=ACCEPTED" '.apps.app[0].diagnostics'</code></td>
+</tr>
+<tr>
+<td>동시 태스크가 예상보다 적음</td>
+<td>큐 최대 용량, 사용자 한도 배수, DRF의 vCPU 한도</td>
+<td><code>yrm scheduler '.scheduler.schedulerInfo.queues.queue[].userLimitFactor'</code>, LAB 4-3의 계산</td>
+</tr>
+<tr>
+<td><code>Container killed on request. Exit code is 143</code></td>
+<td>메모리 초과나 선점, 앱 종료로 NM이 SIGTERM</td>
+<td><code>yarn logs -applicationId ID</code>의 진단 줄</td>
+</tr>
+<tr>
+<td><code>Queue's AM resource limit exceeded</code></td>
+<td>AM 한도 초과</td>
+<td><code>yarn queue -status 큐</code>, <code>maximum-am-resource-percent</code></td>
+</tr>
+<tr>
+<td><code>yarn logs</code>가 비어 있음</td>
+<td>로그 모으기 꺼짐, 앱이 아직 실행 중</td>
+<td><code>hx hdfs getconf -confKey yarn.log-aggregation-enable</code>, 앱 상태</td>
+</tr>
+<tr>
+<td>노드가 <code>UNHEALTHY</code></td>
+<td>디스크 사용률이 한도(기본 90%) 초과</td>
+<td><code>yarn node -list -all</code>, 노드 웹 <code>:8042</code>의 Health Report</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>ResourceManager와 ApplicationMaster의 역할 차이는?</li>
+<li>노드 3대 × (8GB, vCPU 4), 컨테이너 2GB · vCPU 1, DRF일 때 클러스터의 최대 동시 컨테이너 수는? 메모리만 보는 계산기라면?</li>
+<li>최소 할당 1024MB에서 1,500MB를 요청하면 몇 MB를 받나요?</li>
+<li>LAB 4-3에서 etl 작업이 동시 컨테이너 3개에서 멈춘 이유를 계산으로 설명하세요.</li>
+<li>앱이 몇 분째 <code>ACCEPTED</code>입니다. 무엇부터 확인하나요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. ResourceManager는 클러스터 전체 자원을 큐 규칙에 따라 배정하는 하나뿐인 관리자이고, ApplicationMaster는 애플리케이션 하나를 위해 필요한 컨테이너를 요청하고 태스크를 지휘·재시도하는 앱별 감독입니다.
+2. 메모리 기준 8 ÷ 2 × 3 = 12개, vCPU 기준 4 × 3 = 12개라 DRF에서도 12개입니다. 메모리만 보는 계산기도 12개입니다. 컨테이너가 vCPU 2개라면 DRF는 6개, 메모리 계산기는 12개가 됩니다.
+3. 1024의 배수로 올림해 2,048MB를 받습니다. 548MB가 낭비됩니다.
+4. 클러스터 vCPU 6개 × etl 최대 50% = vCPU 3개입니다. 컨테이너마다 vCPU 1개라 AM 1개 + 맵 2개에서 멈췄습니다(메모리로는 3,072MB라 여유가 있었음).
+5. `yrm "apps?states=ACCEPTED"`의 `diagnostics`로 AM 한도·큐 한도 문구를 보고, `yrm metrics`로 가용 메모리·vCPU, `yrm scheduler`로 큐 사용률을 확인합니다.
+
+</details>
+
+<hr />
+<p><a href="../03-namenode-metadata/">← 이전: 03 NameNode 메타데이터</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../05-mapreduce/">다음: 05 MapReduce →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../03-namenode-metadata/" class="md-footer__link md-footer__link--prev" aria-label="이전: 03. NameNode를 다시 켜도 파일 목록이 남는 이유">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                03. NameNode를 다시 켜도 파일 목록이 남는 이유
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../05-mapreduce/" class="md-footer__link md-footer__link--next" aria-label="다음: 05. MapReduce로 단어를 셀 때 무엇을 옮길까?">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                05. MapReduce로 단어를 셀 때 무엇을 옮길까?
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

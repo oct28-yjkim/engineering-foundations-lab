@@ -1,0 +1,3288 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/search/opensearch/lessons/06-vector-hybrid/">
+      
+      
+        <link rel="prev" href="../05-operations-snapshot/">
+      
+      
+        <link rel="next" href="../07-incident-drills/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>06. 벡터·하이브리드 검색 딥다이브 — 의미가 가까운 문서를 찾고 키워드 검색과 섞기 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#06-벡터하이브리드-검색-딥다이브--의미가-가까운-문서를-찾고-키워드-검색과-섞기" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              06. 벡터·하이브리드 검색 딥다이브 — 의미가 가까운 문서를 찾고 키워드 검색과 섞기
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    검색
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OpenSearch
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7_2_3" id="__nav_7_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_2_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. OpenSearch 개요 딥다이브 — 문서 하나가 검색되기까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-analysis-mapping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 분석기·매핑 딥다이브 — 문자열이 검색 가능한 텀이 되는 과정
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-write-refresh-durability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 쓰기·새로 고침·내구성 딥다이브 — 성공 응답, 검색 가시성, 디스크 안전은 다른 시점이다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-query-scoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 쿼리·점수·페이지 딥다이브 — 무엇이 걸리고, 왜 이 순서이고, 끝까지 어떻게 넘기나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-shards-replicas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 샤드·복제본·분산 검색 딥다이브 — 샤드가 여러 개면 무엇이 달라지나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-operations-snapshot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 운영·관측·스냅샷 딥다이브 — 무엇을 보고, 어떻게 막히고, 어떻게 되돌리나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 벡터·하이브리드 검색 딥다이브 — 의미가 가까운 문서를 찾고 키워드 검색과 섞기
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 벡터·하이브리드 검색 딥다이브 — 의미가 가까운 문서를 찾고 키워드 검색과 섞기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-1-벡터-인덱스와-k-nn-검색" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-1. 벡터 인덱스와 k-NN 검색
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-2-근사-검색과-정확-검색" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-2. 근사 검색과 정확 검색
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-3-필터-탐색-중에-거를까-뒤에서-거를까" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-3. 필터: 탐색 중에 거를까, 뒤에서 거를까
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-4-하이브리드-정규화와-rrf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-4. 하이브리드: 정규화와 RRF
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-incident-drills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 장애 훈련 딥다이브 — 증상에서 원인까지 좁히고, 고치고, 확인하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 운영 실습: 요청 실패·검색 가시성·shard·자원 압력
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../qdrant/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-1-벡터-인덱스와-k-nn-검색" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-1. 벡터 인덱스와 k-NN 검색
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-2-근사-검색과-정확-검색" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-2. 근사 검색과 정확 검색
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-3-필터-탐색-중에-거를까-뒤에서-거를까" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-3. 필터: 탐색 중에 거를까, 뒤에서 거를까
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-4-하이브리드-정규화와-rrf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-4. 하이브리드: 정규화와 RRF
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/search/opensearch/lessons/06-vector-hybrid.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="06-벡터하이브리드-검색-딥다이브--의미가-가까운-문서를-찾고-키워드-검색과-섞기">06. 벡터·하이브리드 검색 딥다이브 — 의미가 가까운 문서를 찾고 키워드 검색과 섞기<a class="headerlink" href="#06-벡터하이브리드-검색-딥다이브--의미가-가까운-문서를-찾고-키워드-검색과-섞기" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../05-operations-snapshot/">← 05 운영·관측·스냅샷</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../07-incident-drills/">다음: 07 장애 훈련 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://docs.opensearch.org/latest/vector-search/">공식 문서: Vector search</a> · <a href="https://docs.opensearch.org/latest/field-types/supported-field-types/knn-methods-engines/">k-NN 메서드와 엔진</a> · <a href="https://docs.opensearch.org/latest/vector-search/filter-search-knn/">Filtering</a> · <a href="https://docs.opensearch.org/latest/vector-search/ai-search/hybrid-search/index/">Hybrid search</a></p>
+<p><strong>한 줄 요약:</strong> 문서를 숫자 배열(<strong>벡터</strong>)로 바꿔 <code>knn_vector</code> 필드에 넣으면, 검색 벡터와 <strong>거리가 가까운 k개</strong>를 찾을 수 있습니다. 전부 비교하면 느리므로 <strong>HNSW 그래프</strong>로 근사 탐색합니다. 키워드(BM25)와 벡터 점수는 단위가 달라 그냥 더할 수 없고, <strong>검색 파이프라인</strong>에서 정규화하거나 순위(RRF)로 섞습니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li><code>knn_vector</code> 필드를 만들고 k-NN 쿼리 결과의 점수를 거리 공식으로 직접 계산합니다.</li>
+<li>근사 탐색(HNSW)과 전수 비교(정확 검색)의 결과를 비교합니다.</li>
+<li>필터를 k-NN 안에 넣을 때와 결과 뒤에 걸 때(<code>post_filter</code>) 반환 개수가 달라지는 것을 재현합니다.</li>
+<li>정규화(min-max)와 RRF 두 방식으로 하이브리드 검색을 실행하고 순위를 비교합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>벡터·임베딩(embedding)</td>
+<td>의미를 좌표로</td>
+<td>문장·이미지를 모델로 바꾼 숫자 배열. 의미가 비슷하면 가까움</td>
+</tr>
+<tr>
+<td><code>knn_vector</code></td>
+<td>좌표 필드</td>
+<td>차원(<code>dimension</code>)이 고정된 벡터 필드 타입. <code>index.knn: true</code> 인덱스에서 사용</td>
+</tr>
+<tr>
+<td>거리 공간(space type)</td>
+<td>거리 재는 자</td>
+<td><code>l2</code>(유클리드), <code>cosinesimil</code>(각도), <code>innerproduct</code>(내적)</td>
+</tr>
+<tr>
+<td>k-NN</td>
+<td>가장 가까운 k명</td>
+<td>검색 벡터와 가까운 문서 k개</td>
+</tr>
+<tr>
+<td>근사 최근접 이웃(ANN)</td>
+<td>대충 빠르게</td>
+<td>전수 비교 대신 인덱스 구조로 탐색. 정답을 일부 놓칠 수 있음</td>
+</tr>
+<tr>
+<td>HNSW</td>
+<td>층이 있는 지하철 노선도</td>
+<td>위층은 듬성듬성 멀리, 아래층은 촘촘히 연결된 그래프. <code>m</code>(연결 수)·<code>ef_construction</code>·<code>ef_search</code></td>
+</tr>
+<tr>
+<td>엔진(engine)</td>
+<td>그래프를 만드는 라이브러리</td>
+<td><code>faiss</code>(네이티브 C++, 기본), <code>lucene</code>(자바)</td>
+</tr>
+<tr>
+<td>재현율(recall)</td>
+<td>정답을 얼마나 찾았나</td>
+<td>정확 검색 상위 k개 중 근사 검색이 찾은 비율</td>
+</tr>
+<tr>
+<td>효율적 필터(efficient filter)</td>
+<td>조건 맞는 사람 중에서 가까운 k명</td>
+<td>필터를 탐색 중에 적용. 필터 결과가 적으면 정확 검색으로 전환</td>
+</tr>
+<tr>
+<td>하이브리드 검색(hybrid)</td>
+<td>키워드 + 의미</td>
+<td>여러 쿼리 결과를 정규화·결합해 한 순위로</td>
+</tr>
+<tr>
+<td>RRF</td>
+<td>순위로 투표</td>
+<td><code>1 / (rank_constant + 순위)</code>를 결과 목록마다 더함. 점수 크기는 무시</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 6-1. 물리 구조: 벡터 그래프가 놓이는 곳 (힙 밖 네이티브 메모리)</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    CLI["클라이언트&lt;br/&gt;knn · hybrid 쿼리"]
+    subgraph CT["컨테이너 (메모리 2GB)"]
+        subgraph JVM["JVM 힙 512MB"]
+            KNN["k-NN 플러그인&lt;br/&gt;쿼리 해석 · 필터"]
+            NS["neural-search 플러그인&lt;br/&gt;검색 파이프라인"]
+        end
+        NATIVE["네이티브 메모리&lt;br/&gt;faiss HNSW 그래프 캐시&lt;br/&gt;한도: 힙 밖 메모리의 50%"]
+    end
+    DISK[("data 볼륨&lt;br/&gt;세그먼트마다 그래프 파일 *.faissc")]
+    CLI --&gt;|"HTTP"| NS
+    NS --&gt;|"하위 쿼리 실행"| KNN
+    KNN --&gt;|"JNI 호출"| NATIVE
+    DISK --&gt;|"첫 검색 때 적재"| NATIVE
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class KNN,NS,NATIVE proc
+    class DISK store
+    class CLI ext</code></pre>
+<p><strong>그림 6-2. 논리 구조: HNSW 그래프의 층과 탐색</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    Q["검색 벡터"] --&gt;|"진입점"| L2["2층&lt;br/&gt;노드 몇 개, 먼 연결"]
+    L2 --&gt;|"가장 가까운 노드에서 한 층 아래로"| L1["1층&lt;br/&gt;노드 더 많음"]
+    L1 --&gt;|"한 층 아래로"| L0["0층&lt;br/&gt;모든 벡터, 이웃 최대 2×m"]
+    L0 --&gt;|"ef_search 후보 중 상위 k"| TOPK["결과 k개"]
+    F["필터 비트셋"] -.-&gt;|"탐색 중 허용 문서만"| L0</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+<th>관련 설정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>knn_vector</code> 매핑</td>
+<td>차원·거리 공간·메서드(hnsw)·엔진 지정</td>
+<td><code>dimension</code>, <code>space_type</code>, <code>method.parameters.m</code>·<code>ef_construction</code></td>
+</tr>
+<tr>
+<td>그래프 빌드</td>
+<td>세그먼트가 만들어질 때(새로 고침·병합) 그래프 생성</td>
+<td>병합 때 다시 빌드되므로 대량 적재 중에는 새로 고침을 늦춤</td>
+</tr>
+<tr>
+<td>그래프 캐시</td>
+<td>첫 검색 때 그래프 파일을 네이티브 메모리에 적재</td>
+<td><code>knn.memory.circuit_breaker.limit</code>(기본 50%), 초과 시 오래된 그래프 내보냄</td>
+</tr>
+<tr>
+<td>필터</td>
+<td>k-NN 쿼리 안 <code>filter</code>는 탐색 중 적용</td>
+<td>허용 문서가 적으면 정확 검색으로 자동 전환</td>
+</tr>
+<tr>
+<td>검색 파이프라인</td>
+<td><code>hybrid</code> 쿼리의 하위 결과를 정규화·결합</td>
+<td><code>normalization-processor</code>, <code>score-ranker-processor</code>(RRF)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 6-3. 동작 흐름: 하이브리드 쿼리가 검색 파이프라인을 거치는 과정</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant P as 검색 파이프라인 (l06-minmax)
+    participant S as 샤드
+    C-&gt;&gt;P: _search?search_pipeline=l06-minmax {hybrid: [match, knn]}
+    P-&gt;&gt;S: 하위 쿼리 1: match (BM25)
+    P-&gt;&gt;S: 하위 쿼리 2: knn (거리 점수)
+    S--&gt;&gt;P: 하위 쿼리별 상위 후보와 점수
+    P-&gt;&gt;P: 쿼리별 min-max 정규화 (0~1)
+    P-&gt;&gt;P: 가중 평균으로 결합
+    P--&gt;&gt;C: 하나의 순위</code></pre>
+<ol>
+<li><code>hybrid</code> 쿼리는 하위 쿼리마다 따로 상위 후보를 만듭니다. 두 결과 어디에도 없는 문서는 결합 단계에서 살아날 수 없습니다.</li>
+<li>정규화 방식은 점수 크기를 0~1로 맞춘 뒤 가중 평균합니다. 한쪽에만 있는 문서는 다른 쪽 점수가 0입니다.</li>
+<li>RRF는 점수를 버리고 순위만 씁니다. 점수 분포가 쿼리마다 크게 달라도 안정적입니다.</li>
+</ol>
+<p>거리와 점수의 관계(<code>faiss</code> 엔진):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>l2:           점수 = 1 / (1 + 거리²)
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cosinesimil:  점수 = (2 - (1 - cos)) / 2 = (1 + cos) / 2
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>innerproduct: 점수 = 내적 ≥ 0 이면 내적 + 1, 아니면 1 / (1 - 내적)
+</code></pre></div>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>API·설정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>벡터 인덱스</td>
+<td><code>settings.index.knn: true</code> + <code>"type": "knn_vector", "dimension": N</code></td>
+</tr>
+<tr>
+<td>근사 k-NN</td>
+<td><code>{"knn": {"필드": {"vector": [...], "k": 10}}}</code></td>
+</tr>
+<tr>
+<td>정확 k-NN(전수)</td>
+<td><code>script_score</code> + <code>"lang": "knn", "source": "knn_score"</code></td>
+</tr>
+<tr>
+<td>필터와 함께</td>
+<td>k-NN 쿼리 안 <code>"filter"</code>(효율적 필터), 결과 뒤 <code>post_filter</code></td>
+</tr>
+<tr>
+<td>거리 기준 검색</td>
+<td><code>max_distance</code>, <code>min_score</code> (k 대신 반경)</td>
+</tr>
+<tr>
+<td>탐색 품질 조정</td>
+<td>쿼리 <code>method_parameters.ef_search</code>, 매핑 <code>m</code>·<code>ef_construction</code></td>
+</tr>
+<tr>
+<td>메모리 줄이기</td>
+<td>양자화(<code>encoder: sq</code>·<code>pq</code>), 디스크 기반 <code>mode: on_disk</code></td>
+</tr>
+<tr>
+<td>하이브리드</td>
+<td><code>hybrid</code> 쿼리 + 검색 파이프라인(<code>normalization-processor</code> 또는 <code>score-ranker-processor</code>)</td>
+</tr>
+<tr>
+<td>문장 → 벡터 자동 변환</td>
+<td>ML Commons 모델 + 인제스트 파이프라인 <code>text_embedding</code>, <code>neural</code> 쿼리</td>
+</tr>
+<tr>
+<td>상태 보기</td>
+<td><code>GET /_plugins/_knn/stats</code>, <code>POST /_plugins/_knn/warmup/인덱스</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p><a href="../00-overview-first-search/#lab-0-1-단일-노드-띄우기">00 강의 LAB 0-1</a>처럼 <code>env.sh</code>를 불러온 터미널에서 진행합니다. 임베딩 모델 대신 손으로 정한 2차원 벡터를 써서 거리를 눈으로 확인할 수 있게 합니다. 과일 문서는 (1, 1) 근처, 탈것은 (8, 8) 근처에 둡니다.</p>
+<h3 id="lab-6-1-벡터-인덱스와-k-nn-검색">LAB 6-1. 벡터 인덱스와 k-NN 검색<a class="headerlink" href="#lab-6-1-벡터-인덱스와-k-nn-검색" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>os_reset<span class="w"> </span>l06-items
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>os_api<span class="w"> </span>PUT<span class="w"> </span>/l06-items<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF' | jq -c .acknowledged</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="s">{</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="s">  "settings": {"number_of_shards": 1, "number_of_replicas": 0, "index.knn": true},</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="s">  "mappings": {"properties": {</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="s">    "name": {"type": "text"},</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="s">    "cat":  {"type": "keyword"},</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="s">    "vec":  {"type": "knn_vector", "dimension": 2, "space_type": "l2",</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="s">             "method": {"name": "hnsw", "engine": "faiss", "parameters": {"m": 16, "ef_construction": 128}}}</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="s">  }}</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="s">}</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="s">EOF</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>os_bulk<span class="w"> </span><span class="s1">'/l06-items/_bulk?refresh=true'</span><span class="w"> </span><span class="s">&lt;&lt;'EOF' | jq -c .errors</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="s">{"index": {"_id": "apple"}}</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="s">{"name": "red apple", "cat": "fruit", "vec": [1.0, 1.0]}</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="s">{"index": {"_id": "pear"}}</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="s">{"name": "green pear", "cat": "fruit", "vec": [1.5, 0.5]}</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="s">{"index": {"_id": "cherry"}}</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="s">{"name": "red cherry tart", "cat": "fruit", "vec": [0.4, 1.6]}</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="s">{"index": {"_id": "tomato"}}</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="s">{"name": "red tomato soup can", "cat": "vegetable", "vec": [2.0, 2.0]}</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="s">{"index": {"_id": "redcar"}}</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="s">{"name": "old red car for sale", "cat": "vehicle", "vec": [8.0, 8.0]}</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="s">{"index": {"_id": "bike"}}</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="s">{"name": "blue bike", "cat": "vehicle", "vec": [7.0, 8.5]}</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="s">{"index": {"_id": "bus"}}</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="s">{"name": "yellow bus", "cat": "vehicle", "vec": [9.0, 7.0]}</span>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="s">EOF</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>os_api<span class="w"> </span>POST<span class="w"> </span>/l06-items/_search<span class="w"> </span><span class="s1">'{"size": 3, "query": {"knn": {"vec": {"vector": [1.2, 1.1], "k": 3}}}, "_source": false}'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.hits.hits[] | {(._id): ._score}] | add'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>true
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>false
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>{"apple":0.9523809,"pear":0.6896551,"cherry":0.5291005}
+</code></pre></div>
+<p>점수를 거리 공식으로 직접 계산해 맞춰 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python3<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="s">q = (1.2, 1.1)</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="s">docs = {"apple": (1.0, 1.0), "pear": (1.5, 0.5), "cherry": (0.4, 1.6), "tomato": (2.0, 2.0)}</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="s">for k, v in docs.items():</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="s">    d2 = (q[0] - v[0]) ** 2 + (q[1] - v[1]) ** 2</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="s">    print(f"{k:7s} 거리²={d2:.2f} 점수=1/(1+거리²)={1 / (1 + d2):.6f}")</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="s">EOF</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>apple   거리²=0.05 점수=1/(1+거리²)=0.952381
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>pear    거리²=0.45 점수=1/(1+거리²)=0.689655
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>cherry  거리²=0.89 점수=1/(1+거리²)=0.529101
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>tomato  거리²=1.45 점수=1/(1+거리²)=0.408163
+</code></pre></div>
+<h3 id="lab-6-2-근사-검색과-정확-검색">LAB 6-2. 근사 검색과 정확 검색<a class="headerlink" href="#lab-6-2-근사-검색과-정확-검색" title="Permanent link">&para;</a></h3>
+<p><code>script_score</code>의 <code>knn_score</code>는 그래프 없이 모든 문서와 거리를 계산합니다. 작은 데이터에서는 결과가 같아야 합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'HNSW 근사 → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>POST<span class="w"> </span>/l06-items/_search<span class="w"> </span><span class="s1">'{"size": 3, "query": {"knn": {"vec": {"vector": [7.5, 7.5], "k": 3}}}, "_source": false}'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.hits.hits[]._id]'</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'정확(전수) → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>POST<span class="w"> </span>/l06-items/_search<span class="w"> </span><span class="s1">'{"size": 3, "_source": false, "query": {"script_score": {</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="s1">    "query": {"match_all": {}},</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="s1">    "script": {"lang": "knn", "source": "knn_score",</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="s1">               "params": {"field": "vec", "query_value": [7.5, 7.5], "space_type": "l2"}}}}}'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.hits.hits[]._id]'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>HNSW 근사 → ["redcar","bike","bus"]
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>정확(전수) → ["redcar","bike","bus"]
+</code></pre></div>
+<p>수백만 건에서는 근사 결과가 정확 결과의 일부를 놓칩니다. 그 비율(재현율)을 높이려면 <code>ef_search</code>·<code>m</code>을 키우고, 대가로 지연 시간과 메모리가 늘어납니다. 품질을 잴 때는 항상 이렇게 정확 검색 결과를 정답으로 두고 비교합니다.</p>
+<p>그래프는 첫 검색 때 네이티브 메모리에 올라갑니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>os_api<span class="w"> </span>GET<span class="w"> </span>/_plugins/_knn/stats<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.nodes[] | {graph_loaded: (.graph_memory_usage &gt; 0), indices_in_cache: (.indices_in_cache | has("l06-items")), knn_query_requests_positive: (.knn_query_requests &gt; 0)}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>{"graph_loaded":true,"indices_in_cache":true,"knn_query_requests_positive":true}
+</code></pre></div>
+<h3 id="lab-6-3-필터-탐색-중에-거를까-뒤에서-거를까">LAB 6-3. 필터: 탐색 중에 거를까, 뒤에서 거를까<a class="headerlink" href="#lab-6-3-필터-탐색-중에-거를까-뒤에서-거를까" title="Permanent link">&para;</a></h3>
+<p>(1.2, 1.1) 근처에서 <code>vehicle</code>만 원한다고 합시다. 가까운 k=2개는 모두 과일입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'post_filter    → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>POST<span class="w"> </span>/l06-items/_search<span class="w"> </span><span class="s1">'{"size": 2, "_source": false,</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="s1">  "query": {"knn": {"vec": {"vector": [1.2, 1.1], "k": 2}}},</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s1">  "post_filter": {"term": {"cat": "vehicle"}}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.hits.hits[]._id]'</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'k-NN 안 filter → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>POST<span class="w"> </span>/l06-items/_search<span class="w"> </span><span class="s1">'{"size": 2, "_source": false,</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="s1">  "query": {"knn": {"vec": {"vector": [1.2, 1.1], "k": 2, "filter": {"term": {"cat": "vehicle"}}}}}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.hits.hits[]._id]'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>post_filter    → []
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>k-NN 안 filter → ["bike","redcar"]
+</code></pre></div>
+<ul>
+<li><code>post_filter</code>는 k-NN이 고른 2개(과일)에서 <code>vehicle</code>을 찾으니 0건입니다. 조건에 맞는 문서가 충분히 있어도 비게 됩니다.</li>
+<li>k-NN 안 <code>filter</code>는 <code>vehicle</code> 중에서 가까운 2개를 찾습니다. 허용 문서가 적으면 OpenSearch가 그래프 대신 정확 검색으로 바꿔 실행합니다.</li>
+<li>권한이나 테넌트 조건은 반드시 k-NN 안 <code>filter</code>(또는 별도 인덱스)로 겁니다.</li>
+</ul>
+<h3 id="lab-6-4-하이브리드-정규화와-rrf">LAB 6-4. 하이브리드: 정규화와 RRF<a class="headerlink" href="#lab-6-4-하이브리드-정규화와-rrf" title="Permanent link">&para;</a></h3>
+<p>키워드 <code>red</code>와 벡터 (2.0, 2.0)을 섞습니다. 먼저 각각의 결과를 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'BM25 red      → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>POST<span class="w"> </span>/l06-items/_search<span class="w"> </span><span class="s1">'{"size": 4, "query": {"match": {"name": "red"}}, "_source": false}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.hits.hits[] | {(._id): ._score}] | add'</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'k-NN (2,2)    → '</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>POST<span class="w"> </span>/l06-items/_search<span class="w"> </span><span class="s1">'{"size": 4, "query": {"knn": {"vec": {"vector": [2.0, 2.0], "k": 4}}}, "_source": false}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.hits.hits[] | {(._id): ._score}] | add'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>BM25 red      → {"apple":0.29811615,"cherry":0.25628695,"tomato":0.22475162,"redcar":0.20012665}
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>k-NN (2,2)    → {"tomato":1.0,"apple":0.33333334,"pear":0.2857143,"cherry":0.2688172}
+</code></pre></div>
+<p>BM25 점수는 0.20~0.30, k-NN 점수는 0.27~1.0으로 범위와 뜻이 다릅니다. 검색 파이프라인 두 개를 만들고 같은 <code>hybrid</code> 쿼리를 보냅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>os_api<span class="w"> </span>PUT<span class="w"> </span>/_search/pipeline/l06-minmax<span class="w"> </span><span class="s1">'{"phase_results_processors": [{"normalization-processor": {</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="s1">  "normalization": {"technique": "min_max"},</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="s1">  "combination": {"technique": "arithmetic_mean", "parameters": {"weights": [0.5, 0.5]}}}}]}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>os_api<span class="w"> </span>PUT<span class="w"> </span>/_search/pipeline/l06-rrf<span class="w"> </span><span class="s1">'{"phase_results_processors": [{"score-ranker-processor": {</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="s1">  "combination": {"technique": "rrf", "rank_constant": 60}}}]}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="nv">HYB</span><span class="o">=</span><span class="s1">'{"size": 5, "_source": false, "query": {"hybrid": {"queries": [</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="s1">  {"match": {"name": "red"}},</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="s1">  {"knn": {"vec": {"vector": [2.0, 2.0], "k": 4}}}]}}}'</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="k">for</span><span class="w"> </span>p<span class="w"> </span><span class="k">in</span><span class="w"> </span>l06-minmax<span class="w"> </span>l06-rrf<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="w">  </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%-11s → '</span><span class="w"> </span><span class="s2">"</span><span class="nv">$p</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span>os_api<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/l06-items/_search?search_pipeline=</span><span class="nv">$p</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$HYB</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.hits.hits[] | {(._id): (._score * 10000 | round / 10000)}] | add'</span>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="k">done</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>{"acknowledged":true}
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>{"acknowledged":true}
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>l06-minmax  → {"tomato":0.6257,"apple":0.5441,"cherry":0.2871,"pear":0.0116,"redcar":0.0005}
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>l06-rrf     → {"apple":0.0325,"tomato":0.0323,"cherry":0.0318,"pear":0.0159,"redcar":0.0156}
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>문서</th>
+<th>BM25 순위</th>
+<th>k-NN 순위</th>
+<th>min-max 결합</th>
+<th>RRF 결합</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>apple</td>
+<td>1</td>
+<td>2</td>
+<td>0.5 × 1 + 0.5 × 0.088 = 0.544 (2위)</td>
+<td>1/61 + 1/62 = 0.0325 (1위)</td>
+</tr>
+<tr>
+<td>tomato</td>
+<td>3</td>
+<td>1</td>
+<td>0.5 × 0.25 + 0.5 × 1 = 0.626 (1위)</td>
+<td>1/63 + 1/61 = 0.0323 (2위)</td>
+</tr>
+<tr>
+<td>cherry</td>
+<td>2</td>
+<td>4</td>
+<td>0.287</td>
+<td>0.0318</td>
+</tr>
+<tr>
+<td>pear</td>
+<td>—</td>
+<td>3</td>
+<td>0.0116</td>
+<td>0.0159</td>
+</tr>
+<tr>
+<td>redcar</td>
+<td>4</td>
+<td>—</td>
+<td>0.0005</td>
+<td>0.0156</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>두 방식이 1등을 다르게 뽑았습니다. min-max는 k-NN에서 압도적으로 가까운 <code>tomato</code>(정규화 1.0)의 점수 차이를 그대로 반영하고, RRF는 점수 차이를 버리고 "1등·2등"이라는 순위만 보므로 양쪽에서 고르게 상위인 <code>apple</code>을 올립니다.</li>
+<li>min-max는 쿼리마다 최고점을 1로, 최저점을 0.001로 펴므로(0이 아님) 키워드 꼴찌 <code>redcar</code>는 0.5 × 0.001 = 0.0005가 됩니다. 한쪽 결과에만 있는 문서는 다른 쪽 점수가 0입니다.</li>
+<li>어느 방식이 나은지, 가중치(<code>weights</code>)나 <code>rank_constant</code>를 얼마로 할지는 평가 데이터(쿼리별 정답 문서)로 nDCG 같은 지표를 재며 정합니다.</li>
+</ul>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>os_api<span class="w"> </span>DELETE<span class="w"> </span>/_search/pipeline/l06-minmax<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>os_api<span class="w"> </span>DELETE<span class="w"> </span>/_search/pipeline/l06-rrf<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>os_reset<span class="w"> </span>l06-items<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>정리됨
+</code></pre></div>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>{"acknowledged":true}
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>{"acknowledged":true}
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>정리됨
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>벡터 차원은 매핑에서 고정</td>
+<td>그래프 구조가 차원에 묶임</td>
+<td>모델을 바꾸면 새 인덱스로 다시 인덱싱</td>
+</tr>
+<tr>
+<td>faiss 그래프는 힙 밖 네이티브 메모리 사용</td>
+<td>C++ 라이브러리</td>
+<td>힙을 너무 크게 잡지 않기, <code>graph_memory_usage</code> 감시, 양자화·<code>on_disk</code> 모드</td>
+</tr>
+<tr>
+<td>그래프 메모리 대략 <code>1.1 × (4 × 차원 + 8 × m) × 벡터 수</code> 바이트</td>
+<td>float32 벡터 + 이웃 목록</td>
+<td>768차원·m 16·1천만 건이면 약 35GB. 차원·양자화로 조정</td>
+</tr>
+<tr>
+<td>세그먼트마다 그래프가 따로 있음</td>
+<td>세그먼트 단위 인덱스</td>
+<td>세그먼트가 많으면 검색이 느림. 적재 후 병합</td>
+</tr>
+<tr>
+<td>대량 적재 중 그래프 빌드가 비쌈</td>
+<td>새로 고침·병합마다 그래프 생성</td>
+<td>적재 중 <code>refresh_interval: -1</code>, 복제본 0, 끝나고 되돌림</td>
+</tr>
+<tr>
+<td><code>post_filter</code>는 k개를 고른 뒤 거름</td>
+<td>결과가 k보다 적거나 0이 될 수 있음</td>
+<td>k-NN 안 <code>filter</code> 사용</td>
+</tr>
+<tr>
+<td>BM25와 벡터 점수는 단위가 다름</td>
+<td>계산식이 다름</td>
+<td>그냥 더하지 말고 검색 파이프라인으로 정규화·RRF</td>
+</tr>
+<tr>
+<td>하위 쿼리 후보에 없는 문서는 하이브리드에서도 못 나옴</td>
+<td>결합은 후보 안에서만</td>
+<td>하위 쿼리의 <code>k</code>·크기를 최종 <code>size</code>보다 넉넉히</td>
+</tr>
+<tr>
+<td>근사 검색은 정답을 놓칠 수 있음</td>
+<td>ANN</td>
+<td>정확 검색 결과로 재현율을 재고 <code>ef_search</code> 조정</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dimension</code> 오류로 문서 거절</td>
+<td>벡터 길이가 매핑과 다름</td>
+<td><code>GET /인덱스/_mapping</code>, 임베딩 모델 출력 차원</td>
+</tr>
+<tr>
+<td>필터를 걸었더니 결과가 k보다 적음</td>
+<td><code>post_filter</code> 사용</td>
+<td>k-NN 쿼리 안 <code>filter</code>로 이동</td>
+</tr>
+<tr>
+<td>첫 검색만 매우 느림</td>
+<td>그래프를 디스크에서 네이티브 메모리로 적재</td>
+<td><code>POST /_plugins/_knn/warmup/인덱스</code>, <code>_plugins/_knn/stats</code></td>
+</tr>
+<tr>
+<td><code>circuit_breaker_triggered: true</code></td>
+<td>네이티브 메모리 한도 초과</td>
+<td><code>graph_memory_usage_percentage</code>, 노드 메모리·양자화</td>
+</tr>
+<tr>
+<td>하이브리드 결과가 BM25만 반영된 듯함</td>
+<td>파이프라인을 안 붙임(<code>search_pipeline</code> 누락)</td>
+<td>요청 URL의 <code>search_pipeline</code>, <code>GET /_search/pipeline</code></td>
+</tr>
+<tr>
+<td>재현율이 낮음</td>
+<td><code>ef_search</code>·<code>m</code> 작음, 세그먼트 많음</td>
+<td>정확 검색과 비교, <code>_cat/segments</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>LAB 6-1에서 <code>apple</code>의 점수가 0.952381인 이유를 계산으로 설명해 보세요.</li>
+<li>"강남구 매장 중에서 이 사진과 비슷한 상품 10개"를 찾을 때 <code>post_filter</code>를 쓰면 생기는 문제와 올바른 방법은 무엇인가요?</li>
+<li>BM25 점수 12.3과 k-NN 점수 0.9를 더해 정렬하면 안 되는 이유는 무엇인가요?</li>
+<li>1천만 건·768차원 벡터를 faiss HNSW(m 16)로 넣으려 합니다. 메모리를 대략 어떻게 추정하고, 부족하면 무엇을 바꾸나요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 검색 벡터 (1.2, 1.1)과 (1.0, 1.0)의 거리²는 0.04 + 0.01 = 0.05이고, l2 점수는 1 / (1 + 0.05) = 0.952381입니다.
+2. k-NN이 전체에서 가까운 10개를 먼저 고른 뒤 강남구로 거르므로 결과가 10개보다 적거나 없을 수 있습니다. 매장 조건을 k-NN 쿼리 안 `filter`로 넣어 강남구 상품 중에서 가까운 10개를 찾습니다.
+3. 두 점수는 계산식과 범위가 달라 BM25 쪽이 순위를 사실상 혼자 정합니다. 검색 파이프라인으로 쿼리별 정규화 후 가중 평균하거나 RRF로 순위를 결합합니다.
+4. 약 1.1 × (4 × 768 + 8 × 16) × 1천만 ≈ 35GB의 네이티브 메모리가 필요합니다(복제본이 있으면 그만큼 더). 부족하면 양자화(fp16·바이트·PQ), `on_disk` 모드, 차원이 작은 모델, 노드 추가를 검토합니다.
+
+</details>
+
+<hr />
+<p><a href="../05-operations-snapshot/">← 05 운영·관측·스냅샷</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../07-incident-drills/">다음: 07 장애 훈련 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../05-operations-snapshot/" class="md-footer__link md-footer__link--prev" aria-label="이전: 05. 운영·관측·스냅샷 딥다이브 — 무엇을 보고, 어떻게 막히고, 어떻게 되돌리나">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                05. 운영·관측·스냅샷 딥다이브 — 무엇을 보고, 어떻게 막히고, 어떻게 되돌리나
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../07-incident-drills/" class="md-footer__link md-footer__link--next" aria-label="다음: 07. 장애 훈련 딥다이브 — 증상에서 원인까지 좁히고, 고치고, 확인하기">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                07. 장애 훈련 딥다이브 — 증상에서 원인까지 좁히고, 고치고, 확인하기
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

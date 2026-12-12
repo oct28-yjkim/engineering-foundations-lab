@@ -1,0 +1,3348 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/streaming/nats/lessons/07-source-research/">
+      
+      
+        <link rel="prev" href="../06-security-operations/">
+      
+      
+        <link rel="next" href="../../labs/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>07. KV·Object Store 딥다이브와 소스 읽기 — 스트림 위에 얹은 저장소 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#07-kvobject-store-딥다이브와-소스-읽기--스트림-위에-얹은-저장소" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              07. KV·Object Store 딥다이브와 소스 읽기 — 스트림 위에 얹은 저장소
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    이벤트 스트리밍
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    NATS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 환경과 증거 경계
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_2_4" id="__nav_6_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_2_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-message/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. NATS 한눈에 보기와 첫 메시지 — 서버 한 대로 Core와 JetStream 맛보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-architecture-subjects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Core 서버·프로토콜·서브젝트 딥다이브 — 이름이 곧 라우팅 규칙
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-delivery-clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 전달 패턴·클라이언트 딥다이브 — 팬아웃·큐 그룹·요청 응답과 느린 구독자
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-streams-publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 스트림·발행 딥다이브 — 저장, 보존 한도, PubAck와 중복 제거
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-consumers-ack/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 소비자(consumer)·ACK 딥다이브 — 어디까지 줬고, 무엇을 확인받았나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-raft-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 클러스터·Raft·복구 딥다이브 — 서버 셋 중 몇 대가 살아야 쓸 수 있나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-security-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 보안·운영 딥다이브 — 계정 격리, 서브젝트 권한, 한도와 모니터링
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. KV·Object Store 딥다이브와 소스 읽기 — 스트림 위에 얹은 저장소
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. KV·Object Store 딥다이브와 소스 읽기 — 스트림 위에 얹은 저장소
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-1-kv-버킷--스트림" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-1. KV 버킷 = 스트림
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-2-cas--동시-수정-충돌-막기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-2. CAS — 동시 수정 충돌 막기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-3-watch삭제historypurge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-3. watch·삭제·history·purge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-4-ttl--유통기한-있는-값" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-4. TTL — 유통기한 있는 값
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-5-object-store--큰-파일을-조각으로" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-5. Object Store — 큰 파일을 조각으로
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-6-소스에서-기본값-찾기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-6. 소스에서 기본값 찾기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 운영 실습: pending·ACK·재전달·저장·quorum 진단
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 고정 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../kafka/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Kafka
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-1-kv-버킷--스트림" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-1. KV 버킷 = 스트림
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-2-cas--동시-수정-충돌-막기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-2. CAS — 동시 수정 충돌 막기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-3-watch삭제historypurge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-3. watch·삭제·history·purge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-4-ttl--유통기한-있는-값" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-4. TTL — 유통기한 있는 값
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-5-object-store--큰-파일을-조각으로" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-5. Object Store — 큰 파일을 조각으로
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-6-소스에서-기본값-찾기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-6. 소스에서 기본값 찾기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/streaming/nats/lessons/07-source-research.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="07-kvobject-store-딥다이브와-소스-읽기--스트림-위에-얹은-저장소">07. KV·Object Store 딥다이브와 소스 읽기 — 스트림 위에 얹은 저장소<a class="headerlink" href="#07-kvobject-store-딥다이브와-소스-읽기--스트림-위에-얹은-저장소" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../06-security-operations/">← 06 보안·운영</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../../advanced/">심화: 가설·실험 과제 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://docs.nats.io/nats-concepts/jetstream/key-value-store">공식 문서: Key/Value Store</a> · <a href="https://docs.nats.io/nats-concepts/jetstream/obj_store">Object Store</a> · <a href="../../source-reading/">소스 지도</a></p>
+<p><strong>한 줄 요약:</strong> KV와 Object Store는 새 저장 엔진이 아니라 <strong>스트림의 이름 규칙과 설정을 정해 둔 사용법</strong>입니다. KV 버킷 <code>config</code>는 스트림 <code>KV_config</code>이고, 키 <code>app.mode</code>는 서브젝트 <code>$KV.config.app.mode</code>, 값의 버전(revision)은 스트림 순번입니다. 서브젝트별 한도(<code>max_msgs_per_subject</code>)가 "키마다 최근 N개"를 남깁니다. Object Store는 큰 파일을 128KiB 조각 메시지로 나눠 저장합니다. 그래서 앞 강의의 보존·복제·권한 규칙이 그대로 적용됩니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>KV 버킷을 만들고 그 밑의 스트림·서브젝트·순번이 키·값·revision과 어떻게 대응하는지 봅니다.</li>
+<li>기대 revision이 맞을 때만 쓰는 비교 후 쓰기(CAS)로 동시 수정 충돌을 막습니다.</li>
+<li>watch·삭제 표식·history·purge·TTL이 스트림에서 어떤 메시지로 남는지 확인합니다.</li>
+<li>파일을 Object Store에 올리고 조각 수와 SHA-256 다이제스트로 내려받은 파일을 검증합니다.</li>
+<li>nats-server 2.15.0 소스에서 강의에 나온 기본값(4222, 1MiB, AckWait 30초 등)의 정의를 찾습니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KV 버킷(bucket)</td>
+<td>이름표 붙은 서랍장</td>
+<td>스트림 <code>KV_&lt;버킷&gt;</code> 하나. 서브젝트 <code>$KV.&lt;버킷&gt;.&gt;</code>를 담음</td>
+</tr>
+<tr>
+<td>키(key)</td>
+<td>서랍 이름</td>
+<td>서브젝트의 마지막 부분. <code>app.mode</code>처럼 점으로 나눠 와일드카드 watch 가능</td>
+</tr>
+<tr>
+<td>revision</td>
+<td>서랍에 넣은 순서 번호</td>
+<td>그 값이 저장된 스트림 순번. 버킷 전체에서 증가</td>
+</tr>
+<tr>
+<td>history</td>
+<td>서랍마다 남기는 이전 값 수</td>
+<td><code>max_msgs_per_subject</code>. 기본 1, 최대 64</td>
+</tr>
+<tr>
+<td>CAS(비교 후 쓰기)</td>
+<td>"내가 본 게 3번이면 바꿔"</td>
+<td><code>update(key, value, last=rev)</code>. 그사이 누가 바꿨으면 거부</td>
+</tr>
+<tr>
+<td>create</td>
+<td>빈 서랍일 때만 넣기</td>
+<td>키가 없을 때만 쓰기. 분산 잠금·선착순에 씀</td>
+</tr>
+<tr>
+<td>삭제 표식(DEL)</td>
+<td>"비었음" 쪽지</td>
+<td>삭제도 메시지 하나(헤더 <code>KV-Operation: DEL</code>). 이전 값은 history에 남음</td>
+</tr>
+<tr>
+<td>purge(키)</td>
+<td>서랍 통째로 비우기</td>
+<td>그 키의 이전 값을 모두 지우고 표식 하나만 남김(<code>PURGE</code>)</td>
+</tr>
+<tr>
+<td>watch</td>
+<td>서랍 감시 카메라</td>
+<td>키 변화를 실시간으로 받음. 내부적으로 순서 보장 소비자(consumer)</td>
+</tr>
+<tr>
+<td>TTL</td>
+<td>유통기한</td>
+<td>버킷의 <code>max_age</code>. 지나면 값이 사라짐</td>
+</tr>
+<tr>
+<td>Object Store</td>
+<td>큰 짐 보관소</td>
+<td>스트림 <code>OBJ_&lt;버킷&gt;</code>. 파일을 조각(chunk) 메시지로 나누고 메타데이터 메시지 하나를 따로 둠</td>
+</tr>
+<tr>
+<td>다이제스트(digest)</td>
+<td>짐 무게·지문</td>
+<td>파일 전체의 SHA-256. 내려받은 뒤 같은지 비교</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 7-1. 물리 구조: KV 버킷과 Object Store가 디스크에 놓이는 곳</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph HOST["내 컴퓨터"]
+        subgraph PROC["nats-server 프로세스"]
+            KVS["스트림 KV_config&lt;br/&gt;서브젝트 $KV.config.&gt;"]
+            OBS["스트림 OBJ_files&lt;br/&gt;서브젝트 $O.files.C.&gt; · $O.files.M.&gt;"]
+        end
+        subgraph DIR["jetstream/$G/streams"]
+            KVD[("KV_config/msgs/1.blk")]
+            OBD[("OBJ_files/msgs/1.blk&lt;br/&gt;조각 메시지 + 메타 메시지")]
+        end
+        APP["애플리케이션&lt;br/&gt;kv.put · obs.put"]
+    end
+    APP --&gt;|"PUB $KV.config.app.mode"| KVS
+    APP --&gt;|"PUB $O.files.C.(nuid) 조각들"| OBS
+    KVS --&gt;|"append"| KVD
+    OBS --&gt;|"append"| OBD
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class KVS,OBS proc
+    class KVD,OBD store
+    class APP ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>스트림 설정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KV 버킷</td>
+<td><code>max_msgs_per_subject=history</code>, <code>discard=new</code>, <code>allow_rollup_hdrs</code>(purge용), <code>allow_direct</code>(빠른 읽기), TTL이면 <code>max_age</code></td>
+</tr>
+<tr>
+<td>Object Store</td>
+<td>조각 서브젝트 <code>$O.&lt;버킷&gt;.C.&lt;nuid&gt;</code>, 메타 서브젝트 <code>$O.&lt;버킷&gt;.M.&lt;이름 base64&gt;</code>. 조각 기본 128KiB</td>
+</tr>
+<tr>
+<td>복제·백업</td>
+<td>버킷 생성 때 복제본 수를 정하면 스트림 복제(05강)가 그대로 적용. 백업도 스트림 백업</td>
+</tr>
+</tbody>
+</table>
+<p><strong>그림 7-2. 논리 구조: KV 개념과 스트림 개념의 대응</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    B["버킷 config"] --&gt;|"= 스트림"| S[("KV_config")]
+    K["키 app.mode"] --&gt;|"= 서브젝트"| SUBJ["$KV.config.app.mode"]
+    V["값 + revision 3"] --&gt;|"= 메시지 + 순번 3"| MSG["순번 3의 메시지"]
+    H["history 5"] --&gt;|"= 서브젝트별 한도"| LIM["max_msgs_per_subject=5"]
+    D["삭제"] --&gt;|"= 헤더 KV-Operation: DEL 메시지"| MSG
+    W["watch"] --&gt;|"= 순서 보장 소비자"| SUBJ
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class S,MSG store</code></pre>
+<p><strong>핵심 규칙:</strong> KV는 <strong>키 하나 단위</strong>로만 원자적입니다. 키 두 개를 함께 바꾸는 트랜잭션은 없습니다. Object Store는 공유 파일 시스템이 아니라 "조각 메시지 묶음"이므로 부분 수정·추가 쓰기가 없고, 같은 이름으로 다시 올리면 새 조각을 저장한 뒤 옛 조각을 지웁니다.</p>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 7-3. 동작 흐름: 두 작업자가 같은 키를 CAS로 수정</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant A as 작업자 A
+    participant B as 작업자 B
+    participant KV as 버킷 config (스트림)
+    A-&gt;&gt;KV: get app.mode
+    KV--&gt;&gt;A: green (revision 2)
+    B-&gt;&gt;KV: get app.mode
+    KV--&gt;&gt;B: green (revision 2)
+    A-&gt;&gt;KV: update app.mode=red, last=2
+    KV--&gt;&gt;A: 성공 (revision 3)
+    B-&gt;&gt;KV: update app.mode=blue, last=2
+    KV--&gt;&gt;B: 거부 wrong last sequence: 3
+    Note over B: 다시 읽고(revision 3) 판단한 뒤 재시도</code></pre>
+<ol>
+<li>CAS는 발행 헤더 <code>Nats-Expected-Last-Subject-Sequence</code>로 구현됩니다. 서버는 그 서브젝트의 마지막 순번이 기대값과 같을 때만 저장합니다.</li>
+<li>같은 revision을 읽은 두 작업자 중 먼저 쓴 쪽만 성공하고, 나머지는 거부를 받아 다시 읽습니다. 잠금 없이 "잃어버린 갱신"을 막습니다.</li>
+<li><code>create</code>는 기대값 0(키 없음)으로 쓰는 것과 같아, 여러 작업자 중 한 명만 성공합니다(선출·분산 잠금).</li>
+</ol>
+<p><strong>그림 7-4. 상태 변화: 키 하나의 수명</strong></p>
+<pre class="mermaid"><code>stateDiagram-v2
+    state "없음" as ABSENT
+    state "값 있음" as PRESENT
+    state "삭제 표식" as DELETED
+    state "purge 표식" as PURGED
+    [*] --&gt; ABSENT
+    ABSENT --&gt; PRESENT: put · create
+    PRESENT --&gt; PRESENT: put · update(last 일치)
+    PRESENT --&gt; DELETED: delete (이전 값은 history에 남음)
+    PRESENT --&gt; PURGED: purge (이전 값 모두 제거)
+    DELETED --&gt; PRESENT: put · create
+    PURGED --&gt; PRESENT: put · create
+    PRESENT --&gt; ABSENT: TTL 만료</code></pre>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>무엇을 하나</th>
+<th>이 코스 명령</th>
+<th>nats-py API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>버킷 생성</td>
+<td>history·TTL·복제본</td>
+<td><code>nt kv add 버킷 --history 5 --ttl 1h</code></td>
+<td><code>js.create_key_value(bucket=, history=, ttl=)</code></td>
+</tr>
+<tr>
+<td>쓰기·읽기</td>
+<td>최신 값과 revision</td>
+<td><code>nt kv put·get 버킷 키 [값]</code></td>
+<td><code>kv.put</code>, <code>kv.get</code></td>
+</tr>
+<tr>
+<td>CAS</td>
+<td>기대 revision일 때만</td>
+<td><code>nt kv update 버킷 키 값 --last N</code></td>
+<td><code>kv.update(key, value, last=N)</code></td>
+</tr>
+<tr>
+<td>없을 때만 쓰기</td>
+<td>선착순·잠금</td>
+<td><code>nt kv create 버킷 키 값</code></td>
+<td><code>kv.create</code></td>
+</tr>
+<tr>
+<td>삭제·purge</td>
+<td>표식 남김 / 이전 값 제거</td>
+<td><code>nt kv del·purge 버킷 키</code></td>
+<td><code>kv.delete</code>, <code>kv.purge</code></td>
+</tr>
+<tr>
+<td>이력</td>
+<td>키의 이전 값들</td>
+<td><code>nt kv history 버킷 키</code></td>
+<td><code>kv.history</code></td>
+</tr>
+<tr>
+<td>감시</td>
+<td>변화 실시간 수신</td>
+<td><code>nt kv watch 버킷 '키패턴' --count N</code></td>
+<td><code>kv.watch</code></td>
+</tr>
+<tr>
+<td>키 목록</td>
+<td>현재 키</td>
+<td><code>nt kv keys 버킷</code></td>
+<td><code>kv.keys</code></td>
+</tr>
+<tr>
+<td>파일 올리기</td>
+<td>조각으로 나눠 저장</td>
+<td><code>nt obj put 버킷 파일 [--chunk N]</code></td>
+<td><code>obs.put</code></td>
+</tr>
+<tr>
+<td>파일 받기·정보</td>
+<td>다이제스트 확인</td>
+<td><code>nt obj get·info 버킷 이름</code></td>
+<td><code>obs.get</code>, <code>obs.get_info</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>streaming/nats/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>lab_up<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>nats_reset
+</code></pre></div>
+<h3 id="lab-7-1-kv-버킷--스트림">LAB 7-1. KV 버킷 = 스트림<a class="headerlink" href="#lab-7-1-kv-버킷--스트림" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>nt<span class="w"> </span>kv<span class="w"> </span>add<span class="w"> </span>config<span class="w"> </span>--history<span class="w"> </span><span class="m">5</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>nt<span class="w"> </span>stream<span class="w"> </span>info<span class="w"> </span>KV_config
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>nt<span class="w"> </span>kv<span class="w"> </span>put<span class="w"> </span>config<span class="w"> </span>app.mode<span class="w"> </span>blue
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>nt<span class="w"> </span>kv<span class="w"> </span>put<span class="w"> </span>config<span class="w"> </span>app.mode<span class="w"> </span>green
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>nt<span class="w"> </span>kv<span class="w"> </span>put<span class="w"> </span>config<span class="w"> </span>app.limit<span class="w"> </span><span class="m">10</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>nt<span class="w"> </span>kv<span class="w"> </span>get<span class="w"> </span>config<span class="w"> </span>app.mode
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>nt<span class="w"> </span>stream<span class="w"> </span>subjects<span class="w"> </span>KV_config
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>nt<span class="w"> </span>stream<span class="w"> </span>get<span class="w"> </span>KV_config<span class="w"> </span>--seq<span class="w"> </span><span class="m">2</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>bucket config: history=5 ttl=0s stream=KV_config
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>stream KV_config: subjects=$KV.config.&gt; storage=file retention=limits replicas=1
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  limits: max_per_subject=5 discard=new dupe_window=2m
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  state: messages=0 bytes=0 first_seq=0 last_seq=0 consumers=0
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>app.mode = blue (revision 1)
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>app.mode = green (revision 2)
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>app.limit = 10 (revision 3)
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>app.mode = green (revision 2)
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>$KV.config.app.limit: 1
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>$KV.config.app.mode: 2
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>seq=2 subject=$KV.config.app.mode data=green
+</code></pre></div>
+<p>버킷은 <code>max_per_subject=5</code>(history)인 스트림입니다. 키마다 6번째 값을 쓰면 같은 키의 가장 오래된 값이 지워집니다. <code>discard=new</code>는 버킷 전체 용량 한도(<code>max_bytes</code>)에 닿았을 때 새 쓰기를 거부한다는 뜻입니다. revision 2는 스트림 순번 2와 같은 메시지입니다. revision은 <strong>키마다가 아니라 버킷 전체에서</strong> 증가합니다(app.limit이 3).</p>
+<h3 id="lab-7-2-cas--동시-수정-충돌-막기">LAB 7-2. CAS — 동시 수정 충돌 막기<a class="headerlink" href="#lab-7-2-cas--동시-수정-충돌-막기" title="Permanent link">&para;</a></h3>
+<p>두 작업자가 모두 revision 2(green)를 읽었다고 가정합니다.</p>
+<!-- lab: allow-fail -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>nt<span class="w"> </span>kv<span class="w"> </span>update<span class="w"> </span>config<span class="w"> </span>app.mode<span class="w"> </span>red<span class="w"> </span>--last<span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>nt<span class="w"> </span>kv<span class="w"> </span>update<span class="w"> </span>config<span class="w"> </span>app.mode<span class="w"> </span>blue<span class="w"> </span>--last<span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>nt<span class="w"> </span>kv<span class="w"> </span>create<span class="w"> </span>config<span class="w"> </span>app.mode<span class="w"> </span>yellow
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>nt<span class="w"> </span>kv<span class="w"> </span>create<span class="w"> </span>config<span class="w"> </span>lock.leader<span class="w"> </span>worker-a
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>nt<span class="w"> </span>kv<span class="w"> </span>create<span class="w"> </span>config<span class="w"> </span>lock.leader<span class="w"> </span>worker-b
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>app.mode = red (revision 4, 기대 revision 2 일치)
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>오류: revision 불일치 — wrong last sequence: 4
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>오류: revision 불일치 — wrong last sequence: 4
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>lock.leader = worker-a (revision 5, 새로 만듦)
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>오류: revision 불일치 — wrong last sequence: 5
+</code></pre></div>
+<p>먼저 쓴 A만 성공(revision 4)하고 B는 거부됐습니다. <code>create</code>는 키가 이미 있으면 거부되므로, <code>lock.leader</code>를 먼저 만든 worker-a만 리더가 됩니다. 리더가 죽으면 키가 남아 있게 되므로, 실제 잠금에는 TTL 버킷과 주기적 갱신을 함께 씁니다.</p>
+<h3 id="lab-7-3-watch삭제historypurge">LAB 7-3. watch·삭제·history·purge<a class="headerlink" href="#lab-7-3-watch삭제historypurge" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>bgrun<span class="w"> </span>w<span class="w"> </span>nt<span class="w"> </span>kv<span class="w"> </span>watch<span class="w"> </span>config<span class="w"> </span><span class="s1">'app.*'</span><span class="w"> </span>--count<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>nt<span class="w"> </span>kv<span class="w"> </span>put<span class="w"> </span>config<span class="w"> </span>app.mode<span class="w"> </span>purple<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>nt<span class="w"> </span>kv<span class="w"> </span>del<span class="w"> </span>config<span class="w"> </span>app.mode
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>bgwait<span class="w"> </span>w
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>nt<span class="w"> </span>kv<span class="w"> </span><span class="nb">history</span><span class="w"> </span>config<span class="w"> </span>app.mode
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>nt<span class="w"> </span>kv<span class="w"> </span>get<span class="w"> </span>config<span class="w"> </span>app.mode
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>nt<span class="w"> </span>kv<span class="w"> </span>purge<span class="w"> </span>config<span class="w"> </span>app.mode
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>nt<span class="w"> </span>kv<span class="w"> </span><span class="nb">history</span><span class="w"> </span>config<span class="w"> </span>app.mode
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>nt<span class="w"> </span>kv<span class="w"> </span>keys<span class="w"> </span>config
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>삭제 표식: app.mode
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>watch: app.limit PUT 10 (revision 3)
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>watch: app.mode PUT red (revision 4)
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>watch: app.mode PUT purple (revision 6)
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>revision 1: PUT blue
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>revision 2: PUT green
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>revision 4: PUT red
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>revision 6: PUT purple
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>revision 7: DEL
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>오류: 키 없음 — app.mode
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>purge: app.mode의 이전 값 모두 제거
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>revision 8: PURGE
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>app.limit lock.leader
+</code></pre></div>
+<p>watch는 시작할 때 <strong>현재 값</strong>(app.limit=10, app.mode=red)을 먼저 주고 이후 변화를 줍니다. 이 LAB은 3건만 받고 끝나므로 마지막 삭제는 history로 확인합니다. 삭제 후에도 이전 값은 history에 남아 있고, <code>get</code>은 키가 없다고 답합니다. purge는 그 키의 이전 값을 모두 지우고 <code>PURGE</code> 표식 하나만 남깁니다. 개인 정보처럼 <strong>값 자체를 지워야 할 때는 delete가 아니라 purge</strong>입니다.</p>
+<h3 id="lab-7-4-ttl--유통기한-있는-값">LAB 7-4. TTL — 유통기한 있는 값<a class="headerlink" href="#lab-7-4-ttl--유통기한-있는-값" title="Permanent link">&para;</a></h3>
+<p>세션·잠금처럼 일정 시간이 지나면 사라져야 하는 값입니다.</p>
+<!-- lab: allow-fail -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>nt<span class="w"> </span>kv<span class="w"> </span>add<span class="w"> </span>sessions<span class="w"> </span>--ttl<span class="w"> </span>1s
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>nt<span class="w"> </span>kv<span class="w"> </span>put<span class="w"> </span>sessions<span class="w"> </span>user-42<span class="w"> </span>alive
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>nt<span class="w"> </span>kv<span class="w"> </span>get<span class="w"> </span>sessions<span class="w"> </span>user-42
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>sleep<span class="w"> </span><span class="m">1</span>.5
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>nt<span class="w"> </span>kv<span class="w"> </span>get<span class="w"> </span>sessions<span class="w"> </span>user-42
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>bucket sessions: history=1 ttl=1s stream=KV_sessions
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>user-42 = alive (revision 1)
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>user-42 = alive (revision 1)
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>오류: 키 없음 — user-42
+</code></pre></div>
+<p>TTL은 버킷 스트림의 <code>max_age</code>입니다. <strong>버킷 전체에 같은 TTL</strong>이 적용되고, 값을 다시 쓰면 그 값의 시간이 새로 시작됩니다. 키마다 다른 TTL은 서버 2.11부터의 메시지별 TTL(<code>Nats-TTL</code> 헤더) 기능을 따로 켜야 합니다.</p>
+<h3 id="lab-7-5-object-store--큰-파일을-조각으로">LAB 7-5. Object Store — 큰 파일을 조각으로<a class="headerlink" href="#lab-7-5-object-store--큰-파일을-조각으로" title="Permanent link">&para;</a></h3>
+<p>348,894바이트짜리 파일을 올리고 내려받아 비교합니다. 메시지 한 건 한도(1MiB, 01강)보다 큰 파일도 이 방식으로 저장합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">60000</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/report.csv
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>nt<span class="w"> </span>obj<span class="w"> </span>add<span class="w"> </span>files
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>nt<span class="w"> </span>obj<span class="w"> </span>put<span class="w"> </span>files<span class="w"> </span>/tmp/report.csv
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>nt<span class="w"> </span>stream<span class="w"> </span>info<span class="w"> </span>OBJ_files<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span>3p<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/ consumers=[0-9]*//'</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>nt<span class="w"> </span>stream<span class="w"> </span>subjects<span class="w"> </span>OBJ_files<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/C\.[A-Za-z0-9]*:/C.&lt;조각 ID&gt;:/'</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>nt<span class="w"> </span>obj<span class="w"> </span>get<span class="w"> </span>files<span class="w"> </span>report.csv<span class="w"> </span>/tmp/report-copy.csv
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>cmp<span class="w"> </span>/tmp/report.csv<span class="w"> </span>/tmp/report-copy.csv<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"원본과 같음"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>object store files: stream=OBJ_files
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>put report.csv: size=348894 chunks=3 digest=SHA-256=ZyNSgeu-UAxADLn9eUBxJdVHl1-f_-ZxkX4KgADffdM=
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>  state: messages=4 bytes=349446 first_seq=1 last_seq=4
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>$O.files.C.&lt;조각 ID&gt;: 3
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>$O.files.M.cmVwb3J0LmNzdg==: 1
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>get report.csv: 348894 bytes → report-copy.csv SHA-256=ZyNSgeu-UAxADLn9eUBxJdVHl1-f_-ZxkX4KgADffdM=
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>원본과 같음
+</code></pre></div>
+<p>128KiB 조각 3개 + 메타데이터 메시지 1개 = 스트림 메시지 4건입니다. 메타 서브젝트 끝의 <code>cmVwb3J0LmNzdg==</code>는 파일 이름 <code>report.csv</code>의 base64입니다. 받을 때 라이브러리가 조각을 순서대로 이어 붙이고 다이제스트를 다시 계산해 비교합니다.</p>
+<h3 id="lab-7-6-소스에서-기본값-찾기">LAB 7-6. 소스에서 기본값 찾기<a class="headerlink" href="#lab-7-6-소스에서-기본값-찾기" title="Permanent link">&para;</a></h3>
+<p>강의에 나온 숫자들이 서버 소스 어디에 정의돼 있는지 확인합니다. 2.15.0 태그만 얕게 받습니다(약 10MB).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nv">SRC</span><span class="o">=</span>lab-workspaces/nats-server-src
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="o">[</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$SRC</span><span class="s2">/.git"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>git<span class="w"> </span>clone<span class="w"> </span>-q<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>--branch<span class="w"> </span>v2.15.0<span class="w"> </span>https://github.com/nats-io/nats-server<span class="w"> </span><span class="s2">"</span><span class="nv">$SRC</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SRC</span><span class="s2">"</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>git<span class="w"> </span>describe<span class="w"> </span>--tags
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>grep<span class="w"> </span>-n<span class="w"> </span><span class="s2">"DEFAULT_PORT = \|DEFAULT_HTTP_PORT = \|MAX_PAYLOAD_SIZE = \|MAX_PENDING_SIZE = \|DEFAULT_FLUSH_DEADLINE = \|DEFAULT_ROUTE_POOL_SIZE = "</span><span class="w"> </span>server/const.go
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>grep<span class="w"> </span>-n<span class="w"> </span><span class="s2">"JsAckWaitDefault *= \|JsDefaultMaxAckPending *= "</span><span class="w"> </span>server/consumer.go
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>grep<span class="w"> </span>-n<span class="w"> </span><span class="s2">"defaultSyncInterval *= "</span><span class="w"> </span>server/filestore.go
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>grep<span class="w"> </span>-n<span class="w"> </span><span class="s2">"^func (s \*Sublist) Match\|^func (c \*client) parse\|^func (o \*consumer) processAck\|^func (n \*raft) runAsLeader"</span><span class="w"> </span>server/sublist.go<span class="w"> </span>server/parser.go<span class="w"> </span>server/consumer.go<span class="w"> </span>server/raft.go
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="nb">cd</span><span class="w"> </span>-<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>v2.15.0
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>78: DEFAULT_PORT = 4222
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>94: MAX_PAYLOAD_SIZE = (1024 * 1024)
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>102:    MAX_PENDING_SIZE = (64 * 1024 * 1024)
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>132:    DEFAULT_FLUSH_DEADLINE = 10 * time.Second
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>135:    DEFAULT_HTTP_PORT = 8222
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>159:    DEFAULT_ROUTE_POOL_SIZE = 3
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>597:    JsAckWaitDefault = 30 * time.Second
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>604:    JsDefaultMaxAckPending = 1000
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>339:    defaultSyncInterval = 2 * time.Minute
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>server/sublist.go:532:func (s *Sublist) Match(subject string) *SublistResult {
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>server/sublist.go:538:func (s *Sublist) MatchBytes(subject []byte) *SublistResult {
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>server/parser.go:137:func (c *client) parse(buf []byte) error {
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>server/consumer.go:2838:func (o *consumer) processAck(subject, reply string, hdr int, rmsg []byte) {
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>server/consumer.go:3728:func (o *consumer) processAckMsg(sseq, dseq, dc uint64, reply string, doSample bool) bool {
+<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>server/consumer.go:3732:func (o *consumer) processAckMsgLocked(sseq, dseq, dc uint64, reply string, doSample bool, needLock bool) bool {
+<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>server/raft.go:3458:func (n *raft) runAsLeader() {
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>소스 위치</th>
+<th>강의</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>const.go</code> 포트·<code>MAX_PAYLOAD_SIZE</code>·<code>MAX_PENDING_SIZE</code>·<code>DEFAULT_FLUSH_DEADLINE</code></td>
+<td>00·01·02강 (4222·8222·1MiB·64MiB·10초)</td>
+</tr>
+<tr>
+<td><code>const.go</code> <code>DEFAULT_ROUTE_POOL_SIZE</code></td>
+<td>05강 라우트 8개</td>
+</tr>
+<tr>
+<td><code>consumer.go</code> <code>JsAckWaitDefault</code>·<code>JsDefaultMaxAckPending</code></td>
+<td>04강 (30초·1,000)</td>
+</tr>
+<tr>
+<td><code>filestore.go</code> <code>defaultSyncInterval</code></td>
+<td>03강 (2분 fsync)</td>
+</tr>
+<tr>
+<td><code>Sublist.Match</code> · <code>client.parse</code> · <code>consumer.processAck</code> · <code>raft.runAsLeader</code></td>
+<td>01·04·05강의 동작 흐름을 코드로 따라가는 출발점</td>
+</tr>
+</tbody>
+</table>
+<p>더 깊이 읽을 파일 목록과 순서는 <a href="../../source-reading/">소스 지도</a>에 있습니다. 가설을 세우고 반증하는 연구형 과제는 <a href="../../advanced/">심화 과제</a>로 이어집니다.</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>키 여러 개를 한 번에 바꾸는 트랜잭션 없음</td>
+<td>키 하나 = 서브젝트 하나의 CAS</td>
+<td>함께 바뀌어야 하는 값은 한 키의 JSON으로 묶거나 DB 사용</td>
+</tr>
+<tr>
+<td>history 최대 64</td>
+<td>클라이언트 제한(<code>KeyHistoryTooLargeError</code>)</td>
+<td>긴 이력은 일반 스트림으로</td>
+</tr>
+<tr>
+<td>삭제는 값이 남음</td>
+<td>삭제도 메시지</td>
+<td>값을 지워야 하면 purge</td>
+</tr>
+<tr>
+<td>TTL은 버킷 단위</td>
+<td>스트림 <code>max_age</code></td>
+<td>키별 만료는 메시지별 TTL(<code>allow_msg_ttl</code>, 2.11+)</td>
+</tr>
+<tr>
+<td>watch 시작 시 현재 값 전부 전달</td>
+<td>초기 상태를 맞추기 위해</td>
+<td>키가 많은 버킷은 키 패턴을 좁히거나 <code>include_history</code>를 신중히</td>
+</tr>
+<tr>
+<td>키 이름 규칙</td>
+<td>서브젝트 토큰 규칙을 따름</td>
+<td>공백·와일드카드 금지. 점으로 계층화</td>
+</tr>
+<tr>
+<td>Object Store는 부분 수정 없음</td>
+<td>조각 메시지 묶음</td>
+<td>파일 전체를 다시 올림</td>
+</tr>
+<tr>
+<td>Object Store 큰 파일은 스트림 용량을 씀</td>
+<td>조각도 스트림 메시지</td>
+<td>계정 <code>max_file</code>·스트림 <code>max_bytes</code> 확인(06강)</td>
+</tr>
+<tr>
+<td>소스 줄 번호는 버전마다 바뀜</td>
+<td>코드가 계속 변경</td>
+<td>항상 태그를 고정해 읽음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wrong last sequence</code></td>
+<td>CAS 기대값이 오래됨(다른 작업자가 먼저 씀)</td>
+<td><code>nt kv get 버킷 키</code>로 현재 revision 확인 후 재시도</td>
+</tr>
+<tr>
+<td><code>키 없음</code>인데 history에는 값이 있음</td>
+<td>삭제 표식 또는 TTL 만료</td>
+<td><code>nt kv history 버킷 키</code></td>
+</tr>
+<tr>
+<td>값을 지웠는데 디스크가 안 줄어듦</td>
+<td>delete는 표식을 추가할 뿐</td>
+<td><code>nt kv purge</code>, 버킷 스트림 <code>nt stream info KV_버킷</code></td>
+</tr>
+<tr>
+<td>버킷 생성 실패 <code>history</code></td>
+<td>64 초과</td>
+<td>버킷 설정</td>
+</tr>
+<tr>
+<td>Object Store 받기에서 다이제스트 불일치</td>
+<td>조각 누락(한도·삭제)</td>
+<td><code>nt stream info OBJ_버킷</code>, <code>nt obj info</code></td>
+</tr>
+<tr>
+<td><code>nats-server-src</code> 클론 실패</td>
+<td>네트워크 차단</td>
+<td>GitHub 웹에서 같은 태그의 파일을 열어 같은 이름을 검색</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>LAB 7-1에서 <code>app.limit</code>의 revision이 1이 아니라 3인 이유는?</li>
+<li>재고 수량을 여러 작업자가 동시에 줄일 때 <code>put</code> 대신 무엇을 써야 하나요?</li>
+<li>고객이 개인 정보 삭제를 요청했습니다. KV에서 <code>delete</code>만 하면 충분한가요?</li>
+<li>Object Store에 300KB 파일을 올리면 스트림 메시지는 몇 건 생기나요(조각 128KiB)?</li>
+<li>AckWait 기본 30초는 서버 소스의 어느 상수인가요?</li>
+</ol>
+<details>
+<summary>답 보기</summary>
+
+1. revision은 버킷 스트림의 순번이라 버킷 전체에서 증가합니다. app.mode가 1·2를 썼으므로 app.limit은 3입니다.
+2. `update(key, value, last=revision)`으로 읽은 revision을 기대값으로 걸어야 합니다. 거부되면 다시 읽고 계산해 재시도합니다.
+3. 아닙니다. delete는 삭제 표식을 추가할 뿐 이전 값이 history에 남습니다. `purge`로 그 키의 이전 값을 모두 지워야 합니다.
+4. 300KB ÷ 128KiB(131,072바이트) → 조각 3개 + 메타데이터 1개 = 4건입니다.
+5. `server/consumer.go`의 `JsAckWaitDefault = 30 * time.Second`입니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../06-security-operations/" class="md-footer__link md-footer__link--prev" aria-label="이전: 06. 보안·운영 딥다이브 — 계정 격리, 서브젝트 권한, 한도와 모니터링">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                06. 보안·운영 딥다이브 — 계정 격리, 서브젝트 권한, 한도와 모니터링
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../labs/" class="md-footer__link md-footer__link--next" aria-label="다음: NATS 실습 안내">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                NATS 실습 안내
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

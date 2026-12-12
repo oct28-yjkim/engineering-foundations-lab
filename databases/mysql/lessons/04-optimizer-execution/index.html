@@ -1,0 +1,4132 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/databases/mysql/lessons/04-optimizer-execution/">
+      
+      
+        <link rel="prev" href="../03-locking-transactions/">
+      
+      
+        <link rel="next" href="../05-maintenance-recovery/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>04. 옵티마이저와 실행 딥다이브 — 추정이 틀리는 곳 찾기 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#04-옵티마이저와-실행-딥다이브--추정이-틀리는-곳-찾기" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              04. 옵티마이저와 실행 딥다이브 — 추정이 틀리는 곳 찾기
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터베이스
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/environment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습 환경
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../duckdb/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DuckDB
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../postgresql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MySQL
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_5_3" id="__nav_4_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_5_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. MySQL 개요 딥다이브 — 쿼리 한 줄이 디스크에 닿기까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-foundations-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 저장 구조 딥다이브 — 테이블스페이스·페이지·클러스터형 인덱스
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-buffer-redo-mvcc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 버퍼 풀·redo·undo·MVCC 딥다이브 — 내구성과 가시성을 나눠 보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-locking-transactions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 잠금과 트랜잭션 딥다이브 — 갭 잠금·교착·write skew
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 옵티마이저와 실행 딥다이브 — 추정이 틀리는 곳 찾기
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 옵티마이저와 실행 딥다이브 — 추정이 틀리는 곳 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 구조">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2-1-컴포넌트별-상세" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-1. 컴포넌트별 상세
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2-1. 컴포넌트별 상세">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#쿼리-변환기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        쿼리 변환기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#범위-최적화기-index-dive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        범위 최적화기 (index dive)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#영구-통계" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        영구 통계
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#히스토그램" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        히스토그램
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#비용-모델과-조인-순서-탐색" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        비용 모델과 조인 순서 탐색
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#실행기와-작업-메모리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        실행기와 작업 메모리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-편중-데이터-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. 편중 데이터 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-추정-vs-실측-큰-값은-절반으로-잘린다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. 추정 vs 실측: 큰 값은 절반으로 잘린다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-인덱스-없는-열-히스토그램-전후" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. 인덱스 없는 열: 히스토그램 전후
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-복합-인덱스로-정렬-없애기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. 복합 인덱스로 정렬 없애기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-5-offset-vs-키셋-페이지네이션" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-5. OFFSET vs 키셋 페이지네이션
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-6-인덱스를-못-쓰는-조인은-해시-조인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-6. 인덱스를 못 쓰는 조인은 해시 조인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-7-통계와-비용-상수는-어디에-저장되나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-7. 통계와 비용 상수는 어디에 저장되나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-maintenance-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. DDL·백업·복구 딥다이브 — 메타데이터 잠금과 시점 복구
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-binlog-replication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. binlog·GTID·복제 딥다이브 — 커밋·수신·적용·읽기는 다른 시점
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-production-research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 운영·관측·보안 딥다이브 — 느린 원인을 찾고 권한을 좁히기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL 쉬운 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL 운영 실습: Performance Schema로 진단하고 회복 검산하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../clickhouse/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../neo4j/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neo4j
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../db-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DB 내부 구조
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../olap-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OLAP 내부 구조
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../benchmarks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    벤치마크
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 구조">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2-1-컴포넌트별-상세" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-1. 컴포넌트별 상세
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2-1. 컴포넌트별 상세">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#쿼리-변환기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        쿼리 변환기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#범위-최적화기-index-dive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        범위 최적화기 (index dive)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#영구-통계" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        영구 통계
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#히스토그램" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        히스토그램
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#비용-모델과-조인-순서-탐색" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        비용 모델과 조인 순서 탐색
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#실행기와-작업-메모리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        실행기와 작업 메모리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-편중-데이터-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. 편중 데이터 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-추정-vs-실측-큰-값은-절반으로-잘린다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. 추정 vs 실측: 큰 값은 절반으로 잘린다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-인덱스-없는-열-히스토그램-전후" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. 인덱스 없는 열: 히스토그램 전후
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-복합-인덱스로-정렬-없애기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. 복합 인덱스로 정렬 없애기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-5-offset-vs-키셋-페이지네이션" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-5. OFFSET vs 키셋 페이지네이션
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-6-인덱스를-못-쓰는-조인은-해시-조인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-6. 인덱스를 못 쓰는 조인은 해시 조인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-7-통계와-비용-상수는-어디에-저장되나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-7. 통계와 비용 상수는 어디에 저장되나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/databases/mysql/lessons/04-optimizer-execution.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="04-옵티마이저와-실행-딥다이브--추정이-틀리는-곳-찾기">04. 옵티마이저와 실행 딥다이브 — 추정이 틀리는 곳 찾기<a class="headerlink" href="#04-옵티마이저와-실행-딥다이브--추정이-틀리는-곳-찾기" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../03-locking-transactions/">← 03 잠금과 트랜잭션</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../05-maintenance-recovery/">다음: 05 DDL·백업·복구 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/explain.html">공식 문서: EXPLAIN</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/explain.html#explain-analyze">EXPLAIN ANALYZE</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/optimizer-statistics.html">옵티마이저 통계</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-persistent-stats.html">InnoDB 영구 통계</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/hash-joins.html">해시 조인</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/order-by-optimization.html">ORDER BY 최적화</a></p>
+<p><strong>한 줄 요약:</strong> 옵티마이저는 <strong>"몇 행이 나올까"(카디널리티)를 추정</strong>하고 그 추정으로 접근 경로·조인 순서·정렬 방법의 비용을 비교해 계획을 고릅니다. 추정은 인덱스 탐색(index dive), 표본 통계, 히스토그램에서 나오고, 각각 틀리는 방식이 다릅니다. <code>EXPLAIN ANALYZE</code>로 추정 행 수와 실제 행 수를 나란히 놓고 처음 크게 어긋나는 지점을 찾는 것이 튜닝의 출발점입니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li><code>EXPLAIN FORMAT=TREE</code>와 <code>EXPLAIN ANALYZE</code>의 <code>rows</code>(추정)와 <code>actual ... rows</code>(실측)를 구분해 읽습니다.</li>
+<li>편중된 값의 추정이 테이블 절반으로 잘리는 것(9,000행 → 약 4,900행)을 직접 봅니다.</li>
+<li>인덱스 없는 열의 추정이 히스토그램 하나로 10%에서 1%로 바로잡히는 것을 봅니다.</li>
+<li>복합 인덱스로 정렬을 없애고, OFFSET과 키셋 페이지네이션이 읽는 행 수를 <code>Handler_read_*</code>로 비교합니다.</li>
+<li>계획에 영향을 주는 부품(쿼리 변환기·범위 최적화기·영구 통계·히스토그램·비용 모델·실행기)을 나누고, 통계와 비용 상수가 저장된 테이블을 직접 읽습니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>실행 계획</td>
+<td>길 찾기 경로</td>
+<td>어떤 인덱스로 읽고, 어떤 순서로 조인하고, 어떻게 정렬할지</td>
+</tr>
+<tr>
+<td>비용(cost)</td>
+<td>예상 소요 점수</td>
+<td>페이지 읽기·행 평가를 점수로 합친 값. 밀리초가 아님</td>
+</tr>
+<tr>
+<td>카디널리티</td>
+<td>예상 인원</td>
+<td>조건을 통과할 것으로 추정한 행 수. <code>EXPLAIN</code>의 <code>rows</code></td>
+</tr>
+<tr>
+<td>index dive</td>
+<td>찾아보기 몇 장 넘겨 보기</td>
+<td>조건 범위의 양 끝을 인덱스에서 실제로 찾아 그 사이 행 수를 추정</td>
+</tr>
+<tr>
+<td>영구 통계</td>
+<td>표본 조사 결과</td>
+<td><code>ANALYZE TABLE</code>이 리프 20페이지(기본)를 표본으로 세어 <code>mysql.innodb_index_stats</code>에 저장</td>
+</tr>
+<tr>
+<td>히스토그램</td>
+<td>값 분포표</td>
+<td>인덱스 없는 열의 값 분포. <code>ANALYZE TABLE ... UPDATE HISTOGRAM ON 열</code>로 만듦</td>
+</tr>
+<tr>
+<td>filtered</td>
+<td>통과 비율</td>
+<td>인덱스로 거른 뒤 나머지 조건을 통과할 비율 추정(%). 근거가 없으면 등호는 10%</td>
+</tr>
+<tr>
+<td>이터레이터</td>
+<td>조립 라인의 기계</td>
+<td>실행기의 단위(테이블 스캔, 인덱스 조회, 필터, 정렬, 조인). <code>FORMAT=TREE</code>의 각 줄</td>
+</tr>
+<tr>
+<td>filesort</td>
+<td>따로 줄 세우기</td>
+<td>인덱스 순서를 쓰지 못해 결과를 메모리(넘치면 임시 파일)에서 정렬. <code>Sort:</code> 줄</td>
+</tr>
+<tr>
+<td>커버링 인덱스</td>
+<td>찾아보기 카드만으로 답</td>
+<td>필요한 열이 인덱스에 다 있어 행을 안 읽음</td>
+</tr>
+<tr>
+<td>해시 조인</td>
+<td>명단으로 짝 찾기</td>
+<td>작은 쪽으로 해시 테이블을 만들고 큰 쪽을 훑으며 짝을 찾음. 조인 열에 인덱스가 없을 때</td>
+</tr>
+<tr>
+<td>키셋 페이지네이션</td>
+<td>책갈피부터 읽기</td>
+<td><code>OFFSET</code> 대신 <code>WHERE id &gt; 마지막_id</code>로 다음 페이지를 찾음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>물리 구조: 해당 없음</strong> — 옵티마이저는 커넥션 스레드 안에서 도는 서버 계층 코드라 따로 놓이는 프로세스·파일이 없습니다. 통계가 저장되는 위치는 아래 논리 그림과 표에 있고, 실행 위치는 <a href="../00-overview-first-query/#2-구조">00강 그림 0-1</a>을 봅니다.</p>
+<p><strong>그림 4-1. 논리 구조: 옵티마이저가 쓰는 정보와 만드는 것</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    SQL["SQL 문"] --&gt;|"구문 트리"| OPT["옵티마이저&lt;br/&gt;후보 경로 비용 비교"]
+    DIVE["index dive&lt;br/&gt;범위 양 끝 실제 탐색"] --&gt;|"범위 행 수"| OPT
+    STATS[("mysql.innodb_index_stats&lt;br/&gt;n_diff · n_leaf_pages")] --&gt;|"키 값당 행 수"| OPT
+    HIST[("information_schema&lt;br/&gt;COLUMN_STATISTICS")] --&gt;|"값 분포"| OPT
+    COST[("mysql.server_cost&lt;br/&gt;engine_cost")] --&gt;|"비용 계수"| OPT
+    OPT --&gt;|"실행 계획"| TREE["이터레이터 트리&lt;br/&gt;Limit → Sort → Filter → 스캔"]
+    TREE --&gt;|"핸들러 API"| ENG["InnoDB"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class OPT ctrl
+    class TREE,ENG,DIVE proc
+    class STATS,HIST,COST store
+    class SQL ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>추정 근거</th>
+<th>언제 쓰나</th>
+<th>틀리는 방식</th>
+<th>고치는 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>index dive</td>
+<td>인덱스 열의 범위·등호, <code>IN</code> 값이 <code>eq_range_index_dive_limit</code>(200)개 미만</td>
+<td>범위가 크면 <strong>테이블 추정 행 수의 절반</strong>으로 잘림</td>
+<td>계획을 보고 인덱스·쿼리 조정</td>
+</tr>
+<tr>
+<td>영구 통계 <code>n_diff</code></td>
+<td>조인 키 등 값을 미리 모를 때(키 값당 평균 행 수)</td>
+<td>편중 분포에서 평균이 대표성이 없음, 표본 20페이지라 실행마다 조금씩 다름</td>
+<td><code>ANALYZE TABLE</code>, 표본 페이지 수 조정</td>
+</tr>
+<tr>
+<td>히스토그램</td>
+<td>인덱스 없는 열 조건</td>
+<td>데이터가 바뀌어도 자동 갱신 안 됨</td>
+<td>주기적으로 <code>UPDATE HISTOGRAM</code></td>
+</tr>
+<tr>
+<td>기본 가정</td>
+<td>근거가 없을 때</td>
+<td>등호 10%, 범위 33% 같은 고정 비율</td>
+<td>히스토그램 또는 인덱스</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-1-컴포넌트별-상세">2-1. 컴포넌트별 상세<a class="headerlink" href="#2-1-컴포넌트별-상세" title="Permanent link">&para;</a></h3>
+<p>옵티마이저를 "알아서 계획을 짜는 것" 하나로 보면 계획이 틀렸을 때 어디를 고칠지 모릅니다. 계획에 영향을 주는 부품을 여섯으로 나눕니다. 기본값은 이 실습 서버에서 확인한 값입니다.</p>
+<h4 id="쿼리-변환기">쿼리 변환기<a class="headerlink" href="#쿼리-변환기" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>같은 결과를 내는 더 싼 모양으로 쿼리를 바꿉니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>리졸버 단계의 변환 규칙들. 서브쿼리 → 세미조인·안티조인, 파생 테이블 합치기, 상수 전파, 항상 참·거짓인 조건 지우기</td>
+</tr>
+<tr>
+<td>동작</td>
+<td><code>IN (SELECT ...)</code>를 조인으로 바꾸면 조인 순서 탐색의 후보가 늘어납니다. 바뀐 결과는 <code>EXPLAIN</code> 뒤 <code>SHOW WARNINGS</code>의 다시 쓴 SQL로 봅니다</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td>메모리 전용</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td><code>optimizer_switch</code>의 <code>semijoin=on</code>, <code>derived_merge=on</code> 등. 변환이 오히려 느리면 힌트(<code>NO_SEMIJOIN</code>)로 끕니다</td>
+</tr>
+<tr>
+<td>관측</td>
+<td><code>EXPLAIN ...; SHOW WARNINGS;</code>, 옵티마이저 트레이스의 <code>transformations</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="범위-최적화기-index-dive">범위 최적화기 (index dive)<a class="headerlink" href="#범위-최적화기-index-dive" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>인덱스 열 조건의 범위마다 "행이 몇 개쯤인가"를 InnoDB에 물어 추정합니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>범위 목록 → InnoDB <code>records_in_range</code>(B-트리를 범위 양 끝까지 실제로 내려가 그 사이 페이지 수로 계산)</td>
+</tr>
+<tr>
+<td>동작</td>
+<td>등호·범위 조건은 index dive, <code>IN</code> 값이 200개(<code>eq_range_index_dive_limit</code>) 이상이면 dive 대신 통계 평균을 씁니다</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td>매번 계산, 저장하지 않음</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td>큰 범위는 표 추정 행 수의 <strong>절반</strong>에서 멈춥니다(LAB 4-2, InnoDB <code>btr0cur.cc</code>의 상한)</td>
+</tr>
+<tr>
+<td>관측</td>
+<td><code>EXPLAIN</code>의 <code>rows</code>, 트레이스의 <code>range_analysis</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="영구-통계">영구 통계<a class="headerlink" href="#영구-통계" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>표 행 수, 인덱스 키 값의 종류 수(<code>n_diff</code>), 리프 페이지 수를 보관해 조인 비용 계산에 줍니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td><code>mysql.innodb_table_stats</code>(행 수·PK 크기) + <code>mysql.innodb_index_stats</code>(인덱스·접두 열마다 <code>n_diff_pfxNN</code>, <code>n_leaf_pages</code>, <code>size</code>)</td>
+</tr>
+<tr>
+<td>동작</td>
+<td><code>ANALYZE TABLE</code> 또는 표의 10% 넘게 바뀌면 백그라운드 <code>dict_stats_thread</code>가 리프 20페이지를 표본으로 다시 셉니다</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td>평범한 InnoDB 테이블이라 <code>SELECT</code>로 바로 읽힙니다(LAB 4-7). 재시작해도 유지됩니다</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td><code>innodb_stats_persistent_sample_pages=20</code>, <code>innodb_stats_auto_recalc=ON</code>. 표본이라 실행마다 조금씩 달라집니다</td>
+</tr>
+<tr>
+<td>관측</td>
+<td>LAB 4-7, <code>information_schema.STATISTICS.CARDINALITY</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="히스토그램">히스토그램<a class="headerlink" href="#히스토그램" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>인덱스가 없는 열의 값 분포를 저장해 조건 통과 비율을 추정합니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>값 종류가 버킷 수 이하면 싱글톤(값마다 비율), 넘으면 등높이(구간마다 비율)</td>
+</tr>
+<tr>
+<td>동작</td>
+<td><code>ANALYZE TABLE ... UPDATE HISTOGRAM</code>이 표를 읽어 만듭니다. 자동으로 다시 만들지 않습니다</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td>데이터 사전에 JSON으로 저장, <code>information_schema.COLUMN_STATISTICS</code>로 읽습니다</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td>버킷 최대 1,024, 표본용 메모리 <code>histogram_generation_max_mem_size</code> 20MB(넘으면 표본 추출). 인덱스가 있는 열에는 index dive가 우선이라 거의 안 쓰입니다</td>
+</tr>
+<tr>
+<td>관측</td>
+<td>LAB 4-3</td>
+</tr>
+</tbody>
+</table>
+<h4 id="비용-모델과-조인-순서-탐색">비용 모델과 조인 순서 탐색<a class="headerlink" href="#비용-모델과-조인-순서-탐색" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>후보 계획마다 비용을 더해 가장 싼 것을 고릅니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>비용 상수 표 두 개 + 조인 순서 탐색기(탐욕 탐색, 깊이 <code>optimizer_search_depth=62</code>, 가지치기 <code>optimizer_prune_level=1</code>)</td>
+</tr>
+<tr>
+<td>동작</td>
+<td>비용 ≈ 읽을 페이지 × 페이지 비용 + 평가할 행 × 행 비용 + 정렬·임시 테이블 비용. 표 N개의 순서 N!을 다 보지 않고 싼 쪽부터 넓혀 갑니다</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td><code>mysql.server_cost</code>(행 평가 0.1, 키 비교 0.05, 메모리 임시 테이블 생성 1 등) · <code>mysql.engine_cost</code>(디스크 블록 1.0, 메모리 블록 0.25). <code>cost_value</code>가 NULL이면 <code>default_value</code>를 씁니다(LAB 4-7)</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td>상수를 바꾸면 모든 쿼리 계획이 바뀝니다. 바꾼 뒤 <code>FLUSH OPTIMIZER_COSTS</code>, 새 접속부터 적용</td>
+</tr>
+<tr>
+<td>관측</td>
+<td><code>EXPLAIN FORMAT=JSON</code>의 <code>cost_info</code>, <code>Last_query_cost</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="실행기와-작업-메모리">실행기와 작업 메모리<a class="headerlink" href="#실행기와-작업-메모리" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>계획을 이터레이터 나무로 실행합니다. 정렬·해시 조인·집계에 쓸 메모리를 접속마다 따로 잡습니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>이터레이터(스캔·인덱스 조회·필터·정렬·해시 조인·집계·Limit). 정렬 버퍼, 조인 버퍼, 내부 임시 테이블(TempTable 엔진)</td>
+</tr>
+<tr>
+<td>동작</td>
+<td>위 이터레이터가 아래에 "다음 행"을 요청하는 끌어오기 방식입니다. 메모리가 모자라면 정렬은 파일 병합, 해시 조인은 조각 파일, 임시 테이블은 디스크로 넘깁니다</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td>넘친 정렬·해시 조인 조각은 임시 파일, 넘친 임시 테이블은 <code>#innodb_temp/</code>의 세션 임시 테이블스페이스</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td><code>sort_buffer_size</code>·<code>join_buffer_size</code> 256KiB(접속마다), <code>tmp_table_size</code> 16MiB, <code>temptable_max_ram</code> 1GiB(서버 전체)</td>
+</tr>
+<tr>
+<td>관측</td>
+<td><code>EXPLAIN ANALYZE</code>, <code>Sort_merge_passes</code>, <code>Created_tmp_disk_tables</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><a id="my07"></a></p>
+<p><strong>그림 4-2. 동작 흐름: SELECT 하나의 계획과 실행</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant O as 옵티마이저
+    participant ST as 통계·히스토그램
+    participant X as 실행기
+    participant I as InnoDB
+    C-&gt;&gt;O: SELECT ... WHERE tenant_id=5 ORDER BY created_at LIMIT 5
+    O-&gt;&gt;I: index dive (tenant_id=5 범위 양 끝)
+    I--&gt;&gt;O: 약 100행
+    O-&gt;&gt;ST: 다른 조건의 통과 비율
+    O-&gt;&gt;O: 후보 비교: 테이블 스캔 / ix_tenant + 정렬 / 복합 인덱스
+    O-&gt;&gt;X: 가장 싼 계획 (이터레이터 트리)
+    loop 행마다
+        X-&gt;&gt;I: 다음 행 (Handler_read_next)
+        I--&gt;&gt;X: 행
+    end
+    X--&gt;&gt;C: 결과 5행
+    Note over O,X: EXPLAIN은 1~5까지만, EXPLAIN ANALYZE는 끝까지 실제로 실행</code></pre>
+<p><a id="my08"></a></p>
+<p><code>EXPLAIN ANALYZE</code>는 <strong>쿼리를 실제로 실행</strong>하고 이터레이터마다 실측 시간·행 수·반복 횟수(loops)를 붙입니다. UPDATE·DELETE에 쓰면 실제로 바뀝니다(트랜잭션 안에서 실행하고 롤백). 추정 <code>rows</code>와 실측 <code>rows × loops</code>가 처음으로 10배 이상 어긋나는 줄이 보통 원인입니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>대표 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>계획 보기</td>
+<td><code>EXPLAIN FORMAT=TREE SELECT ...;</code>(이터레이터 트리), <code>EXPLAIN SELECT ...;</code>(표 형식)</td>
+</tr>
+<tr>
+<td>실행하며 실측</td>
+<td><code>EXPLAIN ANALYZE SELECT ...;</code></td>
+</tr>
+<tr>
+<td>계획을 변수로</td>
+<td><code>EXPLAIN FORMAT=JSON INTO @j SELECT ...;</code> 후 <code>JSON_EXTRACT(@j, '$.query_block...')</code></td>
+</tr>
+<tr>
+<td>통계 갱신</td>
+<td><code>ANALYZE TABLE t;</code></td>
+</tr>
+<tr>
+<td>히스토그램</td>
+<td><code>ANALYZE TABLE t UPDATE HISTOGRAM ON col WITH 100 BUCKETS;</code>, 삭제는 <code>DROP HISTOGRAM ON col</code></td>
+</tr>
+<tr>
+<td>통계 보기</td>
+<td><code>SELECT * FROM mysql.innodb_index_stats WHERE table_name = 't';</code>, <code>information_schema.COLUMN_STATISTICS</code></td>
+</tr>
+<tr>
+<td>실제 읽은 행</td>
+<td><code>FLUSH STATUS;</code> 쿼리 후 <code>SHOW SESSION STATUS LIKE 'Handler_read%';</code></td>
+</tr>
+<tr>
+<td>옵티마이저 추적</td>
+<td><code>SET optimizer_trace = 'enabled=on';</code> 쿼리 후 <code>SELECT * FROM information_schema.OPTIMIZER_TRACE;</code></td>
+</tr>
+<tr>
+<td>힌트</td>
+<td><code>SELECT /*+ INDEX(t ix) */ ...</code>, <code>/*+ NO_INDEX(...) */</code>, <code>/*+ JOIN_ORDER(a, b) */</code></td>
+</tr>
+<tr>
+<td>인덱스 영향만 시험</td>
+<td><code>ALTER TABLE t ALTER INDEX ix INVISIBLE;</code>(삭제 없이 계획에서만 숨김)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>databases/mysql/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>lab_up
+</code></pre></div>
+<h3 id="lab-4-1-편중-데이터-만들기">LAB 4-1. 편중 데이터 만들기<a class="headerlink" href="#lab-4-1-편중-데이터-만들기" title="Permanent link">&para;</a></h3>
+<p>1만 행 중 9,000행이 <code>tenant_id = 1</code>, 나머지 1,000행은 2~11에 100행씩입니다. <code>state</code>는 1%만 <code>'open'</code>입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">cte_max_recursion_depth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10000</span><span class="p">;</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="p">(</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="n">tenant_id</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="k">state</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="n">created_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="n">total</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="k">KEY</span><span class="w"> </span><span class="n">ix_tenant</span><span class="w"> </span><span class="p">(</span><span class="n">tenant_id</span><span class="p">),</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="k">KEY</span><span class="w"> </span><span class="n">ix_created</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="p">)</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">orders</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">WITH</span><span class="w"> </span><span class="k">RECURSIVE</span><span class="w"> </span><span class="n">s</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">10000</span><span class="p">)</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">IF</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">9000</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">9001</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="k">IF</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s1">'open'</span><span class="p">,</span><span class="w"> </span><span class="s1">'done'</span><span class="p">),</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">       </span><span class="s1">'2026-01-01'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">INTERVAL</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="k">MINUTE</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">1000</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="k">FROM</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="k">ANALYZE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">orders</span><span class="p">;</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">big_tenant</span><span class="p">,</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">big_tenant</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">big_tenant</span><span class="p">;</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="k">SELECT</span><span class="w"> </span><span class="k">state</span><span class="p">,</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">state</span><span class="p">;</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>+----------------+---------+----------+----------+
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>| Table          | Op      | Msg_type | Msg_text |
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>+----------------+---------+----------+----------+
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>| efl_lab.orders | analyze | status   | OK       |
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>+----------------+---------+----------+----------+
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>+------------+----------+
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>| big_tenant | COUNT(*) |
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>+------------+----------+
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>|          0 |     1000 |
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>|          1 |     9000 |
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>+------------+----------+
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>+-------+----------+
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>| state | COUNT(*) |
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>+-------+----------+
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>| done  |     9900 |
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>| open  |      100 |
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>+-------+----------+
+</code></pre></div>
+<h3 id="lab-4-2-추정-vs-실측-큰-값은-절반으로-잘린다">LAB 4-2. 추정 vs 실측: 큰 값은 절반으로 잘린다<a class="headerlink" href="#lab-4-2-추정-vs-실측-큰-값은-절반으로-잘린다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>myr<span class="w"> </span>-e<span class="w"> </span><span class="s2">"EXPLAIN ANALYZE SELECT SUM(total) FROM orders WHERE tenant_id = 5"</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>myr<span class="w"> </span>-e<span class="w"> </span><span class="s2">"EXPLAIN ANALYZE SELECT SUM(total) FROM orders WHERE tenant_id = 1"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>-&gt; Aggregate: sum(orders.total)  (cost=43.2 rows=1) (actual time=0.18..0.18 rows=1 loops=1)
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    -&gt; Index lookup on orders using ix_tenant (tenant_id=5)  (cost=33.2 rows=100) (actual time=0.13..0.167 rows=100 loops=1)
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>-&gt; Aggregate: sum(orders.total)  (cost=1007 rows=1) (actual time=6.82..6.82 rows=1 loops=1)
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    -&gt; Index lookup on orders using ix_tenant (tenant_id=1)  (cost=515 rows=4920) (actual time=0.354..6.3 rows=9000 loops=1)
+</code></pre></div>
+<p><code>tenant_id = 5</code>는 추정 100행, 실측 100행으로 정확합니다. index dive가 범위 양 끝을 실제로 찾아 셌기 때문입니다. <code>tenant_id = 1</code>은 실측 9,000행인데 추정은 4,920행으로, 통계상 전체 행 수(9,840행, LAB 4-6의 <code>Covering index scan</code> 줄에 보임)의 <strong>정확히 절반</strong>입니다. InnoDB는 정확히 세지 못한 큰 범위의 추정을 테이블의 절반으로 자릅니다(<a href="https://github.com/mysql/mysql-server/blob/mysql-8.4.11/storage/innobase/btr/btr0cur.cc#L5257">소스: <code>btr0cur.cc</code>의 <code>table_n_rows / 2</code></a>). 여기서는 계획이 같아 문제가 없지만, 조인에서 이 행이 바깥쪽이 되면 안쪽 반복 횟수 추정이 절반으로 틀립니다. 추정 행 수는 <code>ANALYZE</code>의 표본에 따라 실행마다 조금씩 다릅니다.</p>
+<h3 id="lab-4-3-인덱스-없는-열-히스토그램-전후">LAB 4-3. 인덱스 없는 열: 히스토그램 전후<a class="headerlink" href="#lab-4-3-인덱스-없는-열-히스토그램-전후" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>myr<span class="w"> </span>-e<span class="w"> </span><span class="s2">"EXPLAIN FORMAT=JSON INTO @j SELECT COUNT(*) FROM orders WHERE state = 'open';</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="s2">        SELECT CONCAT('히스토그램 전 filtered: ', JSON_UNQUOTE(JSON_EXTRACT(@j, '</span>$<span class="s2">.query_block.table.filtered')), '%')"</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>myl<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"ANALYZE TABLE orders UPDATE HISTOGRAM ON state;"</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>myr<span class="w"> </span>-e<span class="w"> </span><span class="s2">"EXPLAIN FORMAT=JSON INTO @j SELECT COUNT(*) FROM orders WHERE state = 'open';</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="s2">        SELECT CONCAT('히스토그램 후 filtered: ', JSON_UNQUOTE(JSON_EXTRACT(@j, '</span>$<span class="s2">.query_block.table.filtered')), '%')"</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>myl<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"SELECT COLUMN_NAME, JSON_UNQUOTE(HISTOGRAM-&gt;'</span>$<span class="s2">.\"histogram-type\"') AS type,</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="s2">                JSON_LENGTH(HISTOGRAM-&gt;'</span>$<span class="s2">.buckets') AS buckets</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="s2">         FROM information_schema.COLUMN_STATISTICS WHERE TABLE_NAME = 'orders';"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>히스토그램 전 filtered: 10.00%
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>+----------------+-----------+----------+--------------------------------------------------+
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>| Table          | Op        | Msg_type | Msg_text                                         |
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>+----------------+-----------+----------+--------------------------------------------------+
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>| efl_lab.orders | histogram | status   | Histogram statistics created for column 'state'. |
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>+----------------+-----------+----------+--------------------------------------------------+
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>히스토그램 후 filtered: 1.00%
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>+-------------+-----------+---------+
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>| COLUMN_NAME | type      | buckets |
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>+-------------+-----------+---------+
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>| state       | singleton |       2 |
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>+-------------+-----------+---------+
+</code></pre></div>
+<p>근거가 없는 등호 조건은 10%로 가정하므로 1,000행으로 추정합니다(실제 100행). 히스토그램을 만들면 값 두 개짜리 <code>singleton</code> 히스토그램이 생기고 정확히 1%로 바뀝니다. 조인이 있는 쿼리에서는 이 10배 차이가 조인 순서를 바꿉니다. 히스토그램은 자동으로 갱신되지 않으므로 분포가 바뀌는 열이면 주기적으로 다시 만듭니다.</p>
+<h3 id="lab-4-4-복합-인덱스로-정렬-없애기">LAB 4-4. 복합 인덱스로 정렬 없애기<a class="headerlink" href="#lab-4-4-복합-인덱스로-정렬-없애기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>myr<span class="w"> </span>-e<span class="w"> </span><span class="s2">"EXPLAIN FORMAT=TREE SELECT id, created_at FROM orders WHERE tenant_id = 5 ORDER BY created_at LIMIT 5"</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>myl<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"ALTER TABLE orders ADD INDEX ix_tenant_created (tenant_id, created_at), ALGORITHM=INPLACE, LOCK=NONE;"</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>myr<span class="w"> </span>-e<span class="w"> </span><span class="s2">"EXPLAIN FORMAT=TREE SELECT id, created_at FROM orders WHERE tenant_id = 5 ORDER BY created_at LIMIT 5"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>-&gt; Limit: 5 row(s)  (cost=33.2 rows=5)
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    -&gt; Sort: orders.created_at, limit input to 5 row(s) per chunk  (cost=33.2 rows=100)
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>        -&gt; Index lookup on orders using ix_tenant (tenant_id=5)  (cost=33.2 rows=100)
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>-&gt; Limit: 5 row(s)  (cost=11.1 rows=5)
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    -&gt; Covering index lookup on orders using ix_tenant_created (tenant_id=5)  (cost=11.1 rows=100)
+</code></pre></div>
+<p><code>ix_tenant</code>만 있을 때는 100행을 모두 읽고 <code>Sort</code>로 정렬한 뒤 5행을 냅니다. <code>(tenant_id, created_at)</code> 복합 인덱스는 같은 <code>tenant_id</code> 안에서 <code>created_at</code> 순서로 저장되어 있으므로 정렬 없이 앞에서 5개만 읽고 멈춥니다. <code>id</code>는 보조 인덱스에 PK로 들어 있어 커버링이기도 합니다. 복합 인덱스의 열 순서는 <strong>등호 조건 열 → 정렬·범위 열</strong> 순서가 기본입니다.</p>
+<h3 id="lab-4-5-offset-vs-키셋-페이지네이션">LAB 4-5. OFFSET vs 키셋 페이지네이션<a class="headerlink" href="#lab-4-5-offset-vs-키셋-페이지네이션" title="Permanent link">&para;</a></h3>
+<p>5,001번째부터 10개를 가져오는 두 방법이 실제로 읽는 인덱스 항목 수를 셉니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">FLUSH</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">),</span><span class="w"> </span><span class="k">MIN</span><span class="p">(</span><span class="n">id</span><span class="p">),</span><span class="w"> </span><span class="k">MAX</span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="k">OFFSET</span><span class="w"> </span><span class="mi">5000</span><span class="p">)</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">SHOW</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">STATUS</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">Variable_name</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'Handler_read_first'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Handler_read_key'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Handler_read_next'</span><span class="p">);</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">FLUSH</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">),</span><span class="w"> </span><span class="k">MIN</span><span class="p">(</span><span class="n">id</span><span class="p">),</span><span class="w"> </span><span class="k">MAX</span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">5000</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="k">SHOW</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">STATUS</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">Variable_name</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'Handler_read_first'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Handler_read_key'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Handler_read_next'</span><span class="p">);</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>+----------+---------+---------+
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>| COUNT(*) | MIN(id) | MAX(id) |
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>+----------+---------+---------+
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>|       10 |    5001 |    5010 |
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>+----------+---------+---------+
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>+--------------------+-------+
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>| Variable_name      | Value |
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>+--------------------+-------+
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>| Handler_read_first | 1     |
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>| Handler_read_key   | 1     |
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>| Handler_read_next  | 5009  |
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>+--------------------+-------+
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>+----------+---------+---------+
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>| COUNT(*) | MIN(id) | MAX(id) |
+<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>+----------+---------+---------+
+<a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>|       10 |    5001 |    5010 |
+<a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>+----------+---------+---------+
+<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>+--------------------+-------+
+<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>| Variable_name      | Value |
+<a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a>+--------------------+-------+
+<a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a>| Handler_read_first | 0     |
+<a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a>| Handler_read_key   | 1     |
+<a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a>| Handler_read_next  | 9     |
+<a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a>+--------------------+-------+
+</code></pre></div>
+<p>OFFSET은 앞의 5,000행을 읽고 버리므로 <code>Handler_read_next</code>가 5,009입니다. 페이지가 뒤로 갈수록 선형으로 느려집니다. 키셋은 <code>id &gt; 5000</code> 위치로 바로 찾아가(<code>Handler_read_key</code> 1) 10개만 읽습니다. 대신 "37페이지로 바로 가기"는 못 하고, 정렬 키가 유일하지 않으면 PK를 함께 써야(<code>WHERE (created_at, id) &gt; (?, ?)</code>) 누락·중복이 없습니다.</p>
+<h3 id="lab-4-6-인덱스를-못-쓰는-조인은-해시-조인">LAB 4-6. 인덱스를 못 쓰는 조인은 해시 조인<a class="headerlink" href="#lab-4-6-인덱스를-못-쓰는-조인은-해시-조인" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>myl<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"CREATE TABLE tenants (tid INT NOT NULL, name VARCHAR(20) NOT NULL) ENGINE=InnoDB; INSERT INTO tenants VALUES (1, 'big'), (5, 'small');"</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>myr<span class="w"> </span>-e<span class="w"> </span><span class="s2">"EXPLAIN FORMAT=TREE SELECT t.name, COUNT(*) FROM orders o JOIN tenants t ON o.tenant_id = t.tid GROUP BY t.name"</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>myr<span class="w"> </span>-e<span class="w"> </span><span class="s2">"EXPLAIN FORMAT=TREE SELECT t.name, COUNT(*) FROM orders o JOIN tenants t ON o.tenant_id + 0 = t.tid GROUP BY t.name"</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>myl<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"SELECT t.name, COUNT(*) FROM orders o JOIN tenants t ON o.tenant_id + 0 = t.tid GROUP BY t.name ORDER BY t.name;"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>-&gt; Table scan on &lt;temporary&gt;
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    -&gt; Aggregate using temporary table
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>        -&gt; Nested loop inner join  (cost=181 rows=1789)
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>            -&gt; Table scan on t  (cost=0.45 rows=2)
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>            -&gt; Covering index lookup on o using ix_tenant (tenant_id=t.tid)  (cost=45.3 rows=895)
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>-&gt; Table scan on &lt;temporary&gt;
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    -&gt; Aggregate using temporary table
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>        -&gt; Inner hash join ((o.tenant_id + 0) = t.tid)  (cost=1976 rows=19680)
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>            -&gt; Covering index scan on o using ix_tenant  (cost=496 rows=9840)
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>            -&gt; Hash
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>                -&gt; Table scan on t  (cost=0.45 rows=2)
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>+-------+----------+
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>| name  | COUNT(*) |
+<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>+-------+----------+
+<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>| big   |     9000 |
+<a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>| small |      100 |
+<a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>+-------+----------+
+</code></pre></div>
+<p>조인 열이 그대로면 <code>tenants</code> 2행을 바깥에 두고 <code>orders.ix_tenant</code>를 안쪽에서 찾는 <strong>중첩 루프 조인</strong>입니다. <code>o.tenant_id + 0</code>처럼 열을 식으로 감싸면 인덱스를 쓸 수 없어, 작은 <code>tenants</code>로 해시 테이블을 만들고 <code>orders</code>를 한 번 훑는 <strong>해시 조인</strong>이 됩니다. 결과는 같지만(9,000 / 100) 읽는 양이 다릅니다. 열에 함수·연산을 씌우면 인덱스를 못 쓰는 것은 WHERE에서도 같습니다.</p>
+<h3 id="lab-4-7-통계와-비용-상수는-어디에-저장되나">LAB 4-7. 통계와 비용 상수는 어디에 저장되나<a class="headerlink" href="#lab-4-7-통계와-비용-상수는-어디에-저장되나" title="Permanent link">&para;</a></h3>
+<p>2-1절 카드의 "저장 형식" 칸을 확인합니다. 통계와 비용 상수는 평범한 테이블이라 SELECT로 읽힙니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">n_rows</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">9000</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">n_rows_near_10000</span><span class="p">,</span><span class="w"> </span><span class="n">clustered_index_size</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pk_pages</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="k">FROM</span><span class="w"> </span><span class="n">mysql</span><span class="p">.</span><span class="n">innodb_table_stats</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">database_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'efl_lab'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'orders'</span><span class="p">;</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">index_name</span><span class="p">,</span><span class="w"> </span><span class="n">stat_name</span><span class="p">,</span><span class="w"> </span><span class="n">sample_size</span><span class="p">,</span><span class="w"> </span><span class="n">stat_description</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="k">FROM</span><span class="w"> </span><span class="n">mysql</span><span class="p">.</span><span class="n">innodb_index_stats</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">database_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'efl_lab'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'orders'</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">index_name</span><span class="p">,</span><span class="w"> </span><span class="n">stat_name</span><span class="p">;</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">cost_name</span><span class="p">,</span><span class="w"> </span><span class="n">cost_value</span><span class="p">,</span><span class="w"> </span><span class="n">default_value</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">mysql</span><span class="p">.</span><span class="n">server_cost</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">cost_name</span><span class="p">;</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">engine_name</span><span class="p">,</span><span class="w"> </span><span class="n">cost_name</span><span class="p">,</span><span class="w"> </span><span class="n">cost_value</span><span class="p">,</span><span class="w"> </span><span class="n">default_value</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">mysql</span><span class="p">.</span><span class="n">engine_cost</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">cost_name</span><span class="p">;</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>+-------------------+----------+
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>| n_rows_near_10000 | pk_pages |
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>+-------------------+----------+
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>|                 1 |       31 |
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>+-------------------+----------+
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>+-------------------+--------------+-------------+-----------------------------------+
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>| index_name        | stat_name    | sample_size | stat_description                  |
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>+-------------------+--------------+-------------+-----------------------------------+
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>| PRIMARY           | n_diff_pfx01 |          20 | id                                |
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>| PRIMARY           | n_leaf_pages |        NULL | Number of leaf pages in the index |
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>| PRIMARY           | size         |        NULL | Number of pages in the index      |
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>| ix_created        | n_diff_pfx01 |          12 | created_at                        |
+<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>| ix_created        | n_diff_pfx02 |          12 | created_at,id                     |
+<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>| ix_created        | n_leaf_pages |        NULL | Number of leaf pages in the index |
+<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>| ix_created        | size         |        NULL | Number of pages in the index      |
+<a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a>| ix_tenant         | n_diff_pfx01 |          12 | tenant_id                         |
+<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>| ix_tenant         | n_diff_pfx02 |          12 | tenant_id,id                      |
+<a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a>| ix_tenant         | n_leaf_pages |        NULL | Number of leaf pages in the index |
+<a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a>| ix_tenant         | size         |        NULL | Number of pages in the index      |
+<a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>| ix_tenant_created | n_diff_pfx01 |          14 | tenant_id                         |
+<a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a>| ix_tenant_created | n_diff_pfx02 |          14 | tenant_id,created_at              |
+<a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a>| ix_tenant_created | n_diff_pfx03 |          14 | tenant_id,created_at,id           |
+<a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>| ix_tenant_created | n_leaf_pages |        NULL | Number of leaf pages in the index |
+<a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>| ix_tenant_created | size         |        NULL | Number of pages in the index      |
+<a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a>+-------------------+--------------+-------------+-----------------------------------+
+<a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a>+------------------------------+------------+---------------+
+<a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a>| cost_name                    | cost_value | default_value |
+<a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a>+------------------------------+------------+---------------+
+<a id="__codelineno-14-29" name="__codelineno-14-29" href="#__codelineno-14-29"></a>| disk_temptable_create_cost   |       NULL |            20 |
+<a id="__codelineno-14-30" name="__codelineno-14-30" href="#__codelineno-14-30"></a>| disk_temptable_row_cost      |       NULL |           0.5 |
+<a id="__codelineno-14-31" name="__codelineno-14-31" href="#__codelineno-14-31"></a>| key_compare_cost             |       NULL |          0.05 |
+<a id="__codelineno-14-32" name="__codelineno-14-32" href="#__codelineno-14-32"></a>| memory_temptable_create_cost |       NULL |             1 |
+<a id="__codelineno-14-33" name="__codelineno-14-33" href="#__codelineno-14-33"></a>| memory_temptable_row_cost    |       NULL |           0.1 |
+<a id="__codelineno-14-34" name="__codelineno-14-34" href="#__codelineno-14-34"></a>| row_evaluate_cost            |       NULL |           0.1 |
+<a id="__codelineno-14-35" name="__codelineno-14-35" href="#__codelineno-14-35"></a>+------------------------------+------------+---------------+
+<a id="__codelineno-14-36" name="__codelineno-14-36" href="#__codelineno-14-36"></a>+-------------+------------------------+------------+---------------+
+<a id="__codelineno-14-37" name="__codelineno-14-37" href="#__codelineno-14-37"></a>| engine_name | cost_name              | cost_value | default_value |
+<a id="__codelineno-14-38" name="__codelineno-14-38" href="#__codelineno-14-38"></a>+-------------+------------------------+------------+---------------+
+<a id="__codelineno-14-39" name="__codelineno-14-39" href="#__codelineno-14-39"></a>| default     | io_block_read_cost     |       NULL |             1 |
+<a id="__codelineno-14-40" name="__codelineno-14-40" href="#__codelineno-14-40"></a>| default     | memory_block_read_cost |       NULL |          0.25 |
+<a id="__codelineno-14-41" name="__codelineno-14-41" href="#__codelineno-14-41"></a>+-------------+------------------------+------------+---------------+
+</code></pre></div>
+<p><code>innodb_index_stats</code>에는 인덱스마다 접두 열 수만큼 <code>n_diff_pfxNN</code>이 있습니다. 보조 인덱스 <code>ix_tenant</code>가 <code>n_diff_pfx02</code>(<code>tenant_id,id</code>)까지 가진 것은 01강에서 본 대로 보조 인덱스 항목 끝에 PK가 붙어 있기 때문입니다. <code>sample_size</code>는 표본으로 읽은 리프 페이지 수입니다. 최대 20(<code>innodb_stats_persistent_sample_pages</code>)이고, 리프가 그보다 적은 보조 인덱스는 리프 전부(12·14장)를 읽었습니다. LAB 4-4에서 만든 <code>ix_tenant_created</code>도 같은 방식으로 PK 열 <code>id</code>를 끝에 달고 있습니다. 비용 상수는 전부 <code>cost_value</code>가 NULL이라 <code>default_value</code>가 쓰입니다. 메모리 블록 읽기(0.25)를 디스크 블록 읽기(1.0)의 1/4로 보는 것이 기본 가정입니다.</p>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>myl<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"DROP TABLE orders, tenants;"</span>
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>비용은 시간이 아님</td>
+<td>페이지 읽기·행 평가 계수의 합</td>
+<td>성능 판단은 <code>EXPLAIN ANALYZE</code>·실측 지연 시간으로</td>
+</tr>
+<tr>
+<td>큰 범위 추정은 테이블 절반으로 잘림</td>
+<td>InnoDB index dive 상한</td>
+<td>편중 값은 계획을 직접 확인, 필요하면 힌트</td>
+</tr>
+<tr>
+<td>영구 통계는 표본 20페이지</td>
+<td><code>innodb_stats_persistent_sample_pages=20</code></td>
+<td>큰 테이블에서 추정이 흔들리면 테이블별 <code>STATS_SAMPLE_PAGES</code> 증가</td>
+</tr>
+<tr>
+<td>통계 자동 재계산은 10% 변경 후 백그라운드</td>
+<td><code>innodb_stats_auto_recalc=ON</code></td>
+<td>대량 적재 직후 <code>ANALYZE TABLE</code></td>
+</tr>
+<tr>
+<td>히스토그램은 자동 갱신 안 됨</td>
+<td>명시적 명령으로만 생성</td>
+<td>배치 작업에 갱신 포함</td>
+</tr>
+<tr>
+<td><code>IN</code> 목록이 200개 이상이면 index dive 대신 통계</td>
+<td><code>eq_range_index_dive_limit=200</code></td>
+<td>큰 <code>IN</code>은 임시 테이블 조인 검토</td>
+</tr>
+<tr>
+<td>열을 식·함수로 감싸면 인덱스 못 씀</td>
+<td>인덱스는 열 원값 순서</td>
+<td>식을 반대편으로 옮기거나 함수 인덱스 <code>KEY ((LOWER(email)))</code></td>
+</tr>
+<tr>
+<td>인덱스는 쓰기 비용</td>
+<td>INSERT·UPDATE마다 모든 보조 인덱스 갱신</td>
+<td>안 쓰는 인덱스는 <code>INVISIBLE</code>로 영향 확인 후 삭제(<code>sys.schema_unused_indexes</code>)</td>
+</tr>
+<tr>
+<td><code>EXPLAIN ANALYZE</code>는 실제 실행</td>
+<td>시간이 걸리고 DML이면 데이터가 바뀜</td>
+<td>운영에서는 짧은 SELECT만, DML은 트랜잭션 안에서 롤백</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>어제까지 빠르던 쿼리가 느림</td>
+<td>통계 갱신·데이터 분포 변화로 계획 변경</td>
+<td><code>EXPLAIN ANALYZE</code>로 추정 vs 실측, <code>mysql.innodb_index_stats</code>의 <code>last_update</code></td>
+</tr>
+<tr>
+<td>인덱스가 있는데 안 씀</td>
+<td>열에 함수·형 변환, 선택도가 낮음, 비용상 스캔이 쌈</td>
+<td><code>EXPLAIN FORMAT=TREE</code>, <code>optimizer_trace</code>의 <code>rows_estimation</code>·<code>considered_execution_plans</code></td>
+</tr>
+<tr>
+<td><code>Sort</code>가 커서 느림</td>
+<td>정렬 열이 인덱스 순서와 다름</td>
+<td>복합 인덱스 열 순서, <code>sort_buffer_size</code>, <code>Sort_merge_passes</code> 증가</td>
+</tr>
+<tr>
+<td>뒤 페이지 조회가 느림</td>
+<td>큰 <code>OFFSET</code></td>
+<td><code>Handler_read_next</code>, 키셋 페이지네이션으로 변경</td>
+</tr>
+<tr>
+<td>조인이 느림</td>
+<td>추정이 틀려 바깥·안쪽 테이블이 뒤바뀜</td>
+<td>각 이터레이터의 <code>rows</code>와 <code>actual rows × loops</code>, 필요하면 <code>/*+ JOIN_ORDER */</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>EXPLAIN ANALYZE</code>에서 <code>(cost=33.2 rows=100) (actual time=... rows=100 loops=1)</code>의 두 <code>rows</code>는 각각 무엇인가요?</li>
+<li>LAB 4-2에서 <code>tenant_id = 1</code>의 추정이 9,000이 아닌 이유는?</li>
+<li>인덱스 없는 열 <code>state = 'open'</code>의 추정이 히스토그램 전에 10%였던 이유는?</li>
+<li><code>WHERE tenant_id = ? ORDER BY created_at LIMIT 20</code>을 위한 복합 인덱스의 열 순서는?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 앞의 `rows`는 옵티마이저 추정, 뒤의 `rows`는 실제로 나온 행 수(loops 1회당 평균)입니다. 실제 총량은 `rows × loops`입니다.
+2. InnoDB의 index dive가 정확히 세지 못한 큰 범위를 테이블 추정 행 수의 절반으로 잘라서 돌려주기 때문입니다(`btr0cur.cc`).
+3. 인덱스·히스토그램 같은 근거가 없으면 등호 조건의 통과 비율을 고정값 10%로 가정합니다.
+4. `(tenant_id, created_at)`. 등호 조건 열을 앞에, 정렬 열을 뒤에 두면 같은 `tenant_id` 안에서 이미 `created_at` 순서라 정렬 없이 20개만 읽고 멈춥니다.
+
+</details>
+
+<hr />
+<p><a href="../03-locking-transactions/">← 03 잠금과 트랜잭션</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../05-maintenance-recovery/">다음: 05 DDL·백업·복구 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../03-locking-transactions/" class="md-footer__link md-footer__link--prev" aria-label="이전: 03. 잠금과 트랜잭션 딥다이브 — 갭 잠금·교착·write skew">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                03. 잠금과 트랜잭션 딥다이브 — 갭 잠금·교착·write skew
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../05-maintenance-recovery/" class="md-footer__link md-footer__link--next" aria-label="다음: 05. DDL·백업·복구 딥다이브 — 메타데이터 잠금과 시점 복구">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                05. DDL·백업·복구 딥다이브 — 메타데이터 잠금과 시점 복구
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

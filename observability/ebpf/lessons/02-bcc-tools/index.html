@@ -1,0 +1,3110 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/observability/ebpf/lessons/02-bcc-tools/">
+      
+      
+        <link rel="prev" href="../01-bpftrace-basics/">
+      
+      
+        <link rel="next" href="../03-monitoring-scenarios/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>02. BCC·libbpf-tools — 이미 만들어진 eBPF 도구 모음 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#02-bcclibbpf-tools--이미-만들어진-ebpf-도구-모음" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              02. BCC·libbpf-tools — 이미 만들어진 eBPF 도구 모음
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12" id="__nav_12_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    관측
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../linux-monitoring/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux 모니터링
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../distributed-performance/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 시스템 성능 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../onprem-monitoring/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    온프레미스 모니터링
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    eBPF
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12_5" id="__nav_12_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_12_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    eBPF
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    eBPF 환경 준비 — Ubuntu · Amazon Linux 2023 · Windows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_5_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_12_5_3" id="__nav_12_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_12_5_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_12_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. eBPF 한눈에 보기와 첫 프로그램
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-bpftrace-basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. bpftrace 기본 사용법 — 한 줄로 세고, 재고, 분포 보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. BCC·libbpf-tools — 이미 만들어진 eBPF 도구 모음
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. BCC·libbpf-tools — 이미 만들어진 eBPF 도구 모음
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-두-가지-구현" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 두 가지 구현
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-opensnoop이-한-줄을-출력하기까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: opensnoop이 한 줄을 출력하기까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에-영역별-대표-도구" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에: 영역별 대표 도구
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-1-프로세스-무엇이-실행되고-끝나나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-1. 프로세스: 무엇이 실행되고 끝나나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-2-파일-실패한-열기만-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-2. 파일: 실패한 열기만 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-3-시스템-호출-집계" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-3. 시스템 호출 집계
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-4-네트워크-연결-시도와-세션-수명" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-4. 네트워크: 연결 시도와 세션 수명
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-5-디스크-io-지연-분포" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-5. 디스크: I/O 지연 분포
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-6-cpu-실행-대기-시간과-프로파일" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-6. CPU: 실행 대기 시간과 프로파일
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-monitoring-scenarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 모니터링 시나리오 — 증상에서 원인 프로세스까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-prometheus-exporter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. Prometheus로 상시 수집 — ebpf_exporter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/basics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    eBPF 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../sentry/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentry
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-두-가지-구현" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 두 가지 구현
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-opensnoop이-한-줄을-출력하기까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: opensnoop이 한 줄을 출력하기까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에-영역별-대표-도구" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에: 영역별 대표 도구
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-1-프로세스-무엇이-실행되고-끝나나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-1. 프로세스: 무엇이 실행되고 끝나나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-2-파일-실패한-열기만-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-2. 파일: 실패한 열기만 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-3-시스템-호출-집계" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-3. 시스템 호출 집계
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-4-네트워크-연결-시도와-세션-수명" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-4. 네트워크: 연결 시도와 세션 수명
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-5-디스크-io-지연-분포" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-5. 디스크: I/O 지연 분포
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-2-6-cpu-실행-대기-시간과-프로파일" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 2-6. CPU: 실행 대기 시간과 프로파일
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/observability/ebpf/lessons/02-bcc-tools.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="02-bcclibbpf-tools--이미-만들어진-ebpf-도구-모음">02. BCC·libbpf-tools — 이미 만들어진 eBPF 도구 모음<a class="headerlink" href="#02-bcclibbpf-tools--이미-만들어진-ebpf-도구-모음" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../01-bpftrace-basics/">← 01 bpftrace 기본</a> · <a href="../../">코스 개요</a> · <a href="../03-monitoring-scenarios/">다음: 03 모니터링 시나리오 →</a></p>
+<p><a href="https://github.com/iovisor/bcc">BCC 저장소</a> · <a href="https://github.com/iovisor/bcc/blob/master/docs/tutorial.md">BCC 도구 튜토리얼</a> · <a href="https://github.com/iovisor/bcc/tree/master/libbpf-tools">libbpf-tools</a> · <a href="https://www.brendangregg.com/ebpf.html">Brendan Gregg의 도구 지도</a></p>
+<p><strong>한 줄 요약:</strong> BCC는 <strong>eBPF로 만든 검증된 진단 도구 100여 개의 공구함</strong>입니다. bpftrace로 직접 짜기 전에, 이미 있는 도구(<code>execsnoop</code>, <code>opensnoop</code>, <code>tcpconnect</code>, <code>biolatency</code> …)로 먼저 봅니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>BCC 파이썬 도구와 libbpf-tools(CO-RE)의 차이를 알고, 환경에 맞는 쪽을 고릅니다.</li>
+<li>프로세스·파일·네트워크·디스크·CPU 영역별 대표 도구를 실행하고 출력 열의 뜻을 읽습니다.</li>
+<li>도구 출력과 기존 도구(<code>top</code>, <code>iostat</code>, <code>ss</code>)의 차이를 설명합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BCC</td>
+<td>현장에서 조립하는 공구</td>
+<td>Python 프론트엔드 + C로 쓴 eBPF 코드. <strong>실행할 때마다</strong> 커널 헤더로 C를 컴파일</td>
+</tr>
+<tr>
+<td>libbpf-tools</td>
+<td>공장에서 완성된 공구</td>
+<td>같은 도구를 C + libbpf로 다시 쓴 것. 미리 컴파일, BTF로 커널 차이를 맞춤(CO-RE). 헤더 불필요, 시작 빠름</td>
+</tr>
+<tr>
+<td><code>-bpfcc</code> 접미사</td>
+<td>상표</td>
+<td>Ubuntu가 붙이는 이름. <code>execsnoop-bpfcc</code></td>
+</tr>
+<tr>
+<td><code>/usr/share/bcc/tools/</code></td>
+<td>공구함 위치</td>
+<td>Amazon Linux·Fedora 계열의 BCC 도구 경로</td>
+</tr>
+<tr>
+<td>snoop 류</td>
+<td>CCTV</td>
+<td>이벤트를 하나씩 출력 (<code>execsnoop</code>, <code>opensnoop</code>)</td>
+</tr>
+<tr>
+<td>lat·dist 류</td>
+<td>통계표</td>
+<td>지연 분포를 히스토그램으로 요약 (<code>biolatency</code>, <code>runqlat</code>)</td>
+</tr>
+<tr>
+<td>top 류</td>
+<td>순위표</td>
+<td>주기적으로 상위 항목 출력 (<code>biotop</code>, <code>tcptop</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조-두-가지-구현">2. 구조: 두 가지 구현<a class="headerlink" href="#2-구조-두-가지-구현" title="Permanent link">&para;</a></h2>
+<p><strong>그림 2-1. 논리 구조: BCC와 libbpf-tools의 빌드·로드 경로</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph BCC["BCC 파이썬 도구 (execsnoop-bpfcc 등)"]
+        PY["Python 스크립트"] --&gt; CC["내장 Clang/LLVM&lt;br/&gt;실행 시 C 컴파일"]
+        HD["커널 헤더&lt;br/&gt;/lib/modules/$(uname -r)/build"] --&gt; CC
+    end
+    subgraph CORE["libbpf-tools (execsnoop 등)"]
+        BIN["미리 컴파일된 실행 파일&lt;br/&gt;+ eBPF 객체"] --&gt; RELO["libbpf: BTF로 필드 위치 보정"]
+        BTF["/sys/kernel/btf/vmlinux"] --&gt; RELO
+    end
+    CC --&gt; KERN["커널: verifier → JIT → attach"]
+    RELO --&gt; KERN</code></pre>
+<p><strong>그림 2-2. 물리 구조: 두 도구 묶음이 설치되는 곳</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph HOST["리눅스 호스트"]
+        subgraph PKG1["패키지 bpfcc-tools (Ubuntu) · bcc-tools (AL2023)"]
+            PYS[("/usr/sbin/*-bpfcc&lt;br/&gt;/usr/share/bcc/tools/*&lt;br/&gt;Python 스크립트")]
+            LLVM[("libbcc + LLVM&lt;br/&gt;수십 MB")]
+        end
+        subgraph PKG2["패키지 libbpf-tools (Ubuntu)"]
+            BINS[("/usr/sbin/execsnoop ...&lt;br/&gt;(26.04+: *-libbpf)&lt;br/&gt;실행 파일 + 내장 .bpf.o")]
+        end
+        HDR[("/lib/modules/커널/build&lt;br/&gt;커널 헤더")]
+        BTF[("/sys/kernel/btf/vmlinux")]
+        KERN["커널 eBPF 서브시스템"]
+    end
+    PYS --&gt;|"실행 시 C 컴파일"| LLVM
+    LLVM --&gt;|"읽기"| HDR
+    LLVM --&gt;|"bpf() 로드"| KERN
+    BINS --&gt;|"CO-RE 보정 정보"| BTF
+    BINS --&gt;|"bpf() 로드"| KERN
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class KERN proc
+    class PYS,LLVM,BINS,HDR,BTF store</code></pre>
+<table>
+<thead>
+<tr>
+<th>비교</th>
+<th>BCC 파이썬</th>
+<th>libbpf-tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>설치</td>
+<td>Ubuntu <code>bpfcc-tools</code>, AL2023 <code>bcc-tools</code></td>
+<td>Ubuntu·AL2023 <code>libbpf-tools</code></td>
+</tr>
+<tr>
+<td>필요 조건</td>
+<td><strong>커널 헤더</strong>, Python</td>
+<td><strong>BTF</strong></td>
+</tr>
+<tr>
+<td>시작 시간</td>
+<td>수 초(컴파일)</td>
+<td>즉시</td>
+</tr>
+<tr>
+<td>메모리</td>
+<td>수십~수백 MB(LLVM)</td>
+<td>수 MB</td>
+</tr>
+<tr>
+<td>도구 수</td>
+<td>가장 많음</td>
+<td>주요 도구 대부분</td>
+</tr>
+<tr>
+<td>이 코스의 <code>bcc</code> 함수</td>
+<td>libbpf-tools에 없는 도구, 또는 <code>EBPF_TOOLS=bcc</code></td>
+<td>설치돼 있으면 먼저 선택, <code>EBPF_TOOLS=core</code>로 강제</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름-opensnoop이-한-줄을-출력하기까지">3. 동작 흐름: <code>opensnoop</code>이 한 줄을 출력하기까지<a class="headerlink" href="#3-동작-흐름-opensnoop이-한-줄을-출력하기까지" title="Permanent link">&para;</a></h2>
+<p><strong>그림 2-3. 동작 흐름: <code>opensnoop</code>이 한 줄을 출력하기까지</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant T as opensnoop
+    participant K as 커널
+    participant A as 앱 (cat)
+    T-&gt;&gt;K: eBPF 프로그램 로드, sys_enter_openat · sys_exit_openat에 attach
+    A-&gt;&gt;K: openat("/etc/does-not-exist")
+    K-&gt;&gt;K: 진입 프로그램: 경로·PID를 map에 임시 저장
+    K--&gt;&gt;A: -ENOENT 반환
+    K-&gt;&gt;K: 종료 프로그램: 반환값과 합쳐 이벤트 생성
+    K-&gt;&gt;T: ring/perf buffer로 이벤트 전달
+    T--&gt;&gt;T: "2710 cat -1 2 /etc/does-not-exist" 출력</code></pre>
+<p>01 강의의 <a href="../../labs/bt/opens.bt">opens.bt</a>와 같은 원리입니다. 도구는 옵션(필터·타임스탬프·실패만 보기)과 예외 처리가 이미 갖춰져 있다는 점이 다릅니다.</p>
+<h2 id="4-기능-한눈에-영역별-대표-도구">4. 기능 한눈에: 영역별 대표 도구<a class="headerlink" href="#4-기능-한눈에-영역별-대표-도구" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>영역</th>
+<th>도구</th>
+<th>무엇을 보여 주나</th>
+<th>자주 쓰는 옵션</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>프로세스</td>
+<td><code>execsnoop</code></td>
+<td>새로 실행된 프로그램과 인자, 부모 PID, 반환값</td>
+<td><code>-T</code> 시각, <code>-x</code> 실패만, <code>-n 이름</code></td>
+</tr>
+<tr>
+<td>프로세스</td>
+<td><code>exitsnoop</code></td>
+<td>종료된 프로세스, 수명(초), 종료 코드·시그널</td>
+<td><code>-x</code> 실패만</td>
+</tr>
+<tr>
+<td>파일</td>
+<td><code>opensnoop</code></td>
+<td>파일 열기와 결과(FD 또는 오류)</td>
+<td><code>-x</code> 실패만, <code>-p PID</code>, <code>-n 이름</code></td>
+</tr>
+<tr>
+<td>파일</td>
+<td><code>filetop</code></td>
+<td>읽기·쓰기가 많은 파일 순위</td>
+<td><code>-C</code> 화면 지우지 않기</td>
+</tr>
+<tr>
+<td>시스템 호출</td>
+<td><code>syscount</code></td>
+<td>시스템 호출별/프로세스별 횟수</td>
+<td><code>-P</code> 프로세스별, <code>-L</code> 지연 포함</td>
+</tr>
+<tr>
+<td>네트워크</td>
+<td><code>tcpconnect</code></td>
+<td>나가는 TCP 연결 시도</td>
+<td><code>-t</code> 시각, <code>-p PID</code></td>
+</tr>
+<tr>
+<td>네트워크</td>
+<td><code>tcpaccept</code></td>
+<td>들어온 TCP 연결 수락</td>
+<td></td>
+</tr>
+<tr>
+<td>네트워크</td>
+<td><code>tcplife</code></td>
+<td>끝난 TCP 세션의 주소·포트·송수신 KB·지속 시간(ms)</td>
+<td><code>-T</code> 시각</td>
+</tr>
+<tr>
+<td>네트워크</td>
+<td><code>tcpretrans</code></td>
+<td>TCP 재전송(패킷 손실 신호)</td>
+<td></td>
+</tr>
+<tr>
+<td>디스크</td>
+<td><code>biolatency</code></td>
+<td>블록 I/O 지연 히스토그램</td>
+<td><code>-D</code> 장치별, <code>-m</code> 밀리초, <code>간격 횟수</code></td>
+</tr>
+<tr>
+<td>디스크</td>
+<td><code>biosnoop</code></td>
+<td>I/O 하나하나: 프로세스·장치·크기·지연</td>
+<td></td>
+</tr>
+<tr>
+<td>디스크</td>
+<td><code>biotop</code></td>
+<td>I/O가 많은 프로세스 순위</td>
+<td></td>
+</tr>
+<tr>
+<td>CPU</td>
+<td><code>runqlat</code></td>
+<td>실행 대기열(run queue) 대기 시간 분포</td>
+<td><code>-m</code>, <code>간격 횟수</code></td>
+</tr>
+<tr>
+<td>CPU</td>
+<td><code>profile</code></td>
+<td>CPU 스택 샘플링</td>
+<td><code>-F 99</code>, <code>-f</code>(flame graph용 출력)</td>
+</tr>
+<tr>
+<td>CPU</td>
+<td><code>offcputime</code></td>
+<td>CPU를 못 쓰고 기다린 시간과 원인 스택</td>
+<td></td>
+</tr>
+<tr>
+<td>메모리</td>
+<td><code>oomkill</code></td>
+<td>OOM killer가 죽인 프로세스</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>observability/ebpf/labs/env.sh<span class="w">   </span><span class="c1"># 저장소 루트에서</span>
+</code></pre></div>
+<p><code>bcc &lt;도구&gt;</code>는 libbpf-tools 버전(Ubuntu 24.04는 <code>/usr/sbin/&lt;도구&gt;</code>, 26.04는 <code>&lt;도구&gt;-libbpf</code>)이 있으면 그것을, 없으면 Ubuntu에서 <code>&lt;도구&gt;-bpfcc</code>, Amazon Linux에서 <code>/usr/share/bcc/tools/&lt;도구&gt;</code>를 실행합니다. libbpf-tools를 먼저 쓰는 이유는 시작이 빠르고, 새 커널(예: Ubuntu 26.04)에서 BCC 파이썬 도구가 <code>Failed to compile BPF module</code>로 깨지는 경우를 피하기 때문입니다. BCC 파이썬 버전을 직접 보고 싶으면 <code>EBPF_TOOLS=bcc bcc execsnoop</code>처럼 실행합니다.</p>
+<h3 id="lab-2-1-프로세스-무엇이-실행되고-끝나나">LAB 2-1. 프로세스: 무엇이 실행되고 끝나나<a class="headerlink" href="#lab-2-1-프로세스-무엇이-실행되고-끝나나" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>with_load<span class="w"> </span><span class="nb">exec</span><span class="w"> </span><span class="m">5</span><span class="w"> </span>bcc<span class="w"> </span>execsnoop<span class="w"> </span>-T
+</code></pre></div>
+<p><a href="../01-bpftrace-basics/#5-lab">01 강의</a>처럼 <code>with_load</code>가 <a href="../../labs/load.sh">load.sh</a> 부하를 함께 돌리고 끝나면 도구를 멈춥니다. 두 터미널로 하려면 <code>with_load exec 5</code>를 빼고 실행한 뒤 다른 터미널에서 <code>bash observability/ebpf/labs/load.sh exec 5</code>를 돌립니다.</p>
+<p>출력 예시:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>TIME     PCOMM            PID    PPID   RET ARGS
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>01:58:52 date             2520   2516     0 /bin/date
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>01:58:52 true             2528   2516     0 /bin/true
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>01:58:52 env              2530   2516     0 /usr/bin/env
+</code></pre></div>
+<p><code>top</code>은 1~3초마다 화면을 찍기 때문에 0.01초 만에 끝나는 <code>date</code>·<code>true</code>는 보이지 않습니다. <code>execsnoop</code>은 exec 이벤트를 하나도 빠짐없이 받습니다.</p>
+<p>같은 방식으로 <code>with_load files 5 bcc exitsnoop</code>을 실행하면 <code>cat /etc/does-not-exist</code>가 <code>EXIT_CODE</code>에 <code>code 1</code>로 찍힙니다.</p>
+<h3 id="lab-2-2-파일-실패한-열기만-보기">LAB 2-2. 파일: 실패한 열기만 보기<a class="headerlink" href="#lab-2-2-파일-실패한-열기만-보기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>with_load<span class="w"> </span>files<span class="w"> </span><span class="m">5</span><span class="w"> </span>bcc<span class="w"> </span>opensnoop<span class="w"> </span>-x
+</code></pre></div>
+<p>출력 예시:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>PID    COMM              FD ERR PATH
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>2710   cat               -1   2 /etc/does-not-exist
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>2707   curl              -1   2 /root/.curlrc
+</code></pre></div>
+<p><code>ERR 2</code>는 <code>ENOENT</code>(파일 없음)입니다. <code>curl</code>이 설정 파일(<code>~/.curlrc</code>)을 찾다가 없어서 넘어가는 것처럼, 정상 동작 중에도 ENOENT는 흔합니다. <strong>실패 자체보다 "평소와 다른 실패"를 찾는 것</strong>이 요령입니다.</p>
+<h3 id="lab-2-3-시스템-호출-집계">LAB 2-3. 시스템 호출 집계<a class="headerlink" href="#lab-2-3-시스템-호출-집계" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>with_load<span class="w"> </span>all<span class="w"> </span><span class="m">5</span><span class="w"> </span>bcc<span class="w"> </span>syscount<span class="w"> </span>-P<span class="w"> </span>-d<span class="w"> </span><span class="m">5</span><span class="w">        </span><span class="c1"># 5초 동안 프로세스별 시스템 호출 상위</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>with_load<span class="w"> </span>all<span class="w"> </span><span class="m">5</span><span class="w"> </span>bcc<span class="w"> </span>syscount<span class="w"> </span>-d<span class="w"> </span><span class="m">5</span><span class="w">           </span><span class="c1"># 5초 동안 시스템 호출 종류별 상위</span>
+</code></pre></div>
+<p>예상: 프로세스별로는 <code>dd</code>, 종류별로는 <code>read</code>·<code>write</code>가 최상위.</p>
+<h3 id="lab-2-4-네트워크-연결-시도와-세션-수명">LAB 2-4. 네트워크: 연결 시도와 세션 수명<a class="headerlink" href="#lab-2-4-네트워크-연결-시도와-세션-수명" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>with_load<span class="w"> </span>net<span class="w"> </span><span class="m">5</span><span class="w"> </span>bcc<span class="w"> </span>tcpconnect<span class="w"> </span>-t
+</code></pre></div>
+<p>예상: <code>curl</code>이 <code>ebpf.io</code>(외부)와 <code>127.0.0.1:9</code>(열려 있지 않은 포트)로 연결을 시도한 줄. <code>tcpconnect</code>는 <strong>시도</strong>를 보여 주므로 연결 거부도 찍힙니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>with_load<span class="w"> </span>net<span class="w"> </span><span class="m">5</span><span class="w"> </span>bcc<span class="w"> </span>tcplife
+</code></pre></div>
+<p>출력 예시(주소는 환경마다 다름):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>PID     COMM             LADDR           LPORT RADDR           RPORT TX_KB  RX_KB  MS
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>3954    curl             10.0.0.5        57400 104.21.x.x      443   0.10   5.26   256.55
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>3970    curl             127.0.0.1       32854 127.0.0.1       9     0.00   0.00   0.03
+</code></pre></div>
+<p><code>127.0.0.1:9</code>는 0.03ms·0KB로 끝났습니다(즉시 거부). 외부 HTTPS는 수백 ms 동안 수 KB를 주고받았습니다. <code>ss</code>는 지금 열린 연결만 보여 주지만, <code>tcplife</code>는 <strong>이미 끝난 짧은 연결</strong>까지 남깁니다.</p>
+<h3 id="lab-2-5-디스크-io-지연-분포">LAB 2-5. 디스크: I/O 지연 분포<a class="headerlink" href="#lab-2-5-디스크-io-지연-분포" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>with_load<span class="w"> </span>disk<span class="w"> </span><span class="m">11</span><span class="w"> </span>bcc<span class="w"> </span>biolatency<span class="w"> </span>-D<span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">2</span><span class="w">       </span><span class="c1"># 장치별, 5초 간격으로 2번 출력</span>
+</code></pre></div>
+<p>출력 예시(0인 구간은 생략):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>disk = vda
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>     usecs               : count    distribution
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>        16 -&gt; 31         : 6422     |****************************************|
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>        32 -&gt; 63         : 863      |*****                                   |
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>       128 -&gt; 255        : 115      |                                        |
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>      1024 -&gt; 2047       : 39       |                                        |
+</code></pre></div>
+<p><code>iostat</code>의 <code>await</code>는 <strong>평균</strong>이라 대부분 20µs인데 가끔 2ms인 상황을 구분하지 못합니다. 히스토그램은 꼬리(느린 요청)를 그대로 보여 줍니다. 01 강의의 <a href="../../labs/bt/biolat.bt">biolat.bt</a>로도 같은 분포를 만들 수 있습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>with_load<span class="w"> </span>disk<span class="w"> </span><span class="m">5</span><span class="w"> </span>bt<span class="w"> </span>observability/ebpf/labs/bt/biolat.bt
+</code></pre></div>
+<h3 id="lab-2-6-cpu-실행-대기-시간과-프로파일">LAB 2-6. CPU: 실행 대기 시간과 프로파일<a class="headerlink" href="#lab-2-6-cpu-실행-대기-시간과-프로파일" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>bcc<span class="w"> </span>runqlat<span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">1</span><span class="w">                     </span><span class="c1"># 부하 없이</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>with_load<span class="w"> </span>cpu<span class="w"> </span><span class="m">6</span><span class="w"> </span>bcc<span class="w"> </span>runqlat<span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">1</span><span class="w">     </span><span class="c1"># CPU 부하와 함께</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>상태</th>
+<th>예상 분포</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>부하 없음</td>
+<td>대부분 <code>0 -&gt; 1</code>·<code>2 -&gt; 3</code> µs</td>
+</tr>
+<tr>
+<td>CPU 개수의 2배만큼 바쁜 작업</td>
+<td><code>1024 -&gt; 2047</code>, <code>2048 -&gt; 4095</code> µs까지 꼬리가 길어짐 (ms 단위 대기)</td>
+</tr>
+</tbody>
+</table>
+<p><code>runqlat</code>은 "실행할 준비가 됐는데 CPU를 못 받아 기다린 시간"입니다. CPU 사용률 100%보다 <strong>실제로 기다린 시간</strong>이 응답 지연에 직접 연결됩니다.</p>
+<p>CPU를 누가 쓰는지는 샘플링으로 봅니다. Ubuntu 24.04의 libbpf-tools(0.29)에는 <code>profile</code>이 없으므로(26.04의 0.35에는 <code>profile-libbpf</code>가 있음), 어느 배포판에서나 도는 bpftrace의 <code>profile</code> probe로 합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>with_load<span class="w"> </span>cpu<span class="w"> </span><span class="m">5</span><span class="w"> </span>bt<span class="w"> </span>-e<span class="w"> </span><span class="s1">'profile:hz:99 { @samples[comm] = count(); }'</span><span class="w">   </span><span class="c1"># 5초 동안 99Hz로 "지금 CPU에서 도는 프로세스" 세기</span>
+</code></pre></div>
+<p>출력 예시:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>@samples[stress-ng-cpu]: 1180
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>@samples[swapper/0]: 230
+</code></pre></div>
+<p><code>stress-ng-cpu</code>가 표본 대부분을 차지하면 CPU를 쓰는 범인입니다. <code>swapper/N</code>은 CPU N이 쉬고 있던 표본입니다. 함수 단위까지 보려면 <code>@[kstack] = count()</code>(커널 스택)이나 <code>@[ustack] = count()</code>(사용자 스택)로 바꾸고, BCC가 정상인 환경에서는 <code>bcc profile -F 99 5</code>도 같은 정보를 줍니다.</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BCC는 커널 헤더 필요</td>
+<td>헤더가 없거나 버전이 다르면 <code>Failed to compile BPF module</code></td>
+<td>헤더 설치, 또는 libbpf-tools 사용</td>
+</tr>
+<tr>
+<td>BCC 시작 비용</td>
+<td>실행마다 컴파일: CPU 수 초, 메모리 수백 MB</td>
+<td>작은 VM·운영 서버에서는 libbpf-tools</td>
+</tr>
+<tr>
+<td>도구마다 hook이 다름</td>
+<td><code>tcpconnect</code>(BCC·libbpf)는 kprobe 사용 → kprobe가 없는 커널에서 실패. <code>tcplife</code>는 tracepoint 사용</td>
+<td>실패하면 tracepoint 기반 대안(<code>bt/tcpconnect.bt</code>, <code>tcplife</code>)</td>
+</tr>
+<tr>
+<td>옵션 차이</td>
+<td>BCC와 libbpf-tools 버전의 옵션이 조금 다름</td>
+<td><code>bcc &lt;도구&gt; -h</code>로 확인</td>
+</tr>
+<tr>
+<td>배포판 이름 차이</td>
+<td>Ubuntu <code>-bpfcc</code>, AL2023 <code>/usr/share/bcc/tools/</code>. libbpf-tools는 Ubuntu 24.04 <code>/usr/sbin/&lt;도구&gt;</code>, 26.04 <code>&lt;도구&gt;-libbpf</code>, Fedora 계열 <code>bpf-&lt;도구&gt;</code></td>
+<td><code>env.sh</code>의 <code>bcc</code> 함수 사용</td>
+</tr>
+<tr>
+<td>새 커널과 BCC 파이썬</td>
+<td>Ubuntu 26.04 GitHub 러너에서 <code>execsnoop-bpfcc</code> 등 BCC 파이썬 도구가 헤더가 있어도 전부 <code>Failed to compile BPF module</code>(2026-12 실측)</td>
+<td>libbpf-tools 버전 사용(<code>bcc</code> 함수 기본값)</td>
+</tr>
+<tr>
+<td>오버헤드</td>
+<td><code>biosnoop</code>, <code>opensnoop</code>처럼 이벤트마다 출력하는 도구는 I/O·파일 열기가 초당 수만 건이면 부담</td>
+<td>먼저 <code>*lat</code>·<code>*top</code>·<code>syscount</code>로 요약을 보고, 필요한 범위만 snoop(<code>-p PID</code>)</td>
+</tr>
+<tr>
+<td>컨테이너 안 프로세스</td>
+<td>PID가 호스트 기준으로 보임</td>
+<td>컨테이너 PID는 <code>docker inspect -f '{{.State.Pid}}'</code>로 호스트 PID 확인</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chdir(/lib/modules/.../build): No such file or directory</code></td>
+<td>커널 헤더 미설치 → <a href="../../environment/#5-문제-해결">환경 준비 문제 해결</a></td>
+</tr>
+<tr>
+<td><code>failed to create kprobe ... No such file or directory</code></td>
+<td>커널에 kprobe가 없거나 함수 이름이 다름. tracepoint 기반 도구로 대체</td>
+</tr>
+<tr>
+<td><code>command not found</code></td>
+<td>Ubuntu는 <code>-bpfcc</code>, AL2023은 <code>/usr/share/bcc/tools/</code>. <code>bcc</code> 함수 사용</td>
+</tr>
+<tr>
+<td>출력이 안 나옴</td>
+<td>이벤트가 있었나(<code>load.sh</code>), <code>-p</code>·<code>-n</code> 필터가 맞나</td>
+</tr>
+<tr>
+<td><code>Possibly lost N samples</code></td>
+<td>출력이 밀림. 필터를 좁히거나 요약 도구로 전환</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>서버의 CPU 사용률이 60%로 높은데 <code>top</code>에는 눈에 띄는 프로세스가 없습니다. 어떤 도구로 먼저 확인할까요?</li>
+<li><code>iostat</code> 평균 지연은 정상인데 가끔 요청이 느리다는 신고가 있습니다. 어떤 도구로 무엇을 보나요?</li>
+<li>커널 헤더를 설치할 수 없는 서버에서 <code>opensnoop</code>을 쓰려면?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. `execsnoop`. 아주 짧게 살다 죽는 프로세스가 반복 실행되면 `top`의 표본 간격 사이에 끝나서 보이지 않습니다. `exitsnoop`으로 수명과 종료 코드도 확인합니다.
+2. `biolatency`(필요하면 `-D` 장치별). 평균이 아니라 분포에서 ms 단위 꼬리가 있는지 보고, 있으면 `biosnoop`으로 그 I/O의 프로세스를 찾습니다.
+3. BTF가 있다면 `libbpf-tools`를 설치해 CO-RE 버전 `opensnoop`을 씁니다(`EBPF_TOOLS=core bcc opensnoop`). 또는 bpftrace의 [opens.bt](../labs/bt/opens.bt).
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../01-bpftrace-basics/" class="md-footer__link md-footer__link--prev" aria-label="이전: 01. bpftrace 기본 사용법 — 한 줄로 세고, 재고, 분포 보기">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                01. bpftrace 기본 사용법 — 한 줄로 세고, 재고, 분포 보기
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../03-monitoring-scenarios/" class="md-footer__link md-footer__link--next" aria-label="다음: 03. 모니터링 시나리오 — 증상에서 원인 프로세스까지">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                03. 모니터링 시나리오 — 증상에서 원인 프로세스까지
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

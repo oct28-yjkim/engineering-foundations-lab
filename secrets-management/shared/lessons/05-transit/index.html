@@ -1,0 +1,3342 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/secrets-management/shared/lessons/05-transit/">
+      
+      
+        <link rel="prev" href="../04-leases-dynamic-db/">
+      
+      
+        <link rel="next" href="../06-pki/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#05-transit-딥다이브-키를-넘겨주지-않고-암호화하기" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_11" id="__nav_11_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    비밀 관리
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_11_2" id="__nav_11_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_11_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    공통 강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11_2_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_11_2_1" id="__nav_11_2_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_11_2_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11_2_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    용어 사전 — Vault·OpenBao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-secret/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. 개요와 첫 비밀 — Vault·OpenBao는 무엇이고, 요청은 어디를 지나가나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-seal-unseal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Seal·Unseal 딥다이브 — 금고 문은 누가, 어떻게 여나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-auth-policy-token/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 인증·정책·토큰 딥다이브: 누가, 어느 경로에서, 무엇을 할 수 있나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-kv-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. KV v2 딥다이브 — 버전이 있는 비밀 저장소
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-leases-dynamic-db/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. Lease·동적 DB 계정 딥다이브 — 빌려 주고, 기한이 되면 회수한다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-transit-안에는-무엇이-있나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: Transit 안에는 무엇이 있나
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-암호화--키-교체--rewrap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 암호화 → 키 교체 → rewrap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-엔진-켜고-키-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. 엔진 켜고 키 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-암호화와-복호화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. 암호화와 복호화
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-키-교체와-rewrap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. 키 교체와 rewrap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-옛-버전-차단" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 옛 버전 차단
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-삭제-보호와-내보내기-금지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. 삭제 보호와 내보내기 금지
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-6-파생-키derived와-convergent-암호화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-6. 파생 키(derived)와 convergent 암호화
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-7-서명hmac데이터-키" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-7. 서명·HMAC·데이터 키
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-8-양자내성-서명-키-ml-dsa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-8. 양자내성 서명 키 (ML-DSA)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-9-키-삭제-정상-절차" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-9. 키 삭제 (정상 절차)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-vault와-openbao-차이" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Vault와 OpenBao 차이
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-pki/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. PKI 딥다이브: 우리만의 인증서 발급소 만들기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-audit-agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 감사 로그·Agent 딥다이브: 누가 무엇을 읽었는지 남기고, 앱은 비밀을 파일로 받기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-raft-ha-snapshot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08. Raft·HA·스냅샷 딥다이브 — 서버 한 대가 죽어도 금고가 열려 있으려면
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vault와 OpenBao 비교 — 무엇이 같고, 무엇이 다른가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../openbao/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenBao
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../vault/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vault
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-transit-안에는-무엇이-있나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: Transit 안에는 무엇이 있나
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-암호화--키-교체--rewrap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 암호화 → 키 교체 → rewrap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-엔진-켜고-키-만들기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. 엔진 켜고 키 만들기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-암호화와-복호화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. 암호화와 복호화
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-키-교체와-rewrap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. 키 교체와 rewrap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-옛-버전-차단" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 옛 버전 차단
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-삭제-보호와-내보내기-금지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. 삭제 보호와 내보내기 금지
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-6-파생-키derived와-convergent-암호화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-6. 파생 키(derived)와 convergent 암호화
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-7-서명hmac데이터-키" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-7. 서명·HMAC·데이터 키
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-8-양자내성-서명-키-ml-dsa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-8. 양자내성 서명 키 (ML-DSA)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-9-키-삭제-정상-절차" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-9. 키 삭제 (정상 절차)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-vault와-openbao-차이" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Vault와 OpenBao 차이
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/secrets-management/shared/lessons/05-transit.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="05-transit-딥다이브-키를-넘겨주지-않고-암호화하기">05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기<a class="headerlink" href="#05-transit-딥다이브-키를-넘겨주지-않고-암호화하기" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../04-leases-dynamic-db/">← 04 Lease·동적 DB 계정</a> · <a href="../../../">코스 홈</a> · <a href="../06-pki/">다음: 06 PKI →</a></p>
+<p><a href="../glossary/">용어 사전</a> · <a href="https://developer.hashicorp.com/vault/docs/secrets/transit">Vault Transit 문서</a> · <a href="https://openbao.org/docs/secrets/transit/">OpenBao Transit 문서</a></p>
+<p><strong>한 줄 요약:</strong> Transit은 <strong>암호화 대행 창구</strong>입니다. 앱은 평문을 보내고 암호문을 돌려받습니다. 키는 창구 밖으로 나가지 않으므로 앱 서버가 털려도 키가 함께 털리지 않습니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>"데이터는 앱 DB에, 키는 Vault/OpenBao에"라는 구조를 그림으로 설명합니다.</li>
+<li>키 버전을 올리고(rotate) 옛 암호문을 새 버전으로 바꾸는(rewrap) 순서를 직접 실행합니다.</li>
+<li>암호화·서명·HMAC·데이터 키가 각각 어떤 문제를 푸는지 구분합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transit 엔진</td>
+<td>금고 안에서만 일하는 번역가</td>
+<td><code>transit/</code> 경로에 켜는 시크릿 엔진. 데이터를 저장하지 않고 계산만 함</td>
+</tr>
+<tr>
+<td>이름 붙은 키 (named key)</td>
+<td>번역가가 쓰는 사전 이름</td>
+<td><code>transit/keys/orders</code> 같은 키. 앱은 이름만 알고 키 값은 모름</td>
+</tr>
+<tr>
+<td>평문 base64</td>
+<td>봉투에 넣기 좋게 접기</td>
+<td>API는 바이너리도 받을 수 있게 평문을 base64로 받음. 암호화가 아님</td>
+</tr>
+<tr>
+<td>암호문 <code>vault:v1:...</code></td>
+<td>봉투 겉에 적힌 사전 판 번호</td>
+<td><code>v1</code>은 키 버전. 두 제품 모두 접두어가 <code>vault:</code></td>
+</tr>
+<tr>
+<td>rotate</td>
+<td>사전 새 판 찍기</td>
+<td>새 키 버전 추가. 옛 버전도 남아서 옛 암호문은 그대로 풀림</td>
+</tr>
+<tr>
+<td>rewrap</td>
+<td>봉투만 새 판으로 바꿔 끼우기</td>
+<td>평문을 앱에 보여 주지 않고 암호문을 최신 버전으로 다시 암호화</td>
+</tr>
+<tr>
+<td>min_decryption_version</td>
+<td>"이 판 이전 봉투는 안 받음"</td>
+<td>이보다 낮은 버전의 암호문은 복호화 거절</td>
+</tr>
+<tr>
+<td>derived 키</td>
+<td>고객마다 다른 열쇠를 같은 원본에서 깎기</td>
+<td>요청마다 <code>context</code>를 넣어 키를 파생. 다른 context로는 못 품</td>
+</tr>
+<tr>
+<td>convergent 암호화</td>
+<td>같은 글은 같은 봉투</td>
+<td>같은 평문 + 같은 context → 같은 암호문. 검색·중복 제거용</td>
+</tr>
+<tr>
+<td>sign / verify</td>
+<td>도장 찍기 / 도장 확인</td>
+<td>비대칭 키로 서명. 위조·변조 확인</td>
+</tr>
+<tr>
+<td>HMAC</td>
+<td>지문</td>
+<td>키가 있어야 만들 수 있는 해시. 값 비교·무결성 확인</td>
+</tr>
+<tr>
+<td>datakey</td>
+<td>큰 짐은 직접 잠그고 열쇠만 금고에</td>
+<td>앱이 로컬에서 쓸 데이터 키를 발급. 키 자체는 Transit 키로 암호화된 형태로 보관</td>
+</tr>
+</tbody>
+</table>
+<p>핵심은 <strong>앱 DB에는 암호문만, 키는 Transit 안에만</strong> 있다는 점입니다. DB가 유출돼도 Transit 권한이 없으면 풀 수 없습니다.</p>
+<h2 id="2-구조-transit-안에는-무엇이-있나">2. 구조: Transit 안에는 무엇이 있나<a class="headerlink" href="#2-구조-transit-안에는-무엇이-있나" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-1. 논리 구조: 앱·Transit·키링의 관계</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    App["주문 서비스"] -- "평문(base64)" --&gt; T
+    T -- "vault:v2:암호문" --&gt; App
+    App -- "암호문 저장" --&gt; DB[("주문 DB")]
+    subgraph S["Vault / OpenBao"]
+        P["ACL 정책&lt;br/&gt;transit/encrypt/orders 허용"]
+        T["Transit 엔진"]
+        K["키링 orders&lt;br/&gt;v1, v2, v3 ..."]
+        B["barrier (저장 암호화)"]
+        T --&gt; K
+        K --&gt; B
+    end
+    P -.-&gt; T</code></pre>
+<p><strong>그림 5-2. 물리 구조: 평문·암호문·키가 놓이는 곳</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph APPH["앱 서버"]
+        SVC["주문 서비스&lt;br/&gt;평문은 메모리에만"]
+    end
+    subgraph DBH["DB 서버"]
+        DB[("주문 DB&lt;br/&gt;vault:v2:… 암호문 열")]
+    end
+    subgraph SRVH["서버 컨테이너"]
+        TR["Transit 엔진"]
+        KEYS[("키링 orders v1·v2·v3&lt;br/&gt;barrier로 암호화돼 저장")]
+    end
+    SVC --&gt;|"encrypt · decrypt API"| TR
+    TR --&gt;|"키 사용 (밖으로 안 나감)"| KEYS
+    SVC --&gt;|"암호문만 저장"| DB
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class SVC,TR proc
+    class DB,KEYS store</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성</th>
+<th>하는 일</th>
+<th>확인 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transit 마운트</td>
+<td>암호화 API 제공. 기본 경로 <code>transit/</code></td>
+<td><code>api GET sys/mounts/transit</code></td>
+</tr>
+<tr>
+<td>키링(keyring)</td>
+<td>한 이름 아래 여러 버전의 키 묶음</td>
+<td><code>api GET transit/keys/&lt;이름&gt;</code> 의 <code>keys</code></td>
+</tr>
+<tr>
+<td>키 설정</td>
+<td><code>min_decryption_version</code>, <code>deletion_allowed</code>, <code>exportable</code>, <code>auto_rotate_period</code></td>
+<td><code>transit/keys/&lt;이름&gt;/config</code></td>
+</tr>
+<tr>
+<td>정책</td>
+<td>엔드포인트별 허용. encrypt만 주고 decrypt는 안 주는 식으로 나눌 수 있음</td>
+<td>02 강의의 ACL</td>
+</tr>
+<tr>
+<td>barrier</td>
+<td>키링 자체는 저장소에 암호화되어 저장</td>
+<td>01 강의의 seal</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름-암호화--키-교체--rewrap">3. 동작 흐름: 암호화 → 키 교체 → rewrap<a class="headerlink" href="#3-동작-흐름-암호화--키-교체--rewrap" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-3. 동작 흐름: 암호화 → 키 교체 → rewrap</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant A as 앱
+    participant T as Transit
+    participant D as 앱 DB
+    A-&gt;&gt;T: POST transit/encrypt/orders {plaintext}
+    T--&gt;&gt;A: vault:v1:...
+    A-&gt;&gt;D: 암호문 저장
+    Note over T: 운영자가 rotate → 최신 v2
+    A-&gt;&gt;T: POST transit/encrypt/orders (새 데이터)
+    T--&gt;&gt;A: vault:v2:...
+    A-&gt;&gt;D: 옛 행 읽기 (vault:v1:...)
+    A-&gt;&gt;T: POST transit/rewrap/orders {ciphertext v1}
+    T--&gt;&gt;A: vault:v2:... (평문은 앱에 안 나감)
+    A-&gt;&gt;D: 암호문 교체
+    Note over T: 모든 행이 v2가 되면 min_decryption_version=2
+    A-&gt;&gt;T: decrypt vault:v1:... → 400 (too old)</code></pre>
+<p>같은 Transit 키로도 권한을 나눌 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>역할</th>
+<th>줄 권한</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>주문 접수 서비스</td>
+<td><code>transit/encrypt/orders</code> update</td>
+<td>쓰기만 하면 됨</td>
+</tr>
+<tr>
+<td>정산 서비스</td>
+<td><code>transit/decrypt/orders</code> update</td>
+<td>읽어야 함</td>
+</tr>
+<tr>
+<td>배치 rewrap 작업</td>
+<td><code>transit/rewrap/orders</code> update</td>
+<td>평문을 보지 않고 버전만 올림</td>
+</tr>
+<tr>
+<td>운영자</td>
+<td><code>transit/keys/orders/rotate</code>, <code>.../config</code> update</td>
+<td>키 수명 관리</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>API (<code>api</code> 함수 기준)</th>
+<th>언제 쓰나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>키 만들기</td>
+<td><code>POST transit/keys/&lt;k&gt;</code> <code>{"type":"aes256-gcm96"}</code> (기본값)</td>
+<td>새 데이터 종류마다 키 하나</td>
+</tr>
+<tr>
+<td>암호화·복호화</td>
+<td><code>POST transit/encrypt/&lt;k&gt;</code>, <code>transit/decrypt/&lt;k&gt;</code></td>
+<td>카드번호·주민번호 같은 필드</td>
+</tr>
+<tr>
+<td>키 교체</td>
+<td><code>POST transit/keys/&lt;k&gt;/rotate</code></td>
+<td>정기 교체, 유출 의심 시</td>
+</tr>
+<tr>
+<td>다시 감싸기</td>
+<td><code>POST transit/rewrap/&lt;k&gt;</code></td>
+<td>옛 암호문을 최신 버전으로</td>
+</tr>
+<tr>
+<td>옛 버전 차단</td>
+<td><code>POST transit/keys/&lt;k&gt;/config</code> <code>{"min_decryption_version":N}</code></td>
+<td>rewrap 완료 후</td>
+</tr>
+<tr>
+<td>파생 키</td>
+<td>키 생성 시 <code>{"derived":true}</code> + 요청마다 <code>context</code></td>
+<td>고객·테넌트별 분리</td>
+</tr>
+<tr>
+<td>같은 평문 → 같은 암호문</td>
+<td><code>{"derived":true,"convergent_encryption":true}</code></td>
+<td>암호화된 값으로 검색</td>
+</tr>
+<tr>
+<td>서명·검증</td>
+<td><code>POST transit/sign/&lt;k&gt;</code>, <code>transit/verify/&lt;k&gt;</code> (<code>ed25519</code>, <code>ecdsa-p256</code>, <code>rsa-2048</code> 등)</td>
+<td>문서·토큰 서명</td>
+</tr>
+<tr>
+<td>HMAC</td>
+<td><code>POST transit/hmac/&lt;k&gt;</code></td>
+<td>원문을 남기지 않는 비교용 지문</td>
+</tr>
+<tr>
+<td>데이터 키</td>
+<td><code>POST transit/datakey/plaintext/&lt;k&gt;</code> 또는 <code>.../wrapped/&lt;k&gt;</code></td>
+<td>대용량 파일 로컬 암호화</td>
+</tr>
+<tr>
+<td>키 삭제</td>
+<td><code>config</code> 에서 <code>deletion_allowed:true</code> 후 <code>DELETE transit/keys/&lt;k&gt;</code></td>
+<td>실수 삭제 방지 장치 해제 후에만</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>저장소 루트에서 시작합니다. 아래 예상 출력은 OpenBao 2.7.3과 Vault 2.2.2에서 실제로 실행한 값입니다. 암호문은 실행할 때마다 달라집니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PRODUCT</span><span class="o">=</span>openbao<span class="w">   </span><span class="c1"># 또는 vault</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">source</span><span class="w"> </span>secrets-management/shared/labs/env.sh
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>lab_up
+</code></pre></div>
+<p>예상: <code>openbao 준비 완료: http://127.0.0.1:8200 (2.7.3)</code> (Vault는 <code>vault 준비 완료: ... (2.2.2)</code>)</p>
+<h3 id="lab-5-1-엔진-켜고-키-만들기">LAB 5-1. 엔진 켜고 키 만들기<a class="headerlink" href="#lab-5-1-엔진-켜고-키-만들기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>api<span class="w"> </span>POST<span class="w"> </span>sys/mounts/transit<span class="w"> </span><span class="s1">'{"type":"transit"}'</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>code<span class="w"> </span>GET<span class="w"> </span>sys/mounts/transit
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/keys/orders<span class="w"> </span><span class="s1">'{}'</span><span class="w"> </span>&gt;/dev/null
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>api<span class="w"> </span>GET<span class="w"> </span>transit/keys/orders<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data|{type,latest_version,min_decryption_version,deletion_allowed,exportable,supports_encryption,supports_signing}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>200
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{"type":"aes256-gcm96","latest_version":1,"min_decryption_version":1,"deletion_allowed":false,"exportable":false,"supports_encryption":true,"supports_signing":false}
+</code></pre></div>
+<p>기본 키는 AES-256-GCM이고 <strong>삭제 불가, 내보내기 불가</strong>로 시작합니다.</p>
+<h3 id="lab-5-2-암호화와-복호화">LAB 5-2. 암호화와 복호화<a class="headerlink" href="#lab-5-2-암호화와-복호화" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">PT</span><span class="o">=</span><span class="k">$(</span><span class="nb">printf</span><span class="w"> </span><span class="s1">'카드번호 4111-1111-1111-1111'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-w0<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PT</span><span class="s2">"</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nv">CT</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>POST<span class="w"> </span>transit/encrypt/orders<span class="w"> </span><span class="s2">"{\"plaintext\":\"</span><span class="nv">$PT</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.ciphertext<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$CT</span><span class="s2">"</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/decrypt/orders<span class="w"> </span><span class="s2">"{\"ciphertext\":\"</span><span class="nv">$CT</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.plaintext<span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d<span class="p">;</span><span class="w"> </span><span class="nb">echo</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>7Lm065Oc67KI7Zi4IDQxMTEtMTExMS0xMTExLTExMTE=
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>vault:v1:Lk0tMq3rpTZWGjUJVf4577ZmitltxLJI/M4hX9LBlMS3U+1I93GAFAbLe7eNqM646SMd+cDet6G5ELrk
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>카드번호 4111-1111-1111-1111
+</code></pre></div>
+<p>첫 줄은 base64일 뿐이라 누구나 되돌릴 수 있습니다. 둘째 줄이 진짜 암호문이고 <code>v1</code>이 키 버전입니다. macOS 기본 <code>base64</code>에는 <code>-w0</code>가 없으니 WSL2나 Linux에서 실행합니다.</p>
+<h3 id="lab-5-3-키-교체와-rewrap">LAB 5-3. 키 교체와 rewrap<a class="headerlink" href="#lab-5-3-키-교체와-rewrap" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/keys/orders/rotate<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.data.latest_version'</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nv">CT2</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>POST<span class="w"> </span>transit/encrypt/orders<span class="w"> </span><span class="s2">"{\"plaintext\":\"</span><span class="nv">$PT</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.ciphertext<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">CT2</span><span class="p">:</span><span class="nv">0</span><span class="p">:</span><span class="nv">12</span><span class="si">}</span><span class="s2">..."</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/decrypt/orders<span class="w"> </span><span class="s2">"{\"ciphertext\":\"</span><span class="nv">$CT</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.plaintext<span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d<span class="p">;</span><span class="w"> </span><span class="nb">echo</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nv">RW</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>POST<span class="w"> </span>transit/rewrap/orders<span class="w"> </span><span class="s2">"{\"ciphertext\":\"</span><span class="nv">$CT</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.ciphertext<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">RW</span><span class="p">:</span><span class="nv">0</span><span class="p">:</span><span class="nv">12</span><span class="si">}</span><span class="s2">..."</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>2
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>vault:v2:AXs...
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>카드번호 4111-1111-1111-1111
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>vault:v2:4Iu...
+</code></pre></div>
+<p>rotate 뒤 새 암호문은 <code>v2</code>, 옛 <code>v1</code> 암호문도 여전히 풀립니다. rewrap은 평문을 돌려주지 않고 <code>v1</code> 암호문을 <code>v2</code>로 바꿔 줍니다.</p>
+<h3 id="lab-5-4-옛-버전-차단">LAB 5-4. 옛 버전 차단<a class="headerlink" href="#lab-5-4-옛-버전-차단" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/keys/orders/config<span class="w"> </span><span class="s1">'{"min_decryption_version":2}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.data.min_decryption_version'</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/decrypt/orders<span class="w"> </span><span class="s2">"{\"ciphertext\":\"</span><span class="nv">$CT</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>code<span class="w"> </span>POST<span class="w"> </span>transit/decrypt/orders<span class="w"> </span><span class="s2">"{\"ciphertext\":\"</span><span class="nv">$CT</span><span class="s2">\"}"</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/decrypt/orders<span class="w"> </span><span class="s2">"{\"ciphertext\":\"</span><span class="nv">$RW</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.plaintext<span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d<span class="p">;</span><span class="w"> </span><span class="nb">echo</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>2
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>{"errors":["ciphertext or signature version is disallowed by policy (too old)"]}
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>400
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>카드번호 4111-1111-1111-1111
+</code></pre></div>
+<p>rewrap하지 않은 <code>v1</code> 암호문은 이제 못 풉니다. <strong>모든 행을 rewrap한 다음에</strong> 올려야 하는 이유입니다.</p>
+<h3 id="lab-5-5-삭제-보호와-내보내기-금지">LAB 5-5. 삭제 보호와 내보내기 금지<a class="headerlink" href="#lab-5-5-삭제-보호와-내보내기-금지" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>api<span class="w"> </span>DELETE<span class="w"> </span>transit/keys/orders<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>api<span class="w"> </span>GET<span class="w"> </span>transit/export/encryption-key/orders<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{"errors":["error deleting policy orders: deletion is not allowed for this key"]}
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>{"errors":["private key material is not exportable"]}
+</code></pre></div>
+<p>키를 지우면 그 키로 만든 암호문은 영원히 못 풉니다. 그래서 기본값이 삭제 금지입니다.</p>
+<h3 id="lab-5-6-파생-키derived와-convergent-암호화">LAB 5-6. 파생 키(derived)와 convergent 암호화<a class="headerlink" href="#lab-5-6-파생-키derived와-convergent-암호화" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/keys/tenant<span class="w"> </span><span class="s1">'{"derived":true}'</span><span class="w"> </span>&gt;/dev/null
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nv">CA</span><span class="o">=</span><span class="k">$(</span><span class="nb">printf</span><span class="w"> </span><span class="s1">'tenant-a'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-w0<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nv">CB</span><span class="o">=</span><span class="k">$(</span><span class="nb">printf</span><span class="w"> </span><span class="s1">'tenant-b'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-w0<span class="k">)</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nv">T</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>POST<span class="w"> </span>transit/encrypt/tenant<span class="w"> </span><span class="s2">"{\"plaintext\":\"</span><span class="nv">$PT</span><span class="s2">\",\"context\":\"</span><span class="nv">$CA</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.ciphertext<span class="k">)</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/decrypt/tenant<span class="w"> </span><span class="s2">"{\"ciphertext\":\"</span><span class="nv">$T</span><span class="s2">\",\"context\":\"</span><span class="nv">$CB</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/decrypt/tenant<span class="w"> </span><span class="s2">"{\"ciphertext\":\"</span><span class="nv">$T</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.errors[0][0:60]'</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/keys/conv<span class="w"> </span><span class="s1">'{"derived":true,"convergent_encryption":true}'</span><span class="w"> </span>&gt;/dev/null
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>api<span class="w"> </span>POST<span class="w"> </span>transit/encrypt/conv<span class="w">  </span><span class="s2">"{\"plaintext\":\"</span><span class="nv">$PT</span><span class="s2">\",\"context\":\"</span><span class="nv">$CA</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.data.ciphertext[0:24]'</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>api<span class="w"> </span>POST<span class="w"> </span>transit/encrypt/orders<span class="w"> </span><span class="s2">"{\"plaintext\":\"</span><span class="nv">$PT</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.data.ciphertext[0:24]'</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>{"errors":["cipher: message authentication failed"]}
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>"missing 'context' for key derivation; the key was created us"
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>vault:v1:2tWOA4Aak0IiQuJ
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>vault:v1:2tWOA4Aak0IiQuJ
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>vault:v2:maGRDfWSO3QO3Gg
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>vault:v2:ZaNnSC/OdzMZOBm
+</code></pre></div>
+<p>tenant-a용으로 암호화한 값은 tenant-b context로 풀리지 않습니다. convergent 키는 같은 입력에 같은 암호문을 내고(검색 가능), 일반 키는 매번 다른 암호문을 냅니다(패턴 노출 없음).</p>
+<h3 id="lab-5-7-서명hmac데이터-키">LAB 5-7. 서명·HMAC·데이터 키<a class="headerlink" href="#lab-5-7-서명hmac데이터-키" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/keys/signer<span class="w"> </span><span class="s1">'{"type":"ed25519"}'</span><span class="w"> </span>&gt;/dev/null
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="nv">M</span><span class="o">=</span><span class="k">$(</span><span class="nb">printf</span><span class="w"> </span><span class="s1">'주문 #1001 승인'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-w0<span class="k">)</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="nv">SIG</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>POST<span class="w"> </span>transit/sign/signer<span class="w"> </span><span class="s2">"{\"input\":\"</span><span class="nv">$M</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.signature<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SIG</span><span class="p">:</span><span class="nv">0</span><span class="p">:</span><span class="nv">20</span><span class="si">}</span><span class="s2">..."</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/verify/signer<span class="w"> </span><span class="s2">"{\"input\":\"</span><span class="nv">$M</span><span class="s2">\",\"signature\":\"</span><span class="nv">$SIG</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.data
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="nv">M2</span><span class="o">=</span><span class="k">$(</span><span class="nb">printf</span><span class="w"> </span><span class="s1">'주문 #1002 승인'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-w0<span class="k">)</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/verify/signer<span class="w"> </span><span class="s2">"{\"input\":\"</span><span class="nv">$M2</span><span class="s2">\",\"signature\":\"</span><span class="nv">$SIG</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.data
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/hmac/orders<span class="w"> </span><span class="s2">"{\"input\":\"</span><span class="nv">$M</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.data
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/datakey/plaintext/orders<span class="w"> </span><span class="s1">'{}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data|{plaintext_len:(.plaintext|length),ciphertext:(.ciphertext[0:12]),key_version}'</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/datakey/wrapped/orders<span class="w"> </span><span class="s1">'{}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data|keys'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>vault:v1:lczw4R8JxVG...
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>{"valid":true}
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>{"valid":false}
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>{"hmac":"vault:v2:guuAulVN/cy/SibYYj9Xm5exvRYgcv2yFZ6Cn48yVOQ="}
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>{"plaintext_len":44,"ciphertext":"vault:v2:HHN","key_version":2}
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>["ciphertext","key_version"]
+</code></pre></div>
+<ul>
+<li>내용을 한 글자 바꾸면 <code>valid:false</code>입니다.</li>
+<li>datakey <code>plaintext</code>는 base64로 된 32바이트 AES 키입니다. 앱은 이 키로 파일을 로컬에서 암호화하고 메모리에서 지운 뒤, <code>ciphertext</code>(감싼 키)만 파일 옆에 저장합니다. <code>wrapped</code>는 평문 키를 아예 돌려주지 않습니다.</li>
+</ul>
+<h3 id="lab-5-8-양자내성-서명-키-ml-dsa">LAB 5-8. 양자내성 서명 키 (ML-DSA)<a class="headerlink" href="#lab-5-8-양자내성-서명-키-ml-dsa" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/keys/pq-sign<span class="w"> </span><span class="s1">'{"type":"mldsa-65"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.errors // .data.type'</span><span class="w">      </span><span class="c1"># OpenBao 이름</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/keys/pq-sign2<span class="w"> </span><span class="s1">'{"type":"ml-dsa","parameter_set":"65"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.errors // .data.type'</span><span class="w">   </span><span class="c1"># Vault 이름</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="nv">S</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>POST<span class="w"> </span>transit/sign/pq-sign<span class="w"> </span><span class="s2">"{\"input\":\"</span><span class="nv">$M</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.data.signature // empty'</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"서명 길이: </span><span class="si">${#</span><span class="nv">S</span><span class="si">}</span><span class="s2">"</span>
+</code></pre></div>
+<p>예상 출력 (OpenBao 2.7.3):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>"mldsa-65"
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>["unknown key type ml-dsa"]
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>서명 길이: 4421
+</code></pre></div>
+<p>출력 예시 (Vault 2.2.2 Community):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>["unknown key type mldsa-65"]
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>["key type ml-dsa is only available in enterprise versions of Vault"]
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>서명 길이: 0
+</code></pre></div>
+<p>ML-DSA 서명은 ed25519(약 100자)보다 40배 이상 깁니다. DB 열·헤더 크기를 함께 계획해야 합니다.</p>
+<h3 id="lab-5-9-키-삭제-정상-절차">LAB 5-9. 키 삭제 (정상 절차)<a class="headerlink" href="#lab-5-9-키-삭제-정상-절차" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>api<span class="w"> </span>POST<span class="w"> </span>transit/keys/orders/config<span class="w"> </span><span class="s1">'{"deletion_allowed":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.data.deletion_allowed'</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>code<span class="w"> </span>DELETE<span class="w"> </span>transit/keys/orders
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>code<span class="w"> </span>GET<span class="w"> </span>transit/keys/orders
+</code></pre></div>
+<p>예상: <code>true</code>, <code>204</code>, <code>404</code>.</p>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>lab_down
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>키 삭제 = 데이터 삭제</td>
+<td>그 키로 만든 암호문은 복구 불가</td>
+<td><code>deletion_allowed</code>는 기본 false 유지. 삭제 전 해당 암호문이 남았는지 검색</td>
+</tr>
+<tr>
+<td>rotate만으로 옛 암호문이 바뀌지 않음</td>
+<td>DB에 <code>v1</code>이 계속 남음. 유출된 옛 키 버전으로 풀릴 수 있음</td>
+<td>rotate → 전체 rewrap 배치 → <code>min_decryption_version</code> 올림 순서로</td>
+</tr>
+<tr>
+<td>요청마다 네트워크 왕복</td>
+<td>행 수가 많은 배치는 느려짐</td>
+<td><code>batch_input</code>으로 묶어 보내기, 큰 파일은 datakey로 로컬 암호화</td>
+</tr>
+<tr>
+<td>Transit 장애 = 복호화 불가</td>
+<td>서버가 sealed거나 내려가면 앱이 데이터를 못 읽음</td>
+<td>HA 구성(08 강의), 앱 쪽 재시도·타임아웃</td>
+</tr>
+<tr>
+<td>평문은 base64일 뿐</td>
+<td>로그에 남은 base64 평문은 그대로 노출</td>
+<td>요청 본문을 앱 로그에 남기지 않기. 감사 로그는 HMAC 처리됨(07 강의)</td>
+</tr>
+<tr>
+<td>convergent는 같은 값이 드러남</td>
+<td>같은 값을 가진 행이 몇 개인지 보임</td>
+<td>검색이 꼭 필요한 필드에만, 테넌트별 context로 범위 제한</td>
+</tr>
+<tr>
+<td>기본 키는 내보낼 수 없음</td>
+<td>다른 시스템으로 키를 옮길 수 없음</td>
+<td>처음부터 <code>exportable</code>이 필요한지 결정. 한번 켜면 끌 수 없음</td>
+</tr>
+<tr>
+<td>ML-DSA 서명은 큼</td>
+<td>4KB 이상 서명이 열·HTTP 헤더 한도를 넘을 수 있음</td>
+<td>저장 공간·전송 경로를 먼저 확인</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>illegal base64 data</code></td>
+<td>평문을 base64로 바꿨는가. 줄바꿈이 섞이지 않게 <code>base64 -w0</code></td>
+</tr>
+<tr>
+<td><code>cipher: message authentication failed</code></td>
+<td>derived 키에 다른 <code>context</code>를 넣었거나, 다른 키 이름으로 복호화</td>
+</tr>
+<tr>
+<td><code>missing 'context' for key derivation</code></td>
+<td>derived 키인데 <code>context</code>를 빠뜨림</td>
+</tr>
+<tr>
+<td><code>... disallowed by policy (too old)</code></td>
+<td>암호문 버전이 <code>min_decryption_version</code>보다 낮음. 낮추거나 rewrap 누락 행 확인</td>
+</tr>
+<tr>
+<td><code>deletion is not allowed for this key</code></td>
+<td><code>config</code>에서 <code>deletion_allowed:true</code> 먼저</td>
+</tr>
+<tr>
+<td>403 permission denied</td>
+<td>정책에 <code>transit/encrypt/&lt;키&gt;</code> 또는 <code>transit/decrypt/&lt;키&gt;</code>가 있는가 (경로 끝 키 이름까지)</td>
+</tr>
+<tr>
+<td><code>unknown key type</code></td>
+<td>제품마다 키 타입 이름이 다름 (8절 표)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-vault와-openbao-차이">8. Vault와 OpenBao 차이<a class="headerlink" href="#8-vault와-openbao-차이" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>OpenBao 2.7.3</th>
+<th>Vault 2.2.2 Community</th>
+<th>실측</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>기본 API·암호문 형식</td>
+<td><code>transit/...</code>, <code>vault:vN:</code></td>
+<td>같음</td>
+<td>LAB 5-1~5-7 결과 동일</td>
+</tr>
+<tr>
+<td>키 정보 필드</td>
+<td><code>soft_deleted</code> 포함</td>
+<td><code>key_usages</code>, <code>latest_version_type</code> 포함</td>
+<td><code>GET transit/keys/orders</code></td>
+</tr>
+<tr>
+<td>ML-DSA 서명 키</td>
+<td><code>mldsa-44</code>, <code>mldsa-65</code>, <code>mldsa-87</code> 생성·서명·검증 가능</td>
+<td><code>ml-dsa</code>는 Enterprise 전용 오류</td>
+<td>LAB 5-8</td>
+</tr>
+<tr>
+<td>외부 키(HSM·KMS 보관 키)</td>
+<td>KMS 플러그인으로 지원 (2.7 신규)</td>
+<td>Enterprise 기능(Managed Keys)</td>
+<td>문서 확인, LAB 미실행</td>
+</tr>
+<tr>
+<td>서버 로그 문구</td>
+<td>"OpenBao's server logs"</td>
+<td>"Vault's server logs"</td>
+<td>경고 메시지</td>
+</tr>
+</tbody>
+</table>
+<h2 id="더-보기">더 보기<a class="headerlink" href="#더-보기" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://developer.hashicorp.com/vault/docs/secrets/transit">Vault Transit 엔진</a> · <a href="https://developer.hashicorp.com/vault/api-docs/secret/transit">Transit API</a></li>
+<li><a href="https://openbao.org/docs/secrets/transit/">OpenBao Transit 엔진</a> · <a href="https://openbao.org/community/release-notes/2-7-0/">OpenBao 2.7.0 릴리스 노트 (ML-DSA, External Keys)</a></li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>키를 rotate한 다음 날 바로 <code>min_decryption_version</code>을 최신 버전으로 올렸습니다. 어떤 일이 생기나요?</li>
+<li>주문 접수 서비스가 해킹당했습니다. 이 서비스에 <code>encrypt</code>만 줬다면 공격자가 DB의 카드번호를 풀 수 있나요?</li>
+<li>회원 이메일을 암호화해 저장하되 "이 이메일로 가입한 회원이 있는가"를 검색해야 합니다. 어떤 키 설정을 쓰고, 무엇을 감수하나요?</li>
+<li>2GB 백업 파일을 Transit으로 암호화하려면 어떻게 하나요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 아직 rewrap하지 않은 옛 버전 암호문이 전부 `too old` 400으로 거절되어 읽을 수 없게 됩니다. rewrap 배치를 끝내고 남은 옛 버전 행이 0개인지 확인한 다음 올립니다.
+2. 풀 수 없습니다. 복호화에는 `transit/decrypt/orders` 권한이 필요하고, 키 값은 Transit 밖으로 나오지 않습니다. 다만 공격자는 서비스가 살아 있는 동안 새 평문을 가로챌 수는 있습니다.
+3. `derived:true, convergent_encryption:true` 키를 쓰고 같은 context로 암호화한 뒤 암호문끼리 비교합니다. 같은 값을 가진 행이 몇 개인지가 드러나는 점을 감수합니다.
+4. `transit/datakey/plaintext/<키>`로 데이터 키를 받아 로컬에서 파일을 암호화하고, 평문 키는 버린 뒤 감싼 키(`ciphertext`)만 파일 옆에 저장합니다. 복호화할 때는 감싼 키를 `transit/decrypt`로 풀어 씁니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../04-leases-dynamic-db/" class="md-footer__link md-footer__link--prev" aria-label="이전: 04. Lease·동적 DB 계정 딥다이브 — 빌려 주고, 기한이 되면 회수한다">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                04. Lease·동적 DB 계정 딥다이브 — 빌려 주고, 기한이 되면 회수한다
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../06-pki/" class="md-footer__link md-footer__link--next" aria-label="다음: 06. PKI 딥다이브: 우리만의 인증서 발급소 만들기">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                06. PKI 딥다이브: 우리만의 인증서 발급소 만들기
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

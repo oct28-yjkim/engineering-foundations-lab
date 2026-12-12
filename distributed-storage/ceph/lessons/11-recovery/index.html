@@ -1,0 +1,3133 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/distributed-storage/ceph/lessons/11-recovery/">
+      
+      
+        <link rel="prev" href="../10-monitoring/">
+      
+      
+        <link rel="next" href="../12-daemons/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>11. 주문을 계속 받으면서 Ceph 디스크를 바꿀 수 있을까? - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#11-주문을-계속-받으면서-ceph-디스크를-바꿀-수-있을까" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              11. 주문을 계속 받으면서 Ceph 디스크를 바꿀 수 있을까?
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    분산 스토리지
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ceph
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ceph
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ceph 학습 순서 — 저장한 사진을 다시 꺼낼 때까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5_2_3" id="__nav_5_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_2_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-why-ceph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. 영수증을 세 번 저장했는데 왜 한 장도 못 열까요?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 서버 한 대가 멈췄을 때 누가 무슨 일을 할까요?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-rados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. receipt.jpg라는 이름만으로는 사진을 찾을 수 없는 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-crush/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 디스크가 다섯 개인데 왜 두 번째 디스크는 건너뛸까요?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-pools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 영수증이 12 GiB인데 왜 36 GiB가 필요할까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-rbd/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 가상 디스크에서 6바이트를 읽는데 객체가 두 개 필요한 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-cephfs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 영수증 이름을 바꾸면 다른 서버에서는 어떻게 보일까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-rgw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 주소에 슬래시가 있으면 폴더일까? RGW로 영수증 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08. Ceph 서버 세 대를 등록했는데 저장할 곳은 왜 없을까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09-integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    09. 가상 머신과 파드가 쓰는 디스크를 Ceph에서 찾는 법
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10-monitoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. Ceph 응답 시간이 평균 5.3ms인데 어떤 요청은 왜 50ms나 걸렸을까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. 주문을 계속 받으면서 Ceph 디스크를 바꿀 수 있을까?
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. 주문을 계속 받으면서 Ceph 디스크를 바꿀 수 있을까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#b가-아직-작동할-때" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        b가 아직 작동할 때
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b가-갑자기-멈췄을-때" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        b가 갑자기 멈췄을 때
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-1-b가-멈춘-뒤-같은-내용을-세-곳에서-읽기까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-1. b가 멈춘 뒤 같은 내용을 세 곳에서 읽기까지
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-2-교체-중에도-주문은-계속-들어옵니다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-2. 교체 중에도 주문은 계속 들어옵니다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-3-선택-실습으로-실제-상태-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-3. 선택 실습으로 실제 상태 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../12-daemons/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. 영수증을 발급하는 중에 Ceph 프로세스 하나를 바꿔도 될까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ceph 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ceph를 배우고 나서 — 사진이 열리면 복구가 끝났을까요?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../continuity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    영수증을 계속 발급하면서 고장 난 서버를 바꿀 수 있을까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../incidents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    영수증 저장 서버가 멈췄을 때, 가게 문을 열어 둬도 될까요?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../maintenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    가게 문을 열어 둔 채 Ceph 디스크와 서버를 바꾸려면
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../rehearsal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    다섯 건 중 네 건이 성공했다면 나머지 한 건은 어디로 갔을까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#b가-아직-작동할-때" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        b가 아직 작동할 때
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b가-갑자기-멈췄을-때" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        b가 갑자기 멈췄을 때
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-1-b가-멈춘-뒤-같은-내용을-세-곳에서-읽기까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-1. b가 멈춘 뒤 같은 내용을 세 곳에서 읽기까지
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-2-교체-중에도-주문은-계속-들어옵니다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-2. 교체 중에도 주문은 계속 들어옵니다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-11-3-선택-실습으로-실제-상태-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 11-3. 선택 실습으로 실제 상태 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/distributed-storage/ceph/lessons/11-recovery.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="11-주문을-계속-받으면서-ceph-디스크를-바꿀-수-있을까">11. 주문을 계속 받으면서 Ceph 디스크를 바꿀 수 있을까?<a class="headerlink" href="#11-주문을-계속-받으면서-ceph-디스크를-바꿀-수-있을까" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../10-monitoring/">← 10 성능 관찰</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../../maintenance/">교체 순서</a> · <a href="../../incidents/">장애 대응</a> · <a href="../../continuity/">앱별 확인</a></p>
+<p>점심 주문이 밀리는 시간에 서버 b의 디스크에서 오류가 늘었습니다. 가게 문을 닫으면 교체하기는 쉽습니다. 그런데 계산대는 지금도 새 영수증을 저장하고, 손님은 어제 산 물건의 영수증을 다시 열고 있습니다. 두 작업을 계속 받으면서 디스크를 바꿀 수 있을까요?</p>
+<p>달리는 마차에서 바퀴를 바꾸려면 먼저 그 바퀴가 받던 무게를 다른 곳에 실어야 합니다. Ceph에서도 <strong>아직 b가 일할 수 있다면 다른 곳이 데이터를 맡도록 먼저 준비하고, 옮겨 간 것을 확인한 뒤 b를 정비하는 편이 유리합니다.</strong> 이미 b가 멈췄다면 순서가 달라집니다. 남은 곳에 최신 기록이 있는지, 두 번째 고장에도 견딜 여지가 있는지부터 확인합니다.</p>
+<p>여기서 무중단은 <strong>약속한 시간 안에 기존 영수증이 열리고, 새 주문이 한 번만 저장되고, 그 내용을 다시 확인할 수 있는 것</strong>으로 정하겠습니다. 내부에서 잠깐 기다리는 동안 앱이 기한 안에 마칠 수도 있습니다. 반대로 잠시 뒤 모든 사본이 정상이어도 손님이 이미 시간 초과 화면을 봤다면 그 요청은 기준을 놓쳤습니다.</p>
+<p><strong>먼저 해 보기</strong></p>
+<p>아래에서 <strong>계획 교체</strong>와 <strong>응답 지연</strong>의 둘째 칸과 마지막 칸을 번갈아 눌러 보세요. 마지막에 보이는 디스크 상태가 같아도 두 가게의 손님이 겪은 일은 다릅니다. 한 칸은 관측 시점 하나입니다. 시점 사이의 실제 시간은 일정하지 않습니다.</p>
+<iframe title="교체 중 영수증 요청과 서버별 사본을 비교하는 모형" src="../../labs/handoff.html" style="width:100%;height:35em;max-width:740px;border:0;display:block" loading="lazy"></iframe>
+
+<p><a href="../../labs/handoff.html">실험만 크게 보기</a> · <a href="../../labs/requests.csv">실험에 사용한 가상 주문 기록</a> · <a href="../../rehearsal/">관측 기록을 직접 검사하기</a></p>
+<table>
+<thead>
+<tr>
+<th>지금 상황</th>
+<th>이어서 볼 글</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>서버를 잠깐 재부팅하거나 디스크를 바꿀 예정입니다</td>
+<td><a href="../../maintenance/">대상을 멈추기 전에 무엇부터 옮길까요?</a></td>
+</tr>
+<tr>
+<td>이미 멈췄거나 복구가 느려지고 있습니다</td>
+<td><a href="../../incidents/">서비스를 지키면서 복구가 멈춘 지점 찾기</a></td>
+</tr>
+<tr>
+<td>저장소는 정상인데 손님 화면이 멈춥니다</td>
+<td><a href="../../continuity/">가상 디스크, 공유 폴더, 객체 게이트웨이의 경로 점검</a></td>
+</tr>
+<tr>
+<td>이번 작업을 무중단이라고 보고해도 될지 고민입니다</td>
+<td><a href="../../rehearsal/">교체 전후의 읽기·쓰기와 관측 공백 판정</a></td>
+</tr>
+</tbody>
+</table>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://docs.ceph.com/en/tentacle/rados/operations/monitoring-osd-pg/">OSD와 배치 그룹 관찰</a> · <a href="https://docs.ceph.com/en/tentacle/rados/operations/pg-states/">배치 그룹 상태</a> · <a href="https://docs.ceph.com/en/tentacle/rados/operations/health-checks/">상태 경고별 의미</a></p>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OSD의 <code>up/down</code></td>
+<td>담당자와 연락이 되는가</td>
+<td>데이터를 보관하는 프로그램(OSD)이 응답하는지 클러스터가 판단한 상태</td>
+</tr>
+<tr>
+<td>OSD의 <code>in/out</code></td>
+<td>새 배정 명단에 있는가</td>
+<td>OSD를 데이터 배치 후보로 포함하는지 나타내는 상태</td>
+</tr>
+<tr>
+<td>장애 영역</td>
+<td>함께 멈출 수 있는 범위</td>
+<td>같은 호스트의 디스크처럼 하나의 고장으로 동시에 영향을 받을 수 있는 단위</td>
+</tr>
+<tr>
+<td>피어링(peering)</td>
+<td>각자 가진 기록 맞춰 보기</td>
+<td>한 배치 그룹(PG)을 맡은 OSD들이 작업 이력을 대조해 신뢰할 수 있는 상태에 합의하는 과정</td>
+</tr>
+<tr>
+<td>복구(recovery)</td>
+<td>빠진 기록 채우기</td>
+<td>누락되거나 뒤처진 데이터를 필요한 위치에 다시 갖추는 작업</td>
+</tr>
+<tr>
+<td>백필(backfill)</td>
+<td>새 담당자가 보관 목록을 훑어 채우기</td>
+<td>PG의 객체 목록을 비교해 대상 OSD에 필요한 데이터를 옮기는 과정</td>
+</tr>
+<tr>
+<td>재균형(rebalance)</td>
+<td>담당 범위 다시 나누기</td>
+<td>장치 추가·이탈 등으로 바뀐 데이터 배치에 맞춰 부담을 재분배하는 과정</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 11-1. 물리 구조: b가 멈춘 뒤 다른 호스트 d에 세 번째 사본을 마련하는 예</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    A["호스트 a · 정상 사본"]
+    B["호스트 b · 응답 없음"]
+    C["호스트 c · 정상 사본"]
+    D["예비 호스트 d · 새 저장 위치"]
+    A --&gt;|"데이터 전달 예시"| D
+    C -.-&gt;|"내용 대조"| D</code></pre>
+<p>이 예시는 호스트 하나가 장애 영역 하나인 복제 풀을 가정합니다. <a href="../08-cluster/">08강</a>의 세 호스트 가운데 b가 계속 빠져 있다면 a와 c에 남은 공간이 아무리 커도 세 번째 독립된 호스트는 없습니다. 호스트 b를 살린 채 같은 호스트에 다른 적격 디스크를 넣는 경우와 b 한 대를 통째로 빼는 경우는 그래서 다릅니다.</p>
+<p>이번 모형은 별도 호스트 d가 같은 배치 규칙과 장치 종류에 맞고, 옮길 공간도 충분하다고 가정합니다. 실제로는 <a href="../03-crush/">CRUSH</a>가 배치 그룹마다 대상을 계산하므로 새 서버를 켜기만 해서는 b가 비워지지 않습니다. 아래 그림은 한 그룹만 따라갑니다.</p>
+<p><strong>그림 11-2. 논리 구조: 읽기 성공과 복제 회복에 필요한 근거</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    X["영수증이 속한 PG"] --&gt; R["서비스 확인"]
+    X --&gt; F["복제 상태 확인"]
+    R --&gt; READ["기존 영수증 확인"]
+    R --&gt; WRITE["새 주문 저장 후 같은 ID로 대조"]
+    READ --&gt; APP["응답 시간과 누락·중복 확인"]
+    WRITE --&gt; APP
+    F --&gt; PG["목표 사본 수와 PG 상태 확인"]
+    APP --&gt; DONE["두 결과를 따로 기록"]
+    PG --&gt; DONE</code></pre>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<h3 id="b가-아직-작동할-때">b가 아직 작동할 때<a class="headerlink" href="#b가-아직-작동할-때" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>교체 전</strong>에 앱의 기존 읽기와 새 쓰기를 계속 관측하기 시작합니다. 서버 b와 함께 멈출 수 있는 모니터, 파일 이름을 관리하는 서버, 게이트웨이도 목록에 적습니다.</li>
+<li><strong>옮기는 동안</strong> 여유 공간과 대체 경로를 확인한 뒤 관리 도구로 이동을 진행합니다. 예전 영수증을 옮기는 동안 새 주문이 들어옵니다. 앱은 평소의 저장 경로를 쓰고, Ceph가 변경된 배치와 쓰기 이력을 관리합니다. 운영자가 디스크 안의 파일을 직접 복사하지 않습니다.</li>
+<li><strong>분리 직전</strong>에는 이 영수증 하나뿐 아니라 대상이 맡은 모든 데이터와 서비스가 인계됐는지 확인합니다. <a href="https://docs.ceph.com/en/tentacle/man/8/ceph/">일시 정지 가능 여부와 영구 제거 가능 여부</a>는 다른 검사입니다. 실제 분리 시점은 <a href="../../maintenance/">cephadm 교체 절차</a>에서 확인하세요.</li>
+<li><strong>교체 뒤</strong> 앱의 작업 기록과 저장소 복구를 모두 확인한 다음에만 다음 장치로 넘어갑니다. 문제가 생기면 다음 변경을 멈추고 현재 진행 중인 복구를 관찰합니다. 복구 자체를 무작정 끄지 않습니다.</li>
+</ol>
+<h3 id="b가-갑자기-멈췄을-때">b가 갑자기 멈췄을 때<a class="headerlink" href="#b가-갑자기-멈췄을-때" title="Permanent link">&para;</a></h3>
+<p><strong>그림 11-3. 동작 흐름: 장애를 감지한 시각과 손님이 응답을 받은 시각</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant M as 모니터
+    participant P as 남은 OSD들
+    participant D as 새 대상 d
+    participant U as 앱
+    P-&gt;&gt;M: b의 응답이 없음을 보고
+    M--&gt;&gt;P: 변경된 OSD 지도
+    U-&gt;&gt;P: 기존 영수증 읽기와 새 주문 저장 요청
+    P-&gt;&gt;P: PG별 작업 이력 대조와 대기
+    P--&gt;&gt;U: 해당 PG가 활성화되고 각 작업이 완료되면 응답
+    Note over U,P: 이 사이에 앱의 제한 시간이 지날 수 있음
+    M--&gt;&gt;P: b가 배치에서 빠지고 d가 후보가 된 지도
+    par 복구 작업
+        P-&gt;&gt;D: 필요한 객체와 변경분 전송
+    and 영업 중
+        U-&gt;&gt;P: 다음 주문 저장과 재조회
+        P--&gt;&gt;U: 처리 결과
+    end
+    D--&gt;&gt;P: 저장 확인
+    P-&gt;&gt;M: PG 상태 보고</code></pre>
+<ol>
+<li>b가 응답하지 않으면 <code>down</code>으로 보일 수 있습니다. 일시적인 통신 문제일 수도 있어 이 표시만으로 디스크 고장을 단정하지 않습니다. 배치 후보에서 제외되는 <code>out</code>과도 시점이 다를 수 있습니다.</li>
+<li>OSD들이 이력을 맞춥니다. <a href="https://docs.ceph.com/en/tentacle/rados/configuration/pool-pg-config-ref/">복제 풀 설정</a>을 예로 들어 <code>size=3</code>, <code>min_size=2</code>라면 사본 두 개가 남아도 이력 합의와 PG 활성화 등 필요한 조건이 충족돼야 입출력을 처리합니다.</li>
+<li>배치 규칙과 여유 공간이 허용하면 새 위치로 데이터를 보냅니다. 잠시 뒤 b가 돌아와 뒤처진 변경분만 채울 수도 있고, 새 OSD로 옮겨야 할 범위가 커서 백필이 필요할 수도 있습니다. 백필과 재균형은 항상 차례대로 나타나는 두 단계가 아닙니다.</li>
+<li>영향을 받은 PG들이 목표 상태로 돌아왔는지 봅니다. 그동안 새로 저장한 주문도 다시 읽고, 응답이 끊긴 주문이 실제로 몇 번 반영됐는지 대조합니다.</li>
+</ol>
+<p><strong>사본이 두 개면 무조건 성공할까요?</strong> <code>min_size=2</code>는 이 예제에서 PG가 요청을 처리하는 데 필요한 하한입니다. 정상적인 세 사본 상태에서 처음 두 곳의 답만 받으면 늘 쓰기가 끝난다는 의미로 해석하면 안 됩니다. 누가 해당 쓰기를 책임지는지, 어느 기록이 최신인지 합의해야 합니다. <a href="https://docs.ceph.com/en/tentacle/dev/peering/">피어링과 쓰기 확인 원리</a>를 보면 이력을 대조하는 이유를 알 수 있습니다.</p>
+<p>그동안 사용자가 기다리는 시계는 계속 갑니다. 예를 들어 <a href="https://docs.ceph.com/en/tentacle/rados/operations/pg-states/">PG 상태 문서</a>의 <code>wait</code>는 담당자가 바뀐 뒤 이전 담당자의 읽기 권한이 만료되기를 기다리는 상태입니다. <code>laggy</code>도 입출력이 일시 정지될 수 있습니다. 서버 네 대와 사본 세 벌만으로 지연이나 오류가 전혀 없다고 약속할 수 없는 이유입니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>관찰값</th>
+<th>의미</th>
+<th>다음 확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>active</code></td>
+<td>해당 PG가 요청을 처리할 수 있음</td>
+<td><code>clean</code>도 함께 있는지</td>
+</tr>
+<tr>
+<td><code>wait</code>, <code>laggy</code></td>
+<td>잠시 입출력이 멈출 수 있음</td>
+<td>앱의 제한 시간, 대기 요청, 반복 여부</td>
+</tr>
+<tr>
+<td><code>peered</code></td>
+<td>이력은 맞췄지만 최소 사본 수에 못 미침</td>
+<td>해당 PG의 입출력 불가, 남아 있는 장치와 이력 보존</td>
+</tr>
+<tr>
+<td><code>remapped</code></td>
+<td>일시적으로 달라진 배치에서 처리 중</td>
+<td>실제 담당 집합과 새 목표, 이동 진행량</td>
+</tr>
+<tr>
+<td><code>undersized</code></td>
+<td>PG를 맡은 OSD 수가 설정한 복제 수에 못 미침</td>
+<td>호스트 수와 배치 조건</td>
+</tr>
+<tr>
+<td><code>degraded</code></td>
+<td>일부 객체에 필요한 사본이 부족함</td>
+<td>시간에 따른 부족 수 변화</td>
+</tr>
+<tr>
+<td><code>backfill_wait</code>, <code>backfilling</code></td>
+<td>백필이 순서를 기다리거나 진행 중</td>
+<td>대상 장치와 진행량</td>
+</tr>
+<tr>
+<td><code>backfill_toofull</code></td>
+<td>대상의 여유 공간 조건 때문에 백필 대기</td>
+<td>대상 OSD별 사용량과 경고</td>
+</tr>
+<tr>
+<td><code>active+clean</code></td>
+<td>요청을 처리할 수 있고 필요한 복제를 마침</td>
+<td>앱이 기대하는 내용과 성능도 회복됐는지</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<h3 id="lab-11-1-b가-멈춘-뒤-같은-내용을-세-곳에서-읽기까지">LAB 11-1. b가 멈춘 뒤 같은 내용을 세 곳에서 읽기까지<a class="headerlink" href="#lab-11-1-b가-멈춘-뒤-같은-내용을-세-곳에서-읽기까지" title="Permanent link">&para;</a></h3>
+<p><a href="../../labs/">실습 안내</a>에 따라 저장소 최상위 폴더에서 실행합니다. 예제는 메모리에 영수증을 나타내는 짧은 바이트열을 세 벌 두고, b를 사용할 수 없는 것으로 처리한 뒤 d에 한 벌을 채워 내용을 비교합니다. 실제 서버나 디스크를 멈추지 않습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python3<span class="w"> </span>distributed-storage/ceph/labs/demo.py<span class="w"> </span><span class="m">11</span>
+</code></pre></div>
+<p>예상 출력</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>정상 | a b c | 3/3
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>b 정지 | a c | 2/3
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>d에 복구 | a c d | 3/3 | 내용 동일
+</code></pre></div>
+<p>둘째 줄에서 읽을 수 있는 사본은 두 벌입니다. 마지막 줄에서야 다시 세 벌이 됩니다. 마지막에 <strong>내용 동일</strong>을 따로 확인하는 이유도 생각해 보세요. d에 파일이 하나 생겼더라도 어제 영수증을 잘못 옮겼다면 세 벌이라는 숫자만으로는 알아챌 수 없습니다.</p>
+<p>여기서는 영수증 하나를 그대로 비교했습니다. 실제 Ceph의 피어링, 배치 계산, 전송 시간과 장애 감지는 재현하지 않습니다. 출력의 <code>2/3</code>은 모형 안의 가용 사본 수이며 Ceph가 보고한 PG 상태가 아닙니다.</p>
+<h3 id="lab-11-2-교체-중에도-주문은-계속-들어옵니다">LAB 11-2. 교체 중에도 주문은 계속 들어옵니다<a class="headerlink" href="#lab-11-2-교체-중에도-주문은-계속-들어옵니다" title="Permanent link">&para;</a></h3>
+<p>한 가게에서 기존 영수증 읽기, 새 주문 쓰기, 새 영수증 내용 확인을 한 묶음으로 시험했습니다. 정한 한도는 한 묶음에 800ms이고, 나중에 주문 번호마다 한 건씩만 반영됐는지도 대조했습니다. 총 다섯 번 관측할 계획입니다. 800ms와 다섯 번은 설명을 위해 정한 값입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python3<span class="w"> </span>distributed-storage/ceph/labs/audit.py
+</code></pre></div>
+<p>예상 출력</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>계획 교체 | 성공 5/5 | 기준 미충족 0 | 미관측 0 | 표본 통과
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>응답 지연 | 성공 4/5 | 기준 미충족 1 | 미관측 0 | 중단
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>연속 장애 | 성공 4/5 | 기준 미충족 1 | 미관측 0 | 중단
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>관측 공백 | 성공 4/5 | 기준 미충족 0 | 미관측 1 | 판정 보류
+</code></pre></div>
+<p>둘째 줄의 <code>D1</code>은 화면에서 시간 초과가 났는데 정산 기록에는 딱 한 건이 남았습니다. 같은 주문을 새 번호로 다시 넣었다면 두 번 처리됐을 수도 있습니다. 넷째 줄에는 실패 기록이 없지만 관측해야 할 한 칸이 빠졌습니다. 둘 다 다음 교체로 넘어갈 근거가 부족합니다. 여기서 <strong>중단은 추가 정비를 멈춘다는 뜻</strong>입니다.</p>
+<p><a href="../../rehearsal/">관측 기록 판정 실습</a>에서 직접 한 행을 바꿔 보세요. 이 계산은 실제 Ceph의 처리 속도나 장애 확률을 예측하지 않습니다.</p>
+<h3 id="lab-11-3-선택-실습으로-실제-상태-읽기">LAB 11-3. 선택 실습으로 실제 상태 읽기<a class="headerlink" href="#lab-11-3-선택-실습으로-실제-상태-읽기" title="Permanent link">&para;</a></h3>
+<p>이미 준비한 독립 실습 클러스터에서만 다음 읽기 전용 명령을 사용하세요. 장애를 일부러 만들 필요는 없습니다. 정상이라면 지금 상태를 다음에 비교할 기준으로 남기면 됩니다.</p>
+<!-- lab: skip reason="별도 Ceph 실습 클러스터 필요" -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>date<span class="w"> </span>-u
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ceph<span class="w"> </span>-s
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>ceph<span class="w"> </span>health<span class="w"> </span>detail
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>ceph<span class="w"> </span>osd<span class="w"> </span>tree
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>ceph<span class="w"> </span>osd<span class="w"> </span>df<span class="w"> </span>tree
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>ceph<span class="w"> </span>pg<span class="w"> </span>stat
+</code></pre></div>
+<p>첫째, OSD의 <code>up</code> 수와 <code>in</code> 수를 따로 기록합니다. 둘째, PG별 상태에 <code>degraded</code>나 <code>undersized</code>가 있는지 확인합니다. 셋째, 시간이 지난 뒤 같은 명령을 실행해 변화량을 비교합니다. 남은 데이터가 줄고 있다면 복구가 진행된다는 근거가 됩니다.</p>
+<p>경고에 특정 PG가 나온 경우에만 그 ID를 입력합니다. 실제 풀의 설정값을 보려면 그 PG가 속한 복제 풀 이름을 확인해서 입력하세요.</p>
+<!-- lab: skip reason="별도 Ceph 실습 클러스터 필요" -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-p<span class="w"> </span><span class="s1">'경고에 표시된 PG ID: '</span><span class="w"> </span>PGID
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ceph<span class="w"> </span>pg<span class="w"> </span>map<span class="w"> </span><span class="s2">"</span><span class="nv">$PGID</span><span class="s2">"</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>ceph<span class="w"> </span>pg<span class="w"> </span><span class="s2">"</span><span class="nv">$PGID</span><span class="s2">"</span><span class="w"> </span>query
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-p<span class="w"> </span><span class="s1">'해당 복제 풀 이름: '</span><span class="w"> </span>POOL
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>ceph<span class="w"> </span>osd<span class="w"> </span>pool<span class="w"> </span>get<span class="w"> </span><span class="s2">"</span><span class="nv">$POOL</span><span class="s2">"</span><span class="w"> </span>size
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>ceph<span class="w"> </span>osd<span class="w"> </span>pool<span class="w"> </span>get<span class="w"> </span><span class="s2">"</span><span class="nv">$POOL</span><span class="s2">"</span><span class="w"> </span>min_size
+</code></pre></div>
+<p><code>up</code>은 현재 배치 지도가 정한 OSD 집합이고 <code>acting</code>은 지금 PG를 맡은 집합입니다. 여기서 집합 이름인 <code>up</code>은 개별 OSD의 생존 상태를 가리키는 <code>up</code>과 쓰임이 다릅니다. 두 집합이 다르면 배치가 바뀌는 중인지 PG 상태와 함께 살펴보세요.</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>사본 3개 예제</td>
+<td>삭제·덮어쓰기도 복제될 수 있음</td>
+<td>별도 백업과 복원 검증 계획을 둠</td>
+</tr>
+<tr>
+<td><code>min_size</code>에 도달</td>
+<td>개수로 최신 데이터와 합의를 보장할 수 없음</td>
+<td>PG 상태와 이력을 확인하고 보호 설정 유지</td>
+</tr>
+<tr>
+<td>호스트 수 부족</td>
+<td>장치가 많아도 독립된 장애 영역이 모자랄 수 있음</td>
+<td>배치 규칙과 실제 호스트 수를 함께 확인</td>
+</tr>
+<tr>
+<td>백필 중 지연</td>
+<td>앱 요청과 복구가 네트워크·디스크를 함께 사용</td>
+<td><a href="../10-monitoring/">10강</a>의 시간대별 비교 사용</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>가능한 원인</th>
+<th>확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OSD가 <code>down</code>이지만 <code>in</code></td>
+<td>통신이나 프로세스 장애 직후</td>
+<td><code>ceph health detail</code>, <code>ceph orch ps</code></td>
+</tr>
+<tr>
+<td>여유 공간이 있는데 백필 정체</td>
+<td>특정 대상만 가득 참, 호스트 조건 미충족</td>
+<td><code>ceph osd df tree</code>와 대상 PG 정보</td>
+</tr>
+<tr>
+<td>PG가 계속 비활성</td>
+<td>합의에 필요한 이력이나 사본 부족</td>
+<td><code>ceph pg &lt;ID&gt; query</code>를 보존하고 관리자와 검토</td>
+</tr>
+<tr>
+<td>상태는 정상인데 앱은 느림</td>
+<td>앱 대기, 네트워크 문제, 부하 변화</td>
+<td><a href="../10-monitoring/">성능 기록</a>과 이전 기준 비교</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-확인-문제">8. 확인 문제<a class="headerlink" href="#8-확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>b가 멈춘 뒤 어제 영수증이 읽혔다면 오늘 주문이 제시간에 저장됐다고 말해도 될까요?</li>
+<li>호스트별로 한 벌씩 두는 규칙에서 a에 디스크를 추가하면 세 번째 호스트가 생길까요?</li>
+<li><code>active+clean</code>이면 어제 잘못 지운 영수증도 돌아왔을까요?</li>
+<li>교체가 끝나니 모두 정상인데 중간의 관측 기록이 비어 있습니다. 다음 장비를 열어도 될까요?</li>
+</ol>
+<details>
+<summary>답과 이유</summary>
+<ol>
+<li>해당 시점의 읽기 요청이 성공했다는 사실입니다. 복제 수와 다른 PG의 상태를 따로 확인합니다.</li>
+<li>저장 공간은 늘지만 호스트는 여전히 a와 c뿐입니다.</li>
+<li>잘못된 삭제가 모든 사본에 반영된 경우에도 복제 상태는 정상일 수 있습니다. 독립된 백업과 대조합니다.</li>
+<li>관측이 끊긴 구간은 판정을 보류합니다. 앱 요청 이력과 저장 결과를 찾아 대조하고, 관측을 복구해 다시 검증합니다.</li>
+</ol>
+</details>
+<p>처음에는 영수증 사진을 세 번 저장하는 것만으로 충분한지 물었습니다. 이제는 그 세 벌이 어디에 있는지, 고장 뒤 누가 다시 채우는지, 복구됐다는 판단에 무엇이 필요한지 차례로 설명할 수 있습니다. <a href="../00-why-ceph/">첫 실험</a>으로 돌아가 처음 고른 배치를 다시 살펴보세요.</p>
+<p><a href="../10-monitoring/">← 10 성능 관찰</a> · <a href="../../maintenance/">정비 순서</a> · <a href="../../incidents/">장애 대응</a> · <a href="../../continuity/">앱별 확인</a> · <a href="../../rehearsal/">판정 연습</a> · <a href="../12-daemons/">12 프로세스 교체 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../10-monitoring/" class="md-footer__link md-footer__link--prev" aria-label="이전: 10. Ceph 응답 시간이 평균 5.3ms인데 어떤 요청은 왜 50ms나 걸렸을까?">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                10. Ceph 응답 시간이 평균 5.3ms인데 어떤 요청은 왜 50ms나 걸렸을까?
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../12-daemons/" class="md-footer__link md-footer__link--next" aria-label="다음: 12. 영수증을 발급하는 중에 Ceph 프로세스 하나를 바꿔도 될까?">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                12. 영수증을 발급하는 중에 Ceph 프로세스 하나를 바꿔도 될까?
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

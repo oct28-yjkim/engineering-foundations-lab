@@ -1,0 +1,3411 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/streaming/kafka/lessons/06-kraft-controller/">
+      
+      
+        <link rel="prev" href="../05-transactions/">
+      
+      
+        <link rel="next" href="../07-operations/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>06. KRaft controller 딥다이브 — 클러스터의 "장부"를 누가, 어떻게 지키나 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#06-kraft-controller-딥다이브--클러스터의-장부를-누가-어떻게-지키나" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              06. KRaft controller 딥다이브 — 클러스터의 "장부"를 누가, 어떻게 지키나
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    이벤트 스트리밍
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../nats/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Kafka
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apache Kafka
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Kafka — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_3_3" id="__nav_6_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-message/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. Kafka 한눈에 보기와 첫 메시지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-topic-partition-log/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Topic·Partition·로그 저장 딥다이브 — 장부는 디스크에 어떻게 쌓이나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-producer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 생산자(producer) 딥다이브 — 어디로, 얼마나 모아서, 몇 곳에 저장되면 성공인가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-replication-isr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 복제·ISR·리더 선출 딥다이브 — broker가 죽어도 데이터가 남는 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-consumer-group/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 소비자(consumer)·소비자 그룹(consumer group) 딥다이브 — 일을 나눠 읽고, 어디까지 읽었는지 기억하는 법
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-transactions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 트랜잭션·정확히 한 번 딥다이브 — 여러 쓰기를 "전부 반영 또는 전부 취소"로 묶기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. KRaft controller 딥다이브 — 클러스터의 "장부"를 누가, 어떻게 지키나
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. KRaft controller 딥다이브 — 클러스터의 "장부"를 누가, 어떻게 지키나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-토픽-하나가-만들어지는-과정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 토픽 하나가 만들어지는 과정
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-리더-controller가-죽을-때" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 리더 controller가 죽을 때
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-3-과반수를-잃으면" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-3. 과반수를 잃으면
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-1-quorum-상태-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-1. quorum 상태 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-2-토픽-생성이-메타데이터-로그에-남는-모습" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-2. 토픽 생성이 메타데이터 로그에 남는 모습
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-3-리더-controller-멈추기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-3. 리더 controller 멈추기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-4-과반수-잃기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-4. 과반수 잃기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-5-복구와-시간-초과--실패" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-5. 복구와 "시간 초과 ≠ 실패"
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 운영·장애 훈련 — 매일 보는 점검표와 자주 하는 작업 네 가지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/basics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 완료 기준: 전달·가시성·외부 상태·복구를 따로 검증하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 운영 실습: lag를 발견한 뒤 무엇을 확인하는가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka 4.3.1 소스 읽기: 요청, 로그, 상태 전이, 복구
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-토픽-하나가-만들어지는-과정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 토픽 하나가 만들어지는 과정
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-리더-controller가-죽을-때" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 리더 controller가 죽을 때
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-3-과반수를-잃으면" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-3. 과반수를 잃으면
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-1-quorum-상태-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-1. quorum 상태 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-2-토픽-생성이-메타데이터-로그에-남는-모습" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-2. 토픽 생성이 메타데이터 로그에 남는 모습
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-3-리더-controller-멈추기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-3. 리더 controller 멈추기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-4-과반수-잃기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-4. 과반수 잃기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-5-복구와-시간-초과--실패" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-5. 복구와 "시간 초과 ≠ 실패"
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/streaming/kafka/lessons/06-kraft-controller.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="06-kraft-controller-딥다이브--클러스터의-장부를-누가-어떻게-지키나">06. KRaft controller 딥다이브 — 클러스터의 "장부"를 누가, 어떻게 지키나<a class="headerlink" href="#06-kraft-controller-딥다이브--클러스터의-장부를-누가-어떻게-지키나" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../05-transactions/">← 05 트랜잭션</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../07-operations/">다음: 07 운영·장애 훈련 →</a></p>
+<p><a href="../../glossary/#운영">용어 사전</a> · <a href="https://kafka.apache.org/documentation/#kraft">공식 문서: KRaft</a> · <a href="https://cwiki.apache.org/confluence/display/KAFKA/KIP-500%3A+Replace+ZooKeeper+with+a+Self-Managed+Metadata+Quorum">KIP-500</a> · <a href="https://cwiki.apache.org/confluence/display/KAFKA/KIP-595%3A+A+Raft+Protocol+for+the+Metadata+Quorum">KIP-595 Raft</a></p>
+<p><strong>한 줄 요약:</strong> 토픽 목록, 파티션 리더, ISR, 설정 같은 클러스터 정보(메타데이터)는 <code>__cluster_metadata</code>라는 특별한 로그에 한 줄씩 기록됩니다. 이 로그를 controller 3대가 Raft 방식으로 복제하고, 과반수(3대 중 2대)가 받아 적어야 변경이 확정됩니다. 리더 controller가 죽으면 나머지가 몇 초 안에 새 리더를 뽑습니다. 과반수가 무너지면 데이터 읽기·쓰기는 일부 계속되지만 <strong>토픽 생성·리더 변경 같은 메타데이터 변경은 멈춥니다.</strong></p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li><code>kafka-metadata-quorum.sh</code>로 controller 리더, epoch, 복제 지연을 읽습니다.</li>
+<li>토픽을 만들 때 메타데이터 로그에 어떤 레코드가 쓰이는지 직접 봅니다.</li>
+<li>controller 리더를 멈추고 새 리더가 뽑히는 것을 확인합니다.</li>
+<li>과반수를 잃었을 때 무엇이 되고 무엇이 안 되는지 재현합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>메타데이터</td>
+<td>도서관 목록 카드</td>
+<td>토픽·파티션·리더·ISR·설정·broker 목록</td>
+</tr>
+<tr>
+<td><code>__cluster_metadata</code></td>
+<td>목록 변경 일지</td>
+<td>메타데이터 변경을 순서대로 쌓는 로그. 파티션 1개</td>
+</tr>
+<tr>
+<td>Controller</td>
+<td>일지 담당 사서</td>
+<td>메타데이터를 관리하는 노드 역할 (<code>process.roles</code>에 <code>controller</code>)</td>
+</tr>
+<tr>
+<td>Voter</td>
+<td>투표권 있는 사서</td>
+<td>Raft 과반수 계산에 들어가는 controller. 이 환경은 3대</td>
+</tr>
+<tr>
+<td>Active controller (리더)</td>
+<td>일지 쓰는 사서</td>
+<td>voter 중 리더 하나만 일지를 씀</td>
+</tr>
+<tr>
+<td>Quorum (과반수)</td>
+<td>의결 정족수</td>
+<td>3대 중 2대. 이만큼 받아 적어야 변경 확정</td>
+</tr>
+<tr>
+<td>Epoch</td>
+<td>임기 번호</td>
+<td>리더가 바뀔 때마다 1씩 증가. 옛 리더의 요청을 구별</td>
+</tr>
+<tr>
+<td>High watermark</td>
+<td>확정선</td>
+<td>과반수가 받아 적은 마지막 위치</td>
+</tr>
+<tr>
+<td>Snapshot</td>
+<td>목록 카드 사진</td>
+<td>일지 전체를 다시 읽지 않도록 찍어 두는 상태 사진 (<code>.checkpoint</code> 파일)</td>
+</tr>
+<tr>
+<td>Combined mode</td>
+<td>사서가 대출 창구도 겸함</td>
+<td>한 프로세스가 broker와 controller를 같이 맡음 (이 실습 환경)</td>
+</tr>
+<tr>
+<td>metadata.version</td>
+<td>일지 양식 버전</td>
+<td>클러스터 전체가 쓰는 메타데이터 형식 버전. 업그레이드 마지막 단계에 올림</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 6-1. 논리 구조: controller quorum·메타데이터 로그·broker 역할</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph Quorum["Controller quorum (voter 3대)"]
+        C1["kafka-1&lt;br/&gt;controller&lt;br/&gt;리더 (epoch 10)"]
+        C2["kafka-2&lt;br/&gt;controller&lt;br/&gt;팔로워"]
+        C3["kafka-3&lt;br/&gt;controller&lt;br/&gt;팔로워"]
+        C2 -- "Fetch" --&gt; C1
+        C3 -- "Fetch" --&gt; C1
+    end
+    LOG[("__cluster_metadata&lt;br/&gt;TOPIC_RECORD, PARTITION_RECORD,&lt;br/&gt;PARTITION_CHANGE_RECORD, ...")]
+    C1 --- LOG
+    subgraph Brokers["Broker 역할"]
+        B1["kafka-1 broker"]; B2["kafka-2 broker"]; B3["kafka-3 broker"]
+    end
+    B1 &amp; B2 &amp; B3 -- "메타데이터 Fetch +&lt;br/&gt;하트비트(2초)" --&gt; C1
+    ADMIN["kafka-topics.sh"] -- "CreateTopics&lt;br/&gt;(broker가 controller로 전달)" --&gt; B2</code></pre>
+<p><strong>그림 6-2. 물리 구조: combined 모드 컨테이너 하나의 두 역할과 디렉터리</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph K1["컨테이너 kafka-1 (JVM 하나)"]
+        BR["broker 역할&lt;br/&gt;리스너 9092 · 19092"]
+        CT["controller 역할&lt;br/&gt;리스너 9093"]
+    end
+    subgraph DISK["볼륨 kafka-1-data (/var/lib/kafka/data)"]
+        ML[("metadata/__cluster_metadata-0&lt;br/&gt;메타데이터 로그 + 스냅샷 .checkpoint")]
+        DL[("logs/orders-0 …&lt;br/&gt;데이터 로그")]
+    end
+    CT -- "Raft 로그 쓰기" --&gt; ML
+    BR -. "메타데이터 읽기" .-&gt; ML
+    BR --&gt; DL
+    CT &lt;-. "9093으로 다른 voter와 Fetch" .-&gt; OTHER["kafka-2 · kafka-3 controller"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class BR,CT proc
+    class ML,DL store
+    class OTHER ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Active controller</td>
+<td>관리 요청(토픽 생성, ISR 변경, broker 등록)을 받아 레코드로 만들어 메타데이터 로그에 추가</td>
+</tr>
+<tr>
+<td>팔로워 controller</td>
+<td>리더 로그를 복제. 리더가 2초(<code>controller.quorum.fetch.timeout.ms</code>) 동안 응답이 없으면 선거 시작</td>
+</tr>
+<tr>
+<td>Broker</td>
+<td>메타데이터 로그를 받아 자기 메모리의 목록을 갱신. 2초마다 하트비트, 9초(<code>broker.session.timeout.ms</code>) 끊기면 fenced(리더 자격 박탈)</td>
+</tr>
+<tr>
+<td><code>meta.properties</code></td>
+<td>노드의 cluster.id, node.id, 디렉터리 ID. 포맷할 때 생성</td>
+</tr>
+<tr>
+<td><code>quorum-state</code></td>
+<td>이 노드가 아는 현재 리더와 epoch, 투표 기록</td>
+</tr>
+</tbody>
+</table>
+<p>ZooKeeper 시절과 달리 메타데이터 저장소가 Kafka 자신의 로그입니다. Kafka 4.0부터 ZooKeeper 모드는 없어졌습니다.</p>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<h3 id="3-1-토픽-하나가-만들어지는-과정">3-1. 토픽 하나가 만들어지는 과정<a class="headerlink" href="#3-1-토픽-하나가-만들어지는-과정" title="Permanent link">&para;</a></h3>
+<p><strong>그림 6-3. 동작 흐름: 토픽 하나가 만들어지는 과정</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant A as kafka-topics.sh
+    participant B as 아무 broker
+    participant L as Active controller
+    participant F as 팔로워 controller
+    participant BR as 모든 broker
+    A-&gt;&gt;B: CreateTopics(kraft-demo, 2 파티션, RF 3)
+    B-&gt;&gt;L: 요청 전달
+    L-&gt;&gt;L: 배치 계산, TOPIC_RECORD + PARTITION_RECORD×2 추가
+    L-&gt;&gt;F: 팔로워가 Fetch로 복제
+    F--&gt;&gt;L: 받아 적음 (과반수 도달)
+    L-&gt;&gt;L: high watermark 전진 = 확정
+    L--&gt;&gt;B: 성공
+    B--&gt;&gt;A: Created topic kraft-demo.
+    BR-&gt;&gt;L: 메타데이터 Fetch → 새 파티션 생성, 리더는 쓰기 받기 시작</code></pre>
+<h3 id="3-2-리더-controller가-죽을-때">3-2. 리더 controller가 죽을 때<a class="headerlink" href="#3-2-리더-controller가-죽을-때" title="Permanent link">&para;</a></h3>
+<p><strong>그림 6-4. 동작 흐름: 리더 controller가 죽을 때</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C1 as kafka-1 (리더, epoch 10)
+    participant C2 as kafka-2
+    participant C3 as kafka-3
+    Note over C1: 정지
+    C2-&gt;&gt;C2: 2초간 리더 응답 없음 → 후보(epoch 11)
+    C2-&gt;&gt;C3: Vote 요청 (내 로그가 최신인가?)
+    C3--&gt;&gt;C2: 찬성
+    C2-&gt;&gt;C2: 2표 = 과반수 → 리더
+    C2-&gt;&gt;C3: 새 epoch로 복제 재개
+    Note over C2,C3: 보통 2~3초 안에 끝남</code></pre>
+<p>투표는 <strong>로그가 가장 최신인 후보</strong>에게만 갑니다. 그래서 확정된 메타데이터는 새 리더에도 반드시 있습니다.</p>
+<h3 id="3-3-과반수를-잃으면">3-3. 과반수를 잃으면<a class="headerlink" href="#3-3-과반수를-잃으면" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>남은 voter</th>
+<th>메타데이터 변경</th>
+<th>기존 데이터 읽기·쓰기</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3대</td>
+<td>정상</td>
+<td>정상</td>
+</tr>
+<tr>
+<td>2대</td>
+<td>정상 (리더 재선출 후)</td>
+<td>정상. 단 그 broker에 있던 리더는 다른 broker로 이동</td>
+</tr>
+<tr>
+<td>1대</td>
+<td><strong>멈춤</strong>. 토픽 생성·리더 변경·ISR 변경이 확정되지 않음</td>
+<td>살아 있는 리더 파티션은 읽기 가능. <code>acks=all</code>은 min ISR(2) 미달로 실패</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>무엇을 하나</th>
+<th>명령·설정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>quorum 상태</td>
+<td>리더, epoch, HW, voter 목록</td>
+<td><code>kafka-metadata-quorum.sh describe --status</code></td>
+</tr>
+<tr>
+<td>복제 상태</td>
+<td>voter별 로그 끝과 지연</td>
+<td><code>kafka-metadata-quorum.sh describe --replication</code></td>
+</tr>
+<tr>
+<td>메타데이터 로그 읽기</td>
+<td>레코드를 JSON으로</td>
+<td><code>kafka-dump-log.sh --cluster-metadata-decoder --files ...</code></td>
+</tr>
+<tr>
+<td>오프라인 탐색</td>
+<td>스냅샷을 파일 시스템처럼 탐색</td>
+<td><code>kafka-metadata-shell.sh --snapshot ...</code> (노드를 멈춘 뒤)</td>
+</tr>
+<tr>
+<td>기능 버전</td>
+<td>metadata.version 등 클러스터 기능 수준</td>
+<td><code>kafka-features.sh describe / upgrade</code></td>
+</tr>
+<tr>
+<td>스토리지 포맷</td>
+<td>새 노드 디렉터리 초기화</td>
+<td><code>kafka-storage.sh format --cluster-id ...</code> (컨테이너 이미지는 자동)</td>
+</tr>
+<tr>
+<td>voter 추가·제거</td>
+<td>동적 quorum (kraft.version 1)</td>
+<td><code>kafka-metadata-quorum.sh add-controller / remove-controller</code></td>
+</tr>
+<tr>
+<td>스냅샷 주기</td>
+<td>20MiB 또는 1시간마다</td>
+<td><code>metadata.log.max.record.bytes.between.snapshots</code>, <code>metadata.log.max.snapshot.interval.ms</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>이 강의는 노드를 멈추므로 어느 노드에서 명령을 실행할지 매번 정합니다. <code>env.sh</code>의 <code>kx 노드번호 명령</code>을 씁니다. <code>kx 2 kafka-topics.sh ...</code>는 kafka-2 컨테이너 안에서 실행되므로, kafka-1이 멈춘 동안에도 다른 노드에 요청할 수 있습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>streaming/kafka/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>lab_up
+</code></pre></div>
+<h3 id="lab-6-1-quorum-상태-읽기">LAB 6-1. quorum 상태 읽기<a class="headerlink" href="#lab-6-1-quorum-상태-읽기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-metadata-quorum.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-1:19092<span class="w"> </span>describe<span class="w"> </span>--status
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-metadata-quorum.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-1:19092<span class="w"> </span>describe<span class="w"> </span>--replication
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>cat<span class="w"> </span>/var/lib/kafka/data/metadata/meta.properties
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>cat<span class="w"> </span>/var/lib/kafka/data/metadata/__cluster_metadata-0/quorum-state<span class="p">;</span><span class="w"> </span><span class="nb">echo</span>
+</code></pre></div>
+<p>예상 출력 (리더 번호, epoch, offset은 환경마다 다름):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ClusterId:              5L6g3nShT-eMCtK--X86sw
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>LeaderId:               1
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>LeaderEpoch:            1
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>HighWatermark:          1523
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>MaxFollowerLag:         0
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>MaxFollowerLagTimeMs:   0
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>CurrentVoters:          [{"id": 1, "endpoints": ["CONTROLLER://kafka-1:9093"]}, {"id": 2, "endpoints": ["CONTROLLER://kafka-2:9093"]}, {"id": 3, "endpoints": ["CONTROLLER://kafka-3:9093"]}]
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>CurrentObservers:       []
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>NodeId  DirectoryId             LogEndOffset    Lag LastFetchTimestamp  LastCaughtUpTimestamp   Status
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>1       AAAAAAAAAAAAAAAAAAAAAA  1528            0   1796545668084       1796545668084           Leader
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>2       AAAAAAAAAAAAAAAAAAAAAA  1528            0   1796545667761       1796545667761           Follower
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>3       AAAAAAAAAAAAAAAAAAAAAA  1528            0   1796545667761       1796545667761           Follower
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>cluster.id=5L6g3nShT-eMCtK--X86sw
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>node.id=1
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>version=1
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>{"clusterId":"","leaderId":1,"leaderEpoch":1,"votedId":-1,"appliedOffset":0,"currentVoters":[{"voterId":1},{"voterId":2},{"voterId":3}],"data_version":0}
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>읽는 법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LeaderId / LeaderEpoch</td>
+<td>지금 리더 controller와 임기 번호. epoch가 자주 오르면 리더가 자주 바뀌는 것</td>
+</tr>
+<tr>
+<td>HighWatermark</td>
+<td>과반수가 받아 적은 메타데이터 위치. 계속 올라감(0.5초마다 NO_OP 레코드)</td>
+</tr>
+<tr>
+<td>Lag</td>
+<td>리더보다 뒤처진 레코드 수. 정상은 0 근처</td>
+</tr>
+<tr>
+<td>CurrentObservers</td>
+<td>broker 전용 노드(투표권 없음). combined mode라 비어 있음</td>
+</tr>
+</tbody>
+</table>
+<h3 id="lab-6-2-토픽-생성이-메타데이터-로그에-남는-모습">LAB 6-2. 토픽 생성이 메타데이터 로그에 남는 모습<a class="headerlink" href="#lab-6-2-토픽-생성이-메타데이터-로그에-남는-모습" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-1:19092<span class="w"> </span>--create<span class="w"> </span>--topic<span class="w"> </span>kraft-demo<span class="w"> </span>--partitions<span class="w"> </span><span class="m">2</span><span class="w"> </span>--replication-factor<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-dump-log.sh<span class="w"> </span>--cluster-metadata-decoder<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>--files<span class="w"> </span>/var/lib/kafka/data/metadata/__cluster_metadata-0/00000000000000000000.log<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-A2<span class="w"> </span><span class="s1">'"name":"kraft-demo"'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/.*payload: //'</span>
+</code></pre></div>
+<p>출력 예시(ID와 배치는 다름):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Created topic kraft-demo.
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>{"type":"TOPIC_RECORD","version":0,"data":{"name":"kraft-demo","topicId":"PY-4YAvOTZaNaA218rBTKw"}}
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>{"type":"PARTITION_RECORD","version":2,"data":{"partitionId":0,"topicId":"PY-4YAvOTZaNaA218rBTKw","replicas":[2,3,1],"isr":[2,3,1],...,"leader":2,"leaderEpoch":0,...}}
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>{"type":"PARTITION_RECORD","version":2,"data":{"partitionId":1,"topicId":"PY-4YAvOTZaNaA218rBTKw","replicas":[3,1,2],"isr":[3,1,2],...,"leader":3,"leaderEpoch":0,...}}
+</code></pre></div>
+<p><code>--describe</code>로 보던 Replicas·Isr·Leader가 바로 이 레코드에서 나옵니다. 어떤 종류의 레코드가 많은지도 셉니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-dump-log.sh<span class="w"> </span>--cluster-metadata-decoder<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>--files<span class="w"> </span>/var/lib/kafka/data/metadata/__cluster_metadata-0/00000000000000000000.log<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-oE<span class="w"> </span><span class="s1">'"type":"[A-Z_]+"'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-6
+</code></pre></div>
+<p>출력 예시(개수는 클러스터를 띄운 시간과 실습량에 따라 다름):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>   8119 "type":"NO_OP_RECORD"
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>   1943 "type":"PARTITION_CHANGE_RECORD"
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    192 "type":"PARTITION_RECORD"
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>     34 "type":"BROKER_REGISTRATION_CHANGE_RECORD"
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>     25 "type":"TOPIC_RECORD"
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>     20 "type":"CONFIG_RECORD"
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>레코드</th>
+<th>언제 쓰이나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NO_OP_RECORD</td>
+<td>0.5초마다. 리더가 살아 있고 HW가 움직인다는 신호</td>
+</tr>
+<tr>
+<td>PARTITION_CHANGE_RECORD</td>
+<td>ISR·리더 변경. 03 강의에서 broker를 멈출 때 대량 발생</td>
+</tr>
+<tr>
+<td>TOPIC_RECORD / PARTITION_RECORD</td>
+<td>토픽 생성</td>
+</tr>
+<tr>
+<td>BROKER_REGISTRATION_CHANGE_RECORD</td>
+<td>broker fenced/unfenced 전환</td>
+</tr>
+<tr>
+<td>CONFIG_RECORD</td>
+<td><code>kafka-configs.sh --alter</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="lab-6-3-리더-controller-멈추기">LAB 6-3. 리더 controller 멈추기<a class="headerlink" href="#lab-6-3-리더-controller-멈추기" title="Permanent link">&para;</a></h3>
+<p>현재 리더를 찾아 그 노드를 멈춥니다. 남은 두 노드 번호를 <code>S1</code>, <code>S2</code>에 담아 둡니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nv">LEADER</span><span class="o">=</span><span class="k">$(</span>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-metadata-quorum.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-1:19092<span class="w"> </span>describe<span class="w"> </span>--status<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'/^LeaderId/ {print $2}'</span><span class="k">)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nb">set</span><span class="w"> </span>--<span class="w"> </span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span><span class="s1">' '</span><span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-vx<span class="w"> </span><span class="s2">"</span><span class="nv">$LEADER</span><span class="s2">"</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nv">S1</span><span class="o">=</span><span class="nv">$1</span><span class="p">;</span><span class="w"> </span><span class="nv">S2</span><span class="o">=</span><span class="nv">$2</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"리더: kafka-</span><span class="nv">$LEADER</span><span class="s2"> / 남는 노드: kafka-</span><span class="nv">$S1</span><span class="s2">, kafka-</span><span class="nv">$S2</span><span class="s2">"</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nv">$KC</span><span class="w"> </span>stop<span class="w"> </span>kafka-<span class="nv">$LEADER</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>sleep<span class="w"> </span><span class="m">5</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>kx<span class="w"> </span><span class="nv">$S1</span><span class="w"> </span>kafka-metadata-quorum.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-<span class="nv">$S1</span>:19092<span class="w"> </span>describe<span class="w"> </span>--status<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^(LeaderId|LeaderEpoch)'</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>kx<span class="w"> </span><span class="nv">$S1</span><span class="w"> </span>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-<span class="nv">$S1</span>:19092<span class="w"> </span>--create<span class="w"> </span>--topic<span class="w"> </span>after-failover<span class="w"> </span>--partitions<span class="w"> </span><span class="m">1</span><span class="w"> </span>--replication-factor<span class="w"> </span><span class="m">2</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>리더: kafka-1 / 남는 노드: kafka-2, kafka-3
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>LeaderId:               2
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>LeaderEpoch:            2
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>Created topic after-failover.
+</code></pre></div>
+<p>epoch가 1 올랐고 새 리더에서 토픽 생성이 바로 됩니다. 남은 노드 로그에서 선거 과정을 볼 수 있습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nv">$KC</span><span class="w"> </span>logs<span class="w"> </span>kafka-<span class="nv">$S1</span><span class="w"> </span>--since<span class="w"> </span>2m<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>RaftManager<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'Prospective|Candidate|Leader\('</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-c1-160
+</code></pre></div>
+<p><code>Transitioning to Prospective state due to fetch timeout</code> → <code>CandidateState(... epoch=11 ...)</code> → <code>Leader(...)</code> 순서가 보이고, 첫 줄과 마지막 줄 시각 차이는 보통 수십 ms입니다. 리더가 멈춘 뒤 2초(fetch timeout)를 기다린 다음 선거가 시작됩니다.</p>
+<h3 id="lab-6-4-과반수-잃기">LAB 6-4. 과반수 잃기<a class="headerlink" href="#lab-6-4-과반수-잃기" title="Permanent link">&para;</a></h3>
+<p>남은 두 노드 중 하나를 더 멈춥니다. voter가 1대만 남습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nv">$KC</span><span class="w"> </span>stop<span class="w"> </span>kafka-<span class="nv">$S2</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>timeout<span class="w"> </span><span class="m">30</span><span class="w"> </span><span class="nv">$KC</span><span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>-e<span class="w"> </span><span class="nv">KAFKA_HEAP_OPTS</span><span class="o">=</span><span class="s2">"-Xms32m -Xmx128m"</span><span class="w"> </span>kafka-<span class="nv">$S1</span><span class="w"> </span>/opt/kafka/bin/kafka-topics.sh<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span>--bootstrap-server<span class="w"> </span>kafka-<span class="nv">$S1</span>:19092<span class="w"> </span>--create<span class="w"> </span>--topic<span class="w"> </span>no-quorum<span class="w"> </span>--partitions<span class="w"> </span><span class="m">1</span><span class="w"> </span>--replication-factor<span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"exit=</span><span class="nv">$?</span><span class="s2">"</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>kx<span class="w"> </span><span class="nv">$S1</span><span class="w"> </span>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-<span class="nv">$S1</span>:19092<span class="w"> </span>--list<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'kraft-demo|after-failover|no-quorum'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>exit=124
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>after-failover
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>kraft-demo
+</code></pre></div>
+<p>토픽 생성은 30초 동안 응답이 없어 <code>timeout</code>이 끊었습니다(exit 124). 과반수가 없어 확정할 수 없기 때문입니다. 반면 <code>--list</code>는 broker가 이미 가진 목록으로 답하므로 됩니다. 이 상태에서 <code>acks=all</code> 쓰기는 ISR이 1이라 <code>NotEnoughReplicasException</code>으로 실패합니다(<a href="../03-replication-isr/">03 강의</a>).</p>
+<h3 id="lab-6-5-복구와-시간-초과--실패">LAB 6-5. 복구와 "시간 초과 ≠ 실패"<a class="headerlink" href="#lab-6-5-복구와-시간-초과--실패" title="Permanent link">&para;</a></h3>
+<p>멈춘 노드를 하나 다시 켜서 과반수를 되찾습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nv">$KC</span><span class="w"> </span>start<span class="w"> </span>kafka-<span class="nv">$S2</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>sleep<span class="w"> </span><span class="m">15</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>kx<span class="w"> </span><span class="nv">$S1</span><span class="w"> </span>kafka-metadata-quorum.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-<span class="nv">$S1</span>:19092<span class="w"> </span>describe<span class="w"> </span>--replication<span class="w"> </span>&gt;<span class="w"> </span>/tmp/kq.txt
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>cat<span class="w"> </span>/tmp/kq.txt
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="c1"># 행 순서는 실행마다 다르므로 "로그 끝(LogEndOffset)이 -1이면 멈춤"으로 요약해 정렬</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>awk<span class="w"> </span><span class="s1">'NR&gt;1 {print "node", ($3 == -1 ? "멈춤" : "따라잡음"), $NF}'</span><span class="w"> </span>/tmp/kq.txt<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="nv">LC_ALL</span><span class="o">=</span>C<span class="w"> </span>sort
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>kx<span class="w"> </span><span class="nv">$S1</span><span class="w"> </span>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-<span class="nv">$S1</span>:19092<span class="w"> </span>--list<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'kraft-demo|after-failover|no-quorum'</span>
+</code></pre></div>
+<p>예상 출력(요약 3줄과 토픽 목록):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>node 따라잡음 Follower
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>node 따라잡음 Leader
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>node 멈춤 Follower
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>after-failover
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>kraft-demo
+</code></pre></div>
+<p>출력 예시(<code>describe --replication</code> 원문, 노드 번호와 행 순서는 실행마다 다름):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>NodeId  DirectoryId             LogEndOffset    Lag     LastFetchTimestamp  LastCaughtUpTimestamp   Status
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>2       AAAAAAAAAAAAAAAAAAAAAA  2113            0       1796545743178       1796545743178           Leader
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>1       AAAAAAAAAAAAAAAAAAAAAA  -1              2114    -1                  -1                      Follower
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>3       AAAAAAAAAAAAAAAAAAAAAA  2113            0       1796545742922       1796545742922           Follower
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>after-failover
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>kraft-demo
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>no-quorum
+</code></pre></div>
+<p>다시 켠 노드는 로그 끝이 리더와 같아져(따라잡음) Follower가 되고, 아직 꺼진 노드는 로그 끝을 모르므로 <code>-1</code>입니다.</p>
+<p><strong><code>no-quorum</code> 토픽이 생겨 있습니다.</strong> 클라이언트는 시간 초과로 포기했지만 요청은 controller에 남아 있다가 과반수가 돌아오자 확정됐습니다. 운영에서 관리 명령이 시간 초과로 끝나면 "실패했다"고 단정하지 말고 상태를 다시 조회한 뒤 재시도합니다. (요청이 언제 버려지는지는 타이밍에 따라 달라서, 실행에 따라 <code>no-quorum</code>이 없을 수도 있습니다.)</p>
+<p>마지막 노드도 켜고 따라잡는지 봅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nv">$KC</span><span class="w"> </span>start<span class="w"> </span>kafka-<span class="nv">$LEADER</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>sleep<span class="w"> </span><span class="m">20</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-metadata-quorum.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-1:19092<span class="w"> </span>describe<span class="w"> </span>--replication
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-features.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-1:19092<span class="w"> </span>describe<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $2, $8}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>NodeId  DirectoryId             LogEndOffset    Lag LastFetchTimestamp  LastCaughtUpTimestamp   Status
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>2       AAAAAAAAAAAAAAAAAAAAAA  2328            0   1796545767969       1796545767969           Leader
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>1       AAAAAAAAAAAAAAAAAAAAAA  2328            0   1796545767947       1796545767947           Follower
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>3       AAAAAAAAAAAAAAAAAAAAAA  2328            0   1796545767947       1796545767947           Follower
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>eligible.leader.replicas.version 1
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>group.version 1
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>kraft.version 0
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>metadata.version 4.3-IV0
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>share.version 1
+<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>streams.version 1
+<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>transaction.version 2
+</code></pre></div>
+<p>세 voter의 Lag이 0이면 복구 완료입니다. 리더는 원래 노드로 돌아가지 않아도 정상입니다. <code>kraft.version 0</code>은 voter 목록을 설정 파일(<code>controller.quorum.voters</code>)로 고정한 방식이라는 뜻이며, 이 방식에서는 <code>add-controller</code>로 voter를 바꿀 수 없습니다.</p>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-1:19092<span class="w"> </span>--delete<span class="w"> </span>--topic<span class="w"> </span>kraft-demo
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-1:19092<span class="w"> </span>--delete<span class="w"> </span>--topic<span class="w"> </span>after-failover
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>kx<span class="w"> </span><span class="m">1</span><span class="w"> </span>kafka-topics.sh<span class="w"> </span>--bootstrap-server<span class="w"> </span>kafka-1:19092<span class="w"> </span>--delete<span class="w"> </span>--topic<span class="w"> </span>no-quorum
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>voter 3대는 1대 장애까지만</td>
+<td>2대가 동시에 죽으면 메타데이터 변경 정지</td>
+<td>큰 클러스터는 voter 5대(2대 장애 허용). voter는 홀수로</td>
+</tr>
+<tr>
+<td>combined mode는 실습·소규모용</td>
+<td>broker 부하가 controller 응답을 늦춰 선거가 흔들릴 수 있음</td>
+<td>운영은 controller 전용 노드 3대 + broker 노드 분리</td>
+</tr>
+<tr>
+<td>시간 초과는 실패가 아님</td>
+<td>LAB 6-5처럼 나중에 반영될 수 있음</td>
+<td>재시도 전에 상태 조회. 생성 명령은 이미 있으면 무시하는 방식으로</td>
+</tr>
+<tr>
+<td>리더 이동 중 수 초 공백</td>
+<td>그동안 관리 요청과 ISR 변경이 대기</td>
+<td>클라이언트 재시도 기본값 유지</td>
+</tr>
+<tr>
+<td><code>kraft.version 0</code>은 voter 고정</td>
+<td>voter 교체 시 전체 설정 변경과 순차 재시작 필요</td>
+<td>새 클러스터는 <code>kafka-storage.sh format --standalone</code> / <code>--initial-controllers</code>로 동적 quorum(kraft.version 1) 구성</td>
+</tr>
+<tr>
+<td>metadata.version은 되돌리기 어려움</td>
+<td>올린 뒤 낮추면 메타데이터 손실 가능</td>
+<td>모든 노드 업그레이드와 안정화 확인 후 마지막에 <code>kafka-features.sh upgrade</code></td>
+</tr>
+<tr>
+<td>메타데이터 디렉터리를 잃으면 노드 재구성</td>
+<td>과반수가 동시에 잃으면 클러스터 복구가 매우 어려움</td>
+<td><code>metadata.log.dir</code>를 안정적인 디스크에, 노드 간 디스크 장애 분리</td>
+</tr>
+<tr>
+<td><code>kafka-metadata-shell.sh</code>는 실행 중 사용 불가</td>
+<td>디렉터리 잠금 오류</td>
+<td>실행 중에는 <code>kafka-dump-log.sh --cluster-metadata-decoder</code> 사용</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>토픽 생성·설정 변경이 멈춤</td>
+<td><code>describe --replication</code>에서 살아 있는 voter 수, Lag이 큰 voter</td>
+</tr>
+<tr>
+<td>LeaderEpoch가 계속 오름</td>
+<td>controller 간 네트워크 지연, GC 정지, 디스크 지연 (fetch timeout 2초를 넘는지)</td>
+</tr>
+<tr>
+<td>broker가 <code>isFenced: true</code></td>
+<td><code>kafka-broker-api-versions.sh</code>로 확인. broker 하트비트가 controller에 닿는지, 9초 세션 초과</td>
+</tr>
+<tr>
+<td>새 노드가 시작하자마자 종료</td>
+<td><code>meta.properties</code>의 cluster.id가 다른 클러스터 것인지</td>
+</tr>
+<tr>
+<td>voter 하나의 Lag이 줄지 않음</td>
+<td>그 노드 디스크·로그 오류. 너무 뒤처졌으면 스냅샷을 받아 따라잡는 중인지 로그 확인</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>voter 3대 클러스터에서 controller 2대가 동시에 죽었습니다. 기존 토픽에 <code>acks=1</code>로 쓰기, 새 토픽 만들기, 파티션 리더 변경은 각각 어떻게 되나요?</li>
+<li>LAB 6-4에서 <code>--list</code>는 되는데 <code>--create</code>는 안 된 이유는 무엇인가요?</li>
+<li>관리 스크립트가 토픽 생성 중 시간 초과로 실패했습니다. 바로 같은 명령을 재시도해도 될까요?</li>
+<li>voter를 4대로 늘리면 3대보다 장애에 강해지나요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. `acks=1`은 살아 있는 리더 파티션에 한해 됩니다. 새 토픽 생성과 리더 변경은 메타데이터 변경이라 과반수가 돌아올 때까지 확정되지 않습니다. 죽은 노드가 리더였던 파티션은 새 리더를 뽑지 못해 쓸 수 없습니다.
+2. `--list`는 broker가 이미 받아 둔 메타데이터로 답합니다. `--create`는 새 레코드를 과반수가 받아 적어야 확정되는데 voter가 1대뿐이었습니다.
+3. 먼저 `--describe`로 토픽이 생겼는지 확인합니다. 요청이 나중에 반영됐을 수 있습니다(LAB 6-5). 재시도할 때는 `--if-not-exists`를 붙여 이미 있으면 무시하게 합니다.
+4. 아닙니다. 4대의 과반수는 3대라 여전히 1대 장애만 견딥니다. 2대 장애를 견디려면 5대가 필요합니다.
+
+</details>
+
+<hr />
+<p><a href="../05-transactions/">← 05 트랜잭션</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../07-operations/">다음: 07 운영·장애 훈련 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../05-transactions/" class="md-footer__link md-footer__link--prev" aria-label="이전: 05. 트랜잭션·정확히 한 번 딥다이브 — 여러 쓰기를 &#34;전부 반영 또는 전부 취소&#34;로 묶기">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                05. 트랜잭션·정확히 한 번 딥다이브 — 여러 쓰기를 "전부 반영 또는 전부 취소"로 묶기
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../07-operations/" class="md-footer__link md-footer__link--next" aria-label="다음: 07. 운영·장애 훈련 — 매일 보는 점검표와 자주 하는 작업 네 가지">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                07. 운영·장애 훈련 — 매일 보는 점검표와 자주 하는 작업 네 가지
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

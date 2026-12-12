@@ -1,0 +1,3291 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/secrets-management/shared/lessons/06-pki/">
+      
+      
+        <link rel="prev" href="../05-transit/">
+      
+      
+        <link rel="next" href="../07-audit-agent/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>06. PKI 딥다이브: 우리만의 인증서 발급소 만들기 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#06-pki-딥다이브-우리만의-인증서-발급소-만들기" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              06. PKI 딥다이브: 우리만의 인증서 발급소 만들기
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_11" id="__nav_11_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    비밀 관리
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_11_2" id="__nav_11_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_11_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    공통 강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11_2_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_11_2_1" id="__nav_11_2_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_11_2_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11_2_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    용어 사전 — Vault·OpenBao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-secret/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. 개요와 첫 비밀 — Vault·OpenBao는 무엇이고, 요청은 어디를 지나가나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-seal-unseal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Seal·Unseal 딥다이브 — 금고 문은 누가, 어떻게 여나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-auth-policy-token/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 인증·정책·토큰 딥다이브: 누가, 어느 경로에서, 무엇을 할 수 있나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-kv-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. KV v2 딥다이브 — 버전이 있는 비밀 저장소
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-leases-dynamic-db/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. Lease·동적 DB 계정 딥다이브 — 빌려 주고, 기한이 되면 회수한다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-transit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. PKI 딥다이브: 우리만의 인증서 발급소 만들기
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. PKI 딥다이브: 우리만의 인증서 발급소 만들기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-신뢰-사슬과-마운트" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 신뢰 사슬과 마운트
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-발급부터-폐기까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 발급부터 폐기까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-1-루트-ca" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-1. 루트 CA
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-2-중간-ca" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-2. 중간 CA
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-3-role-만들고-발급하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-3. role 만들고 발급하기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-4-신뢰-사슬-검증" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-4. 신뢰 사슬 검증
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-5-role이-막는-요청" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-5. role이 막는 요청
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-6-폐기와-crl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-6. 폐기와 CRL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-7-짧은-인증서와-tidy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-7. 짧은 인증서와 tidy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-8-acme-켜-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-8. ACME 켜 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-vault와-openbao-차이" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Vault와 OpenBao 차이
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-audit-agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 감사 로그·Agent 딥다이브: 누가 무엇을 읽었는지 남기고, 앱은 비밀을 파일로 받기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-raft-ha-snapshot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08. Raft·HA·스냅샷 딥다이브 — 서버 한 대가 죽어도 금고가 열려 있으려면
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vault와 OpenBao 비교 — 무엇이 같고, 무엇이 다른가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../openbao/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenBao
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../vault/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vault
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-신뢰-사슬과-마운트" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 신뢰 사슬과 마운트
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-발급부터-폐기까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 발급부터 폐기까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-1-루트-ca" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-1. 루트 CA
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-2-중간-ca" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-2. 중간 CA
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-3-role-만들고-발급하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-3. role 만들고 발급하기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-4-신뢰-사슬-검증" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-4. 신뢰 사슬 검증
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-5-role이-막는-요청" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-5. role이 막는 요청
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-6-폐기와-crl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-6. 폐기와 CRL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-7-짧은-인증서와-tidy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-7. 짧은 인증서와 tidy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-8-acme-켜-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-8. ACME 켜 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-vault와-openbao-차이" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Vault와 OpenBao 차이
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/secrets-management/shared/lessons/06-pki.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="06-pki-딥다이브-우리만의-인증서-발급소-만들기">06. PKI 딥다이브: 우리만의 인증서 발급소 만들기<a class="headerlink" href="#06-pki-딥다이브-우리만의-인증서-발급소-만들기" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../05-transit/">← 05 Transit</a> · <a href="../../../">코스 홈</a> · <a href="../07-audit-agent/">다음: 07 감사 로그·Agent →</a></p>
+<p><a href="../glossary/">용어 사전</a> · <a href="https://developer.hashicorp.com/vault/docs/secrets/pki">Vault PKI 문서</a> · <a href="https://openbao.org/docs/secrets/pki/">OpenBao PKI 문서</a></p>
+<p><strong>한 줄 요약:</strong> PKI 엔진은 <strong>사내 인증서 발급 창구</strong>입니다. 서비스가 요청하면 몇 시간짜리 TLS 인증서를 바로 찍어 주고, 문제가 생기면 폐기 목록(CRL)에 올립니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>루트 CA → 중간 CA → 서버 인증서로 이어지는 신뢰 사슬을 그림으로 설명합니다.</li>
+<li>role로 "어떤 도메인에, 최대 몇 시간짜리"를 제한하고 거절되는 요청을 직접 봅니다.</li>
+<li><code>openssl verify</code>로 사슬을 검증하고, 폐기 후 CRL 검사에서 실패하는 것을 확인합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>인증서</td>
+<td>신분증</td>
+<td>"이 공개키는 api.lab.internal의 것"이라는 문서에 CA가 서명한 것</td>
+</tr>
+<tr>
+<td>CA (인증 기관)</td>
+<td>신분증 발급 기관</td>
+<td>인증서에 서명하는 주체</td>
+</tr>
+<tr>
+<td>루트 CA</td>
+<td>정부 본청</td>
+<td>스스로 서명한 최상위 CA. 거의 안 쓰고 깊이 보관</td>
+</tr>
+<tr>
+<td>중간 CA (intermediate)</td>
+<td>구청</td>
+<td>루트가 서명해 준 CA. 실제 발급은 여기서</td>
+</tr>
+<tr>
+<td>CSR</td>
+<td>발급 신청서</td>
+<td>공개키와 이름을 담아 "서명해 주세요" 하는 요청</td>
+</tr>
+<tr>
+<td>issuer</td>
+<td>발급 기관 목록의 한 줄</td>
+<td>한 PKI 마운트 안의 CA 인증서+키 묶음. 여러 개 둘 수 있음</td>
+</tr>
+<tr>
+<td>role</td>
+<td>발급 규정</td>
+<td>"lab.internal 하위 도메인만, 최대 72시간" 같은 규칙</td>
+</tr>
+<tr>
+<td>TTL</td>
+<td>유효기간</td>
+<td>인증서 만료까지 남은 시간</td>
+</tr>
+<tr>
+<td>revoke</td>
+<td>신분증 정지</td>
+<td>만료 전에 무효 처리</td>
+</tr>
+<tr>
+<td>CRL</td>
+<td>정지된 신분증 명단</td>
+<td>폐기된 일련번호 목록. CA가 서명해서 배포</td>
+</tr>
+<tr>
+<td>tidy</td>
+<td>서류 정리</td>
+<td>만료된 인증서 기록을 저장소에서 지움</td>
+</tr>
+<tr>
+<td>ACME</td>
+<td>자동 발급 창구</td>
+<td>Let's Encrypt와 같은 프로토콜. certbot 같은 도구로 자동 발급·갱신</td>
+</tr>
+</tbody>
+</table>
+<p>핵심은 <strong>짧게 발급하고 자주 바꾼다</strong>는 점입니다. 인증서가 24시간 뒤 만료되면, 유출돼도 피해 시간이 짧고 폐기 목록에 의존할 일이 줄어듭니다.</p>
+<h2 id="2-구조-신뢰-사슬과-마운트">2. 구조: 신뢰 사슬과 마운트<a class="headerlink" href="#2-구조-신뢰-사슬과-마운트" title="Permanent link">&para;</a></h2>
+<p><strong>그림 6-1. 논리 구조: 루트·중간 CA 신뢰 사슬과 마운트</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph M1["마운트 pki/ (루트, max 10년)"]
+        R["issuer: Lab Root CA&lt;br/&gt;자체 서명"]
+    end
+    subgraph M2["마운트 pki_int/ (중간, max 5년)"]
+        I["issuer: Lab Intermediate CA"]
+        RO["role: web&lt;br/&gt;allowed_domains=lab.internal&lt;br/&gt;max_ttl=72h"]
+        CRL["CRL · 발급 기록"]
+    end
+    R -- "CSR에 서명" --&gt; I
+    RO --&gt; I
+    I -- "발급 (1h~72h)" --&gt; L["api.lab.internal 인증서"]
+    I --&gt; CRL
+    C["클라이언트&lt;br/&gt;루트 CA만 신뢰"] -. "leaf → 중간 → 루트 확인" .-&gt; L</code></pre>
+<p><strong>그림 6-2. 물리 구조: 인증서와 키 파일이 놓이는 곳</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph SRVH["서버 컨테이너"]
+        PKI["pki/ · pki_int/ 엔진"]
+        CAKEY[("CA 개인 키&lt;br/&gt;저장소 안, 밖으로 안 나감")]
+        CRL[("CRL · 발급 기록")]
+    end
+    subgraph WEB["웹 서버 api.lab.internal"]
+        LEAF[("leaf 인증서 + 개인 키&lt;br/&gt;1h~72h")]
+        TLS["TLS 리스너 :443"]
+    end
+    subgraph CLIH["클라이언트 호스트"]
+        TRUST[("신뢰 저장소&lt;br/&gt;Lab Root CA만")]
+        CLIENT["curl"]
+    end
+    WEB --&gt;|"issue 요청"| PKI
+    PKI --&gt;|"서명"| CAKEY
+    PKI --&gt;|"발급 기록"| CRL
+    PKI --&gt;|"인증서 반환"| LEAF
+    TLS --&gt;|"읽기"| LEAF
+    CLIENT --&gt;|"TLS 연결"| TLS
+    CLIENT --&gt;|"사슬 검증"| TRUST
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PKI,TLS,CLIENT proc
+    class CAKEY,CRL,LEAF,TRUST store</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성</th>
+<th>하는 일</th>
+<th>확인 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PKI 마운트</td>
+<td>CA 하나 이상을 담는 엔진. 루트와 중간을 다른 마운트에 둠</td>
+<td><code>api GET sys/mounts/pki_int</code></td>
+</tr>
+<tr>
+<td><code>max_lease_ttl</code> (마운트)</td>
+<td>이 마운트가 발급할 수 있는 최대 유효기간</td>
+<td><code>sys/mounts/&lt;m&gt;/tune</code></td>
+</tr>
+<tr>
+<td>issuer</td>
+<td>CA 인증서와 키. 기본 issuer가 발급에 쓰임</td>
+<td><code>api LIST pki_int/issuers</code></td>
+</tr>
+<tr>
+<td>role</td>
+<td>발급 규칙 (도메인, TTL, 키 종류)</td>
+<td><code>api GET pki_int/roles/web</code></td>
+</tr>
+<tr>
+<td>config/urls</td>
+<td>인증서에 넣을 CA·CRL 주소</td>
+<td><code>api GET pki/config/urls</code></td>
+</tr>
+<tr>
+<td>인증서 저장소</td>
+<td>발급 기록(일련번호). tidy로 정리</td>
+<td><code>api LIST pki_int/certs</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름-발급부터-폐기까지">3. 동작 흐름: 발급부터 폐기까지<a class="headerlink" href="#3-동작-흐름-발급부터-폐기까지" title="Permanent link">&para;</a></h2>
+<p><strong>그림 6-3. 동작 흐름: 발급부터 폐기까지</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant S as 서비스(api)
+    participant P as pki_int
+    participant C as 클라이언트
+    S-&gt;&gt;P: POST pki_int/issue/web {common_name, ttl}
+    P-&gt;&gt;P: role 검사 (도메인, max_ttl)
+    P-&gt;&gt;P: 키 생성 · 중간 CA로 서명 · 일련번호 기록
+    P--&gt;&gt;S: certificate + private_key + ca_chain
+    S-&gt;&gt;C: TLS 핸드셰이크 (leaf + 중간 인증서)
+    C-&gt;&gt;C: 루트까지 서명 확인 · 만료 확인
+    Note over S,P: 키 유출 의심
+    S-&gt;&gt;P: POST pki_int/revoke {serial_number}
+    P-&gt;&gt;P: CRL 재생성
+    C-&gt;&gt;P: GET pki_int/crl
+    C-&gt;&gt;C: 일련번호가 CRL에 있음 → 거절</code></pre>
+<p><code>issue</code>는 <strong>개인키를 서버가 만들어서 돌려줍니다.</strong> 개인키를 밖에서 만들고 싶으면 <code>sign/&lt;role&gt;</code>에 CSR을 보냅니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>API</th>
+<th>메모</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>루트 CA 생성</td>
+<td><code>POST pki/root/generate/internal</code></td>
+<td><code>internal</code>은 키를 안 돌려줌, <code>exported</code>는 돌려줌</td>
+</tr>
+<tr>
+<td>중간 CA CSR</td>
+<td><code>POST pki_int/intermediate/generate/internal</code></td>
+<td></td>
+</tr>
+<tr>
+<td>CSR 서명</td>
+<td><code>POST pki/root/sign-intermediate</code></td>
+<td>루트 마운트에서</td>
+</tr>
+<tr>
+<td>서명된 인증서 넣기</td>
+<td><code>POST pki_int/intermediate/set-signed</code></td>
+<td></td>
+</tr>
+<tr>
+<td>role</td>
+<td><code>POST pki_int/roles/&lt;r&gt;</code></td>
+<td><code>allowed_domains</code>, <code>allow_subdomains</code>, <code>max_ttl</code>, <code>key_type</code></td>
+</tr>
+<tr>
+<td>발급</td>
+<td><code>POST pki_int/issue/&lt;r&gt;</code></td>
+<td>키+인증서</td>
+</tr>
+<tr>
+<td>CSR로 발급</td>
+<td><code>POST pki_int/sign/&lt;r&gt;</code></td>
+<td>키는 내가 보관</td>
+</tr>
+<tr>
+<td>폐기</td>
+<td><code>POST pki_int/revoke</code></td>
+<td>일련번호</td>
+</tr>
+<tr>
+<td>CRL·CA 받기</td>
+<td><code>GET pki_int/crl/pem</code>, <code>GET pki/ca/pem</code></td>
+<td>토큰 없이 읽을 수 있음</td>
+</tr>
+<tr>
+<td>정리</td>
+<td><code>POST pki_int/tidy</code></td>
+<td>만료 + <code>safety_buffer</code> 지난 기록 삭제</td>
+</tr>
+<tr>
+<td>ACME</td>
+<td><code>POST pki_int/config/acme {"enabled":true}</code></td>
+<td><code>pki_int/acme/directory</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>예상 출력은 OpenBao 2.7.3, Vault 2.2.2에서 실측했습니다. 일련번호·날짜는 실행마다 다릅니다. <code>openssl</code>이 필요합니다 (<code>sudo apt install -y openssl</code> 또는 <code>sudo dnf install -y openssl</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PRODUCT</span><span class="o">=</span>openbao<span class="w">   </span><span class="c1"># 또는 vault</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">source</span><span class="w"> </span>secrets-management/shared/labs/env.sh
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>lab_up
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>/tmp/pki-lab<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/tmp/pki-lab
+</code></pre></div>
+<p><code>cd</code> 이후에도 <code>api</code> 함수는 그대로 쓸 수 있습니다.</p>
+<h3 id="lab-6-1-루트-ca">LAB 6-1. 루트 CA<a class="headerlink" href="#lab-6-1-루트-ca" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>api<span class="w"> </span>POST<span class="w"> </span>sys/mounts/pki<span class="w"> </span><span class="s1">'{"type":"pki","config":{"max_lease_ttl":"87600h"}}'</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>api<span class="w"> </span>POST<span class="w"> </span>pki/root/generate/internal<span class="w"> </span><span class="s1">'{"common_name":"Lab Root CA","ttl":"87600h","issuer_name":"root-2026"}'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.certificate<span class="w"> </span>&gt;<span class="w"> </span>root.pem
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>openssl<span class="w"> </span>x509<span class="w"> </span>-in<span class="w"> </span>root.pem<span class="w"> </span>-noout<span class="w"> </span>-subject<span class="w"> </span>-issuer<span class="w"> </span>-dates
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>api<span class="w"> </span>POST<span class="w"> </span>pki/config/urls<span class="w"> </span><span class="s2">"{\"issuing_certificates\":\"http://</span><span class="nv">$LAB_NAME</span><span class="s2">:8200/v1/pki/ca\",\"crl_distribution_points\":\"http://</span><span class="nv">$LAB_NAME</span><span class="s2">:8200/v1/pki/crl\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data.crl_distribution_points'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>subject=CN = Lab Root CA
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>issuer=CN = Lab Root CA
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>notBefore=Dec  6 08:32:16 2026 GMT
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>notAfter=Dec  3 08:32:46 2036 GMT
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>["http://seclab-openbao:8200/v1/pki/crl"]
+</code></pre></div>
+<p>subject와 issuer가 같으면 자체 서명(루트)입니다.</p>
+<h3 id="lab-6-2-중간-ca">LAB 6-2. 중간 CA<a class="headerlink" href="#lab-6-2-중간-ca" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>api<span class="w"> </span>POST<span class="w"> </span>sys/mounts/pki_int<span class="w"> </span><span class="s1">'{"type":"pki","config":{"max_lease_ttl":"43800h"}}'</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/intermediate/generate/internal<span class="w"> </span><span class="s1">'{"common_name":"Lab Intermediate CA"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.csr<span class="w"> </span>&gt;<span class="w"> </span>int.csr
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>head<span class="w"> </span>-1<span class="w"> </span>int.csr
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>api<span class="w"> </span>POST<span class="w"> </span>pki/root/sign-intermediate<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>jq<span class="w"> </span>-n<span class="w"> </span>--rawfile<span class="w"> </span>csr<span class="w"> </span>int.csr<span class="w"> </span><span class="s1">'{csr:$csr,ttl:"43800h"}'</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.certificate<span class="w"> </span>&gt;<span class="w"> </span>int.pem
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>openssl<span class="w"> </span>x509<span class="w"> </span>-in<span class="w"> </span>int.pem<span class="w"> </span>-noout<span class="w"> </span>-subject<span class="w"> </span>-issuer
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/intermediate/set-signed<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>jq<span class="w"> </span>-n<span class="w"> </span>--rawfile<span class="w"> </span>c<span class="w"> </span>int.pem<span class="w"> </span><span class="s1">'{certificate:$c}'</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data.imported_issuers|length'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>-----BEGIN CERTIFICATE REQUEST-----
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>subject=CN = Lab Intermediate CA
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>issuer=CN = Lab Root CA
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>1
+</code></pre></div>
+<p>중간 CA의 개인키는 <code>pki_int</code> 안에서 만들어져 밖으로 나오지 않았습니다. 루트는 CSR에 서명만 했습니다.</p>
+<h3 id="lab-6-3-role-만들고-발급하기">LAB 6-3. role 만들고 발급하기<a class="headerlink" href="#lab-6-3-role-만들고-발급하기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/roles/web<span class="w"> </span><span class="s1">'{"allowed_domains":"lab.internal","allow_subdomains":true,"max_ttl":"72h","ttl":"24h"}'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data|{allowed_domains,allow_subdomains,max_ttl,ttl,key_type}'</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/issue/web<span class="w"> </span><span class="s1">'{"common_name":"api.lab.internal","ttl":"1h"}'</span><span class="w"> </span>&gt;<span class="w"> </span>leaf.json
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data|{serial_number,expiration,private_key_type,ca_chain_len:(.ca_chain|length)}'</span><span class="w"> </span>leaf.json
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>jq<span class="w"> </span>-r<span class="w"> </span>.data.certificate<span class="w"> </span>leaf.json<span class="w"> </span>&gt;<span class="w"> </span>leaf.pem
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>openssl<span class="w"> </span>x509<span class="w"> </span>-in<span class="w"> </span>leaf.pem<span class="w"> </span>-noout<span class="w"> </span>-subject<span class="w"> </span>-issuer<span class="w"> </span>-dates<span class="w"> </span>-ext<span class="w"> </span>subjectAltName
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>{"allowed_domains":["lab.internal"],"allow_subdomains":true,"max_ttl":259200,"ttl":86400,"key_type":"rsa"}
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>{"serial_number":"18:5b:47:9a:0a:c2:f1:c8:e4:4f:0b:82:63:b1:7f:db:27:c4:26:6c","expiration":1796549566,"private_key_type":"rsa","ca_chain_len":1}
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>subject=CN = api.lab.internal
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>issuer=CN = Lab Intermediate CA
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>notBefore=Dec  6 08:32:17 2026 GMT
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>notAfter=Dec  6 09:32:46 2026 GMT
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>X509v3 Subject Alternative Name:
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    DNS:api.lab.internal
+</code></pre></div>
+<p><code>max_ttl</code> 259200초 = 72시간. 응답에 <code>private_key</code>도 들어 있으니 <code>leaf.json</code>은 실습 후 지웁니다.</p>
+<h3 id="lab-6-4-신뢰-사슬-검증">LAB 6-4. 신뢰 사슬 검증<a class="headerlink" href="#lab-6-4-신뢰-사슬-검증" title="Permanent link">&para;</a></h3>
+<!-- lab: expect-fail -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>openssl<span class="w"> </span>verify<span class="w"> </span>-CAfile<span class="w"> </span>root.pem<span class="w"> </span>-untrusted<span class="w"> </span>int.pem<span class="w"> </span>leaf.pem
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>openssl<span class="w"> </span>verify<span class="w"> </span>-CAfile<span class="w"> </span>root.pem<span class="w"> </span>leaf.pem
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>leaf.pem: OK
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>CN = api.lab.internal
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>error 20 at 0 depth lookup: unable to get local issuer certificate
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>error leaf.pem: verification failed
+</code></pre></div>
+<p>클라이언트가 루트만 믿더라도, 서버가 중간 인증서를 함께 보내야 검증이 됩니다. 두 번째 명령이 "서버가 중간 인증서를 안 보낸" 상황입니다.</p>
+<h3 id="lab-6-5-role이-막는-요청">LAB 6-5. role이 막는 요청<a class="headerlink" href="#lab-6-5-role이-막는-요청" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/issue/web<span class="w"> </span><span class="s1">'{"common_name":"evil.example.com"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/issue/web<span class="w"> </span><span class="s1">'{"common_name":"api.lab.internal","ttl":"100h"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.warnings'</span>
+</code></pre></div>
+<p>예상 출력 (OpenBao):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{"errors":["common name evil.example.com not allowed by this role"]}
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>["TTL \"100h0m0s\" is longer than permitted maxTTL \"72h0m0s\", so maxTTL is being used"]
+</code></pre></div>
+<p>허용 도메인 밖은 거절, 너무 긴 TTL은 <strong>거절이 아니라 72시간으로 깎아서</strong> 발급합니다. Vault는 같은 경고가 두 번 들어 있습니다.</p>
+<h3 id="lab-6-6-폐기와-crl">LAB 6-6. 폐기와 CRL<a class="headerlink" href="#lab-6-6-폐기와-crl" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nv">SER</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span>.data.serial_number<span class="w"> </span>leaf.json<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SER</span><span class="s2">"</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/revoke<span class="w"> </span><span class="s2">"{\"serial_number\":\"</span><span class="nv">$SER</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data|{state,revocation_time_rfc3339}'</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>curl<span class="w"> </span>-s<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$ADDR</span><span class="s2">/v1/pki_int/crl/pem"</span><span class="w"> </span>&gt;<span class="w"> </span>crl.pem
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>openssl<span class="w"> </span>crl<span class="w"> </span>-in<span class="w"> </span>crl.pem<span class="w"> </span>-noout<span class="w"> </span>-text<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"Issuer|Serial Number|Revocation Date"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-3
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>openssl<span class="w"> </span>verify<span class="w"> </span>-crl_check<span class="w"> </span>-CRLfile<span class="w"> </span>crl.pem<span class="w"> </span>-CAfile<span class="w"> </span>root.pem<span class="w"> </span>-untrusted<span class="w"> </span>int.pem<span class="w"> </span>leaf.pem
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>api<span class="w"> </span>LIST<span class="w"> </span>pki_int/certs/revoked<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.data.keys
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>18:5b:47:9a:0a:c2:f1:c8:e4:4f:0b:82:63:b1:7f:db:27:c4:26:6c
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>{"state":"revoked","revocation_time_rfc3339":"2026-12-06T08:32:47.189326976Z"}
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>        Issuer: CN = Lab Intermediate CA
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    Serial Number: 185B479A0AC2F1C8E44F0B8263B17FDB27C4266C
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>        Revocation Date: Dec  6 08:32:47 2026 GMT
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>CN = api.lab.internal
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>error 23 at 0 depth lookup: certificate revoked
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>error leaf.pem: verification failed
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>["18:5b:47:9a:0a:c2:f1:c8:e4:4f:0b:82:63:b1:7f:db:27:c4:26:6c"]
+</code></pre></div>
+<p>같은 인증서인데 CRL을 확인하는 클라이언트는 이제 거절합니다. CRL을 <strong>확인하지 않는</strong> 클라이언트는 만료 때까지 계속 받아들입니다. 그래서 짧은 TTL이 중요합니다.</p>
+<h3 id="lab-6-7-짧은-인증서와-tidy">LAB 6-7. 짧은 인증서와 tidy<a class="headerlink" href="#lab-6-7-짧은-인증서와-tidy" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/issue/web<span class="w"> </span><span class="s1">'{"common_name":"short.lab.internal","ttl":"5s"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.serial_number
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>api<span class="w"> </span>LIST<span class="w"> </span>pki_int/certs<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.data.keys|length'</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>sleep<span class="w"> </span><span class="m">8</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/tidy<span class="w"> </span><span class="s1">'{"tidy_cert_store":true,"tidy_revoked_certs":true,"safety_buffer":"1s"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.warnings
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>sleep<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>api<span class="w"> </span>GET<span class="w"> </span>pki_int/tidy-status<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data|{state,cert_store_deleted_count,revoked_cert_deleted_count}'</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>api<span class="w"> </span>LIST<span class="w"> </span>pki_int/certs<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.data.keys|length'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>2c:c9:c7:37:98:3f:b5:fe:5b:cf:5d:82:f8:91:ae:3e:58:79:86:cb
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>3
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>["Tidy operation successfully started. Any information from the operation will be printed to OpenBao's server logs."]
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>{"state":"Finished","cert_store_deleted_count":1,"revoked_cert_deleted_count":0}
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>2
+</code></pre></div>
+<p>5초짜리 인증서 기록 1개가 지워졌습니다. 폐기한 1시간짜리는 아직 만료 전이라 남아 있습니다. 운영에서는 <code>safety_buffer</code>를 기본 72시간처럼 넉넉히 두고 <code>auto-tidy</code>로 주기 실행합니다.</p>
+<h3 id="lab-6-8-acme-켜-보기">LAB 6-8. ACME 켜 보기<a class="headerlink" href="#lab-6-8-acme-켜-보기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/config/cluster<span class="w"> </span><span class="s2">"{\"path\":\"http://</span><span class="nv">$LAB_NAME</span><span class="s2">:8200/v1/pki_int\",\"aia_path\":\"http://</span><span class="nv">$LAB_NAME</span><span class="s2">:8200/v1/pki_int\"}"</span><span class="w"> </span>&gt;/dev/null
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>api<span class="w"> </span>POST<span class="w"> </span>sys/mounts/pki_int/tune<span class="w"> </span><span class="s1">'{"allowed_response_headers":["Last-Modified","Location","Replay-Nonce","Link"],"passthrough_request_headers":["If-Modified-Since"]}'</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>api<span class="w"> </span>POST<span class="w"> </span>pki_int/config/acme<span class="w"> </span><span class="s1">'{"enabled":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data|{enabled}'</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>curl<span class="w"> </span>-s<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$ADDR</span><span class="s2">/v1/pki_int/acme/directory"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>keys
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>{"enabled":true}
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>["keyChange","meta","newAccount","newNonce","newOrder","revokeCert"]
+</code></pre></div>
+<p>이 주소(<code>.../v1/pki_int/acme/directory</code>)를 certbot·cert-manager에 넣으면 사람이 손대지 않고 발급·갱신합니다. 실제 발급은 도메인 소유 확인(HTTP-01 등)을 위해 ACME 서버가 그 도메인에 접속할 수 있어야 해서 이 LAB에서는 디렉터리 확인까지만 합니다.</p>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nb">cd</span><span class="w"> </span>-<span class="w"> </span>&gt;/dev/null<span class="p">;</span><span class="w"> </span>rm<span class="w"> </span>-rf<span class="w"> </span>/tmp/pki-lab
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>lab_down
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>인증서 TTL은 CA 만료를 넘지 못함</td>
+<td>중간 CA가 1년 남았으면 그 이상 발급 불가, 경고 또는 거절</td>
+<td>중간 CA를 만료 훨씬 전에 새 issuer로 교체</td>
+</tr>
+<tr>
+<td>발급 기록이 저장소에 쌓임</td>
+<td>짧은 TTL로 대량 발급하면 저장소·Raft 스냅샷이 커짐</td>
+<td>auto-tidy, 또는 role에 <code>no_store:true</code>(이 경우 일련번호로 폐기 불가)</td>
+</tr>
+<tr>
+<td>CRL은 클라이언트가 확인해야 효과</td>
+<td>많은 클라이언트가 CRL을 안 봄</td>
+<td>짧은 TTL(시간~일 단위)이 1차 방어</td>
+</tr>
+<tr>
+<td>CRL이 커지면 느려짐</td>
+<td>폐기가 많으면 CRL 다운로드·재생성이 무거워짐</td>
+<td>tidy로 만료된 폐기 기록 제거, 필요하면 OCSP</td>
+</tr>
+<tr>
+<td><code>issue</code>는 개인키가 응답에 실림</td>
+<td>응답 로그에 남으면 유출</td>
+<td>개인키를 직접 만들려면 <code>sign</code> + CSR. 앱 쪽에서 응답 로깅 금지</td>
+</tr>
+<tr>
+<td>루트 키를 서버 안에서 만들면 내보낼 수 없음</td>
+<td>서버를 잃으면 루트도 잃음</td>
+<td>루트는 오프라인 생성 후 import, 또는 스냅샷 백업(08 강의)</td>
+</tr>
+<tr>
+<td>ACME는 외부 접근 필요</td>
+<td>ACME 서버와 대상 서버가 서로 닿아야 함</td>
+<td>내부망 전용 도메인은 DNS-01 또는 API 직접 발급</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>common name ... not allowed by this role</code></td>
+<td>role의 <code>allowed_domains</code>, <code>allow_subdomains</code>, <code>allow_bare_domains</code></td>
+</tr>
+<tr>
+<td>요청한 TTL보다 짧게 나옴</td>
+<td>응답 <code>warnings</code>. role <code>max_ttl</code>, 마운트 <code>max_lease_ttl</code>, CA 남은 기간</td>
+</tr>
+<tr>
+<td><code>unable to get local issuer certificate</code></td>
+<td>중간 인증서(<code>ca_chain</code>)를 함께 보내는가, 클라이언트가 루트를 신뢰하는가</td>
+</tr>
+<tr>
+<td>폐기했는데 접속됨</td>
+<td>클라이언트가 CRL/OCSP를 확인하는가, 캐시된 CRL의 다음 갱신 시각</td>
+</tr>
+<tr>
+<td><code>no default issuer currently configured</code></td>
+<td><code>set-signed</code>를 했는가 (<code>api GET pki_int/config/issuers</code>)</td>
+</tr>
+<tr>
+<td>ACME directory 404</td>
+<td><code>config/acme</code> enabled, <code>config/cluster</code> path 설정</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-vault와-openbao-차이">8. Vault와 OpenBao 차이<a class="headerlink" href="#8-vault와-openbao-차이" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>OpenBao 2.7.3</th>
+<th>Vault 2.2.2 Community</th>
+<th>실측</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>기본 PKI API (루트·중간·role·issue·revoke·CRL·tidy·ACME)</td>
+<td>같음</td>
+<td>같음</td>
+<td>LAB 6-1~6-8 결과 동일</td>
+</tr>
+<tr>
+<td>TTL 초과 경고</td>
+<td>1번</td>
+<td>같은 경고가 2번</td>
+<td>LAB 6-5</td>
+</tr>
+<tr>
+<td>ML-DSA CA 키</td>
+<td><code>key_type=mldsa</code> + <code>key_bits</code> 44/65/87 → 각각 ML-DSA-44/65/87 인증서</td>
+<td><code>key_type=ml-dsa</code>로 생성됨. <code>key_bits</code> 값과 관계없이 ML-DSA-44로 생성됨</td>
+<td>인증서 OID 2.16.840.1.101.3.4.3.17/18/19 확인</td>
+</tr>
+<tr>
+<td>외부 KMS·HSM에 CA 키 보관</td>
+<td>KMS 플러그인 (2.7 신규)</td>
+<td>Managed Keys (Enterprise)</td>
+<td>문서 확인, LAB 미실행</td>
+</tr>
+<tr>
+<td>고급 기능</td>
+<td>오픈소스에 포함</td>
+<td>CIEPS·공인 CA 연동 등은 Enterprise</td>
+<td>릴리스 노트</td>
+</tr>
+</tbody>
+</table>
+<p>ML-DSA 인증서는 OpenSSL 3.5 이상에서만 검증됩니다. Ubuntu 24.04 기본 OpenSSL 3.0은 키 알고리즘을 OID 숫자로만 보여 줍니다.</p>
+<h2 id="더-보기">더 보기<a class="headerlink" href="#더-보기" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://developer.hashicorp.com/vault/docs/secrets/pki">Vault PKI 엔진</a> · <a href="https://developer.hashicorp.com/vault/docs/secrets/pki/setup">PKI 설정 가이드(루트·중간)</a></li>
+<li><a href="https://openbao.org/docs/secrets/pki/">OpenBao PKI 엔진</a> · <a href="https://openbao.org/docs/secrets/pki/considerations/">OpenBao PKI 사용 고려사항(TTL·CRL·tidy)</a></li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>루트 CA로 서버 인증서를 직접 발급하지 않고 중간 CA를 두는 이유는?</li>
+<li>인증서 TTL을 24시간으로 두면 CRL이 필요 없을까요?</li>
+<li>role의 <code>max_ttl</code>이 72h인데 앱이 <code>ttl=100h</code>를 요청했습니다. 결과는?</li>
+<li>하루 10만 건씩 1시간짜리 인증서를 발급합니다. 몇 주 뒤 무엇이 문제가 되고 어떻게 막나요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 발급 키가 유출되면 그 CA를 폐기하고 새로 만들어야 합니다. 중간 CA라면 루트로 새 중간 CA만 서명하면 되지만, 루트가 유출되면 모든 클라이언트의 신뢰 설정을 바꿔야 합니다. 루트는 거의 쓰지 않아야 안전합니다.
+2. 필요성이 크게 줄지만 0은 아닙니다. 유출 직후 24시간 동안은 CRL/OCSP를 확인하는 클라이언트만 막을 수 있습니다. 대신 대부분의 운영은 "짧은 TTL + 필요 시 폐기"로 갑니다.
+3. 거절되지 않고 72시간짜리로 발급되며 응답 `warnings`에 이유가 적힙니다.
+4. 발급 기록이 저장소에 계속 쌓여 저장소와 스냅샷이 커지고 느려집니다. auto-tidy로 만료 기록을 정리하거나, 폐기할 일이 없는 용도라면 role에 `no_store:true`를 씁니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../05-transit/" class="md-footer__link md-footer__link--prev" aria-label="이전: 05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../07-audit-agent/" class="md-footer__link md-footer__link--next" aria-label="다음: 07. 감사 로그·Agent 딥다이브: 누가 무엇을 읽었는지 남기고, 앱은 비밀을 파일로 받기">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                07. 감사 로그·Agent 딥다이브: 누가 무엇을 읽었는지 남기고, 앱은 비밀을 파일로 받기
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

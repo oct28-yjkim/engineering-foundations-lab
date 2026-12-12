@@ -1,0 +1,3808 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/databases/clickhouse/lessons/04-insert-merge-mutation/">
+      
+      
+        <link rel="prev" href="../03-query-execution/">
+      
+      
+        <link rel="next" href="../05-engines-and-mv/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>04. INSERT·merge·mutation 딥다이브 — 쓰기는 새 part, 고치기는 다시 쓰기 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#04-insertmergemutation-딥다이브--쓰기는-새-part-고치기는-다시-쓰기" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              04. INSERT·merge·mutation 딥다이브 — 쓰기는 새 part, 고치기는 다시 쓰기
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터베이스
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/environment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습 환경
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../duckdb/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DuckDB
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../postgresql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../mysql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    ClickHouse
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_6_3" id="__nav_4_6_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_6_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. ClickHouse 한눈에 보기 — 구성 요소와 첫 쿼리
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-columns-and-types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 열 저장과 자료형 딥다이브 — 읽는 열만 읽고, 작게 저장하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-mergetree-parts-index/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. MergeTree 딥다이브 — part·granule·정렬 키로 읽을 범위 줄이기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-query-execution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 쿼리 실행 딥다이브 — SQL 한 줄이 여러 스레드의 작업이 되기까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. INSERT·merge·mutation 딥다이브 — 쓰기는 새 part, 고치기는 다시 쓰기
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. INSERT·merge·mutation 딥다이브 — 쓰기는 새 part, 고치기는 다시 쓰기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-insert부터-merge-mutation까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: INSERT부터 merge, mutation까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-insert-한-번--part-하나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. INSERT 한 번 = part 하나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-merge로-part가-합쳐지는-과정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. merge로 part가 합쳐지는 과정
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-async-insert로-작은-insert-묶기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. async insert로 작은 INSERT 묶기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-mutation은-응답-뒤에-진행된다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. mutation은 응답 뒤에 진행된다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-5-경량-delete와-경량-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-5. 경량 DELETE와 경량 UPDATE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-6-재시도한-insert의-중복-막기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-6. 재시도한 INSERT의 중복 막기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-engines-and-mv/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. MergeTree 계열 엔진과 Materialized View 딥다이브 — merge가 대신 해 주는 일과 해 주지 않는 일
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-joins-and-aggregation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. JOIN·집계·근사 딥다이브 — 오른쪽 테이블은 메모리로, 고유 수는 요약으로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 운영·장애 훈련 딥다이브 — system 테이블로 원인 좁히고 되돌리기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse 실력 검증과 종합 프로젝트
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse 운영 실습: query·part·merge·replica로 원인 좁히기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실행 바이너리와 연결하는 ClickHouse 소스 읽기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/01-foundations-and-types/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../neo4j/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neo4j
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../db-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DB 내부 구조
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../olap-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OLAP 내부 구조
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../benchmarks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    벤치마크
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-insert부터-merge-mutation까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: INSERT부터 merge, mutation까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-insert-한-번--part-하나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. INSERT 한 번 = part 하나
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-merge로-part가-합쳐지는-과정" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. merge로 part가 합쳐지는 과정
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-async-insert로-작은-insert-묶기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. async insert로 작은 INSERT 묶기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-mutation은-응답-뒤에-진행된다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. mutation은 응답 뒤에 진행된다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-5-경량-delete와-경량-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-5. 경량 DELETE와 경량 UPDATE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-6-재시도한-insert의-중복-막기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-6. 재시도한 INSERT의 중복 막기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/databases/clickhouse/lessons/04-insert-merge-mutation.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="04-insertmergemutation-딥다이브--쓰기는-새-part-고치기는-다시-쓰기">04. INSERT·merge·mutation 딥다이브 — 쓰기는 새 part, 고치기는 다시 쓰기<a class="headerlink" href="#04-insertmergemutation-딥다이브--쓰기는-새-part-고치기는-다시-쓰기" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../03-query-execution/">← 03 쿼리 실행</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../05-engines-and-mv/">다음: 05 Replacing·Aggregating·MV →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://clickhouse.com/docs/guides/inserting-data">공식 문서</a></p>
+<p><strong>한 줄 요약:</strong> MergeTree는 <strong>INSERT 한 번마다 정렬된 새 part(폴더)를 만들고</strong>, 뒤에서 작은 part들을 큰 part로 합칩니다(merge). 이미 쓴 데이터를 고치는 <code>ALTER UPDATE/DELETE</code>는 <strong>part를 통째로 다시 쓰는 비동기 작업(mutation)</strong>이고, <code>DELETE FROM</code>·<code>UPDATE</code>(경량)는 표시만 해 두고 나중에 정리합니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>INSERT 횟수와 part 수의 관계를 <code>system.parts</code>로 확인하고, 작은 INSERT를 자주 하면 왜 위험한지 설명합니다.</li>
+<li>merge 전후 part 이름(<code>all_1_6_1</code>)의 숫자가 무엇을 뜻하는지 읽습니다.</li>
+<li><code>async_insert</code>로 작은 INSERT 10번을 part 1개로 묶어 봅니다.</li>
+<li>mutation이 응답 뒤에 진행됨을 <code>system.mutations</code>로 확인하고, 경량 DELETE/UPDATE와의 차이를 실측합니다.</li>
+<li>같은 INSERT를 재시도했을 때 중복을 막는 조건을 확인합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Part</td>
+<td>정리된 서류 묶음 한 권</td>
+<td>정렬 키 순서로 저장된 데이터 폴더. INSERT 블록 하나가 part 하나가 됨</td>
+</tr>
+<tr>
+<td>Block</td>
+<td>한 번에 넘기는 서류 뭉치</td>
+<td>INSERT로 들어온 행 묶음. 기본 약 100만 행(<code>max_insert_block_size</code>)마다 나뉨</td>
+</tr>
+<tr>
+<td>Merge</td>
+<td>얇은 묶음 여러 권을 두꺼운 한 권으로 다시 제본</td>
+<td>같은 파티션의 part들을 합쳐 새 part를 만들고 옛 part는 비활성으로 돌림</td>
+</tr>
+<tr>
+<td>Part 이름 <code>all_1_6_1</code></td>
+<td>권 번호표</td>
+<td><code>파티션_시작블록_끝블록_merge단계</code>. 뒤에 <code>_12</code>가 붙으면 적용된 mutation 번호</td>
+</tr>
+<tr>
+<td><code>OPTIMIZE ... FINAL</code></td>
+<td>지금 당장 전부 한 권으로 제본</td>
+<td>merge를 강제로 실행. 큰 테이블에선 비쌈</td>
+</tr>
+<tr>
+<td>Async insert</td>
+<td>택배를 모아 한 번에 발송</td>
+<td>서버가 작은 INSERT를 메모리 버퍼에 모았다가 한 part로 씀</td>
+</tr>
+<tr>
+<td>Mutation</td>
+<td>책 전체를 다시 인쇄</td>
+<td><code>ALTER TABLE ... UPDATE/DELETE</code>. 해당 part를 새로 써서 교체. 응답 뒤 백그라운드 진행</td>
+</tr>
+<tr>
+<td>경량 DELETE</td>
+<td>해당 줄에 "삭제" 도장</td>
+<td><code>DELETE FROM</code>. 숨김 열 <code>_row_exists</code>를 0으로 표시, 실제 제거는 merge 때</td>
+</tr>
+<tr>
+<td>경량 UPDATE</td>
+<td>수정 메모를 따로 끼워 두기</td>
+<td><code>UPDATE ... SET</code>. 바뀐 행만 담은 patch part를 만들고 읽을 때 덧씌움</td>
+</tr>
+<tr>
+<td>Insert 중복 제거</td>
+<td>같은 송장 번호 택배는 한 번만 받기</td>
+<td>같은 블록(또는 같은 token)이 다시 오면 무시. 비복제 테이블은 기본 꺼짐</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 4-1. 논리 구조: INSERT 블록·part·merge·mutation의 관계</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    I1["INSERT (블록)"] --&gt; P1["part all_1_1_0"]
+    I2["INSERT"] --&gt; P2["part all_2_2_0"]
+    I3["INSERT"] --&gt; P3["part all_3_3_0"]
+    AI["작은 INSERT 여러 개&lt;br/&gt;async_insert=1"] --&gt; BUF["서버 버퍼&lt;br/&gt;200ms 또는 10MiB"] --&gt; P4["part all_4_4_0"]
+    P1 &amp; P2 &amp; P3 &amp; P4 --&gt; MG["Background merge"]
+    MG --&gt; PM["part all_1_4_1&lt;br/&gt;(옛 part는 비활성 → 약 8분 뒤 삭제)"]
+    PM --&gt; MU["Mutation&lt;br/&gt;ALTER UPDATE/DELETE"] --&gt; PN["part all_1_4_1_5&lt;br/&gt;(다시 쓴 part)"]
+    PM --&gt; LW["경량 DELETE/UPDATE"] --&gt; MK["_row_exists 표시 / patch part"]</code></pre>
+<p><strong>그림 4-2. 물리 구조: merge 중 디스크의 part 디렉터리</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph DIR["/var/lib/clickhouse/store/… 테이블 디렉터리"]
+        A1["all_1_1_0/"]
+        A2["all_2_2_0/"]
+        A3["all_3_3_0/"]
+        TMP["tmp_merge_all_1_3_1/&lt;br/&gt;merge 중 임시"]
+        N["all_1_3_1/&lt;br/&gt;merge 결과"]
+    end
+    BG["백그라운드 merge 스레드 풀"] -- "읽기" --&gt; A1
+    BG -- "읽기" --&gt; A2
+    BG -- "읽기" --&gt; A3
+    BG -- "쓰기" --&gt; TMP
+    TMP -- "이름을 바꿔 활성화" --&gt; N
+    A1 -. "비활성 → old_parts_lifetime 약 8분 뒤 삭제" .-&gt; GONE["삭제"]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class BG proc
+    class A1,A2,A3,TMP,N store</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성</th>
+<th>하는 일</th>
+<th>확인 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INSERT 경로</td>
+<td>블록을 정렬·압축해 새 part로 기록, 끝나면 응답</td>
+<td><code>system.parts</code>(<code>active</code>, <code>rows</code>, <code>level</code>)</td>
+</tr>
+<tr>
+<td>Merge 스케줄러</td>
+<td>크기가 비슷한 part를 골라 합침, 파티션 경계는 넘지 않음</td>
+<td><code>system.merges</code>(진행 중), <code>system.part_log</code>(<code>MergeParts</code>)</td>
+</tr>
+<tr>
+<td>Async insert 버퍼</td>
+<td>같은 테이블·같은 설정의 작은 INSERT를 모아 한 번에 기록</td>
+<td><code>system.asynchronous_inserts</code>, <code>system.asynchronous_insert_log</code></td>
+</tr>
+<tr>
+<td>Mutation 큐</td>
+<td>ALTER UPDATE/DELETE를 part마다 차례로 적용</td>
+<td><code>system.mutations</code>(<code>is_done</code>, <code>parts_to_do</code>, <code>latest_fail_reason</code>)</td>
+</tr>
+<tr>
+<td>중복 제거 창</td>
+<td>최근 블록 해시(또는 token)를 기억해 같은 INSERT 무시</td>
+<td>테이블 설정 <code>non_replicated_deduplication_window</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름-insert부터-merge-mutation까지">3. 동작 흐름: INSERT부터 merge, mutation까지<a class="headerlink" href="#3-동작-흐름-insert부터-merge-mutation까지" title="Permanent link">&para;</a></h2>
+<p><strong>그림 4-3. 동작 흐름: INSERT부터 merge, mutation까지</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant S as 서버
+    participant D as 디스크(part)
+    participant M as Merge 스레드
+    participant Q as Mutation 큐
+    C-&gt;&gt;S: INSERT (행 1,000개)
+    S-&gt;&gt;S: 정렬 키로 정렬, 열별 압축
+    S-&gt;&gt;D: 새 part all_1_1_0 기록
+    S--&gt;&gt;C: 200 OK (이 시점에 조회 가능)
+    C-&gt;&gt;S: INSERT ×5 (각 1행)
+    S-&gt;&gt;D: part 5개 추가 (all_2_2_0 … all_6_6_0)
+    M-&gt;&gt;D: 작은 part 6개 선택 → 합쳐서 all_1_6_1
+    M-&gt;&gt;D: 옛 part 6개 비활성 (8분 뒤 삭제)
+    C-&gt;&gt;S: ALTER TABLE UPDATE ...
+    S-&gt;&gt;Q: mutation_10 등록
+    S--&gt;&gt;C: 200 OK (아직 적용 전)
+    Q-&gt;&gt;D: part마다 다시 쓰기 → all_1_9_2_10
+    Q-&gt;&gt;Q: is_done = 1</code></pre>
+<ul>
+<li>4단계: <strong>INSERT가 응답하면 그 데이터는 바로 조회됩니다.</strong> merge를 기다리지 않습니다.</li>
+<li>7단계: merge는 언제 할지 서버가 정합니다. 결과(행 값)는 바뀌지 않고 part 수만 줄어듭니다. 단, Replacing·Aggregating 같은 엔진은 merge 때 행을 합칩니다(05 강의).</li>
+<li>11단계: <code>ALTER ... UPDATE</code>는 <strong>등록만 하고 바로 응답합니다.</strong> 실제 적용은 12단계에서 일어나므로 직후에 조회하면 옛 값이 보일 수 있습니다.</li>
+</ul>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>명령 예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>part 목록</td>
+<td><code>SELECT name, rows, level FROM system.parts WHERE table = 't' AND active</code></td>
+</tr>
+<tr>
+<td>merge 잠시 멈춤 / 재개 (테이블 단위)</td>
+<td><code>SYSTEM STOP MERGES db.t</code>, <code>SYSTEM START MERGES db.t</code></td>
+</tr>
+<tr>
+<td>merge 강제</td>
+<td><code>OPTIMIZE TABLE db.t FINAL</code></td>
+</tr>
+<tr>
+<td>merge 기록</td>
+<td><code>SELECT * FROM system.part_log WHERE event_type = 'MergeParts'</code></td>
+</tr>
+<tr>
+<td>작은 INSERT 묶기</td>
+<td><code>INSERT ... SETTINGS async_insert = 1, wait_for_async_insert = 1</code></td>
+</tr>
+<tr>
+<td>무거운 수정·삭제(mutation)</td>
+<td><code>ALTER TABLE t UPDATE c = v WHERE ...</code>, <code>ALTER TABLE t DELETE WHERE ...</code></td>
+</tr>
+<tr>
+<td>mutation 끝날 때까지 기다리기</td>
+<td><code>SETTINGS mutations_sync = 1</code></td>
+</tr>
+<tr>
+<td>mutation 상태</td>
+<td><code>SELECT * FROM system.mutations WHERE table = 't'</code></td>
+</tr>
+<tr>
+<td>mutation 취소</td>
+<td><code>KILL MUTATION WHERE mutation_id = '...'</code></td>
+</tr>
+<tr>
+<td>경량 삭제</td>
+<td><code>DELETE FROM t WHERE ...</code></td>
+</tr>
+<tr>
+<td>경량 수정</td>
+<td><code>UPDATE t SET c = v WHERE ...</code> (테이블에 <code>enable_block_number_column = 1</code> 필요)</td>
+</tr>
+<tr>
+<td>INSERT 재시도 중복 막기</td>
+<td>테이블 <code>non_replicated_deduplication_window = 100</code> + <code>insert_deduplication_token</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>기준 버전: ClickHouse 26.8.56.12.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 저장소 루트에서</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">source</span><span class="w"> </span>databases/clickhouse/labs/env.sh
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>chq<span class="w"> </span><span class="s2">"CREATE DATABASE IF NOT EXISTS l04"</span>
+</code></pre></div>
+<h3 id="lab-4-1-insert-한-번--part-하나">LAB 4-1. INSERT 한 번 = part 하나<a class="headerlink" href="#lab-4-1-insert-한-번--part-하나" title="Permanent link">&para;</a></h3>
+<p>merge가 바로 일어나면 관찰이 어려우므로 <strong>이 테이블만</strong> merge를 멈춥니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>chq<span class="w"> </span><span class="s2">"CREATE TABLE l04.t (id UInt64, name String, amount UInt32) ENGINE = MergeTree ORDER BY id"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>chq<span class="w"> </span><span class="s2">"SYSTEM STOP MERGES l04.t"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.t SELECT number, concat('u', toString(number)), number % 100 FROM numbers(1000)"</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="m">5</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.t VALUES (</span><span class="k">$((</span><span class="m">1000</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">i</span><span class="k">))</span><span class="s2">, 'small</span><span class="nv">$i</span><span class="s2">', </span><span class="nv">$i</span><span class="s2">)"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>chq<span class="w"> </span><span class="s2">"SELECT name, rows, level FROM system.parts</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="s2">     WHERE database = 'l04' AND table = 't' AND active ORDER BY modification_time, name"</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="c1"># 300만 행을 INSERT 한 번으로</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.t SELECT number + 2000, 'big', 1 FROM numbers(3000000)"</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>chq<span class="w"> </span><span class="s2">"SELECT name, rows FROM system.parts</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="s2">     WHERE database = 'l04' AND table = 't' AND active AND rows &gt; 100000 ORDER BY name"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>all_1_1_0   1000    0
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>all_2_2_0   1   0
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>all_3_3_0   1   0
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>all_4_4_0   1   0
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>all_5_5_0   1   0
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>all_6_6_0   1   0
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>all_7_7_0
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>all_8_8_0
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>all_9_9_0
+</code></pre></div>
+<ul>
+<li>1행짜리 INSERT도 <strong>part를 하나씩</strong> 만듭니다. 초당 수백 번 1행씩 넣으면 part가 계속 쌓입니다.</li>
+<li>반대로 300만 행 INSERT 한 번은 약 100만 행 단위 블록으로 나뉘어 <strong>part 3개</strong>(<code>all_7_7_0</code>~<code>all_9_9_0</code>)가 됩니다. 세 part의 행 수(예: 776094, 1111953, 1111953)는 실행마다 배분이 달라서 위 출력에서 생략했습니다.</li>
+<li>이름 <code>all_7_7_0</code>: 파티션 없음(<code>all</code>), 블록 번호 7부터 7까지, merge 단계 0(갓 쓴 part).</li>
+</ul>
+<h3 id="lab-4-2-merge로-part가-합쳐지는-과정">LAB 4-2. merge로 part가 합쳐지는 과정<a class="headerlink" href="#lab-4-2-merge로-part가-합쳐지는-과정" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>chq<span class="w"> </span><span class="s2">"SYSTEM START MERGES l04.t"</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">5</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>chq<span class="w"> </span><span class="s2">"SELECT name, rows, level FROM system.parts</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="s2">     WHERE database = 'l04' AND table = 't' AND active ORDER BY name"</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>chq<span class="w"> </span><span class="s2">"OPTIMIZE TABLE l04.t FINAL"</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>chq<span class="w"> </span><span class="s2">"SELECT name, rows, level FROM system.parts WHERE database = 'l04' AND table = 't' AND active"</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>chq<span class="w"> </span><span class="s2">"SELECT countIf(active) AS active_parts, countIf(NOT active) AS old_parts</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="s2">     FROM system.parts WHERE database = 'l04' AND table = 't'"</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>chq<span class="w"> </span><span class="s2">"SYSTEM FLUSH LOGS"</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>chq<span class="w"> </span><span class="s2">"SELECT event_type, part_name, rows, length(merged_from) AS from_parts</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="s2">     FROM system.part_log</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="s2">     WHERE table_uuid = (SELECT uuid FROM system.tables WHERE database = 'l04' AND name = 't')</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="s2">       AND event_type = 'MergeParts'</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="s2">     ORDER BY event_time_microseconds"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>all_1_6_1   1005    1
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>all_7_7_0
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>all_8_8_0
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>all_9_9_0
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>all_1_9_2   3001005 2
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>1   10
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>MergeParts  all_1_6_1   1005    6
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>MergeParts  all_1_9_2   3001005 4
+</code></pre></div>
+<ul>
+<li>merge를 켜자 5초 안에 <strong>작은 part 6개가 <code>all_1_6_1</code> 하나로</strong> 합쳐졌습니다(블록 1~6, 단계 1). 큰 part 3개는 그대로 둡니다. 서버는 크기가 비슷한 작은 part부터 합칩니다.</li>
+<li><code>OPTIMIZE FINAL</code>은 남은 4개를 강제로 합쳐 <code>all_1_9_2</code>(단계 2)를 만듭니다.</li>
+<li>합쳐진 옛 part 10개는 <code>active = 0</code>으로 남아 있다가 <code>old_parts_lifetime</code>(기본 480초) 뒤 디스크에서 지워집니다. 그동안은 디스크를 두 배로 쓸 수 있습니다.</li>
+</ul>
+<h3 id="lab-4-3-async-insert로-작은-insert-묶기">LAB 4-3. async insert로 작은 INSERT 묶기<a class="headerlink" href="#lab-4-3-async-insert로-작은-insert-묶기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>chq<span class="w"> </span><span class="s2">"CREATE TABLE l04.a (id UInt64, v String) ENGINE = MergeTree ORDER BY id"</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>chq<span class="w"> </span><span class="s2">"SYSTEM STOP MERGES l04.a"</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># 일반 INSERT 10번 (async 끔)</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">10</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.a VALUES (</span><span class="nv">$i</span><span class="s2">, 'sync')"</span><span class="w"> </span><span class="nv">async_insert</span><span class="o">=</span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="c1"># async INSERT 10번 (동시에)</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">11</span><span class="w"> </span><span class="m">20</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.a VALUES (</span><span class="nv">$i</span><span class="s2">, 'async')"</span><span class="w"> </span><span class="nv">async_insert</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">wait_for_async_insert</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="k">done</span><span class="p">;</span><span class="w"> </span><span class="nb">wait</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>chq<span class="w"> </span><span class="s2">"SELECT v, count() AS rows, uniqExact(_part) AS parts FROM l04.a GROUP BY v ORDER BY v DESC"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sync    10  10
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>async   10  1
+</code></pre></div>
+<ul>
+<li>일반 INSERT 10번은 part 10개, async INSERT 10번은 <strong>part 1개</strong>에 모였습니다(<code>_part</code>는 행이 들어 있는 part 이름을 돌려주는 숨김 열).</li>
+<li>26.8은 <code>async_insert</code>의 <strong>기본값이 1</strong>입니다(<code>SELECT getSetting('async_insert')</code>로 확인). 그래도 한 번에 하나씩 응답을 기다리며 보내면 묶을 상대가 없어 INSERT마다 part가 생깁니다. 묶이는 것은 <strong>비슷한 시점에 동시에 들어온</strong> INSERT입니다. 위에서 일반 쪽은 비교를 위해 <code>async_insert=0</code>으로 껐습니다.</li>
+<li>서버는 버퍼를 <strong>최대 200 ms</strong>(<code>async_insert_busy_timeout_max_ms</code>) 또는 <strong>10 MiB</strong>(<code>async_insert_max_data_size</code>)가 차면 씁니다.</li>
+<li><code>wait_for_async_insert = 1</code>(기본)이면 버퍼가 디스크에 써진 뒤 응답합니다. 0으로 하면 버퍼에 넣자마자 응답하므로 빠르지만, 서버가 그 사이 죽으면 데이터가 사라집니다.</li>
+</ul>
+<h3 id="lab-4-4-mutation은-응답-뒤에-진행된다">LAB 4-4. mutation은 응답 뒤에 진행된다<a class="headerlink" href="#lab-4-4-mutation은-응답-뒤에-진행된다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>chq<span class="w"> </span><span class="s2">"SELECT sum(amount) FROM l04.t WHERE name = 'big'"</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>chq<span class="w"> </span><span class="s2">"ALTER TABLE l04.t UPDATE amount = 7 WHERE name = 'big'"</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>chq<span class="w"> </span><span class="s2">"SELECT mutation_id, is_done, parts_to_do FROM system.mutations WHERE database = 'l04' AND table = 't'"</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>chq<span class="w"> </span><span class="s2">"SELECT sum(amount) FROM l04.t WHERE name = 'big'"</span><span class="w">     </span><span class="c1"># 바로 다시 조회</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>sleep<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>chq<span class="w"> </span><span class="s2">"SELECT mutation_id, is_done, parts_to_do FROM system.mutations WHERE database = 'l04' AND table = 't'"</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>chq<span class="w"> </span><span class="s2">"SELECT sum(amount) FROM l04.t WHERE name = 'big'"</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>chq<span class="w"> </span><span class="s2">"SELECT name, rows FROM system.parts WHERE database = 'l04' AND table = 't' AND active"</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="c1"># 끝날 때까지 기다리는 mutation</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>chq<span class="w"> </span><span class="s2">"ALTER TABLE l04.t DELETE WHERE id &lt; 500"</span><span class="w"> </span><span class="nv">mutations_sync</span><span class="o">=</span><span class="m">1</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>chq<span class="w"> </span><span class="s2">"SELECT count() FROM l04.t"</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>chq<span class="w"> </span><span class="s2">"SELECT name, rows FROM system.parts WHERE database = 'l04' AND table = 't' AND active"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>3000000
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>mutation_10.txt 0   1
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>3000000
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>mutation_10.txt 1   0
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>21000000
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>all_1_9_2_10    3001005
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>3000505
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>all_1_9_2_11    3000505
+</code></pre></div>
+<ul>
+<li>ALTER가 응답한 직후에는 <code>is_done = 0</code>이고 합계도 <strong>옛 값(300만)</strong> 그대로입니다. 3초 뒤 끝나자 300만 × 7 = 2,100만이 됐습니다. 실행 속도에 따라 직후 조회에서 이미 새 값이 보일 수도 있습니다. 중요한 건 <strong>응답이 적용 완료를 뜻하지 않는다</strong>는 점입니다.</li>
+<li>mutation 번호는 블록 번호와 같은 순번을 씁니다(<code>mutation_10</code> → part 이름 끝 <code>_10</code>). 300만 행짜리 part를 통째로 다시 썼습니다.</li>
+<li><code>mutations_sync = 1</code>이면 끝날 때까지 기다렸다가 응답하므로 바로 뒤 조회가 정확합니다.</li>
+</ul>
+<h3 id="lab-4-5-경량-delete와-경량-update">LAB 4-5. 경량 DELETE와 경량 UPDATE<a class="headerlink" href="#lab-4-5-경량-delete와-경량-update" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>chq<span class="w"> </span><span class="s2">"DELETE FROM l04.t WHERE id BETWEEN 500 AND 999"</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>chq<span class="w"> </span><span class="s2">"SELECT count() FROM l04.t"</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>chq<span class="w"> </span><span class="s2">"SELECT name, rows FROM system.parts WHERE database = 'l04' AND table = 't' AND active"</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>chq<span class="w"> </span><span class="s2">"SELECT command FROM system.mutations WHERE database = 'l04' AND table = 't'</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="s2">     ORDER BY create_time DESC LIMIT 1 FORMAT TSVRaw"</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>chq<span class="w"> </span><span class="s2">"OPTIMIZE TABLE l04.t FINAL"</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>chq<span class="w"> </span><span class="s2">"SELECT name, rows FROM system.parts WHERE database = 'l04' AND table = 't' AND active"</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="c1"># 경량 UPDATE: 일반 테이블에서</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>chq<span class="w"> </span><span class="s2">"UPDATE l04.t SET amount = 99 WHERE id = 1001"</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="c1"># 경량 UPDATE를 허용하는 테이블</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>chq<span class="w"> </span><span class="s2">"CREATE TABLE l04.u (id UInt64, amount UInt32) ENGINE = MergeTree ORDER BY id</span>
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="s2">     SETTINGS enable_block_number_column = 1, enable_block_offset_column = 1"</span>
+<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.u SELECT number, 1 FROM numbers(1000000)"</span>
+<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>chq<span class="w"> </span><span class="s2">"UPDATE l04.u SET amount = 99 WHERE id &lt; 10"</span>
+<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>chq<span class="w"> </span><span class="s2">"SELECT sum(amount) FROM l04.u"</span>
+<a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>chq<span class="w"> </span><span class="s2">"SELECT name, rows FROM system.parts WHERE database = 'l04' AND table = 'u' AND active"</span>
+<a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>chq<span class="w"> </span><span class="s2">"SELECT count() FROM system.mutations WHERE database = 'l04' AND table = 'u'"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>3000005
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>all_1_9_2_12    3000505
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>(UPDATE _row_exists = 0 WHERE (id &gt;= 500) AND (id &lt;= 999))
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>all_1_9_3_12    3000005
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>Code: 48. DB::Exception: Lightweight updates are not supported. Lightweight updates are supported only for tables with materialized _block_number column. Run 'MODIFY SETTING enable_block_number_column = 1' command to enable it. (NOT_IMPLEMENTED) (version 26.8.56.12 (official build))
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>1000980
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>all_1_1_0   1000000
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>patch-f66a7fb29e113eb5444dffbf6befc91b-all_3_3_0_2  10
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>0
+</code></pre></div>
+<ul>
+<li>경량 DELETE 뒤 <code>count()</code>는 즉시 500행 줄었지만 <strong>part 안에는 여전히 3,000,505행</strong>이 있습니다. 내부적으로는 <code>_row_exists = 0</code>으로 표시하는 가벼운 mutation이고, 읽을 때 걸러 냅니다. <code>OPTIMIZE FINAL</code>(또는 자연스러운 merge) 뒤에야 실제로 3,000,005행이 됩니다.</li>
+<li>경량 UPDATE는 26.8에서 <strong>테이블에 <code>_block_number</code> 열이 있어야</strong> 합니다. 새 테이블은 위처럼 만들고, 기존 테이블은 오류 메시지대로 <code>ALTER TABLE ... MODIFY SETTING enable_block_number_column = 1</code>을 먼저 실행합니다.</li>
+<li>허용된 테이블의 <code>UPDATE</code>는 mutation을 만들지 않고(0개), <strong>바뀐 10행만 담은 patch part</strong>를 추가했습니다. 읽을 때 원래 part 위에 덧씌워 합계가 바로 1,000,980이 됩니다(990행 × 1 + 10행 × 99).</li>
+</ul>
+<h3 id="lab-4-6-재시도한-insert의-중복-막기">LAB 4-6. 재시도한 INSERT의 중복 막기<a class="headerlink" href="#lab-4-6-재시도한-insert의-중복-막기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>chq<span class="w"> </span><span class="s2">"CREATE TABLE l04.d (id UInt64, v String) ENGINE = MergeTree ORDER BY id"</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="c1"># (1) 기본값: 같은 INSERT 두 번</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.d VALUES (1, 'a'), (2, 'b')"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>chq<span class="w"> </span><span class="s2">"SELECT count() FROM l04.d"</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="c1"># (2) 중복 제거 창 켜기</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>chq<span class="w"> </span><span class="s2">"ALTER TABLE l04.d MODIFY SETTING non_replicated_deduplication_window = 100"</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.d VALUES (3, 'c'), (4, 'd')"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>chq<span class="w"> </span><span class="s2">"SELECT count() FROM l04.d"</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="c1"># (3) token: 같은 token은 한 번만, 다른 token은 같은 내용이라도 들어감</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.d VALUES (5, 'e')"</span><span class="w"> </span><span class="nv">insert_deduplication_token</span><span class="o">=</span>batch-002<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.d VALUES (5, 'e')"</span><span class="w"> </span><span class="nv">insert_deduplication_token</span><span class="o">=</span>batch-003
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>chq<span class="w"> </span><span class="s2">"SELECT count() FROM l04.d"</span>
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>
+<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="c1"># (4) insert_deduplicate=0으로 끄려고 하면?</span>
+<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.d VALUES (3, 'c'), (4, 'd')"</span><span class="w"> </span><span class="nv">insert_deduplicate</span><span class="o">=</span><span class="m">0</span>
+<a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a>chq<span class="w"> </span><span class="s2">"SELECT count() FROM l04.d"</span>
+<a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>
+<a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a><span class="c1"># (5) 26.8에서 실제로 끄는 설정</span>
+<a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>chq<span class="w"> </span><span class="s2">"INSERT INTO l04.d VALUES (3, 'c'), (4, 'd')"</span><span class="w"> </span><span class="nv">deduplicate_insert</span><span class="o">=</span>disable
+<a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a>chq<span class="w"> </span><span class="s2">"SELECT count() FROM l04.d"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>4
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>6
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>8
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>8
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>10
+</code></pre></div>
+<ul>
+<li>(1) 비복제 MergeTree는 <strong>기본으로 중복 제거를 하지 않아</strong> 같은 2행이 두 번 들어갔습니다(4행).</li>
+<li>(2) 창을 켜면 같은 내용의 블록(해시가 같음)은 두 번째를 무시합니다(+2행만).</li>
+<li>(3) <code>insert_deduplication_token</code>을 주면 내용 대신 <strong>token으로</strong> 같은지 판단합니다. 재시도에는 같은 token, 일부러 같은 내용을 또 넣을 땐 다른 token을 씁니다.</li>
+<li>(4) <code>insert_deduplicate = 0</code>을 줘도 걸러졌습니다(8행 그대로). 26.8에는 새 설정 <code>deduplicate_insert</code>(기본 <code>enable</code>)가 있고, 이 값이 <code>insert_deduplicate</code>·<code>async_insert_deduplicate</code>보다 우선합니다. 옛 설정은 <code>deduplicate_insert = 'backward_compatible_choice'</code>일 때만 적용됩니다(<code>system.settings</code>의 description에 적혀 있음).</li>
+<li>(5) <code>deduplicate_insert = disable</code>로 주면 같은 내용도 들어갑니다(+2행 → 10행). 같은 내용을 일부러 다시 넣을 때는 이것이나 (3)처럼 다른 token을 씁니다.</li>
+</ul>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>chq<span class="w"> </span><span class="s2">"DROP DATABASE IF EXISTS l04 SYNC"</span>
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>작은 INSERT가 잦으면 part 폭증</td>
+<td>파티션 하나의 활성 part가 <code>parts_to_delay_insert</code>(1000)를 넘으면 INSERT가 느려지고, <code>parts_to_throw_insert</code>(3000)를 넘으면 <code>Too many parts</code> 오류</td>
+<td>앱에서 모아서 넣기(초당 1번, 1만~10만 행), 또는 <code>async_insert = 1</code></td>
+</tr>
+<tr>
+<td>merge 시점은 서버가 정함</td>
+<td>part 수가 언제 줄지 예측 불가</td>
+<td>결과 정확성을 merge에 기대지 않기. 강제는 <code>OPTIMIZE FINAL</code>(큰 테이블에선 전체를 다시 씀)</td>
+</tr>
+<tr>
+<td>merge 중 디스크 일시 증가</td>
+<td>새 part + 옛 part가 <code>old_parts_lifetime</code>(480초) 동안 함께 존재</td>
+<td>디스크 여유를 가장 큰 파티션 크기 이상 확보</td>
+</tr>
+<tr>
+<td>merge는 파티션 경계를 넘지 않음</td>
+<td>파티션을 너무 잘게 나누면 part가 줄지 않음</td>
+<td>파티션은 월 단위 정도로 크게</td>
+</tr>
+<tr>
+<td><code>ALTER UPDATE/DELETE</code>는 비동기·고비용</td>
+<td>응답 후에도 옛 값이 보일 수 있고, 조건에 맞는 행이 있는 part를 통째로 다시 씀</td>
+<td>잦은 수정은 피하고 Replacing 엔진(05)이나 경량 DELETE/UPDATE 사용. 확인이 필요하면 <code>mutations_sync = 1</code></td>
+</tr>
+<tr>
+<td>실패한 mutation은 계속 재시도</td>
+<td>이후 mutation과 merge가 밀림</td>
+<td><code>system.mutations</code>의 <code>latest_fail_reason</code> 확인 후 <code>KILL MUTATION</code></td>
+</tr>
+<tr>
+<td>경량 DELETE는 공간을 바로 비우지 않음</td>
+<td>숨김 표시만 하므로 디스크 사용량은 merge까지 그대로</td>
+<td>대량 삭제는 파티션 단위 <code>ALTER TABLE ... DROP PARTITION</code>이 가장 빠름</td>
+</tr>
+<tr>
+<td>경량 UPDATE는 테이블 설정 필요</td>
+<td><code>_block_number</code> 열이 없으면 Code 48</td>
+<td><code>enable_block_number_column = 1</code>(필요 시 <code>enable_block_offset_column = 1</code>) 설정</td>
+</tr>
+<tr>
+<td>async insert 비대기 모드</td>
+<td><code>wait_for_async_insert = 0</code>이면 서버 장애 시 버퍼 속 데이터 손실</td>
+<td>기본값(1) 유지</td>
+</tr>
+<tr>
+<td>비복제 테이블 중복 제거는 기본 꺼짐</td>
+<td>네트워크 재시도로 같은 데이터가 두 번 들어감</td>
+<td><code>non_replicated_deduplication_window</code> 설정 + <code>insert_deduplication_token</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Too many parts</code> 오류 / INSERT가 갑자기 느림</td>
+<td>파티션별 활성 part 수(<code>SELECT partition, count() FROM system.parts WHERE active GROUP BY partition</code>), INSERT 빈도와 크기</td>
+</tr>
+<tr>
+<td><code>OPTIMIZE</code> 후에도 part가 여러 개</td>
+<td>파티션이 여러 개인가(merge는 파티션별), 진행 중 merge(<code>system.merges</code>)</td>
+</tr>
+<tr>
+<td>ALTER UPDATE 했는데 값이 그대로</td>
+<td><code>system.mutations</code>의 <code>is_done</code>, <code>parts_to_do</code>, <code>latest_fail_reason</code></td>
+</tr>
+<tr>
+<td>디스크가 예상보다 큼</td>
+<td><code>active = 0</code> part가 남아 있는가(480초 대기), 경량 DELETE 후 merge 전인가</td>
+</tr>
+<tr>
+<td>재시도 후 행이 두 배</td>
+<td><code>non_replicated_deduplication_window</code> 설정, 재시도 때 같은 <code>insert_deduplication_token</code>을 썼는가</td>
+</tr>
+<tr>
+<td><code>UPDATE</code> 실행 시 Code 48</td>
+<td>테이블 설정 <code>enable_block_number_column</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-더-보기">8. 더 보기<a class="headerlink" href="#8-더-보기" title="Permanent link">&para;</a></h2>
+<ul>
+<li>INSERT 권장 방식: <a href="https://clickhouse.com/docs/guides/inserting-data">Inserting ClickHouse data</a></li>
+<li>MergeTree와 part·merge: <a href="https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree">MergeTree table engine</a></li>
+<li>비동기 INSERT: <a href="https://clickhouse.com/docs/optimize/asynchronous-inserts">Asynchronous inserts</a></li>
+<li>mutation: <a href="https://clickhouse.com/docs/sql-reference/statements/alter/update">ALTER TABLE ... UPDATE</a>, <a href="https://clickhouse.com/docs/operations/system-tables/mutations">system.mutations</a></li>
+<li>경량 삭제·수정: <a href="https://clickhouse.com/docs/sql-reference/statements/delete">DELETE Statement</a>, <a href="https://clickhouse.com/docs/sql-reference/statements/update">UPDATE Statement</a></li>
+<li>INSERT 중복 제거: <a href="https://clickhouse.com/docs/guides/developer/deduplicating-inserts-on-retries">Deduplicating inserts on retries</a></li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>센서 1,000개가 1초마다 1행씩 각자 INSERT합니다. 한 시간 뒤 어떤 문제가 생길 수 있고, 어떻게 고칠까요?</li>
+<li><code>ALTER TABLE t DELETE WHERE ...</code>가 성공 응답을 줬는데 바로 다음 <code>count()</code>가 줄지 않았습니다. 왜일까요?</li>
+<li><code>DELETE FROM t WHERE ...</code> 직후 <code>count()</code>는 줄었는데 <code>system.parts</code>의 <code>rows</code>와 디스크 사용량은 그대로입니다. 언제 줄어들까요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 초당 1,000개의 part가 생겨 merge가 따라가지 못하면 활성 part가 1,000개를 넘어 INSERT가 지연되고, 3,000개를 넘으면 `Too many parts`로 실패합니다. 수집기에서 모아 초당 1번 정도로 넣거나 `async_insert = 1`을 켭니다.
+2. `ALTER ... DELETE`는 mutation 등록 후 바로 응답하고 실제 삭제는 백그라운드에서 part를 다시 쓰며 진행합니다. `system.mutations`의 `is_done`을 확인하거나 `mutations_sync = 1`로 실행합니다.
+3. 경량 DELETE는 `_row_exists = 0` 표시만 하고 읽을 때 걸러 냅니다. 해당 part가 merge(또는 `OPTIMIZE FINAL`)로 다시 써질 때 실제로 빠지고, 옛 part가 480초 뒤 지워지면 디스크도 줄어듭니다.
+
+</details>
+
+<hr />
+<p><a href="../03-query-execution/">← 03 쿼리 실행</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../05-engines-and-mv/">다음: 05 Replacing·Aggregating·MV →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../03-query-execution/" class="md-footer__link md-footer__link--prev" aria-label="이전: 03. 쿼리 실행 딥다이브 — SQL 한 줄이 여러 스레드의 작업이 되기까지">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                03. 쿼리 실행 딥다이브 — SQL 한 줄이 여러 스레드의 작업이 되기까지
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../05-engines-and-mv/" class="md-footer__link md-footer__link--next" aria-label="다음: 05. MergeTree 계열 엔진과 Materialized View 딥다이브 — merge가 대신 해 주는 일과 해 주지 않는 일">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                05. MergeTree 계열 엔진과 Materialized View 딥다이브 — merge가 대신 해 주는 일과 해 주지 않는 일
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

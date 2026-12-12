@@ -1,0 +1,4302 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/databases/mysql/lessons/05-maintenance-recovery/">
+      
+      
+        <link rel="prev" href="../04-optimizer-execution/">
+      
+      
+        <link rel="next" href="../06-binlog-replication/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>05. DDL·백업·복구 딥다이브 — 메타데이터 잠금과 시점 복구 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#05-ddl백업복구-딥다이브--메타데이터-잠금과-시점-복구" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              05. DDL·백업·복구 딥다이브 — 메타데이터 잠금과 시점 복구
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터베이스
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../shared/environment/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습 환경
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../duckdb/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DuckDB
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../postgresql/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PostgreSQL
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MySQL
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_5_3" id="__nav_4_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_5_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. MySQL 개요 딥다이브 — 쿼리 한 줄이 디스크에 닿기까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-foundations-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 저장 구조 딥다이브 — 테이블스페이스·페이지·클러스터형 인덱스
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-buffer-redo-mvcc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 버퍼 풀·redo·undo·MVCC 딥다이브 — 내구성과 가시성을 나눠 보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-locking-transactions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 잠금과 트랜잭션 딥다이브 — 갭 잠금·교착·write skew
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-optimizer-execution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 옵티마이저와 실행 딥다이브 — 추정이 틀리는 곳 찾기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. DDL·백업·복구 딥다이브 — 메타데이터 잠금과 시점 복구
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. DDL·백업·복구 딥다이브 — 메타데이터 잠금과 시점 복구
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 구조">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2-1-컴포넌트별-상세" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-1. 컴포넌트별 상세
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2-1. 컴포넌트별 상세">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#instant-ddl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        INSTANT DDL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inplace-ddl-온라인-재구성" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        INPLACE DDL (온라인 재구성)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#copy-ddl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        COPY DDL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#논리-백업-mysqldump" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        논리 백업 (mysqldump)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#복제-기반-재적용-시점-복구" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        복제 기반 재적용 (시점 복구)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-mdl-줄서기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. MDL 줄서기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-시점-복구" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 시점 복구
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-mdl-줄서기-재현" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. MDL 줄서기 재현
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-lock_wait_timeout으로-ddl이-먼저-포기하게" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. lock_wait_timeout으로 DDL이 먼저 포기하게
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-instantinplacecopy-미리-확인하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. INSTANT·INPLACE·COPY 미리 확인하기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-암묵적-커밋" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 암묵적 커밋
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-업무-원장과-t0-백업" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. 업무 원장과 T0 백업
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-6-업무-사건과-실수-binlog에서-실수-찾기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-6. 업무 사건과 실수, binlog에서 실수 찾기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-7-새-서버에-복원하고-실수-직전까지-재적용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-7. 새 서버에 복원하고 실수 직전까지 재적용
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-8-복원-검산" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-8. 복원 검산
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-9-instant로-추가한-열은-레코드-머리에-버전을-남긴다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-9. INSTANT로 추가한 열은 레코드 머리에 버전을 남긴다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-binlog-replication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. binlog·GTID·복제 딥다이브 — 커밋·수신·적용·읽기는 다른 시점
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-production-research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 운영·관측·보안 딥다이브 — 느린 원인을 찾고 권한을 좁히기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL 쉬운 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL 운영 실습: Performance Schema로 진단하고 회복 검산하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MySQL 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../clickhouse/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ClickHouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../neo4j/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Neo4j
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../db-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DB 내부 구조
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../olap-internals/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OLAP 내부 구조
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../benchmarks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    벤치마크
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 구조">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2-1-컴포넌트별-상세" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-1. 컴포넌트별 상세
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2-1. 컴포넌트별 상세">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#instant-ddl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        INSTANT DDL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inplace-ddl-온라인-재구성" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        INPLACE DDL (온라인 재구성)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#copy-ddl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        COPY DDL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#논리-백업-mysqldump" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        논리 백업 (mysqldump)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#복제-기반-재적용-시점-복구" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        복제 기반 재적용 (시점 복구)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-mdl-줄서기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. MDL 줄서기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-시점-복구" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 시점 복구
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-mdl-줄서기-재현" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. MDL 줄서기 재현
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-lock_wait_timeout으로-ddl이-먼저-포기하게" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. lock_wait_timeout으로 DDL이 먼저 포기하게
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-instantinplacecopy-미리-확인하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. INSTANT·INPLACE·COPY 미리 확인하기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-암묵적-커밋" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 암묵적 커밋
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-업무-원장과-t0-백업" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. 업무 원장과 T0 백업
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-6-업무-사건과-실수-binlog에서-실수-찾기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-6. 업무 사건과 실수, binlog에서 실수 찾기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-7-새-서버에-복원하고-실수-직전까지-재적용" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-7. 새 서버에 복원하고 실수 직전까지 재적용
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-8-복원-검산" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-8. 복원 검산
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-9-instant로-추가한-열은-레코드-머리에-버전을-남긴다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-9. INSTANT로 추가한 열은 레코드 머리에 버전을 남긴다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/databases/mysql/lessons/05-maintenance-recovery.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="05-ddl백업복구-딥다이브--메타데이터-잠금과-시점-복구">05. DDL·백업·복구 딥다이브 — 메타데이터 잠금과 시점 복구<a class="headerlink" href="#05-ddl백업복구-딥다이브--메타데이터-잠금과-시점-복구" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../04-optimizer-execution/">← 04 옵티마이저와 실행</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-binlog-replication/">다음: 06 binlog·GTID·복제 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/metadata-locking.html">공식 문서: 메타데이터 잠금</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html">온라인 DDL</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/implicit-commit.html">암묵적 커밋</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html">mysqldump</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/point-in-time-recovery.html">시점 복구</a> · <a href="https://dev.mysql.com/doc/refman/8.4/en/start-replica.html">START REPLICA UNTIL</a></p>
+<p><strong>한 줄 요약:</strong> <code>ALTER TABLE</code>은 아주 짧은 순간이라도 <strong>메타데이터 잠금(MDL)</strong> 을 배타로 잡아야 하므로, 앞에 열린 트랜잭션 하나가 DDL을 막고 그 뒤의 모든 SELECT가 DDL 뒤에 줄을 섭니다. 복구는 별개의 관문입니다. <strong>백업(스냅샷)</strong> 을 새 서버에 복원하고 binlog를 <strong>나쁜 트랜잭션 직전까지</strong> 다시 적용해야 원하는 시점의 업무 상태가 돌아옵니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>열린 트랜잭션 → <code>ALTER</code> 대기 → 뒤따르는 SELECT 대기의 MDL 줄서기를 재현하고 <code>lock_wait_timeout</code>으로 막습니다.</li>
+<li>같은 <code>ALTER</code>라도 <code>INSTANT</code>·<code>INPLACE</code>·<code>COPY</code> 중 무엇이 가능한지 미리 확인합니다.</li>
+<li>DDL이 열린 트랜잭션을 몰래 커밋하는 암묵적 커밋을 봅니다.</li>
+<li>논리 백업 + binlog로 "잘못된 DELETE 직전" 시점을 두 번째 서버에 복원하고 잔액·원장을 검산합니다.</li>
+<li>INSTANT·INPLACE·COPY·논리 백업·복제 기반 재적용을 부품별로 구분하고, INSTANT로 추가한 열이 레코드 머리의 버전 표시로 남는 것을 파일에서 봅니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>메타데이터 잠금(MDL)</td>
+<td>설계도 열람·수정 허가</td>
+<td>테이블 정의를 보호하는 서버 계층 잠금. SELECT도 <code>SHARED_READ</code>를 트랜잭션 끝까지 쥠</td>
+</tr>
+<tr>
+<td><code>lock_wait_timeout</code></td>
+<td>MDL 줄 서기 한도</td>
+<td>MDL 대기 한도. 기본 31,536,000초(1년)</td>
+</tr>
+<tr>
+<td>INSTANT</td>
+<td>표지만 고침</td>
+<td>데이터 딕셔너리만 바꿈. 열 추가·삭제(8.0.29+) 등. 거의 즉시</td>
+</tr>
+<tr>
+<td>INPLACE</td>
+<td>제자리 공사</td>
+<td>테이블 복사 없이 재구성. 대부분 쓰기 허용(<code>LOCK=NONE</code>). 인덱스 추가 등</td>
+</tr>
+<tr>
+<td>COPY</td>
+<td>새 건물로 이사</td>
+<td>새 테이블에 행을 복사. 그동안 쓰기 차단. 열 타입 변경 등</td>
+</tr>
+<tr>
+<td>암묵적 커밋</td>
+<td>자동 결재</td>
+<td>많은 DDL이 실행 전에 열린 트랜잭션을 커밋함</td>
+</tr>
+<tr>
+<td>논리 백업</td>
+<td>장부를 SQL로 받아 적기</td>
+<td><code>mysqldump</code>가 <code>CREATE</code>·<code>INSERT</code> 문으로 내보냄. 느리지만 버전 간 이동이 쉬움</td>
+</tr>
+<tr>
+<td>물리 백업</td>
+<td>장부철 통째 복사</td>
+<td>데이터 파일 복사(MySQL Enterprise Backup, Percona XtraBackup, 클론 플러그인)</td>
+</tr>
+<tr>
+<td><code>--single-transaction</code></td>
+<td>한 시점 사진</td>
+<td>덤프 전체를 RR 일관된 읽기 하나로 받아 InnoDB 테이블을 잠그지 않음</td>
+</tr>
+<tr>
+<td>PITR</td>
+<td>되감기</td>
+<td>시점 복구. 백업 복원 + binlog 재적용으로 원하는 순간까지 되돌림</td>
+</tr>
+<tr>
+<td>RPO / RTO</td>
+<td>잃어도 되는 양 / 걸려도 되는 시간</td>
+<td>복구 목표 시점(데이터 손실 한도) / 복구 목표 시간(중단 한도)</td>
+</tr>
+<tr>
+<td>크래시 복구</td>
+<td>정전 후 일지로 장부 맞추기</td>
+<td>재시작 시 redo로 커밋을 다시 적용하고 미완 트랜잭션을 undo로 롤백. 백업 복구와 다름</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-1. 물리 구조: 원본 서버, 백업 파일, 복원 대상 서버</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph PROJ["compose 프로젝트 engineering-foundations-mysql-lab"]
+        subgraph SRC["컨테이너 efl-mysql-lab (원본)"]
+            M1["mysqld server_id=8411"]
+            D1[("efl_lab/*.ibd")]
+            B1[("mysql-bin.00000N&lt;br/&gt;binlog")]
+            DUMP[("/tmp/backup_t0.sql&lt;br/&gt;논리 백업")]
+        end
+        subgraph DST["컨테이너 efl-mysql-replica (복원 대상)"]
+            M2["mysqld server_id=8412"]
+            D2[("efl_lab/*.ibd (복원본)")]
+            RL[("relay log")]
+        end
+    end
+    M1 --&gt;|"쓰기"| D1
+    M1 --&gt;|"커밋 순서대로"| B1
+    M1 --&gt;|"mysqldump --single-transaction"| DUMP
+    DUMP --&gt;|"1 복원 (mysql 클라이언트)"| M2
+    B1 -.-&gt;|"2 복제 프로토콜로 binlog 전송"| RL
+    RL --&gt;|"3 나쁜 GTID 직전까지 적용"| D2
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class M1,M2 proc
+    class D1,B1,DUMP,D2,RL store</code></pre>
+<p>이 실습의 MySQL 공식 Docker 이미지에는 binlog를 SQL로 풀어 주는 <code>mysqlbinlog</code>가 없습니다(LAB 5-6에서 확인). 그래서 binlog 재적용은 <strong>복제 기능</strong>으로 합니다. 복원 대상 서버를 원본의 복제본처럼 연결하고 <code>START REPLICA UNTIL SQL_BEFORE_GTIDS='나쁜 GTID'</code>로 그 직전에서 멈추게 합니다. 실무에서도 쓰이는 방식이며, <code>mysqlbinlog</code>가 있는 환경이면 <code>mysqlbinlog --stop-position</code>이나 <code>--exclude-gtids</code>로 같은 일을 합니다.</p>
+<p><strong>그림 5-2. 논리 구조: MDL 종류와 충돌</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    SR["SHARED_READ&lt;br/&gt;SELECT"] --&gt;|"공존"| SW["SHARED_WRITE&lt;br/&gt;INSERT·UPDATE·DELETE"]
+    SU["SHARED_UPGRADABLE&lt;br/&gt;ALTER 준비 단계"] --&gt;|"공존"| SR
+    SU --&gt;|"공존"| SW
+    SU --&gt;|"짧게 승격"| X["EXCLUSIVE&lt;br/&gt;ALTER 시작·끝, DROP, RENAME"]
+    X -.-&gt;|"충돌: 모두 대기"| SR
+    X -.-&gt;|"충돌: 모두 대기"| SW
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class SR,SW proc
+    class SU,X ctrl</code></pre>
+<table>
+<thead>
+<tr>
+<th>ALTER 종류(예)</th>
+<th>INSTANT</th>
+<th>INPLACE</th>
+<th>동시 쓰기</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>열 추가(끝 또는 중간)</td>
+<td>가능</td>
+<td>가능</td>
+<td>허용</td>
+<td>INSTANT 열 추가·삭제는 테이블당 64번 버전까지</td>
+</tr>
+<tr>
+<td>열 삭제</td>
+<td>가능(8.0.29+)</td>
+<td>가능</td>
+<td>허용</td>
+<td></td>
+</tr>
+<tr>
+<td>보조 인덱스 추가</td>
+<td>불가</td>
+<td>가능</td>
+<td>허용</td>
+<td>인덱스를 새로 만드는 시간·임시 공간 필요</td>
+</tr>
+<tr>
+<td>열 타입 변경(INT→BIGINT)</td>
+<td>불가</td>
+<td>불가</td>
+<td>차단</td>
+<td>COPY만. 테이블 크기만큼 시간·공간</td>
+</tr>
+<tr>
+<td>기본값 변경</td>
+<td>가능</td>
+<td>가능</td>
+<td>허용</td>
+<td></td>
+</tr>
+<tr>
+<td><code>OPTIMIZE TABLE</code></td>
+<td>불가</td>
+<td>가능(재구성)</td>
+<td>허용</td>
+<td>InnoDB는 <code>ALTER TABLE ... FORCE</code>로 재작성</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-1-컴포넌트별-상세">2-1. 컴포넌트별 상세<a class="headerlink" href="#2-1-컴포넌트별-상세" title="Permanent link">&para;</a></h3>
+<p>이 강의의 부품은 "테이블 정의를 바꾸는 쪽"(MDL·온라인 DDL 세 방식)과 "데이터를 되살리는 쪽"(논리 백업·복제 기반 재적용)으로 나뉩니다. MDL 자체의 구조는 <a href="../03-locking-transactions/#2-1-컴포넌트별-상세">03 2-1절 카드</a>에 있으니 여기서는 DDL과의 관계만 봅니다.</p>
+<h4 id="instant-ddl">INSTANT DDL<a class="headerlink" href="#instant-ddl" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>데이터를 건드리지 않고 데이터 사전만 고쳐 열을 추가·삭제합니다. 표 크기와 상관없이 순간에 끝납니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>데이터 사전의 열 정보에 <code>version_added</code>·<code>version_dropped</code>와 옛 행에 쓸 기본값 바이트를 적고, 표의 행 버전 번호(<code>TOTAL_ROW_VERSIONS</code>)를 하나 올립니다</td>
+</tr>
+<tr>
+<td>동작</td>
+<td>옛 행은 그대로 둡니다. 읽을 때 "이 행은 버전 0이니 <code>b</code>는 기본값"으로 채웁니다. 이후 새로 넣는 행은 레코드 머리에 <strong>버전 표시(info 0x40)</strong> 와 버전 번호 1바이트를 달고 새 형식으로 저장합니다(LAB 5-9)</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td>기본값은 저장 형식 그대로의 바이트로 SDI JSON에 들어 있습니다. <code>INT</code> 기본값 7 → <code>80000007</code>(01강의 부호 비트 뒤집기)</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td>행 버전은 테이블당 64까지. 넘으면 INSTANT가 거부되고, <code>ALTER TABLE ... FORCE</code>(재작성)로 0이 됩니다. MDL <code>EXCLUSIVE</code>를 잠깐은 잡습니다</td>
+</tr>
+<tr>
+<td>관측</td>
+<td><code>INNODB_TABLES.TOTAL_ROW_VERSIONS</code>, <code>INNODB_COLUMNS</code>의 <code>HAS_DEFAULT</code>·<code>DEFAULT_VALUE</code>, LAB 5-3·5-9</td>
+</tr>
+</tbody>
+</table>
+<h4 id="inplace-ddl-온라인-재구성">INPLACE DDL (온라인 재구성)<a class="headerlink" href="#inplace-ddl-온라인-재구성" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>인덱스 추가·표 재구성을 InnoDB 안에서 하면서 동시 DML을 허용합니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>정렬 버퍼(<code>innodb_ddl_buffer_size</code> 1MiB, 스레드 <code>innodb_ddl_threads</code> 4개) + <strong>온라인 변경 로그</strong>(작업 중 들어온 DML을 모아 두는 임시 로그, 최대 <code>innodb_online_alter_log_max_size</code> 128MiB)</td>
+</tr>
+<tr>
+<td>동작</td>
+<td>시작에 MDL <code>EXCLUSIVE</code>를 잠깐 → <code>SHARED_UPGRADABLE</code>로 낮춰 행을 읽어 정렬·새 인덱스 작성(이 동안 DML 허용, 변경 로그에 기록) → 끝에 다시 <code>EXCLUSIVE</code>를 잠깐 잡고 변경 로그를 적용</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td>정렬 중간 파일과 변경 로그는 임시 파일(<code>tmpdir</code>). 재구성이면 새 <code>.ibd</code>를 만들어 바꿔 끼움</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td>변경 로그가 한도를 넘으면 DDL이 실패하고 되돌아갑니다(<code>ERROR 1799</code>). 시작·끝의 <code>EXCLUSIVE</code> 때문에 긴 트랜잭션이 있으면 MDL 줄서기가 생깁니다(LAB 5-1)</td>
+</tr>
+<tr>
+<td>관측</td>
+<td><code>performance_schema.events_stages_current</code>의 <code>stage/innodb/alter table (...)</code>, <code>metadata_locks</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="copy-ddl">COPY DDL<a class="headerlink" href="#copy-ddl" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>INSTANT·INPLACE가 안 되는 변경(열 타입 바꾸기 등)을 새 표에 행을 하나씩 옮겨서 합니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>서버 계층이 임시 표 <code>#sql-...</code>을 만들고, 행을 읽어 바꾼 모양으로 써 넣은 뒤 이름을 바꿉니다</td>
+</tr>
+<tr>
+<td>동작</td>
+<td>복사하는 동안 쓰기를 막습니다(읽기는 허용). 표 크기만큼 시간·디스크(원본 + 사본)가 듭니다</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td>새 <code>.ibd</code>를 처음부터 씀. 행 버전이 0으로 돌아갑니다(LAB 5-3)</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td><code>ALGORITHM=COPY</code>를 적지 않아도 다른 방식이 불가능하면 COPY로 갑니다. 그래서 <code>ALGORITHM=INSTANT</code>·<code>INPLACE</code>를 명시해 실패로 미리 아는 편이 안전합니다</td>
+</tr>
+<tr>
+<td>관측</td>
+<td><code>SHOW PROCESSLIST</code>의 <code>copy to tmp table</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="논리-백업-mysqldump">논리 백업 (mysqldump)<a class="headerlink" href="#논리-백업-mysqldump" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>표 정의와 행을 SQL 문으로 적어 둡니다. 다른 버전·서버로 옮기기 쉽습니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>클라이언트 도구. 서버에 일반 SELECT로 읽고 결과를 텍스트로 씁니다</td>
+</tr>
+<tr>
+<td>동작</td>
+<td><code>--single-transaction</code>은 RR 읽기 뷰 하나(<a href="../02-buffer-redo-mvcc/">02</a>)로 모든 InnoDB 표를 같은 시점에 읽습니다. 잠금 없이 일관된 백업이 됩니다</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td>텍스트 SQL. 머리 주석 → <code>SET</code> 문(문자셋·<code>GTID_PURGED</code>) → 표마다 <code>CREATE TABLE</code> → 여러 행을 묶은 <code>INSERT INTO ... VALUES (...),(...)</code>(LAB 5-5)</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td>복원은 SQL을 다시 실행하는 것이라 큰 DB는 느립니다(인덱스를 다시 만듦). 물리 백업(MySQL Enterprise Backup, Percona XtraBackup, <code>CLONE</code> 플러그인)은 페이지를 그대로 복사해 빠릅니다</td>
+</tr>
+<tr>
+<td>관측</td>
+<td>백업 파일의 <code>GTID_PURGED</code> 줄</td>
+</tr>
+</tbody>
+</table>
+<h4 id="복제-기반-재적용-시점-복구">복제 기반 재적용 (시점 복구)<a class="headerlink" href="#복제-기반-재적용-시점-복구" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하는 일</td>
+<td>백업 시점 뒤의 binlog를 "실수 직전"까지만 다시 적용합니다</td>
+</tr>
+<tr>
+<td>구조</td>
+<td>복원 대상 서버의 복제 스레드(<a href="../06-binlog-replication/">06</a> 2-1절의 receiver·applier)를 그대로 씁니다</td>
+</tr>
+<tr>
+<td>동작</td>
+<td>백업의 <code>GTID_PURGED</code>로 "이미 가진 것"을 알리고 원본에 연결 → <code>START REPLICA UNTIL SQL_BEFORE_GTIDS='나쁜 GTID'</code> → applier가 그 앞에서 멈춤</td>
+</tr>
+<tr>
+<td>저장 형식</td>
+<td>받은 binlog는 relay log(binlog와 같은 이벤트 형식)로 저장</td>
+</tr>
+<tr>
+<td>기본값과 제약</td>
+<td>원본의 binlog가 백업 시점부터 남아 있어야 합니다(<code>binlog_expire_logs_seconds</code> 기본 30일)</td>
+</tr>
+<tr>
+<td>관측</td>
+<td><code>SHOW REPLICA STATUS</code>의 <code>Until_Condition</code>, LAB 5-7</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><a id="my09"></a></p>
+<h3 id="3-1-mdl-줄서기">3-1. MDL 줄서기<a class="headerlink" href="#3-1-mdl-줄서기" title="Permanent link">&para;</a></h3>
+<p><strong>그림 5-3. 동작 흐름: 열린 트랜잭션 하나가 서비스를 멈추는 순서 (LAB 5-1)</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant A as 세션 A (트랜잭션)
+    participant M as mdl_demo의 MDL
+    participant B as 세션 B (ALTER)
+    participant C as 세션 C (SELECT)
+    A-&gt;&gt;M: SELECT → SHARED_READ (트랜잭션 끝까지 보유)
+    B-&gt;&gt;M: SHARED_UPGRADABLE 획득
+    B-&gt;&gt;M: EXCLUSIVE 요청 → A와 충돌, 대기
+    C-&gt;&gt;M: SHARED_READ 요청
+    Note over M,C: A와는 공존 가능하지만&lt;br/&gt;먼저 줄 선 EXCLUSIVE 뒤에서 대기
+    A-&gt;&gt;M: COMMIT → 해제
+    M--&gt;&gt;B: EXCLUSIVE 획득 → ALTER 실행 → 해제
+    M--&gt;&gt;C: SHARED_READ 획득 → SELECT 실행</code></pre>
+<p>ALTER가 <code>ALGORITHM=INSTANT</code>로 0.01초짜리여도 앞의 트랜잭션이 끝날 때까지 뒤의 <strong>모든</strong> 읽기·쓰기가 쌓입니다. 커넥션 풀이 가득 차면 서비스 전체가 멈춥니다. 그래서 운영 DDL은 <code>SET SESSION lock_wait_timeout = 몇 초</code>로 감싸고, 실패하면 잠시 뒤 다시 시도합니다.</p>
+<p><a id="my10"></a></p>
+<h3 id="3-2-시점-복구">3-2. 시점 복구<a class="headerlink" href="#3-2-시점-복구" title="Permanent link">&para;</a></h3>
+<p><strong>그림 5-4. 동작 흐름: 백업 + binlog로 나쁜 트랜잭션 직전까지 복구 (LAB 5-5~5-7)</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant S as 원본 서버
+    participant F as 백업 파일
+    participant T as 복원 대상 서버
+    S-&gt;&gt;F: T0 mysqldump (GTID_PURGED 기록)
+    S-&gt;&gt;S: T1 이체 r1, T2 입금 r2 (binlog에 기록)
+    S-&gt;&gt;S: Tbad 실수로 DELETE FROM account
+    Note over S: binlog에서 Tbad의 GTID 찾기 (SHOW BINLOG EVENTS)
+    F-&gt;&gt;T: 새 서버에 T0 복원 (GTID_PURGED 설정)
+    T-&gt;&gt;S: 복제 연결 (SOURCE_AUTO_POSITION=1)
+    S--&gt;&gt;T: GTID_PURGED 이후 트랜잭션 전송
+    T-&gt;&gt;T: START REPLICA UNTIL SQL_BEFORE_GTIDS = Tbad
+    Note over T: r1·r2 적용 후 Tbad 직전에서 SQL 스레드 정지
+    T-&gt;&gt;T: 잔액·원장 검산 → 접속 전환</code></pre>
+<table>
+<thead>
+<tr>
+<th>복구 종류</th>
+<th>출발점</th>
+<th>되돌릴 수 있는 것</th>
+<th>못 되돌리는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>크래시 복구</td>
+<td>같은 서버의 데이터 파일 + redo</td>
+<td>정전·프로세스 강제 종료</td>
+<td>디스크 유실, <strong>정상 커밋된 실수</strong>(잘못된 DELETE)</td>
+</tr>
+<tr>
+<td>복제본 승격</td>
+<td>다른 서버의 사본</td>
+<td>원본 서버 장애</td>
+<td>정상 커밋된 실수(복제본에도 그대로 전파)</td>
+</tr>
+<tr>
+<td>백업 + PITR</td>
+<td>백업 + 보관된 binlog</td>
+<td>실수 직전 시점, 디스크 유실</td>
+<td>binlog가 끊긴 구간 이후</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>대표 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDL 방식 강제</td>
+<td><code>ALTER TABLE t ADD COLUMN c INT, ALGORITHM=INSTANT;</code>(불가하면 즉시 오류)</td>
+</tr>
+<tr>
+<td>동시 쓰기 허용 강제</td>
+<td><code>ALTER TABLE t ADD INDEX ix (c), ALGORITHM=INPLACE, LOCK=NONE;</code></td>
+</tr>
+<tr>
+<td>DDL 대기 한도</td>
+<td><code>SET SESSION lock_wait_timeout = 3;</code></td>
+</tr>
+<tr>
+<td>MDL 보기</td>
+<td><code>SELECT * FROM performance_schema.metadata_locks WHERE OBJECT_NAME = 't';</code>, <code>sys.schema_table_lock_waits</code></td>
+</tr>
+<tr>
+<td>DDL 진행률</td>
+<td><code>performance_schema.events_stages_current</code>(<code>stage/innodb/alter%</code> 계측 켠 뒤)</td>
+</tr>
+<tr>
+<td>공간 회수</td>
+<td><code>OPTIMIZE TABLE t;</code>(InnoDB는 재작성)</td>
+</tr>
+<tr>
+<td>논리 백업</td>
+<td><code>mysqldump --single-transaction --routines --triggers --events --databases db &gt; db.sql</code></td>
+</tr>
+<tr>
+<td>binlog 목록·내용</td>
+<td><code>SHOW BINARY LOGS;</code>, <code>SHOW BINLOG EVENTS IN 'mysql-bin.000003';</code></td>
+</tr>
+<tr>
+<td>binlog 보관 기간</td>
+<td><code>SELECT @@binlog_expire_logs_seconds;</code>(기본 2,592,000초 = 30일)</td>
+</tr>
+<tr>
+<td>복제로 재적용</td>
+<td><code>CHANGE REPLICATION SOURCE TO ...; START REPLICA UNTIL SQL_BEFORE_GTIDS = '...';</code></td>
+</tr>
+<tr>
+<td>물리 복제(클론)</td>
+<td><code>CLONE INSTANCE FROM ...</code>(clone 플러그인, 같은 버전끼리)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>databases/mysql/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>lab_up
+</code></pre></div>
+<h3 id="lab-5-1-mdl-줄서기-재현">LAB 5-1. MDL 줄서기 재현<a class="headerlink" href="#lab-5-1-mdl-줄서기-재현" title="Permanent link">&para;</a></h3>
+<p>그림 5-3을 그대로 실행합니다. A가 4초간 트랜잭션을 열어 두는 동안 B의 <code>ALTER</code>(INSTANT)와 C의 SELECT를 보냅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>myl<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"CREATE TABLE mdl_demo (id INT PRIMARY KEY, n INT NOT NULL) ENGINE=InnoDB; INSERT INTO mdl_demo VALUES (1, 10);"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>my<span class="w"> </span>-N<span class="w"> </span>efl_lab<span class="w"> </span>-e<span class="w"> </span><span class="s2">"START TRANSACTION; SELECT 'A 읽음', n FROM mdl_demo WHERE id = 1; DO SLEEP(4); COMMIT; SELECT 'A 커밋';"</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>my<span class="w"> </span>-N<span class="w"> </span>efl_lab<span class="w"> </span>-e<span class="w"> </span><span class="s2">"ALTER TABLE mdl_demo ADD COLUMN note VARCHAR(20) NULL, ALGORITHM=INSTANT; SELECT 'B ALTER 완료';"</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>my<span class="w"> </span>-N<span class="w"> </span>efl_lab<span class="w"> </span>-e<span class="w"> </span><span class="s2">"SELECT 'C 읽음', n FROM mdl_demo WHERE id = 1;"</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>myl<span class="w"> </span><span class="s">&lt;&lt;'SQL'</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="s">SELECT STATE, LEFT(INFO, 40) AS query FROM performance_schema.processlist</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="s">WHERE DB = 'efl_lab' AND COMMAND = 'Query' AND ID &lt;&gt; CONNECTION_ID() ORDER BY ID;</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="s">SELECT m.LOCK_TYPE, m.LOCK_STATUS, LEFT(t.PROCESSLIST_INFO, 30) AS query</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="s">FROM performance_schema.metadata_locks m JOIN performance_schema.threads t ON t.THREAD_ID = m.OWNER_THREAD_ID</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="s">WHERE m.OBJECT_SCHEMA = 'efl_lab' AND m.OBJECT_NAME = 'mdl_demo' ORDER BY t.THREAD_ID, m.LOCK_STATUS;</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="s">SQL</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="nb">wait</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect match=lines -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>+---------------------------------+----------------------------------------------+
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>| STATE                           | query                                        |
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>+---------------------------------+----------------------------------------------+
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>| User sleep                      | DO SLEEP(4)                                  |
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>| Waiting for table metadata lock | ALTER TABLE mdl_demo ADD COLUMN note VAR     |
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>| Waiting for table metadata lock | SELECT 'C 읽음', n FROM mdl_demo WHERE id    |
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>+---------------------------------+----------------------------------------------+
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>+-------------------+-------------+------------------------------------+
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>| LOCK_TYPE         | LOCK_STATUS | query                              |
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>+-------------------+-------------+------------------------------------+
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>| SHARED_READ       | GRANTED     | DO SLEEP(4)                        |
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>| SHARED_UPGRADABLE | GRANTED     | ALTER TABLE mdl_demo ADD COLUM     |
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>| EXCLUSIVE         | PENDING     | ALTER TABLE mdl_demo ADD COLUM     |
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>| SHARED_READ       | PENDING     | SELECT 'C 읽음', n FROM mdl_demo   |
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>+-------------------+-------------+------------------------------------+
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>A 읽음    10
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>A 커밋
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>C 읽음    10
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>B ALTER 완료
+</code></pre></div>
+<p>B와 C가 모두 <code>Waiting for table metadata lock</code> 상태입니다. MDL 표에서 A의 <code>SHARED_READ</code>는 <code>GRANTED</code>, B의 <code>EXCLUSIVE</code>는 <code>PENDING</code>, C의 <code>SHARED_READ</code>도 <code>PENDING</code>입니다. C는 A와 충돌하지 않는데도 B 뒤에 줄 서 있습니다. A가 커밋한 뒤에야 B와 C가 끝납니다.</p>
+<h3 id="lab-5-2-lock_wait_timeout으로-ddl이-먼저-포기하게">LAB 5-2. <code>lock_wait_timeout</code>으로 DDL이 먼저 포기하게<a class="headerlink" href="#lab-5-2-lock_wait_timeout으로-ddl이-먼저-포기하게" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>my<span class="w"> </span>-N<span class="w"> </span>efl_lab<span class="w"> </span>-e<span class="w"> </span><span class="s2">"START TRANSACTION; SELECT n FROM mdl_demo WHERE id = 1; DO SLEEP(4); COMMIT;"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>sleep<span class="w"> </span><span class="m">0</span>.5
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>my<span class="w"> </span>efl_lab<span class="w"> </span>-e<span class="w"> </span><span class="s2">"SET SESSION lock_wait_timeout = 2; ALTER TABLE mdl_demo ADD COLUMN memo VARCHAR(20) NULL, ALGORITHM=INSTANT;"</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>my<span class="w"> </span>-N<span class="w"> </span>efl_lab<span class="w"> </span>-e<span class="w"> </span><span class="s2">"SELECT 'B 포기 뒤 C 읽음', n FROM mdl_demo WHERE id = 1;"</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">wait</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ERROR 1205 (HY000) at line 1: Lock wait timeout exceeded; try restarting transaction
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>B 포기 뒤 C 읽음 10
+</code></pre></div>
+<p>ALTER가 2초 만에 <code>ERROR 1205</code>로 포기했고, 그 뒤의 SELECT는 기다리지 않고 바로 실행됐습니다. MDL 시간 초과도 행 잠금과 같은 오류 번호(1205)를 쓰므로, 오류 번호만으로 행 잠금 문제라고 단정하지 않습니다.</p>
+<h3 id="lab-5-3-instantinplacecopy-미리-확인하기">LAB 5-3. INSTANT·INPLACE·COPY 미리 확인하기<a class="headerlink" href="#lab-5-3-instantinplacecopy-미리-확인하기" title="Permanent link">&para;</a></h3>
+<p><code>ALGORITHM</code>을 명시하면 그 방식이 불가능할 때 <strong>아무것도 하지 않고 즉시 실패</strong>합니다. 큰 테이블에서 예상 못 한 COPY가 시작되는 사고를 막습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>my<span class="w"> </span>-N<span class="w"> </span>--force<span class="w"> </span>efl_lab<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="s">&lt;&lt;'SQL'</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="s">ALTER TABLE mdl_demo ADD COLUMN tag VARCHAR(10) NULL, ALGORITHM=INSTANT;</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="s">SELECT 'INSTANT 열 변경 누적', TOTAL_ROW_VERSIONS FROM information_schema.INNODB_TABLES WHERE NAME = 'efl_lab/mdl_demo';</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="s">ALTER TABLE mdl_demo ADD INDEX ix_n (n), ALGORITHM=INSTANT;</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="s">ALTER TABLE mdl_demo ADD INDEX ix_n (n), ALGORITHM=INPLACE, LOCK=NONE;</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="s">ALTER TABLE mdl_demo MODIFY n BIGINT NOT NULL, ALGORITHM=INPLACE;</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="s">ALTER TABLE mdl_demo MODIFY n BIGINT NOT NULL, ALGORITHM=COPY;</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="s">SELECT 'COPY 재작성 뒤', TOTAL_ROW_VERSIONS FROM information_schema.INNODB_TABLES WHERE NAME = 'efl_lab/mdl_demo';</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="s">SQL</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect match=lines -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ERROR 1845 (0A000) at line 3: ALGORITHM=INSTANT is not supported for this operation. Try ALGORITHM=COPY/INPLACE.
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>INSTANT 열 변경 누적 2
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>ERROR 1846 (0A000) at line 5: ALGORITHM=INPLACE is not supported. Reason: Cannot change column type INPLACE. Try ALGORITHM=COPY.
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>COPY 재작성 뒤  0
+</code></pre></div>
+<p>열 추가는 INSTANT로 성공, 인덱스 추가는 INSTANT가 안 되고(1845) INPLACE(동시 쓰기 허용)로 성공, 타입 변경은 INPLACE도 안 되고(1846) COPY로만 됩니다. <code>TOTAL_ROW_VERSIONS</code>는 INSTANT 열 변경 누적 횟수(LAB 5-1의 <code>note</code> + 방금 <code>tag</code> = 2)이고, 64에 닿으면 더는 INSTANT가 안 됩니다. COPY로 테이블을 다시 쓰면 0으로 돌아갑니다(<code>ALTER TABLE ... FORCE</code>도 같음).</p>
+<h3 id="lab-5-4-암묵적-커밋">LAB 5-4. 암묵적 커밋<a class="headerlink" href="#lab-5-4-암묵적-커밋" title="Permanent link">&para;</a></h3>
+<p>트랜잭션 안에서 INSERT 후 <code>CREATE TABLE</code>을 하고 <code>ROLLBACK</code>합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">implicit_demo</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">implicit_demo</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">implicit_other</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="k">ROLLBACK</span><span class="p">;</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">rows_after_rollback</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">implicit_demo</span><span class="p">;</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>+---------------------+
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>| rows_after_rollback |
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>+---------------------+
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>|                   1 |
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>+---------------------+
+</code></pre></div>
+<p><code>ROLLBACK</code>했는데 1행이 남았습니다. <code>CREATE TABLE</code>이 실행 전에 열린 트랜잭션을 커밋했기 때문입니다. 마이그레이션 스크립트에서 DML과 DDL을 한 트랜잭션으로 묶어 "실패하면 롤백"하는 설계는 MySQL에서 성립하지 않습니다(DDL 자체는 원자적이라 반쯤 적용되지는 않습니다).</p>
+<h3 id="lab-5-5-업무-원장과-t0-백업">LAB 5-5. 업무 원장과 T0 백업<a class="headerlink" href="#lab-5-5-업무-원장과-t0-백업" title="Permanent link">&para;</a></h3>
+<p>두 계좌와 요청 원장을 만들고, T0 시점에 일관된 논리 백업을 받습니다. 복제 연결에 쓸 계정도 만듭니다(비밀번호는 학습용 공개 값).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>myl<span class="w"> </span><span class="s">&lt;&lt;'SQL'</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="s">DROP TABLE mdl_demo, implicit_demo, implicit_other;</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s">CREATE TABLE account (id CHAR(1) PRIMARY KEY, balance INT NOT NULL) ENGINE=InnoDB;</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="s">CREATE TABLE ledger (request_id VARCHAR(8) PRIMARY KEY, note VARCHAR(40) NOT NULL) ENGINE=InnoDB;</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="s">INSERT INTO account VALUES ('A', 100), ('B', 100);</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="s">CREATE USER IF NOT EXISTS 'repl'@'%' IDENTIFIED BY 'local_repl_not_for_production';</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="s">GRANT REPLICATION SLAVE ON *.* TO 'repl'@'%';</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="s">SQL</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>mysh<span class="w"> </span><span class="s1">'mysqldump -uroot --single-transaction --databases efl_lab &gt; /tmp/backup_t0.sql'</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>mysh<span class="w"> </span><span class="s1">'grep -E "^SET @@GLOBAL.GTID_PURGED|^CREATE TABLE|^INSERT INTO" /tmp/backup_t0.sql'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Warning: A partial dump from a server that has GTIDs will by default include the GTIDs of all transactions, even those that changed suppressed parts of the database. If you don't want to restore GTIDs, pass --set-gtid-purged=OFF. To make a complete dump, pass --all-databases --triggers --routines --events.
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ 'aa1ef847-f167-11f1-957c-faca9e18d7ac:1-680';
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>CREATE TABLE `account` (
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>INSERT INTO `account` VALUES ('A',100),('B',100);
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>CREATE TABLE `ledger` (
+</code></pre></div>
+<p>경고는 "일부 스키마만 덤프해도 GTID는 서버 전체 것을 기록한다"는 뜻입니다. 여기서는 그 동작이 필요합니다. 백업에 기록된 <code>GTID_PURGED</code>가 "이 백업에 이미 반영된 트랜잭션 집합"이 되어, 나중에 복제로 이어 받을 때 <strong>그 뒤의 트랜잭션만</strong> 받게 해 줍니다.</p>
+<h3 id="lab-5-6-업무-사건과-실수-binlog에서-실수-찾기">LAB 5-6. 업무 사건과 실수, binlog에서 실수 찾기<a class="headerlink" href="#lab-5-6-업무-사건과-실수-binlog에서-실수-찾기" title="Permanent link">&para;</a></h3>
+<p>T1 이체, T2 입금, 그리고 실수로 WHERE 없는 DELETE를 실행합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>myl<span class="w"> </span><span class="s">&lt;&lt;'SQL'</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="s">START TRANSACTION;</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="s">UPDATE account SET balance = balance - 10 WHERE id = 'A';</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="s">UPDATE account SET balance = balance + 10 WHERE id = 'B';</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="s">INSERT INTO ledger VALUES ('r1', 'A-&gt;B 10');</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="s">COMMIT;</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="s">START TRANSACTION;</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="s">UPDATE account SET balance = balance + 5 WHERE id = 'A';</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="s">INSERT INTO ledger VALUES ('r2', 'A +5');</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="s">COMMIT;</span>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="s">DELETE FROM account;</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="s">SELECT COUNT(*) AS accounts_left FROM account;</span>
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="s">SQL</span>
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>mysh<span class="w"> </span><span class="s1">'command -v mysqlbinlog || echo "mysqlbinlog 없음"; rpm -qa | grep -E "^mysql-community-server"'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>+---------------+
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>| accounts_left |
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>+---------------+
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>|             0 |
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>+---------------+
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>mysqlbinlog 없음
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>mysql-community-server-minimal-8.4.11-1.el9.x86_64
+</code></pre></div>
+<p>계좌가 0개가 됐습니다. 이 이미지는 <code>mysql-community-server-minimal</code> 패키지라 <code>mysqlbinlog</code>가 없으므로 서버에 직접 binlog 이벤트를 물어봅니다. 가장 최근 binlog에서 <code>Delete_rows</code> 이벤트 직전의 <code>Gtid</code> 이벤트가 실수한 트랜잭션입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nv">F</span><span class="o">=</span><span class="k">$(</span>my<span class="w"> </span>-N<span class="w"> </span>-e<span class="w"> </span><span class="s2">"SHOW BINARY LOGS"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-f1<span class="k">)</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>my<span class="w"> </span>-N<span class="w"> </span>-e<span class="w"> </span><span class="s2">"SHOW BINLOG EVENTS IN '</span><span class="nv">$F</span><span class="s2">'"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span>-F<span class="s1">'\t'</span><span class="w"> </span><span class="s1">'$3 ~ /Gtid|Delete_rows|Update_rows|Write_rows|Xid/ {print $3}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-12<span class="w"> </span><span class="p">|</span><span class="w"> </span>paste<span class="w"> </span>-sd<span class="w"> </span><span class="s1">' '</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="nv">BAD</span><span class="o">=</span><span class="k">$(</span>my<span class="w"> </span>-N<span class="w"> </span>-e<span class="w"> </span><span class="s2">"SHOW BINLOG EVENTS IN '</span><span class="nv">$F</span><span class="s2">'"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span>-F<span class="s1">'\t'</span><span class="w"> </span><span class="s1">'$3 == "Gtid" {g = $6} $3 == "Delete_rows" {print g}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-oE<span class="w"> </span><span class="s1">'[0-9a-f-]{36}:[0-9]+'</span><span class="k">)</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"실수한 트랜잭션: </span><span class="nv">$BAD</span><span class="s2">"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>Gtid Update_rows Update_rows Write_rows Xid Gtid Update_rows Write_rows Xid Gtid Delete_rows Xid
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>실수한 트랜잭션: aa1ef847-f167-11f1-957c-faca9e18d7ac:683
+</code></pre></div>
+<p>이벤트 순서가 트랜잭션 세 개를 보여 줍니다. r1(<code>Update_rows</code> 2개 + <code>Write_rows</code>), r2(<code>Update_rows</code> + <code>Write_rows</code>), 실수(<code>Delete_rows</code>)이고 각각 <code>Gtid</code>로 시작해 <code>Xid</code>(커밋)로 끝납니다. 실무에서는 시각만 보고 자르지 않고 이렇게 <strong>트랜잭션 경계(GTID)</strong> 로 정확히 자릅니다.</p>
+<h3 id="lab-5-7-새-서버에-복원하고-실수-직전까지-재적용">LAB 5-7. 새 서버에 복원하고 실수 직전까지 재적용<a class="headerlink" href="#lab-5-7-새-서버에-복원하고-실수-직전까지-재적용" title="Permanent link">&para;</a></h3>
+<p>두 번째 서버를 새로 띄워 T0 백업을 복원한 뒤, 원본에 복제로 연결해 실수 GTID <strong>직전에서</strong> 멈춥니다. 서버를 하나 더 띄우므로 메모리 1GB가 더 필요하고 약 15초 걸립니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>my2_fresh
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>mysh<span class="w"> </span><span class="s1">'cat /tmp/backup_t0.sql'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>my2
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>my2l<span class="w"> </span>-e<span class="w"> </span><span class="s2">"SELECT 'T0 복원 직후' AS t, id, balance FROM efl_lab.account ORDER BY id"</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>my2<span class="w"> </span>-e<span class="w"> </span><span class="s2">"CHANGE REPLICATION SOURCE TO SOURCE_HOST = 'mysql', SOURCE_USER = 'repl',</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="s2">          SOURCE_PASSWORD = 'local_repl_not_for_production', SOURCE_AUTO_POSITION = 1, GET_SOURCE_PUBLIC_KEY = 1;</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="s2">        START REPLICA UNTIL SQL_BEFORE_GTIDS = '</span><span class="nv">$BAD</span><span class="s2">';"</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">60</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="w">  </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>my2<span class="w"> </span>-N<span class="w"> </span>-e<span class="w"> </span><span class="s2">"SELECT SERVICE_STATE FROM performance_schema.replication_applier_status"</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"OFF"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span>
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="w">  </span>sleep<span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a><span class="k">done</span>
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>my2<span class="w"> </span>-e<span class="w"> </span><span class="s2">"STOP REPLICA; RESET REPLICA ALL;"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>replica 준비 완료: server_id=8412
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>+------------------+----+---------+
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>| t                | id | balance |
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>+------------------+----+---------+
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>| T0 복원 직후     | A  |     100 |
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>| T0 복원 직후     | B  |     100 |
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>+------------------+----+---------+
+</code></pre></div>
+<h3 id="lab-5-8-복원-검산">LAB 5-8. 복원 검산<a class="headerlink" href="#lab-5-8-복원-검산" title="Permanent link">&para;</a></h3>
+<p>행 수만 세지 않고 업무 규칙으로 검산합니다. 기대값은 A=95, B=110, 합계 205, 원장 r1·r2 각 1건, 그리고 실수 트랜잭션은 적용되지 않음입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>my2l<span class="w"> </span><span class="s">&lt;&lt;SQL</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="s">SELECT id, balance FROM efl_lab.account ORDER BY id;</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="s">SELECT SUM(balance) AS total, (SELECT GROUP_CONCAT(request_id ORDER BY request_id) FROM efl_lab.ledger) AS ledger</span>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="s">FROM efl_lab.account;</span>
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="s">SELECT GTID_SUBSET('$BAD', @@gtid_executed) AS bad_trx_applied;</span>
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="s">SQL</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>+----+---------+
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>| id | balance |
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>+----+---------+
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>| A  |      95 |
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>| B  |     110 |
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>+----+---------+
+<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>+-------+--------+
+<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>| total | ledger |
+<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>+-------+--------+
+<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>|   205 | r1,r2  |
+<a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>+-------+--------+
+<a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>+-----------------+
+<a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>| bad_trx_applied |
+<a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>+-----------------+
+<a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a>|               0 |
+<a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>+-----------------+
+</code></pre></div>
+<p>복원 서버는 실수 직전 상태(95/110, 원장 2건)이고 실수 GTID는 실행 집합에 없습니다. 실제 장애라면 여기서 앱 접속을 복원 서버로 바꾸고, 실수 이후 원본에 들어온 정상 트랜잭션이 있었다면 그것만 골라 재적용(<code>START REPLICA</code> 시 <code>SQL_AFTER_GTIDS</code>, 또는 원본에서 해당 GTID를 건너뛰고 이어 적용)합니다. <strong>RTO는 실수 발견부터 이 검산이 끝나고 접속을 바꿀 때까지의 실제 시간</strong>, <strong>RPO는 잃은 정상 트랜잭션(여기서는 0건)</strong> 으로 기록합니다.</p>
+<h3 id="lab-5-9-instant로-추가한-열은-레코드-머리에-버전을-남긴다">LAB 5-9. INSTANT로 추가한 열은 레코드 머리에 버전을 남긴다<a class="headerlink" href="#lab-5-9-instant로-추가한-열은-레코드-머리에-버전을-남긴다" title="Permanent link">&para;</a></h3>
+<p>2-1절 INSTANT 카드의 "옛 행은 그대로, 새 행만 새 형식"을 파일에서 확인합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>myl<span class="w"> </span><span class="s">&lt;&lt;'SQL'</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="s">CREATE TABLE iv (id INT PRIMARY KEY, a INT NOT NULL);</span>
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="s">INSERT INTO iv VALUES (1, 10), (2, 20);</span>
+<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="s">ALTER TABLE iv ADD COLUMN b INT NOT NULL DEFAULT 7, ALGORITHM=INSTANT;</span>
+<a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="s">INSERT INTO iv VALUES (3, 30, 33);</span>
+<a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="s">UPDATE iv SET a = 21 WHERE id = 2;</span>
+<a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="s">SELECT * FROM iv;</span>
+<a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="s">SELECT TOTAL_ROW_VERSIONS FROM information_schema.INNODB_TABLES WHERE NAME = 'efl_lab/iv';</span>
+<a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="s">FLUSH TABLES iv FOR EXPORT;</span>
+<a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a><span class="s">UNLOCK TABLES;</span>
+<a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a><span class="s">SQL</span>
+<a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a>mycp<span class="w"> </span>/var/lib/mysql/efl_lab/iv.ibd<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">LAB_TMP</span><span class="k">:-</span><span class="p">/tmp</span><span class="si">}</span><span class="s2">/iv.ibd"</span>
+<a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a>ibf<span class="w"> </span>page<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">LAB_TMP</span><span class="k">:-</span><span class="p">/tmp</span><span class="si">}</span><span class="s2">/iv.ibd"</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'/레코드 사슬/,/supremum/p'</span>
+<a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a>ibf<span class="w"> </span>sdi<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">LAB_TMP</span><span class="k">:-</span><span class="p">/tmp</span><span class="si">}</span><span class="s2">/iv.ibd"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"^  (테이블|열)"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>+----+----+----+
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>| id | a  | b  |
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>+----+----+----+
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>|  1 | 10 |  7 |
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>|  2 | 21 |  7 |
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>|  3 | 30 | 33 |
+<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>+----+----+----+
+<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>+--------------------+
+<a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>| TOTAL_ROW_VERSIONS |
+<a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>+--------------------+
+<a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>|                  1 |
+<a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>+--------------------+
+<a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>[레코드 사슬] offset  heap_no  상태        info      n_owned  next(상대)
+<a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>                 99        0  infimum     -               1     +26
+<a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>                125        2  일반          -               0     +26
+<a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>                151        3  일반          -               0     +27
+<a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>                178        4  일반          버전              0     -66
+<a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a>                112        1  supremum    -               4      +0
+<a id="__codelineno-20-19" name="__codelineno-20-19" href="#__codelineno-20-19"></a>  테이블 iv 엔진 InnoDB row_format=2(2=DYNAMIC) mysqld_version_id=80411
+<a id="__codelineno-20-20" name="__codelineno-20-20" href="#__codelineno-20-20"></a>  열 1: id           int            보임
+<a id="__codelineno-20-21" name="__codelineno-20-21" href="#__codelineno-20-21"></a>  열 2: a            int            보임
+<a id="__codelineno-20-22" name="__codelineno-20-22" href="#__codelineno-20-22"></a>  열 3: b            int            보임  [INSTANT 추가: version_added=1, 옛 행에 쓸 기본값 바이트=80000007]
+<a id="__codelineno-20-23" name="__codelineno-20-23" href="#__codelineno-20-23"></a>  열 4: DB_TRX_ID                   숨김(SE)
+<a id="__codelineno-20-24" name="__codelineno-20-24" href="#__codelineno-20-24"></a>  열 5: DB_ROLL_PTR                 숨김(SE)
+</code></pre></div>
+<p>SQL로 보면 세 행 모두 <code>b</code>가 있지만, 파일에서는 다릅니다. ALTER 전에 넣은 id=1·2 레코드는 머리에 버전 표시가 없고(<code>-</code>), 읽을 때 SDI에 적힌 기본값 바이트 <code>80000007</code>(= 7)로 <code>b</code>를 채웁니다. ALTER 뒤에 넣은 id=3만 <code>버전</code> 표시(info 0x40)를 달고 <code>b</code> 값을 직접 담습니다. id=2는 <code>a</code>만 제자리에서 고쳐 옛 형식을 유지했습니다. 레코드 간격도 id=1→2는 26바이트, id=3은 27바이트로, 머리에 붙은 버전 번호 1바이트만큼 깁니다. INSTANT가 순간에 끝나는 이유가 "기존 행을 하나도 다시 쓰지 않아서"라는 것이 바이트로 보입니다.</p>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>myl<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="w"> </span><span class="s2">"DROP TABLE account, ledger, iv;"</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$MY_COMPOSE_FILE</span><span class="s2">"</span><span class="w"> </span>--profile<span class="w"> </span>replica<span class="w"> </span>rm<span class="w"> </span>-sfv<span class="w"> </span>replica<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"replica 정리"</span>
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lock_wait_timeout</code> 기본 1년</td>
+<td>DDL이 무한정 줄 서며 뒤 요청을 막음</td>
+<td>운영 DDL은 세션에서 3~10초로, 실패 시 재시도</td>
+</tr>
+<tr>
+<td>INSTANT여도 MDL은 잡음</td>
+<td>정의를 바꾸는 순간 배타 잠금 필요</td>
+<td>실행 전 <code>INNODB_TRX</code>에서 긴 트랜잭션 확인</td>
+</tr>
+<tr>
+<td>INSTANT 열 변경은 64번까지</td>
+<td>행 버전 기록 한도</td>
+<td><code>TOTAL_ROW_VERSIONS</code> 확인, 넘으면 재작성</td>
+</tr>
+<tr>
+<td>많은 DDL은 암묵적 커밋</td>
+<td>DDL 전에 트랜잭션 종료</td>
+<td>마이그레이션은 DDL 단계와 데이터 단계를 나누고 각 단계 재실행 가능하게</td>
+</tr>
+<tr>
+<td>INPLACE 인덱스 추가 중 쓰기는 로그에 쌓임</td>
+<td><code>innodb_online_alter_log_max_size</code>(기본 128MiB) 넘으면 DDL 실패</td>
+<td>쓰기가 적은 시간, 값 증가</td>
+</tr>
+<tr>
+<td><code>mysqldump</code>는 큰 DB에서 느림</td>
+<td>행을 SQL로 풀고 다시 실행</td>
+<td>큰 DB는 물리 백업(XtraBackup, Enterprise Backup, clone)</td>
+</tr>
+<tr>
+<td>binlog 보관 기간 밖은 PITR 불가</td>
+<td><code>binlog_expire_logs_seconds</code> 기본 30일 후 삭제</td>
+<td>백업 주기 + binlog를 별도 저장소로 복사</td>
+</tr>
+<tr>
+<td>복제본은 백업이 아님</td>
+<td>실수도 즉시 복제됨</td>
+<td>백업 + binlog 보관을 따로, 복원 연습을 정기적으로</td>
+</tr>
+<tr>
+<td>공식 Docker 이미지에 <code>mysqlbinlog</code> 없음</td>
+<td>서버 최소 패키지</td>
+<td><code>SHOW BINLOG EVENTS</code>, 복제로 재적용, 또는 클라이언트 패키지가 있는 별도 이미지</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ALTER 후 모든 쿼리가 멈춤</td>
+<td>MDL 줄서기(앞에 열린 트랜잭션)</td>
+<td><code>SELECT * FROM sys.schema_table_lock_waits\G</code>, <code>information_schema.INNODB_TRX</code></td>
+</tr>
+<tr>
+<td><code>ERROR 1846 ALGORITHM=INSTANT is not supported</code></td>
+<td>그 변경은 INSTANT 불가</td>
+<td>오류의 <code>Reason</code>과 <code>Try ALGORITHM=...</code> 안내대로 다음 방식 검토</td>
+</tr>
+<tr>
+<td>마이그레이션 롤백이 안 됨</td>
+<td>DDL 암묵적 커밋</td>
+<td>스크립트에 DDL과 DML이 섞였는지 확인</td>
+</tr>
+<tr>
+<td>복원했는데 잔액이 이상함</td>
+<td>재적용 경계를 시각으로 자름, binlog 구간 누락</td>
+<td><code>SHOW BINLOG EVENTS</code>로 GTID 경계, <code>GTID_SUBSET</code>으로 포함 여부</td>
+</tr>
+<tr>
+<td>복제 연결 시 <code>ERROR 2061 Authentication requires secure connection</code></td>
+<td><code>caching_sha2_password</code>가 공개키나 TLS를 요구</td>
+<td><code>GET_SOURCE_PUBLIC_KEY = 1</code> 또는 <code>SOURCE_SSL = 1</code></td>
+</tr>
+<tr>
+<td><code>Cannot replicate because the source purged required binary logs</code></td>
+<td>필요한 binlog가 이미 삭제됨</td>
+<td><code>SELECT @@gtid_purged;</code>(원본), 더 최근 백업에서 다시 시작</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>LAB 5-1에서 C의 SELECT는 A와 충돌하지 않는데 왜 기다렸나요?</li>
+<li>INT 열을 BIGINT로 바꾸는 ALTER를 운영 중인 큰 테이블에 바로 실행하면 안 되는 이유는?</li>
+<li>복제본이 2대 있으면 백업이 필요 없나요?</li>
+<li>LAB 5-7에서 <code>SQL_BEFORE_GTIDS</code> 대신 시각(“10시 5분까지”)으로 자르면 어떤 위험이 있나요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. MDL 대기열은 먼저 온 순서로 처리됩니다. B의 `EXCLUSIVE` 요청이 먼저 줄 서 있었고, C의 `SHARED_READ`는 그 요청과 충돌하므로 B 뒤에서 기다립니다.
+2. 타입 변경은 INSTANT·INPLACE가 안 되고 COPY만 가능해, 테이블 전체를 복사하는 동안 쓰기가 막히고 같은 크기의 공간이 더 필요합니다. 온라인 스키마 변경 도구(gh-ost, pt-online-schema-change)나 새 열 추가 후 점진 이전을 검토합니다.
+3. 필요합니다. 잘못된 DELETE 같은 정상 커밋된 실수는 복제본에도 그대로 적용됩니다. 실수 이전 시점으로 돌아가려면 백업과 binlog가 있어야 합니다.
+4. 같은 초에 커밋된 다른 트랜잭션이나 시간대 차이 때문에 실수 일부가 들어가거나 정상 트랜잭션이 빠질 수 있습니다. 트랜잭션 경계(GTID·위치)로 자르면 정확히 그 트랜잭션 직전에서 멈춥니다.
+
+</details>
+
+<hr />
+<p><a href="../04-optimizer-execution/">← 04 옵티마이저와 실행</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-binlog-replication/">다음: 06 binlog·GTID·복제 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../04-optimizer-execution/" class="md-footer__link md-footer__link--prev" aria-label="이전: 04. 옵티마이저와 실행 딥다이브 — 추정이 틀리는 곳 찾기">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                04. 옵티마이저와 실행 딥다이브 — 추정이 틀리는 곳 찾기
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../06-binlog-replication/" class="md-footer__link md-footer__link--next" aria-label="다음: 06. binlog·GTID·복제 딥다이브 — 커밋·수신·적용·읽기는 다른 시점">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                06. binlog·GTID·복제 딥다이브 — 커밋·수신·적용·읽기는 다른 시점
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

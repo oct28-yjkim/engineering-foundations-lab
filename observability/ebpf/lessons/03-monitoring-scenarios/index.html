@@ -1,0 +1,2993 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/observability/ebpf/lessons/03-monitoring-scenarios/">
+      
+      
+        <link rel="prev" href="../02-bcc-tools/">
+      
+      
+        <link rel="next" href="../04-prometheus-exporter/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>03. 모니터링 시나리오 — 증상에서 원인 프로세스까지 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#03-모니터링-시나리오--증상에서-원인-프로세스까지" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              03. 모니터링 시나리오 — 증상에서 원인 프로세스까지
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12" id="__nav_12_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    관측
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../linux-monitoring/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux 모니터링
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../distributed-performance/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 시스템 성능 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../onprem-monitoring/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    온프레미스 모니터링
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    eBPF
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12_5" id="__nav_12_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_12_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    eBPF
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    eBPF 환경 준비 — Ubuntu · Amazon Linux 2023 · Windows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_5_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_12_5_3" id="__nav_12_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_12_5_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_12_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. eBPF 한눈에 보기와 첫 프로그램
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-bpftrace-basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. bpftrace 기본 사용법 — 한 줄로 세고, 재고, 분포 보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-bcc-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. BCC·libbpf-tools — 이미 만들어진 eBPF 도구 모음
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 모니터링 시나리오 — 증상에서 원인 프로세스까지
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 모니터링 시나리오 — 증상에서 원인 프로세스까지
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-영역별로-어떤-도구를-붙이나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 영역별로 어떤 도구를 붙이나
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-진단-순서" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 진단 순서
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에-증상별-첫-도구" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에: 증상별 첫 도구
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#시나리오-1-cpu는-높은데-top에-범인이-없다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        시나리오 1. CPU는 높은데 top에 범인이 없다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#시나리오-2-설정-파일이-적용되지-않는다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        시나리오 2. 설정 파일이 적용되지 않는다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#시나리오-3-응답이-느리고-가끔-cache-unavailable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        시나리오 3. 응답이 느리고 가끔 "cache unavailable"
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#시나리오-4-디스크-쓰기가-느리다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        시나리오 4. 디스크 쓰기가 느리다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#시나리오-5-주기-작업이-들쭉날쭉-늦다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        시나리오 5. 주기 작업이 들쭉날쭉 늦다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#마무리-한꺼번에-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        마무리: 한꺼번에 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-prometheus-exporter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. Prometheus로 상시 수집 — ebpf_exporter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/basics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    eBPF 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../sentry/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sentry
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-영역별로-어떤-도구를-붙이나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 영역별로 어떤 도구를 붙이나
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-진단-순서" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 진단 순서
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에-증상별-첫-도구" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에: 증상별 첫 도구
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#시나리오-1-cpu는-높은데-top에-범인이-없다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        시나리오 1. CPU는 높은데 top에 범인이 없다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#시나리오-2-설정-파일이-적용되지-않는다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        시나리오 2. 설정 파일이 적용되지 않는다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#시나리오-3-응답이-느리고-가끔-cache-unavailable" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        시나리오 3. 응답이 느리고 가끔 "cache unavailable"
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#시나리오-4-디스크-쓰기가-느리다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        시나리오 4. 디스크 쓰기가 느리다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#시나리오-5-주기-작업이-들쭉날쭉-늦다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        시나리오 5. 주기 작업이 들쭉날쭉 늦다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#마무리-한꺼번에-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        마무리: 한꺼번에 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/observability/ebpf/lessons/03-monitoring-scenarios.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="03-모니터링-시나리오--증상에서-원인-프로세스까지">03. 모니터링 시나리오 — 증상에서 원인 프로세스까지<a class="headerlink" href="#03-모니터링-시나리오--증상에서-원인-프로세스까지" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../02-bcc-tools/">← 02 BCC·libbpf-tools</a> · <a href="../../">코스 개요</a> · <a href="../04-prometheus-exporter/">다음: 04 Prometheus 상시 수집 →</a></p>
+<p><a href="https://netflixtechblog.com/linux-performance-analysis-in-60-000-milliseconds-accc10403c55">Brendan Gregg — Linux Performance Analysis in 60,000 ms</a> · <a href="https://github.com/iovisor/bcc/blob/master/docs/tutorial.md">BCC 도구 튜토리얼</a></p>
+<p><strong>한 줄 요약:</strong> 이 강의는 <strong>원인을 숨긴 "문제 있는 앱" 5개</strong>를 실행하고, 기존 도구(<code>top</code>, <code>iostat</code>, 앱 로그)로는 안 보이던 원인을 eBPF 도구로 찾아내는 연습입니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>증상을 "프로세스·파일·네트워크·디스크·CPU" 중 어느 영역 문제인지 먼저 나눕니다.</li>
+<li>영역별로 요약 도구 → 상세 도구 → 직접 쓴 bpftrace 순서로 좁혀 들어갑니다.</li>
+<li>원인을 고친 뒤 같은 도구로 증상이 사라졌는지 확인합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>증상</td>
+<td>환자가 말하는 "배가 아파요"</td>
+<td>사용자·로그·지표에서 보이는 현상 (느림, 오류, CPU 높음)</td>
+</tr>
+<tr>
+<td>영역 나누기</td>
+<td>내과·외과 분류</td>
+<td>프로세스 생성 / 파일 / 네트워크 / 디스크 / CPU 스케줄링 중 어디서 시간이 쓰이나</td>
+</tr>
+<tr>
+<td>요약 도구</td>
+<td>혈액 검사</td>
+<td><code>syscount</code>, <code>biolatency</code>, <code>runqlat</code>처럼 전체 분포를 먼저 보는 도구</td>
+</tr>
+<tr>
+<td>상세 도구</td>
+<td>MRI</td>
+<td><code>execsnoop</code>, <code>opensnoop</code>, <code>biosnoop</code>처럼 이벤트 하나하나를 보는 도구</td>
+</tr>
+<tr>
+<td>기준선(baseline)</td>
+<td>평소 건강 검진 결과</td>
+<td>문제가 없을 때의 같은 측정값. 비교 대상이 없으면 이상인지 판단할 수 없음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조-영역별로-어떤-도구를-붙이나">2. 구조: 영역별로 어떤 도구를 붙이나<a class="headerlink" href="#2-구조-영역별로-어떤-도구를-붙이나" title="Permanent link">&para;</a></h2>
+<p><strong>그림 3-1. 논리 구조: 영역별로 붙이는 도구</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    APP["앱 프로세스"] --&gt;|"fork/exec"| P["프로세스&lt;br/&gt;execsnoop · exitsnoop&lt;br/&gt;bt: sched_process_exec"]
+    APP --&gt;|"open/read/write"| F["파일·VFS&lt;br/&gt;opensnoop · filetop&lt;br/&gt;bt: opens.bt · readlat.bt"]
+    APP --&gt;|"connect/send"| N["TCP/IP&lt;br/&gt;tcpconnect · tcplife · tcpretrans&lt;br/&gt;bt: tcpconnect.bt"]
+    F --&gt; B["블록 I/O&lt;br/&gt;biolatency · biosnoop · biotop&lt;br/&gt;bt: biolat.bt"]
+    APP --&gt;|"CPU 대기"| S["스케줄러&lt;br/&gt;runqlat · profile · offcputime&lt;br/&gt;bt: profile:hz:99"]
+    SYS["syscount&lt;br/&gt;(어느 영역에 시스템 호출이 몰리나)"] -.-&gt; P &amp; F &amp; N &amp; S</code></pre>
+<p><strong>그림 3-2. 물리 구조: 도구가 붙는 커널 계층</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph US["사용자 공간"]
+        APP["앱 프로세스"]
+    end
+    subgraph KERN["커널"]
+        SC["시스템 호출 진입&lt;br/&gt;syscount · execsnoop · opensnoop"]
+        VFS["VFS · 파일 시스템&lt;br/&gt;filetop · readlat.bt"]
+        TCP["TCP/IP 스택&lt;br/&gt;tcpconnect · tcplife · tcpretrans"]
+        BLK["블록 계층&lt;br/&gt;biolatency · biosnoop"]
+        SCHED["스케줄러&lt;br/&gt;runqlat · offcputime"]
+    end
+    subgraph HW["하드웨어"]
+        DISK[("디스크")]
+        NIC["NIC"]
+        CPU["CPU&lt;br/&gt;profile 99Hz"]
+    end
+    APP --&gt;|"syscall"| SC
+    SC --&gt;|"파일"| VFS
+    SC --&gt;|"소켓"| TCP
+    VFS --&gt;|"I/O 요청"| BLK
+    BLK --&gt;|"읽기·쓰기"| DISK
+    TCP --&gt;|"패킷"| NIC
+    SCHED -.-&gt;|"실행 배정"| CPU
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class APP,SC,VFS,TCP,BLK,SCHED,NIC,CPU proc
+    class DISK store</code></pre>
+<h2 id="3-동작-흐름-진단-순서">3. 동작 흐름: 진단 순서<a class="headerlink" href="#3-동작-흐름-진단-순서" title="Permanent link">&para;</a></h2>
+<p><strong>그림 3-3. 동작 흐름: 진단 순서</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant 나 as 엔지니어
+    participant 기존 as 기존 도구 (top, iostat, ss, 로그)
+    participant 요약 as eBPF 요약 도구
+    participant 상세 as eBPF 상세 도구
+    나-&gt;&gt;기존: 증상 확인, 어느 자원이 이상한가
+    기존--&gt;&gt;나: "CPU 높음, 그런데 범인 없음" 같은 빈칸
+    나-&gt;&gt;요약: syscount / *lat 로 분포·순위 확인
+    요약--&gt;&gt;나: 영역과 후보 프로세스
+    나-&gt;&gt;상세: 해당 영역 snoop 도구, 필요하면 bpftrace로 직접 측정
+    상세--&gt;&gt;나: 원인 이벤트(파일 경로, 대상 포트, 프로세스)
+    나-&gt;&gt;나: 조치 후 같은 도구로 재측정, 기준선과 비교</code></pre>
+<h2 id="4-기능-한눈에-증상별-첫-도구">4. 기능 한눈에: 증상별 첫 도구<a class="headerlink" href="#4-기능-한눈에-증상별-첫-도구" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>기존 도구의 빈칸</th>
+<th>첫 eBPF 도구</th>
+<th>다음 단계</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU는 높은데 <code>top</code>에 범인이 없다</td>
+<td>짧게 사는 프로세스는 표본 사이에 끝남</td>
+<td><code>execsnoop</code></td>
+<td>부모 프로세스별 exec 집계</td>
+</tr>
+<tr>
+<td>설정이 적용되지 않는다</td>
+<td>앱 로그가 "기본값 사용"만 남김</td>
+<td><code>opensnoop -x</code></td>
+<td>실제로 찾은 경로 확인</td>
+</tr>
+<tr>
+<td>응답이 느리고 가끔 오류</td>
+<td>로그에 대상 주소가 없음</td>
+<td><code>tcpconnect</code>, <code>tcplife</code></td>
+<td>연결 대상·결과·지속 시간</td>
+</tr>
+<tr>
+<td>디스크 쓰기가 느리다</td>
+<td><code>iostat</code> 평균은 정상</td>
+<td><code>biolatency</code></td>
+<td>요청 종류(<code>rwbs</code>)·프로세스별 집계</td>
+</tr>
+<tr>
+<td>주기 작업이 들쭉날쭉 늦다</td>
+<td>CPU 사용률만으로는 대기 시간을 모름</td>
+<td><code>runqlat</code></td>
+<td><code>profile</code>로 CPU 점유 프로세스</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>observability/ebpf/labs/env.sh<span class="w">   </span><span class="c1"># 저장소 루트에서</span>
+</code></pre></div>
+<p>각 시나리오는 <code>bash observability/ebpf/labs/scenarios.sh &lt;이름&gt; [초] &amp;</code>로 문제 앱을 뒤에서 실행해 두고, 같은 터미널에서 원인을 찾습니다. 앱 출력은 <code>/tmp/ebpf-app.log</code>에 쌓입니다(다른 터미널에서 <code>&amp;</code> 없이 실행해도 됩니다). 계속 도는 도구(<code>opensnoop</code>, <code>.bt</code> 스크립트)는 앞에 <code>EBPF_TIMEOUT=&lt;초&gt;</code>를 붙여 그 시간 뒤 Ctrl-C처럼 멈추게 했습니다. 문제 앱은 bash 사본에 <code>health-check</code>, <code>myapp</code> 같은 이름을 붙여 실행하므로 eBPF 도구에 그 이름으로 보입니다. <strong>답을 보기 전에 먼저 스스로 찾아보세요.</strong> <a href="../../labs/scenarios.sh">scenarios.sh</a>를 열면 원인이 적혀 있으니 끝난 뒤에 확인합니다.</p>
+<h3 id="시나리오-1-cpu는-높은데-top에-범인이-없다">시나리오 1. CPU는 높은데 <code>top</code>에 범인이 없다<a class="headerlink" href="#시나리오-1-cpu는-높은데-top에-범인이-없다" title="Permanent link">&para;</a></h3>
+<p>문제 앱 실행:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>bash<span class="w"> </span>observability/ebpf/labs/scenarios.sh<span class="w"> </span>shortlived<span class="w"> </span><span class="m">20</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/ebpf-app.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+</code></pre></div>
+<p><strong>기존 도구로 먼저:</strong> <code>top -d 1</code>을 10초 봅니다. <code>%Cpu(s)</code>의 <code>us</code>·<code>sy</code>는 올랐는데 상위 프로세스 목록에는 뚜렷한 범인이 없습니다. (q로 종료)</p>
+<p><strong>eBPF로:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>bcc<span class="w"> </span>execsnoop<span class="w"> </span>-T<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-30
+</code></pre></div>
+<p><code>true</code>, <code>id</code>가 초당 수백 번 실행되는 것이 보입니다. 누가 띄우는지 부모별로 셉니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>bt<span class="w"> </span>-e<span class="w"> </span><span class="s1">'tracepoint:sched:sched_process_exec { @[curtask-&gt;real_parent-&gt;comm] = count(); } interval:s:5 { exit(); }'</span>
+</code></pre></div>
+<p>출력 예시:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>@[bash]: 3
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>@[health-check]: 1043
+</code></pre></div>
+<p><strong>결론:</strong> <code>health-check</code>가 5초에 1천 번 넘게 프로세스를 띄웁니다. 프로세스 하나하나는 수 ms만 살아서 <code>top</code> 표본 간격(1~3초) 사이에 사라졌습니다. 조치는 루프 안의 외부 명령을 셸 내장 기능으로 바꾸거나 실행 주기를 늘리는 것입니다.</p>
+<h3 id="시나리오-2-설정-파일이-적용되지-않는다">시나리오 2. 설정 파일이 적용되지 않는다<a class="headerlink" href="#시나리오-2-설정-파일이-적용되지-않는다" title="Permanent link">&para;</a></h3>
+<p>문제 앱 실행:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>bash<span class="w"> </span>observability/ebpf/labs/scenarios.sh<span class="w"> </span>missingconf<span class="w"> </span><span class="m">20</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/ebpf-app.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>sleep<span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="w"> </span>/tmp/ebpf-app.log<span class="p">;</span><span class="w"> </span>cat<span class="w"> </span>/etc/myapp/config.yaml
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>[myapp] 설정 없음, 기본값으로 실행합니다
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>port: 8080
+</code></pre></div>
+<p>앱은 기본값으로 실행한다고만 말하는데, <code>/etc/myapp/config.yaml</code>은 분명히 있습니다.</p>
+<p><strong>eBPF로:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nv">EBPF_TIMEOUT</span><span class="o">=</span><span class="m">5</span><span class="w"> </span>bcc<span class="w"> </span>opensnoop<span class="w"> </span>-x<span class="w"> </span>-n<span class="w"> </span>myapp
+</code></pre></div>
+<p>출력 예시:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>PID    COMM              FD ERR PATH
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>10359  myapp             -1   2 /etc/myapp/conf.yaml
+</code></pre></div>
+<p><strong>결론:</strong> 앱은 <code>config.yaml</code>이 아니라 <code>conf.yaml</code>을 찾고 있었습니다(<code>ERR 2</code> = ENOENT). 로그에 경로가 없어도 커널은 앱이 실제로 요청한 경로를 압니다. 권한 문제였다면 <code>ERR 13</code>(EACCES)이 찍힙니다. 같은 일을 bpftrace로 하면:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nv">EBPF_TIMEOUT</span><span class="o">=</span><span class="m">5</span><span class="w"> </span>bt<span class="w"> </span>observability/ebpf/labs/bt/opens.bt<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"myapp|실패|@errors"</span>
+</code></pre></div>
+<h3 id="시나리오-3-응답이-느리고-가끔-cache-unavailable">시나리오 3. 응답이 느리고 가끔 "cache unavailable"<a class="headerlink" href="#시나리오-3-응답이-느리고-가끔-cache-unavailable" title="Permanent link">&para;</a></h3>
+<p>문제 앱 실행:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>bash<span class="w"> </span>observability/ebpf/labs/scenarios.sh<span class="w"> </span>refused<span class="w"> </span><span class="m">20</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/ebpf-app.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+</code></pre></div>
+<p><strong>eBPF로:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nv">EBPF_TIMEOUT</span><span class="o">=</span><span class="m">5</span><span class="w"> </span>bt<span class="w"> </span>observability/ebpf/labs/bt/tcpconnect.bt
+</code></pre></div>
+<p>출력 예시:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>PID     COMM             DEST                                    DPORT
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>10320   api-server       127.0.0.1                                6379
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>10322   api-server       127.0.0.1                                6379
+</code></pre></div>
+<p><code>bcc tcpconnect -t</code>나 <code>bcc tcplife</code>로도 확인합니다. <code>tcplife</code>에서 이 연결은 <code>MS</code> 0.0x, <code>TX_KB</code>·<code>RX_KB</code> 0으로 끝납니다. 연결이 즉시 거부되었다는 뜻입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>ss<span class="w"> </span>-ltn<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="m">6379</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"6379 포트에서 듣는 프로세스 없음"</span>
+</code></pre></div>
+<p><strong>결론:</strong> <code>api-server</code>가 요청마다 존재하지 않는 Redis(6379)에 연결을 시도합니다. 거부(RST)는 빠르지만, 원격 서버였다면 SYN 재전송 타임아웃(수 초)만큼 응답이 늦어집니다. 대상이 원격이고 응답이 없을 때는 <code>bcc tcpretrans</code>에 같은 주소가 반복해서 나타납니다.</p>
+<h3 id="시나리오-4-디스크-쓰기가-느리다">시나리오 4. 디스크 쓰기가 느리다<a class="headerlink" href="#시나리오-4-디스크-쓰기가-느리다" title="Permanent link">&para;</a></h3>
+<p><strong>기준선 먼저:</strong> 부하 없이 5초 측정해 둡니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>bcc<span class="w"> </span>biolatency<span class="w"> </span>-D<span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">1</span>
+</code></pre></div>
+<p>문제 앱 실행:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>bash<span class="w"> </span>observability/ebpf/labs/scenarios.sh<span class="w"> </span>syncwrite<span class="w"> </span><span class="m">25</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/ebpf-app.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+</code></pre></div>
+<p><strong>eBPF로:</strong> 같은 명령을 다시 실행해 기준선과 비교합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>bcc<span class="w"> </span>biolatency<span class="w"> </span>-D<span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">1</span>
+</code></pre></div>
+<p>I/O 건수가 크게 늘고 꼬리(<code>1024 -&gt; 2047</code> µs 이상)가 생깁니다. 어떤 프로세스가 어떤 종류의 요청을 내는지 셉니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>bt<span class="w"> </span>-e<span class="w"> </span><span class="s1">'tracepoint:block:block_rq_issue { @[comm, args.rwbs] = count(); } interval:s:5 { exit(); }'</span>
+</code></pre></div>
+<p>출력 예시:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>@[dd, WSM]: 1322
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>@[kworker/3:1H, FF]: 5160
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>@[kworker/2:1H, FF]: 6669
+</code></pre></div>
+<p><code>rwbs</code>는 요청 종류입니다. <code>W</code> 쓰기, <code>S</code> 동기(sync), <code>F</code> 캐시 플러시(FF = 앞뒤 플러시), <code>M</code> 메타데이터. <code>dd</code>의 동기 쓰기 1건마다 커널 작업자(<code>kworker</code>)가 디스크 캐시 플러시를 여러 번 보내고 있습니다. <code>dd</code>를 누가 띄웠는지는:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nv">EBPF_TIMEOUT</span><span class="o">=</span><span class="m">10</span><span class="w"> </span>bcc<span class="w"> </span>execsnoop<span class="w"> </span>-n<span class="w"> </span>dd<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-3<span class="w">   </span><span class="c1"># PPID 열 확인</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="nv">EBPF_TIMEOUT</span><span class="o">=</span><span class="m">10</span><span class="w"> </span>bt<span class="w"> </span>-e<span class="w"> </span><span class="s1">'tracepoint:sched:sched_process_exec /comm == "dd"/ { printf("부모: %s\n", curtask-&gt;real_parent-&gt;comm); exit(); }'</span><span class="w">   </span><span class="c1"># 부모 이름 → log-writer</span>
+</code></pre></div>
+<p><strong>결론:</strong> <code>log-writer</code>가 4KB마다 <code>O_SYNC</code>로 써서 매번 디스크 캐시 플러시를 강제합니다. 처리량(MB/s)은 작아서 <code>iostat</code>의 <code>%util</code>·평균으로는 잘 안 드러나지만, 같은 디스크를 쓰는 다른 앱의 지연이 늘어납니다. 조치는 버퍼링 후 주기적 <code>fsync</code>로 바꾸는 것입니다.</p>
+<h3 id="시나리오-5-주기-작업이-들쭉날쭉-늦다">시나리오 5. 주기 작업이 들쭉날쭉 늦다<a class="headerlink" href="#시나리오-5-주기-작업이-들쭉날쭉-늦다" title="Permanent link">&para;</a></h3>
+<p><strong>기준선:</strong> <code>bcc runqlat 5 1</code> (부하 없음)</p>
+<p>문제 앱 실행:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>bash<span class="w"> </span>observability/ebpf/labs/scenarios.sh<span class="w"> </span>noisy<span class="w"> </span><span class="m">25</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/ebpf-app.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>sleep<span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span>grep<span class="w"> </span>-m1<span class="w"> </span><span class="s1">'지연'</span><span class="w"> </span>/tmp/ebpf-app.log
+</code></pre></div>
+<p><code>[web-app] tick 지연 22ms</code>처럼 10ms 주기 작업이 두세 배 늦어집니다.</p>
+<p><strong>eBPF로:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>bcc<span class="w"> </span>runqlat<span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">1</span>
+</code></pre></div>
+<p>기준선과 달리 ms 단위(<code>1024 -&gt; 2047</code>, <code>2048 -&gt; 4095</code> µs) 대기가 생깁니다. "실행할 준비가 됐는데 CPU를 못 받은 시간"이 늘었다는 뜻입니다. 누가 CPU를 쓰고 있는지 샘플링합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>bt<span class="w"> </span>-e<span class="w"> </span><span class="s1">'profile:hz:99 { @[comm] = count(); } interval:s:5 { exit(); }'</span>
+</code></pre></div>
+<p>출력 예시(4 vCPU):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>@[web-app]: 18
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>@[batch-job]: 1540
+</code></pre></div>
+<p><strong>결론:</strong> 5초 × 99Hz × 4 CPU ≈ 1,980 표본 중 <code>batch-job</code>이 1,540개(약 78%)를 차지합니다. CPU 개수보다 많은 스레드가 계속 돌아 <code>web-app</code>이 깨어나도 바로 CPU를 받지 못합니다. 조치는 배치 작업의 스레드 수 제한, <code>nice</code>, 또는 cgroup(<code>systemd-run -p CPUQuota=200%</code>)으로 CPU 상한을 두는 것입니다. 조치 후 <code>runqlat</code>이 기준선으로 돌아오는지 확인합니다.</p>
+<h3 id="마무리-한꺼번에-보기">마무리: 한꺼번에 보기<a class="headerlink" href="#마무리-한꺼번에-보기" title="Permanent link">&para;</a></h3>
+<p>다섯 시나리오를 모두 켜 두고(<code>for s in shortlived missingconf refused syncwrite noisy; do bash observability/ebpf/labs/scenarios.sh $s 120 &amp; done</code>) 아무 정보 없이 원인을 하나씩 찾아봅니다. <code>bcc syscount -P -d 5</code>로 시스템 호출이 몰린 프로세스부터 보는 것이 출발점입니다.</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>기준선이 없으면 판단 불가</td>
+<td><code>biolatency</code>의 2ms 꼬리가 원래 있던 것인지 모름</td>
+<td>문제없을 때 같은 명령으로 측정해 저장. 04 강의처럼 상시 수집</td>
+</tr>
+<tr>
+<td><code>comm</code>은 실행 파일 이름</td>
+<td>스크립트 언어 앱은 모두 <code>python3</code>, <code>node</code>, <code>bash</code>로 보임</td>
+<td><code>pid</code>와 <code>execsnoop</code>의 인자, <code>/proc/&lt;pid&gt;/cmdline</code>으로 구분</td>
+</tr>
+<tr>
+<td>컨테이너·cgroup 구분</td>
+<td>같은 이름의 프로세스가 여러 컨테이너에 있을 때 구분이 어려움</td>
+<td>bpftrace <code>cgroup</code> 내장 변수, <code>cgroupid()</code>로 필터</td>
+</tr>
+<tr>
+<td>커널 작업자에게 책임이 넘어감</td>
+<td>디스크 플러시·쓰기 되돌림(writeback)은 <code>kworker</code> 이름으로 보임</td>
+<td>요청 종류(<code>rwbs</code>)와 시간 상관관계로 원래 프로세스 추적</td>
+</tr>
+<tr>
+<td>운영 서버 오버헤드</td>
+<td>snoop 도구를 오래 켜 두면 이벤트가 많을 때 CPU 사용</td>
+<td>요약 도구로 범위를 좁힌 뒤 짧게(수십 초) 상세 도구 실행</td>
+</tr>
+<tr>
+<td>시나리오는 단순화된 재현</td>
+<td>실제 장애는 원인이 여러 개 겹침</td>
+<td>한 원인을 고친 뒤 다시 측정해 남은 원인 확인</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scenarios.sh</code> 실행 후 도구에 아무것도 안 보임</td>
+<td><code>-n</code> 이름 필터 철자, 시나리오가 아직 실행 중인지(<code>pgrep -l myapp</code>)</td>
+</tr>
+<tr>
+<td><code>biolatency</code>에 차이가 거의 없음</td>
+<td>VM 디스크가 호스트 캐시를 쓰면 지연이 작게 보임. <code>rwbs</code>·건수 차이로 판단</td>
+</tr>
+<tr>
+<td><code>runqlat</code> 꼬리가 안 생김</td>
+<td>vCPU가 많으면 <code>noisy</code>의 스레드(CPU×2)로도 여유가 있을 수 있음. 실행 시간을 늘리고 <code>profile</code>로 점유율 확인</td>
+</tr>
+<tr>
+<td>시나리오가 끝나지 않음</td>
+<td>Ctrl-C 후 <code>pkill -f ebpf-scenario</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>시나리오 1에서 <code>top</code> 대신 <code>execsnoop</code>이 범인을 찾을 수 있었던 이유를 "표본(sampling)과 이벤트(event)"라는 말로 설명해 보세요.</li>
+<li>시나리오 4에서 <code>iostat</code>의 처리량은 작은데 다른 앱이 느려진 이유는?</li>
+<li>시나리오 5에서 CPU 사용률 대신 <code>runqlat</code>을 보는 것이 응답 지연 판단에 더 직접적인 이유는?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. `top`은 일정 간격으로 프로세스 목록을 찍는 표본 방식이라 그 사이에 태어나고 죽은 프로세스는 보이지 않습니다. `execsnoop`은 exec가 일어날 때마다 커널 hook이 실행되는 이벤트 방식이라 하나도 놓치지 않습니다.
+2. 4KB 동기 쓰기마다 디스크 캐시 플러시가 발생해, 데이터 양은 작아도 디스크가 플러시를 처리하느라 다른 요청을 늦게 처리합니다. 평균 처리량 지표에는 이 "요청당 비용"이 드러나지 않습니다.
+3. CPU 사용률이 100%여도 대기 시간이 짧을 수 있고, 80%여도 순간적으로 몰리면 길 수 있습니다. 앱이 체감하는 지연은 "준비됐는데 CPU를 기다린 시간"이고, `runqlat`이 그 값을 직접 잽니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../02-bcc-tools/" class="md-footer__link md-footer__link--prev" aria-label="이전: 02. BCC·libbpf-tools — 이미 만들어진 eBPF 도구 모음">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                02. BCC·libbpf-tools — 이미 만들어진 eBPF 도구 모음
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../04-prometheus-exporter/" class="md-footer__link md-footer__link--next" aria-label="다음: 04. Prometheus로 상시 수집 — ebpf_exporter">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                04. Prometheus로 상시 수집 — ebpf_exporter
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

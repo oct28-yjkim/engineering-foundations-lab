@@ -1,0 +1,3459 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/search/qdrant/lessons/07-distributed/">
+      
+      
+        <link rel="prev" href="../06-operations-features/">
+      
+      
+        <link rel="next" href="../../labs/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>07. 분산 딥다이브 — 피어·샤드·복제본·일관성, 노드 하나가 꺼지면 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#07-분산-딥다이브--피어샤드복제본일관성-노드-하나가-꺼지면" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              07. 분산 딥다이브 — 피어·샤드·복제본·일관성, 노드 하나가 꺼지면
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    검색
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../opensearch/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Qdrant
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 실습 환경
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7_3_4" id="__nav_7_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_3_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. Qdrant 전체 구조와 첫 검색 — 포인트 6개로 한 바퀴
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-vectors-distance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. 벡터·거리 함수 딥다이브 — 무엇을 "가깝다"고 부르나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-payload-filter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 페이로드·필터·페이로드 인덱스 딥다이브 — 후보 자격을 정하는 조건
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-write-path-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 쓰기 경로·저장 구조 딥다이브 — WAL·세그먼트·옵티마이저
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-hnsw-quantization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. HNSW 인덱스·양자화 딥다이브 — 얼마나 빨리, 얼마나 정확히
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-query-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. Query API 딥다이브 — prefetch·하이브리드·재순위·그룹·추천
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-operations-features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 운영 기능 딥다이브 — strict mode·별칭·스냅샷·API 키
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 분산 딥다이브 — 피어·샤드·복제본·일관성, 노드 하나가 꺼지면
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 분산 딥다이브 — 피어·샤드·복제본·일관성, 노드 하나가 꺼지면
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 구조">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2-1-물리-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-1. 물리 구조
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-2-논리-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-2. 논리 구조
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-3-읽기-consistency--문서-설명과-실제-동작" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-3. 읽기 consistency — 문서 설명과 실제 동작
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-노드-하나가-꺼진-뒤의-쓰기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 노드 하나가 꺼진 뒤의 쓰기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-복제본-상태-변화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 복제본 상태 변화
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-1-3노드-띄우고-피어-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-1. 3노드 띄우고 피어 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-2-샤드-3개--복제본-3개-컬렉션" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-2. 샤드 3개 × 복제본 3개 컬렉션
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-3-노드-하나-정지--엄격한-쓰기와-세-가지-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-3. 노드 하나 정지 — 엄격한 쓰기와 세 가지 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-4-쓰기-조건을-낮추고-같은-id로-다시-쓰기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-4. 쓰기 조건을 낮추고 같은 ID로 다시 쓰기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-5-노드-복귀와-복구-검산" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-5. 노드 복귀와 복구 검산
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant — 14모듈 심화 커리큘럼과 연구 과제
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 평가 — 구현 범위와 운영 증거를 함께 평가하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 정상 관측과 문제 진단
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 고정 소스·공식 문서·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-map/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 기능 지도 — 언제 쓰고 언제 쓰지 않나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 구조">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2-1-물리-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-1. 물리 구조
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-2-논리-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-2. 논리 구조
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-3-읽기-consistency--문서-설명과-실제-동작" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2-3. 읽기 consistency — 문서 설명과 실제 동작
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 동작 흐름">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3-1-노드-하나가-꺼진-뒤의-쓰기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-1. 노드 하나가 꺼진 뒤의 쓰기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-2-복제본-상태-변화" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-2. 복제본 상태 변화
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-1-3노드-띄우고-피어-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-1. 3노드 띄우고 피어 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-2-샤드-3개--복제본-3개-컬렉션" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-2. 샤드 3개 × 복제본 3개 컬렉션
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-3-노드-하나-정지--엄격한-쓰기와-세-가지-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-3. 노드 하나 정지 — 엄격한 쓰기와 세 가지 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-4-쓰기-조건을-낮추고-같은-id로-다시-쓰기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-4. 쓰기 조건을 낮추고 같은 ID로 다시 쓰기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-7-5-노드-복귀와-복구-검산" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 7-5. 노드 복귀와 복구 검산
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/search/qdrant/lessons/07-distributed.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="07-분산-딥다이브--피어샤드복제본일관성-노드-하나가-꺼지면">07. 분산 딥다이브 — 피어·샤드·복제본·일관성, 노드 하나가 꺼지면<a class="headerlink" href="#07-분산-딥다이브--피어샤드복제본일관성-노드-하나가-꺼지면" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../06-operations-features/">← 06 운영 기능</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../../">코스 첫 페이지 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://qdrant.tech/documentation/scaling/distributed_deployment/">공식 문서: Distributed deployment</a> · <a href="https://qdrant.tech/documentation/scaling/consistency-guarantees/">Consistency guarantees</a></p>
+<p><strong>한 줄 요약:</strong> 분산 모드에서 Qdrant 노드는 서로를 <strong>피어(peer)</strong> 라고 부르고, 컬렉션 목록·샤드 배치 같은 <strong>메타데이터는 Raft 합의</strong>로 맞춥니다. 포인트 데이터는 Raft가 아니라 샤드의 <strong>복제본(replica)</strong> 사이에서 직접 전달되며, 쓰기는 <code>write_consistency_factor</code>개 복제본이 성공해야, 읽기는 <code>consistency</code> 값만큼 복제본이 답해야 성공합니다. 노드 하나를 끄고 쓰기·읽기가 각 설정에서 어떻게 되는지 직접 봅니다. 특히 읽기 <code>majority</code>는 이름과 달리 <strong>모든 복제본에 묻기 때문에</strong> 노드 하나만 꺼져도 실패합니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>3노드의 <code>/cluster</code>에서 피어 수·Raft 리더를 읽고, 컬렉션의 샤드 9개 복제본 배치를 셉니다.</li>
+<li>노드 하나를 끈 상태에서 <code>write_consistency_factor</code> 3과 2의 쓰기 결과를 비교합니다.</li>
+<li>읽기 <code>consistency</code> <code>all</code>·<code>majority</code>·<code>quorum</code>의 성공·실패를 재현하고 소스 코드로 이유를 확인합니다.</li>
+<li>노드가 돌아온 뒤 Dead 복제본이 Active로 복구되는 것을 기다려 검산합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>피어(peer)</td>
+<td>회의 참석자</td>
+<td>분산 모드의 Qdrant 노드 하나. uint64 피어 ID를 가짐</td>
+</tr>
+<tr>
+<td>Raft 합의</td>
+<td>회의록 다수결</td>
+<td>컬렉션 생성·설정·샤드 배치 같은 <strong>메타데이터</strong>를 과반 피어가 승인해야 확정. 포인트 데이터는 여기 안 거침</td>
+</tr>
+<tr>
+<td>리더(leader)</td>
+<td>회의 진행자</td>
+<td>Raft에서 메타데이터 변경을 받아 퍼뜨리는 피어. term이 바뀌면 다시 뽑음</td>
+</tr>
+<tr>
+<td>샤드(shard)</td>
+<td>상자를 나눈 칸</td>
+<td>컬렉션을 <code>shard_number</code>개로 나눔. 포인트 ID 해시로 칸이 정해짐</td>
+</tr>
+<tr>
+<td>복제본(replica)</td>
+<td>칸의 사본</td>
+<td>샤드마다 <code>replication_factor</code>개. 서로 다른 피어에 둠</td>
+</tr>
+<tr>
+<td><code>write_consistency_factor</code></td>
+<td>몇 명이 받아 적어야 성공인가</td>
+<td>쓰기가 성공으로 끝나려면 성공해야 하는 복제본 수</td>
+</tr>
+<tr>
+<td>읽기 <code>consistency</code></td>
+<td>몇 명에게 물어볼까</td>
+<td>숫자(그 수만큼), <code>quorum</code>, <code>majority</code>, <code>all</code></td>
+</tr>
+<tr>
+<td>복제본 상태</td>
+<td>사본이 믿을 만한가</td>
+<td><code>Active</code> 정상 · <code>Dead</code> 쓰기를 놓쳐 최신 아님 · <code>Partial</code> 복구 중 등</td>
+</tr>
+<tr>
+<td>샤드 전송(shard transfer)</td>
+<td>사본 다시 베끼기</td>
+<td>Dead 복제본을 살아 있는 복제본에서 다시 채우는 작업</td>
+</tr>
+<tr>
+<td><code>ordering</code></td>
+<td>쓰기 줄 세우기</td>
+<td><code>weak</code>(기본, 순서 바뀔 수 있음) · <code>medium</code> · <code>strong</code>(고정 리더 경유)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<h3 id="2-1-물리-구조">2-1. 물리 구조<a class="headerlink" href="#2-1-물리-구조" title="Permanent link">&para;</a></h3>
+<p><strong>그림 7-1. 물리 구조: 3노드 LAB 환경(compose.cluster.yaml)</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    CLI["호스트 터미널"]
+    subgraph HOST["호스트 (Docker, 프로젝트 engineering-foundations-qdrant-cluster-lab)"]
+        subgraph N1["컨테이너 qdrant1 (1GiB · 1CPU)"]
+            P1["qdrant&lt;br/&gt;REST :6333 · P2P :6335"]
+            D1[("qdrant1-data")]
+        end
+        subgraph N2["컨테이너 qdrant2"]
+            P2["qdrant&lt;br/&gt;REST :6333 · P2P :6335"]
+            D2[("qdrant2-data")]
+        end
+        subgraph N3["컨테이너 qdrant3"]
+            P3["qdrant&lt;br/&gt;REST :6333 · P2P :6335"]
+            D3[("qdrant3-data")]
+        end
+    end
+    CLI --&gt;|"127.0.0.1:16343"| P1
+    CLI --&gt;|"127.0.0.1:16344"| P2
+    CLI --&gt;|"127.0.0.1:16345"| P3
+    P2 -.-&gt;|"--bootstrap qdrant1:6335"| P1
+    P3 -.-&gt;|"--bootstrap qdrant1:6335"| P1
+    P1 --&gt;|"저장"| D1
+    P2 --&gt;|"저장"| D2
+    P3 --&gt;|"저장"| D3
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class P1,P2,P3 proc
+    class D1,D2,D3 store
+    class CLI ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QDRANT__CLUSTER__ENABLED=true</code></td>
+<td>분산 모드. 피어 통신 포트 6335(gRPC)를 엶</td>
+</tr>
+<tr>
+<td><code>--uri http://qdrantN:6335</code></td>
+<td>다른 피어가 나를 부를 주소</td>
+</tr>
+<tr>
+<td><code>--bootstrap http://qdrant1:6335</code></td>
+<td>처음 합류할 때 연락할 피어. 한 번 합류하면 Raft 상태(<code>raft_state.json</code>)로 기억</td>
+</tr>
+<tr>
+<td>호스트 포트 16343~16345</td>
+<td>관찰용 REST. 피어 포트 6335는 호스트에 공개하지 않음</td>
+</tr>
+</tbody>
+</table>
+<p>같은 호스트의 컨테이너 3개라서 <strong>프로세스 장애</strong>만 흉내 냅니다. 가용 영역·디스크·네트워크 분단(partition) 장애는 이 LAB 밖입니다.</p>
+<h3 id="2-2-논리-구조">2-2. 논리 구조<a class="headerlink" href="#2-2-논리-구조" title="Permanent link">&para;</a></h3>
+<p><strong>그림 7-2. 논리 구조: 메타데이터 합의와 데이터 복제의 분리</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph META["메타데이터(Raft)"]
+        RL["Raft 리더 피어"] -.-&gt;|"로그 복제"| RF["팔로워 피어 2개"]
+        RL --&gt;|"확정"| MD["컬렉션 설정 · 샤드 배치 · 복제본 상태"]
+    end
+    subgraph DATA["포인트 데이터(복제본 직접 전달)"]
+        S0["샤드 0&lt;br/&gt;복제본 3개"]
+        S1["샤드 1&lt;br/&gt;복제본 3개"]
+        S2["샤드 2&lt;br/&gt;복제본 3개"]
+    end
+    MD --&gt;|"어느 피어에 둘지"| S0
+    MD --&gt;|"배치"| S1
+    MD --&gt;|"배치"| S2
+    W["쓰기 요청"] --&gt;|"ID 해시로 샤드 선택"| S1
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class RL,RF,MD ctrl</code></pre>
+<ul>
+<li>LAB 컬렉션은 <code>shard_number: 3</code>, <code>replication_factor: 3</code> → 복제본 9개. 피어 3개에 고르게 놓이면 피어마다 샤드 3개씩(각 샤드의 복제본 하나)을 가집니다.</li>
+<li><strong>메타데이터 변경</strong>(설정 PATCH 등)은 Raft 과반(3개 중 2개)만 살아 있으면 됩니다. <strong>포인트 쓰기</strong>는 <code>write_consistency_factor</code>가 정합니다. 둘은 다른 질문입니다.</li>
+</ul>
+<h3 id="2-3-읽기-consistency--문서-설명과-실제-동작">2-3. 읽기 consistency — 문서 설명과 실제 동작<a class="headerlink" href="#2-3-읽기-consistency--문서-설명과-실제-동작" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>값</th>
+<th>실제로 묻는 복제본(1.19.1 소스)</th>
+<th>돌려주는 포인트</th>
+<th>3개 중 1개가 꺼졌을 때(실측)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code>(기본)·<code>2</code></td>
+<td>그 수만큼</td>
+<td>물은 복제본 모두에 있는 것</td>
+<td>성공</td>
+</tr>
+<tr>
+<td><code>quorum</code></td>
+<td>과반(3개면 2개)</td>
+<td>물은 복제본 모두에 있는 것</td>
+<td><strong>성공</strong></td>
+</tr>
+<tr>
+<td><code>majority</code></td>
+<td><strong>전부</strong></td>
+<td>과반에 있는 것</td>
+<td><strong>실패</strong></td>
+</tr>
+<tr>
+<td><code>all</code></td>
+<td>전부</td>
+<td>전부에 있는 것</td>
+<td>실패</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/lib/collection/src/shards/replica_set/execute_read_operation.rs#L89-L95">고정 소스 <code>execute_read_operation.rs</code> 89~95행</a>에서 <code>Majority</code>는 필요한 응답 수를 <code>total_count</code>(전부)로, <code>Quorum</code>은 <code>total_count / 2 + 1</code>로 잡습니다. 그런데 같은 버전의 <a href="https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/lib/collection/src/operations/consistency_params.rs#L152-L154"><code>consistency_params.rs</code> 152~154행 주석</a>과 이것으로 만든 OpenAPI 설명은 반대로("majority = N/2+1개에 묻기, quorum = 전부에 묻기") 적혀 있습니다. LAB 7-4의 실측은 소스 코드 쪽과 같습니다. <strong>이름이나 API 설명만 보고 고르지 말고 장애 상태에서 직접 확인합니다.</strong></p>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<h3 id="3-1-노드-하나가-꺼진-뒤의-쓰기">3-1. 노드 하나가 꺼진 뒤의 쓰기<a class="headerlink" href="#3-1-노드-하나가-꺼진-뒤의-쓰기" title="Permanent link">&para;</a></h3>
+<p><strong>그림 7-3. 동작 흐름: write_consistency_factor 3과 2</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant A as qdrant1 (요청 받은 피어)
+    participant B as qdrant2
+    participant X as qdrant3 (정지)
+    Note over X: 프로세스 정지
+    C-&gt;&gt;A: upsert id=99 (wcf=3)
+    A-&gt;&gt;A: 로컬 복제본 적용
+    A-&gt;&gt;B: 복제본에 전달
+    A-xX: 연결 실패
+    A--&gt;&gt;C: 500 (성공 2 &lt; 필요 3)
+    Note over A,B: 이미 적용된 복제본은 되돌리지 않음 → id=99는 "알 수 없음"
+    C-&gt;&gt;A: PATCH write_consistency_factor=2 (Raft 2/3 승인)
+    C-&gt;&gt;A: upsert id=99 (wcf=2)
+    A-&gt;&gt;B: 전달
+    A--&gt;&gt;C: completed (성공 2 ≥ 필요 2)
+    A-&gt;&gt;A: qdrant3의 복제본을 Dead로 표시(Raft)</code></pre>
+<ol>
+<li>쓰기가 실패해도 <strong>이미 성공한 복제본에 남을 수 있습니다</strong>. 실패 응답 = 아무 데도 안 들어감이 아닙니다.</li>
+<li>조건을 낮춰 성공한 쓰기는 꺼진 피어의 복제본을 <strong>Dead</strong>로 만듭니다. 최신이 아니라는 표시입니다.</li>
+</ol>
+<h3 id="3-2-복제본-상태-변화">3-2. 복제본 상태 변화<a class="headerlink" href="#3-2-복제본-상태-변화" title="Permanent link">&para;</a></h3>
+<p><strong>그림 7-4. 상태 변화: 샤드 복제본</strong></p>
+<pre class="mermaid"><code>stateDiagram-v2
+    state "Active: 정상, 읽기·쓰기" as ACTIVE
+    state "Dead: 쓰기 놓침, 요청 안 받음" as DEAD
+    state "Partial: 전송 받는 중" as PARTIAL
+    [*] --&gt; ACTIVE: 컬렉션 생성
+    ACTIVE --&gt; DEAD: 그 복제본 없이 쓰기가 확정됨
+    DEAD --&gt; PARTIAL: 피어 복귀 후 샤드 전송 시작
+    PARTIAL --&gt; ACTIVE: 전송 완료
+    PARTIAL --&gt; DEAD: 전송 실패</code></pre>
+<p>LAB 7-4처럼 쓰기가 아예 실패하면(조건 3을 못 채움) 확정된 쓰기가 없으므로 꺼진 피어의 복제본도 Dead가 되지 않고 Active로 보입니다. "피어가 꺼짐"과 "복제본이 Dead"는 다른 신호입니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>요청</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>피어·Raft 상태</td>
+<td><code>GET /cluster</code> (<code>peers</code>, <code>raft_info.leader</code>, <code>raft_info.term</code>)</td>
+</tr>
+<tr>
+<td>컬렉션의 샤드 배치·상태</td>
+<td><code>GET /collections/C/cluster</code> (<code>local_shards</code>, <code>remote_shards</code>, <code>shard_transfers</code>)</td>
+</tr>
+<tr>
+<td>샤드·복제본 수 지정</td>
+<td>생성 시 <code>"shard_number":3,"replication_factor":3,"write_consistency_factor":2</code></td>
+</tr>
+<tr>
+<td>쓰기 조건 바꾸기</td>
+<td><code>PATCH /collections/C</code> <code>{"params":{"write_consistency_factor":2}}</code></td>
+</tr>
+<tr>
+<td>읽기 일관성</td>
+<td>쿼리 URL에 <code>?consistency=quorum</code>(또는 <code>all</code>·<code>majority</code>·숫자)</td>
+</tr>
+<tr>
+<td>쓰기 순서</td>
+<td>쓰기 URL에 <code>?ordering=strong</code></td>
+</tr>
+<tr>
+<td>복제본 옮기기·추가·삭제</td>
+<td><code>POST /collections/C/cluster</code> <code>{"move_shard":...}</code>·<code>{"replicate_shard":...}</code>·<code>{"drop_replica":...}</code></td>
+</tr>
+<tr>
+<td>사용자 지정 샤드 키</td>
+<td>생성 시 <code>"sharding_method":"custom"</code> + <code>PUT /collections/C/shards</code></td>
+</tr>
+<tr>
+<td>피어 제거</td>
+<td><code>DELETE /cluster/peer/{peer_id}</code> (샤드를 먼저 옮겨야 함)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>3노드는 단일 노드와 <strong>다른 Compose 프로젝트</strong>(포트 16343~16345)입니다. 메모리 3GiB·CPU 3개가 컨테이너 한도이고, Docker·OS 여유가 더 필요합니다. 비용은 들지 않습니다. 단일 노드 서버는 켜 둔 채여도 됩니다.</p>
+<h3 id="lab-7-1-3노드-띄우고-피어-확인">LAB 7-1. 3노드 띄우고 피어 확인<a class="headerlink" href="#lab-7-1-3노드-띄우고-피어-확인" title="Permanent link">&para;</a></h3>
+<p><code>cluster_up</code>은 qdrant1을 먼저 띄워 준비를 기다린 뒤 qdrant2·3을 붙이고, <code>/cluster</code>의 피어가 3개가 될 때까지 기다립니다. Compose의 <code>depends_on</code>은 시작 순서일 뿐 합류 완료를 기다려 주지 않기 때문입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>search/qdrant/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cluster_up<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'3노드 준비'</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">for</span><span class="w"> </span>port<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nv">$QC_PORTS</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s readyz=%s '</span><span class="w"> </span><span class="s2">"</span><span class="nv">$port</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>curl<span class="w"> </span>-sS<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span>-m<span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="s2">"http://127.0.0.1:</span><span class="nv">$port</span><span class="s2">/readyz"</span><span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span>qc<span class="w"> </span>GET<span class="w"> </span>/cluster<span class="w"> </span><span class="s1">''</span><span class="w"> </span><span class="s2">"</span><span class="nv">$port</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.result | {peers: (.peers | length), has_leader: (.raft_info.leader != null), status}'</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">done</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nv">L1</span><span class="o">=</span><span class="k">$(</span>qc<span class="w"> </span>GET<span class="w"> </span>/cluster<span class="w"> </span><span class="s1">''</span><span class="w"> </span><span class="m">16343</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.raft_info.leader<span class="k">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nv">L3</span><span class="o">=</span><span class="k">$(</span>qc<span class="w"> </span>GET<span class="w"> </span>/cluster<span class="w"> </span><span class="s1">''</span><span class="w"> </span><span class="m">16345</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.raft_info.leader<span class="k">)</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$L1</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"</span><span class="nv">$L3</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'세 피어가 같은 리더를 봄'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>3노드 준비
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>16343 readyz=all shards are ready {"peers":3,"has_leader":true,"status":"enabled"}
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>16344 readyz=all shards are ready {"peers":3,"has_leader":true,"status":"enabled"}
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>16345 readyz=all shards are ready {"peers":3,"has_leader":true,"status":"enabled"}
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>세 피어가 같은 리더를 봄
+</code></pre></div>
+<p>피어 ID는 큰 정수(uint64)라 출력에서 뺐습니다. JavaScript의 <code>Number</code>로 바꾸면 끝자리가 틀어지니 문자열로 다룹니다.</p>
+<h3 id="lab-7-2-샤드-3개--복제본-3개-컬렉션">LAB 7-2. 샤드 3개 × 복제본 3개 컬렉션<a class="headerlink" href="#lab-7-2-샤드-3개--복제본-3개-컬렉션" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">QC</span><span class="o">=</span><span class="k">$(</span>qd_new<span class="w"> </span>cluster<span class="k">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>qc<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{"vectors":{"size":2,"distance":"Dot"},</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s1">  "shard_number":3,"replication_factor":3,"write_consistency_factor":3}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.result
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>qc<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.result.config.params | {shard_number, replication_factor, write_consistency_factor}'</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>qc_wait_active<span class="w"> </span><span class="s2">"</span><span class="nv">$QC</span><span class="s2">"</span><span class="w"> </span><span class="m">9</span><span class="w"> </span><span class="m">60</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>qc_states<span class="w"> </span><span class="s2">"</span><span class="nv">$QC</span><span class="s2">"</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>qc<span class="w"> </span>GET<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/cluster"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{local: [.result.local_shards[].shard_id] | sort, remote: (.result.remote_shards | length)}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>true
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>{"shard_number":3,"replication_factor":3,"write_consistency_factor":3}
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>복제본 9개 모두 Active
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>16343 Active=9
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>16344 Active=9
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>16345 Active=9
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>{"local":[0,1,2],"remote":6}
+</code></pre></div>
+<ul>
+<li>피어마다 복제본 9개(자기 것 3 + 다른 피어 것 6)가 모두 <code>Active</code>로 보입니다.</li>
+<li>qdrant1은 샤드 0·1·2를 하나씩 직접(local) 가지고, 나머지 6개는 원격(remote)입니다. 노드 3개 × 복제본 3이라 모든 피어가 모든 샤드를 가집니다.</li>
+</ul>
+<p>포인트 6개를 넣고 모든 복제본에 묻는 <code>consistency=all</code>로 읽습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">QC_POINTS</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-nc<span class="w"> </span><span class="s1">'{points: [range(1; 7) | {id: ., vector: [., 1], payload: {seq: .}}]}'</span><span class="k">)</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>qc<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points?wait=true"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$QC_POINTS</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.status
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points/count"</span><span class="w"> </span><span class="s1">'{"exact":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.result
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points/query?consistency=all"</span><span class="w"> </span><span class="s1">'{"query":[1,0],"limit":6}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.result.points[] | {id, score}]'</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"16345에서: </span><span class="k">$(</span>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points/query?consistency=all"</span><span class="w"> </span><span class="s1">'{"query":[1,0],"limit":6}'</span><span class="w"> </span><span class="s1">''</span><span class="w"> </span><span class="m">16345</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.result.points[].id]'</span><span class="k">)</span><span class="s2">"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>completed
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>{"count":6}
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>[{"id":6,"score":6.0},{"id":5,"score":5.0},{"id":4,"score":4.0},{"id":3,"score":3.0},{"id":2,"score":2.0},{"id":1,"score":1.0}]
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>16345에서: [6,5,4,3,2,1]
+</code></pre></div>
+<p>벡터 <code>[n, 1]</code>과 쿼리 <code>[1, 0]</code>의 Dot은 n이므로 6,5,4,3,2,1 순서입니다. 어느 피어로 물어도 같습니다.</p>
+<h3 id="lab-7-3-노드-하나-정지--엄격한-쓰기와-세-가지-읽기">LAB 7-3. 노드 하나 정지 — 엄격한 쓰기와 세 가지 읽기<a class="headerlink" href="#lab-7-3-노드-하나-정지--엄격한-쓰기와-세-가지-읽기" title="Permanent link">&para;</a></h3>
+<p>qdrant3만 정지합니다. 볼륨과 컬렉션은 그대로 둡니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">$QDCC</span><span class="w"> </span>stop<span class="w"> </span>qdrant3<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'qdrant3 정지'</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nv">QC_CANARY</span><span class="o">=</span><span class="s1">'{"points":[{"id":99,"vector":[9,1],"payload":{"seq":99,"purpose":"canary"}}]}'</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nv">code</span><span class="o">=</span><span class="k">$(</span>curl<span class="w"> </span>-sS<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span>-m<span class="w"> </span><span class="m">15</span><span class="w"> </span>-o<span class="w"> </span>/tmp/qc-canary.json<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}'</span><span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="s2">"http://127.0.0.1:16343/collections/</span><span class="nv">$QC</span><span class="s2">/points?wait=true&amp;timeout=3"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$QC_CANARY</span><span class="s2">"</span><span class="k">)</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"쓰기(wcf=3): HTTP </span><span class="nv">$code</span><span class="s2">"</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.status.error'</span><span class="w"> </span>/tmp/qc-canary.json<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-qiE<span class="w"> </span><span class="s1">'unavailable|dns|connect|transport'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'  원인: qdrant3 연결 실패'</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>rd<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'if (.status | type) == "object" then (.status.error | split("\n")[0] | .[0:52]) else "성공" end'</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"읽기 all     : </span><span class="k">$(</span>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points?consistency=all"</span><span class="w"> </span><span class="s1">'{"ids":[1]}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>rd<span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"읽기 majority: </span><span class="k">$(</span>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points?consistency=majority"</span><span class="w"> </span><span class="s1">'{"ids":[1]}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>rd<span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"읽기 quorum  : </span><span class="k">$(</span>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points?consistency=quorum"</span><span class="w"> </span><span class="s1">'{"ids":[1]}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>rd<span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>qc_states<span class="w"> </span><span class="s2">"</span><span class="nv">$QC</span><span class="s2">"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>qdrant3 정지
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>쓰기(wcf=3): HTTP 500
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  원인: qdrant3 연결 실패
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>읽기 all     : Service internal error: 1 of 3 read operations faile
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>읽기 majority: Service internal error: 1 of 3 read operations faile
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>읽기 quorum  : 성공
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>16343 Active=9
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>16344 Active=9
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>16345 응답 없음
+</code></pre></div>
+<p>읽는 법:</p>
+<ul>
+<li>쓰기는 500으로 실패합니다. 복제본 3개 모두 성공해야 하는데 qdrant3에 연결하지 못했습니다. 오류 문구는 정지 직후엔 <code>dns error</code>, 조금 뒤엔 <code>transport error</code>나 <code>service is currently unavailable</code>로 달라질 수 있어 위 명령은 원인만 분류합니다.</li>
+<li>실패했지만 qdrant1·qdrant2에는 이미 적용됐을 수 있습니다. 포인트 99는 "알 수 없음"으로 기록하고, 다시 보낼 때는 <strong>같은 ID·같은 값</strong>으로 보냅니다. 새 ID로 재시도하면 중복이 생깁니다.</li>
+<li><code>all</code>과 <code>majority</code>는 모든 복제본에 묻기 때문에 <code>1 of 3 read operations failed</code>로 실패하고, <code>quorum</code>만 2개에 물어 성공합니다(2-3 표).</li>
+<li>꺼진 qdrant3의 복제본이 여전히 <code>Active=9</code>로 보입니다. 쓰기가 아예 실패해 "이 복제본 없이 확정된 쓰기"가 없기 때문입니다(그림 7-4).</li>
+</ul>
+<h3 id="lab-7-4-쓰기-조건을-낮추고-같은-id로-다시-쓰기">LAB 7-4. 쓰기 조건을 낮추고 같은 ID로 다시 쓰기<a class="headerlink" href="#lab-7-4-쓰기-조건을-낮추고-같은-id로-다시-쓰기" title="Permanent link">&para;</a></h3>
+<p>학습용으로 일관성 조건을 낮춥니다. 운영에서 기본 대처로 쓰라는 뜻이 아닙니다. 설정 변경은 메타데이터라 Raft 과반(2/3)만 있으면 됩니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>qc<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{"params":{"write_consistency_factor":2}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.result
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>qc<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points?wait=true&amp;timeout=5"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$QC_CANARY</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.status
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>sleep<span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>qc_states<span class="w"> </span><span class="s2">"</span><span class="nv">$QC</span><span class="s2">"</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"읽기 all   : </span><span class="k">$(</span>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points?consistency=all"</span><span class="w"> </span><span class="s1">'{"ids":[99]}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.status.error // "성공"'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-o<span class="w"> </span><span class="s1">'does not have enough active replicas\|성공'</span><span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"읽기 quorum: </span><span class="k">$(</span>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points?consistency=quorum"</span><span class="w"> </span><span class="s1">'{"ids":[99],"with_vector":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.result[] | {id, vector}]'</span><span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points/query?consistency=quorum"</span><span class="w"> </span><span class="s1">'{"query":[1,0],"limit":7}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.result.points[].id]'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>true
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>completed
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>16343 Active=8 Dead=1
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>16344 Active=8 Dead=1
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>16345 응답 없음
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>읽기 all   : does not have enough active replicas
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>읽기 quorum: [{"id":99,"vector":[9.0,1.0]}]
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>[99,6,5,4,3,2,1]
+</code></pre></div>
+<ul>
+<li>조건 2에서는 살아 있는 복제본 2개로 <code>completed</code>입니다.</li>
+<li>포인트 99가 들어간 샤드 하나에서 qdrant3의 복제본이 <strong>Dead</strong>가 됐습니다(<code>Active=8 Dead=1</code>). 나머지 두 샤드는 이후 쓰기가 없어 Active로 남습니다.</li>
+<li><code>all</code> 읽기는 Dead 복제본 때문에 묻기도 전에 거부됩니다. <code>quorum</code>은 99를 포함한 7개를 돌려줍니다.</li>
+</ul>
+<h3 id="lab-7-5-노드-복귀와-복구-검산">LAB 7-5. 노드 복귀와 복구 검산<a class="headerlink" href="#lab-7-5-노드-복귀와-복구-검산" title="Permanent link">&para;</a></h3>
+<p>qdrant3을 다시 켜면 Dead 복제본을 살아 있는 복제본에서 다시 채운(샤드 전송) 뒤 Active로 바꿉니다. 컨테이너가 시작돼도 <code>/readyz</code>가 잠시 <code>some shards are not ready</code>라서 9개가 모두 Active가 될 때까지 기다린 뒤 검산합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nv">$QDCC</span><span class="w"> </span>start<span class="w"> </span>qdrant3<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'qdrant3 시작'</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>qc_wait_active<span class="w"> </span><span class="s2">"</span><span class="nv">$QC</span><span class="s2">"</span><span class="w"> </span><span class="m">9</span><span class="w"> </span><span class="m">90</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>qc_states<span class="w"> </span><span class="s2">"</span><span class="nv">$QC</span><span class="s2">"</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points/query?consistency=all"</span><span class="w"> </span><span class="s1">'{"query":[1,0],"limit":7}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.result.points[].id]'</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"qdrant3 직접: </span><span class="k">$(</span>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points"</span><span class="w"> </span><span class="s1">'{"ids":[99],"with_vector":true}'</span><span class="w"> </span><span class="s1">''</span><span class="w"> </span><span class="m">16345</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'[.result[] | {id, vector}]'</span><span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>qc<span class="w"> </span>PATCH<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">"</span><span class="w"> </span><span class="s1">'{"params":{"write_consistency_factor":3}}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.result
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>qc<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points?wait=true"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$QC_CANARY</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.result.status
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>qc<span class="w"> </span>POST<span class="w"> </span><span class="s2">"/collections/</span><span class="nv">$QC</span><span class="s2">/points/count?consistency=all"</span><span class="w"> </span><span class="s1">'{"exact":true}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span>.result
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>qdrant3 시작
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>복제본 9개 모두 Active
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>16343 Active=9
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>16344 Active=9
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>16345 Active=9
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>[99,6,5,4,3,2,1]
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>qdrant3 직접: [{"id":99,"vector":[9.0,1.0]}]
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>true
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>completed
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>{"count":7}
+</code></pre></div>
+<ul>
+<li>9개 모두 Active로 돌아왔고, <code>all</code> 읽기가 다시 성공합니다.</li>
+<li>qdrant3에 직접 물어도 포인트 99가 있습니다. 꺼져 있는 동안 쓴 데이터를 전송받았습니다.</li>
+<li>조건을 3으로 되돌린 뒤 같은 ID·같은 값으로 한 번 더 써서 3개 모두 성공하는지 확인했습니다. 최종 개수 7.</li>
+</ul>
+<p>끝나면 3노드를 멈춥니다. <code>stop</code>은 볼륨을 남기고, <code>lab_down</code>은 단일·3노드 컨테이너와 볼륨을 모두 지웁니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nv">$QDCC</span><span class="w"> </span>stop<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'3노드 정지'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>3노드 정지
+</code></pre></div>
+<!-- lab: skip reason="러너는 마지막에 lab_down을 따로 실행" -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>lab_down
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>노드 추가만으로 기존 샤드가 옮겨지지 않음(오픈소스)</td>
+<td>자동 재배치·리샤딩은 Qdrant Cloud 기능</td>
+<td><code>move_shard</code>·<code>replicate_shard</code>로 직접 옮기고 전송 완료 확인</td>
+</tr>
+<tr>
+<td><code>shard_number</code>는 생성 후 못 바꿈(오픈소스)</td>
+<td>포인트 → 샤드 해시가 샤드 수에 묶임</td>
+<td>처음에 노드 증설을 고려해 넉넉히(노드 수의 배수)</td>
+</tr>
+<tr>
+<td>쓰기 실패 ≠ 미적용</td>
+<td>이미 성공한 복제본은 되돌리지 않음</td>
+<td>같은 ID·같은 값으로 재시도, 결과를 다시 읽어 확인</td>
+</tr>
+<tr>
+<td>읽기 <code>majority</code>는 전부에게 물음</td>
+<td>1.19.1 구현(문서 설명과 반대)</td>
+<td>장애 중 읽기는 <code>quorum</code>이나 숫자. 직접 장애 실험으로 확인</td>
+</tr>
+<tr>
+<td><code>write_consistency_factor</code>를 낮추면 Dead 복제본이 생김</td>
+<td>일부 없이 확정</td>
+<td>복귀 후 Active까지 기다리고 검산</td>
+</tr>
+<tr>
+<td>Raft는 과반이 필요</td>
+<td>3노드에서 2개가 꺼지면 메타데이터 변경 불가</td>
+<td>노드는 홀수(3·5), 서로 다른 장애 영역에</td>
+</tr>
+<tr>
+<td>피어 포트 6335는 인증 없음</td>
+<td>노드 간 내부 통신</td>
+<td>외부 미공개, 네트워크 정책으로 격리</td>
+</tr>
+<tr>
+<td>같은 호스트의 컨테이너 3개</td>
+<td>LAB 편의</td>
+<td>운영은 노드를 다른 호스트·가용 영역에. 쿠버네티스는 공식 Helm 차트</td>
+</tr>
+<tr>
+<td>컬렉션 스냅샷은 노드별</td>
+<td>각 노드는 자기 샤드만</td>
+<td>모든 노드에서 만들거나 샤드 스냅샷 API</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>피어가 3개로 모이지 않음</td>
+<td>bootstrap 주소·순서, 이전 볼륨의 다른 Raft 상태</td>
+<td><code>qc GET /cluster</code>, <code>$QDCC logs --tail 80 qdrant2</code></td>
+</tr>
+<tr>
+<td>쓰기 500 <code>Tonic status error</code>·<code>transport error</code></td>
+<td>복제본 피어에 연결 실패 + 조건 미달</td>
+<td><code>qc_states</code>, <code>qc GET /cluster</code>의 피어 수</td>
+</tr>
+<tr>
+<td><code>1 of 3 read operations failed</code></td>
+<td><code>all</code>·<code>majority</code> 읽기 중 피어 하나 다운</td>
+<td>읽기를 <code>quorum</code>으로, 피어 복구</td>
+</tr>
+<tr>
+<td><code>does not have enough active replicas</code></td>
+<td>Dead 복제본 때문에 <code>all</code> 불가</td>
+<td><code>qc GET /collections/C/cluster</code>의 상태, 복귀 대기</td>
+</tr>
+<tr>
+<td>재시작 후 <code>/readyz</code>가 <code>some shards are not ready</code></td>
+<td>샤드 전송·복구 중</td>
+<td><code>qc_wait_active C 9 90</code>, <code>shard_transfers</code></td>
+</tr>
+<tr>
+<td>노드를 추가했는데 부하가 그대로</td>
+<td>샤드가 옮겨지지 않음</td>
+<td><code>GET /collections/C/cluster</code>로 배치 확인 후 <code>move_shard</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>3노드, <code>replication_factor: 3</code>, <code>write_consistency_factor: 2</code>에서 노드 하나가 꺼졌습니다. 쓰기는 성공합니까? 꺼진 노드의 복제본은 어떻게 됩니까?</li>
+</ol>
+<details><summary>답</summary>
+
+성공합니다(2개 성공 ≥ 2). 그 쓰기를 놓친 복제본은 Dead가 되고, 노드가 돌아오면 샤드 전송으로 채워진 뒤 Active가 됩니다.
+
+</details>
+
+<ol>
+<li>같은 상황에서 읽기 <code>majority</code>와 <code>quorum</code> 중 성공하는 것은? 근거는?</li>
+</ol>
+<details><summary>답</summary>
+
+`quorum`입니다. 1.19.1 소스에서 `quorum`은 과반(2개)에 묻고, `majority`는 전부(3개)에 묻습니다. API 설명과 반대이므로 실측과 소스로 확인했습니다.
+
+</details>
+
+<ol>
+<li>쓰기가 500으로 실패했습니다. 그 포인트는 어디에도 없다고 볼 수 있습니까?</li>
+</ol>
+<details><summary>답</summary>
+
+아니요. 일부 복제본에는 이미 적용됐을 수 있습니다. 같은 ID·같은 값으로 다시 쓰고, 다시 읽어 확인합니다.
+
+</details>
+
+<ol>
+<li>노드가 하나 꺼진 상태에서 컬렉션 설정(PATCH)을 바꿀 수 있었던 이유는?</li>
+</ol>
+<details><summary>답</summary>
+
+설정은 메타데이터라 Raft 합의로 확정되는데, 3개 중 2개가 살아 있어 과반이 되기 때문입니다. 포인트 쓰기 조건과는 별개입니다.
+
+</details>
+
+<ol>
+<li>오픈소스 Qdrant에서 노드를 4개로 늘렸는데 새 노드에 데이터가 없습니다. 왜입니까?</li>
+</ol>
+<details><summary>답</summary>
+
+오픈소스는 기존 샤드를 자동으로 옮기지 않습니다. `move_shard`·`replicate_shard`로 직접 배치를 바꿔야 합니다. 샤드 수가 노드 수보다 적으면 옮길 샤드도 부족하니 처음에 샤드 수를 넉넉히 잡습니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../06-operations-features/" class="md-footer__link md-footer__link--prev" aria-label="이전: 06. 운영 기능 딥다이브 — strict mode·별칭·스냅샷·API 키">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                06. 운영 기능 딥다이브 — strict mode·별칭·스냅샷·API 키
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../labs/" class="md-footer__link md-footer__link--next" aria-label="다음: Qdrant LAB 안내">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                Qdrant LAB 안내
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

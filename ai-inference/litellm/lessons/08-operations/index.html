@@ -1,0 +1,3428 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/ai-inference/litellm/lessons/08-operations/">
+      
+      
+        <link rel="prev" href="../07-vllm-backends/">
+      
+      
+        <link rel="next" href="../../labs/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>08. 운영과 장애 훈련 — 게이트웨이가 아플 때 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#08-운영과-장애-훈련--게이트웨이가-아플-때" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              08. 운영과 장애 훈련 — 게이트웨이가 아플 때
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_19" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_19" id="__nav_19_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_19_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_19">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AI 추론
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../common/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서빙 실습 준비
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_19_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LiteLLM
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_19_3" id="__nav_19_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_19_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_19_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    LiteLLM
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LiteLLM — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_19_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_19_3_3" id="__nav_19_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_19_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_19_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-request/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. LiteLLM 한눈에 보기 — SDK와 Proxy, 첫 요청
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. LiteLLM SDK — 함수 하나로 모든 공급자 부르기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-proxy-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. Proxy 구조와 config.yaml — 게이트웨이 하나 세우기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-routing-fallback/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 라우팅·재시도·fallback·cooldown — 여러 모델을 하나처럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-virtual-keys-budgets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 가상 키·팀·예산·rate limit — 누가 얼마나 쓰는지 통제하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 캐싱 — 같은 질문에 두 번 돈 내지 않기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 관측 — 로그, 사용 기록, Prometheus 지표
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-vllm-backends/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 백엔드 연결 — 자체 vLLM과 상용 API를 한 게이트웨이 뒤에
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08. 운영과 장애 훈련 — 게이트웨이가 아플 때
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08. 운영과 장애 훈련 — 게이트웨이가 아플 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-운영-배치" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 운영 배치
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-의존성별-장애-시-동작-이-lab-실측" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 의존성별 장애 시 동작 (이 LAB 실측)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에-운영-점검표" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에: 운영 점검표
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#훈련-1-느린-공급자-timeout--재시도의-곱셈" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        훈련 1. 느린 공급자: timeout × 재시도의 곱셈
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#훈련-2-429-폭주-공급자-두-곳-모두-rate-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        훈련 2. 429 폭주: 공급자 두 곳 모두 rate limit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#훈련-3-db-중지-열어-둘-것인가-막을-것인가" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        훈련 3. DB 중지: 열어 둘 것인가 막을 것인가
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#훈련-4-redis-중지-캐시카운터가-사라질-때" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        훈련 4. Redis 중지: 캐시·카운터가 사라질 때
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결-증상--첫-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결: 증상 → 첫 확인
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LiteLLM 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../efficient-ai/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    효율적 AI
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../vllm/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    vLLM
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../llm-d/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    llm-d
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../gpu-observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU 관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../cloud-gpu-serving/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    클라우드 GPU 서빙
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-운영-배치" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 운영 배치
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-의존성별-장애-시-동작-이-lab-실측" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 의존성별 장애 시 동작 (이 LAB 실측)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에-운영-점검표" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에: 운영 점검표
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#훈련-1-느린-공급자-timeout--재시도의-곱셈" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        훈련 1. 느린 공급자: timeout × 재시도의 곱셈
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#훈련-2-429-폭주-공급자-두-곳-모두-rate-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        훈련 2. 429 폭주: 공급자 두 곳 모두 rate limit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#훈련-3-db-중지-열어-둘-것인가-막을-것인가" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        훈련 3. DB 중지: 열어 둘 것인가 막을 것인가
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#훈련-4-redis-중지-캐시카운터가-사라질-때" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        훈련 4. Redis 중지: 캐시·카운터가 사라질 때
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결-증상--첫-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결: 증상 → 첫 확인
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/ai-inference/litellm/lessons/08-operations.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="08-운영과-장애-훈련--게이트웨이가-아플-때">08. 운영과 장애 훈련 — 게이트웨이가 아플 때<a class="headerlink" href="#08-운영과-장애-훈련--게이트웨이가-아플-때" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../07-vllm-backends/">← 07 백엔드 연결</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../../">코스 개요 →</a></p>
+<p><a href="../../glossary/#운영">용어 사전</a> · <a href="https://docs.litellm.ai/docs/proxy/prod">운영 권장 설정</a> · <a href="https://docs.litellm.ai/docs/proxy/config_settings">config 전체 항목</a> · <a href="https://docs.litellm.ai/docs/proxy/reliability">Proxy 신뢰성</a> · <a href="https://docs.litellm.ai/docs/proxy/health">Health</a></p>
+<p><strong>한 줄 요약:</strong> 게이트웨이는 모든 LLM 호출의 단일 길목이라 <strong>게이트웨이 장애 = 전체 AI 기능 장애</strong>입니다. 운영의 핵심은 세 가지입니다. 공급자 장애를 게이트웨이가 흡수하게 하고(timeout·재시도·fallback·cooldown), 게이트웨이의 의존성(DB·Redis) 장애에서 어떻게 동작할지 정해 두고, 여러 인스턴스가 상태를 공유하게 하는 것(Redis)입니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>운영용 설정(<code>08-ops.yaml</code>)의 각 항목이 어떤 장애를 막는지 설명합니다.</li>
+<li>장애 4가지(느린 공급자, 429 폭주, DB 중지, Redis 중지)를 직접 일으키고 결과를 기록합니다.</li>
+<li><code>allow_requests_on_db_unavailable</code>이 <strong>모르는 키까지 통과시키는</strong> 트레이드오프를 실측으로 확인합니다.</li>
+<li>운영 점검표로 배포 전 확인 항목을 정리합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>배포별 <code>timeout</code></td>
+<td>한 회선 대기 한도</td>
+<td>공급자 한 번 호출의 최대 시간(초)</td>
+</tr>
+<tr>
+<td><code>request_timeout</code></td>
+<td>전체 통화 한도</td>
+<td>Proxy가 요청 하나에 쓸 전체 상한</td>
+</tr>
+<tr>
+<td>429 폭주</td>
+<td>통신사 회선 부족</td>
+<td>공급자 rate limit. 재시도를 세게 하면 더 악화</td>
+</tr>
+<tr>
+<td>fail-open / fail-closed</td>
+<td>정전 시 문 열림 / 잠김</td>
+<td>의존성 장애 때 요청을 통과시키나 막나</td>
+</tr>
+<tr>
+<td><code>allow_requests_on_db_unavailable</code></td>
+<td>정전 시 출입문 개방</td>
+<td>DB가 죽어도 요청 처리. 키 검증을 못 하므로 <strong>모르는 키도 통과</strong></td>
+</tr>
+<tr>
+<td>회로 차단기(circuit breaker)</td>
+<td>누전 차단기</td>
+<td>Redis 등 의존성이 계속 실패하면 잠시 호출을 멈춤</td>
+</tr>
+<tr>
+<td>롤링 재시작</td>
+<td>한 대씩 교대</td>
+<td>설정 변경 시 인스턴스를 하나씩 재시작해 무중단</td>
+</tr>
+<tr>
+<td><code>LITELLM_SALT_KEY</code></td>
+<td>금고 비밀번호</td>
+<td>DB 암호화 키. 바꾸면 저장된 공급자 키를 못 읽음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조-운영-배치">2. 구조: 운영 배치<a class="headerlink" href="#2-구조-운영-배치" title="Permanent link">&para;</a></h2>
+<p><strong>그림 8-1. 물리 구조: 운영 배치</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    LB["로드 밸런서 / Ingress&lt;br/&gt;readiness: /health/readiness"] --&gt; P1 &amp; P2 &amp; P3
+    subgraph PX["LiteLLM Proxy × N (stateless)"]
+        P1["Proxy 1"]
+        P2["Proxy 2"]
+        P3["Proxy 3"]
+    end
+    P1 &amp; P2 &amp; P3 --&gt; RD[("Redis&lt;br/&gt;캐시 · rpm/tpm 카운터 · cooldown 공유")]
+    P1 &amp; P2 &amp; P3 --&gt; DB[("PostgreSQL&lt;br/&gt;키 · 팀 · SpendLogs")]
+    P1 &amp; P2 &amp; P3 --&gt; UP["공급자들&lt;br/&gt;상용 API · vLLM · llm-d"]
+    PR["Prometheus · 경보"] -.-&gt; P1 &amp; P2 &amp; P3
+    SEC["비밀 저장소&lt;br/&gt;MASTER_KEY · SALT_KEY · 공급자 키"] -.-&gt; PX</code></pre>
+<p><strong>그림 8-2. 논리 구조: 공유 상태가 어디에 있나</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    PX["Proxy 인스턴스들&lt;br/&gt;상태 없음"] --&gt; K["키 · 팀 · 사용액"]
+    PX --&gt; C["rpm/tpm 카운터 · cooldown · 캐시"]
+    PX --&gt; S["MASTER_KEY · SALT_KEY · 공급자 키"]
+    PX --&gt; CFG["모델 목록 · 라우팅 설정"]
+    K --&gt; PG[("PostgreSQL")]
+    C --&gt; RD[("Redis")]
+    S --&gt; SEC[("비밀 저장소")]
+    CFG --&gt; FILE[("config.yaml 또는 DB")]
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class PX proc
+    class PG,RD,SEC,FILE store</code></pre>
+<p><code>08-ops.yaml</code>의 운영 항목:</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>값</th>
+<th>막는 장애</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>litellm_params.timeout</code></td>
+<td>3</td>
+<td>느린 공급자에 묶여 있는 시간</td>
+</tr>
+<tr>
+<td><code>litellm_settings.request_timeout</code></td>
+<td>10</td>
+<td>재시도·fallback까지 합친 전체 대기</td>
+</tr>
+<tr>
+<td><code>num_retries</code> / <code>allowed_fails</code> / <code>cooldown_time</code></td>
+<td>2 / 2 / 20</td>
+<td>일시 오류 흡수, 고장 배포 격리</td>
+</tr>
+<tr>
+<td><code>fallbacks</code></td>
+<td><code>chat → backup</code></td>
+<td>공급자 전체 장애</td>
+</tr>
+<tr>
+<td><code>router_settings.redis_host</code></td>
+<td>Redis</td>
+<td>인스턴스별로 따로 노는 cooldown·rpm</td>
+</tr>
+<tr>
+<td><code>allow_requests_on_db_unavailable</code></td>
+<td>true</td>
+<td>DB 장애 시 전면 중단 (대신 인증 약화)</td>
+</tr>
+<tr>
+<td><code>proxy_batch_write_at</code></td>
+<td>10</td>
+<td>요청마다 DB 쓰기로 인한 부하</td>
+</tr>
+<tr>
+<td><code>callbacks: ["prometheus"]</code></td>
+<td></td>
+<td>장애를 모르고 지나감</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-동작-흐름-의존성별-장애-시-동작-이-lab-실측">3. 동작 흐름: 의존성별 장애 시 동작 (이 LAB 실측)<a class="headerlink" href="#3-동작-흐름-의존성별-장애-시-동작-이-lab-실측" title="Permanent link">&para;</a></h2>
+<p><strong>그림 8-3. 동작 흐름: 의존성별 장애 시 동작</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    REQ["요청"] --&gt; AUTH{"키 확인"}
+    AUTH --&gt;|"DB 정상"| OK1["DB/캐시로 검증"]
+    AUTH --&gt;|"DB 중지 +&lt;br/&gt;allow_requests_on_db_unavailable"| OPEN["검증 생략 → 통과&lt;br/&gt;(모르는 키도!)"]
+    OK1 &amp; OPEN --&gt; CACHE{"캐시"}
+    CACHE --&gt;|"Redis 중지"| MEM["메모리 캐시만 사용&lt;br/&gt;오류 로그, 요청은 계속"]
+    CACHE --&gt; ROUTE{"공급자"}
+    MEM --&gt; ROUTE
+    ROUTE --&gt;|"느림"| TO["timeout → 재시도 → fallback"]
+    ROUTE --&gt;|"429"| CD["cooldown → fallback"]</code></pre>
+<h2 id="4-기능-한눈에-운영-점검표">4. 기능 한눈에: 운영 점검표<a class="headerlink" href="#4-기능-한눈에-운영-점검표" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>버전</td>
+<td>고정 태그(<code>v1.112.2</code>) 또는 <code>-stable</code>/<code>-lts</code>. <code>main-latest</code>·<code>-dev</code> 금지</td>
+</tr>
+<tr>
+<td>비밀</td>
+<td><code>LITELLM_MASTER_KEY</code>·<code>LITELLM_SALT_KEY</code>·공급자 키를 비밀 저장소에서 주입, salt는 절대 변경 금지</td>
+</tr>
+<tr>
+<td>인스턴스</td>
+<td>2대 이상, Redis로 상태 공유, 인스턴스당 워커 수는 CPU에 맞춤 (<code>--num_workers</code>)</td>
+</tr>
+<tr>
+<td>시간</td>
+<td>배포 <code>timeout</code> × (<code>num_retries</code>+1) + fallback &lt; <code>request_timeout</code> &lt; 클라이언트 timeout</td>
+</tr>
+<tr>
+<td>DB</td>
+<td>연결 풀(<code>database_connection_pool_limit</code>), SpendLogs 보존 기간, 백업</td>
+</tr>
+<tr>
+<td>DB 장애 정책</td>
+<td><code>allow_requests_on_db_unavailable</code>은 사설망 + 상위 인증이 있을 때만</td>
+</tr>
+<tr>
+<td>관측</td>
+<td><code>/metrics</code> 수집, <code>deployment_state == 2</code>·실패율·비용 경보</td>
+</tr>
+<tr>
+<td>데이터</td>
+<td>프롬프트 로깅 여부(<code>turn_off_message_logging</code>), 외부 콜백 목적지</td>
+</tr>
+<tr>
+<td>업그레이드</td>
+<td>스테이징에서 DB 마이그레이션 확인 후 롤링</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>DB·Redis·Prometheus를 모두 켭니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>ai-inference/litellm/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ll_up<span class="w"> </span><span class="m">08</span>-ops.yaml<span class="w"> </span>db<span class="w"> </span>cache<span class="w"> </span>obs<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mock_reset<span class="w"> </span>&gt;/dev/null
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nv">TIMEFORMAT</span><span class="o">=</span><span class="s1">'  (%Rs)'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>LiteLLM 준비됨 (config: 08-ops.yaml)
+</code></pre></div>
+<h3 id="훈련-1-느린-공급자-timeout--재시도의-곱셈">훈련 1. 느린 공급자: timeout × 재시도의 곱셈<a class="headerlink" href="#훈련-1-느린-공급자-timeout--재시도의-곱셈" title="Permanent link">&para;</a></h3>
+<p>mock-a가 5초씩 걸리게 합니다. 배포 timeout은 3초입니다. 캐시가 켜져 있으므로 요청마다 문장을 다르게 만듭니다(<code>$RANDOM</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mock<span class="w"> </span>a<span class="w"> </span><span class="s1">'{"latency_ms":5000}'</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">4</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">time</span><span class="w"> </span>chat<span class="w"> </span>chat<span class="w"> </span><span class="s2">"느림 </span><span class="nv">$i</span><span class="s2"> </span><span class="nv">$RANDOM</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>mock_stats
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>mock<span class="w"> </span>a<span class="w"> </span>reset
+</code></pre></div>
+<p>출력 예시(무작위 선택·타이밍):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>{"backend":"mock-a","status":0,"latency_ms":5000,"fail_every":1,"context":4096}
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>[vllm-mock #1] 느림 1 18205 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  (9.460s)
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>[mock-b #1] 느림 2 8620 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  (0.060s)
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>[mock-b #2] 느림 3 2820 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>  (0.053s)
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>[mock-b #3] 느림 4 20344 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>  (0.056s)
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>{"backend":"mock-a","requests":3,"served":2,"failures":0,"status":0,"latency_ms":5000}
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>{"backend":"mock-b","requests":3,"served":3,"failures":0,"status":0,"latency_ms":0}
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>{"backend":"vllm-mock","requests":1,"served":1,"failures":0,"status":0,"latency_ms":0}
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>{"backend":"mock-a","status":0}
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>관찰</th>
+<th>해석</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.3초, <code>retries=0</code></td>
+<td>처음부터 mock-b가 뽑힘</td>
+</tr>
+<tr>
+<td>약 3초, <code>retries=1</code></td>
+<td>mock-a에서 3초 timeout 1번 → 재시도에서 mock-b</td>
+</tr>
+<tr>
+<td>약 6초, <code>retries=2</code></td>
+<td>재시도 때도 mock-a가 또 뽑혀 timeout 2번(3초 × 2) → 세 번째에 mock-b</td>
+</tr>
+<tr>
+<td>마지막은 0.05초</td>
+<td>mock-a가 timeout 누적으로 cooldown에 들어가 후보에서 빠짐 (훈련 2의 지표에 <code>status=408</code>로 남음)</td>
+</tr>
+<tr>
+<td>mock-a <code>requests</code> 3, <code>served</code> 2</td>
+<td>가짜 서버는 5초 뒤 응답을 완성했지만 Proxy는 이미 떠났음 → <strong>실제 공급자라면 비용은 나가고 답은 버려짐</strong></td>
+</tr>
+</tbody>
+</table>
+<p>재시도 2번이 모두 느린 배포에 걸리면(또는 배포가 모두 느리면) 3초 × 3 = 9초 뒤 fallback으로 넘어갑니다. 실행할 때마다 무작위 선택이 달라 시간이 다르게 나옵니다.</p>
+<p><code>timeout</code>을 너무 작게 잡으면 긴 답변(출력 토큰이 많은 요청)이 매번 잘려 재시도되므로 오히려 비용과 부하가 커집니다. 스트리밍은 첫 조각까지의 시간(<code>stream_timeout</code>)을 따로 잡습니다.</p>
+<h3 id="훈련-2-429-폭주-공급자-두-곳-모두-rate-limit">훈련 2. 429 폭주: 공급자 두 곳 모두 rate limit<a class="headerlink" href="#훈련-2-429-폭주-공급자-두-곳-모두-rate-limit" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sleep<span class="w"> </span><span class="m">21</span><span class="w">   </span><span class="c1"># 훈련 1의 cooldown 이 풀릴 때까지</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>mock<span class="w"> </span>a<span class="w"> </span><span class="s1">'{"status":429}'</span><span class="p">;</span><span class="w"> </span>mock<span class="w"> </span>b<span class="w"> </span><span class="s1">'{"status":429}'</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>chat<span class="w"> </span>chat<span class="w"> </span><span class="s2">"429 </span><span class="nv">$i</span><span class="s2"> </span><span class="nv">$RANDOM</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>mock_stats
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>curl<span class="w"> </span>-s<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LL_URL</span><span class="s2">/metrics/"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$LITELLM_MASTER_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^litellm_deployment_cooled_down_total\{'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-E<span class="w"> </span><span class="s1">'s/\{.*api_base="([^"]*)".*exception_status="([^"]*)".*\} (.*)/ \1 status=\2 count=\3/'</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>mock_reset<span class="w"> </span>&gt;/dev/null
+</code></pre></div>
+<p>출력 예시(무작위 선택·타이밍):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{"backend":"mock-a","status":429,"latency_ms":0,"fail_every":1,"context":4096}
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>{"backend":"mock-b","status":429,"latency_ms":0,"fail_every":1,"context":4096}
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>[vllm-mock #2] 429 1 17763 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>[vllm-mock #3] 429 2 13465 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>[vllm-mock #4] 429 3 32051 | http://vllm-mock:8000/v1 | retries=0 fallbacks=1
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>{"backend":"mock-a","requests":3,"served":1,"failures":3,"status":429,"latency_ms":0}
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>{"backend":"mock-b","requests":6,"served":3,"failures":3,"status":429,"latency_ms":0}
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>{"backend":"vllm-mock","requests":4,"served":4,"failures":0,"status":0,"latency_ms":0}
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>litellm_deployment_cooled_down_total http://mock-a:8000/v1 status=408 count=1.0
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>litellm_deployment_cooled_down_total http://mock-b:8000/v1 status=429 count=1.0
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>litellm_deployment_cooled_down_total http://mock-a:8000/v1 status=429 count=1.0
+</code></pre></div>
+<p>429는 재시도해도 곧 다시 429일 가능성이 큽니다. cooldown이 그 배포를 쉬게 하고 fallback이 요청을 살립니다. 공급자 429가 잦다면 재시도를 늘리기보다 <strong>배포(계정·리전)를 늘리고</strong> 배포마다 <code>rpm</code>·<code>tpm</code>을 적어 <code>usage-based-routing-v2</code>로 한도 안에서 나누는 것이 근본 대책입니다.</p>
+<h3 id="훈련-3-db-중지-열어-둘-것인가-막을-것인가">훈련 3. DB 중지: 열어 둘 것인가 막을 것인가<a class="headerlink" href="#훈련-3-db-중지-열어-둘-것인가-막을-것인가" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sleep<span class="w"> </span><span class="m">21</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nv">K</span><span class="o">=</span><span class="k">$(</span>llapi<span class="w"> </span>POST<span class="w"> </span>/key/generate<span class="w"> </span><span class="s1">'{"key_alias":"app","models":["chat"]}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.key<span class="k">)</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nv">LL_KEY</span><span class="o">=</span><span class="nv">$K</span><span class="w"> </span>chat<span class="w"> </span>chat<span class="w"> </span><span class="s2">"DB 정상 </span><span class="nv">$RANDOM</span><span class="s2">"</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$LL_LAB</span><span class="s2">/compose.yaml"</span><span class="w"> </span>stop<span class="w"> </span>postgres<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"== PostgreSQL 중지"</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="nv">LL_KEY</span><span class="o">=</span><span class="nv">$K</span><span class="w"> </span>chat<span class="w"> </span>chat<span class="w"> </span><span class="s2">"DB 다운, 발급된 키 </span><span class="nv">$RANDOM</span><span class="s2">"</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nv">LL_KEY</span><span class="o">=</span>sk-never-issued<span class="w"> </span>chat<span class="w"> </span>chat<span class="w"> </span><span class="s2">"DB 다운, 발급한 적 없는 키 </span><span class="nv">$RANDOM</span><span class="s2">"</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>llapi<span class="w"> </span>POST<span class="w"> </span>/key/generate<span class="w"> </span><span class="s1">'{"key_alias":"new"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{error: .error.message}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-c1-120
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>curl<span class="w"> </span>-s<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LL_URL</span><span class="s2">/health/readiness"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{status, db}'</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$LL_LAB</span><span class="s2">/compose.yaml"</span><span class="w"> </span>start<span class="w"> </span>postgres<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"== PostgreSQL 재시작"</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">12</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">5</span><span class="p">;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>curl<span class="w"> </span>-s<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LL_URL</span><span class="s2">/health/readiness"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.db<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>connected<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>curl<span class="w"> </span>-s<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LL_URL</span><span class="s2">/health/readiness"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{status, db}'</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>llapi<span class="w"> </span>POST<span class="w"> </span>/key/generate<span class="w"> </span><span class="s1">'{"key_alias":"after"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{key_alias}'</span>
+</code></pre></div>
+<p>출력 예시(무작위 선택·타이밍):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>[mock-b #1] DB 정상 2403 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>== PostgreSQL 중지
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>[mock-a #1] DB 다운, 발급된 키 20086 | http://mock-a:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>[mock-b #2] DB 다운, 발급한 적 없는 키 7776 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>{"error":"Can't reach database server at `postgres`:`5432`\n\nPlease make sure your database server is running at `postg
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>{"status":"healthy","db":"disconnected"}
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>== PostgreSQL 재시작
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>{"status":"healthy","db":"connected"}
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>{"key_alias":"after"}
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>관찰</th>
+<th>해석</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>발급된 키 요청 성공</td>
+<td>DB 없이도 처리 (<code>allow_requests_on_db_unavailable: true</code>)</td>
+</tr>
+<tr>
+<td><strong>발급한 적 없는 키도 성공</strong></td>
+<td>키를 DB에서 확인할 수 없으니 통과시킴. 이 설정의 대가</td>
+</tr>
+<tr>
+<td>키 발급 실패</td>
+<td>관리 기능은 DB가 있어야 함</td>
+</tr>
+<tr>
+<td>readiness는 여전히 <code>healthy</code>, <code>db: disconnected</code></td>
+<td>로드 밸런서가 Proxy를 빼지 않음 (이 설정에서 의도한 동작)</td>
+</tr>
+<tr>
+<td>재연결까지 수십 초</td>
+<td>DB 클라이언트가 다시 붙는 동안 관리 API 500</td>
+</tr>
+</tbody>
+</table>
+<p>이 설정은 <a href="https://docs.litellm.ai/docs/proxy/prod">공식 문서</a>에서도 "Proxy가 외부에 노출되지 않은 VPC 안에 있을 때"를 전제로 합니다. 인터넷에 노출된 게이트웨이라면 끄고(fail-closed), DB를 고가용성으로 운영하는 편이 맞습니다. 어느 쪽이든 <strong>팀이 정하고 문서로 남길 결정</strong>입니다.</p>
+<h3 id="훈련-4-redis-중지-캐시카운터가-사라질-때">훈련 4. Redis 중지: 캐시·카운터가 사라질 때<a class="headerlink" href="#훈련-4-redis-중지-캐시카운터가-사라질-때" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="o">{</span><span class="w"> </span><span class="nb">time</span><span class="w"> </span>chat<span class="w"> </span>chat<span class="w"> </span><span class="s2">"Redis 캐시 확인"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="o">{</span><span class="w"> </span><span class="nb">time</span><span class="w"> </span>chat<span class="w"> </span>chat<span class="w"> </span><span class="s2">"Redis 캐시 확인"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$LL_LAB</span><span class="s2">/compose.yaml"</span><span class="w"> </span>stop<span class="w"> </span>redis<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"== Redis 중지"</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="o">{</span><span class="w"> </span><span class="nb">time</span><span class="w"> </span>chat<span class="w"> </span>chat<span class="w"> </span><span class="s2">"Redis 캐시 확인"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="o">{</span><span class="w"> </span><span class="nb">time</span><span class="w"> </span>chat<span class="w"> </span>chat<span class="w"> </span><span class="s2">"Redis 다운 새 질문 </span><span class="nv">$RANDOM</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>curl<span class="w"> </span>-s<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$LL_URL</span><span class="s2">/cache/ping"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$LITELLM_MASTER_KEY</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.error.message // .status'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-c1-60
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>ll_logs<span class="w"> </span><span class="m">60</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-ciE<span class="w"> </span><span class="s1">'redis'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^/Redis 관련 로그 줄 수: /'</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$LL_LAB</span><span class="s2">/compose.yaml"</span><span class="w"> </span>start<span class="w"> </span>redis<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"== Redis 재시작"</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>sleep<span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">time</span><span class="w"> </span>chat<span class="w"> </span>chat<span class="w"> </span><span class="s2">"Redis 복구 </span><span class="nv">$RANDOM</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+</code></pre></div>
+<p>출력 예시(무작위 선택·타이밍):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>[mock-a #2] Redis 캐시 확인 | http://mock-a:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  (0.052s)
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>[mock-a #2] Redis 캐시 확인 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>  (0.049s)
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>== Redis 중지
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>[mock-a #2] Redis 캐시 확인 | http://mock-a:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>  (0.039s)
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>[mock-b #3] Redis 다운 새 질문 24899 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>  (0.048s)
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>{"message": "Service Unhealthy", "litellm_cache_params": "{\
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>Redis 관련 로그 줄 수: 7
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>== Redis 재시작
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>[mock-b #4] Redis 복구 23972 | http://mock-b:8000/v1 | retries=0 fallbacks=0
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>  (0.040s)
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>관찰</th>
+<th>해석</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Redis가 죽어도 캐시 답이 나옴</td>
+<td>메모리 + Redis 2단 캐시(DualCache)의 메모리 쪽에 남아 있음. 다른 인스턴스에는 없음</td>
+</tr>
+<tr>
+<td>캐시 답인데 api-base 헤더가 mock-b</td>
+<td>캐시 적중 응답의 <code>x-litellm-model-api-base</code>는 실제 생성한 백엔드가 아닐 수 있음. 내용의 <code>#번호</code>가 그대로인 것으로 캐시임을 판단</td>
+</tr>
+<tr>
+<td>새 질문도 정상 처리</td>
+<td>Redis 장애는 fail-open: 캐시·공유 카운터만 잃고 요청은 계속</td>
+</tr>
+<tr>
+<td><code>/cache/ping</code> 실패, 로그에 Redis 오류</td>
+<td>관측으로만 알 수 있음. 경보 필요</td>
+</tr>
+<tr>
+<td>숨은 영향</td>
+<td>그동안 rpm/tpm·cooldown이 인스턴스별로 따로 계산됨 → 한도가 느슨해짐</td>
+</tr>
+</tbody>
+</table>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>ll_reset
+</code></pre></div>
+<h2 id="6-제약사항">6. 제약사항<a class="headerlink" href="#6-제약사항" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>대비</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>게이트웨이 = 단일 장애점</td>
+<td>Proxy 전체가 죽으면 모든 AI 기능 중단</td>
+<td>다중 인스턴스·다중 AZ, 클라이언트에 직접 호출 비상 경로(선택)</td>
+</tr>
+<tr>
+<td>timeout 뒤에도 공급자 과금</td>
+<td>버린 응답도 공급자는 생성·과금</td>
+<td>timeout을 출력 길이에 맞춤, <code>max_tokens</code> 제한</td>
+</tr>
+<tr>
+<td>DB fail-open은 인증 약화</td>
+<td>모르는 키 통과</td>
+<td>사설망 전용, 상위 인증(mTLS·IAM)과 함께</td>
+</tr>
+<tr>
+<td>Redis fail-open은 한도 약화</td>
+<td>장애 동안 rpm·예산 통제 느슨</td>
+<td>Redis 고가용성, 장애 경보</td>
+</tr>
+<tr>
+<td>잦은 릴리스·DB 마이그레이션</td>
+<td>업그레이드 때 스키마 변경</td>
+<td>스테이징 검증, 롤백 시 DB 호환성 확인</td>
+</tr>
+<tr>
+<td>설정 재시작 필요</td>
+<td>설정 변경마다 재시작</td>
+<td>롤링 재시작, DB 저장 모델</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결-증상--첫-확인">7. 문제 해결: 증상 → 첫 확인<a class="headerlink" href="#7-문제-해결-증상--첫-확인" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+<th>이 코스</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>모든 요청 429 <code>No deployments available</code></td>
+<td>그룹 전체 cooldown → <code>litellm_deployment_state</code>, 공급자 상태</td>
+<td>03, 06</td>
+</tr>
+<tr>
+<td>응답이 수 초씩 느려짐</td>
+<td><code>x-litellm-attempted-retries</code>, 배포 timeout, 공급자 지연 지표</td>
+<td>훈련 1</td>
+</tr>
+<tr>
+<td>비용이 갑자기 증가</td>
+<td><code>litellm_spend_metric_total</code> by 키·모델, 캐시 적중 감소, fallback이 비싼 모델로</td>
+<td>04, 05, 06</td>
+</tr>
+<tr>
+<td>관리 API 500</td>
+<td>DB 연결 (<code>/health/readiness</code>의 <code>db</code>)</td>
+<td>훈련 3</td>
+</tr>
+<tr>
+<td>rpm 한도가 안 먹음</td>
+<td>Redis 연결, 인스턴스 수</td>
+<td>훈련 4</td>
+</tr>
+<tr>
+<td>업그레이드 후 시작 실패</td>
+<td>로그의 Prisma 마이그레이션 오류, 버전 고정</td>
+<td>02</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-확인-문제">8. 확인 문제<a class="headerlink" href="#8-확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>배포 timeout 3초, <code>num_retries: 2</code>일 때 훈련 1에서 약 6초가 걸린 요청이 생긴 이유를 계산으로 설명하세요. 최악은 몇 초인가요?</li>
+<li>인터넷에 공개된 게이트웨이에서 <code>allow_requests_on_db_unavailable: true</code>가 위험한 이유는?</li>
+<li>Redis가 30분 동안 죽어 있었습니다. 그동안 어떤 통제가 약해졌을지 두 가지를 말하세요.</li>
+</ol>
+<details>
+<summary>답</summary>
+
+1. 첫 시도와 재시도가 모두 mock-a(5초 지연)에 걸리면 3초 timeout이 2번(6초), 세 번째 시도가 mock-b면 즉시 성공. 세 번 모두 느린 배포였다면 3 × 3 = 9초 뒤 fallback. 몇 번 걸리는지는 그 순간의 무작위 선택과 cooldown 상태에 따라 다름.
+2. DB를 못 보면 키가 진짜인지 확인할 수 없어 발급하지 않은 키도 통과함. 누구든 임의의 `sk-...`로 공급자 비용을 쓸 수 있음.
+3. 여러 인스턴스 사이의 rpm/tpm 카운터 공유(한도가 인스턴스 수만큼 느슨), cooldown 공유(다른 인스턴스는 고장 배포를 계속 호출), 캐시 공유(적중률 하락 → 비용 증가).
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../07-vllm-backends/" class="md-footer__link md-footer__link--prev" aria-label="이전: 07. 백엔드 연결 — 자체 vLLM과 상용 API를 한 게이트웨이 뒤에">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                07. 백엔드 연결 — 자체 vLLM과 상용 API를 한 게이트웨이 뒤에
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../labs/" class="md-footer__link md-footer__link--next" aria-label="다음: LiteLLM LAB 환경 준비 (Ubuntu · Amazon Linux)">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                LiteLLM LAB 환경 준비 (Ubuntu · Amazon Linux)
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

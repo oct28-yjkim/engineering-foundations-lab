@@ -1,0 +1,3067 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/data-processing/hadoop/lessons/06-spark-on-yarn/">
+      
+      
+        <link rel="prev" href="../05-mapreduce/">
+      
+      
+        <link rel="next" href="../07-operations-incidents/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>06. Spark on YARN으로 같은 파일을 다르게 읽기 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#06-spark-on-yarn으로-같은-파일을-다르게-읽기" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              06. Spark on YARN으로 같은 파일을 다르게 읽기
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터 처리·Lakehouse
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../spark/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Spark
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Hadoop
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8_3" id="__nav_8_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apache Hadoop
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Hadoop — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8_3_3" id="__nav_8_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-job/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. 세 줄짜리 파일로 Hadoop의 일을 따라가 보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-hdfs-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. HDFS에서 파일 이름을 바꿔도 블록은 그대로인 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-hdfs-replication-failure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 서버를 껐는데 HDFS는 왜 계속 읽힐까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-namenode-metadata/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. NameNode를 다시 켜도 파일 목록이 남는 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-yarn-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. YARN에 메모리가 남았는데도 일이 밀릴 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-mapreduce/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. MapReduce로 단어를 셀 때 무엇을 옮길까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. Spark on YARN으로 같은 파일을 다르게 읽기
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. Spark on YARN으로 같은 파일을 다르게 읽기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-1-spark-배포본-준비와-버전" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-1. Spark 배포본 준비와 버전
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-2-spark-jar-묶음을-hdfs에-한-번-올리기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-2. Spark JAR 묶음을 HDFS에 한 번 올리기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-3-client-모드-드라이버는-게이트웨이에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-3. client 모드: 드라이버는 게이트웨이에
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-4-mapreduce-결과와-같은가" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-4. MapReduce 결과와 같은가
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-5-cluster-모드--블록-크기-파티션--지역성" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-5. cluster 모드 + 블록 크기 파티션 + 지역성
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations-incidents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. Hadoop 장애 훈련 — 파일이 읽혀도 복구가 필요한 순간
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hadoop 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../databricks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-1-spark-배포본-준비와-버전" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-1. Spark 배포본 준비와 버전
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-2-spark-jar-묶음을-hdfs에-한-번-올리기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-2. Spark JAR 묶음을 HDFS에 한 번 올리기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-3-client-모드-드라이버는-게이트웨이에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-3. client 모드: 드라이버는 게이트웨이에
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-4-mapreduce-결과와-같은가" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-4. MapReduce 결과와 같은가
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-6-5-cluster-모드--블록-크기-파티션--지역성" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 6-5. cluster 모드 + 블록 크기 파티션 + 지역성
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/data-processing/hadoop/lessons/06-spark-on-yarn.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="06-spark-on-yarn으로-같은-파일을-다르게-읽기">06. Spark on YARN으로 같은 파일을 다르게 읽기<a class="headerlink" href="#06-spark-on-yarn으로-같은-파일을-다르게-읽기" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../05-mapreduce/">← 이전: 05 MapReduce</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../07-operations-incidents/">다음: 07 운영·장애 훈련 →</a></p>
+<p><a href="../05-mapreduce/">앞에서</a> 단어를 셀 때 쓴 파일을 그대로 두고 계산 도구만 Spark로 바꿔 봅니다. 단어별 횟수는 같은데, MapReduce가 열 조각으로 읽은 파일을 Spark는 처음에 두 조각으로 읽습니다. 저장된 조각 수가 계산 횟수까지 결정하는 건 아니었네요.</p>
+<p>HDFS에는 여전히 블록 열 개가 있습니다. Spark는 이 파일을 읽을 때 한 번에 얼마씩 처리할지 별도로 정합니다. 이 계산 단위를 <strong>파티션</strong>이라고 합니다. Spark도 YARN에서 자원을 빌리도록 한 뒤, 파일을 자르는 설정을 바꿔 실제로 어디에서 몇 번 읽었는지 살펴봅니다.</p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://spark.apache.org/docs/4.3.0/running-on-yarn.html">공식 문서: Running Spark on YARN (4.3.0)</a> · <a href="https://spark.apache.org/docs/4.3.0/cluster-overview.html">Spark 클러스터 모드 개요</a> · <a href="../../../spark/">Spark 코스</a></p>
+<p><a href="../../../spark/">Spark 코스</a>는 한 PC의 <code>local[2]</code>와 Standalone 클러스터로 실행 원리를 다룹니다. 이 강의는 그 Spark를 Hadoop 클러스터에 올렸을 때 달라지는 부분(자원 요청, 드라이버 위치, 데이터 지역성, 배포 파일)만 다룹니다.</p>
+<details>
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
+<ul>
+<li>Spark 드라이버·실행기가 YARN의 ApplicationMaster·컨테이너와 어떻게 대응되는지 그림으로 설명합니다.</li>
+<li>client 모드와 cluster 모드에서 드라이버가 어디서 도는지 실행으로 확인합니다.</li>
+<li>실행기 메모리 요청이 YARN 컨테이너 크기로 바뀌는 계산(오버헤드 + 올림)을 맞힙니다.</li>
+<li>같은 9.8MB 파일을 MapReduce는 10조각, Spark는 2조각으로 나누는 이유를 설명합니다.</li>
+<li>이벤트 로그로 태스크의 데이터 지역성(NODE_LOCAL 등)을 확인합니다.</li>
+</ul>
+</details>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spark on YARN</td>
+<td>외부 인력 사무소를 쓰는 주방</td>
+<td>Spark가 실행기 자리를 YARN ResourceManager에 요청해 받는 배포 방식(<code>--master yarn</code>)</td>
+</tr>
+<tr>
+<td>client 모드</td>
+<td>주방장이 사무실(게이트웨이)에서 지휘</td>
+<td>드라이버가 <code>spark-submit</code>을 실행한 프로세스 안에서 돎. 결과를 바로 화면에 출력. 대화형·개발용</td>
+</tr>
+<tr>
+<td>cluster 모드</td>
+<td>주방장도 현장 작업대에서 지휘</td>
+<td>드라이버가 YARN ApplicationMaster 컨테이너 안에서 돎. 제출한 터미널이 끊겨도 계속됨. 운영 배치용</td>
+</tr>
+<tr>
+<td>Spark ApplicationMaster</td>
+<td>인력 사무소와 통화하는 담당</td>
+<td>실행기 컨테이너를 RM에 요청하는 Spark의 AM. cluster 모드면 드라이버도 여기 들어 있음</td>
+</tr>
+<tr>
+<td>메모리 오버헤드(memoryOverhead)</td>
+<td>작업대 주변 여유 공간</td>
+<td>실행기 JVM 힙 밖에서 쓰는 메모리(스레드 스택, 네트워크 버퍼, Python 워커). 기본 max(384MB, 힙의 10%)</td>
+</tr>
+<tr>
+<td>spark.yarn.archive</td>
+<td>공구 상자를 창고에 미리 보관</td>
+<td>Spark JAR 묶음을 HDFS에 한 번 올려 두고 매번 업로드하지 않게 하는 설정</td>
+</tr>
+<tr>
+<td>스테이징 폴더(staging)</td>
+<td>작업 서류 임시 보관함</td>
+<td>제출할 때 앱 파일(Python 파일, 설정, JAR)을 올리는 HDFS 폴더. <code>/user/&lt;사용자&gt;/.sparkStaging/&lt;앱 ID&gt;</code></td>
+</tr>
+<tr>
+<td>데이터 지역성 수준(locality level)</td>
+<td>재료와 요리사의 거리</td>
+<td>PROCESS_LOCAL(같은 실행기 메모리) → NODE_LOCAL(같은 노드 디스크) → RACK_LOCAL(같은 랙) → ANY</td>
+</tr>
+<tr>
+<td>이벤트 로그(event log)</td>
+<td>주방 기록 일지</td>
+<td>작업·스테이지·태스크 이벤트를 JSON 줄로 남긴 파일. History Server와 이 LAB 도구가 읽음</td>
+</tr>
+<tr>
+<td>maxPartitionBytes</td>
+<td>접시 하나 최대 분량</td>
+<td>파일을 읽을 때 파티션 하나의 최대 바이트(<code>spark.sql.files.maxPartitionBytes</code>, 기본 128MB)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 6-1. 물리 구조: client 모드와 cluster 모드의 드라이버 위치</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph CLIENT["client (게이트웨이)"]
+        SS["spark-submit&lt;br/&gt;/opt/spark (Spark 4.3.0)"]
+        DRVC["드라이버 (client 모드)"]
+    end
+    subgraph RMN["resourcemanager"]
+        RM["ResourceManager"]
+    end
+    subgraph WA["worker (한 대)"]
+        AM["Spark AM 컨테이너&lt;br/&gt;cluster 모드면 드라이버 포함"]
+    end
+    subgraph WB["worker (다른 두 대)"]
+        E1["실행기 컨테이너 1&lt;br/&gt;512MB 힙 + 384MB 오버헤드"]
+        E2["실행기 컨테이너 2"]
+    end
+    HDFS[("HDFS&lt;br/&gt;입력 블록 · /spark/spark-libs.jar · /spark-logs")]
+    SS --&gt;|"앱 제출"| RM
+    SS --- DRVC
+    RM --&gt;|"AM 컨테이너"| AM
+    AM --&gt;|"실행기 컨테이너 요청"| RM
+    DRVC -.-&gt;|"태스크 배정 (client 모드)"| E1
+    AM -.-&gt;|"태스크 배정 (cluster 모드)"| E2
+    E1 --&gt;|"블록 로컬 읽기"| HDFS
+    E2 --&gt;|"블록 로컬 읽기"| HDFS
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class E1,E2,SS proc
+    class RM,AM,DRVC ctrl
+    class HDFS store</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>client 모드</th>
+<th>cluster 모드</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>드라이버</td>
+<td>게이트웨이의 <code>spark-submit</code> 프로세스</td>
+<td>AM 컨테이너 안(워커 노드)</td>
+</tr>
+<tr>
+<td>Spark AM</td>
+<td>실행기 요청만(<code>ExecutionLauncher</code>), 메모리 <code>spark.yarn.am.memory</code>(기본 512MB)</td>
+<td>드라이버 겸 AM, 메모리 <code>spark.driver.memory</code>(기본 1GB)</td>
+</tr>
+<tr>
+<td>실행기</td>
+<td>YARN 컨테이너(NodeManager가 띄운 JVM)</td>
+<td>같음</td>
+</tr>
+<tr>
+<td>결과 출력(<code>print</code>)</td>
+<td>제출한 터미널</td>
+<td>AM 컨테이너의 stdout 로그(<code>yarn logs</code>)</td>
+</tr>
+<tr>
+<td>터미널이 끊기면</td>
+<td>앱도 끝남</td>
+<td>앱은 계속</td>
+</tr>
+</tbody>
+</table>
+<p>이 LAB의 게이트웨이(<code>client</code>)에는 Spark 배포본이 <code>spark-dist</code> 볼륨으로 <code>/opt/spark</code>에 들어갑니다(<a href="../../labs/compose.yaml">compose.yaml</a>). <code>apache/spark:4.3.0-java17</code> 이미지의 파일을 복사만 하고, 실행은 Hadoop 이미지 안에서 합니다. 실행기의 Python은 워커 노드의 <code>python3</code>(3.12)이고 드라이버(게이트웨이)도 같은 이미지라 버전이 맞습니다. PySpark는 드라이버와 실행기의 Python 부 버전이 다르면 실패합니다.</p>
+<p><strong>그림 6-2. 논리 구조: 같은 HDFS 파일, 다른 분할</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    F["words.txt 9,793,185 B&lt;br/&gt;HDFS 블록 1MB × 10"]
+    F --&gt;|"FileInputFormat: 블록마다 분할"| MR["MapReduce&lt;br/&gt;맵 태스크 10개"]
+    F --&gt;|"maxSplitBytes = min(128MB, max(4MB, 총량 / 병렬도))"| SP["Spark DataFrame&lt;br/&gt;파티션 2개 (병렬도 2)"]
+    F --&gt;|"maxPartitionBytes = 1MB"| SP2["Spark DataFrame&lt;br/&gt;파티션 10개"]
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class F store</code></pre>
+<p>Spark SQL 파일 소스는 HDFS 블록 경계를 그대로 쓰지 않습니다. 파티션 크기 = <code>min(maxPartitionBytes, max(openCostInBytes, (총 바이트 + 파일 수 × openCostInBytes) ÷ 기본 병렬도))</code>입니다. 이 LAB은 실행기 2개 × 코어 1개라 병렬도 2이고, (9.79MB + 4MB) ÷ 2 ≈ 6.9MB씩이라 파티션 2개가 됩니다. 블록 경계를 넘는 파티션은 여러 블록을 읽으므로, 선호 위치는 가장 많은 바이트를 가진 노드로 정합니다.</p>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 6-3. 동작 흐름: client 모드 제출부터 끝까지</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant S as spark-submit (client, 드라이버)
+    participant H as HDFS
+    participant RM as ResourceManager
+    participant AM as Spark AM (ExecutionLauncher)
+    participant E as 실행기 컨테이너 2개
+    S-&gt;&gt;H: 스테이징 폴더에 pyspark.zip · py4j · 앱 파일 업로드 (Spark JAR는 spark.yarn.archive 재사용)
+    S-&gt;&gt;RM: 애플리케이션 제출 (유형 SPARK, 큐)
+    RM-&gt;&gt;AM: AM 컨테이너 시작
+    AM-&gt;&gt;RM: 실행기 2개 요청 (선호 노드 = 입력 블록 위치)
+    RM--&gt;&gt;AM: 컨테이너 배정
+    AM-&gt;&gt;E: CoarseGrainedExecutorBackend 실행
+    E-&gt;&gt;S: 드라이버에 등록 (RPC)
+    S-&gt;&gt;E: 태스크 배정 (지역성 대기 spark.locality.wait 3초)
+    E-&gt;&gt;H: 블록 읽기 (같은 노드 디스크)
+    E--&gt;&gt;S: 결과 · 셔플 상태
+    S-&gt;&gt;RM: 종료 → 컨테이너 반납, 스테이징 폴더 삭제</code></pre>
+<ol>
+<li>실행기는 앱이 끝날 때까지 컨테이너를 붙잡고 있습니다(MapReduce처럼 태스크마다 컨테이너를 새로 받지 않음). 그래서 Spark는 태스크 시작이 빠르지만, 쉬는 실행기도 큐 자원을 차지합니다. 쉬는 실행기를 돌려주려면 동적 할당(<code>spark.dynamicAllocation.enabled</code>)을 켭니다.</li>
+<li>실행기 컨테이너 크기 = 힙(<code>--executor-memory</code>) + 오버헤드(max(384MB, 힙 × 0.10))를 YARN 최소 할당(이 LAB 256MB) 배수로 올림. 512MB 힙이면 512 + 384 = 896 → 1,024MB입니다.</li>
+<li>드라이버는 태스크를 줄 때 데이터가 있는 실행기를 <code>spark.locality.wait</code>(기본 3초) 동안 기다립니다. 그래도 자리가 없으면 한 단계 먼 수준(NODE → RACK → ANY)으로 넓힙니다.</li>
+</ol>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>명령·설정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YARN에 제출</td>
+<td><code>spark-submit --master yarn --deploy-mode client\|cluster app.py</code></td>
+</tr>
+<tr>
+<td>큐 지정</td>
+<td><code>--queue etl</code></td>
+</tr>
+<tr>
+<td>실행기 수·크기</td>
+<td><code>--num-executors 2 --executor-memory 512m --executor-cores 1</code></td>
+</tr>
+<tr>
+<td>Spark JAR 재사용</td>
+<td><code>--conf spark.yarn.archive=hdfs:///spark/spark-libs.jar</code></td>
+</tr>
+<tr>
+<td>이벤트 로그 남기기</td>
+<td><code>--conf spark.eventLog.enabled=true --conf spark.eventLog.dir=hdfs:///spark-logs</code></td>
+</tr>
+<tr>
+<td>cluster 모드 드라이버 출력</td>
+<td><code>yarn logs -applicationId ID -log_files stdout</code></td>
+</tr>
+<tr>
+<td>파일 분할 크기</td>
+<td><code>--conf spark.sql.files.maxPartitionBytes=1m</code></td>
+</tr>
+<tr>
+<td>동적 할당</td>
+<td><code>spark.dynamicAllocation.enabled=true</code> + <code>spark.dynamicAllocation.shuffleTracking.enabled=true</code>(외부 셔플 서비스 없이)</td>
+</tr>
+<tr>
+<td>이 코스 도구</td>
+<td><code>spark_up</code>(배포본 준비), <code>ywatch spark-wordcount</code>, <code>hx python3 /opt/efl/tools/sparklog.py 이벤트로그</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<h3 id="lab-6-1-spark-배포본-준비와-버전">LAB 6-1. Spark 배포본 준비와 버전<a class="headerlink" href="#lab-6-1-spark-배포본-준비와-버전" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>spark_up
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'/opt/spark/bin/spark-submit --version 2&gt;&amp;1 | grep -E "version [0-9]|Using Scala"</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="s1">ls /opt/spark/jars | grep -E "^hadoop-client-(api|runtime)"</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="s1">echo "Spark JAR $(ls /opt/spark/jars | wc -l)개, $(du -sh /opt/spark/jars | cut -f1)"'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Spark 4.3.0 준비: client:/opt/spark
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>   /___/ .__/\_,_/_/ /_/\_\   version 4.3.0
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Using Scala version 2.13.18, OpenJDK 64-Bit Server VM, 17.0.18
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>hadoop-client-api-3.5.0.jar
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>hadoop-client-runtime-3.5.0.jar
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>Spark JAR 280개, 462M
+</code></pre></div>
+<ul>
+<li><code>spark_up</code>은 <code>apache/spark:4.3.0-java17</code> 이미지(약 800MB, 처음 한 번)에서 <code>/opt/spark</code>를 볼륨으로 복사합니다.</li>
+<li>Spark 4.3.0 배포본에는 Hadoop 3.5.0 클라이언트(<code>hadoop-client-api</code>·<code>runtime</code>)가 들어 있습니다. 서버(이 클러스터)와 같은 3.5.0이라 HDFS·YARN 프로토콜 호환을 따로 맞출 필요가 없습니다.</li>
+</ul>
+<h3 id="lab-6-2-spark-jar-묶음을-hdfs에-한-번-올리기">LAB 6-2. Spark JAR 묶음을 HDFS에 한 번 올리기<a class="headerlink" href="#lab-6-2-spark-jar-묶음을-hdfs에-한-번-올리기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'cd /tmp &amp;&amp; jar cf0 spark-libs.jar -C /opt/spark/jars .</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="s1">hdfs dfs -mkdir -p /spark /spark-logs &amp;&amp; hdfs dfs -chmod 1777 /spark-logs</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s1">hdfs dfs -put -f /tmp/spark-libs.jar /spark/spark-libs.jar</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s1">hdfs dfs -du -s -h /spark/spark-libs.jar'</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>460.7 M  921.5 M  /spark/spark-libs.jar
+</code></pre></div>
+<p><code>spark.yarn.archive</code>나 <code>spark.yarn.jars</code>를 지정하지 않으면 <code>spark-submit</code>이 매번 <code>/opt/spark/jars</code> 전체(약 460MB)를 압축해 스테이징 폴더에 올립니다. 앱마다 수백 MB를 쓰고 지우는 셈이라 <a href="https://spark.apache.org/docs/4.3.0/running-on-yarn.html#preparations">공식 문서</a>도 HDFS에 한 번 올려 두기를 권합니다. NodeManager는 이 파일을 노드 로컬 캐시에 받아 두고 재사용합니다.</p>
+<h3 id="lab-6-3-client-모드-드라이버는-게이트웨이에">LAB 6-3. client 모드: 드라이버는 게이트웨이에<a class="headerlink" href="#lab-6-3-client-모드-드라이버는-게이트웨이에" title="Permanent link">&para;</a></h3>
+<p><a href="../05-mapreduce/">05 강의</a>와 같은 말뭉치를 만들고, <a href="../../labs/jobs/spark_wordcount.py">spark_wordcount.py</a>로 셉니다. 이 스크립트는 상위 3단어와 드라이버·실행기 호스트를 출력합니다. 실행하는 동안 <code>ywatch</code>로 YARN 쪽에서 컨테이너를 셉니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'python3 /opt/efl/jobs/gen_words.py 200000 &gt; /tmp/words.txt</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s1">hdfs dfs -rm -r -f -skipTrash /user/hadoop/l06 &gt;/dev/null; hdfs dfs -mkdir -p /user/hadoop/l06</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s1">hdfs dfs -D dfs.blocksize=1048576 -put -f /tmp/words.txt /user/hadoop/l06/words.txt'</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nv">SUBMIT</span><span class="o">=</span><span class="s2">"/opt/spark/bin/spark-submit --master yarn --conf spark.yarn.archive=hdfs:///spark/spark-libs.jar"</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nv">SUBMIT</span><span class="o">+=</span><span class="s2">" --conf spark.eventLog.enabled=true --conf spark.eventLog.dir=hdfs:///spark-logs --conf spark.eventLog.compress=false"</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nv">SUBMIT</span><span class="o">+=</span><span class="s2">" --num-executors 2 --executor-memory 512m --executor-cores 1"</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span><span class="nv">$SUBMIT</span><span class="s2"> --deploy-mode client /opt/efl/jobs/spark_wordcount.py /user/hadoop/l06/words.txt /user/hadoop/l06/out-client"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span>&gt;<span class="w"> </span>/tmp/l06-client.out<span class="w"> </span><span class="m">2</span>&gt;/tmp/l06-client.err<span class="w"> </span><span class="p">&amp;</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>ywatch<span class="w"> </span>spark-wordcount
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="nb">wait</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>cat<span class="w"> </span>/tmp/l06-client.out
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>상태 변화: ACCEPTED → RUNNING → FINISHED
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>최대 동시 컨테이너 3 (메모리 3072MB, vCPU 3)
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>입력 파티션: 2
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>hadoop 444507
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>spark 222394
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>yarn 147781
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>드라이버 호스트: client | master: yarn | deploy-mode: client
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>실행기 호스트: worker
+</code></pre></div>
+<ul>
+<li>실행기 호스트 줄은 실행마다 달라 예상 출력에서 <code>worker</code>까지만 비교합니다. 이번 실측은 <code>worker1 worker3</code>이었습니다.</li>
+<li>YARN에는 AM 1개 + 실행기 2개 = 컨테이너 3개, 메모리 3,072MB가 잡혔습니다. AM은 <code>spark.yarn.am.memory</code> 512MB + 오버헤드 384MB = 896 → 1,024MB, 실행기도 512 + 384 = 896 → 1,024MB입니다(YARN 최소 할당 256MB 배수로 올림).</li>
+<li>드라이버 호스트가 <code>client</code>입니다. <code>print</code> 결과가 이 터미널에 바로 나온 이유입니다. 실행기 두 개가 어느 워커에 갈지는 실행마다 다릅니다.</li>
+<li>입력 파티션이 2개입니다. 그림 6-2의 공식대로 실행기 코어 2개에 맞춰 약 6.9MB씩 나눴습니다. MapReduce는 같은 파일을 블록마다 맵 10개로 나눴습니다.</li>
+</ul>
+<h3 id="lab-6-4-mapreduce-결과와-같은가">LAB 6-4. MapReduce 결과와 같은가<a class="headerlink" href="#lab-6-4-mapreduce-결과와-같은가" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'python3 /opt/efl/jobs/wc_mapper.py &lt; /tmp/words.txt | sort | python3 /opt/efl/jobs/wc_reducer.py | sort &gt; /tmp/oracle.tsv</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="s1">hdfs dfs -cat "/user/hadoop/l06/out-client/part-*" | sort &gt; /tmp/spark.tsv</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="s1">wc -l &lt; /tmp/spark.tsv</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="s1">diff /tmp/oracle.tsv /tmp/spark.tsv &amp;&amp; echo "Spark 결과 = MapReduce 방식 정답"</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="s1">hdfs dfs -ls -C /user/hadoop/l06/out-client | sed -E "s/part-([0-9]+)-.*/part-\1-&lt;UUID&gt;.csv/"'</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>20
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>Spark 결과 = MapReduce 방식 정답
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>/user/hadoop/l06/out-client/_SUCCESS
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>/user/hadoop/l06/out-client/part-00000-&lt;UUID&gt;.csv
+</code></pre></div>
+<ul>
+<li>결과는 같고 출력 형식만 다릅니다. Spark DataFrame 쓰기도 Hadoop 출력 커미터(<code>FileOutputCommitter</code>)를 써서 성공하면 <code>_SUCCESS</code>를 남깁니다. 파일 이름에 작업 UUID가 붙고, 파일 수는 마지막 스테이지 파티션 수(AQE가 합친 결과)를 따릅니다. 출력 파일 수·커밋 규칙은 <a href="../../../spark/lessons/08-tables-writes/">Spark 08 강의</a>에서 다룹니다.</li>
+</ul>
+<h3 id="lab-6-5-cluster-모드--블록-크기-파티션--지역성">LAB 6-5. cluster 모드 + 블록 크기 파티션 + 지역성<a class="headerlink" href="#lab-6-5-cluster-모드--블록-크기-파티션--지역성" title="Permanent link">&para;</a></h3>
+<p>이번에는 드라이버를 클러스터 안으로 보내고, 파티션을 1MB로 잘라 블록과 맞춥니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span><span class="nv">$SUBMIT</span><span class="s2"> --deploy-mode cluster --conf spark.sql.files.maxPartitionBytes=1m \</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="s2">  /opt/efl/jobs/spark_wordcount.py /user/hadoop/l06/words.txt /user/hadoop/l06/out-cluster"</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/l06-cluster.out<span class="w"> </span><span class="m">2</span>&gt;/tmp/l06-cluster.err
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"final status"</span><span class="w"> </span>/tmp/l06-cluster.err<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="nv">APP</span><span class="o">=</span><span class="k">$(</span>grep<span class="w"> </span>-o<span class="w"> </span><span class="s1">'application_[0-9]*_[0-9]*'</span><span class="w"> </span>/tmp/l06-cluster.err<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>sleep<span class="w"> </span><span class="m">5</span><span class="w">   </span><span class="c1"># 로그 모으기(앱 종료 후 업로드) 대기</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"yarn logs -applicationId </span><span class="nv">$APP</span><span class="s2"> -log_files stdout 2&gt;/dev/null | grep -E '입력 파티션|드라이버 호스트|^hadoop '"</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>hx<span class="w"> </span>python3<span class="w"> </span>/opt/efl/tools/sparklog.py<span class="w"> </span><span class="s2">"/spark-logs/eventlog_v2_</span><span class="si">${</span><span class="nv">APP</span><span class="si">}</span><span class="s2">_1"</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"스테이지 0:"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect match=regex -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>final status: SUCCEEDED
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>입력 파티션: 10
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>^hadoop 444507
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>드라이버 호스트: worker[123] \| master: yarn \| deploy-mode: cluster
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>스테이지 0: 태스크 10 \| NODE_LOCAL=\d+
+</code></pre></div>
+<ul>
+<li><code>deploy-mode: cluster</code>에서 드라이버 호스트는 워커 중 하나(AM 컨테이너가 뜬 곳)입니다. <code>spark-submit</code> 터미널에는 상태 보고만 나오고, <code>print</code> 결과는 AM 컨테이너의 stdout 로그에 남아 <code>yarn logs</code>로 읽습니다.</li>
+<li>예상 출력은 정규식입니다(드라이버 호스트·지역성 수가 실행마다 달라질 수 있음). 실측은 <code>드라이버 호스트: worker2</code>, <code>스테이지 0: 태스크 10 | NODE_LOCAL=10</code>이었습니다.</li>
+<li>파티션 10개 = 블록 10개. 첫 스테이지(파일 읽기) 태스크 10개가 모두 <code>NODE_LOCAL</code>, 즉 실행기와 같은 노드 디스크의 블록을 읽었습니다. 복제 2개 중 하나는 늘 worker3에, 다른 하나는 worker1·2 중 하나에 있으므로(<a href="../02-hdfs-replication-failure/">02 강의</a>) 실행기가 서로 다른 두 노드에 뜨면 모든 블록에 같은 노드 복제본이 있습니다. 두 실행기가 worker1(또는 worker2) 한 곳에 몰리면 다른 rack1 노드에만 있는 블록은 3초(<code>spark.locality.wait</code>)를 기다린 뒤 <code>RACK_LOCAL</code>로 읽습니다.</li>
+<li>cluster 모드 이벤트 로그 폴더 이름에는 시도 번호(<code>_1</code>)가 붙습니다. <a href="../../labs/tools/sparklog.py">sparklog.py</a>는 그 폴더의 <code>events_*</code> 파일을 읽어 스테이지별 지역성을 셉니다. 이벤트 로그는 <code>spark.eventLog.compress=false</code>로 써야 이 도구로 읽을 수 있습니다(4.3 기본은 zstd 압축).</li>
+</ul>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>드라이버·실행기 Python 부 버전이 같아야 함</td>
+<td>PySpark 워커가 드라이버와 직렬화 형식을 맞춤</td>
+<td>모든 노드에 같은 Python(또는 <code>--archives</code>로 conda·venv 묶음 배포) + <code>PYSPARK_PYTHON</code></td>
+</tr>
+<tr>
+<td>실행기 크기 = 힙 + 오버헤드, 그리고 올림</td>
+<td>YARN은 컨테이너 전체 메모리를 감시</td>
+<td>512MB 힙도 1GB 컨테이너. 작게 여러 개보다 코어 2~5개짜리 실행기가 효율적</td>
+</tr>
+<tr>
+<td>오버헤드를 넘으면 YARN이 실행기를 죽임</td>
+<td>Python 워커·Arrow 버퍼·네트워크 버퍼는 힙 밖</td>
+<td><code>exceeding memory limits ... Consider boosting spark.executor.memoryOverhead</code>면 오버헤드를 늘림</td>
+</tr>
+<tr>
+<td>쉬는 실행기도 자원을 차지</td>
+<td>실행기는 앱이 끝날 때까지 컨테이너 유지</td>
+<td>동적 할당 + <code>shuffleTracking</code>(외부 셔플 서비스 없이) 또는 NodeManager에 <code>spark_shuffle</code> 보조 서비스</td>
+</tr>
+<tr>
+<td>client 모드는 게이트웨이에 묶임</td>
+<td>드라이버가 제출 프로세스 안</td>
+<td>운영 배치는 cluster 모드. 게이트웨이와 클러스터 사이 방화벽도 드라이버 포트를 열어야 함(client 모드)</td>
+</tr>
+<tr>
+<td>파일 분할이 블록과 다름</td>
+<td>Spark SQL 파일 소스는 바이트 기준으로 분할</td>
+<td>지역성이 중요하면 <code>maxPartitionBytes</code>를 블록 크기와 맞추거나 병렬도를 늘림</td>
+</tr>
+<tr>
+<td>Spark JAR 매번 업로드</td>
+<td><code>spark.yarn.archive</code> 없음</td>
+<td>LAB 6-2처럼 HDFS에 한 번. Spark 버전을 올릴 때 묶음도 교체</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Python in worker has different version ... than that in driver</code></td>
+<td>노드마다 Python 버전 다름</td>
+<td><code>hon worker1 python3 --version</code>, <code>hx python3 --version</code></td>
+</tr>
+<tr>
+<td>앱이 <code>ACCEPTED</code>에서 멈춤</td>
+<td>AM 컨테이너 자리 없음(큐 한도, 다른 앱)</td>
+<td><code>yrm "apps?states=ACCEPTED" '.apps.app[0].diagnostics'</code></td>
+</tr>
+<tr>
+<td><code>Container killed by YARN for exceeding physical memory limits</code></td>
+<td>실행기 오버헤드 부족</td>
+<td><code>yarn logs -applicationId ID</code>의 진단, <code>spark.executor.memoryOverhead</code></td>
+</tr>
+<tr>
+<td>cluster 모드인데 결과 출력이 안 보임</td>
+<td><code>print</code>는 AM 컨테이너 stdout</td>
+<td><code>hx yarn logs -applicationId ID -log_files stdout</code></td>
+</tr>
+<tr>
+<td>제출마다 수백 MB 업로드로 느림</td>
+<td><code>spark.yarn.archive</code> 미지정</td>
+<td>제출 로그의 <code>Uploading resource ... __spark_libs__</code></td>
+</tr>
+<tr>
+<td>태스크가 모두 <code>ANY</code>·<code>RACK_LOCAL</code></td>
+<td>실행기가 블록 없는 노드에만 뜸, 지역성 대기 짧음</td>
+<td><code>sparklog.py</code>, <code>hx python3 /opt/efl/tools/hview.py blocks 입력</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>client 모드와 cluster 모드에서 드라이버는 각각 어디서 돌고, 제출한 터미널을 닫으면 어떻게 되나요?</li>
+<li><code>--executor-memory 2g</code>, YARN 최소 할당 1024MB이면 실행기 컨테이너는 몇 MB인가요?</li>
+<li>LAB 6-3에서 같은 파일을 MapReduce는 10개, Spark는 2개로 나눈 이유는?</li>
+<li>Spark를 YARN 위에서 돌릴 때 MapReduce 대비 장점과, 큐 관점의 단점을 하나씩 들어 보세요.</li>
+<li>실행기 10개가 쉬는 동안에도 큐를 차지합니다. 어떻게 돌려주게 하나요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. client 모드는 `spark-submit`을 실행한 게이트웨이 프로세스 안, cluster 모드는 YARN AM 컨테이너 안입니다. client 모드에서 터미널을 닫으면 드라이버가 죽어 앱이 끝나고, cluster 모드는 계속 실행됩니다.
+2. 오버헤드 max(384MB, 2,048 × 0.1 = 204.8MB) = 384MB, 합계 2,432MB를 1024 배수로 올려 3,072MB입니다.
+3. MapReduce는 HDFS 블록(1MB)마다 입력 분할 하나를 만들고, Spark SQL 파일 소스는 (총 바이트 + 파일 수 × 4MB) ÷ 병렬도(2)와 128MB 중 작은 값으로 나눠 약 6.9MB씩 2개를 만들기 때문입니다.
+4. 장점: 실행기를 유지하며 태스크를 빠르게 시작하고, 여러 단계를 메모리·셔플 재사용으로 이어 갑니다. 단점: 실행기가 앱이 끝날 때까지 컨테이너를 붙잡아 쉬는 동안에도 큐 자원을 씁니다.
+5. 동적 할당(`spark.dynamicAllocation.enabled=true`)을 켜고, 셔플 파일을 지키기 위해 `shuffleTracking.enabled=true`나 NodeManager의 Spark 외부 셔플 서비스를 씁니다. 쉬는 시간이 `executorIdleTimeout`(기본 60초)을 넘으면 실행기를 반납합니다.
+
+</details>
+
+<hr />
+<p><a href="../05-mapreduce/">← 이전: 05 MapReduce</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../07-operations-incidents/">다음: 07 운영·장애 훈련 →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../05-mapreduce/" class="md-footer__link md-footer__link--prev" aria-label="이전: 05. MapReduce로 단어를 셀 때 무엇을 옮길까?">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                05. MapReduce로 단어를 셀 때 무엇을 옮길까?
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../07-operations-incidents/" class="md-footer__link md-footer__link--next" aria-label="다음: 07. Hadoop 장애 훈련 — 파일이 읽혀도 복구가 필요한 순간">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                07. Hadoop 장애 훈련 — 파일이 읽혀도 복구가 필요한 순간
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

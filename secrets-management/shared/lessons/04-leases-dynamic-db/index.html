@@ -1,0 +1,3277 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/secrets-management/shared/lessons/04-leases-dynamic-db/">
+      
+      
+        <link rel="prev" href="../03-kv-v2/">
+      
+      
+        <link rel="next" href="../05-transit/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>04. Lease·동적 DB 계정 딥다이브 — 빌려 주고, 기한이 되면 회수한다 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#04-lease동적-db-계정-딥다이브--빌려-주고-기한이-되면-회수한다" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              04. Lease·동적 DB 계정 딥다이브 — 빌려 주고, 기한이 되면 회수한다
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_11" id="__nav_11_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    비밀 관리
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_11_2" id="__nav_11_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    공통 강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_11_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    공통 강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11_2_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_11_2_1" id="__nav_11_2_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_11_2_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_11_2_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    용어 사전 — Vault·OpenBao
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-secret/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. 개요와 첫 비밀 — Vault·OpenBao는 무엇이고, 요청은 어디를 지나가나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-seal-unseal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Seal·Unseal 딥다이브 — 금고 문은 누가, 어떻게 여나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-auth-policy-token/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 인증·정책·토큰 딥다이브: 누가, 어느 경로에서, 무엇을 할 수 있나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-kv-v2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. KV v2 딥다이브 — 버전이 있는 비밀 저장소
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. Lease·동적 DB 계정 딥다이브 — 빌려 주고, 기한이 되면 회수한다
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. Lease·동적 DB 계정 딥다이브 — 빌려 주고, 기한이 되면 회수한다
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-누가-db-계정을-만들고-지우나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 누가 DB 계정을 만들고 지우나
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-발급부터-회수까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 발급부터 회수까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-0-postgresql-띄우기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-0. PostgreSQL 띄우기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-엔진-연결과-동적-role" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. 엔진 연결과 동적 role
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-계정-발급받고-db에서-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. 계정 발급받고 DB에서 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-lease-조회연장max_ttl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. lease 조회·연장·max_ttl
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-반납하면-db-계정이-사라진다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. 반납하면 DB 계정이 사라진다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-5-기한이-지나면-자동-회수" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-5. 기한이 지나면 자동 회수
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-6-일괄-반납과-토큰-폐기-연쇄" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-6. 일괄 반납과 토큰 폐기 연쇄
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-7-static-role과-root-교체" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-7. static role과 root 교체
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-vault와-openbao-차이" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Vault와 OpenBao 차이
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-transit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-pki/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. PKI 딥다이브: 우리만의 인증서 발급소 만들기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-audit-agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. 감사 로그·Agent 딥다이브: 누가 무엇을 읽었는지 남기고, 앱은 비밀을 파일로 받기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-raft-ha-snapshot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    08. Raft·HA·스냅샷 딥다이브 — 서버 한 대가 죽어도 금고가 열려 있으려면
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vault와 OpenBao 비교 — 무엇이 같고, 무엇이 다른가
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../openbao/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenBao
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../vault/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vault
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조-누가-db-계정을-만들고-지우나" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조: 누가 DB 계정을 만들고 지우나
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름-발급부터-회수까지" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름: 발급부터 회수까지
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-0-postgresql-띄우기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-0. PostgreSQL 띄우기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-엔진-연결과-동적-role" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. 엔진 연결과 동적 role
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-계정-발급받고-db에서-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. 계정 발급받고 DB에서 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-lease-조회연장max_ttl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. lease 조회·연장·max_ttl
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-반납하면-db-계정이-사라진다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. 반납하면 DB 계정이 사라진다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-5-기한이-지나면-자동-회수" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-5. 기한이 지나면 자동 회수
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-6-일괄-반납과-토큰-폐기-연쇄" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-6. 일괄 반납과 토큰 폐기 연쇄
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-7-static-role과-root-교체" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-7. static role과 root 교체
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#정리" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        정리
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-vault와-openbao-차이" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Vault와 OpenBao 차이
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#더-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        더 보기
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/secrets-management/shared/lessons/04-leases-dynamic-db.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="04-lease동적-db-계정-딥다이브--빌려-주고-기한이-되면-회수한다">04. Lease·동적 DB 계정 딥다이브 — 빌려 주고, 기한이 되면 회수한다<a class="headerlink" href="#04-lease동적-db-계정-딥다이브--빌려-주고-기한이-되면-회수한다" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../03-kv-v2/">← 03 KV v2</a> · <a href="../../../">코스 홈</a> · <a href="../05-transit/">다음: 05 Transit →</a></p>
+<p><a href="../glossary/">용어 사전</a> · <a href="https://openbao.org/docs/secrets/databases/">OpenBao Database 엔진</a> · <a href="https://developer.hashicorp.com/vault/docs/secrets/databases">Vault Database 엔진</a></p>
+<p><strong>한 줄 요약:</strong> 동적 비밀은 <strong>도서관 대출</strong>입니다. 요청할 때마다 DB 계정을 새로 만들어 빌려 주고, 대출증(lease)에 반납 기한을 적어 둡니다. 기한이 지나거나 반납(revoke)하면 서버가 DB에 들어가 그 계정을 직접 지웁니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>lease의 <code>lease_id</code>·TTL·max_ttl·renew·revoke를 설명합니다.</li>
+<li>PostgreSQL에 동적 계정을 발급받고, 실제 DB에 계정이 생겼다가 사라지는 것을 <code>pg_roles</code>로 확인합니다.</li>
+<li>토큰을 폐기하면 그 토큰이 빌린 DB 계정까지 함께 회수되는 것을 확인합니다.</li>
+<li>동적 계정과 static role, root 비밀번호 교체의 차이를 구분합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lease</td>
+<td>대출증</td>
+<td>동적 비밀·토큰마다 붙는 기록. <code>lease_id</code>로 조회·연장·반납</td>
+</tr>
+<tr>
+<td>TTL</td>
+<td>반납 기한</td>
+<td>지금부터 남은 유효 시간. 지나면 자동 회수</td>
+</tr>
+<tr>
+<td>max_ttl</td>
+<td>최대 대출 기간</td>
+<td>아무리 연장해도 발급 시점부터 이 시간을 넘지 못함</td>
+</tr>
+<tr>
+<td>Renew</td>
+<td>대출 연장</td>
+<td><code>sys/leases/renew</code>. max_ttl 안에서만</td>
+</tr>
+<tr>
+<td>Revoke</td>
+<td>반납</td>
+<td><code>sys/leases/revoke</code>. 서버가 즉시 DB 계정 삭제</td>
+</tr>
+<tr>
+<td>Revoke-prefix</td>
+<td>서가 통째로 회수</td>
+<td>경로 앞부분이 같은 lease 전부 반납. 사고 대응용</td>
+</tr>
+<tr>
+<td>Dynamic role</td>
+<td>계정 생성 레시피</td>
+<td>"이 SQL로 계정을 만들고 이 TTL로 빌려줘"</td>
+</tr>
+<tr>
+<td>Static role</td>
+<td>이미 있는 계정의 비밀번호 관리자</td>
+<td>계정은 그대로, 비밀번호만 주기적으로 바꿈</td>
+</tr>
+<tr>
+<td>Root credential</td>
+<td>관리자 열쇠</td>
+<td>서버가 DB에 계정을 만들 때 쓰는 계정. <code>rotate-root</code>로 서버만 아는 값으로 교체</td>
+</tr>
+</tbody>
+</table>
+<p>KV(03 강의)는 <strong>사람이 넣은 값을 보관</strong>합니다. Database 엔진은 <strong>요청 시 값을 만들어 내고 기한이 지나면 지웁니다</strong>. 그래서 유출돼도 피해 시간이 TTL로 제한됩니다.</p>
+<h2 id="2-구조-누가-db-계정을-만들고-지우나">2. 구조: 누가 DB 계정을 만들고 지우나<a class="headerlink" href="#2-구조-누가-db-계정을-만들고-지우나" title="Permanent link">&para;</a></h2>
+<p><strong>그림 4-1. 논리 구조: Database 엔진·role·lease</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    APP["애플리케이션 (토큰 보유)"] --&gt;|"GET database/creds/readonly"| CORE["서버 Core"]
+    CORE --&gt; DBE["Database 엔진 (database/)"]
+    DBE --&gt; CFG["config/pg — 접속 정보 + root 계정"]
+    DBE --&gt; ROLE["roles/readonly — 생성 SQL · TTL"]
+    DBE --&gt;|"CREATE ROLE ... VALID UNTIL"| PG[("PostgreSQL")]
+    CORE --&gt; EXP["Expiration Manager — lease 목록·타이머"]
+    EXP --&gt;|"기한 도달 또는 revoke → DROP ROLE"| DBE
+    CORE --&gt; TOK["Token Store — 토큰 ↔ lease 연결"]</code></pre>
+<p><strong>그림 4-2. 물리 구조: LAB 컨테이너 배치</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    APP["앱 · psql&lt;br/&gt;(호스트 셸)"]
+    subgraph NET["docker 네트워크 seclab"]
+        subgraph CT1["컨테이너 seclab-openbao"]
+            SRV["서버 프로세스&lt;br/&gt;Expiration Manager 타이머"]
+        end
+        subgraph CT2["컨테이너 seclab-pg (postgres)"]
+            PG["PostgreSQL :5432"]
+            ROLES[("pg_authid&lt;br/&gt;v-token-readonly-… 계정")]
+        end
+    end
+    APP --&gt;|"GET database/creds/readonly"| SRV
+    SRV --&gt;|"root 계정으로 CREATE ROLE"| PG
+    PG --&gt;|"계정 저장"| ROLES
+    APP --&gt;|"받은 계정으로 접속"| PG
+    SRV -.-&gt;|"TTL 만료 시 DROP ROLE"| PG
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class SRV,PG proc
+    class ROLES store
+    class APP ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성</th>
+<th>하는 일</th>
+<th>확인 경로</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Database 엔진</td>
+<td>플러그인으로 DB에 접속해 계정 생성·삭제</td>
+<td><code>database/config/&lt;이름&gt;</code>, <code>database/roles/&lt;이름&gt;</code></td>
+</tr>
+<tr>
+<td><code>postgresql-database-plugin</code></td>
+<td>PostgreSQL 전용 플러그인 (서버에 내장)</td>
+<td><code>config</code>의 <code>plugin_name</code></td>
+</tr>
+<tr>
+<td>Expiration Manager</td>
+<td>모든 lease의 만료 시각을 기억하고 때가 되면 revoke 호출</td>
+<td><code>sys/leases/lookup</code></td>
+</tr>
+<tr>
+<td>Token Store</td>
+<td>어떤 토큰이 어떤 lease를 빌렸는지 기록</td>
+<td>토큰을 폐기하면 그 토큰의 lease도 전부 revoke</td>
+</tr>
+</tbody>
+</table>
+<p>lease는 <strong>그것을 빌린 토큰에 매달려 있습니다</strong>. 토큰이 만료·폐기되면 그 토큰으로 받은 DB 계정도 회수됩니다(LAB 4-6).</p>
+<h2 id="3-동작-흐름-발급부터-회수까지">3. 동작 흐름: 발급부터 회수까지<a class="headerlink" href="#3-동작-흐름-발급부터-회수까지" title="Permanent link">&para;</a></h2>
+<p><strong>그림 4-3. 동작 흐름: 발급부터 회수까지</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant A as 애플리케이션
+    participant S as 서버 (Database 엔진)
+    participant E as Expiration Manager
+    participant P as PostgreSQL
+    A-&gt;&gt;S: GET database/creds/readonly (X-Vault-Token)
+    S-&gt;&gt;P: CREATE ROLE "v-token-readonly-…" LOGIN PASSWORD … VALID UNTIL …
+    P--&gt;&gt;S: 성공
+    S-&gt;&gt;E: lease 등록 (TTL 1h, max_ttl 2h)
+    S--&gt;&gt;A: lease_id, lease_duration=3600, username, password
+    A-&gt;&gt;P: 받은 계정으로 접속
+    A-&gt;&gt;S: PUT sys/leases/renew (increment 90m)
+    S--&gt;&gt;A: lease_duration=5400
+    Note over E: 기한 도달 또는 PUT sys/leases/revoke
+    E-&gt;&gt;S: revoke(lease_id)
+    S-&gt;&gt;P: REVOKE … / DROP ROLE "v-token-readonly-…"
+    P--&gt;&gt;S: 계정 삭제</code></pre>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>CLI</th>
+<th>HTTP API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>엔진 켜기</td>
+<td><code>cli secrets enable database</code></td>
+<td><code>POST sys/mounts/database</code></td>
+</tr>
+<tr>
+<td>DB 연결 등록</td>
+<td><code>cli write database/config/pg ...</code></td>
+<td><code>POST database/config/pg</code></td>
+</tr>
+<tr>
+<td>동적 role 만들기</td>
+<td><code>cli write database/roles/readonly ...</code></td>
+<td><code>POST database/roles/readonly</code></td>
+</tr>
+<tr>
+<td>계정 발급</td>
+<td><code>cli read database/creds/readonly</code></td>
+<td><code>GET database/creds/readonly</code></td>
+</tr>
+<tr>
+<td>lease 조회</td>
+<td><code>cli lease lookup &lt;lease_id&gt;</code></td>
+<td><code>PUT sys/leases/lookup</code></td>
+</tr>
+<tr>
+<td>lease 목록</td>
+<td><code>cli list sys/leases/lookup/database/creds/readonly</code></td>
+<td><code>LIST sys/leases/lookup/&lt;prefix&gt;</code></td>
+</tr>
+<tr>
+<td>연장</td>
+<td><code>cli lease renew -increment=90m &lt;lease_id&gt;</code></td>
+<td><code>PUT sys/leases/renew</code></td>
+</tr>
+<tr>
+<td>반납</td>
+<td><code>cli lease revoke &lt;lease_id&gt;</code></td>
+<td><code>PUT sys/leases/revoke</code></td>
+</tr>
+<tr>
+<td>일괄 반납</td>
+<td><code>cli lease revoke -prefix database/creds/readonly</code></td>
+<td><code>PUT sys/leases/revoke-prefix/&lt;prefix&gt;</code></td>
+</tr>
+<tr>
+<td>static role</td>
+<td><code>cli write database/static-roles/app-static ...</code></td>
+<td><code>POST database/static-roles/&lt;이름&gt;</code></td>
+</tr>
+<tr>
+<td>root 비밀번호 교체</td>
+<td><code>cli write -f database/rotate-root/pg</code></td>
+<td><code>POST database/rotate-root/pg</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PRODUCT</span><span class="o">=</span>openbao<span class="w">   </span><span class="c1"># 또는 vault</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">source</span><span class="w"> </span>secrets-management/shared/labs/env.sh
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>lab_up
+</code></pre></div>
+<h3 id="lab-4-0-postgresql-띄우기">LAB 4-0. PostgreSQL 띄우기<a class="headerlink" href="#lab-4-0-postgresql-띄우기" title="Permanent link">&para;</a></h3>
+<p>서버와 같은 docker 네트워크(<code>$LAB_NET</code>)에 띄우면 서버가 컨테이너 이름 <code>seclab-pg</code>로 접속합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span>rm<span class="w"> </span>-f<span class="w"> </span>seclab-pg<span class="w"> </span><span class="m">2</span>&gt;/dev/null
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>seclab-pg<span class="w"> </span>--network<span class="w"> </span><span class="s2">"</span><span class="nv">$LAB_NET</span><span class="s2">"</span><span class="w"> </span>-e<span class="w"> </span><span class="nv">POSTGRES_PASSWORD</span><span class="o">=</span>rootpw<span class="w"> </span>postgres:17.12-alpine
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">until</span><span class="w"> </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>seclab-pg<span class="w"> </span>pg_isready<span class="w"> </span>-U<span class="w"> </span>postgres<span class="w"> </span>-q<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">done</span><span class="p">;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>psql_q<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>seclab-pg<span class="w"> </span>psql<span class="w"> </span>-U<span class="w"> </span>postgres<span class="w"> </span>-tAc<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w">            </span><span class="c1"># 관리자로 조회</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>pg_login<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-e<span class="w"> </span><span class="nv">PGPASSWORD</span><span class="o">=</span><span class="s2">"</span><span class="nv">$2</span><span class="s2">"</span><span class="w"> </span>seclab-pg<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span>psql<span class="w"> </span>-h<span class="w"> </span>seclab-pg<span class="w"> </span>-U<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span>postgres<span class="w"> </span>-tAc<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">3</span><span class="k">:-</span><span class="nv">select</span><span class="p"> current_user</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w">  </span><span class="c1"># 비밀번호로 로그인</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>psql_q<span class="w"> </span><span class="s2">"CREATE ROLE vaultadmin WITH LOGIN SUPERUSER PASSWORD 'adminpw';"</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>psql_q<span class="w"> </span><span class="s2">"CREATE ROLE app_static LOGIN PASSWORD 'initial';"</span>
+</code></pre></div>
+<p>Docker Hub에서 <code>429 Too Many Requests</code>가 나면 <code>docker pull mirror.gcr.io/library/postgres:17.12-alpine &amp;&amp; docker tag mirror.gcr.io/library/postgres:17.12-alpine postgres:17.12-alpine</code>로 받습니다.</p>
+<p><code>pg_login</code>은 <code>-h seclab-pg</code>로 <strong>네트워크를 거쳐</strong> 접속합니다. 공식 postgres 이미지는 컨테이너 안 <code>127.0.0.1</code> 접속을 비밀번호 없이 허용(trust)하므로, 비밀번호 검사를 보려면 이 방식이어야 합니다.</p>
+<h3 id="lab-4-1-엔진-연결과-동적-role">LAB 4-1. 엔진 연결과 동적 role<a class="headerlink" href="#lab-4-1-엔진-연결과-동적-role" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cli<span class="w"> </span>secrets<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>database
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>api<span class="w"> </span>POST<span class="w"> </span>database/config/pg<span class="w"> </span><span class="s1">'{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s1">  "plugin_name": "postgresql-database-plugin",</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s1">  "connection_url": "postgresql://{{username}}:{{password}}@seclab-pg:5432/postgres?sslmode=disable",</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="s1">  "username": "vaultadmin", "password": "adminpw",</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="s1">  "allowed_roles": "readonly,short,app-static"}'</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>api<span class="w"> </span>GET<span class="w"> </span>database/config/pg<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data|{plugin_name, allowed_roles, verify_connection}'</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>api<span class="w"> </span>POST<span class="w"> </span>database/roles/readonly<span class="w"> </span><span class="s1">'{</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="s1">  "db_name": "pg",</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="s1">  "creation_statements": ["CREATE ROLE \"{{name}}\" WITH LOGIN PASSWORD '</span><span class="s2">"'"</span><span class="s1">'{{password}}'</span><span class="s2">"'"</span><span class="s1">' VALID UNTIL '</span><span class="s2">"'"</span><span class="s1">'{{expiration}}'</span><span class="s2">"'"</span><span class="s1">'; GRANT pg_read_all_data TO \"{{name}}\";"],</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="s1">  "default_ttl": "1h", "max_ttl": "2h"}'</span>
+</code></pre></div>
+<p>예상 출력 (OpenBao):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Success! Enabled the database secrets engine at: database/
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>{"plugin_name":"postgresql-database-plugin","allowed_roles":["readonly","short","app-static"],"verify_connection":null}
+</code></pre></div>
+<p>Vault는 <code>"verify_connection":true</code>로 보입니다(아래 8절). 접속 정보가 틀리면 <code>config</code> 쓰기 단계에서 바로 오류가 납니다. <code>creation_statements</code>의 <code>{{name}}</code>·<code>{{password}}</code>·<code>{{expiration}}</code>은 서버가 채웁니다.</p>
+<h3 id="lab-4-2-계정-발급받고-db에서-확인">LAB 4-2. 계정 발급받고 DB에서 확인<a class="headerlink" href="#lab-4-2-계정-발급받고-db에서-확인" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">CRED</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>GET<span class="w"> </span>database/creds/readonly<span class="k">)</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$CRED</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{lease_id, lease_duration, renewable, data}'</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nv">U</span><span class="o">=</span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$CRED</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.username<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nv">P</span><span class="o">=</span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$CRED</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.password<span class="k">)</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nv">L</span><span class="o">=</span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$CRED</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.lease_id<span class="k">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>psql_q<span class="w"> </span><span class="s2">"SELECT rolname, rolvaliduntil FROM pg_roles WHERE rolname LIKE 'v-%';"</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>pg_login<span class="w"> </span><span class="s2">"</span><span class="nv">$U</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$P</span><span class="s2">"</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>pg_login<span class="w"> </span><span class="s2">"</span><span class="nv">$U</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$P</span><span class="s2">"</span><span class="w"> </span><span class="s2">"create table t(x int);"</span>
+</code></pre></div>
+<p>예상 출력 (이름·비밀번호·시각은 매번 다름):</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{"lease_id":"database/creds/readonly/jG92ZqzQZdnwoYXyW4SIwWYm","lease_duration":3600,"renewable":true,"data":{"password":"Fax-nsz5BmUODdbaNneN","username":"v-token-readonly-HmiyfI7FNOwtpbX0SKNl-1796545929"}}
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>v-token-readonly-HmiyfI7FNOwtpbX0SKNl-1796545929|2026-12-06 09:32:14+00
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>v-token-readonly-HmiyfI7FNOwtpbX0SKNl-1796545929
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>                     ^
+</code></pre></div>
+<p>마지막 줄은 <code>ERROR: permission denied for schema public</code>의 꼬리입니다(<code>tail -1</code>). 읽기 전용 role이라 테이블을 만들 수 없습니다. 계정 이름 <code>v-&lt;인증방식&gt;-&lt;role&gt;-&lt;랜덤&gt;-&lt;시각&gt;</code>만 봐도 누가 어떤 role로 받았는지 알 수 있고, PostgreSQL 쪽 <code>VALID UNTIL</code>에도 만료 시각이 들어갑니다.</p>
+<h3 id="lab-4-3-lease-조회연장max_ttl">LAB 4-3. lease 조회·연장·max_ttl<a class="headerlink" href="#lab-4-3-lease-조회연장max_ttl" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>api<span class="w"> </span>PUT<span class="w"> </span>sys/leases/lookup<span class="w"> </span><span class="s2">"{\"lease_id\":\"</span><span class="nv">$L</span><span class="s2">\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data|{ttl, issue_time, expire_time, renewable}'</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>api<span class="w"> </span>PUT<span class="w"> </span>sys/leases/renew<span class="w">  </span><span class="s2">"{\"lease_id\":\"</span><span class="nv">$L</span><span class="s2">\",\"increment\":\"90m\"}"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{lease_duration, warnings}'</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>api<span class="w"> </span>PUT<span class="w"> </span>sys/leases/renew<span class="w">  </span><span class="s2">"{\"lease_id\":\"</span><span class="nv">$L</span><span class="s2">\",\"increment\":\"5h\"}"</span><span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{lease_duration, warnings}'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>{"ttl":3599,"issue_time":"2026-12-06T08:32:09.705595302Z","expire_time":"2026-12-06T09:32:09.705595509Z","renewable":true}
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>{"lease_duration":5400,"warnings":null}
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>{"lease_duration":7199,"warnings":["TTL of \"5h\" exceeded the effective max_ttl of \"1h59m59s\"; TTL value is capped accordingly"]}
+</code></pre></div>
+<p>발급 후 1초가 지나면 <code>3599</code>·<code>7199</code>, 경고 문구의 <code>1h59m59s</code>처럼 1초 적게 보일 수 있습니다(Vault 실측). 5시간을 요청했지만 <strong>max_ttl 2시간으로 잘렸고 경고</strong>가 붙었습니다. 2시간이 지나면 연장할 수 없으므로 애플리케이션은 새 계정을 발급받아야 합니다.</p>
+<h3 id="lab-4-4-반납하면-db-계정이-사라진다">LAB 4-4. 반납하면 DB 계정이 사라진다<a class="headerlink" href="#lab-4-4-반납하면-db-계정이-사라진다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>code<span class="w"> </span>PUT<span class="w"> </span>sys/leases/revoke<span class="w"> </span><span class="s2">"{\"lease_id\":\"</span><span class="nv">$L</span><span class="s2">\"}"</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>psql_q<span class="w"> </span><span class="s2">"SELECT count(*) FROM pg_roles WHERE rolname='</span><span class="nv">$U</span><span class="s2">';"</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>pg_login<span class="w"> </span><span class="s2">"</span><span class="nv">$U</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$P</span><span class="s2">"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>204
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>0
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>psql: error: connection to server at "seclab-pg" (172.18.0.3), port 5432 failed: FATAL:  password authentication failed for user "v-token-readonly-HmiyfI7FNOwtpbX0SKNl-1796545929"
+</code></pre></div>
+<p>revoke 응답 직후 <code>pg_roles</code>에서 계정이 없어졌습니다(IP는 환경마다 다름).</p>
+<h3 id="lab-4-5-기한이-지나면-자동-회수">LAB 4-5. 기한이 지나면 자동 회수<a class="headerlink" href="#lab-4-5-기한이-지나면-자동-회수" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>api<span class="w"> </span>POST<span class="w"> </span>database/roles/short<span class="w"> </span><span class="s1">'{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s1">  "db_name": "pg",</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="s1">  "creation_statements": ["CREATE ROLE \"{{name}}\" WITH LOGIN PASSWORD '</span><span class="s2">"'"</span><span class="s1">'{{password}}'</span><span class="s2">"'"</span><span class="s1">' VALID UNTIL '</span><span class="s2">"'"</span><span class="s1">'{{expiration}}'</span><span class="s2">"'"</span><span class="s1">';"],</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="s1">  "default_ttl": "20s", "max_ttl": "40s"}'</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="nv">S</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>GET<span class="w"> </span>database/creds/short<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="nv">SU</span><span class="o">=</span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$S</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.username<span class="k">)</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$S</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{lease_duration}'</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>psql_q<span class="w"> </span><span class="s2">"SELECT count(*) FROM pg_roles WHERE rolname='</span><span class="nv">$SU</span><span class="s2">';"</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>sleep<span class="w"> </span><span class="m">30</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>psql_q<span class="w"> </span><span class="s2">"SELECT count(*) FROM pg_roles WHERE rolname='</span><span class="nv">$SU</span><span class="s2">';"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>{"lease_duration":20}
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>1
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>0
+</code></pre></div>
+<p>아무도 반납하지 않았지만 20초 뒤 Expiration Manager가 DB 계정을 지웠습니다.</p>
+<h3 id="lab-4-6-일괄-반납과-토큰-폐기-연쇄">LAB 4-6. 일괄 반납과 토큰 폐기 연쇄<a class="headerlink" href="#lab-4-6-일괄-반납과-토큰-폐기-연쇄" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>api<span class="w"> </span>GET<span class="w"> </span>database/creds/readonly<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>api<span class="w"> </span>LIST<span class="w"> </span>sys/leases/lookup/database/creds/readonly<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.data.keys|length'</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>psql_q<span class="w"> </span><span class="s2">"SELECT count(*) FROM pg_roles WHERE rolname LIKE 'v-%';"</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>code<span class="w"> </span>PUT<span class="w"> </span>sys/leases/revoke-prefix/database/creds/readonly
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>psql_q<span class="w"> </span><span class="s2">"SELECT count(*) FROM pg_roles WHERE rolname LIKE 'v-%';"</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="c1"># 다른 토큰으로 빌린 뒤 그 토큰을 폐기</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="nv">T</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>POST<span class="w"> </span>auth/token/create<span class="w"> </span><span class="s1">'{"policies":["root"],"ttl":"10m"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.auth.client_token<span class="k">)</span>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="nv">TU</span><span class="o">=</span><span class="k">$(</span><span class="nv">API_TOKEN</span><span class="o">=</span><span class="nv">$T</span><span class="w"> </span>api<span class="w"> </span>GET<span class="w"> </span>database/creds/readonly<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.username<span class="k">)</span>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>psql_q<span class="w"> </span><span class="s2">"SELECT count(*) FROM pg_roles WHERE rolname='</span><span class="nv">$TU</span><span class="s2">';"</span>
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="nv">API_TOKEN</span><span class="o">=</span><span class="nv">$T</span><span class="w"> </span>code<span class="w"> </span>POST<span class="w"> </span>auth/token/revoke-self
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>sleep<span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span>psql_q<span class="w"> </span><span class="s2">"SELECT count(*) FROM pg_roles WHERE rolname='</span><span class="nv">$TU</span><span class="s2">';"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>3
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>3
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>204
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>0
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>1
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>204
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>0
+</code></pre></div>
+<p><code>revoke-prefix</code>는 유출 사고 때 "이 role로 나간 계정 전부 회수"에 씁니다. 토큰을 폐기하면 그 토큰이 빌린 lease도 <strong>함께 revoke</strong>되어 DB 계정이 사라집니다. (실습 편의상 root 정책 토큰을 만들었습니다. 실제로는 <code>database/creds/readonly</code> read만 주는 정책을 씁니다.)</p>
+<h3 id="lab-4-7-static-role과-root-교체">LAB 4-7. static role과 root 교체<a class="headerlink" href="#lab-4-7-static-role과-root-교체" title="Permanent link">&para;</a></h3>
+<p>동적 계정을 쓸 수 없는 레거시 앱은 <strong>이미 있는 계정</strong>의 비밀번호만 서버가 관리하게 합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>api<span class="w"> </span>POST<span class="w"> </span>database/static-roles/app-static<span class="w"> </span><span class="s1">'{"db_name":"pg","username":"app_static","rotation_period":"1h"}'</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>api<span class="w"> </span>GET<span class="w"> </span>database/static-creds/app-static<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{lease_id, data: (.data|{username, ttl, rotation_period})}'</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nv">P1</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>GET<span class="w"> </span>database/static-creds/app-static<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.password<span class="k">)</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>code<span class="w"> </span>POST<span class="w"> </span>database/rotate-role/app-static
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="nv">P2</span><span class="o">=</span><span class="k">$(</span>api<span class="w"> </span>GET<span class="w"> </span>database/static-creds/app-static<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.password<span class="k">)</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$P1</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span><span class="s2">"</span><span class="nv">$P2</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"static password changed"</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>pg_login<span class="w"> </span>app_static<span class="w"> </span><span class="s2">"</span><span class="nv">$P2</span><span class="s2">"</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>{"lease_id":"","data":{"username":"app_static","ttl":3600,"rotation_period":3600}}
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>204
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>static password changed
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>app_static
+</code></pre></div>
+<p>static role에는 <strong>lease가 없습니다</strong>(<code>lease_id:""</code>). 계정은 지워지지 않고 <code>rotation_period</code>마다 비밀번호만 바뀝니다.</p>
+<p>마지막으로 서버가 쓰는 관리자 비밀번호를 서버만 아는 값으로 바꿉니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>code<span class="w"> </span>POST<span class="w"> </span>database/rotate-root/pg
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>pg_login<span class="w"> </span>vaultadmin<span class="w"> </span>adminpw<span class="w">                                   </span><span class="c1"># 사람이 알던 비밀번호</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>api<span class="w"> </span>GET<span class="w"> </span>database/creds/readonly<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.data.username<span class="w">        </span><span class="c1"># 서버는 계속 발급 가능</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>204
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>psql: error: connection to server at "seclab-pg" (172.18.0.3), port 5432 failed: FATAL:  password authentication failed for user "vaultadmin"
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>v-token-readonly-0YSwd1PuimHkbm1e9KV2-1796545962
+</code></pre></div>
+<h3 id="정리">정리<a class="headerlink" href="#정리" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>docker<span class="w"> </span>rm<span class="w"> </span>-f<span class="w"> </span>seclab-pg
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>lab_down
+</code></pre></div>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>무슨 일이 생기나</th>
+<th>어떻게 대비하나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>max_ttl을 넘겨 연장 불가</td>
+<td>오래 도는 앱이 max_ttl 시점에 접속 끊김</td>
+<td>만료 전에 새 계정 발급 후 커넥션 풀 교체. Agent(07 강의)가 자동 갱신·재발급</td>
+</tr>
+<tr>
+<td>계정이 요청마다 새로 생김</td>
+<td>인스턴스·재시작이 많으면 DB에 role이 대량 생성</td>
+<td>TTL을 짧게, 앱이 계정을 재사용하도록 lease 유지</td>
+</tr>
+<tr>
+<td>revoke는 서버가 DB에 접속해야 성공</td>
+<td>DB가 내려가 있으면 revoke 실패, 서버가 재시도하며 lease가 남음</td>
+<td>DB 장애 후 <code>sys/leases/lookup</code>으로 남은 lease 확인</td>
+</tr>
+<tr>
+<td>이미 열린 세션은 role 삭제만으로 안 끊길 수 있음</td>
+<td>DROP ROLE은 연결 중인 세션이 있으면 실패하거나 세션이 남음</td>
+<td><code>revocation_statements</code>에 <code>pg_terminate_backend</code> 추가</td>
+</tr>
+<tr>
+<td><code>rotate-root</code> 후 사람은 관리자 비밀번호를 모름</td>
+<td>DB 관리 작업에 이 계정을 쓸 수 없음</td>
+<td>사람용 관리자 계정은 별도로 유지</td>
+</tr>
+<tr>
+<td>토큰 폐기 = 빌린 계정 전부 회수</td>
+<td>앱 토큰을 실수로 폐기하면 그 앱의 DB 접속이 동시에 끊김</td>
+<td>앱마다 토큰 분리, 폐기 전에 연결된 lease 확인</td>
+</tr>
+<tr>
+<td>static role 비밀번호는 바뀌는 순간 앱도 바꿔야 함</td>
+<td>교체 직후 옛 비밀번호를 가진 앱이 실패</td>
+<td>앱이 매번 <code>static-creds</code>를 읽거나 Agent 템플릿 사용</td>
+</tr>
+<tr>
+<td>dev 서버 재시작 시 lease 기록 소멸</td>
+<td>서버가 만든 DB 계정이 고아로 남음</td>
+<td>운영은 Raft 등 영속 저장소 사용(08 강의)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>먼저 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config</code> 쓰기 실패</td>
+<td><code>connection_url</code>의 호스트 이름(같은 docker 네트워크인지), <code>username</code>·<code>password</code>, <code>sslmode</code></td>
+</tr>
+<tr>
+<td><code>creds</code> 요청이 <code>role not allowed</code> 류 오류</td>
+<td><code>config</code>의 <code>allowed_roles</code>에 role 이름이 있는지</td>
+</tr>
+<tr>
+<td><code>creds</code> 요청이 SQL 오류</td>
+<td><code>creation_statements</code>의 따옴표, 권한(관리자 계정이 CREATE ROLE 가능한지)</td>
+</tr>
+<tr>
+<td>renew가 원하는 만큼 안 늘어남</td>
+<td>응답의 <code>warnings</code>. role <code>max_ttl</code>, 마운트 <code>max_lease_ttl</code>, 시스템 최대값 중 가장 작은 값이 적용</td>
+</tr>
+<tr>
+<td>revoke했는데 DB에 계정이 남음</td>
+<td>서버 로그의 revoke 오류, 열린 세션(<code>pg_stat_activity</code>), <code>revocation_statements</code></td>
+</tr>
+<tr>
+<td>앱이 갑자기 인증 실패</td>
+<td>lease 만료(<code>sys/leases/lookup</code>), 앱 토큰 만료·폐기, static role 교체 시점</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-vault와-openbao-차이">8. Vault와 OpenBao 차이<a class="headerlink" href="#8-vault와-openbao-차이" title="Permanent link">&para;</a></h2>
+<p>같은 LAB을 두 제품에서 실행했고 <strong>발급·연장·반납·자동 회수·연쇄 회수·static role·rotate-root 결과가 같았습니다</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>OpenBao 2.7.3</th>
+<th>Vault 2.2.2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config</code> 조회의 <code>verify_connection</code></td>
+<td><code>null</code>로 표시 (실측)</td>
+<td><code>true</code>로 표시 (실측). 둘 다 쓰기 때 접속 검증은 기본 수행</td>
+</tr>
+<tr>
+<td>PostgreSQL 플러그인</td>
+<td>내장 <code>postgresql-database-plugin</code></td>
+<td>같음</td>
+</tr>
+<tr>
+<td>LDAP secrets engine</td>
+<td>2.7에서 본체에서 빠져 외부 플러그인(openbao-plugins)으로 이동</td>
+<td>본체에 포함</td>
+</tr>
+<tr>
+<td>스냅샷에서 static role 하나만 복구</td>
+<td>해당 기능 없음</td>
+<td>1.20.4부터, <strong>Enterprise 전용</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>role의 <code>default_ttl=1h</code>, <code>max_ttl=2h</code>입니다. 발급 후 30분에 <code>increment=3h</code>로 연장하면 lease는 언제 끝나나요?</li>
+<li>앱 서버 한 대가 해킹돼 그 앱이 받은 DB 계정이 유출됐습니다. 가장 빨리 막는 방법 두 가지는?</li>
+<li>static role과 동적 role 중, DB 계정 수가 늘지 않는 쪽은? 대신 무엇을 감수하나요?</li>
+<li><code>rotate-root</code>를 실행한 뒤 사람이 <code>vaultadmin</code>으로 로그인하지 못합니다. 고장인가요?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 발급 시점부터 2시간 뒤입니다. max_ttl은 발급 시점 기준이라 연장 요청이 3시간이어도 남은 1시간 30분으로 잘리고 warning이 붙습니다.
+2. 그 앱의 토큰을 폐기(토큰이 빌린 lease 전부 회수)하거나, `sys/leases/revoke-prefix/database/creds/<role>`로 해당 role 계정을 전부 회수합니다.
+3. static role입니다. 계정은 그대로 두고 비밀번호만 바꾸므로, 교체 시점에 옛 비밀번호를 쓰는 앱이 실패할 수 있고 계정이 유출되면 다음 교체 전까지 유효합니다.
+4. 정상입니다. rotate-root는 서버만 아는 비밀번호로 바꾸는 기능입니다. 사람용 관리자 계정은 따로 둡니다.
+
+</details>
+
+<h2 id="더-보기">더 보기<a class="headerlink" href="#더-보기" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://openbao.org/docs/secrets/databases/postgresql/">OpenBao PostgreSQL database 엔진</a></li>
+<li><a href="https://developer.hashicorp.com/vault/docs/secrets/databases/postgresql">Vault PostgreSQL database 엔진</a></li>
+<li><a href="https://developer.hashicorp.com/vault/docs/concepts/lease">Vault lease·renew·revoke 개념</a></li>
+<li><a href="https://openbao.org/api-docs/system/leases/">OpenBao <code>sys/leases</code> API</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../03-kv-v2/" class="md-footer__link md-footer__link--prev" aria-label="이전: 03. KV v2 딥다이브 — 버전이 있는 비밀 저장소">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                03. KV v2 딥다이브 — 버전이 있는 비밀 저장소
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../05-transit/" class="md-footer__link md-footer__link--next" aria-label="다음: 05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                05. Transit 딥다이브: 키를 넘겨주지 않고 암호화하기
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,3413 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/streaming/nats/lessons/04-consumers-ack/">
+      
+      
+        <link rel="prev" href="../03-streams-publishing/">
+      
+      
+        <link rel="next" href="../05-raft-recovery/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>04. 소비자(consumer)·ACK 딥다이브 — 어디까지 줬고, 무엇을 확인받았나 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#04-소비자consumerack-딥다이브--어디까지-줬고-무엇을-확인받았나" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              04. 소비자(consumer)·ACK 딥다이브 — 어디까지 줬고, 무엇을 확인받았나
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    이벤트 스트리밍
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    NATS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 환경과 증거 경계
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_2_4" id="__nav_6_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_2_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-message/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. NATS 한눈에 보기와 첫 메시지 — 서버 한 대로 Core와 JetStream 맛보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-architecture-subjects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Core 서버·프로토콜·서브젝트 딥다이브 — 이름이 곧 라우팅 규칙
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-delivery-clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 전달 패턴·클라이언트 딥다이브 — 팬아웃·큐 그룹·요청 응답과 느린 구독자
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-streams-publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 스트림·발행 딥다이브 — 저장, 보존 한도, PubAck와 중복 제거
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 소비자(consumer)·ACK 딥다이브 — 어디까지 줬고, 무엇을 확인받았나
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 소비자(consumer)·ACK 딥다이브 — 어디까지 줬고, 무엇을 확인받았나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-소비자-상태-읽기와-ack_floor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. 소비자 상태 읽기와 ack_floor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-nak--지금-다시-주세요" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. NAK — 지금 다시 주세요
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-ackwait-초과와-maxdeliver-그리고-advisory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. AckWait 초과와 MaxDeliver, 그리고 advisory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-term--다시-주지-마세요" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. TERM — 다시 주지 마세요
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-5-소비자-하나를-나눠-읽기-vs-소비자-둘이-각자-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-5. 소비자 하나를 나눠 읽기 vs 소비자 둘이 각자 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-6-처리가-ackwait보다-길면--중복-처리와-in-progress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-6. 처리가 AckWait보다 길면 — 중복 처리와 in-progress
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-7-재전달을-업무-중복으로-만들지-않기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-7. 재전달을 업무 중복으로 만들지 않기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-raft-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 클러스터·Raft·복구 딥다이브 — 서버 셋 중 몇 대가 살아야 쓸 수 있나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-security-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 보안·운영 딥다이브 — 계정 격리, 서브젝트 권한, 한도와 모니터링
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-source-research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. KV·Object Store 딥다이브와 소스 읽기 — 스트림 위에 얹은 저장소
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 운영 실습: pending·ACK·재전달·저장·quorum 진단
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 고정 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../kafka/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Kafka
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-1-소비자-상태-읽기와-ack_floor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-1. 소비자 상태 읽기와 ack_floor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-2-nak--지금-다시-주세요" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-2. NAK — 지금 다시 주세요
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-3-ackwait-초과와-maxdeliver-그리고-advisory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-3. AckWait 초과와 MaxDeliver, 그리고 advisory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-4-term--다시-주지-마세요" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-4. TERM — 다시 주지 마세요
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-5-소비자-하나를-나눠-읽기-vs-소비자-둘이-각자-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-5. 소비자 하나를 나눠 읽기 vs 소비자 둘이 각자 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-6-처리가-ackwait보다-길면--중복-처리와-in-progress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-6. 처리가 AckWait보다 길면 — 중복 처리와 in-progress
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-4-7-재전달을-업무-중복으로-만들지-않기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 4-7. 재전달을 업무 중복으로 만들지 않기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/streaming/nats/lessons/04-consumers-ack.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="04-소비자consumerack-딥다이브--어디까지-줬고-무엇을-확인받았나">04. 소비자(consumer)·ACK 딥다이브 — 어디까지 줬고, 무엇을 확인받았나<a class="headerlink" href="#04-소비자consumerack-딥다이브--어디까지-줬고-무엇을-확인받았나" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../03-streams-publishing/">← 03 스트림·발행</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../05-raft-recovery/">다음: 05 클러스터·Raft·복구 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://docs.nats.io/nats-concepts/jetstream/consumers">공식 문서: 소비자</a> · <a href="https://docs.nats.io/learn/jetstream/acknowledgment">Ack responses and redelivery</a> · <a href="https://docs.nats.io/learn/jetstream/pull-consumers">Pull consumers</a></p>
+<p><strong>한 줄 요약:</strong> 소비자는 <strong>스트림을 읽는 사람마다 서버가 들고 있는 열람 기록</strong>입니다. 어디까지 전달했는지(delivered), 어디까지 빈틈없이 확인받았는지(ack_floor), 전달했지만 아직 확인 안 된 것(ack pending)을 기억합니다. 확인(ACK)이 30초(AckWait) 안에 안 오면 같은 메시지를 다시 줍니다. 그래서 JetStream의 기본 보장은 <strong>최소 한 번(at-least-once)</strong>이고, 업무 중복은 처리하는 쪽이 막아야 합니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>durable pull 소비자를 만들고 <code>delivered</code>·<code>ack_floor</code>·<code>num_ack_pending</code>·<code>num_pending</code>을 읽습니다.</li>
+<li>ACK·NAK·TERM·in-progress가 각각 서버 상태를 어떻게 바꾸는지 확인합니다.</li>
+<li>AckWait가 지나 재전달되고, MaxDeliver에 닿으면 더 주지 않는 것과 그 알림(advisory)을 봅니다.</li>
+<li>소비자 하나를 작업자 둘이 나눠 읽는 경우와 소비자 둘이 각자 읽는 경우를 비교합니다.</li>
+<li>처리 시간이 AckWait보다 길 때 생기는 중복 처리를 재현하고 in-progress로 막습니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>소비자(consumer)</td>
+<td>열람 기록 카드</td>
+<td>스트림의 어떤 메시지를 어떤 규칙으로 전달·확인할지 서버가 관리하는 상태</td>
+</tr>
+<tr>
+<td>durable</td>
+<td>이름 붙은 카드</td>
+<td>이름이 있어 클라이언트가 끊겨도 서버에 남는 소비자. 이름 없는 것은 ephemeral(쓰지 않으면 사라짐)</td>
+</tr>
+<tr>
+<td>pull / push</td>
+<td>내가 가서 가져옴 / 집으로 배달</td>
+<td>pull은 클라이언트가 <code>fetch(N)</code>으로 요청, push는 서버가 정해진 서브젝트로 계속 보냄. 새 코드는 pull 권장</td>
+</tr>
+<tr>
+<td>전달 순번(consumer_seq)</td>
+<td>카드에 적힌 전달 횟수</td>
+<td>이 소비자가 전달을 시도할 때마다 1 증가. 재전달도 증가</td>
+</tr>
+<tr>
+<td>delivered</td>
+<td>어디까지 줬나</td>
+<td>마지막으로 전달한 stream_seq·consumer_seq</td>
+</tr>
+<tr>
+<td>ack_floor</td>
+<td>빈틈없이 확인된 마지막 위치</td>
+<td>이 순번까지는 모두 ACK됨. 중간에 미확인이 하나라도 있으면 거기서 멈춤</td>
+</tr>
+<tr>
+<td>ack pending</td>
+<td>줬는데 대답 없음</td>
+<td>전달했지만 ACK가 안 온 메시지 수. 한도 <code>max_ack_pending</code>(기본 1,000)</td>
+</tr>
+<tr>
+<td>num_pending</td>
+<td>아직 안 준 것</td>
+<td>필터에 맞고 아직 전달 안 한 메시지 수</td>
+</tr>
+<tr>
+<td>ACK / NAK / TERM</td>
+<td>처리 완료 / 다시 줘 / 포기</td>
+<td>ACK는 완료, NAK는 즉시(또는 지연 후) 재전달 요청, TERM은 다시 주지 말라는 표시</td>
+</tr>
+<tr>
+<td>in-progress(+WPI)</td>
+<td>"아직 하는 중이에요"</td>
+<td>AckWait 타이머를 다시 시작시켜 재전달을 미룸</td>
+</tr>
+<tr>
+<td>AckWait</td>
+<td>대답 기다리는 시간</td>
+<td>이 시간 안에 응답이 없으면 재전달 대상. 기본 30초</td>
+</tr>
+<tr>
+<td>MaxDeliver</td>
+<td>최대 전달 횟수</td>
+<td>이 횟수만큼 전달하고도 ACK가 없으면 더 주지 않음. 기본 -1(무제한). 자동 DLQ 이동은 아님</td>
+</tr>
+<tr>
+<td>advisory</td>
+<td>서버 공지</td>
+<td><code>$JS.EVENT.ADVISORY.*</code> 서브젝트로 서버가 보내는 이벤트(최대 전달 도달, TERM 등)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 4-1. 물리 구조: 소비자 상태가 놓이는 곳</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph HOST["내 컴퓨터"]
+        subgraph PROC["nats-server 프로세스"]
+            STR["스트림 TASKS&lt;br/&gt;메시지 블록 인덱스"]
+            CON["소비자 workers&lt;br/&gt;delivered · ack_floor · pending 맵 · 재전달 타이머"]
+            WAITQ["대기 중인 pull 요청&lt;br/&gt;최대 512개(max_waiting)"]
+        end
+        subgraph DISK["저장 디렉터리 streams/TASKS"]
+            BLK[("msgs/1.blk")]
+            OD[("obs/workers/o.dat&lt;br/&gt;소비자 상태")]
+        end
+        W1["작업자 1&lt;br/&gt;fetch(batch=3)"]
+        W2["작업자 2&lt;br/&gt;fetch(batch=3)"]
+    end
+    W1 --&gt;|"$JS.API.CONSUMER.MSG.NEXT.TASKS.workers"| WAITQ
+    W2 --&gt;|"pull 요청"| WAITQ
+    WAITQ --&gt;|"요청 순서대로 배정"| CON
+    CON --&gt;|"메시지 읽기"| STR
+    STR --&gt;|"읽기"| BLK
+    CON --&gt;|"전달 MSG + ACK 회신 주소"| W1
+    W1 --&gt;|"+ACK를 $JS.ACK.TASKS.workers.…로"| CON
+    CON -.-&gt;|"상태 저장"| OD
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class STR,CON,WAITQ proc
+    class BLK,OD store
+    class W1,W2 ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>소비자 상태</td>
+<td>전달 위치, ack_floor, 미확인 메시지 맵(순번 → 전달 횟수·시각), 재전달 대기열</td>
+</tr>
+<tr>
+<td>pull 요청 대기열</td>
+<td>작업자가 보낸 "N개 주세요" 요청을 줄 세움. 메시지가 오면 요청 순서대로 나눠 줌</td>
+</tr>
+<tr>
+<td>ACK 회신 주소</td>
+<td>전달된 메시지마다 <code>$JS.ACK.&lt;스트림&gt;.&lt;컨슈머&gt;.&lt;전달횟수&gt;.&lt;stream_seq&gt;.&lt;consumer_seq&gt;.&lt;시각&gt;.&lt;남은수&gt;</code> 형태의 응답 주소가 붙음. 메타데이터도 여기서 읽음</td>
+</tr>
+<tr>
+<td><code>o.dat</code></td>
+<td>소비자 상태를 디스크에 저장. 서버를 재시작해도 이어서 전달</td>
+</tr>
+</tbody>
+</table>
+<p><strong>그림 4-2. 논리 구조: 스트림 순번과 소비자의 위치 표시</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    S1["seq 1&lt;br/&gt;ACK됨"] --&gt;|"다음"| S2["seq 2&lt;br/&gt;전달·미확인"]
+    S2 --&gt;|"다음"| S3["seq 3&lt;br/&gt;ACK됨"]
+    S3 --&gt;|"다음"| S4["seq 4&lt;br/&gt;아직 안 줌"]
+    S4 --&gt;|"다음"| S5["seq 5&lt;br/&gt;아직 안 줌"]
+    AF["ack_floor = 1"] -.-&gt;|"빈틈없이 확인된 끝"| S1
+    DL["delivered = 3"] -.-&gt;|"마지막으로 준 것"| S3
+    AP["ack pending = 1 (seq 2)"] -.-&gt;|"AckWait 지나면 재전달"| S2
+    NP["num_pending = 2"] -.-&gt;|"남은 것"| S4
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class S1,S2,S3,S4,S5 store
+    class AF,DL,AP,NP ctrl</code></pre>
+<p><strong>핵심 규칙:</strong> 소비자는 스트림마다 여러 개 둘 수 있고 서로 독립입니다. 같은 소비자를 작업자 여러 명이 읽으면 <strong>일을 나눠 갖고</strong>, 다른 소비자끼리는 <strong>같은 메시지를 각자 받습니다</strong>. Core의 큐 그룹과 일반 구독의 관계와 같지만, 여기서는 서버가 확인·재전달까지 책임집니다.</p>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 4-3. 동작 흐름: pull·ACK·재전달</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant W as 작업자
+    participant C as 소비자 (서버)
+    participant DB as 업무 DB
+    W-&gt;&gt;C: fetch(batch=1)
+    C--&gt;&gt;W: seq 7 (전달 1회차, reply=$JS.ACK...)
+    W-&gt;&gt;DB: 처리 + 업무 키 기록 (커밋)
+    alt 정상
+        W-&gt;&gt;C: +ACK
+        C-&gt;&gt;C: pending에서 제거, ack_floor 이동
+    else 작업자가 커밋 후 ACK 전에 죽음
+        Note over C: AckWait(30초) 경과
+        C--&gt;&gt;W: seq 7 재전달 (전달 2회차)
+        W-&gt;&gt;DB: 업무 키가 이미 있음 → 건너뜀
+        W-&gt;&gt;C: +ACK
+    end</code></pre>
+<ol>
+<li>작업자가 pull 요청을 보내면 소비자가 다음 메시지를 골라 전달하고 "미확인" 맵에 넣은 뒤 AckWait 타이머를 겁니다.</li>
+<li>처리 결과에 따라 ACK(완료), NAK(다시), TERM(포기), in-progress(타이머 연장)를 메시지의 회신 주소로 보냅니다.</li>
+<li>AckWait 안에 아무 응답이 없으면 재전달 대상이 됩니다. 다음 pull 요청에 같은 stream_seq가 <strong>전달 횟수만 늘어서</strong> 다시 나갑니다.</li>
+<li><strong>ACK를 처리 전에 보내면</strong> 작업자가 죽을 때 업무가 누락되고, <strong>처리 후에 보내면</strong> ACK 전에 죽을 때 업무가 두 번 실행됩니다. 두 시스템(NATS와 DB) 사이의 이 틈은 ACK 설정으로 없앨 수 없고, 업무 키로 중복을 걸러야 합니다.</li>
+</ol>
+<p><strong>그림 4-4. 상태 변화: 소비자 안에서 메시지 하나의 상태</strong></p>
+<pre class="mermaid"><code>stateDiagram-v2
+    state "전달 대기" as WAITING
+    state "전달됨·미확인" as PENDING
+    state "확인 완료" as ACKED
+    state "재전달 대기" as REDELIVER
+    state "포기" as DONE_FAIL
+    [*] --&gt; WAITING: 스트림에 저장
+    WAITING --&gt; PENDING: pull 요청에 전달
+    PENDING --&gt; ACKED: +ACK
+    PENDING --&gt; PENDING: in-progress (AckWait 다시 시작)
+    PENDING --&gt; REDELIVER: NAK 또는 AckWait 초과
+    REDELIVER --&gt; PENDING: 다음 pull에 재전달 (전달 횟수 +1)
+    REDELIVER --&gt; DONE_FAIL: 전달 횟수 = MaxDeliver (advisory 발행)
+    PENDING --&gt; DONE_FAIL: TERM (advisory 발행)
+    ACKED --&gt; [*]
+    DONE_FAIL --&gt; [*]</code></pre>
+<p><code>포기</code> 상태가 되어도 메시지는 <strong>스트림에 그대로 남습니다</strong>(limits 정책이면). 소비자가 더 이상 주지 않을 뿐입니다. 실패한 메시지를 따로 모으려면 advisory를 구독해 별도 스트림에 복사하는 처리를 직접 만들어야 합니다.</p>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>무엇을 하나</th>
+<th>이 코스 명령</th>
+<th>소비자 설정 키</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>durable pull 소비자</td>
+<td>이름 있는 열람 기록</td>
+<td><code>nt consumer add 스트림 이름</code></td>
+<td><code>durable_name</code></td>
+</tr>
+<tr>
+<td>ACK 정책</td>
+<td>메시지마다 / 누적 / 안 받음</td>
+<td><code>--ack explicit</code>·<code>all</code>·<code>none</code></td>
+<td><code>ack_policy</code></td>
+</tr>
+<tr>
+<td>시작 위치</td>
+<td>전부·새것만·마지막·특정 순번</td>
+<td><code>--deliver all</code>·<code>new</code>·<code>last</code>, <code>--start-seq N</code></td>
+<td><code>deliver_policy</code>, <code>opt_start_seq</code></td>
+</tr>
+<tr>
+<td>필터</td>
+<td>스트림 서브젝트 중 일부만</td>
+<td><code>--filter 'tasks.sms'</code></td>
+<td><code>filter_subject(s)</code></td>
+</tr>
+<tr>
+<td>AckWait</td>
+<td>응답 대기 시간</td>
+<td><code>--ack-wait 30s</code></td>
+<td><code>ack_wait</code></td>
+</tr>
+<tr>
+<td>재전달 상한</td>
+<td>최대 전달 횟수</td>
+<td><code>--max-deliver 5</code></td>
+<td><code>max_deliver</code></td>
+</tr>
+<tr>
+<td>BackOff</td>
+<td>재전달 간격을 점점 늘림</td>
+<td><code>--backoff 1s,5s,30s</code></td>
+<td><code>backoff</code>(AckWait 대신)</td>
+</tr>
+<tr>
+<td>동시 처리 한도</td>
+<td>미확인 최대 개수</td>
+<td><code>--max-ack-pending N</code></td>
+<td><code>max_ack_pending</code></td>
+</tr>
+<tr>
+<td>꺼내기</td>
+<td>N개 받아 처리</td>
+<td><code>nt consumer next 스트림 이름 --count N --act ack</code></td>
+<td>API <code>CONSUMER.MSG.NEXT</code></td>
+</tr>
+<tr>
+<td>처리 응답</td>
+<td>ACK·NAK(지연)·TERM·in-progress</td>
+<td><code>--act ack</code>·<code>nak [--nak-delay S]</code>·<code>term</code>·<code>wpi</code>, <code>--hold S --wpi</code></td>
+<td><code>+ACK</code> <code>-NAK</code> <code>+TERM</code> <code>+WPI</code></td>
+</tr>
+<tr>
+<td>상태 보기</td>
+<td>위치·미확인·남은 수</td>
+<td><code>nt consumer info 스트림 이름</code></td>
+<td>API <code>CONSUMER.INFO</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>streaming/nats/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>lab_up<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>nats_reset
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>nt<span class="w"> </span>stream<span class="w"> </span>add<span class="w"> </span>TASKS<span class="w"> </span>--subjects<span class="w"> </span><span class="s1">'tasks.&gt;'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>nt<span class="w"> </span>js<span class="w"> </span>pub<span class="w"> </span>tasks.email<span class="w"> </span><span class="s1">'mail-{i}'</span><span class="w"> </span>--count<span class="w"> </span><span class="m">3</span><span class="w"> </span>--quiet
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>nt<span class="w"> </span>js<span class="w"> </span>pub<span class="w"> </span>tasks.sms<span class="w"> </span><span class="s1">'sms-{i}'</span><span class="w"> </span>--count<span class="w"> </span><span class="m">2</span><span class="w"> </span>--quiet
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>저장 요청 3건 완료 → tasks.email
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>저장 요청 2건 완료 → tasks.sms
+</code></pre></div>
+<p>스트림에는 순번 1~3이 <code>tasks.email</code>, 4~5가 <code>tasks.sms</code>로 들어 있습니다.</p>
+<h3 id="lab-4-1-소비자-상태-읽기와-ack_floor">LAB 4-1. 소비자 상태 읽기와 ack_floor<a class="headerlink" href="#lab-4-1-소비자-상태-읽기와-ack_floor" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>nt<span class="w"> </span>consumer<span class="w"> </span>add<span class="w"> </span>TASKS<span class="w"> </span>workers
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>workers<span class="w"> </span>--act<span class="w"> </span>ack
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>workers<span class="w"> </span>--act<span class="w"> </span>none
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>workers<span class="w"> </span>--act<span class="w"> </span>ack
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>nt<span class="w"> </span>consumer<span class="w"> </span>info<span class="w"> </span>TASKS<span class="w"> </span>workers
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>consumer workers: ack=explicit ack_wait=30s max_deliver=-1 filter=- deliver=all
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  delivered: stream_seq=0 consumer_seq=0
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  ack_floor: stream_seq=0 consumer_seq=0
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  num_ack_pending=0 num_redelivered=0 num_pending=5
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>msg stream_seq=1 consumer_seq=1 delivered=1 pending=4 subject=tasks.email data=mail-1 → ACK
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>msg stream_seq=2 consumer_seq=2 delivered=1 pending=3 subject=tasks.email data=mail-2 → NONE
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>msg stream_seq=3 consumer_seq=3 delivered=1 pending=2 subject=tasks.email data=mail-3 → ACK
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>consumer workers: ack=explicit ack_wait=30s max_deliver=-1 filter=- deliver=all
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>  delivered: stream_seq=3 consumer_seq=3
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>  ack_floor: stream_seq=1 consumer_seq=1
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>  num_ack_pending=1 num_redelivered=0 num_pending=2
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>값</th>
+<th>읽는 법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>delivered: stream_seq=3</code></td>
+<td>3번까지 전달함</td>
+</tr>
+<tr>
+<td><code>ack_floor: stream_seq=1</code></td>
+<td>2번이 아직 미확인이라 3번을 ACK했어도 바닥은 1에 머묾</td>
+</tr>
+<tr>
+<td><code>num_ack_pending=1</code></td>
+<td>2번 하나가 대답을 기다리는 중</td>
+</tr>
+<tr>
+<td><code>num_pending=2</code></td>
+<td>4·5번이 아직 전달 전</td>
+</tr>
+</tbody>
+</table>
+<p>"가장 큰 ACK 번호"를 처리 완료 위치로 보면 2번을 놓칩니다. 처리 진행은 <strong>ack_floor와 미확인 목록</strong>으로 판단합니다.</p>
+<h3 id="lab-4-2-nak--지금-다시-주세요">LAB 4-2. NAK — 지금 다시 주세요<a class="headerlink" href="#lab-4-2-nak--지금-다시-주세요" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>nt<span class="w"> </span>consumer<span class="w"> </span>add<span class="w"> </span>TASKS<span class="w"> </span>retry-now<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>retry-now<span class="w"> </span>--act<span class="w"> </span>nak
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>retry-now<span class="w"> </span>--act<span class="w"> </span>ack
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>nt<span class="w"> </span>consumer<span class="w"> </span>info<span class="w"> </span>TASKS<span class="w"> </span>retry-now<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>msg stream_seq=1 consumer_seq=1 delivered=1 pending=4 subject=tasks.email data=mail-1 → NAK
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>msg stream_seq=1 consumer_seq=2 delivered=2 pending=4 subject=tasks.email data=mail-1 → ACK
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  num_ack_pending=0 num_redelivered=0 num_pending=4
+</code></pre></div>
+<p>같은 <code>stream_seq=1</code>이 <code>consumer_seq=2</code>, <code>delivered=2</code>로 다시 왔습니다. 스트림에 새 메시지가 생긴 것이 아니라 <strong>같은 메시지의 두 번째 전달</strong>입니다. 처리 코드는 메타데이터의 전달 횟수(<code>delivered</code>)로 재전달인지 알 수 있습니다.</p>
+<h3 id="lab-4-3-ackwait-초과와-maxdeliver-그리고-advisory">LAB 4-3. AckWait 초과와 MaxDeliver, 그리고 advisory<a class="headerlink" href="#lab-4-3-ackwait-초과와-maxdeliver-그리고-advisory" title="Permanent link">&para;</a></h3>
+<p>AckWait 1초, 최대 2번 전달하는 소비자를 만들고 ACK 없이 두 번 받습니다. 최대 전달에 닿으면 서버가 보내는 advisory도 함께 구독합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>nt<span class="w"> </span>consumer<span class="w"> </span>add<span class="w"> </span>TASKS<span class="w"> </span>fragile<span class="w"> </span>--ack-wait<span class="w"> </span>1s<span class="w"> </span>--max-deliver<span class="w"> </span><span class="m">2</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>bgrun<span class="w"> </span>adv<span class="w"> </span>nt<span class="w"> </span>sub<span class="w"> </span><span class="s1">'$JS.EVENT.ADVISORY.CONSUMER.MAX_DELIVERIES.TASKS.fragile'</span><span class="w"> </span>--count<span class="w"> </span><span class="m">1</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">6</span><span class="w"> </span>--tag<span class="w"> </span>adv
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>fragile<span class="w"> </span>--act<span class="w"> </span>none
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>sleep<span class="w"> </span><span class="m">1</span>.3
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>fragile<span class="w"> </span>--act<span class="w"> </span>none
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>sleep<span class="w"> </span><span class="m">1</span>.3
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>fragile<span class="w"> </span>--act<span class="w"> </span>ack
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>bgwait<span class="w"> </span>adv<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/: {.*"stream_seq":\([0-9]*\).*"deliveries":\([0-9]*\).*/: stream_seq=\1 deliveries=\2/'</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>nt<span class="w"> </span>stream<span class="w"> </span>get<span class="w"> </span>TASKS<span class="w"> </span>--seq<span class="w"> </span><span class="m">1</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>msg stream_seq=1 consumer_seq=1 delivered=1 pending=4 subject=tasks.email data=mail-1 → NONE
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>msg stream_seq=1 consumer_seq=2 delivered=2 pending=4 subject=tasks.email data=mail-1 → NONE
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>msg stream_seq=2 consumer_seq=3 delivered=1 pending=3 subject=tasks.email data=mail-2 → ACK
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>[adv] $JS.EVENT.ADVISORY.CONSUMER.MAX_DELIVERIES.TASKS.fragile: stream_seq=1 deliveries=2
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>[adv] 받음 1건
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>seq=1 subject=tasks.email data=mail-1
+</code></pre></div>
+<p>1번 메시지는 두 번 전달된 뒤 더 이상 오지 않고, 세 번째 pull은 다음 메시지(2번)를 받았습니다. 서버는 <code>MAX_DELIVERIES</code> advisory로 이 사실을 알렸고, 1번 메시지는 스트림에 그대로 있습니다. <strong>MaxDeliver는 "그만 준다"이지 "다른 곳으로 옮긴다"가 아닙니다.</strong> 실패 메시지 보관함(DLQ)이 필요하면 이 advisory를 구독해 <code>nt stream get</code>으로 원본을 꺼내 별도 스트림에 넣는 처리를 만듭니다.</p>
+<h3 id="lab-4-4-term--다시-주지-마세요">LAB 4-4. TERM — 다시 주지 마세요<a class="headerlink" href="#lab-4-4-term--다시-주지-마세요" title="Permanent link">&para;</a></h3>
+<p>형식이 잘못돼 몇 번을 다시 받아도 처리할 수 없는 메시지는 TERM으로 끝냅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>nt<span class="w"> </span>consumer<span class="w"> </span>add<span class="w"> </span>TASKS<span class="w"> </span>strict<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>strict<span class="w"> </span>--act<span class="w"> </span>term
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>strict<span class="w"> </span>--act<span class="w"> </span>ack
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>nt<span class="w"> </span>consumer<span class="w"> </span>info<span class="w"> </span>TASKS<span class="w"> </span>strict<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'3,4p'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>msg stream_seq=1 consumer_seq=1 delivered=1 pending=4 subject=tasks.email data=mail-1 → TERM
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>msg stream_seq=2 consumer_seq=2 delivered=1 pending=3 subject=tasks.email data=mail-2 → ACK
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  ack_floor: stream_seq=2 consumer_seq=2
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>  num_ack_pending=0 num_redelivered=0 num_pending=3
+</code></pre></div>
+<p>TERM한 1번은 재전달되지 않고 다음 pull은 2번을 받았습니다. TERM도 ACK처럼 미확인 목록에서 빠지므로 <code>ack_floor</code>가 2까지 올라갑니다. <strong>ack_floor는 "처리 성공" 위치가 아니라 "더 이상 기다리지 않는" 위치입니다.</strong></p>
+<h3 id="lab-4-5-소비자-하나를-나눠-읽기-vs-소비자-둘이-각자-읽기">LAB 4-5. 소비자 하나를 나눠 읽기 vs 소비자 둘이 각자 읽기<a class="headerlink" href="#lab-4-5-소비자-하나를-나눠-읽기-vs-소비자-둘이-각자-읽기" title="Permanent link">&para;</a></h3>
+<p>작업자 둘이 <strong>같은 소비자</strong> <code>pool</code>에서 동시에 꺼내면 5건을 나눠 갖습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>nt<span class="w"> </span>consumer<span class="w"> </span>add<span class="w"> </span>TASKS<span class="w"> </span>pool<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>pool<span class="w"> </span>--count<span class="w"> </span><span class="m">5</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">1</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/w1.log<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">P1</span><span class="o">=</span><span class="nv">$!</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>pool<span class="w"> </span>--count<span class="w"> </span><span class="m">5</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">1</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/w2.log<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">P2</span><span class="o">=</span><span class="nv">$!</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nb">wait</span><span class="w"> </span><span class="nv">$P1</span><span class="w"> </span><span class="nv">$P2</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>cat<span class="w"> </span>/tmp/w1.log<span class="w"> </span>/tmp/w2.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-c<span class="w"> </span><span class="s1">'^msg'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^/둘이 받은 합계: /'</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>cat<span class="w"> </span>/tmp/w1.log<span class="w"> </span>/tmp/w2.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-o<span class="w"> </span><span class="s1">'stream_seq=[0-9]*'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-u<span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^/서로 다른 메시지: /'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>둘이 받은 합계: 5
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>서로 다른 메시지: 5
+</code></pre></div>
+<p><strong>서로 다른 소비자</strong> 두 개는 같은 5건을 각자 다 받습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>nt<span class="w"> </span>consumer<span class="w"> </span>add<span class="w"> </span>TASKS<span class="w"> </span>audit-a<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="p">;</span><span class="w"> </span>nt<span class="w"> </span>consumer<span class="w"> </span>add<span class="w"> </span>TASKS<span class="w"> </span>audit-b<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>audit-a<span class="w"> </span>--count<span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-c<span class="w"> </span><span class="s1">'^msg'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^/audit-a: /'</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>audit-b<span class="w"> </span>--count<span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-c<span class="w"> </span><span class="s1">'^msg'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^/audit-b: /'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>audit-a: 5
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>audit-b: 5
+</code></pre></div>
+<p>작업 분배는 소비자 하나 + 작업자 여러 명, 서로 다른 용도(알림·감사·통계)는 용도마다 소비자 하나입니다. 필터 소비자는 스트림 순번과 전달 순번이 다르게 붙습니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>nt<span class="w"> </span>consumer<span class="w"> </span>add<span class="w"> </span>TASKS<span class="w"> </span>sms-only<span class="w"> </span>--filter<span class="w"> </span><span class="s1">'tasks.sms'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span>4p
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>sms-only<span class="w"> </span>--count<span class="w"> </span><span class="m">2</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>  num_ack_pending=0 num_redelivered=0 num_pending=2
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>msg stream_seq=4 consumer_seq=1 delivered=1 pending=1 subject=tasks.sms data=sms-1 → ACK
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>msg stream_seq=5 consumer_seq=2 delivered=1 pending=0 subject=tasks.sms data=sms-2 → ACK
+</code></pre></div>
+<h3 id="lab-4-6-처리가-ackwait보다-길면--중복-처리와-in-progress">LAB 4-6. 처리가 AckWait보다 길면 — 중복 처리와 in-progress<a class="headerlink" href="#lab-4-6-처리가-ackwait보다-길면--중복-처리와-in-progress" title="Permanent link">&para;</a></h3>
+<p>AckWait 2초인 소비자에서 작업자 A가 4초 걸리는 처리를 시작하고, 2.5초 뒤 작업자 B가 꺼냅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>nt<span class="w"> </span>consumer<span class="w"> </span>add<span class="w"> </span>TASKS<span class="w"> </span>slowjob<span class="w"> </span>--ack-wait<span class="w"> </span>2s<span class="w"> </span>--deliver<span class="w"> </span>new<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>nt<span class="w"> </span>js<span class="w"> </span>pub<span class="w"> </span>tasks.report<span class="w"> </span><span class="s1">'report-1'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>slowjob<span class="w"> </span>--hold<span class="w"> </span><span class="m">4</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/a.log<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">PA</span><span class="o">=</span><span class="nv">$!</span>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>sleep<span class="w"> </span><span class="m">2</span>.5<span class="p">;</span><span class="w"> </span>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>slowjob<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^/B: /'</span>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="nb">wait</span><span class="w"> </span><span class="nv">$PA</span><span class="p">;</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^/A: /'</span><span class="w"> </span>/tmp/a.log
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>B: msg stream_seq=6 consumer_seq=2 delivered=2 pending=0 subject=tasks.report data=report-1 → ACK
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>A: msg stream_seq=6 consumer_seq=1 delivered=1 pending=0 subject=tasks.report data=report-1 → ACK
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>A:   4초 처리 끝
+</code></pre></div>
+<p>A가 아직 처리 중인데 AckWait가 지나 B가 <strong>같은 메시지(stream_seq 같음, delivered=2)</strong>를 받아 처리했습니다. 업무가 두 번 실행된 것입니다. 이번에는 A가 1초마다 in-progress를 보냅니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>nt<span class="w"> </span>js<span class="w"> </span>pub<span class="w"> </span>tasks.report<span class="w"> </span><span class="s1">'report-2'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>slowjob<span class="w"> </span>--hold<span class="w"> </span><span class="m">4</span><span class="w"> </span>--wpi<span class="w"> </span>&gt;<span class="w"> </span>/tmp/a.log<span class="w"> </span><span class="p">&amp;</span><span class="w"> </span><span class="nv">PA</span><span class="o">=</span><span class="nv">$!</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>sleep<span class="w"> </span><span class="m">2</span>.5<span class="p">;</span><span class="w"> </span>nt<span class="w"> </span>consumer<span class="w"> </span>next<span class="w"> </span>TASKS<span class="w"> </span>slowjob<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^/B: /'</span>
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="nb">wait</span><span class="w"> </span><span class="nv">$PA</span><span class="p">;</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^/A: /'</span><span class="w"> </span>/tmp/a.log
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>B: 가져온 메시지 없음
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>A: msg stream_seq=7 consumer_seq=3 delivered=1 pending=0 subject=tasks.report data=report-2 → ACK
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>A:   4초 처리 끝 (1초마다 in_progress 보냄)
+</code></pre></div>
+<p>in-progress가 AckWait 타이머를 계속 다시 시작해 B는 아무것도 받지 않았습니다. 처리 시간이 들쭉날쭉하면 AckWait를 무작정 늘리기보다 in-progress를 보내는 편이 작업자가 실제로 죽었을 때 빨리 재전달됩니다.</p>
+<h3 id="lab-4-7-재전달을-업무-중복으로-만들지-않기">LAB 4-7. 재전달을 업무 중복으로 만들지 않기<a class="headerlink" href="#lab-4-7-재전달을-업무-중복으로-만들지-않기" title="Permanent link">&para;</a></h3>
+<p><a href="../../labs/native/">실제 서버 정확성 검사</a>의 업무 원장 결과를 봅니다. 같은 주문(amount=7)이 NAK 때문에 두 번 전달됐을 때, 단순 합계와 업무 키로 중복을 거른 합계를 비교합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>natspy<span class="w"> </span>-B<span class="w"> </span>streaming/nats/labs/native_lab.py<span class="w"> </span>--run-local<span class="w"> </span>--server-binary<span class="w"> </span><span class="s2">"</span><span class="nv">$NATS_BIN</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'.business'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>{"deliveries":2,"naive_total":14,"idempotent_total":7,"applied_business_keys":1,"transactional_database":false}
+</code></pre></div>
+<p>전달 2번을 그대로 더하면 14, 업무 키(주문 ID)로 한 번만 반영하면 7입니다. 실제 서비스에서는 업무 키를 DB의 고유 제약과 같은 트랜잭션에 넣어 "처리했다"와 "기록했다"를 한 번에 커밋합니다(<code>transactional_database: false</code>는 이 검사가 메모리 원장이라는 표시).</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>기본은 최소 한 번 전달</td>
+<td>ACK와 업무 커밋이 서로 다른 시스템</td>
+<td>업무 키·고유 제약으로 멱등 처리</td>
+</tr>
+<tr>
+<td>ack_floor ≠ 최대 ACK 번호</td>
+<td>중간 미확인이 바닥을 붙잡음</td>
+<td>진행률은 ack_floor + 미확인 목록으로</td>
+</tr>
+<tr>
+<td>AckWait 기본 30초</td>
+<td>서버가 작업자 생존을 알 방법이 응답뿐</td>
+<td>긴 처리는 in-progress, 들쭉날쭉하면 BackOff</td>
+</tr>
+<tr>
+<td>MaxDeliver 기본 무제한</td>
+<td>설정 안 하면 독성 메시지를 영원히 재전달</td>
+<td>3~5 정도로 제한하고 advisory로 실패 보관 처리</td>
+</tr>
+<tr>
+<td>MaxDeliver 도달 ≠ DLQ 이동</td>
+<td>소비자가 주지 않을 뿐 메시지는 스트림에 남음</td>
+<td>advisory 구독 → 원본 복사 → 별도 스트림</td>
+</tr>
+<tr>
+<td><code>max_ack_pending</code> 기본 1,000</td>
+<td>미확인이 쌓이면 더 주지 않음(흐름 제어)</td>
+<td>작업자 동시 처리 수에 맞춤. 너무 작으면 처리량 감소</td>
+</tr>
+<tr>
+<td>pull 대기 요청 최대 512개(<code>max_waiting</code>)</td>
+<td>서버 메모리 보호</td>
+<td>작업자 수가 많으면 설정 확인</td>
+</tr>
+<tr>
+<td>ACK 정책 기본값이 도구마다 다름</td>
+<td>JetStream API는 생략 시 <code>none</code>, SDK·CLI는 보통 <code>explicit</code></td>
+<td>소비자를 만들 때 항상 명시</td>
+</tr>
+<tr>
+<td>같은 이름으로 지우고 다시 만들면 처음부터</td>
+<td>상태가 새로 생성됨</td>
+<td>소비자 삭제는 읽기 위치 초기화로 보고 신중히</td>
+</tr>
+<tr>
+<td>순서 보장은 미확인 1개일 때만</td>
+<td>재전달이 나중 메시지 뒤로 갈 수 있음</td>
+<td>엄격한 순서가 필요하면 <code>max_ack_pending=1</code> 또는 ordered 소비자</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>같은 메시지가 계속 다시 옴</td>
+<td>ACK를 안 보내거나 AckWait보다 처리가 김</td>
+<td><code>nt consumer info</code>의 <code>num_redelivered</code>, 메타데이터 <code>delivered</code></td>
+</tr>
+<tr>
+<td>메시지가 남았는데 더 안 옴</td>
+<td><code>max_ack_pending</code>에 도달(미확인이 꽉 참)</td>
+<td><code>num_ack_pending</code>와 설정값 비교</td>
+</tr>
+<tr>
+<td>특정 메시지만 영영 처리 안 됨</td>
+<td>MaxDeliver 도달 또는 TERM</td>
+<td><code>$JS.EVENT.ADVISORY.CONSUMER.MAX_DELIVERIES.&gt;</code> 구독, <code>nt stream get</code></td>
+</tr>
+<tr>
+<td>작업자를 늘렸는데 같은 메시지를 둘 다 받음</td>
+<td>작업자마다 서로 다른 소비자를 만듦</td>
+<td>소비자 이름이 같은지 확인</td>
+</tr>
+<tr>
+<td>재시작 후 처음부터 다시 읽음</td>
+<td>ephemeral 소비자였거나 durable을 삭제·재생성</td>
+<td><code>nt consumer info</code>의 <code>delivered</code></td>
+</tr>
+<tr>
+<td>workqueue 스트림에 소비자 생성 실패</td>
+<td>필터가 겹침</td>
+<td>03강 LAB 3-5</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>LAB 4-1에서 3번을 ACK했는데 ack_floor가 1인 이유는?</li>
+<li>NAK와 AckWait 초과는 둘 다 재전달을 일으킵니다. 무엇이 다른가요?</li>
+<li>MaxDeliver=3에 도달한 메시지는 어디에 있고, 운영자는 어떻게 알 수 있나요?</li>
+<li>결제 작업자가 "DB 커밋 → ACK" 순서로 처리합니다. 커밋 직후 프로세스가 죽으면 무슨 일이 생기고, 어떻게 막나요?</li>
+<li>알림 서비스와 감사 서비스가 같은 주문 스트림을 각자 전부 받아야 합니다. 소비자를 몇 개 만들어야 하나요?</li>
+</ol>
+<details>
+<summary>답 보기</summary>
+
+1. 2번이 아직 미확인이기 때문입니다. ack_floor는 그 순번까지 빈틈없이 확인된 위치라 중간에 하나라도 남으면 올라가지 않습니다.
+2. NAK는 작업자가 명시적으로 "다시"를 요청해 즉시(또는 지정 지연 후) 재전달됩니다. AckWait 초과는 아무 응답이 없어 서버가 시간 초과로 판단한 것입니다. BackOff는 시간 초과 재전달에만 적용됩니다.
+3. 스트림에 그대로 있고(limits 정책), 소비자가 더 주지 않을 뿐입니다. `$JS.EVENT.ADVISORY.CONSUMER.MAX_DELIVERIES.<스트림>.<컨슈머>` advisory로 알 수 있습니다.
+4. ACK가 안 갔으므로 AckWait 뒤 재전달되어 결제가 두 번 시도됩니다. 결제 ID를 DB 고유 제약으로 두고 같은 트랜잭션에서 기록해, 두 번째 처리는 "이미 있음"으로 건너뛰고 ACK만 보냅니다.
+5. 두 개입니다. 용도마다 소비자 하나씩 두면 각자 전체를 받고 서로의 진행에 영향을 주지 않습니다. 각 서비스의 작업자가 여러 대면 그 서비스의 소비자 하나를 같이 읽습니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../03-streams-publishing/" class="md-footer__link md-footer__link--prev" aria-label="이전: 03. 스트림·발행 딥다이브 — 저장, 보존 한도, PubAck와 중복 제거">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                03. 스트림·발행 딥다이브 — 저장, 보존 한도, PubAck와 중복 제거
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../05-raft-recovery/" class="md-footer__link md-footer__link--next" aria-label="다음: 05. 클러스터·Raft·복구 딥다이브 — 서버 셋 중 몇 대가 살아야 쓸 수 있나">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                05. 클러스터·Raft·복구 딥다이브 — 서버 셋 중 몇 대가 살아야 쓸 수 있나
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

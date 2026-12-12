@@ -1,0 +1,3140 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/data-processing/hadoop/lessons/05-mapreduce/">
+      
+      
+        <link rel="prev" href="../04-yarn-resources/">
+      
+      
+        <link rel="next" href="../06-spark-on-yarn/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>05. MapReduce로 단어를 셀 때 무엇을 옮길까? - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#05-mapreduce로-단어를-셀-때-무엇을-옮길까" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              05. MapReduce로 단어를 셀 때 무엇을 옮길까?
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    데이터 처리·Lakehouse
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../spark/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Spark
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Hadoop
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8_3" id="__nav_8_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Apache Hadoop
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Hadoop — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8_3_3" id="__nav_8_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-job/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. 세 줄짜리 파일로 Hadoop의 일을 따라가 보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-hdfs-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. HDFS에서 파일 이름을 바꿔도 블록은 그대로인 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-hdfs-replication-failure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 서버를 껐는데 HDFS는 왜 계속 읽힐까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-namenode-metadata/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. NameNode를 다시 켜도 파일 목록이 남는 이유
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-yarn-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. YARN에 메모리가 남았는데도 일이 밀릴 때
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. MapReduce로 단어를 셀 때 무엇을 옮길까?
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. MapReduce로 단어를 셀 때 무엇을 옮길까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-입력-만들기-20만-줄-블록-10개" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. 입력 만들기: 20만 줄, 블록 10개
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-컴바이너-없이-카운터-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. 컴바이너 없이: 카운터 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-컴바이너를-켜면" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. 컴바이너를 켜면
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-출력-파일과-파티션-정답-대조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 출력 파일과 파티션, 정답 대조
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-정렬-버퍼가-작으면-스필이-늘어난다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. 정렬 버퍼가 작으면 스필이 늘어난다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-6-일부러-실패하는-맵-재시도" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-6. 일부러 실패하는 맵: 재시도
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-spark-on-yarn/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. Spark on YARN으로 같은 파일을 다르게 읽기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-operations-incidents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. Hadoop 장애 훈련 — 파일이 읽혀도 복구가 필요한 순간
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hadoop 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../databricks/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-1-입력-만들기-20만-줄-블록-10개" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-1. 입력 만들기: 20만 줄, 블록 10개
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-2-컴바이너-없이-카운터-읽기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-2. 컴바이너 없이: 카운터 읽기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-3-컴바이너를-켜면" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-3. 컴바이너를 켜면
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-4-출력-파일과-파티션-정답-대조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-4. 출력 파일과 파티션, 정답 대조
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-5-정렬-버퍼가-작으면-스필이-늘어난다" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-5. 정렬 버퍼가 작으면 스필이 늘어난다
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-5-6-일부러-실패하는-맵-재시도" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 5-6. 일부러 실패하는 맵: 재시도
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/data-processing/hadoop/lessons/05-mapreduce.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="05-mapreduce로-단어를-셀-때-무엇을-옮길까">05. MapReduce로 단어를 셀 때 무엇을 옮길까?<a class="headerlink" href="#05-mapreduce로-단어를-셀-때-무엇을-옮길까" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../04-yarn-resources/">← 이전: 04 YARN</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-spark-on-yarn/">다음: 06 Spark on YARN →</a></p>
+<p>20만 줄에서 단어를 세는데 원본 파일보다 더 많은 데이터가 서버 사이를 오갔습니다. 단어별로 횟수만 알면 되는데 어떤 정보를 그렇게 많이 보냈을까요?</p>
+<p>가령 한 줄에 <code>hadoop</code>이 세 번 나오면, 단어를 읽는 <strong>맵</strong> 단계에서 <code>(hadoop, 1)</code>을 세 번 내보냅니다. 같은 단어끼리 모아 합산하는 <strong>리듀스</strong> 단계로 이 기록들을 옮기는 과정이 <strong>셔플</strong>입니다. 보내기 전에 <code>(hadoop, 3)</code>으로 합쳐도 최종 답은 같습니다. 이 일을 맡는 <strong>컴바이너</strong>를 켜고 끄면서 전송량과 최종 답을 나란히 확인해 봅니다.</p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://hadoop.apache.org/docs/r3.5.0/hadoop-mapreduce-client/hadoop-mapreduce-client-core/MapReduceTutorial.html">공식 문서: MapReduce 튜토리얼</a> · <a href="https://hadoop.apache.org/docs/r3.5.0/hadoop-streaming/HadoopStreaming.html">Hadoop Streaming</a> · <a href="https://hadoop.apache.org/docs/r3.5.0/hadoop-mapreduce-client/hadoop-mapreduce-client-core/mapred-default.xml">mapred-default.xml</a> · 논문: <a href="https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/">Dean &amp; Ghemawat, MapReduce (OSDI 2004)</a></p>
+<details>
+<summary>이 글을 다 읽고 나면 설명할 수 있는 것</summary>
+<ul>
+<li>맵 → 파티션·정렬·스필 → 셔플 → 병합 → 리듀스의 흐름을 그림과 카운터로 설명합니다.</li>
+<li>입력 블록 수와 맵 태스크 수, 리듀스 태스크 수와 출력 파일 수의 관계를 확인합니다.</li>
+<li>컴바이너가 셔플 양을 줄이는 조건과 효과를 숫자로 비교합니다.</li>
+<li>정렬 버퍼가 작을 때 스필이 늘어나는 것을 카운터로 봅니다.</li>
+<li>태스크 실패가 재시도로 흡수되는 과정을 확인합니다.</li>
+</ul>
+</details>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>맵 태스크(map task)</td>
+<td>각자 맡은 서류 더미에서 단어 세기</td>
+<td>입력 분할 하나를 읽어 <code>(키, 값)</code> 쌍을 내보내는 태스크</td>
+</tr>
+<tr>
+<td>리듀스 태스크(reduce task)</td>
+<td>단어별 집계표 만들기</td>
+<td>같은 키의 값을 모두 받아 합치는 태스크. 출력 파일 <code>part-*</code> 하나를 씀</td>
+</tr>
+<tr>
+<td>파티셔너(partitioner)</td>
+<td>어느 집계 담당에게 보낼지 정하기</td>
+<td>키 → 리듀스 번호. 기본 <code>hash(키) mod 리듀스 수</code></td>
+</tr>
+<tr>
+<td>셔플(shuffle)</td>
+<td>서류를 담당자별로 배달</td>
+<td>리듀스 태스크가 모든 맵의 자기 파티션 조각을 HTTP로 가져오는 단계</td>
+</tr>
+<tr>
+<td>정렬(sort)</td>
+<td>배달 전에 단어 순으로 정리</td>
+<td>맵 출력과 리듀스 입력을 키 순서로 정렬. 리듀서는 같은 키가 연달아 온다고 믿고 처리</td>
+</tr>
+<tr>
+<td>스필(spill)</td>
+<td>책상이 차면 바닥에 내려놓기</td>
+<td>맵 출력 정렬 버퍼(<code>mapreduce.task.io.sort.mb</code>, 기본 100MB)가 80% 차면 디스크에 쓰는 것. 여러 개면 나중에 병합</td>
+</tr>
+<tr>
+<td>컴바이너(combiner)</td>
+<td>배달 전에 내 몫을 먼저 합산</td>
+<td>맵 쪽에서 미리 돌리는 작은 리듀서. 합·최댓값처럼 결합·교환 법칙이 성립할 때만</td>
+</tr>
+<tr>
+<td>카운터(counter)</td>
+<td>작업 계기판</td>
+<td>프레임워크·사용자가 세는 숫자. <code>Map output records</code>, <code>Reduce shuffle bytes</code> 등</td>
+</tr>
+<tr>
+<td>Hadoop Streaming</td>
+<td>통역 붙인 외주</td>
+<td>표준 입력·출력을 쓰는 아무 프로그램(Python 등)을 매퍼·리듀서로 쓰는 도구</td>
+</tr>
+<tr>
+<td>태스크 시도(task attempt)</td>
+<td>같은 일의 n번째 도전</td>
+<td>실패하면 같은 태스크를 다른 시도 번호로 다시 실행. 기본 최대 4번</td>
+</tr>
+<tr>
+<td>투기 실행(speculative execution)</td>
+<td>느린 사람 일을 다른 사람도 동시에</td>
+<td>유난히 느린 태스크의 사본을 다른 노드에서 돌려 먼저 끝난 쪽을 씀. 기본 켜짐</td>
+</tr>
+<tr>
+<td>출력 커미터(output committer)</td>
+<td>완성품만 진열대에 올리는 직원</td>
+<td>태스크 결과를 임시 폴더에 쓰고 성공한 시도만 최종 폴더로 옮기는 부품. <code>_SUCCESS</code> 생성</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-1. 물리 구조: 맵 10개·리듀스 2개가 노드에 놓이는 모습</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph HDFSIN["HDFS 입력 /user/hadoop/l05/words.txt (블록 10개)"]
+        B[("블록 0 ~ 9&lt;br/&gt;worker1·2·3에 복제")]
+    end
+    subgraph W1["worker1"]
+        M1["맵 태스크들&lt;br/&gt;(블록이 있는 노드 우선)"]
+        L1[("로컬 디스크&lt;br/&gt;맵 출력 · 파티션별 정렬")]
+        SH1["셔플 서버&lt;br/&gt;NodeManager 보조 서비스 :13562"]
+    end
+    subgraph W2["worker2"]
+        M2["맵 태스크들"]
+        L2[("로컬 디스크")]
+        R0["리듀스 0"]
+    end
+    subgraph W3["worker3"]
+        M3["맵 태스크들"]
+        R1["리듀스 1"]
+    end
+    OUT[("HDFS 출력&lt;br/&gt;part-00000 · part-00001 · _SUCCESS")]
+    B --&gt;|"로컬 읽기"| M1
+    B --&gt;|"로컬 읽기"| M2
+    B --&gt;|"로컬 읽기"| M3
+    M1 --&gt;|"스필·병합"| L1
+    M2 --&gt;|"스필·병합"| L2
+    L1 --&gt; SH1
+    SH1 --&gt;|"HTTP로 파티션 0 조각"| R0
+    SH1 --&gt;|"HTTP로 파티션 1 조각"| R1
+    R0 --&gt;|"쓰기"| OUT
+    R1 --&gt;|"쓰기"| OUT
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class M1,M2,M3,R0,R1 proc
+    class B,L1,L2,OUT store
+    class SH1 ctrl</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+<th>위치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MRAppMaster</td>
+<td>입력 분할 목록으로 맵 태스크를 만들고 컨테이너에 배치, 실패 시 재시도</td>
+<td>YARN 컨테이너(<a href="../04-yarn-resources/">04 강의</a>)</td>
+</tr>
+<tr>
+<td>맵 태스크</td>
+<td>입력 분할 읽기 → 매퍼 → 정렬 버퍼 → 스필 파일 → 하나로 병합</td>
+<td>블록이 있는 노드 우선(데이터 지역성)</td>
+</tr>
+<tr>
+<td>셔플 서버</td>
+<td>끝난 맵 출력을 리듀스 태스크에 HTTP로 제공</td>
+<td>NodeManager 안의 <code>mapreduce_shuffle</code> 보조 서비스</td>
+</tr>
+<tr>
+<td>리듀스 태스크</td>
+<td>모든 맵에서 자기 파티션 가져오기 → 병합 정렬 → 리듀서 → HDFS 출력</td>
+<td>아무 노드</td>
+</tr>
+<tr>
+<td>맵 출력 파일</td>
+<td>HDFS가 아니라 노드 로컬 디스크에 둠(작업이 끝나면 지움)</td>
+<td>NodeManager 로컬 디렉터리</td>
+</tr>
+</tbody>
+</table>
+<p>맵 출력이 HDFS가 아닌 로컬 디스크에 있다는 점이 중요합니다. 맵이 끝난 뒤 그 노드가 죽으면 맵 출력도 사라지므로, AM은 그 노드에서 끝났던 맵 태스크를 <strong>다시 실행</strong>합니다.</p>
+<p><strong>그림 5-2. 논리 구조: 키·값이 단계마다 바뀌는 모습(단어 세기)</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    IN["입력 줄&lt;br/&gt;hadoop spark hadoop"] --&gt;|"매퍼"| MO["(hadoop,1) (spark,1) (hadoop,1)"]
+    MO --&gt;|"컴바이너 (선택)"| CO["(hadoop,2) (spark,1)"]
+    CO --&gt;|"파티셔너 hash mod 2"| P["파티션 0: hadoop&lt;br/&gt;파티션 1: spark"]
+    P --&gt;|"셔플 + 병합 정렬"| RI["리듀스 0 입력&lt;br/&gt;hadoop → [2, 3, 1, ...]"]
+    RI --&gt;|"리듀서"| RO["hadoop 444507"]
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    class IN,RO store</code></pre>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 5-3. 동작 흐름: 맵 하나와 리듀스 하나 사이</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant AM as MRAppMaster
+    participant M as 맵 태스크
+    participant D as 맵 노드 로컬 디스크
+    participant S as 셔플 서버 (맵 노드)
+    participant R as 리듀스 태스크
+    AM-&gt;&gt;M: 입력 분할 하나 배정
+    loop 레코드마다
+        M-&gt;&gt;M: 매퍼 → (키, 값) → 정렬 버퍼 (파티션 번호 포함)
+        Note over M: 버퍼 80% 차면 파티션·키로 정렬해 스필 (컴바이너 적용)
+        M-&gt;&gt;D: 스필 파일
+    end
+    M-&gt;&gt;D: 스필 파일들을 파티션별로 병합한 출력 1개
+    M--&gt;&gt;AM: 맵 완료
+    AM--&gt;&gt;R: 맵 완료 이벤트 (위치)
+    R-&gt;&gt;S: 내 파티션 조각 요청 (HTTP)
+    S--&gt;&gt;R: 정렬된 조각
+    R-&gt;&gt;R: 모든 조각 병합 정렬 → 리듀서 실행
+    R-&gt;&gt;AM: 커밋 요청 → 임시 출력을 최종 폴더로</code></pre>
+<p><strong>그림 5-4. 상태 변화: 태스크 시도와 커밋</strong></p>
+<pre class="mermaid"><code>stateDiagram-v2
+    state "실행 중 (임시 폴더에 출력)" as RUN
+    state "커밋 대기" as COMMIT
+    state "성공 (최종 폴더로 이동)" as OK
+    state "실패 (다른 시도로 재실행)" as FAIL
+    [*] --&gt; RUN: 컨테이너 배정
+    RUN --&gt; COMMIT: 리듀서 끝남
+    COMMIT --&gt; OK: AM이 이 시도만 커밋 허락
+    RUN --&gt; FAIL: 예외 · 시간 초과 · 노드 손실
+    FAIL --&gt; RUN: 시도 번호 +1 (최대 4)
+    OK --&gt; [*]</code></pre>
+<ol>
+<li>리듀스 태스크는 맵이 5% 끝나면(<code>mapreduce.job.reduce.slowstart.completedmaps</code> 기본 0.05) 미리 시작해 셔플을 시작합니다. 그러나 <strong>리듀서 함수</strong>는 모든 맵이 끝나야 실행됩니다. 같은 키의 마지막 값이 어느 맵에서 올지 모르기 때문입니다.</li>
+<li>태스크 출력은 <code>_temporary/시도ID/</code> 아래에 쓰이고, AM이 허락한 시도 하나만 최종 폴더로 옮겨집니다. 투기 실행으로 같은 태스크가 두 번 돌아도 결과 파일은 하나입니다. Spark도 HDFS에 쓸 때 같은 Hadoop 커미터를 씁니다(<a href="../../../spark/lessons/08-tables-writes/">Spark 08 강의</a>).</li>
+</ol>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 것</th>
+<th>명령·설정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java 예제 실행</td>
+<td><code>hadoop jar .../hadoop-mapreduce-examples-3.5.0.jar wordcount 입력 출력</code></td>
+</tr>
+<tr>
+<td>Python 매퍼·리듀서</td>
+<td><code>mapred streaming -files m.py,r.py -mapper "python3 m.py" -reducer "python3 r.py" -input … -output …</code></td>
+</tr>
+<tr>
+<td>컴바이너 지정</td>
+<td>Streaming <code>-combiner "python3 r.py"</code>, Java <code>job.setCombinerClass</code></td>
+</tr>
+<tr>
+<td>리듀스 수</td>
+<td><code>-numReduceTasks N</code> 또는 <code>-D mapreduce.job.reduces=N</code></td>
+</tr>
+<tr>
+<td>정렬 버퍼 크기</td>
+<td><code>-D mapreduce.task.io.sort.mb=100</code>(기본), 스필 기준 <code>mapreduce.map.sort.spill.percent=0.80</code></td>
+</tr>
+<tr>
+<td>맵 출력 압축</td>
+<td><code>-D mapreduce.map.output.compress=true</code>(기본 false)</td>
+</tr>
+<tr>
+<td>재시도 횟수</td>
+<td><code>mapreduce.map.maxattempts</code>·<code>mapreduce.reduce.maxattempts</code>(기본 4)</td>
+</tr>
+<tr>
+<td>끝난 작업 카운터</td>
+<td>작업 로그 끝부분, JobHistory 웹(<code>:19888</code>), <code>mapred job -history 작업폴더</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<h3 id="lab-5-1-입력-만들기-20만-줄-블록-10개">LAB 5-1. 입력 만들기: 20만 줄, 블록 10개<a class="headerlink" href="#lab-5-1-입력-만들기-20만-줄-블록-10개" title="Permanent link">&para;</a></h3>
+<p><a href="../../labs/jobs/gen_words.py">gen_words.py</a>는 단어 20개를 지프 분포(앞 단어일수록 자주)로 뽑아 줄마다 8개씩 쓰는 결정적 생성기입니다. 클러스터 결과와 비교할 <strong>정답</strong>을 로컬에서 먼저 계산해 둡니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'python3 /opt/efl/jobs/gen_words.py 200000 &gt; /tmp/words.txt</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="s1">hdfs dfs -rm -r -f -skipTrash /user/hadoop/l05 &gt;/dev/null; hdfs dfs -mkdir -p /user/hadoop/l05</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="s1">hdfs dfs -D dfs.blocksize=1048576 -put -f /tmp/words.txt /user/hadoop/l05/words.txt</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="s1">hdfs dfs -stat "크기 %b, 블록 크기 %o" /user/hadoop/l05/words.txt</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s1">echo "블록 수: $(hdfs fsck /user/hadoop/l05/words.txt -files -blocks 2&gt;/dev/null | grep -c "^[0-9]*\. ")"</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s1">python3 /opt/efl/jobs/wc_mapper.py &lt; /tmp/words.txt | sort | python3 /opt/efl/jobs/wc_reducer.py &gt; /tmp/oracle.tsv</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="s1">sort -k2,2nr /tmp/oracle.tsv | head -3'</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>크기 9793185, 블록 크기 1048576
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>블록 수: 10
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>hadoop  444507
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>spark   222394
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>yarn    147781
+</code></pre></div>
+<p>로컬 파이프라인 <code>매퍼 | sort | 리듀서</code>가 MapReduce의 축소판입니다. <code>sort</code>가 셔플·정렬 역할을 합니다. <a href="../../labs/jobs/wc_reducer.py">wc_reducer.py</a>는 같은 키가 연달아 온다는 정렬 보장에 기대 이전 키와만 비교합니다.</p>
+<h3 id="lab-5-2-컴바이너-없이-카운터-읽기">LAB 5-2. 컴바이너 없이: 카운터 읽기<a class="headerlink" href="#lab-5-2-컴바이너-없이-카운터-읽기" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mrcount<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"Launched map tasks|(Data|Rack)-local map tasks|Map input records|Map output records|Map output bytes|Combine (input|output) records|Reduce shuffle bytes|Reduce input records|Reduce output records|Spilled Records"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^[[:space:]]*//'</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>wc_job<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w">  </span><span class="c1"># wc_job 출력이름 plain|combine [-D 옵션...]</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">out</span><span class="o">=</span><span class="nv">$1</span><span class="w"> </span><span class="nv">comb</span><span class="o">=</span><span class="s2">""</span><span class="p">;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$2</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>combine<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">comb</span><span class="o">=</span><span class="s2">"-combiner 'python3 wc_reducer.py'"</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"hdfs dfs -rm -r -f -skipTrash /user/hadoop/l05/</span><span class="nv">$out</span><span class="s2"> &gt;/dev/null 2&gt;&amp;1</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="s2">    mapred streaming -D mapreduce.job.name=</span><span class="nv">$out</span><span class="s2"> </span><span class="nv">$*</span><span class="s2"> -files /opt/efl/jobs/wc_mapper.py,/opt/efl/jobs/wc_reducer.py \</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="s2">      -input /user/hadoop/l05/words.txt -output /user/hadoop/l05/</span><span class="nv">$out</span><span class="s2"> \</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="s2">      -mapper 'python3 wc_mapper.py' -reducer 'python3 wc_reducer.py' </span><span class="nv">$comb</span><span class="s2"> -numReduceTasks 2"</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/l05-<span class="nv">$out</span>.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="o">}</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>wc_job<span class="w"> </span>plain<span class="w"> </span>plain<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mrcount<span class="w"> </span>/tmp/l05-plain.log
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Launched map tasks=10
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Data-local map tasks=
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Map input records=200000
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>Map output records=1600000
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>Map output bytes=12993185
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>Combine input records=0
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>Combine output records=0
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>Reduce shuffle bytes=16193305
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>Reduce input records=1600000
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>Reduce output records=20
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>Spilled Records=3200000
+</code></pre></div>
+<ul>
+<li><code>wc_job</code>은 같은 Streaming 명령을 이름·컴바이너·<code>-D</code> 옵션만 바꿔 실행하는 이 LAB의 셸 함수이고, <code>mrcount</code>는 작업 로그 끝의 카운터 중 이 강의에서 보는 줄만 고릅니다. <code>-D</code>·<code>-files</code> 같은 공통 옵션은 Streaming 옵션(<code>-input</code> 등)보다 앞에 둡니다.</li>
+<li>맵 10개 = 블록 10개. <code>Data-local map tasks</code>는 자기 블록 복제본이 있는 노드에서 돈 맵 수입니다. 실측은 실행마다 9~10개였고, 나머지는 같은 랙 노드(<code>Rack-local</code>)에서 돌았습니다. ApplicationMaster가 블록 위치를 선호 위치로 요청하고 스케줄러가 잠시 기다려 주기 때문입니다(<a href="../04-yarn-resources/">04 강의</a> 3절).</li>
+<li><code>Map output records</code> 1,600,000 = 20만 줄 × 단어 8개. 이 160만 쌍이 그대로 셔플됩니다(<code>Reduce shuffle bytes</code> 약 16MB, 입력 9.8MB보다 큼: 단어마다 <code>\t1</code>과 길이 정보가 붙음).</li>
+<li><code>Spilled Records</code> 3,200,000 = 맵 쪽 스필 160만 + 리듀스 쪽 병합 160만. 레코드가 디스크를 두 번 거쳤습니다.</li>
+</ul>
+<h3 id="lab-5-3-컴바이너를-켜면">LAB 5-3. 컴바이너를 켜면<a class="headerlink" href="#lab-5-3-컴바이너를-켜면" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>wc_job<span class="w"> </span>combined<span class="w"> </span>combine<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mrcount<span class="w"> </span>/tmp/l05-combined.log
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Launched map tasks=10
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>Data-local map tasks=
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Map input records=200000
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>Map output records=1600000
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>Map output bytes=12993185
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>Combine input records=1600000
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>Combine output records=200
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>Reduce shuffle bytes=2763
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>Reduce input records=200
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>Reduce output records=20
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>Spilled Records=400
+</code></pre></div>
+<ul>
+<li><code>Combine output records</code> 200 = 맵 10개 × 단어 20종. 맵마다 자기 몫을 먼저 합쳐 160만 쌍이 200쌍이 됐습니다.</li>
+<li><code>Reduce shuffle bytes</code> 16,193,305 → 2,763(약 5,900분의 1). 네트워크로 옮기는 양이 줄어든 만큼 큰 작업에서는 시간이 크게 줄어듭니다.</li>
+<li>컴바이너는 0번, 1번, 여러 번 실행될 수 있습니다(스필마다·병합 때). 그래서 결과가 실행 횟수와 상관없는 연산(합, 최댓값, 개수)에만 씁니다. 평균은 그대로 쓰면 틀립니다(합과 개수를 따로 넘겨야 함).</li>
+</ul>
+<h3 id="lab-5-4-출력-파일과-파티션-정답-대조">LAB 5-4. 출력 파일과 파티션, 정답 대조<a class="headerlink" href="#lab-5-4-출력-파일과-파티션-정답-대조" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'hdfs dfs -ls -C /user/hadoop/l05/combined</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="s1">for p in 0 1; do echo "part-0000$p: $(hdfs dfs -cat /user/hadoop/l05/combined/part-0000$p | cut -f1 | tr "\n" " ")"; done</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="s1">hdfs dfs -cat "/user/hadoop/l05/combined/part-*" | sort &gt; /tmp/mr.tsv</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="s1">diff &lt;(sort /tmp/oracle.tsv) /tmp/mr.tsv &amp;&amp; echo "MapReduce 결과 = 로컬 정답 (20개 단어)"'</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>/user/hadoop/l05/combined/_SUCCESS
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>/user/hadoop/l05/combined/part-00000
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>/user/hadoop/l05/combined/part-00001
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>part-00000: block container disk hadoop hdfs key queue rack shuffle spark task value
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>part-00001: map network node reduce replica sort split yarn
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>MapReduce 결과 = 로컬 정답 (20개 단어)
+</code></pre></div>
+<ul>
+<li>리듀스 2개라 출력 파일도 2개입니다. 어느 단어가 어느 파일에 갈지는 <code>hash(단어) mod 2</code>로 정해지고, 각 파일 안은 키 순서로 정렬돼 있습니다. 전체 정렬이 필요하면 리듀스 1개를 쓰거나 범위 파티셔너(<code>TotalOrderPartitioner</code>)를 씁니다.</li>
+<li>컴바이너가 있어도 없어도 결과는 정답과 같습니다. 합은 나눠서 더해도 같기 때문입니다.</li>
+</ul>
+<h3 id="lab-5-5-정렬-버퍼가-작으면-스필이-늘어난다">LAB 5-5. 정렬 버퍼가 작으면 스필이 늘어난다<a class="headerlink" href="#lab-5-5-정렬-버퍼가-작으면-스필이-늘어난다" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>wc_job<span class="w"> </span>smallbuf<span class="w"> </span>plain<span class="w"> </span>-D<span class="w"> </span>mapreduce.task.io.sort.mb<span class="o">=</span><span class="m">1</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>plain<span class="w"> </span>smallbuf<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nv">b</span><span class="o">=</span><span class="k">$(</span>grep<span class="w"> </span>-o<span class="w"> </span><span class="s1">'FILE: Number of bytes written=[0-9]*'</span><span class="w"> </span>/tmp/l05-<span class="nv">$f</span>.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="o">=</span><span class="w"> </span>-f2<span class="k">)</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">: </span><span class="k">$(</span>grep<span class="w"> </span>-o<span class="w"> </span><span class="s1">'Spilled Records=[0-9]*'</span><span class="w"> </span>/tmp/l05-<span class="nv">$f</span>.log<span class="k">)</span><span class="s2">, 로컬 디스크 쓰기 약 </span><span class="k">$((</span><span class="nv">b</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="m">1000000</span><span class="k">))</span><span class="s2">MB"</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="k">done</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>plain: Spilled Records=3200000, 로컬 디스크 쓰기 약 36MB
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>smallbuf: Spilled Records=4800000, 로컬 디스크 쓰기 약 52MB
+</code></pre></div>
+<ul>
+<li>맵 하나의 출력은 약 1.3MB인데 정렬 버퍼를 1MB로 줄이면 80%(약 0.8MB)에서 스필이 두 번 일어나고, 두 스필 파일을 다시 병합하느라 레코드를 한 번 더 씁니다. 스필 레코드 320만 → 480만, 로컬 디스크 쓰기 약 36MB → 약 52MB입니다.</li>
+<li>운영에서 <code>Spilled Records</code>가 <code>Map output records</code>의 2배를 크게 넘으면 정렬 버퍼(<code>io.sort.mb</code>)를 키우거나 컴바이너·맵 출력 압축을 검토합니다.</li>
+</ul>
+<h3 id="lab-5-6-일부러-실패하는-맵-재시도">LAB 5-6. 일부러 실패하는 맵: 재시도<a class="headerlink" href="#lab-5-6-일부러-실패하는-맵-재시도" title="Permanent link">&para;</a></h3>
+<p><a href="../../labs/jobs/flaky_mapper.py">flaky_mapper.py</a>는 0번 맵의 첫 시도(<code>attempt_..._m_000000_0</code>)에서만 종료 코드 3으로 실패합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"hdfs dfs -rm -r -f -skipTrash /user/hadoop/l05/flaky &gt;/dev/null 2&gt;&amp;1</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s2">  mapred streaming -D mapreduce.job.name=flaky -files /opt/efl/jobs/flaky_mapper.py,/opt/efl/jobs/wc_reducer.py \</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="s2">    -input /user/hadoop/l05/words.txt -output /user/hadoop/l05/flaky \</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="s2">    -mapper 'python3 flaky_mapper.py' -reducer 'python3 wc_reducer.py' -numReduceTasks 1"</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/l05-flaky.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"Status : FAILED|subprocess failed|completed successfully|Failed map tasks|Launched map tasks"</span><span class="w"> </span>/tmp/l05-flaky.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^[[:space:]]*//'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-c1-110
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>hx<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'hdfs dfs -cat /user/hadoop/l05/flaky/part-00000 | sort | diff - &lt;(sort /tmp/oracle.tsv) &amp;&amp; echo "재시도 후 결과 = 정답"'</span>
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>2026-12-09 15:15:32 INFO  Job:1793 - Task Id : attempt_1796828737379_0014_m_000000_0, Status : FAILED
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>Error: java.lang.RuntimeException: PipeMapRed.waitOutputThreads(): subprocess failed with code 3
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>2026-12-09 15:15:49 INFO  Job:1765 - Job job_1796828737379_0014 completed successfully
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>Failed map tasks=1
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>Launched map tasks=11
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>재시도 후 결과 = 정답
+</code></pre></div>
+<ul>
+<li>0번 맵의 시도 <code>_0</code>이 실패하자 AM이 시도 <code>_1</code>을 새 컨테이너에서 실행했습니다. 맵이 10개인데 <code>Launched map tasks=11</code>, <code>Failed map tasks=1</code>입니다.</li>
+<li>실패한 시도의 출력은 커밋되지 않으므로 결과에 중복이 없습니다. 같은 태스크가 4번(<code>maxattempts</code>) 실패하면 작업 전체가 실패합니다.</li>
+<li>매퍼가 외부 시스템(DB 쓰기, API 호출)을 건드리면 재시도·투기 실행 때 그 부수 효과는 되돌려지지 않습니다. MapReduce가 보장하는 것은 HDFS 출력 파일뿐입니다.</li>
+</ul>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>단계마다 디스크를 거침</td>
+<td>맵 출력 → 로컬 디스크, 리듀스 출력 → HDFS. 여러 단계 작업은 매번 HDFS에 쓰고 다시 읽음</td>
+<td>반복·여러 단계 처리는 Spark(<a href="../06-spark-on-yarn/">06 강의</a>)가 메모리·셔플 재사용으로 유리</td>
+</tr>
+<tr>
+<td>리듀서는 모든 맵이 끝나야 시작</td>
+<td>같은 키의 마지막 값이 어디서 올지 모름</td>
+<td>맵이 하나라도 느리면 전체가 늦음 → 투기 실행, 입력 크기 고르게</td>
+</tr>
+<tr>
+<td>키 쏠림(스큐)</td>
+<td>한 키가 많으면 그 리듀스만 오래 걸림. LAB 입력은 <code>hadoop</code>이 전체의 약 28%</td>
+<td>컴바이너로 줄이고, 그래도 크면 키에 소금(salt)을 붙여 나눈 뒤 두 번 집계</td>
+</tr>
+<tr>
+<td>컴바이너는 결합·교환 법칙이 맞을 때만</td>
+<td>실행 횟수가 정해지지 않음</td>
+<td>합·최댓값·개수는 가능, 평균·중앙값은 그대로 불가</td>
+</tr>
+<tr>
+<td>작은 파일 = 맵 태스크 폭증</td>
+<td>기본 입력 형식은 파일마다 최소 분할 하나</td>
+<td><code>CombineTextInputFormat</code>, 입력 파일 합치기(<a href="../03-namenode-metadata/">03 강의</a> LAB 3-5)</td>
+</tr>
+<tr>
+<td>부수 효과는 재시도에서 중복</td>
+<td>출력 커미터는 HDFS 파일만 관리</td>
+<td>외부 쓰기는 멱등하게(같은 키로 덮어쓰기)</td>
+</tr>
+<tr>
+<td>Streaming은 텍스트 줄 단위</td>
+<td>키·값을 탭으로 구분한 문자열로 주고받음</td>
+<td>이진 데이터·복잡한 타입은 Java API나 Spark</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PipeMapRed.waitOutputThreads(): subprocess failed with code N</code></td>
+<td>Streaming 매퍼·리듀서 프로그램이 오류로 종료</td>
+<td><code>yarn logs -applicationId ID -log_files stderr</code>에서 Python 예외</td>
+</tr>
+<tr>
+<td><code>Unrecognized option: -files</code></td>
+<td>공통 옵션(<code>-D</code>, <code>-files</code>)을 Streaming 옵션 뒤에 씀</td>
+<td>명령에서 <code>-files</code>를 <code>-input</code> 앞으로</td>
+</tr>
+<tr>
+<td>리듀스 하나만 유난히 오래 걸림</td>
+<td>키 쏠림</td>
+<td>리듀스별 <code>Reduce input records</code>(JobHistory 태스크 화면)</td>
+</tr>
+<tr>
+<td><code>Spilled Records</code>가 매우 큼</td>
+<td>정렬 버퍼 부족</td>
+<td>LAB 5-5처럼 <code>io.sort.mb</code>와 맵 출력 크기 비교</td>
+</tr>
+<tr>
+<td><code>Too many fetch-failures</code></td>
+<td>셔플 서버(맵 노드)에 접속 실패, 노드 손실</td>
+<td>그 노드의 NodeManager 상태, AM이 그 맵을 재실행했는지</td>
+</tr>
+<tr>
+<td>결과에 같은 키가 두 줄</td>
+<td>리듀서가 정렬 보장 없이 처리(파티셔너·비교기 불일치)</td>
+<td>키 형식(앞뒤 공백), 사용자 파티셔너</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li>블록 크기 128MB, 1GB 파일 하나를 입력으로 하면 맵 태스크는 기본 몇 개인가요? 1MB 파일 1,000개라면?</li>
+<li>LAB 5-3에서 컴바이너 출력이 200개인 이유는?</li>
+<li>"각 사용자별 평균 체류 시간"을 컴바이너로 그대로 계산하면 왜 틀리나요? 어떻게 바꾸나요?</li>
+<li>맵 태스크가 다 끝난 뒤 그 노드가 죽었습니다. 무엇이 다시 실행되고 왜인가요?</li>
+<li>LAB 5-6에서 실패한 시도가 남긴 출력이 결과에 섞이지 않는 이유는?</li>
+</ol>
+<details><summary>답 보기</summary>
+
+1. 1GB ÷ 128MB = 8개입니다. 1MB 파일 1,000개는 파일마다 분할이 하나라 1,000개입니다.
+2. 맵 태스크 10개가 각자 자기 입력의 20종 단어를 합쳐 단어마다 한 줄씩 내보냈기 때문입니다(10 × 20).
+3. 평균의 평균은 전체 평균이 아니기 때문입니다(묶음 크기가 다름). 컴바이너는 (합, 개수)를 내보내고 리듀서가 합의 합 ÷ 개수의 합으로 평균을 계산하게 바꿉니다.
+4. 그 노드에서 끝났던 맵 태스크가 다시 실행됩니다. 맵 출력은 HDFS가 아니라 그 노드의 로컬 디스크에 있어서, 아직 셔플로 가져가지 않은 리듀스가 받을 수 없기 때문입니다.
+5. 태스크 출력은 시도별 임시 폴더에 쓰이고, AM이 허락한 성공 시도만 최종 폴더로 옮겨지기(커밋) 때문입니다.
+
+</details>
+
+<hr />
+<p><a href="../04-yarn-resources/">← 이전: 04 YARN</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../06-spark-on-yarn/">다음: 06 Spark on YARN →</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../04-yarn-resources/" class="md-footer__link md-footer__link--prev" aria-label="이전: 04. YARN에 메모리가 남았는데도 일이 밀릴 때">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                04. YARN에 메모리가 남았는데도 일이 밀릴 때
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../06-spark-on-yarn/" class="md-footer__link md-footer__link--next" aria-label="다음: 06. Spark on YARN으로 같은 파일을 다르게 읽기">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                06. Spark on YARN으로 같은 파일을 다르게 읽기
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

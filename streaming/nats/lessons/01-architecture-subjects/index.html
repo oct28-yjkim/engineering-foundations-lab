@@ -1,0 +1,3228 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/streaming/nats/lessons/01-architecture-subjects/">
+      
+      
+        <link rel="prev" href="../00-overview-first-message/">
+      
+      
+        <link rel="next" href="../02-delivery-clients/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>01. Core 서버·프로토콜·서브젝트 딥다이브 — 이름이 곧 라우팅 규칙 - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#01-core-서버프로토콜서브젝트-딥다이브--이름이-곧-라우팅-규칙" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              01. Core 서버·프로토콜·서브젝트 딥다이브 — 이름이 곧 라우팅 규칙
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    이벤트 스트리밍
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    NATS
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 환경과 증거 경계
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_2_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_2_4" id="__nav_6_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_2_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    강의
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-overview-first-message/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    00. NATS 한눈에 보기와 첫 메시지 — 서버 한 대로 Core와 JetStream 맛보기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Core 서버·프로토콜·서브젝트 딥다이브 — 이름이 곧 라우팅 규칙
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01. Core 서버·프로토콜·서브젝트 딥다이브 — 이름이 곧 라우팅 규칙
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-1-bash로-프로토콜-직접-말하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-1. bash로 프로토콜 직접 말하기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-2-와일드카드-매칭-표--먼저-예측하고-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-2. 와일드카드 매칭 표 — 먼저 예측하고 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-3-서버가-기억하는-구독-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-3. 서버가 기억하는 구독 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-4-한도에-부딪혀-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-4. 한도에 부딪혀 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-delivery-clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02. 전달 패턴·클라이언트 딥다이브 — 팬아웃·큐 그룹·요청 응답과 느린 구독자
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-streams-publishing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03. 스트림·발행 딥다이브 — 저장, 보존 한도, PubAck와 중복 제거
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-consumers-ack/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04. 소비자(consumer)·ACK 딥다이브 — 어디까지 줬고, 무엇을 확인받았나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-raft-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05. 클러스터·Raft·복구 딥다이브 — 서버 셋 중 몇 대가 살아야 쓸 수 있나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-security-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06. 보안·운영 딥다이브 — 계정 격리, 서브젝트 권한, 한도와 모니터링
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-source-research/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07. KV·Object Store 딥다이브와 소스 읽기 — 스트림 위에 얹은 저장소
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 용어 사전 — 쉬운 말로
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 28주 심화 커리큘럼
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 심화 과정 평가 기준
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 운영 실습: pending·ACK·재전달·저장·quorum 진단
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NATS 고정 소스·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../advanced/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    심화
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../kafka/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Apache Kafka
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-쉬운-말로-먼저" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 쉬운 말로 먼저
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-구조" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 구조
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-동작-흐름" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 동작 흐름
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기능-한눈에" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기능 한눈에
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. LAB
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. LAB">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-1-bash로-프로토콜-직접-말하기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-1. bash로 프로토콜 직접 말하기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-2-와일드카드-매칭-표--먼저-예측하고-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-2. 와일드카드 매칭 표 — 먼저 예측하고 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-3-서버가-기억하는-구독-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-3. 서버가 기억하는 구독 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lab-1-4-한도에-부딪혀-보기" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LAB 1-4. 한도에 부딪혀 보기
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-제약사항과-주의점" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 제약사항과 주의점
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-문제-해결" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 문제 해결
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#확인-문제" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        확인 문제
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/streaming/nats/lessons/01-architecture-subjects.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="01-core-서버프로토콜서브젝트-딥다이브--이름이-곧-라우팅-규칙">01. Core 서버·프로토콜·서브젝트 딥다이브 — 이름이 곧 라우팅 규칙<a class="headerlink" href="#01-core-서버프로토콜서브젝트-딥다이브--이름이-곧-라우팅-규칙" title="Permanent link">&para;</a></h1>
+<p><a href="../../labs/basics/#steps">과정별 실습 단계</a></p>
+<p><a href="../00-overview-first-message/">← 00 한눈에 보기</a> · <a href="../../learning-path/">학습 순서</a> · <a href="../02-delivery-clients/">다음: 02 전달 패턴·클라이언트 →</a></p>
+<p><a href="../../glossary/">용어 사전</a> · <a href="https://docs.nats.io/nats-concepts/subjects">공식 문서: Subject-Based Messaging</a> · <a href="https://docs.nats.io/reference/protocols/client">Client Protocol</a></p>
+<p><strong>한 줄 요약:</strong> NATS 클라이언트와 서버는 TCP 위에서 <code>INFO</code>·<code>CONNECT</code>·<code>SUB</code>·<code>PUB</code>·<code>MSG</code>·<code>PING</code> 같은 <strong>사람이 읽을 수 있는 텍스트 명령</strong>으로 대화합니다. 서버는 구독마다 서브젝트 패턴을 트리(sublist)에 넣어 두고, 메시지가 오면 점(.)으로 나눈 토큰을 따라 내려가며 맞는 구독을 찾습니다. <code>*</code>는 토큰 하나, <code>&gt;</code>는 끝의 토큰 하나 이상과 맞습니다.</p>
+<p>이 강의를 마치면:</p>
+<ul>
+<li>bash만으로 서버에 TCP 접속해 프로토콜 명령을 직접 보내고 <code>MSG</code>를 받습니다.</li>
+<li>구독 패턴 4개 × 서브젝트 5개의 매칭 결과를 손으로 예측하고 실제 수신과 비교합니다.</li>
+<li><code>/connz</code>·<code>/subsz</code> 모니터링으로 서버가 기억하는 구독 목록을 읽습니다.</li>
+<li>서브젝트 이름 규칙과 메시지 크기 한도(1MiB)가 어디서 막히는지 확인합니다.</li>
+</ul>
+<h2 id="1-쉬운-말로-먼저">1. 쉬운 말로 먼저<a class="headerlink" href="#1-쉬운-말로-먼저" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>비유</th>
+<th>실제 뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>토큰(token)</td>
+<td>주소의 시·구·동 한 칸</td>
+<td>서브젝트를 점으로 나눈 한 조각. <code>orders.eu.created</code>는 토큰 3개</td>
+</tr>
+<tr>
+<td>와일드카드 <code>*</code></td>
+<td>"어느 구든"</td>
+<td>정확히 토큰 하나와 매칭. <code>orders.*</code>는 <code>orders.eu</code>는 받고 <code>orders.eu.created</code>는 안 받음</td>
+</tr>
+<tr>
+<td>와일드카드 <code>&gt;</code></td>
+<td>"그 아래 전부"</td>
+<td>마지막 자리에만 쓰며 토큰 하나 이상과 매칭. <code>orders.&gt;</code>는 <code>orders</code> 자체는 안 받음</td>
+</tr>
+<tr>
+<td>와일드카드 구독</td>
+<td>여러 주소를 한 사서함으로</td>
+<td>구독할 때만 와일드카드를 씀. 발행은 항상 구체적 서브젝트</td>
+</tr>
+<tr>
+<td>sublist</td>
+<td>우체국의 주소별 사서함 장부</td>
+<td>서버 메모리의 서브젝트 트리. 매칭 결과는 캐시함</td>
+</tr>
+<tr>
+<td>INFO</td>
+<td>우체국 안내문</td>
+<td>접속 직후 서버가 보내는 JSON(서버 이름·버전·max_payload·JetStream 여부)</td>
+</tr>
+<tr>
+<td>CONNECT</td>
+<td>손님 등록</td>
+<td>클라이언트가 보내는 JSON(이름·인증 정보·옵션)</td>
+</tr>
+<tr>
+<td>PING / PONG</td>
+<td>"계세요?" / "네"</td>
+<td>연결 확인. <code>PONG</code>이 오면 그 전에 보낸 명령은 서버가 모두 처리한 것</td>
+</tr>
+<tr>
+<td>flush</td>
+<td>보낸 편지가 접수됐는지 확인</td>
+<td>클라이언트가 <code>PING</code>을 보내고 <code>PONG</code>을 기다리는 것. 구독자의 처리 완료는 아님</td>
+</tr>
+<tr>
+<td>max_payload</td>
+<td>소포 무게 한도</td>
+<td>메시지 본문 최대 크기. 기본 1,048,576바이트(1MiB)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-구조">2. 구조<a class="headerlink" href="#2-구조" title="Permanent link">&para;</a></h2>
+<p><strong>그림 1-1. 물리 구조: 서버 프로세스 안의 연결과 구독 장부</strong></p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph HOST["내 컴퓨터 127.0.0.1"]
+        subgraph PROC["nats-server 프로세스"]
+            ACCEPT["연결 수락&lt;br/&gt;:4222"]
+            C1["클라이언트 연결 1&lt;br/&gt;읽기 고루틴 + 쓰기 버퍼"]
+            C2["클라이언트 연결 2&lt;br/&gt;읽기 고루틴 + 쓰기 버퍼"]
+            SL[("계정 $G의 sublist&lt;br/&gt;메모리 서브젝트 트리")]
+            MON["모니터링 HTTP&lt;br/&gt;:8222 /connz /subsz"]
+        end
+        PUBC["발행 클라이언트"]
+        SUBC["구독 클라이언트"]
+    end
+    PUBC --&gt;|"TCP PUB"| ACCEPT
+    SUBC --&gt;|"TCP SUB"| ACCEPT
+    ACCEPT --&gt;|"연결마다 생성"| C1
+    ACCEPT --&gt;|"연결마다 생성"| C2
+    C2 --&gt;|"SUB 등록"| SL
+    C1 --&gt;|"PUB 서브젝트 매칭"| SL
+    C1 --&gt;|"MSG를 상대 쓰기 버퍼에 복사"| C2
+    MON -.-&gt;|"읽기"| SL
+    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
+    class ACCEPT,C1,C2,MON proc
+    class SL store
+    class PUBC,SUBC ext</code></pre>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>연결 수락</td>
+<td>4222 포트에서 TCP를 받고 연결마다 클라이언트 객체를 만듦. 접속 즉시 <code>INFO</code>를 보냄</td>
+</tr>
+<tr>
+<td>클라이언트 연결</td>
+<td>받은 바이트를 파서(<code>server/parser.go</code>)로 명령 단위로 자르고, 보낼 메시지는 연결별 쓰기 버퍼에 쌓음</td>
+</tr>
+<tr>
+<td>sublist</td>
+<td>계정마다 하나. 구독 패턴을 토큰 트리로 저장하고 <code>Match(subject)</code> 결과를 캐시(<code>server/sublist.go</code>)</td>
+</tr>
+<tr>
+<td>쓰기 버퍼 한도</td>
+<td>연결마다 최대 64MiB(<code>max_pending</code>). 넘치거나 10초(<code>write_deadline</code>) 안에 못 쓰면 서버가 그 연결을 느린 구독자로 끊음(02강)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>그림 1-2. 논리 구조: 서브젝트 트리와 와일드카드 매칭</strong></p>
+<pre class="mermaid"><code>flowchart LR
+    ROOT["(루트)"] --&gt;|"토큰 orders"| ORD["orders"]
+    ORD --&gt;|"토큰 eu"| EU["orders.eu"]
+    ORD --&gt;|"토큰 us"| US["orders.us"]
+    EU --&gt;|"토큰 created"| EUC["orders.eu.created"]
+    W1["구독 orders.*"] -.-&gt;|"토큰 정확히 1개 더"| EU
+    W1 -.-&gt;|"매칭"| US
+    W2["구독 orders.&gt;"] -.-&gt;|"토큰 1개 이상 더"| EU
+    W2 -.-&gt;|"매칭"| US
+    W2 -.-&gt;|"매칭"| EUC
+    W3["구독 orders.*.created"] -.-&gt;|"가운데 1개 + created"| EUC
+    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    class W1,W2,W3 ctrl</code></pre>
+<p>서브젝트는 <strong>대소문자를 구분</strong>하고(<code>Orders.eu</code>와 <code>orders.eu</code>는 다름), 빈 토큰(<code>orders..eu</code>)과 공백은 쓰지 않습니다. 이름을 설계할 때는 <code>&lt;업무&gt;.&lt;지역&gt;.&lt;이벤트&gt;</code>처럼 <strong>넓은 것에서 좁은 것 순서</strong>로 두면 와일드카드 구독과 권한(06강)을 같은 규칙으로 쓸 수 있습니다.</p>
+<h2 id="3-동작-흐름">3. 동작 흐름<a class="headerlink" href="#3-동작-흐름" title="Permanent link">&para;</a></h2>
+<p><strong>그림 1-3. 동작 흐름: 접속부터 메시지 수신까지 프로토콜</strong></p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant S as nats-server
+    C-&gt;&gt;S: TCP 접속 (4222)
+    S--&gt;&gt;C: INFO {"server_name":"lab","max_payload":1048576,...}
+    C-&gt;&gt;S: CONNECT {"name":"raw","verbose":false}
+    C-&gt;&gt;S: SUB demo.* 1
+    Note over S: sublist에 demo.* → 구독 ID 1 등록
+    C-&gt;&gt;S: PUB demo.hello 5 + 본문 hello
+    S-&gt;&gt;S: Match(demo.hello) → 구독 1
+    S--&gt;&gt;C: MSG demo.hello 1 5 + 본문 hello
+    C-&gt;&gt;S: PING
+    S--&gt;&gt;C: PONG (앞의 명령을 모두 처리했다는 뜻)</code></pre>
+<ol>
+<li>서버는 접속하자마자 <code>INFO</code>를 보냅니다. 클라이언트 라이브러리는 여기서 <code>max_payload</code>, 헤더 지원(<code>headers</code>), 클러스터의 다른 서버 주소(<code>connect_urls</code>)를 읽습니다.</li>
+<li><code>CONNECT</code>로 이름과 인증 정보를 보냅니다. <code>verbose:false</code>면 서버는 명령마다 <code>+OK</code>를 보내지 않습니다.</li>
+<li><code>SUB &lt;서브젝트&gt; [큐 그룹] &lt;구독 ID&gt;</code>로 구독을 등록합니다. 구독 ID는 클라이언트가 정하는 번호입니다.</li>
+<li><code>PUB &lt;서브젝트&gt; [응답 주소] &lt;바이트 수&gt;</code> 다음 줄에 본문을 보냅니다. <strong>본문 길이는 바이트 수로 정해지므로</strong> 본문 안의 줄바꿈은 명령 구분자가 아닙니다.</li>
+<li>서버는 맞는 구독마다 <code>MSG &lt;서브젝트&gt; &lt;구독 ID&gt; [응답 주소] &lt;바이트 수&gt;</code>로 복사해 보냅니다. 헤더가 있으면 <code>HPUB</code>/<code>HMSG</code>를 씁니다.</li>
+<li><code>PING</code>에 <code>PONG</code>이 오면, 그 전에 보낸 <code>SUB</code>·<code>PUB</code>는 서버가 처리했습니다. 라이브러리의 <code>flush()</code>가 바로 이것입니다.</li>
+</ol>
+<h2 id="4-기능-한눈에">4. 기능 한눈에<a class="headerlink" href="#4-기능-한눈에" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>무엇을 하나</th>
+<th>이 코스 명령 · 설정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>와일드카드 구독</td>
+<td>여러 서브젝트를 한 구독으로</td>
+<td><code>nt sub 'orders.*'</code>, <code>nt sub 'orders.&gt;'</code></td>
+</tr>
+<tr>
+<td>헤더</td>
+<td>본문과 별도로 키-값 전달(<code>HPUB</code>)</td>
+<td><code>nt pub s data --header K:V</code></td>
+</tr>
+<tr>
+<td>구독 목록 보기</td>
+<td>연결별 구독 서브젝트</td>
+<td><code>mon '/connz?subs=1'</code></td>
+</tr>
+<tr>
+<td>sublist 통계</td>
+<td>구독 수·캐시 적중률</td>
+<td><code>mon /subsz</code></td>
+</tr>
+<tr>
+<td>서버 한도</td>
+<td>메시지 크기·연결 수·쓰기 버퍼</td>
+<td>설정 <code>max_payload</code>, <code>max_connections</code>, <code>max_pending</code>, <code>write_deadline</code></td>
+</tr>
+<tr>
+<td>엄격 모드</td>
+<td>잘못된 서브젝트를 서버가 거부</td>
+<td><code>CONNECT</code>의 <code>"pedantic":true</code></td>
+</tr>
+<tr>
+<td>서브젝트 변환</td>
+<td>들어온 서브젝트를 다른 이름으로 바꿈</td>
+<td>계정 설정 <code>mappings</code> (가중치 분배·카나리)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-lab">5. LAB<a class="headerlink" href="#5-lab" title="Permanent link">&para;</a></h2>
+<p>새 터미널이면 환경을 불러오고 빈 서버로 시작합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">source</span><span class="w"> </span>streaming/nats/labs/env.sh
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>lab_up<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>nats_reset
+</code></pre></div>
+<h3 id="lab-1-1-bash로-프로토콜-직접-말하기">LAB 1-1. bash로 프로토콜 직접 말하기<a class="headerlink" href="#lab-1-1-bash로-프로토콜-직접-말하기" title="Permanent link">&para;</a></h3>
+<p>bash의 <code>/dev/tcp</code>로 서버에 TCP 접속합니다. NATS 라이브러리 없이 텍스트 명령만 보냅니다. 서버가 보내는 줄 끝은 <code>\r\n</code>이라 <code>\r</code>을 지우고 출력합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">exec</span><span class="w"> </span><span class="m">3</span>&lt;&gt;/dev/tcp/127.0.0.1/4222
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-t<span class="w"> </span><span class="m">2</span><span class="w"> </span>info<span class="w"> </span>&lt;<span class="p">&amp;</span><span class="m">3</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">info</span><span class="p">#INFO </span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{server_name, version, proto, headers, max_payload, jetstream}'</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'CONNECT {"verbose":false,"name":"raw"}\r\nSUB demo.* 1\r\nPUB demo.hello 5\r\nhello\r\nPUB demo.multi.line 12\r\nline1\r\nline2\r\nPING\r\n'</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">3</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">while</span><span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>-t<span class="w"> </span><span class="m">2</span><span class="w"> </span>line<span class="w"> </span>&lt;<span class="p">&amp;</span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">line</span><span class="p">%</span><span class="s1">$'\r'</span><span class="si">}</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">line</span><span class="p">%</span><span class="s1">$'\r'</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>PONG<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nb">exec</span><span class="w"> </span><span class="m">3</span>&gt;<span class="p">&amp;</span>-
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>{"server_name":"lab","version":"2.15.0","proto":1,"headers":true,"max_payload":1048576,"jetstream":true}
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>MSG demo.hello 1 5
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>hello
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>PONG
+</code></pre></div>
+<p><code>demo.hello</code>는 <code>demo.*</code>와 맞아 <code>MSG demo.hello 1 5</code>(구독 ID 1, 5바이트)로 돌아왔습니다. <code>demo.multi.line</code>은 토큰이 3개라 <code>demo.*</code>와 맞지 않아 오지 않았습니다. 본문에 줄바꿈(<code>\r\n</code>)이 들어 있어도 서버는 바이트 수(12 = 5 + 2 + 5)로 본문을 잘랐기 때문에 <code>line2</code>를 명령으로 오해하지 않았습니다.</p>
+<h3 id="lab-1-2-와일드카드-매칭-표--먼저-예측하고-확인">LAB 1-2. 와일드카드 매칭 표 — 먼저 예측하고 확인<a class="headerlink" href="#lab-1-2-와일드카드-매칭-표--먼저-예측하고-확인" title="Permanent link">&para;</a></h3>
+<p>아래 표의 빈칸을 먼저 손으로 채웁니다(○ = 받음).</p>
+<table>
+<thead>
+<tr>
+<th>서브젝트 \ 구독</th>
+<th><code>orders.*</code></th>
+<th><code>orders.&gt;</code></th>
+<th><code>orders.*.created</code></th>
+<th><code>&gt;</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>orders</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>orders.eu</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>orders.eu.created</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>orders.us.created</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Orders.eu.created</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>구독자 4개를 띄우고 다섯 서브젝트에 한 번씩 발행합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>bgrun<span class="w"> </span>a<span class="w"> </span>nt<span class="w"> </span>sub<span class="w"> </span><span class="s1">'orders.*'</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">5</span><span class="w"> </span>--tag<span class="w"> </span><span class="s1">'orders.*'</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>bgrun<span class="w"> </span>b<span class="w"> </span>nt<span class="w"> </span>sub<span class="w"> </span><span class="s1">'orders.&gt;'</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">5</span><span class="w"> </span>--tag<span class="w"> </span><span class="s1">'orders.&gt;'</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>bgrun<span class="w"> </span>c<span class="w"> </span>nt<span class="w"> </span>sub<span class="w"> </span><span class="s1">'orders.*.created'</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">5</span><span class="w"> </span>--tag<span class="w"> </span><span class="s1">'orders.*.created'</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>bgrun<span class="w"> </span>d<span class="w"> </span>nt<span class="w"> </span>sub<span class="w"> </span><span class="s1">'&gt;'</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">5</span><span class="w"> </span>--tag<span class="w"> </span><span class="s1">'&gt;'</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">for</span><span class="w"> </span>s<span class="w"> </span><span class="k">in</span><span class="w"> </span>orders<span class="w"> </span>orders.eu<span class="w"> </span>orders.eu.created<span class="w"> </span>orders.us.created<span class="w"> </span>Orders.eu.created<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>nt<span class="w"> </span>pub<span class="w"> </span><span class="s2">"</span><span class="nv">$s</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$s</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>bgwait<span class="w"> </span>a<span class="p">;</span><span class="w"> </span>bgwait<span class="w"> </span>b<span class="p">;</span><span class="w"> </span>bgwait<span class="w"> </span>c<span class="p">;</span><span class="w"> </span>bgwait<span class="w"> </span>d
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>[orders.*] orders.eu: orders.eu
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>[orders.*] 받음 1건
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>[orders.&gt;] orders.eu: orders.eu
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>[orders.&gt;] orders.eu.created: orders.eu.created
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>[orders.&gt;] orders.us.created: orders.us.created
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>[orders.&gt;] 받음 3건
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>[orders.*.created] orders.eu.created: orders.eu.created
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>[orders.*.created] orders.us.created: orders.us.created
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>[orders.*.created] 받음 2건
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>[&gt;] orders: orders
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>[&gt;] orders.eu: orders.eu
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>[&gt;] orders.eu.created: orders.eu.created
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>[&gt;] orders.us.created: orders.us.created
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>[&gt;] Orders.eu.created: Orders.eu.created
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>[&gt;] 받음 5건
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>확인할 점</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>orders</code>는 <code>orders.&gt;</code>로 못 받음</td>
+<td><code>&gt;</code>는 토큰이 <strong>하나 이상</strong> 더 있어야 함</td>
+</tr>
+<tr>
+<td><code>orders.*</code>는 <code>orders.eu</code>만 받음</td>
+<td><code>*</code>는 토큰 <strong>정확히 하나</strong></td>
+</tr>
+<tr>
+<td><code>Orders.eu.created</code>는 <code>&gt;</code>만 받음</td>
+<td>대소문자가 다르면 다른 서브젝트</td>
+</tr>
+<tr>
+<td>같은 메시지를 여러 구독이 받음</td>
+<td>Core는 맞는 구독마다 <strong>복사</strong>해 보냄(팬아웃). 받은 수 합계 11건(1 + 3 + 2 + 5) ≠ 발행 5건</td>
+</tr>
+</tbody>
+</table>
+<h3 id="lab-1-3-서버가-기억하는-구독-보기">LAB 1-3. 서버가 기억하는 구독 보기<a class="headerlink" href="#lab-1-3-서버가-기억하는-구독-보기" title="Permanent link">&para;</a></h3>
+<p>구독 두 개를 띄워 둔 채로 모니터링을 읽습니다. <code>nt --conn-name</code>은 서버에 보일 연결 이름입니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>bgrun<span class="w"> </span>s1<span class="w"> </span>nt<span class="w"> </span>--conn-name<span class="w"> </span>billing<span class="w"> </span>sub<span class="w"> </span><span class="s1">'orders.*.paid'</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">1</span><span class="w"> </span>--tag<span class="w"> </span>billing
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>bgrun<span class="w"> </span>s2<span class="w"> </span>nt<span class="w"> </span>--conn-name<span class="w"> </span>audit<span class="w"> </span>sub<span class="w"> </span><span class="s1">'orders.&gt;'</span><span class="w"> </span>--timeout<span class="w"> </span><span class="m">1</span><span class="w"> </span>--tag<span class="w"> </span>audit
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>mon<span class="w"> </span><span class="s1">'/connz?subs=1&amp;sort=cid'</span><span class="w"> </span><span class="s1">'.connections[] | {name, subscriptions_list}'</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>mon<span class="w"> </span>/subsz<span class="w"> </span><span class="s1">'{num_subscriptions}'</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>bgwait<span class="w"> </span>s1<span class="p">;</span><span class="w"> </span>bgwait<span class="w"> </span>s2
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>{"name":"billing","subscriptions_list":["orders.*.paid"]}
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>{"name":"audit","subscriptions_list":["orders.&gt;"]}
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>{"num_subscriptions":65}
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>[billing] 받음 0건
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>[audit] 받음 0건
+</code></pre></div>
+<p><code>/connz</code>는 연결마다 구독 서브젝트 목록을 보여 줍니다. 운영에서 "메시지가 안 온다"면 먼저 여기서 구독자가 <strong>실제로 붙어 있는지, 서브젝트 철자가 맞는지</strong> 봅니다. <code>/subsz</code>의 <code>num_subscriptions</code>에는 우리 구독 둘 말고도 서버 내부 구독(JetStream API·시스템 계정 등)이 포함됩니다.</p>
+<h3 id="lab-1-4-한도에-부딪혀-보기">LAB 1-4. 한도에 부딪혀 보기<a class="headerlink" href="#lab-1-4-한도에-부딪혀-보기" title="Permanent link">&para;</a></h3>
+<p>메시지 크기 한도와 헤더를 확인합니다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>nt<span class="w"> </span>pub<span class="w"> </span>big<span class="w"> </span>-<span class="w"> </span>--size<span class="w"> </span><span class="m">2000000</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>nt<span class="w"> </span>pub<span class="w"> </span>big<span class="w"> </span>-<span class="w"> </span>--size<span class="w"> </span><span class="m">1000000</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>bgrun<span class="w"> </span>h<span class="w"> </span>nt<span class="w"> </span>sub<span class="w"> </span><span class="s1">'trace.&gt;'</span><span class="w"> </span>--count<span class="w"> </span><span class="m">1</span><span class="w"> </span>--tag<span class="w"> </span>h
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>nt<span class="w"> </span>pub<span class="w"> </span>trace.order<span class="w"> </span><span class="s2">"with header"</span><span class="w"> </span>--header<span class="w"> </span>trace-id:abc123<span class="w"> </span>--header<span class="w"> </span>tenant:eu
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>bgwait<span class="w"> </span>h
+</code></pre></div>
+<p>예상 출력:</p>
+<!-- lab: expect -->
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>오류: 메시지 2000000 bytes가 서버 max_payload 1048576 bytes를 넘음(보내기 전에 클라이언트가 거부)
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>보냄 1건 → big
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>보냄 1건 → trace.order
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>[h] trace.order: with header tenant=eu trace-id=abc123
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>[h] 받음 1건
+</code></pre></div>
+<p>첫 줄은 2,000,000바이트가 서버 <code>INFO</code>의 <code>max_payload</code>(1,048,576)를 넘어 <strong>보내기 전에 클라이언트 라이브러리가 거부</strong>한 것입니다. 한도를 모르는 클라이언트가 그냥 보내면 서버가 <code>-ERR 'Maximum Payload Violation'</code>을 보내고 연결을 끊습니다. 헤더는 본문과 별도로 전달되어 구독자에게 키-값으로 보입니다.</p>
+<h2 id="6-제약사항과-주의점">6. 제약사항과 주의점<a class="headerlink" href="#6-제약사항과-주의점" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>제약</th>
+<th>이유</th>
+<th>대처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>발행 서브젝트에 와일드카드 금지</td>
+<td>와일드카드는 구독 패턴 문법. 엄격 모드(pedantic)는 거부, 기본 모드는 이상한 이름으로 그대로 전달</td>
+<td>발행은 항상 구체적 서브젝트. 라이브러리 검증에 기대지 않음</td>
+</tr>
+<tr>
+<td><code>&gt;</code>는 마지막 토큰에만</td>
+<td>문법 규칙</td>
+<td><code>orders.&gt;.created</code> 대신 <code>orders.*.created</code></td>
+</tr>
+<tr>
+<td>대소문자·공백·빈 토큰</td>
+<td>서브젝트는 바이트 비교</td>
+<td>소문자와 점·하이픈만 쓰는 이름 규칙을 팀에서 정함</td>
+</tr>
+<tr>
+<td>메시지 최대 1MiB</td>
+<td>기본 <code>max_payload</code> 1,048,576. 8MiB 넘게 올리면 서버 경고</td>
+<td>큰 데이터는 Object Store(07강)</td>
+</tr>
+<tr>
+<td>서브젝트 수가 많으면 메모리</td>
+<td>sublist 노드와 캐시가 메모리에 있음</td>
+<td>사용자 ID 같은 고유값을 서브젝트에 넣을 때는 구독 수를 먼저 계산</td>
+</tr>
+<tr>
+<td>flush는 처리 완료가 아님</td>
+<td><code>PONG</code>은 서버가 명령을 읽었다는 뜻</td>
+<td>상대가 처리했는지는 요청·응답(02강)이나 JetStream ACK(04강)로 확인</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-문제-해결">7. 문제 해결<a class="headerlink" href="#7-문제-해결" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>확인 명령</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>구독자가 메시지를 못 받음</td>
+<td>서브젝트 철자·대소문자·토큰 수 불일치</td>
+<td><code>mon '/connz?subs=1'</code>의 <code>subscriptions_list</code>와 발행 서브젝트 비교</td>
+</tr>
+<tr>
+<td>구독 직후 보낸 메시지를 놓침</td>
+<td>구독 <code>SUB</code>가 서버에 닿기 전에 발행</td>
+<td>구독 쪽에서 <code>flush()</code> 후 발행 시작(<code>bgrun</code>이 이렇게 기다림)</td>
+</tr>
+<tr>
+<td><code>Maximum Payload Violation</code> 후 연결 끊김</td>
+<td>본문이 <code>max_payload</code> 초과</td>
+<td><code>nt server</code>의 <code>max_payload</code>, 클라이언트 오류 로그</td>
+</tr>
+<tr>
+<td><code>Parser Error</code>로 연결 끊김</td>
+<td>직접 만든 클라이언트가 바이트 수와 실제 본문 길이를 다르게 보냄</td>
+<td>서버 로그 <code>lab-workspaces/nats-run/single.log</code></td>
+</tr>
+<tr>
+<td>메모리가 계속 늘어남</td>
+<td>고유 서브젝트 구독이 계속 쌓임(구독 해제 누락)</td>
+<td><code>mon /subsz</code>의 <code>num_subscriptions</code> 추이</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="headerlink" href="#확인-문제" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>orders.*.created</code>와 <code>orders.&gt;</code> 중 <code>orders.eu.created</code>, <code>orders.eu.created.v2</code>를 각각 받는 것은?</li>
+<li>LAB 1-2에서 발행은 5건인데 수신 합계가 11건인 이유는?</li>
+<li><code>flush()</code>가 성공적으로 돌아왔다면 구독자는 메시지를 처리했나요?</li>
+<li>본문에 <code>\r\n</code>이 들어 있는 메시지를 보내도 프로토콜이 깨지지 않는 이유는?</li>
+</ol>
+<details>
+<summary>답 보기</summary>
+
+1. `orders.eu.created`는 둘 다 받습니다. `orders.eu.created.v2`는 토큰이 4개라 `orders.*.created`(토큰 3개 고정)는 못 받고 `orders.>`만 받습니다.
+2. Core는 맞는 구독마다 메시지를 복사합니다. 메시지 하나가 구독 여러 개와 맞으면 그 수만큼 전달됩니다(`orders.eu.created`는 `orders.>`·`orders.*.created`·`>` 세 구독과 맞음).
+3. 아닙니다. 서버가 그 전 명령을 받아 처리(라우팅)했다는 뜻일 뿐입니다. 구독자 쪽 처리 여부는 응답이나 ACK로만 알 수 있습니다.
+4. `PUB`·`MSG` 줄에 본문 바이트 수가 있고, 파서는 그 길이만큼을 본문으로 읽기 때문입니다.
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../00-overview-first-message/" class="md-footer__link md-footer__link--prev" aria-label="이전: 00. NATS 한눈에 보기와 첫 메시지 — 서버 한 대로 Core와 JetStream 맛보기">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                00. NATS 한눈에 보기와 첫 메시지 — 서버 한 대로 Core와 JetStream 맛보기
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../02-delivery-clients/" class="md-footer__link md-footer__link--next" aria-label="다음: 02. 전달 패턴·클라이언트 딥다이브 — 팬아웃·큐 그룹·요청 응답과 느린 구독자">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                02. 전달 패턴·클라이언트 딥다이브 — 팬아웃·큐 그룹·요청 응답과 느린 구독자
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
