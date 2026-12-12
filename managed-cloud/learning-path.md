@@ -8,6 +8,8 @@
 
 ## 한눈에 보기
 
+로컬에서 먼저 실험하려면 [AWS 운영 심화](aws-reliability/README.md)를 이용하세요. 데이터 단계에서는 [캐시와 DB 부하](aws-reliability/lessons/23-cache.md), 메시징 단계에서는 [밀린 주문 해소 시간](aws-reliability/lessons/24-backlog.md), AI 단계에서는 [검색 근거와 답변 평가](../ai-agents/rag-evaluation/README.md)를 직접 확인할 수 있습니다.
+
 **그림 0-1. 논리 구조: 영역 0~9 학습 순서**
 
 ```mermaid

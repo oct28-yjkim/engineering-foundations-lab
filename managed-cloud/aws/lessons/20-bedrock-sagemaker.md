@@ -397,6 +397,8 @@ bash managed-cloud/aws/labs/cleanup-services.sh    # 호출 로깅 설정(이 �
 | 엔드포인트 `Failed` | `describe-endpoint`의 `FailureReason`, `/aws/sagemaker/Endpoints/…` 로그, `SAGEMAKER_SUBMIT_DIRECTORY` |
 | 호출 `ModelError` | 입력 형식(2차원 배열·content-type), `model_fn` 파일 이름 |
 
+**로컬에서 이어서 실습하기** · [RAG 평가 · 반품 규정과 챗봇의 답변 비교](../../../ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md)
+
 ## 11. 확인 문제
 
 1. 하루 10만 건의 짧은 분류 요청이 있을 때 Bedrock Haiku 호출과 SageMaker 실시간 엔드포인트(ml.c5.large 2대)의 월 비용을 비교해 보세요.

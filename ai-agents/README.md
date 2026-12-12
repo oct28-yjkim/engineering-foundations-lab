@@ -10,6 +10,7 @@
 | --- | --- | --- | --- |
 | [MCP](mcp/README.md) | 28주·14모듈·7강·336시간 | [학습 순서](mcp/learning-path.md) | [환경과 선수 조건](mcp/environment.md) |
 | [온톨로지](ontology/README.md) | 강의 8개·약 20시간 | [학습 순서](ontology/learning-path.md) | [LAB 환경](ontology/labs/README.md) (파이썬, Fuseki는 Docker) |
+| [RAG 평가](rag-evaluation/README.md) | 1강·약 15분 | [반품 규정과 답변 비교](rag-evaluation/lessons/00-retrieval-and-answer.md) | Python 3.9 이상, 모델 호출 없음 |
 
 [MCP 도구 권한·복구 실전 프로젝트](../capstones/mcp-tool-boundary-recovery.md)
 

@@ -352,6 +352,8 @@ Pub/Sub의 DLQ는 별도 토픽이고, Pub/Sub 서비스 계정에 게시·구�
 | 같은 메시지가 계속 처리됨 | 가시성 < 함수 실행 시간, 예외로 배치 전체 실패 |
 | API 403/500 | Lambda `add-permission`의 source-arn, 함수 오류 로그 |
 
+**로컬에서 이어서 실습하기** · [24 대기열 적체](../../aws-reliability/lessons/24-backlog.md) · [26 아웃박스](../../aws-reliability/lessons/26-outbox.md) · [27 비동기 추적](../../aws-reliability/lessons/27-async-traces.md) · [28 가게별 대기 시간](../../aws-reliability/lessons/28-fair-queues.md)
+
 ## 10. 확인 문제
 
 1. 워커가 메시지를 처리한 직후 응답 전에 타임아웃이 나면 무슨 일이 생기나요? 멱등성은 어떻게 구현할까요?

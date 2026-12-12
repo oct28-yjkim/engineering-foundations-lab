@@ -148,6 +148,7 @@
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
 | [AWS](managed-cloud/aws/environment.md) | [연습용 계정에서 비용이 늘면 어떻게 알 수 있을까요?](managed-cloud/aws/lessons/00-account-guardrails.md) | AWS 계정, 과금 가능 |
+| [AWS 운영 심화](managed-cloud/aws-reliability/README.md) | [캐시 적중률은 99%인데 DB 조회는 왜 100번과 1번일까요?](managed-cloud/aws-reliability/lessons/23-cache.md) | 로컬 Python과 SQLite, AWS 계정 없이 0원 |
 | [GCP](managed-cloud/gcp/environment.md) | [연습용 자원과 비용을 어떤 프로젝트에 모을까요?](managed-cloud/gcp/lessons/00-project-guardrails.md) | GCP 계정, 과금 가능 |
 | [GCP 운영 심화](managed-cloud/gcp-reliability/README.md) | [배포할 때만 주문 조회가 한 번 실패하는 이유는 무엇일까요?](managed-cloud/gcp-reliability/lessons/08-rollout.md) | 로컬 Python, 계정 없이 0원 |
 | [Azure](managed-cloud/azure/environment.md) | [실습이 끝나면 어떤 자원을 함께 지워야 할까요?](managed-cloud/azure/lessons/00-subscription-guardrails.md) | Azure 구독, 과금 가능 |
@@ -199,6 +200,7 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | --- | --- | --- |
 | [MCP](ai-agents/mcp/learning-path.md) | [챗봇이 쓸 수 있는 재고 조회 도구는 어떻게 찾을까요?](ai-agents/mcp/lessons/00-overview-first-call.md) | Python, 모델 없이 시작 |
 | [온톨로지](ai-agents/ontology/learning-path.md) | [같은 주문 번호가 두 줄이면 주문도 두 건일까요?](ai-agents/ontology/lessons/00-overview-first-graph.md) | Python, 일부 실습에 Docker |
+| [RAG 평가](ai-agents/rag-evaluation/README.md) | [반품 규정을 찾았는데 챗봇은 왜 기한을 틀릴까요?](ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) | Python, 모델과 API 없이 실행 |
 
 <a id="실습-뒤에-할-일"></a>
 <a id="운영-지도"></a>

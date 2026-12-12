@@ -64,6 +64,8 @@ AWS CLI(`aws`)와 `eksctl`, `kubectl`만으로 **계정 가드레일 → IAM →
 
 ## 다른 코스와의 연결
 
+계정이나 클러스터가 없어도 [AWS 운영 심화 23~28강](../aws-reliability/README.md)을 시작할 수 있습니다. 주문 한 건의 저장과 전달을 연결하려면 [26강 아웃박스](../aws-reliability/lessons/26-outbox.md)를 먼저 열어 보세요.
+
 | 주제 | 이어지는 곳 |
 | --- | --- |
 | 같은 리소스를 코드로 | [Terraform](../../provisioning/terraform/README.md) (AWS provider로 02~04를 다시 만들어 보기) |

@@ -211,6 +211,8 @@ aws rds describe-db-instances --query 'DBInstances[].DBInstanceIdentifier'   # �
 | 복원 `InvalidParameterValue ... restore time` | 목표 시각이 `LatestRestorableTime`보다 늦음 |
 | 삭제 `InvalidDBInstanceState` | 아직 생성·백업 중 → 끝난 뒤 재시도 |
 
+**로컬에서 이어서 실습하기** · [AWS 23 캐시 적중률과 DB 조회 수](../../aws-reliability/lessons/23-cache.md) · [26 주문 저장과 발송](../../aws-reliability/lessons/26-outbox.md)
+
 ## 8. 확인 문제
 
 1. 복원본에서 `max(created_at)`이 `T_GOOD`보다 늦은 행이 있을 수 있나요? 왜 그런가요?

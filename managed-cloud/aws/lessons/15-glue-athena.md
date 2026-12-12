@@ -305,6 +305,8 @@ bash managed-cloud/aws/labs/cleanup-services.sh   # 14~21 전체. 이 강의만:
 | ETL 잡 `FAILED` | `ErrorMessage`, CloudWatch `/aws-glue/jobs/error`, 스크립트 S3 경로 |
 | Parquet 표가 안 생김 | `enableUpdateCatalog`·`setCatalogInfo`, 역할의 `glue:CreateTable` (AWSGlueServiceRole에 포함) |
 
+**로컬에서 이어서 실습하기** · [AWS 25 S3 원본 버전과 매출 재처리](../../aws-reliability/lessons/25-s3-versions.md)
+
 ## 10. 확인 문제
 
 1. 같은 쿼리를 JSON 표와 Parquet 표에 실행했을 때 스캔 바이트가 다른 이유 두 가지는?
