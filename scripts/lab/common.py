@@ -152,3 +152,11 @@ def parse_blocks(text, errors=None):
             pending, legacy_pending = {}, False
         i += 1
     return blocks
+
+
+def lesson_files(course_dir, lab, picks):
+    pattern = lab.get("runner", {}).get("lessons", "lessons/[0-9]*.md")
+    files = sorted(course_dir.glob(pattern))
+    if picks:
+        files = [f for f in files if any(f.name.startswith(p) for p in picks)]
+    return files

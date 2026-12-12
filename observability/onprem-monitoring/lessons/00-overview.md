@@ -332,6 +332,23 @@ service=shop-api  =>  2.2666666666666666
 
 원격 VM이라면 `ssh -L 3000:localhost:3000 -L 9090:localhost:9090 <VM>`처럼 포트를 터널링합니다. 모든 포트는 `127.0.0.1`에만 열려 있습니다.
 
+대시보드가 비었다면 실습 VM 안에서 화면 서버와 지표 수집기를 따로 점검합니다.
+
+<!-- lab: skip reason="온프레미스 스택 시작 후 로컬 HTTP 엔드포인트 확인" -->
+```bash
+curl -fsS http://127.0.0.1:3000/api/health
+curl -fsS http://127.0.0.1:9090/-/ready
+curl -fsS http://127.0.0.1:9090/api/v1/targets | python3 -c '
+import json, sys
+targets = json.load(sys.stdin)["data"]["activeTargets"]
+print("targets", len(targets))
+for t in targets:
+    print(t["labels"].get("job"), t["health"], t["lastError"])
+'
+```
+
+Grafana 응답의 `database`가 `ok`이고 Prometheus가 준비된 상태인데 대상이 0개면 수집 설정을 먼저 봅니다. `down`인 행이 있으면 해당 job과 마지막 오류를 Status의 Targets 화면과 대조합니다.
+
 ### LAB 0-7. 정리
 
 <!-- lab: skip reason="LAB 삭제(러너가 entry.down으로 수행)" -->

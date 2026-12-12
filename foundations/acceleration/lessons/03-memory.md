@@ -103,6 +103,27 @@ memory_observation=done
 
 두 조건의 체크섬과 읽은 양이 일치할 때 `100 × (B 중앙값 ÷ A 중앙값 − 1)`로 읽기 처리량의 변화율을 계산합니다. 노드가 하나뿐이라면 같은 강의의 기본 측정으로 체크섬만 확인하고 원격 비교는 비워 둡니다. 이때 파일 전송 속도도 개선됐다고 결론내릴 수 있을까요? 아직 디스크와 NIC를 거치지 않았습니다.
 
+저장소 루트에서 같은 크기의 버퍼를 두 번 읽어 실제로 페이지가 이동했는지 먼저 확인합니다.
+
+<!-- lab: skip reason="서로 다른 두 메모리 노드가 허용된 호스트 필요" -->
+```bash
+(
+  set -euo pipefail
+  source foundations/numa/labs/env.sh
+  test "$LOCAL_NODE" != "$REMOTE_NODE"
+  work=$(mktemp -d)
+  trap 'rm -f "$work/probe"; rmdir "$work"' EXIT
+  numa_build "$work/probe"
+  for node in "$LOCAL_NODE" "$REMOTE_NODE"; do
+    echo "cpu=$CPU_LOCAL memory=$node"
+    numactl --physcpubind="$CPU_LOCAL" --membind="$node" "$work/probe" 128 \
+      | grep -E '^(placement-after|read_mib_per_s)='
+  done
+)
+```
+
+첫 줄의 CPU 번호가 유지되고 `placement-after`의 페이지 수가 각각 목표 노드에 잡혀야 합니다. 페이지 위치를 확인하지 못하면 대역폭 차이를 메모리 위치의 영향으로 해석할 수 없습니다.
+
 ### LAB 3-3. 2 MiB 페이지를 실제로 쓰는 버퍼 만들기
 
 2 MiB 풀과 `/proc/self/numa_maps`가 보이는 **전용 Ubuntu 실습 VM**에서만 진행합니다. 한 노드만 보여도 됩니다. `numactl`, `python3`, `util-linux`를 준비하고 [첫 주](00-hardware.md)에 확인한 번호로 `CPU_LOCAL`과 `LOCAL_NODE`를 설정하세요. 사용 중인 풀이 있거나 다른 워크로드가 HugeTLB를 쓸 수 있으면 건너뜁니다.

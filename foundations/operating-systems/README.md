@@ -2,6 +2,8 @@
 
 [전체 학습 지도](../../STUDY_GUIDE.md)
 
+[Ubuntu Server 24.04 디스크 빌드](../numa/platform-build.md) · [루트 파일시스템 조립](../acceleration/lessons/00-hardware.md) · [커널 소스 빌드](../acceleration/lessons/01-kernel.md)
+
 **같은 파일을 백업하는데 왜 한 서버만 느릴까요?** 파일을 읽는 프로세스부터 살펴보고, CPU가 데이터를 가져오는 경로를 따라갑니다. 마지막에는 직접 빌드한 운영체제에서 가속 기능을 켜기 전과 후의 결과를 비교합니다.
 
 처음이라면 세 과정을 순서대로 진행하세요. 전체 24주 과정이며, 이미 다뤄 본 내용은 건너뛰어도 됩니다.

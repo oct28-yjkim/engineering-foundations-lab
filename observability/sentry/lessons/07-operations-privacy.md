@@ -254,7 +254,7 @@ node gap.mjs
 
 ### LAB 7-4. 자격 증명별 권한 정리
 
-실행할 명령은 없습니다. 아래 표를 자기 환경에 맞춰 채우고, 각 값이 실제로 어디에 저장돼 있는지 확인합니다.
+아래 표를 자기 환경에 맞춰 채우고, 각 값이 실제로 어디에 저장돼 있는지 확인합니다.
 
 | 자격 증명 | 들어가는 곳 | 할 수 있는 일 | 새면 생기는 일 | 보관 |
 | --- | --- | --- | --- | --- |
@@ -265,6 +265,26 @@ node gap.mjs
 | Relay 자격 증명 | `relay/credentials.json` | Relay가 web에 자신을 인증 | 가짜 Relay 등록 | 서버 파일 |
 
 앱 안의 `tenant_id` 태그는 권한 경계가 아닙니다. 같은 프로젝트를 볼 수 있는 사람은 모든 테넌트의 이벤트를 봅니다. 테넌트별로 숨겨야 하면 프로젝트를 나누고 팀 권한으로 막습니다.
+
+실제 키 값을 읽지 않고 배포 설정의 변수 이름만 검사합니다. 브라우저에 공개할 변수 목록에 CI용 이름을 잘못 추가한 상황입니다.
+
+```bash
+node <<'JS'
+const allowed = new Set(['SENTRY_DSN', 'SENTRY_RELEASE']);
+for (const names of [['SENTRY_DSN', 'SENTRY_AUTH_TOKEN'], ['SENTRY_DSN', 'SENTRY_RELEASE']]) {
+  const unexpected = names.filter(n => !allowed.has(n));
+  console.log(unexpected.length ? 'exclude ' + unexpected.join(',') : 'OK');
+}
+JS
+```
+
+<!-- lab: expect match=exact -->
+```text
+exclude SENTRY_AUTH_TOKEN
+OK
+```
+
+두 번째 목록처럼 공개 항목만 남기고, CI에서 사용하는 인증 토큰은 빌드 실행 환경에만 전달합니다. 이 예시는 변수 이름의 허용 목록만 검사하므로 빌드 결과물의 공개 범위도 별도로 확인합니다.
 
 ## 6. 제약사항과 주의점
 

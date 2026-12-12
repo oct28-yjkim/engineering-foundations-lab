@@ -131,6 +131,27 @@ ethtool -S "$dev" | grep -E '(pps|bw_in|bw_out)_allowance_exceeded'
 
 직접 관리하는 서버의 경우에는 같은 규칙·패킷 크기·연결 수에서 소프트웨어 전달과 하드웨어로 처리된 전달을 비교합니다. 장치 측 규칙 적중량, 호스트와 DPU 사용률, 새 연결과 기존 연결의 지연을 함께 요청하세요. EC2에서는 인스턴스 안에서 Nitro를 켰다 끄는 실험을 설계할 수 없습니다. 기존 사양에서 백업 동시성을 한 단계만 바꿔 관측하는 편이 검증하기 쉽습니다.
 
+[CPU 배치 실측표](../labs/validation.md)의 중앙값으로 두 조건을 따로 판정합니다. 이번 예시의 목표는 완료 시간 180ms 이내와 합산 CPU 시간 10% 이상 절감입니다.
+
+```bash
+python3 - <<'PY'
+before_ms, after_ms = 249.660, 125.797
+before_cpu, after_cpu = 0.249505, 0.251361
+print(f"elapsed reduction = {100 * (1-after_ms/before_ms):.1f}%")
+print("deadline met =", after_ms <= 180)
+print("CPU target met =", after_cpu <= before_cpu * .90)
+PY
+```
+
+<!-- lab: expect match=exact -->
+```text
+elapsed reduction = 49.6%
+deadline met = True
+CPU target met = False
+```
+
+마감 시간을 앞당기는 데는 유효하지만 이 측정으로 CPU 비용 절감을 주장할 수 없습니다. 목표 시간을 120ms로 줄여 판단이 어떻게 달라지는지 확인하세요.
+
 ## 6. 제약사항과 주의점
 
 | 제약 | 이유 | 대처 |

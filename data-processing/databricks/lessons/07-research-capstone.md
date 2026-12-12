@@ -350,6 +350,17 @@ LAB 7-1을 아래 틀로 정리합니다. 시간은 LAB을 실행한 시각으�
 | 복구 | RESTORE TO VERSION AS OF 1, 새 파일 f3로 정상 적재 확인 (행 4 = 고유 4, 합계 1000) |
 | 재발 방지 | 체크포인트 삭제 권한 분리, 적재 후 고유 키 검사 태스크, 런북에 "체크포인트 삭제 금지" 추가 |
 
+LAB 7-1에서 복구한 테이블을 다시 읽어 보고서의 종료 조건을 검증합니다. `drill.events`를 정리했다면 7-1의 복구 직후 실행합니다.
+
+<!-- lab: skip reason="LAB 7-1에서 생성하고 복구한 Delta 테이블 필요" -->
+```bash
+dsql "SELECT event_id, count(*) AS copies FROM drill.events GROUP BY event_id HAVING count(*) > 1"
+dsql "SELECT count(*) AS rows_after, count(DISTINCT event_id) AS ids_after, sum(amount) AS total_after FROM drill.events"
+dsql --cols version,operation "DESCRIBE HISTORY drill.events"
+```
+
+첫 조회가 0행이고 다음 조회가 `3, 3, 600`이어야 합니다. 이력이 가리키는 복구 버전과 중복이 생긴 버전을 함께 적으세요. 합계만 맞으면 누락과 중복이 서로 상쇄됐을 가능성이 남습니다.
+
 ## 6. 제약사항과 주의점
 
 | 제약 | 이유 | 대처 |

@@ -2,9 +2,156 @@
 
 [NUMA 학습 순서](README.md) · [Ubuntu 환경](environment.md) · [Kubernetes 적용](kubernetes.md)
 
-이 과정에서 **OS 빌드의 결과물은 같은 입력으로 다시 설치할 수 있는 Ubuntu Server 24.04 LTS 환경**입니다. 설치 이미지와 패키지 버전을 정하고, 부팅 옵션과 하드웨어 설정을 따로 기록합니다. 그 뒤 기준 환경과 튜닝 환경에서 CPU·메모리·NIC가 실제로 어떻게 배치됐는지 검증합니다.
+Ubuntu Server 24.04 설치 ISO로 **부팅 가능한 가상 디스크 `ubuntu-numa.qcow2`**를 만듭니다. 빈 디스크에 Ubuntu를 설치하고, 설치 매체를 모두 뺀 뒤 디스크 안의 GRUB과 커널로 부팅해 봅니다.
+
+Ubuntu 사용자 공간을 패키지부터 조립하려면 [debootstrap으로 루트 파일시스템 만들기](../acceleration/lessons/00-hardware.md), 커널 설정을 직접 바꾸려면 [Linux 커널 컴파일과 부팅](../acceleration/lessons/01-kernel.md)을 따라가세요.
 
 ## 1. 같은 OS를 다시 설치하기
+
+### 1-1. 빌드할 공간 준비
+
+호스트는 Ubuntu 24.04 amd64입니다. 게스트에 CPU 2개와 RAM 4 GiB를 할당합니다. ISO와 가상 디스크를 위해 약 32 GiB 여유 공간을 권장합니다. `/dev/kvm`을 쓸 수 없으면 소프트웨어 방식인 TCG로 실행돼 설치가 오래 걸립니다.
+
+아래 명령을 **같은 Bash 터미널**에서 순서대로 실행합니다. 도구 설치에만 관리자 권한을 씁니다. 스크립트는 현재 디렉터리에 새 파일을 만들며 물리 디스크를 연결하지 않습니다.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y curl ca-certificates ubuntu-keyring gpgv openssl xorriso qemu-system-x86 qemu-utils
+work=$(mktemp -d "$HOME/numa-image.XXXXXXXX")
+cd "$work" && pwd
+curl -fsSLo ubuntu-image.sh https://raw.githubusercontent.com/oct28-yjkim/engineering-foundations-lab/main/foundations/numa/labs/ubuntu-image.sh
+bash -n ubuntu-image.sh
+```
+
+이미 저장소를 받았다면 [빌드 스크립트 원본](https://github.com/oct28-yjkim/engineering-foundations-lab/blob/main/foundations/numa/labs/ubuntu-image.sh)을 작업 디렉터리에 복사해도 됩니다. 아래 네 단계는 각각 어디에서 실패했는지 확인할 수 있게 분리했습니다.
+
+### 1-2. 설치 ISO 받기
+
+```bash
+bash ubuntu-image.sh fetch
+ls -lh ubuntu-*-live-server-amd64.iso
+```
+
+`fetch`는 [Ubuntu 24.04 배포 디렉터리](https://releases.ubuntu.com/noble/)에서 체크섬 목록과 서명을 받아 `gpgv`로 검증합니다. 서명된 목록에서 최신 24.04 계열 서버 ISO를 고르고, 내려받은 파일의 SHA-256을 비교합니다. 마지막에 파일명 뒤로 `OK`가 나와야 합니다. 같은 버전을 다시 만들려면 ISO와 두 서명 관련 파일을 함께 보관하세요.
+
+### 1-3. 자동 설치 설정과 빈 디스크 만들기
+
+```bash
+bash ubuntu-image.sh prepare
+ls -lh vmlinuz initrd seed.iso ubuntu-numa.qcow2
+qemu-img info ubuntu-numa.qcow2
+```
+
+게스트의 `lab` 계정에 쓸 새 암호를 입력합니다. `prepare`는 ISO의 `/casper/vmlinuz`와 `/casper/initrd`를 꺼내고, 암호 해시가 든 `user-data`와 설치 식별자가 든 `meta-data`를 만듭니다. 해시가 포함된 파일, 설정 ISO, 완성한 디스크는 공개하지 마세요.
+
+설치기가 읽는 [Autoinstall 설정](https://canonical-subiquity.readthedocs-hosted.com/en/latest/reference/autoinstall-reference.html)에서 디스크를 고르는 부분입니다.
+
+```yaml
+storage:
+  layout:
+    name: direct
+    match:
+      serial: NUMALAB01
+```
+
+설치할 가상 디스크에만 이 일련번호를 할당합니다. [NoCloud](https://docs.cloud-init.io/en/latest/reference/datasources/nocloud.html)가 설정 파일을 찾도록 두 파일을 `CIDATA`라는 볼륨에 넣습니다. 다음은 스크립트가 실행한 핵심 명령입니다. 이미 만든 파일에 다시 실행하지 마세요.
+
+```bash
+xorriso -as mkisofs -o seed.iso -V CIDATA -J -r user-data meta-data
+qemu-img create -f qcow2 ubuntu-numa.qcow2 24G
+```
+
+`qemu-img info`의 가상 용량은 24 GiB입니다. 실제 사용량은 쓰기가 일어나면서 늘어납니다. 이 시점에는 디스크 안에 운영체제가 없습니다.
+
+### 1-4. 빈 디스크에 설치하기
+
+```bash
+bash ubuntu-image.sh install
+```
+
+[Ubuntu 자동 설치 절차](https://canonical-subiquity.readthedocs-hosted.com/en/latest/howto/autoinstall-quickstart.html)에 따라 설치 ISO와 설정 ISO를 읽기 전용 CD로 연결합니다. QEMU는 추출한 커널과 initrd를 `autoinstall` 옵션으로 시작합니다. 설치기는 네트워크 없이 ISO에서 패키지를 복사하고, 부팅 메시지를 직렬 콘솔로 보내도록 GRUB을 설정한 다음 VM을 끕니다.
+
+설치에 사용한 QEMU 명령을 직접 읽어보면 세 가지 입력이 구분됩니다. `vmlinuz`와 `initrd`가 설치기를 시작하고, 첫 CD에서 Ubuntu 패키지를 읽으며, 두 번째 CD에서 설치 설정을 가져옵니다. 쓰기 대상은 `serial=NUMALAB01`이 붙은 디스크 하나입니다.
+
+<details markdown="1">
+<summary>스크립트 대신 직접 설치할 때의 명령</summary>
+
+1-3까지 끝내고 **아직 설치를 시작하지 않은 경우에만** 아래 명령으로 `install`을 대신할 수 있습니다. TCG 기준이며 설치가 끝난 디스크에는 다시 실행하지 마세요.
+
+```bash
+(
+  set -euo pipefail
+  sha256sum -c inputs.sha256
+  iso=$(awk 'NR==1 {print $2}' inputs.sha256)
+  qemu-system-x86_64 -accel tcg -m 4096 -smp 2 -nic none \
+    -display none -serial stdio -monitor none -no-reboot \
+    -drive file=ubuntu-numa.qcow2,if=none,format=qcow2,id=os \
+    -device virtio-blk-pci,drive=os,serial=NUMALAB01 \
+    -drive "file=$iso,media=cdrom,readonly=on,format=raw" \
+    -drive file=seed.iso,media=cdrom,readonly=on,format=raw \
+    -kernel vmlinuz -initrd initrd \
+    -append 'autoinstall noprompt console=ttyS0,115200n8 ---' 2>&1 | tee install.log
+  qemu-img check ubuntu-numa.qcow2
+)
+```
+
+</details>
+
+다른 터미널에서는 1-1에서 출력한 디렉터리로 이동해 `tail -f install.log`로 진행 상황을 봅니다. 설치가 끝나면 `qemu-img check`가 디스크 형식을 검사합니다. OS가 부팅되는지는 다음 단계에서 확인합니다.
+
+### 1-5. 설치 매체 없이 부팅하기
+
+```bash
+bash ubuntu-image.sh boot
+```
+
+이번에는 ISO, 외부 커널, initrd를 연결하지 않습니다. 콘솔에 `numa-lab login:`이 나타나면 `lab`과 앞에서 지정한 암호로 로그인합니다. **게스트에서** 실행하세요.
+
+```bash
+. /etc/os-release
+printf '%s %s\n' "$ID" "$VERSION_ID"
+uname -r
+findmnt -n -o SOURCE,FSTYPE /
+lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS
+lscpu -e=CPU,NODE
+```
+
+**실제 부팅 결과**입니다. 2026년 12월 13일에 Ubuntu 24.04.5 설치 ISO와 QEMU 8.2.2의 TCG 모드로 확인했습니다. 이 환경에서는 설치에 약 17분, 디스크로 부팅해 로그인하기까지 약 4분이 걸렸습니다. [검증 기록과 ISO 체크섬](labs/validation.md)
+
+```text
+ubuntu 24.04
+6.8.0-139-generic
+/dev/vda2 ext4
+```
+
+- 첫 줄은 `ubuntu 24.04`입니다. 커널 릴리스는 ISO에 따라 달라집니다.
+- 루트 파일시스템이 `/dev/vda` 아래 파티션에 있어야 합니다. `overlay`나 `/cow`가 보이면 설치 환경인지 확인합니다.
+- CPU 두 개가 같은 노드에 보여도 정상입니다. 이 VM에서는 부팅과 CPU 고정을 확인할 수 있습니다. 물리 노드 간 지연 비교는 [다중 노드 환경](environment.md)에서 진행하세요.
+
+게스트에서 `sudo poweroff`로 종료합니다. `boot`는 `-snapshot`을 써서 부팅 뒤의 변경을 종료할 때 버립니다. 호스트에서 아래 명령으로 기준 디스크를 보관하고, 설정을 계속 바꿀 실험용 복제본을 만들 수 있습니다.
+
+```bash
+sha256sum ubuntu-numa.qcow2 > baseline.sha256
+qemu-img create -f qcow2 -F qcow2 -b "$PWD/ubuntu-numa.qcow2" trial.qcow2
+qemu-system-x86_64 -m 4096 -smp 2 -nic none -nographic -drive file=trial.qcow2,format=qcow2,if=virtio
+```
+
+복제본은 원본을 참조합니다. 원본을 옮기거나 수정하면 복제본에서 읽지 못할 수 있습니다. 복제본에서 `sudo poweroff`를 실행한 뒤 호스트에서 `sha256sum -c baseline.sha256`으로 원본이 그대로인지 확인합니다.
+
+### 1-6. 어디서 멈췄는지 확인하기
+
+| 증상 | 확인과 재시도 |
+| --- | --- |
+| 서명 또는 체크섬 검증 실패 | 호스트 시각과 `ubuntu-keyring`을 확인하고 새 디렉터리에서 `fetch`부터 다시 실행합니다. |
+| 수동 설치 화면이 열림 | `xorriso -indev seed.iso -ls /`로 두 파일을 확인하고 `head -n 2 user-data`에서 `#cloud-config`와 `autoinstall:`을 확인합니다. |
+| 설치할 디스크를 찾지 못함 | `grep NUMALAB01 user-data ubuntu-image.sh`로 설정과 가상 장치의 일련번호를 대조합니다. |
+| 종료 시 `Failed unmounting cdrom.mount` 표시 | 설치 매체 분리 중에도 보일 수 있습니다. `finish: subiquity/Install/install`, `Power down`, 디스크 검사 결과를 확인한 뒤 설치 매체 없이 부팅해 루트 파티션을 확인합니다. |
+| 부팅 중 `systemd-networkd-wait-online`에서 대기 | 실습 VM은 네트워크 카드 없이 시작합니다. 서비스의 대기가 끝나고 로그인 프롬프트가 뜨는지 기다립니다. |
+| 설치 후 부팅하지 못함 | `tail -n 60 install.log`에서 설치 완료와 종료를 확인합니다. 중단된 디스크를 덮어쓰지 말고 새 디렉터리에 스크립트·ISO·`SHA256SUMS`·`SHA256SUMS.gpg`를 복사해 `prepare`부터 다시 진행합니다. |
+
+### 설치 기준선 남기기
+
+기본 VM은 오프라인입니다. 아래 패키지 설치는 저장소에 접근할 수 있는 별도 실험용 VM이나 전용 서버에서 진행합니다. 같은 ISO를 사용해도 암호 해시와 파일시스템 식별자가 달라질 수 있어 설치 입력과 실행 결과를 함께 비교합니다.
 
 | 기록할 입력 | 구체적인 방법 | 설치 후 대조할 값 |
 | --- | --- | --- |
@@ -15,12 +162,12 @@
 
 [Ubuntu 24.04 이미지](https://releases.ubuntu.com/noble/) · [Autoinstall 시작하기](https://canonical-subiquity.readthedocs-hosted.com/en/latest/howto/autoinstall-quickstart.html) · [Autoinstall 설정 참조](https://canonical-subiquity.readthedocs-hosted.com/en/latest/reference/autoinstall-reference.html) · [Ubuntu Snapshot Service](https://snapshot.ubuntu.com/)
 
-전용 VM에 설치한 뒤, 선택한 패키지 스냅샷의 UTC ID를 `UBUNTU_SNAPSHOT`에 지정하고 아래 명령으로 기본 도구와 설치 증거를 남깁니다. 스냅샷 사용 범위는 이 A/B 실험의 재현에 맞춥니다.
+네트워크가 연결된 실험용 Ubuntu 24.04에서 선택한 패키지 스냅샷의 UTC ID를 `UBUNTU_SNAPSHOT`에 지정하고 아래 명령으로 기본 도구와 설치 증거를 남깁니다. 스냅샷 사용 범위는 이 A/B 실험의 재현에 맞춥니다.
 
 ```bash
 (
     set -euo pipefail
-    : "${UBUNTU_SNAPSHOT:?Ubuntu 패키지 스냅샷 ID를 지정하세요}"
+    UBUNTU_SNAPSHOT=${UBUNTU_SNAPSHOT:-$(date -u -d yesterday +%Y%m%dT000000Z)}
     sudo apt install --update --snapshot "$UBUNTU_SNAPSHOT" \
       build-essential numactl util-linux pciutils ethtool
     mkdir -p "$HOME/numa-platform-record"
@@ -31,7 +178,58 @@
 )
 ```
 
-기준 커널로 먼저 아래 실험을 수행합니다. 드라이버 패치, 커널 설정, 추적 기능을 바꾸는 것이 연구 과제라면 그때 별도 VM에서 Ubuntu 커널 소스 리비전, 패치, 설정과 컴파일러를 기록하고 `fakeroot debian/rules binary`로 `.deb`를 빌드합니다. 기존 Ubuntu 커널과 비교 부팅하고 `uname -r`로 실제 부팅된 커널을 확인합니다. 사용자 영역 DPDK의 설치 버전을 바꾸는 일은 이 커널 빌드와 별개의 변경으로 기록합니다. [Canonical 커널 빌드 가이드](https://ubuntu.com/kernel/docs/how-to/develop-customise/build-kernel/) · [Ubuntu Noble DPDK 패키지](https://packages.ubuntu.com/en/noble/dpdk)
+### 선택 실습. Ubuntu 커널 소스에서 패키지 만들기
+
+앞에서 만든 디스크는 Canonical이 배포한 커널로 부팅합니다. 드라이버 코드나 설정을 바꿔 비교하려면 Ubuntu의 패키징 규칙으로 커널을 다시 컴파일합니다. 여기서는 Noble의 기본 `linux` 소스와 `generic` 구성을 사용합니다. HWE나 WSL 전용 커널은 대상에서 제외합니다.
+
+**별도의 Ubuntu 24.04 amd64 빌드 VM**을 준비합니다. 네트워크가 연결돼 있어야 하고 RAM 8GB 이상과 빈 디스크 공간 40GB 이상을 권장합니다. 위에서 만든 24 GiB 실습 디스크에는 공간이 부족합니다. [Canonical의 커널 빌드 절차](https://ubuntu.com/kernel/docs/how-to/develop-customise/build-kernel/)를 기준으로 진행합니다.
+
+**1. 소스 저장소를 켭니다.** 새 VM의 기본 `ubuntu.sources` 파일에서 `Types: deb`를 `Types: deb deb-src`로 바꿉니다. 이미 `deb-src`가 있는 항목은 유지합니다. 작업이 끝나면 변경했던 줄만 원래대로 돌리고 `sudo apt-get update`를 실행하세요.
+
+```bash
+sudoedit /etc/apt/sources.list.d/ubuntu.sources
+sudo apt-get update
+apt-cache showsrc linux | grep -m 1 '^Version:'
+sudo apt-get build-dep -y linux
+sudo apt-get install -y build-essential fakeroot llvm libncurses-dev dwarves dpkg-dev
+```
+
+버전이 출력되지 않으면 먼저 `Types`와 `Suites`에 Noble 소스 저장소가 포함됐는지 확인합니다.
+
+**2. 빈 작업 디렉터리에 소스를 풀고 버전을 구분합니다.** 일반 사용자로 진행합니다. `999`는 이번 실습용 ABI 번호입니다. 공식 패키지와 파일 이름이 겹치지 않도록 첫 줄의 ABI만 바꿉니다.
+
+```bash
+build=$(mktemp -d "$HOME/noble-kernel.XXXXXXXX")
+cd "$build" && apt-get source linux
+cd "$build"/linux-*/
+head -n 1 debian.master/changelog
+chmod a+x debian/scripts/* debian/scripts/misc/*
+fakeroot debian/rules clean
+sed -Ei '1s/^(linux \([0-9.]+-)[0-9]+(\.)/\1999\2/' debian.master/changelog
+head -n 1 debian.master/changelog
+```
+
+예를 들어 `6.8.0-52.53`이면 `6.8.0-999.53`으로 바뀝니다. `debian.master/changelog`가 없거나 버전이 바뀌지 않았으면 소스 종류를 확인하고 중단하세요. 커널 옵션을 바꿀 때만 `fakeroot debian/rules editconfigs`로 설정을 편집합니다.
+
+**3. 컴파일과 패키징을 실행합니다.** 같은 터미널의 소스 디렉터리에서 실행합니다. 컴파일이 실패하면 `build.log`에서 첫 오류를 확인합니다.
+
+```bash
+(
+  set -eo pipefail
+  grep -Eq '^linux \([0-9.]+-999\.' debian.master/changelog
+  fakeroot debian/rules clean
+  fakeroot debian/rules binary 2>&1 | tee "$build/build.log"
+  cd "$build"
+  for deb in linux-image-unsigned-*-999-generic_*.deb \
+             linux-modules-*-999-generic_*.deb linux-headers-*-999-generic_*.deb; do
+    test -f "$deb"
+    dpkg-deb -f "$deb" Package Version Architecture
+    sha256sum "$deb"
+  done
+)
+```
+
+이미지·모듈·헤더 세 종류의 패키지 이름에 같은 `-999-generic`이 있어야 합니다. 이 단계의 완료 기준은 `.deb` 생성과 버전 일치입니다. 설치하지 않은 빌드 VM에서 `uname -r`을 실행하면 여전히 원래 커널이 표시됩니다. 별도 커널로 부팅하면서 모듈 동작까지 비교하려면 [커널과 모듈을 함께 QEMU에서 부팅하는 실습](../acceleration/lessons/01-kernel.md)을 이어서 진행하세요.
 
 ## 2. 제어할 층과 확인할 값
 

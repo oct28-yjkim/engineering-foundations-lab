@@ -8,11 +8,11 @@
 
 ## 4주 학습 순서
 
-주 3~4시간 기준입니다. [POSIX·Linux 04. 가상 메모리와 자원](../posix-linux/lessons/04-memory-resources.md)에서 가상 주소, 페이지와 RSS를 익힌 뒤 시작합니다. [OS 빌드와 하드웨어 제어](platform-build.md)에서 기준 이미지를 정하고, [환경 준비](environment.md)에서 실행 가능한 실습을 고르세요.
+주 3~4시간 기준입니다. [POSIX·Linux 04. 가상 메모리와 자원](../posix-linux/lessons/04-memory-resources.md)에서 가상 주소, 페이지와 RSS를 익힌 뒤 시작합니다. [Ubuntu 디스크 빌드](platform-build.md)에서 설치 ISO로 가상 디스크를 만들고 단독 부팅을 확인한 뒤, [환경 준비](environment.md)에서 실행 가능한 실습을 고르세요.
 
 | 주 | 강의 | 실습 | 통과 기준 |
 | --- | --- | --- | --- |
-| 1 | [OS 빌드와 하드웨어 제어](platform-build.md) → [00. 토폴로지와 CPU 고정](lessons/00-topology.md) | 기준 ISO·커널·패키지를 기록하고 CPU·RAM·PCIe 토폴로지 수집. 작업을 논리 CPU 하나에 고정 | OS 설치 기준선과 실효 CPU·메모리 노드 목록 제출 |
+| 1 | [OS 빌드와 하드웨어 제어](platform-build.md) → [00. 토폴로지와 CPU 고정](lessons/00-topology.md) | Ubuntu 24.04 설치·단독 부팅 후 CPU·RAM·PCIe 토폴로지 수집. 작업을 논리 CPU 하나에 고정 | OS 설치 기준선과 실효 CPU·메모리 노드 목록 제출 |
 | 2 | [01. 첫 접근과 메모리 정책](lessons/01-memory-policy.md) | 매핑 직후와 첫 쓰기 뒤를 관측하고 `membind`·`preferred`·`interleave` 비교. 전용 VM에서 노드별 HugeTLB 예약 실습 | 예약 정책, 할당 가능한 노드, 실제 페이지 위치를 구분 |
 | 3 | [02. 로컬·원격 비교](lessons/02-measurement.md) | 같은 CPU·같은 데이터로 노드만 바꿔 순차 읽기 대역폭을 반복 측정 | 원자료, 조건별 중앙값, 페이지 배치 증거와 해석 범위를 제출 |
 | 4 | [03. 서비스 배치와 복구](lessons/03-service-placement.md) | 원격 RAM 배치를 복구하고 NIC의 PCI 주소·NUMA 위치·드라이버 확인. [Kubernetes 사례](kubernetes.md)에서 CPU·RAM·NIC 정렬 조건을 판단 | 요청 정책, 실효 허용 범위, 실제 페이지·장치 위치와 복구 결과 설명 |

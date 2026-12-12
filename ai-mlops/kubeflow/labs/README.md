@@ -106,6 +106,20 @@ python labs/pipeline.py
 
 통과: Run ID·seed·기준·캐시 hit·accuracy·model_version 비교표, 실패/복구 로그. 데이터 내용이 같은 외부 URL만 입력으로 넘겼을 때 캐시가 왜 위험한지도 설명합니다. 실제 데이터에는 revision/content hash를 입력 계약에 넣습니다.
 
+각 Run 직후 아래 명령으로 파드 생성 시각과 상태를 기록하세요. UI의 캐시 표시와 비교하면 작업을 건너뛴 경우와 실행 도중 실패한 경우를 구분할 수 있습니다.
+
+<!-- lab: skip reason="사용자가 UI에서 실행한 파이프라인에 대응하는 파드 확인" -->
+```bash
+kubectl --context kind-kubeflow -n "$KF_NAMESPACE" get pods \
+  --sort-by=.metadata.creationTimestamp \
+  -o custom-columns=START:.metadata.creationTimestamp,NAME:.metadata.name,PHASE:.status.phase
+read -rp '실패한 evaluate 파드 이름 > ' pod
+kubectl --context kind-kubeflow -n "$KF_NAMESPACE" logs "$pod" --all-containers \
+  | grep -F 'Quality gate rejected'
+```
+
+이미 파드가 정리됐다면 Run 상세 화면의 evaluate 로그를 확인합니다. 새 실행에서 해당 오류가 사라지고 evaluate가 성공했는지 봅니다.
+
 ## LAB 05 — Katib 학습률 탐색
 
 이 실습은 centroid 분류기와 별개인 **`y=2x` 회귀 모델의 학습률 탐색**입니다. 동일 모델에 적용한 자동 튜닝으로 혼동하지 않습니다. 각 Trial은 weight를 0에서 시작해 30번 학습하고 다른 x 값의 validation loss를 출력합니다.
@@ -170,6 +184,28 @@ curl -sS -i http://127.0.0.1:8081/v1/models/centroid:predict -H 'Content-Type: a
 2. LAB 04의 잘못된 quality threshold 또는 LAB 06의 입력 차원 오류를 재현하고, 인프라 상태와 애플리케이션 로그를 비교해 복구합니다.
 
 각 사건에 경쟁 가설 두 개, 원인 구분 명령, 수정 대상, 동일 정상 입력의 결과를 남깁니다. 단순 파드 restart로 원인 분석을 대신하지 않습니다.
+
+첫 번째 사건은 저장소 루트에서 다음과 같이 재현합니다. `create`가 이름 충돌로 실패하면 기존 파드를 그대로 두고 중단합니다.
+
+<!-- lab: skip reason="전용 kind 클러스터와 정상 설치 완료 후 수동 장애 훈련" -->
+```bash
+(
+  set -eu
+  k=(kubectl --context kind-kubeflow -n kubeflow-user-example-com)
+  manifest=ai-mlops/kubeflow/manifests/pending-pod.yaml
+  "${k[@]}" create -f "$manifest"
+  trap '"${k[@]}" delete pod lab-pending --ignore-not-found' EXIT
+  "${k[@]}" wait --for=condition=PodScheduled=false pod/lab-pending --timeout=60s
+  "${k[@]}" describe pod lab-pending | grep -E 'FailedScheduling|Insufficient cpu'
+  "${k[@]}" delete pod lab-pending --wait
+  sed -e '/requests:/s/cpu: "100"/cpu: "100m"/' \
+      -e '/limits:/s/cpu: "100"/cpu: "1"/' "$manifest" | "${k[@]}" create -f -
+  "${k[@]}" wait --for=jsonpath='{.status.phase}'=Succeeded pod/lab-pending --timeout=180s
+  "${k[@]}" logs lab-pending
+)
+```
+
+수정 후 `scheduled successfully`가 출력됩니다. 처음부터 quota나 admission 오류로 생성이 거부되면 스케줄러까지 전달되지 않은 상태입니다. 이벤트와 생성 오류를 따로 기록하세요.
 
 ## LAB 08 — 계보·재개·정리
 

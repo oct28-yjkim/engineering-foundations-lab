@@ -36,7 +36,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from lab.common import RUN_LANGS, ROOT, courses, load_lab, parse_blocks  # noqa: E402
+from lab.common import RUN_LANGS, ROOT, courses, lesson_files, load_lab, parse_blocks  # noqa: E402
 
 BEGIN, END = "@@LAB:BEGIN:", "@@LAB:END:"
 DEFAULT_FAIL = [r"Traceback \(most recent call last\)", r"command not found", r"syntax error near"]
@@ -358,14 +358,6 @@ def run_unit(course_dir, lab, logdir):
             print("     " + "\n     ".join(out.strip().split("\n")[-10:]))
         res.append({"command": cmd, "status": "ok" if ok else "fail", "rc": p.returncode})
     return res
-
-
-def lesson_files(course_dir, lab, picks):
-    pattern = lab.get("runner", {}).get("lessons", "lessons/[0-9]*.md")
-    files = sorted(course_dir.glob(pattern))
-    if picks:
-        files = [f for f in files if any(f.name.startswith(p) for p in picks)]
-    return files
 
 
 @contextlib.contextmanager

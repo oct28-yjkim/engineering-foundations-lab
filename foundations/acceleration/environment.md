@@ -2,6 +2,8 @@
 
 [12주 학습 순서](README.md) · [첫 비교 실습](labs/README.md) · [1주 시작](lessons/00-hardware.md)
 
+빈 가상 디스크부터 시작하려면 [Ubuntu Server 설치와 단독 부팅](../numa/platform-build.md)을 따라가세요.
+
 Ubuntu라고 적힌 터미널 하나로 모든 장치가 보이지는 않습니다. 먼저 이 터미널이 보는 커널과 CPU를 확인해 보세요. Windows의 WSL2에서 `uname -r`에 `microsoft`가 보이면 Linux 커널은 WSL이 준비한 것입니다. 새로 만든 커널의 부팅 결과는 별도 가상 머신의 콘솔에서 확인합니다.
 
 ```bash

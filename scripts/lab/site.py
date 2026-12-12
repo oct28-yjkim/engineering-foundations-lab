@@ -1,10 +1,11 @@
 """사이트용 LAB 목록 페이지와 코스 README 배지를 만듭니다(prepare_site.py가 호출)."""
 import datetime
+from html import escape
 import json
 import pathlib
 import re
 
-from .common import ROOT, courses, load_lab
+from .common import ROOT, courses, lesson_files, load_lab, parse_blocks
 
 MEASURED_LEVELS = {"normal-verified", "incident-reproduced", "recovery-verified"}
 
@@ -73,7 +74,7 @@ def setup_guide(course):
     return course_readme(course)
 
 
-def inject_badges(out_dir, course, html):
+def inject_badges(out_dir, course, html, guide=None):
     readme = course_readme(course)
     if not readme:
         return
@@ -83,6 +84,9 @@ def inject_badges(out_dir, course, html):
     text = target.read_text(encoding="utf-8")
     line = (f'<div class="lab-badges" markdown>{" ".join(html)} '
             f'[LAB 목록]({rel_link(target, out_dir / "labs.md")}){{ .lab-badge }}</div>')
+    if guide:
+        link = rel_link(target, guide)
+        line = line.replace("</div>", f' [세부 실습]({link}){{ .lab-badge }}</div>')
     text, n = re.subn(r"^(# .+)$", lambda m: m.group(1) + "\n\n" + line, text, count=1, flags=re.M)
     if n:
         target.write_text(text, encoding="utf-8")
@@ -91,6 +95,68 @@ def inject_badges(out_dir, course, html):
 def rel_link(src, dst):
     import os
     return os.path.relpath(dst, src.parent).replace(os.sep, "/")
+
+
+def lesson_index(out_dir, course, lab):
+    """Build deep links on the site copy only. Keep the source lesson URLs intact."""
+    # Use the site's own heading IDs so old bookmarks and new links agree.
+    from pymdownx.slugs import slugify
+    slug = slugify(case="lower")
+    guide = out_dir / course / "labs/basics.md"
+    if not guide.is_file():
+        return None
+    body = guide.read_text(encoding="utf-8")
+    examples = set(re.findall(r'<a id="local-([\w-]+)">', body))
+    sections = ['<a id="steps"></a>', "", "## 강의별 실습 단계", ""]
+    for src in lesson_files(ROOT / course, lab, []):
+        page = out_dir / src.relative_to(ROOT)
+        if not page.is_file():
+            continue
+        text = page.read_text(encoding="utf-8")
+        first = re.search(r"^# (.+)$", text, re.M)
+        if not first:
+            continue
+        title = first[1]
+        target = rel_link(guide, page)
+        rows = []
+        skip = {i for block in parse_blocks(text) for i in range(block.open_line, block.close_line+1)}
+        headings = [line.lstrip("#").strip() for i, line in enumerate(text.splitlines())
+                    if i not in skip and re.match(r"^#{2,5} ", line)]
+        steps = [h for h in headings if re.match(r"(?:LAB|실습)\s*\d", h, re.I)]
+        if not steps:
+            steps = [h for h in headings if re.match(r"(?:\d+\.\s*LAB\b|V\d+)", h)]
+        for heading in steps:
+            label = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", heading)
+            anchor = slug(label.replace("`", ""), "-")
+            rows.append(f"- [{label}]({target}#{anchor})")
+        key = src.stem.split("-")[0].lower()
+        back = rel_link(page, guide)
+        shortcut = f"[과정별 실습 단계]({back}#steps)"
+        if key in examples:
+            shortcut = f"[로컬 예제와 예상 출력]({back}#local-{key}) · " + shortcut
+        text = text[:first.end()] + "\n\n" + shortcut + text[first.end():]
+        page.write_text(text, encoding="utf-8")
+        label = re.sub(r"[\[\]`]", "", title)
+        if len(rows) == 1 and re.match(r"\d+\.\s*LAB\b", steps[0]):
+            sections += [f"- [{label}]({target}#{anchor})"]
+        elif rows:
+            sections += ['<details markdown="1">', f"<summary>{escape(label)}</summary>", "",
+                         f"[강의 처음부터 읽기]({target})", "", *rows, "", "</details>", ""]
+        else:
+            sections += [f"- [{label}]({target})"]
+    intro, nav, rest = body.split("\n\n", 2)
+    requirements = ", ".join(f"`{name}`" for name in lab.get("requires", []))
+    cost = lab.get("cost", {})
+    setup = f"본 실습 준비 도구는 {requirements}입니다." if requirements else ""
+    caution = {"cloud": "클라우드 자원을 만들면 비용이 발생할 수 있습니다.",
+               "api": "유료 API를 호출하면 비용이 발생할 수 있습니다.",
+               "gpu": "GPU가 필요합니다. 대여한 장비는 사용료를 확인하세요."}
+    if cost.get("tier") in caution:
+        setup += " " + caution[cost["tier"]]
+    nav += " · [로컬 예제 바로가기](#examples)"
+    guide.write_text("\n\n".join([intro, nav, setup.strip(), "\n".join(sections).strip(),
+                                  '<a id="examples"></a>', rest]), encoding="utf-8")
+    return guide
 
 
 def write_labs_page(out_dir, category_titles, course_titles):
@@ -106,7 +172,8 @@ def write_labs_page(out_dir, category_titles, course_titles):
         if not lab or lab.get("lifecycle") == "retired":
             continue
         html = badges_for(c, lab, ci, today)
-        inject_badges(out_dir, c, html)
+        guide = lesson_index(out_dir, c, lab)
+        inject_badges(out_dir, c, html, guide)
         st = lab["status"]
         totals["courses"] += 1
         totals["verified"] += st["level"] in MEASURED_LEVELS
@@ -115,6 +182,8 @@ def write_labs_page(out_dir, category_titles, course_titles):
         readme = course_readme(c)
         link = rel_link(out_dir / "labs.md", out_dir / readme.relative_to(ROOT)) if readme else ""
         name = f"[{lab['title']}]({link})" if link else lab["title"]
+        if guide:
+            name += f'<br>[세부 실습]({rel_link(out_dir / "labs.md", guide)})'
         setup = setup_guide(c)
         runtime = RUNTIME.get(lab["runtime"], lab["runtime"])
         if setup:
@@ -131,7 +200,7 @@ def write_labs_page(out_dir, category_titles, course_titles):
     lines = ["# 실습 환경과 비용", "",
              "[전체 학습 지도](STUDY_GUIDE.md) · [실습 준비](foundations/preparation.md) · "
              "[Compose 파일 찾기](foundations/preparation.md#제품별-compose-파일)", "",
-             "**과정 이름**을 누르면 목차가, **실행 환경**을 누르면 설치나 실행 안내가 열립니다. "
+             "**세부 실습**에서 강의별 실행 단계와 로컬 예제를 볼 수 있습니다. **실행 환경**은 설치 안내로 연결됩니다. "
              "무료로 시작해도 선택한 클라우드 실습에는 요금이 생길 수 있습니다. "
              "소요 시간은 실습 기준이며, 글을 읽고 문제를 푸는 시간은 별도입니다.", "",
              "[학습자료 목록](foundations/catalog.md#labs)에서 검증 상태, 근거 문서와 강의별 예외를 검색할 수 있습니다.", "",

@@ -152,6 +152,27 @@ kubectl -n efl-lab exec reader -- sh -ec '
 
 이 실험에서 바꾼 변수는 **서버 사이의 전송 방식**입니다. 8-2에서 바꾼 **완료 처리 방식**은 고정합니다. SPDK가 RDMA를 지원한다는 사실만으로 Longhorn의 실험 경로가 RDMA였다고 볼 수 없습니다.
 
+실습 호스트에서 각 경로를 읽기 전용으로 마운트한 뒤 한 경로씩 실행합니다. 첫 번째 실행에서 `tcp`를 입력하고, 연결을 전환한 뒤 두 번째에는 `rdma`를 입력합니다.
+
+<!-- lab: skip reason="실제 NVMe-oF 연결과 전용 읽기 파일 필요" -->
+```bash
+(
+  set -eu
+  read -rp '현재 연결 경로 (tcp/rdma) > ' path
+  case "$path" in tcp|rdma) ;; *) exit 1 ;; esac
+  nvme list-subsys
+  test -f /bench/input.bin && test "$(stat -c %s /bench/input.bin)" -ge 67108864 || exit 1
+  sha256sum /bench/input.bin > "$path.sha256"
+  timeout 120s fio --readonly --output-format=json --name=v2read \
+    --filename=/bench/input.bin --allow_file_create=0 --ioengine=libaio \
+    --rw=randread --bs=4096 --size=67108864 --iodepth=16 --numjobs=1 \
+    --randrepeat=1 --randseed=32081 --direct=1 --percentile_list=99 > "$path.json"
+  jq '.jobs[] | [.error,.read.io_bytes,.read.iops,.read.clat_ns.percentile]' "$path.json"
+)
+```
+
+`nvme list-subsys`에 표시된 전송 방식과 입력한 이름을 대조하세요. 두 결과가 준비되면 `cmp tcp.sha256 rdma.sha256`이 성공하고 두 실행 모두 오류 0, 읽은 양 67,108,864바이트일 때만 IOPS와 p99 완료 지연을 비교합니다.
+
 ## 6. 제약사항과 주의점
 
 | 제약 | 이유 | 대처 |

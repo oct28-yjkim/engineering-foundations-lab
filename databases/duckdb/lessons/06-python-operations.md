@@ -294,7 +294,25 @@ duckdb shop.duckdb -c "CREATE TABLE customers AS FROM read_parquet('backup_today
 
 ### LAB 6-7. 사건 6 — "날짜 조회가 느려요" (정렬, 선택)
 
-01강 LAB 1-4를 운영 시나리오로 다시 합니다: `EXPLAIN ANALYZE`의 `Row Groups Scanned: 9 / 9` 확인 → `CREATE TABLE ... AS FROM orders ORDER BY order_date`로 재작성 → `4 / 9`로 줄었는지 확인. 매일 적재하는 테이블이라면 적재 SQL에 `ORDER BY`를 넣는 것이 조치입니다.
+날짜를 기준으로 정렬한 복사본에서 읽는 행 그룹 수가 줄어드는지 확인합니다. 실행 계획에서 `Row Groups Scanned`를 비교하세요.
+
+같은 `shop.duckdb`에서 실행합니다. 정렬 비용과 조회 비용을 섞지 않도록 테이블을 만든 뒤 두 조회만 비교합니다.
+
+```sql
+CREATE TABLE lab67_sorted AS SELECT * FROM orders ORDER BY order_date;
+CHECKPOINT;
+EXPLAIN ANALYZE SELECT sum(amount) FROM orders WHERE order_date >= DATE '2025-06-01';
+EXPLAIN ANALYZE SELECT sum(amount) FROM lab67_sorted WHERE order_date >= DATE '2025-06-01';
+WITH a AS (
+  SELECT count(*) n, sum(amount) s FROM orders WHERE order_date >= DATE '2025-06-01'
+), b AS (
+  SELECT count(*) n, sum(amount) s FROM lab67_sorted WHERE order_date >= DATE '2025-06-01'
+)
+SELECT a.n > 0 AND a.n = b.n AND a.s = b.s AS same_result FROM a, b;
+DROP TABLE lab67_sorted;
+```
+
+`same_result`가 참일 때만 결과를 비교하세요. 필터를 `2024-01-01`로 바꿔 다시 실행하면 거의 모든 행이 필요합니다. 이때도 정렬 효과가 남는지 확인하세요. 스캔 수가 표시되지 않는 버전에서는 [01강의 통계 조회](01-storage.md)로 날짜 범위를 대조합니다.
 
 ## 6. 제약사항과 주의점
 
