@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, ".site-src")
 
 # 사이트 원본에서 제외할 경로(저장소 루트 기준 첫 구성 요소)와 이름
-SKIP_TOP = {".git", ".github", ".site-src", "site", ".venv", "venv", "lab-workspaces", ".lab-status"}
+SKIP_TOP = {".git", ".github", ".site-src", "site", ".venv", "venv", "lab-workspaces", ".lab-status", "overrides"}
 SKIP_NAMES = {"__pycache__", ".terraform", ".terragrunt-cache", ".DS_Store", "mkdocs.yml"}
 
 # 코스 디렉터리 안에서 앞쪽에 둘 항목. 나머지는 이름순.

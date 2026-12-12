@@ -97,11 +97,18 @@ def rel_link(src, dst):
     return os.path.relpath(dst, src.parent).replace(os.sep, "/")
 
 
+def step_target(heading):
+    """명시한 절 주소를 우선하고, 나머지는 MkDocs와 같은 방식으로 만든다."""
+    label = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", heading)
+    explicit = re.search(r" \{ *#([\w-]+) *\}$", label)
+    if explicit:
+        return label[:explicit.start()], explicit[1]
+    from pymdownx.slugs import slugify
+    return label, slugify(case="lower")(label.replace("`", ""), "-")
+
+
 def lesson_index(out_dir, course, lab):
     """Build deep links on the site copy only. Keep the source lesson URLs intact."""
-    # Use the site's own heading IDs so old bookmarks and new links agree.
-    from pymdownx.slugs import slugify
-    slug = slugify(case="lower")
     guide = out_dir / course / "labs/basics.md"
     if not guide.is_file():
         return None
@@ -120,21 +127,29 @@ def lesson_index(out_dir, course, lab):
         target = rel_link(guide, page)
         rows = []
         skip = {i for block in parse_blocks(text) for i in range(block.open_line, block.close_line+1)}
-        headings = [line.lstrip("#").strip() for i, line in enumerate(text.splitlines())
+        lines = text.split("\n")
+        headings = [line.lstrip("#").strip() for i, line in enumerate(lines)
                     if i not in skip and re.match(r"^#{2,5} ", line)]
         steps = [h for h in headings if re.match(r"(?:LAB|실습)\s*\d", h, re.I)]
         if not steps:
-            steps = [h for h in headings if re.match(r"(?:\d+\.\s*LAB\b|V\d+)", h)]
+            steps = [h for h in headings if re.match(r"(?:\d+\.\s*LAB\b|V\d+)", h)
+                     or re.search(r" \{ *#\d+-lab *\}$", h)]
         for heading in steps:
-            label = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", heading)
-            anchor = slug(label.replace("`", ""), "-")
+            label, anchor = step_target(heading)
             rows.append(f"- [{label}]({target}#{anchor})")
         key = src.stem.split("-")[0].lower()
         back = rel_link(page, guide)
         shortcut = f"[과정별 실습 단계]({back}#steps)"
         if key in examples:
             shortcut = f"[로컬 예제와 예상 출력]({back}#local-{key}) · " + shortcut
-        text = text[:first.end()] + "\n\n" + shortcut + text[first.end():]
+        # 실습 링크 위치를 지정하지 않은 기존 강의는 제목 아래에 둔다.
+        marker = next((i for i, line in enumerate(lines)
+                       if i not in skip and line == "<!-- lab-links -->"), None)
+        if marker is None:
+            text = text[:first.end()] + "\n\n" + shortcut + text[first.end():]
+        else:
+            lines[marker] = shortcut
+            text = "\n".join(lines)
         page.write_text(text, encoding="utf-8")
         label = re.sub(r"[\[\]`]", "", title)
         if len(rows) == 1 and re.match(r"\d+\.\s*LAB\b", steps[0]):

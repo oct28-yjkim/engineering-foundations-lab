@@ -54,12 +54,18 @@ TERMS = [
 ]
 TERM_RES = [(re.compile(p), s) for p, s in TERMS]
 
+
+def section(title, anchor):
+    """제목을 바꿔도 기존 절 주소를 명시한 H2는 같은 학습 요소로 인식한다."""
+    return re.compile(r"^## (?:" + title + r"|.+ \{ *#" + anchor + r" *\}$)", re.M)
+
+
 ELEMENTS = [
-    ("개념", re.compile(r"^## 1\. (쉬운 말|.*에서의 이름)", re.M)),
-    ("구조", re.compile(r"^## 2\. 구조", re.M)),
-    ("흐름", re.compile(r"^## 3\. .*흐름", re.M)),
-    ("제약", re.compile(r"^## \d+\. 제약", re.M)),
-    ("LAB", re.compile(r"^## \d+\. LAB", re.M)),
+    ("개념", section(r"1\. (쉬운 말|.*에서의 이름)", r"1-쉬운-말로-먼저")),
+    ("구조", section(r"2\. 구조", r"2-구조(?:-[\w-]+)?")),
+    ("흐름", section(r"3\. .*흐름", r"3-동작-흐름(?:-[\w-]+)?")),
+    ("제약", section(r"\d+\. 제약", r"\d+-제약사항과-주의점")),
+    ("LAB", section(r"\d+\. LAB", r"\d+-lab")),
 ]
 CAPTION = re.compile(r"^\*\*그림 [0-9A-Za-z]+-[0-9]+\. (물리 구조|논리 구조|동작 흐름|상태 변화): .+\*\*\s*$")
 NOT_APPLICABLE = re.compile(r"(물리|논리) 구조: 해당 없음")

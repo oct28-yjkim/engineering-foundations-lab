@@ -57,6 +57,17 @@ class ContentLintTest(unittest.TestCase):
     def test_good_lesson_has_all_elements(self):
         self.assertTrue(all(cl.lesson_status(GOOD).values()), cl.lesson_status(GOOD))
 
+    def test_section_anchors_keep_natural_headings_checkable(self):
+        article = (GOOD.replace("1. 쉬운 말로 먼저", "저장하는 곳 { #1-쉬운-말로-먼저 }")
+                   .replace("2. 구조", "저장 위치 { #2-구조-한-장으로-보기 }")
+                   .replace("3. 동작 흐름", "요청 순서 { #3-동작-흐름 }")
+                   .replace("5. LAB", "직접 실행하기 { #5-lab }")
+                   .replace("6. 제약사항과 주의점", "운영할 때 { #6-제약사항과-주의점 }"))
+        self.assertTrue(all(cl.lesson_status(article).values()))
+        self.assertFalse(cl.lesson_status(article.replace("#5-lab", "#5-lab-test"))["LAB"])
+        self.assertFalse(cl.lesson_status(article.replace("## ", "### "))["구조"])
+        self.assertFalse(cl.lesson_status(article.replace("sequenceDiagram", ""))["흐름"])
+
     def test_missing_caption_and_flow(self):
         st = cl.lesson_status("## 1. 쉬운 말로 먼저\n## 2. 구조\n## 3. 동작 흐름\n")
         self.assertFalse(st["흐름"])

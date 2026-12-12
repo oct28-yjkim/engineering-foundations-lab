@@ -9,9 +9,32 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import prepare_site as site  # noqa: E402
+from lab import site as lab_site  # noqa: E402
 
 
 class NavigationTest(unittest.TestCase):
+    def test_lab_links_and_section_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            course = root / "demo"
+            (course / "labs").mkdir(parents=True)
+            (course / "lessons").mkdir()
+            guide = course / "labs/basics.md"
+            guide.write_text('# 데모\n\n목차\n\n<a id="local-00"></a>\n', encoding="utf-8")
+            article = course / "lessons/00-article.md"
+            regular = course / "lessons/01-regular.md"
+            fenced = "```html\n<!-- lab-links -->\n```"
+            article.write_text("# 글\n\n사례\n\n" + fenced +
+                               "\n\n## 실행하기 { #5-lab }\n\n<!-- lab-links -->\n", encoding="utf-8")
+            regular.write_text("# 기본\n\n소개\n", encoding="utf-8")
+            with patch.object(lab_site, "ROOT", root):
+                lab_site.lesson_index(root, "demo", {})
+            text = article.read_text(encoding="utf-8")
+            self.assertIn(fenced, text)
+            self.assertIn("{ #5-lab }\n\n[로컬 예제와 예상 출력]", text)
+            self.assertIn("00-article.md#5-lab)", guide.read_text(encoding="utf-8"))
+            self.assertIn("# 기본\n\n[과정별 실습 단계]", regular.read_text(encoding="utf-8"))
+
     def test_guide_uses_parent_and_ignores_extra_text(self):
         with tempfile.TemporaryDirectory() as root, patch.object(site, "ROOT", root):
             Path(root, "STUDY_GUIDE.md").write_text(
