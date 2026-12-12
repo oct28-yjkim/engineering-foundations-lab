@@ -113,6 +113,8 @@ API를 켜면 서비스 에이전트(Google이 관리하는 서비스 계정)가
 
 ### LAB 0-3. 월 $10 예산 알림
 
+아래는 달러 결제 예시입니다. [예산 통화는 결제 계정 통화와 일치해야 합니다](https://docs.cloud.google.com/billing/docs/reference/budget/rest/v1/billingAccounts.budgets). 원화 계정이면 실행 전에 금액과 이름을 함께 바꾸세요. 예를 들어 `--budget-amount=5000KRW`, `--display-name=efl-monthly-5000krw`로 지정할 수 있습니다. 알림은 지연될 수 있습니다.
+
 <!-- lab: paid tier=cloud -->
 ```bash
 gcloud billing budgets create --billing-account="$BILLING_ACCOUNT" \

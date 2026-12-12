@@ -54,9 +54,9 @@ flowchart LR
 | 클러스터 관리 수수료 | $0.10/시간 (연장 지원 $0.60) | **결제 계정당 월 $74.40 크레딧** = 존 클러스터 1개 상시 | [GKE 요금](https://cloud.google.com/kubernetes-engine/pricing) |
 | 노드 e2-medium × 2 | 약 $0.0335/시간 × 2 | 체험 크레딧 | [VM 요금](https://cloud.google.com/compute/vm-instance-pricing) |
 | 노드 부팅 디스크 pd-balanced 30GB × 2 | GB당 월 $0.10 → 시간당 약 $0.008 | — | [디스크 요금](https://cloud.google.com/compute/disks-image-pricing) |
-| Cloud NAT | 노드 2대 × $0.0014/시간 + $0.045/GiB | — | [Cloud NAT 요금](https://cloud.google.com/nat/pricing) |
+| Cloud NAT | 노드 2대 × $0.0014/시간 + 외부 IP 1개 $0.005/시간 + $0.045/GiB | — | [Cloud NAT 요금](https://cloud.google.com/nat/pricing) |
 
-**합계 약 $0.08/시간**(관리 수수료가 크레딧으로 상쇄될 때). 크레딧을 다른 클러스터가 이미 쓰고 있으면 +$0.10/시간입니다.
+**고정분 약 $0.083/시간**입니다. 관리비 크레딧을 소진하면 시간당 $0.10가 추가됩니다. NAT 처리량, 전송, 로그, 업그레이드 중 임시 노드는 별도입니다.
 
 ## 3. 준비
 
@@ -110,6 +110,8 @@ kubectl get pods -A -o wide | head                       # Pod IP 10.64.x (보�
 ```
 
 ### LAB 3-3. 워크로드와 노드 풀 크기 조정
+
+파드의 Ready 개수와 실제 요청 성공을 구분하세요. [08강 준비 검사](../../gcp-reliability/lessons/08-rollout.md)와 [선택 실습](../../gcp-reliability/practice.md)에서 변경 도중 요청을 계속 보낼 수 있습니다. [10강](../../gcp-reliability/lessons/10-node-upgrade.md)에서 퇴거와 노드 소실도 비교합니다.
 
 <!-- lab: paid tier=cloud -->
 ```bash

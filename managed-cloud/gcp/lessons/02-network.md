@@ -49,10 +49,10 @@ flowchart LR
 | 리소스 | 요금(us-central1) | 무료 혜택 | 공식 요금 |
 | --- | --- | --- | --- |
 | VPC·서브넷·방화벽 규칙·Cloud Router | 무료 | — | [VPC 요금](https://cloud.google.com/vpc/pricing) |
-| Cloud NAT | **VM당 $0.0014/시간**(32대 이상은 $0.044 상한) + 처리 $0.045/GiB | 체험 크레딧 | [Cloud NAT 요금](https://cloud.google.com/nat/pricing) |
+| Public NAT | VM당 $0.0014/시간(32대 초과 시 게이트웨이 $0.044/시간) + 사용 외부 IP당 $0.005/시간 + 처리 $0.045/GiB | 전송료 별도 | [Cloud NAT 요금](https://cloud.google.com/nat/pricing) |
 | VPC Flow Logs | 생성 로그 GiB당 과금(실습량 미미) | 로그 월 50GiB 무료와 별도 | [VPC 요금](https://cloud.google.com/vpc/pricing) |
 
-**VM이 없으면 Cloud NAT 시간 요금도 0원**입니다(사용하는 VM 수 기준). 그래서 GCP는 NAT를 켜 둬도 AWS·Azure처럼 시간당 $0.045가 나가지 않습니다.
+VM 수에 비례하는 부분과 NAT에 할당된 외부 IP 요금을 구분합니다. 사용 IP가 하나이면 IP만 시간당 $0.005입니다. VPC Flow Logs와 방화벽 기록도 생성과 저장에 각각 비용이 들 수 있습니다. [상세 계산](../../shared/cost.md#gcp)을 확인합니다.
 
 ## 3. LAB
 
@@ -139,7 +139,7 @@ gcloud logging read "resource.type=gce_subnetwork AND logName:\"compute.googleap
 
 ## 4. 정리
 
-03 GKE를 이어서 하면 지우지 않습니다. VM이 없으면 NAT·VPC 모두 시간 요금이 0원이라 남겨 둬도 됩니다. 지울 때는:
+03강을 바로 이어서 할 때만 유지하세요. 사용 외부 IP, 네트워크 로그, 남은 VM을 확인하고 다음 순서로 정리합니다.
 
 <!-- lab: paid tier=cloud -->
 ```bash

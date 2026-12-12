@@ -136,6 +136,7 @@
 | --- | --- | --- |
 | [AWS 운영](managed-cloud/aws/environment.md) | [연습용 계정에서 비용이 늘면 어떻게 알 수 있을까요?](managed-cloud/aws/lessons/00-account-guardrails.md) | AWS 계정, 과금 가능 |
 | [GCP 운영](managed-cloud/gcp/environment.md) | [연습용 자원과 비용을 어떤 프로젝트에 모을까요?](managed-cloud/gcp/lessons/00-project-guardrails.md) | GCP 계정, 과금 가능 |
+| [GCP 운영 심화](managed-cloud/gcp-reliability/README.md) | [배포할 때만 주문 조회가 한 번 실패하는 이유는 무엇일까요?](managed-cloud/gcp-reliability/lessons/08-rollout.md) | 로컬 Python, 계정 없이 0원 |
 | [Azure 운영](managed-cloud/azure/environment.md) | [실습이 끝나면 어떤 자원을 함께 지워야 할까요?](managed-cloud/azure/lessons/00-subscription-guardrails.md) | Azure 구독, 과금 가능 |
 
 ## AI를 배우고 앱에 연결하기

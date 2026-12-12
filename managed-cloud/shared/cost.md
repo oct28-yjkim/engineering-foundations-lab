@@ -51,14 +51,22 @@
 | 강의 | 과금 리소스 | 단가 | 1시간 예상 | 공식 요금 |
 | --- | --- | --- | --- | --- |
 | 00·01 | 프로젝트·예산·IAM | 무료 | 0원 | — |
-| 02 | Cloud NAT (VM 없으면 시간 요금 0) | VM당 $0.0014/시간 + $0.045/GiB | 0원 (2-4 선택 시 e2-micro 무료 대상) | [Cloud NAT](https://cloud.google.com/nat/pricing) |
-| 03 | GKE 관리 수수료 + e2-medium×2 + pd-balanced 30GB×2 + NAT | $0.10(크레딧 상쇄) + 약 $0.0335×2 + 약 $0.008 + $0.003 | 약 $0.08 | [GKE](https://cloud.google.com/kubernetes-engine/pricing) · [VM](https://cloud.google.com/compute/vm-instance-pricing) |
+| 02 | Public NAT | VM당 $0.0014/시간(32대 이하) + 사용 외부 IP당 $0.005/시간 + $0.045/GiB | 사용 IP와 VM 수에 따라 달라짐 | [Cloud NAT](https://cloud.google.com/nat/pricing) |
+| 03 | GKE 관리비 + e2-medium 2대 + pd-balanced 각 30GiB + NAT | 관리비 차감 후 $0.03350571×2 + $0.000136986×60 + $0.0014×2 + $0.005 | 약 $0.083 | [GKE](https://cloud.google.com/kubernetes-engine/pricing) · [VM](https://cloud.google.com/products/compute/pricing/general-purpose) · [디스크](https://cloud.google.com/compute/disks-image-pricing) |
 | 04 | Cloud SQL db-f1-micro + SSD 10GB (+클론) | $0.0105/시간 (HA $0.021), SSD 약 $0.17/GiB-월 | 약 $0.013 (+$0.013) | [Cloud SQL](https://cloud.google.com/sql/pricing) |
 | 05 | 로그·지표·알림 | 로그 50GiB/월 무료 | 0원~수 센트 | [Observability](https://cloud.google.com/stackdriver/pricing) |
 | 06 | 조회 API | 무료 | 0원 | — |
-| 07 | 03·04 유지 | — | 약 $0.09 | — |
+| 07 | 03·04 유지 | — | 약 $0.096 | — |
 
-**코스 전체(하루): 약 $0.5~1.** GKE 크레딧은 존 클러스터 1개에만 적용됩니다. 리전 클러스터나 두 번째 클러스터는 $0.10/시간이 그대로 나갑니다.
+### GCP 비용을 시간으로 계산하기
+
+2026-12-13 확인. [운영 심화 08~21강](../gcp-reliability/README.md)의 로컬 실습은 0원입니다. 아래는 선택 실습을 위해 기본 강의의 자원을 유지할 때의 예산 예시입니다.
+
+- GKE 관리비는 결제 계정당 매월 $74.40까지 지원됩니다. 존 Standard와 Autopilot의 관리비에 적용하며 노드·디스크와 리전 Standard 관리비에는 적용되지 않습니다. 크레딧이 없으면 시간당 $0.10을 더합니다.
+- **실습 1회**에 GKE 2시간, DB 원본 2시간, 복구용 클론 30분, NAT 처리량 1GiB를 가정합니다. 합계는 $0.08303 × 2 + $0.01283 × 2.5 + $0.045 ≈ **$0.243**입니다. 달러당 1,500원 가정 시 세전 약 365원, 같은 실습 네 번은 약 1,459원입니다. 크레딧 소진 시 1회 약 665원입니다. 신규 체험 크레딧 차감 전 금액입니다.
+- 두 노드와 DB 원본을 **24시간 더 유지하면 약 $2.30**이 추가됩니다. 네트워크 전송, 백업, 임시 추가 노드, 로그와 환율 차이는 별도입니다. 서울 리전 가격은 각 요금표에서 다시 선택하세요.
+- [VPC 흐름 및 방화벽 로그](https://cloud.google.com/vpc/pricing)는 첫 구간 생성 비용이 $0.25/GiB입니다. [Cloud Logging의 네트워크 로그](https://cloud.google.com/products/observability/pricing)에 저장하면 $0.25/GiB가 추가됩니다. 일반 로그의 월 50GiB 무료 한도와 구별합니다.
+- 실습 종료 시 클론과 원본, 클러스터, 디스크, NAT와 외부 IP를 확인하고 [06강](../gcp/lessons/06-cost.md)에서 잔여 자원을 점검합니다. 예산 알림만으로 지출이 자동 차단되지 않습니다.
 
 ## Azure
 

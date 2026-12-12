@@ -2,6 +2,8 @@
 
 [← GCP 06](06-cost.md) · [GCP 코스](../README.md) · [공통 강의 07](../../shared/lessons/07-incident-response.md)
 
+> [운영 심화 08~21강](../../gcp-reliability/README.md)은 별도 로컬 실습입니다. 07강에서 프로젝트를 정리한 뒤 시작하세요. [배포 기록지](../../gcp-reliability/runbook.md)에 작업 전후의 주문 수와 오류, 복구 시각을 남깁니다.
+
 **한 줄 요약:** 03의 GKE와 04의 Cloud SQL이 살아 있는 상태에서 D1~D5 장애를 일으키고 관찰·회복을 기록합니다. 끝나면 **프로젝트를 삭제**해 코스 리소스를 한 번에 정리합니다.
 
 ## 1. GCP에서 장애를 볼 곳
@@ -59,7 +61,7 @@ flowchart LR
 
 ## 2. 실습 비용
 
-03(약 $0.08/시간)과 04(약 $0.013/시간)를 켜 둔 시간만큼입니다. 훈련 40분이면 약 **$0.07**입니다.
+03(약 $0.083/시간)과 04(약 $0.013/시간)를 켜 둔 시간만큼입니다. 훈련 40분의 고정분은 약 **$0.064**입니다. [관리비 크레딧과 추가 요금](../../shared/cost.md#gcp)을 확인하세요.
 
 ## 3. 준비
 
@@ -104,12 +106,19 @@ MIG가 같은 이름의 VM을 다시 만듭니다(`operationType: insert`, `user
 
 ### D2. Cloud SQL 재시작과 연결 끊김 시간
 
+04강의 실습 DB에서만 진행합니다. 새 연결마다 시각과 쿼리 결과를 기록합니다. 연결 제한 시간과 쿼리 실행 시간이 더해지므로 실패 횟수에 2초를 곱하는 대신 출력 시각을 비교하세요. 마지막 세 표본이 연속 성공인지, 원본에 주문 100건이 남았는지도 확인합니다. [재시작과 복구 판정](../../gcp-reliability/lessons/14-recovery.md)
+
 <!-- lab: paid tier=cloud -->
 ```bash
 export PGPASSWORD="$PGPASS_LAB" PGUSER=postgres PGDATABASE=postgres PGSSLMODE=require
-( for i in $(seq 1 90); do printf '%s ' "$(date +%T)"; psql -h "$PGHOST" -tAc "select 'ok'" 2>&1 | head -1; sleep 2; done ) > /tmp/d2.log &
-sleep 6; gcloud sql instances restart "$SQL" --quiet; sleep 20; kill %1 2>/dev/null
-grep -v ' ok$' /tmp/d2.log | sed -n '1p;$p'
+probe_log=$(mktemp)
+( export PGCONNECT_TIMEOUT=3; for i in $(seq 1 90); do printf '%s ' "$(date +%T)"; psql -h "$PGHOST" -tAc "select 'ok'" 2>&1 | head -1; sleep 2; done ) > "$probe_log" &
+probe_pid=$!
+sleep 6; gcloud sql instances restart "$SQL" --quiet; sleep 20
+kill "$probe_pid" 2>/dev/null || true
+wait "$probe_pid" 2>/dev/null || true
+cat "$probe_log"
+rm -f "$probe_log"
 gcloud sql operations list --instance="$SQL" --limit=3 --format='table(operationType, status, startTime, endTime)'
 ```
 
@@ -140,11 +149,9 @@ gcloud compute regions describe "$REGION" --flatten=quotas \
   --format='table(quotas.metric, quotas.limit, quotas.usage)' | grep -E '^(METRIC|CPUS|E2_CPUS|IN_USE_ADDRESSES|SSD_TOTAL_GB) '
 gcloud compute project-info describe --flatten=quotas \
   --format='table(quotas.metric, quotas.limit, quotas.usage)' | grep -E '^(METRIC|CPUS_ALL_REGIONS|NETWORKS|FIREWALLS) '
-gcloud container clusters resize "$CLUSTER" --node-pool=default-pool --num-nodes=40 --zone="$ZONE" --async --quiet 2>&1 | tail -2
-gcloud container clusters resize "$CLUSTER" --node-pool=default-pool --num-nodes=2 --zone="$ZONE" --quiet
 ```
 
-신규 체험 계정은 `CPUS_ALL_REGIONS`가 작아(보통 12~32) 40노드 요청이 `QUOTA_EXCEEDED` 류로 거부되거나 일부만 만들어집니다. 바로 2대로 되돌립니다.
+D4는 조회만 합니다. 각 행의 limit에서 usage를 빼고, 추가 노드가 요구하는 리전별 CPU와 디스크 여유를 대조하세요. 예를 들어 두 노드를 유지하면서 한 대를 더 만들 때는 부팅 디스크 30GiB가 더 필요합니다. 할당량이 남아도 해당 존에 실제 재고가 부족할 수 있습니다. [16강](../../gcp-reliability/lessons/16-autoscaling.md)에서 노드를 늘리지 않고도 확장 시 DB 한도를 계산할 수 있습니다.
 
 | 오류 문구 | 원인 | 대응 |
 | --- | --- | --- |
@@ -161,7 +168,7 @@ gcloud logging read "logName=\"projects/$PROJECT/logs/cloudaudit.googleapis.com%
   --format='table(timestamp, protoPayload.resourceName.basename(), protoPayload.authenticationInfo.principalEmail)'
 ```
 
-D1에서 내가 지운 기록(내 계정)과, D4 축소 때 GKE가 지운 기록(`...@container-engine-robot.iam.gserviceaccount.com` 등 서비스 에이전트)이 구분됩니다.
+D1의 삭제 시각, 대상 VM과 실행 주체를 비교합니다. 03강의 축소가 조회 범위 안에 있다면 서비스 에이전트의 기록과 대조합니다. D4에서는 삭제 기록이 생기지 않습니다.
 
 ## 5. 회복 확인 체크리스트
 

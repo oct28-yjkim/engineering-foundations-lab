@@ -67,7 +67,7 @@ NAME_TITLES = {
     "dl-paper-lab": "DL 논문 실험", "llm-paper-lab": "LLM 논문 실험",
     "ml-paper-lab": "ML 논문 실험", "gpu-capacity-planning": "GPU 용량 계획",
     "distributed-training": "분산 학습 인프라", "cloud-gpu-serving": "클라우드 GPU 서빙",
-    "aws": "AWS", "gcp": "GCP", "azure": "Azure",
+    "aws": "AWS", "gcp": "GCP", "gcp-reliability": "GCP 운영 심화", "azure": "Azure",
     "litellm": "LiteLLM", "benchmarks": "벤치마크", "dl-systems": "DL 시스템(CMU 10-414)",
     "efficient-ai": "효율적 AI (MIT 6.5940)",
     "okta": "Okta", "ceph": "Ceph",
