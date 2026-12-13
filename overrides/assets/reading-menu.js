@@ -5,12 +5,17 @@
   const button = sidebar.querySelector(".reading-toggle");
   const menu = sidebar.querySelector("#reading-menu");
   const resources = menu.querySelector(".reading-resources");
+  const categories = menu.querySelector(".reading-categories");
   const wide = window.matchMedia("(min-width: 960px)");
   const expanded = () => button.getAttribute("aria-expanded") === "true";
   const setExpanded = value => button.setAttribute("aria-expanded", String(value));
   button.hidden = false;
   button.addEventListener("click", () => setExpanded(!expanded()));
   sidebar.addEventListener("keydown", event => {
+    if (event.key === "Escape" && wide.matches && categories.open) {
+      categories.open = false;
+      categories.querySelector("summary").focus();
+    }
     if (event.key === "Escape" && !wide.matches && expanded()) {
       setExpanded(false);
       button.focus();
@@ -29,7 +34,6 @@
     link,
     heading: document.getElementById(decodeURIComponent(link.hash.slice(1)))
   })).filter(item => item.heading);
-  if (!sections.length) return;
   const header = document.querySelector(".md-header");
   const footer = document.querySelector(".md-footer");
   let current;
@@ -43,7 +47,7 @@
       next = item.link;
     }
     // A short final section may never reach the top of the viewport.
-    if (window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
+    if (sections.length && window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
       next = sections[sections.length - 1].link;
     }
     const changed = current !== next;
@@ -54,10 +58,11 @@
     }
     if (!wide.matches) return;
     const bottom = footer?.getBoundingClientRect().top ?? innerHeight;
-    const room = bottom < innerHeight ? Math.floor(bottom - menu.getBoundingClientRect().top - 10) + "px" : "";
+    const room = bottom < innerHeight || categories.open
+      ? Math.floor(Math.min(bottom, innerHeight) - menu.getBoundingClientRect().top - 10) + "px" : "";
     const resized = room !== menu.style.getPropertyValue("--menu-room");
     if (resized) menu.style.setProperty("--menu-room", room);
-    if ((!changed && !resized) || menu.contains(document.activeElement)) return;
+    if (categories.open || (!changed && !resized) || menu.contains(document.activeElement)) return;
     // Scroll only the sidebar when the highlighted row moves out of view.
     if (!current) {
       menu.scrollTop = 0;
@@ -75,6 +80,8 @@
     requestAnimationFrame(update);
   }
   window.addEventListener("scroll", schedule, { passive: true });
+  categories.addEventListener("toggle", schedule);
+  wide.addEventListener("change", () => { categories.open = false; });
   window.addEventListener("resize", schedule);
   new ResizeObserver(schedule).observe(sidebar.parentElement);
   schedule();
