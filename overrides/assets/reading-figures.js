@@ -1,5 +1,31 @@
 // Material replaces each Mermaid source block asynchronously, including on theme changes.
 (() => {
+  // With scripting disabled every route remains visible in source order.
+  for (const view of document.querySelectorAll(".diagram-view")) {
+    const controls = view.querySelector(".dv-controls");
+    if (!controls) continue;
+    const parts = view.querySelectorAll(".dv-part");
+    const [previous, next] = controls.querySelectorAll("button");
+    const count = controls.querySelector("span");
+    let current = 0;
+    function show(index) {
+      current = Math.max(0, Math.min(index, parts.length - 1));
+      parts.forEach((part, i) => { part.hidden = i !== current; });
+      count.textContent = (current + 1) + " / " + parts.length;
+      previous.disabled = current === 0;
+      next.disabled = current === parts.length - 1;
+    }
+    previous.addEventListener("click", () => show(current - 1));
+    next.addEventListener("click", () => show(current + 1));
+    controls.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      show(current + (event.key === "ArrowLeft" ? -1 : 1));
+      (next.disabled ? previous : next).focus({ preventScroll: true });
+    });
+    show(0);
+    controls.hidden = false;
+  }
   const pictures = document.querySelectorAll(".reading-figure");
   const sizes = new WeakMap();
   const resize = new ResizeObserver(entries => {
@@ -50,6 +76,7 @@
       resize.observe(frame);
       layout();
     }
+    frame.closest("details")?.addEventListener("toggle", mount);
     new MutationObserver(mount).observe(frame, { childList: true });
     mount();
   }
