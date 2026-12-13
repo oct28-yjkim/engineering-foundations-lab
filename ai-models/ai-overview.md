@@ -6,6 +6,8 @@
 
 ## AI 카테고리
 
+[AI Engineering from Scratch 학습 지도](../ai-agents/ai-engineering/roadmap.md)에서 원본 20단계와 아래 네 분야를 연결해 볼 수 있습니다. [한국어 실습 8강](../ai-agents/ai-engineering/README.md) · [원문 542편 찾기](../ai-agents/ai-engineering/catalog.md)
+
 AI 영역은 최상위 카테고리 4개로 나뉩니다. 선수 기초와 Chip Huyen의 [AI Engineering 3계층](https://newsletter.pragmaticengineer.com/p/the-ai-engineering-stack)(모델 개발 · 인프라 · 애플리케이션 개발)에 맞춰 나눕니다.
 
 | 카테고리 | 계층 | 코스 |
@@ -13,7 +15,7 @@ AI 영역은 최상위 카테고리 4개로 나뉩니다. 선수 기초와 Chip 
 | [AI 모델 원리](README.md) | 선수 기초 + 모델 개발 | [수학 기초](math/README.md), [로드맵](roadmap.md), [ML](ml-paper-lab/README.md)·[DL](dl-paper-lab/README.md)·[LLM](llm-paper-lab/README.md) 논문 실험, [CME295 강의](cme295/README.md), [CS336 직접 구현](cs336/README.md), [CS25 연구 강연](cs25/README.md) |
 | [MLOps](../ai-mlops/README.md) | 인프라: 데이터·학습 | [ML 시스템 설계](../ai-mlops/ml-systems/README.md), [Kubeflow](../ai-mlops/kubeflow/README.md), [GPT-2 × Kubeflow](../ai-mlops/kubeflow/llm/README.md), [GPU 용량 계획](../ai-mlops/gpu-capacity-planning/README.md), [분산 학습 인프라](../ai-mlops/distributed-training/README.md), [DL 시스템](../ai-mlops/dl-systems/README.md) |
 | [AI 추론](../ai-inference/README.md) | 인프라: 서빙·관측 | [vLLM](../ai-inference/vllm/README.md), [llm-d](../ai-inference/llm-d/README.md), [LiteLLM](../ai-inference/litellm/README.md), [효율적 AI](../ai-inference/efficient-ai/learning-path.md), [GPT-2 구현→배포](../ai-inference/vllm/gpt2/README.md), [GPU 관측](../ai-inference/gpu-observability/README.md), [클라우드 GPU 서빙](../ai-inference/cloud-gpu-serving/README.md) |
-| [AI 에이전트](../ai-agents/README.md) | 애플리케이션 개발 | [MCP](../ai-agents/mcp/README.md), [MCP Gateway & Registry](../ai-agents/mcp-gateway-registry/README.md), [온톨로지](../ai-agents/ontology/README.md) |
+| [AI 에이전트](../ai-agents/README.md) | 애플리케이션 개발 | [MCP](../ai-agents/mcp/README.md), [MCP Gateway & Registry](../ai-agents/mcp-gateway-registry/README.md), [온톨로지](../ai-agents/ontology/README.md), [RAG 평가](../ai-agents/rag-evaluation/README.md), [AI 엔지니어링 실습](../ai-agents/ai-engineering/README.md) |
 
 ## 처음 시작하는 경로
 

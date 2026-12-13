@@ -1,5 +1,7 @@
 # MCP Gateway & Registry · 서버 등록과 도구 호출
 
+[서울과 부산의 수량을 조회한 뒤 언제 멈춰야 할까요?](../ai-engineering/lessons/06-agent-loop.md) · [재고 예약 승인 실습](../ai-engineering/lessons/07-approval.md)
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [AI 에이전트](../README.md) · [GitHub 원본 프로젝트](https://github.com/agentic-community/mcp-gateway-registry)
 
 레지스트리는 서버와 도구의 목록을 관리합니다. 게이트웨이는 앱을 사용하는 사람의 권한을 확인하고 요청을 해당 서버로 보냅니다. 이 과정에서는 서울과 부산의 재고를 조회하는 예제로 두 역할을 살펴봅니다.

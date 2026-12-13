@@ -21,6 +21,7 @@
 
 ## 새로 올라온 글
 
+- [JSON 형식은 맞는데 왜 반품 접수가 거절될까요?](ai-agents/ai-engineering/lessons/01-structured-output.md) · [AI 엔지니어링 실습 8강](ai-agents/ai-engineering/README.md) · [AI Engineering from Scratch 20단계](ai-agents/ai-engineering/roadmap.md)
 - [이름이 같은 재고 조회 도구 두 개를 어떻게 구별할까요?](ai-agents/mcp-gateway-registry/lessons/00-virtual-tools.md) · [MCP Gateway & Registry 실습](ai-agents/mcp-gateway-registry/README.md) · [GitHub 원본](https://github.com/agentic-community/mcp-gateway-registry)
 - [재고 조회를 4배 빠르게 해도 주문은 왜 그대로일까요?](observability/distributed-performance/lessons/00-orders.md) · [분산 시스템 성능 분석 16강](observability/distributed-performance/README.md) · [Docker 주문 실습](observability/distributed-performance/labs/stack.md)
 - [캐시 적중률은 99%인데 DB 조회는 왜 100번과 1번일까요?](managed-cloud/aws-reliability/lessons/23-cache.md) · [AWS 운영 심화 6강](managed-cloud/aws-reliability/README.md)

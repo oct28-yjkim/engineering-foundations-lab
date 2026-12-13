@@ -6,6 +6,8 @@
 
 ## 지금 하려는 일부터 시작하기
 
+한 사례로 검색과 도구 실행을 함께 배우려면 [AI 엔지니어링 실습 8강](ai-engineering/README.md)을 읽어 보세요. [AI Engineering from Scratch 학습 지도](ai-engineering/roadmap.md)와 [원문 542편의 한국어 목차](ai-engineering/catalog.md)도 함께 볼 수 있습니다.
+
 | 하려는 일 | 먼저 열 문서 | 확인할 결과 |
 | --- | --- | --- |
 | 앱에서 도구를 한 번 불러 보기 | [MCP 첫 호출](mcp/lessons/00-overview-first-call.md) | 도구 목록을 받은 뒤 `widget-a`의 수량 7을 확인합니다. |
@@ -21,6 +23,7 @@
 | [MCP Gateway & Registry](mcp-gateway-registry/README.md) | 로컬 실습 1강, 약 15분 · 별도 온보딩 안내 | 실습은 Python 3.9 이상, 실제 등록은 테스트 환경과 권한 필요 |
 | [온톨로지](ontology/README.md) | [고객·주문·상품의 관계](ontology/learning-path.md) · 8강, 약 20시간 | [Python, Fuseki 실습은 Docker](ontology/labs/README.md) |
 | [RAG 평가](rag-evaluation/README.md) | [반품 규정과 답변 비교](rag-evaluation/lessons/00-retrieval-and-answer.md) · 1강, 약 15분 | Python 3.9 이상, 모델 호출 없음 |
+| [AI 엔지니어링 실습](ai-engineering/README.md) | [반품 요청 검증](ai-engineering/lessons/01-structured-output.md)부터 [중복 예약 방지](ai-engineering/lessons/08-recovery.md)까지 8강 | Python 3.9 이상과 SQLite |
 
 ## 다른 카테고리와의 연결
 

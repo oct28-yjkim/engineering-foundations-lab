@@ -18,4 +18,6 @@ python3 ai-agents/rag-evaluation/labs/evaluate.py
 
 ## 다음 실험
 
+같은 규정을 직접 나눠 검색하려면 [03강 문서 분할](../ai-engineering/lessons/03-chunking.md) → [04강 재순위](../ai-engineering/lessons/04-reranking.md) → [05강 검색과 인용 채점](../ai-engineering/lessons/05-evaluation.md)으로 이어집니다.
+
 [Qdrant 검색](../../search/qdrant/learning-path.md)에서 같은 질문을 찾아보거나 [AWS 20 Bedrock](../../managed-cloud/aws/lessons/20-bedrock-sagemaker.md)으로 실제 답을 생성할 때도 검색 결과와 생성 결과를 함께 보관하세요. 클라우드 호출에는 별도 요금이 생길 수 있습니다.
