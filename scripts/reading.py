@@ -30,6 +30,27 @@ TERMS = re.compile(
     r'</tr>\s*</thead>\s*<tbody>(.*?)</tbody>\s*</table>)', re.S)
 DIRECTORIES = {"STUDY_GUIDE.md", "foundations/catalog.md", "labs.md"}
 MODULES = {"advanced", "labs", "basics", "extensions", "service-map"}
+OUTLINE_NUMBER = re.compile(r'^(<h[1-6] id="[^"]+">)\d{1,2}(?:[.-]\d{1,2})*\. +', re.M)
+UNIT_NUMBER = re.compile(
+    r'^(<h[12] id="[^"]+">)(심화 |RAG |AWS |GCP |Azure )?'
+    r'(?:[CEI]-\d{2}|(?:OS|SU|NT|S|K|M|F|X)\d{2}(?:–[A-Z]*\d{2})?|\d{2}(?=\. | — ))'
+    r'[.:]? +(?:[·—] +)?', re.M)
+
+
+def unnumber_headings(html, path):
+    """본문 제목의 순서 표시만 뺀다. 목차, 절 주소, 그림과 LAB 식별자는 유지한다."""
+    # '3.1 제목'은 '3. 제목' 아래에 쓰는 소제목이다. 독립된 버전 표기는 남긴다.
+    parents = set(re.findall(r'^<h2 id="[^"]+">(\d{1,2})\. ', html, re.M))
+    if parents:
+        html = re.sub(r'^(<h3 id="[^"]+">)(\d{1,2})\.\d{1,2} +',
+                      lambda m: m[1] if m[2] in parents else m[0], html, flags=re.M)
+    # '01 제목'처럼 구분 기호가 없는 형식은 용어 사전과 서비스 안내에만 쓰인다.
+    if path.name == "glossary.md" or path.parent.name == "service-map":
+        html = re.sub(r'^(<h[12] id="[^"]+">)\d{2} +', r'\1', html, flags=re.M)
+    if path.parent.name in {"lessons", "advanced", "basics", "extensions"} or path.name == "glossary.md":
+        # 일반 강의의 E-01, 심화 과정의 M01–M02 등.
+        html = UNIT_NUMBER.sub(r'\1\2', html)
+    return OUTLINE_NUMBER.sub(r'\1', html)
 
 
 def context(page, files, path, number):
@@ -160,4 +181,4 @@ def on_page_content(html, *, page, config, files):
           or (path.parent.name in MODULES and path.stem[0].isdigit())
           or "과정별 실습 단계</a>" in html):
         html = introduction(html, lesson=False)
-    return html
+    return unnumber_headings(html, path)
