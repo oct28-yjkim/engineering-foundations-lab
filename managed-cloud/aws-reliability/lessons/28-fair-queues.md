@@ -1,6 +1,6 @@
 # AWS 28. 한 가게에 주문이 몰리면 옆 가게의 배송도 늦어질까요?
 
-[← 27강](27-async-traces.md) · [과정 안내](../README.md) · [RAG 평가 →](../../../ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md)
+[← 27강](27-async-traces.md) · [과정 안내](../README.md) · [29강 →](29-stock.md)
 
 A 서점의 일괄 주문 900건이 먼저 들어왔고 곧바로 B 서점의 주문 100건이 붙었습니다. 모든 주문이 끝나는 데 10초가 걸립니다. 순서만 바꿔도 **B 서점의 95번째 주문**은 얼마나 일찍 시작할 수 있을까요?
 
@@ -147,4 +147,4 @@ rotate orders=1000 elapsed_ms=10000 A_p95_ms=9540 B_p95_ms=1890
 
 [24강의 적체 계산](24-backlog.md)과 연결해 보세요. 시스템 전체가 따라잡을 수 있는지, 그동안 어떤 가게가 가장 오래 기다리는지는 각각 확인할 문제입니다.
 
-[← 27강](27-async-traces.md) · [과정 안내](../README.md) · [RAG 평가 →](../../../ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md)
+[← 27강](27-async-traces.md) · [과정 안내](../README.md) · [29강 →](29-stock.md)

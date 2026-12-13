@@ -69,6 +69,7 @@
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
 | [Apache Spark](data-processing/spark/learning-path.md) | [주문 여섯 줄을 고객별로 묶으면 몇 줄이 될까요?](data-processing/spark/lessons/00-overview-first-job.md) | Python과 Java |
+| [Apache Flink](data-processing/flink/README.md) | [같은 주문 두 건이 왜 다른 분에 집계될까요?](data-processing/flink/lessons/00-windows.md) | Python, Flink SQL은 Docker 선택 실습 |
 | [Apache Hadoop](data-processing/hadoop/learning-path.md) | [여러 컴퓨터가 센 단어 수는 어디서 합쳐질까요?](data-processing/hadoop/lessons/00-overview-first-job.md) | Docker Compose, 여유 메모리 약 6GB |
 | [Databricks](data-processing/databricks/learning-path.md) | [한 표가 여러 파일에 나뉘면 어떤 파일을 읽어야 할까요?](data-processing/databricks/lessons/00-overview-first-table.md) | Spark 기초, 로컬 실습 가능 |
 
@@ -205,8 +206,8 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | [MCP](ai-agents/mcp/learning-path.md) | [챗봇이 쓸 수 있는 재고 조회 도구는 어떻게 찾을까요?](ai-agents/mcp/lessons/00-overview-first-call.md) | Python, 모델 없이 시작 |
 | [MCP Gateway & Registry](ai-agents/mcp-gateway-registry/README.md) | [이름이 같은 재고 조회 도구 두 개를 어떻게 구별할까요?](ai-agents/mcp-gateway-registry/lessons/00-virtual-tools.md) | Python 3.9 이상으로 로컬 실습 · [백엔드 온보딩 초안](ai-agents/mcp-gateway-registry/backend-onboarding.md) |
 | [온톨로지](ai-agents/ontology/learning-path.md) | [같은 주문 번호가 두 줄이면 주문도 두 건일까요?](ai-agents/ontology/lessons/00-overview-first-graph.md) | Python, 일부 실습에 Docker |
-| [RAG 평가](ai-agents/rag-evaluation/README.md) | [반품 규정을 찾았는데 챗봇은 왜 기한을 틀릴까요?](ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) | Python, 모델과 API 없이 실행 |
-| [AI 엔지니어링 실습](ai-agents/ai-engineering/README.md) | [JSON 형식은 맞는데 왜 반품 접수가 거절될까요?](ai-agents/ai-engineering/lessons/01-structured-output.md) | 8강 · Python과 SQLite, 모델 호출 없이 실행 |
+| [RAG 평가](ai-agents/rag-evaluation/README.md) | [반품 규정을 찾았는데 챗봇은 왜 기한을 틀릴까요?](ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) | 2강 · Python, 모델과 API 없이 실행 |
+| [AI 엔지니어링 실습](ai-agents/ai-engineering/README.md) | [JSON 형식은 맞는데 왜 반품 접수가 거절될까요?](ai-agents/ai-engineering/lessons/01-structured-output.md) | 9강 · Python과 SQLite, 모델 호출 없이 실행 |
 
 ## 면접 준비
 

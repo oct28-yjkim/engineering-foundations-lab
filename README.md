@@ -22,11 +22,15 @@
 
 ## 새로 올라온 글
 
+- AWS Samples로 배우는 주문 처리 · [마지막 한 권](managed-cloud/aws-reliability/lessons/29-stock.md) → [결제 거절과 재고 복구](managed-cloud/aws-reliability/lessons/30-saga.md) → [배송 수량 검증](managed-cloud/aws-reliability/lessons/31-contract.md) → [배포 전 큐 설정 검사](managed-cloud/aws-reliability/lessons/32-cdk.md)
+- AI로 반품 안내하기 · [주문에 맞는 규정 검색](ai-agents/rag-evaluation/lessons/01-metadata.md) · [영수증 금액 검산](ai-agents/ai-engineering/lessons/09-receipt.md)
+- [같은 주문 두 건이 왜 다른 분에 집계될까요?](data-processing/flink/lessons/00-windows.md) · [Apache Flink와 시간 창](data-processing/flink/README.md)
+
 - [Job Interview](job-interview/README.md) · [코딩 테스트 12주 과정](job-interview/coding-test/cording-test/CURRICULUM.md) · [기존 풀이 17개](job-interview/coding-test/archive.md) · [부서별 급여 상위 3명](job-interview/sql-test/posts/01-top-three.md)
-- [JSON 형식은 맞는데 왜 반품 접수가 거절될까요?](ai-agents/ai-engineering/lessons/01-structured-output.md) · [AI 엔지니어링 실습 8강](ai-agents/ai-engineering/README.md) · [AI Engineering from Scratch 20단계](ai-agents/ai-engineering/roadmap.md)
+- [JSON 형식은 맞는데 왜 반품 접수가 거절될까요?](ai-agents/ai-engineering/lessons/01-structured-output.md) · [AI 엔지니어링 실습 9강](ai-agents/ai-engineering/README.md) · [AI Engineering from Scratch 20단계](ai-agents/ai-engineering/roadmap.md)
 - [이름이 같은 재고 조회 도구 두 개를 어떻게 구별할까요?](ai-agents/mcp-gateway-registry/lessons/00-virtual-tools.md) · [MCP Gateway & Registry 실습](ai-agents/mcp-gateway-registry/README.md) · [GitHub 원본](https://github.com/agentic-community/mcp-gateway-registry)
 - [재고 조회를 4배 빠르게 해도 주문은 왜 그대로일까요?](observability/distributed-performance/lessons/00-orders.md) · [분산 시스템 성능 분석 16강](observability/distributed-performance/README.md) · [Docker 주문 실습](observability/distributed-performance/labs/stack.md)
-- [캐시 적중률은 99%인데 DB 조회는 왜 100번과 1번일까요?](managed-cloud/aws-reliability/lessons/23-cache.md) · [AWS 운영 심화 6강](managed-cloud/aws-reliability/README.md)
+- [캐시 적중률은 99%인데 DB 조회는 왜 100번과 1번일까요?](managed-cloud/aws-reliability/lessons/23-cache.md) · [AWS 운영 심화 10강](managed-cloud/aws-reliability/README.md)
 - [반품 규정을 찾았는데 챗봇은 왜 기한을 틀릴까요?](ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) · [RAG 평가 실습](ai-agents/rag-evaluation/README.md)
 - [주문은 세 건인데 왜 답이 늦을까요?](observability/linux-monitoring/lessons/00-first-request.md) · [Linux 모니터링 실습](observability/linux-monitoring/README.md#실습-준비)
 - [파일 검사가 20배 빨라지면 백업도 그만큼 빨라질까요?](foundations/acceleration/lessons/09-accelerators.md) · [하드웨어 가속](foundations/acceleration/README.md)

@@ -1,6 +1,6 @@
 # RAG 00. 반품 규정을 찾았는데 챗봇은 왜 기한을 틀릴까요?
 
-[← RAG 평가](../README.md) · [과정 안내](../README.md) · [검색 실습 →](../../../search/qdrant/learning-path.md)
+[← RAG 평가](../README.md) · [과정 안내](../README.md) · [01강 →](01-metadata.md)
 
 행사 상품을 산 고객이 “며칠 안에 반품해야 하나요?”라고 묻습니다. 가상의 서점 규정에는 일반 상품 7일, 행사 상품 3일이라고 쓰여 있습니다. 챗봇이 **3일**이라고 맞히고 배송 안내문을 근거로 내밀었다면 통과시켜도 될까요?
 
@@ -169,4 +169,4 @@ grounded evidence=1 supported=1 correct=1
 
 [MCP 재고 조회](../../mcp/lessons/00-overview-first-call.md)로 넘어가면, 문서에서 찾을 규정과 지금 조회해야 하는 재고를 구별해 볼 수 있습니다.
 
-[← RAG 평가](../README.md) · [과정 안내](../README.md) · [검색 실습 →](../../../search/qdrant/learning-path.md)
+[← RAG 평가](../README.md) · [과정 안내](../README.md) · [01강 →](01-metadata.md)

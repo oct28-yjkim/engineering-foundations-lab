@@ -193,7 +193,7 @@ lab_save ESM_UUID "$(aws lambda create-event-source-mapping --function-name "$PR
   --query UUID --output text)"
 ```
 
-함수 타임아웃(10초)은 큐 가시성 제한 시간(30초)보다 짧아야 합니다. AWS 권장은 가시성 ≥ 함수 타임아웃 × 6입니다.
+이벤트 소스 매핑을 만들 때 함수 제한 시간(10초)은 큐 가시성 제한 시간(30초) 이하여야 합니다. 이 실습은 30초 간격의 재시도를 관찰합니다. [AWS가 권장하는 가시성 제한 시간](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)은 함수 제한의 6배에 최대 배치 대기를 더한 **61초**입니다. [AWS 32강](../../aws-reliability/lessons/32-cdk.md)에서 두 기준을 배포 전에 검사합니다. 61초로 바꿨다면 아래 90초 대기 후에도 실패 메시지 큐가 비어 있을 수 있으므로 수신 횟수와 실제 이동 시점을 확인하세요.
 
 ### LAB 19-3. HTTP API(빠른 생성) → ingest Lambda
 

@@ -6,7 +6,7 @@
 
 ## AI 카테고리
 
-[AI Engineering from Scratch 학습 지도](../ai-agents/ai-engineering/roadmap.md)에서 원본 20단계와 아래 네 분야를 연결해 볼 수 있습니다. [한국어 실습 8강](../ai-agents/ai-engineering/README.md) · [원문 542편 찾기](../ai-agents/ai-engineering/catalog.md)
+[AI Engineering from Scratch 학습 지도](../ai-agents/ai-engineering/roadmap.md)에서 원본 20단계와 아래 네 분야를 연결해 볼 수 있습니다. [한국어 실습 9강](../ai-agents/ai-engineering/README.md) · [원문 542편 찾기](../ai-agents/ai-engineering/catalog.md)
 
 AI 영역은 최상위 카테고리 4개로 나뉩니다. 선수 기초와 Chip Huyen의 [AI Engineering 3계층](https://newsletter.pragmaticengineer.com/p/the-ai-engineering-stack)(모델 개발 · 인프라 · 애플리케이션 개발)에 맞춰 나눕니다.
 

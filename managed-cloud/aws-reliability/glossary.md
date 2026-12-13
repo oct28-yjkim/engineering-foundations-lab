@@ -27,3 +27,7 @@
 | 선입선출 | first in, first out | 먼저 넣은 작업을 먼저 꺼내는 비교 기준입니다. | [28](lessons/28-fair-queues.md) |
 | 라운드 로빈 | round robin | 남은 작업이 있는 가게를 번갈아 선택합니다. | [28](lessons/28-fair-queues.md) |
 | p95 | 95th percentile | 작은 값부터 정렬하고 개수의 95%를 올림한 순번에서 값을 읽습니다. | [28](lessons/28-fair-queues.md) |
+| 조건부 쓰기 | conditional write | 조건을 충족한 시점에만 데이터를 갱신합니다. | [29](lessons/29-stock.md) |
+| 보상 작업 | compensation | 이미 확정한 작업의 효과를 되돌리는 별도 작업입니다. | [30](lessons/30-saga.md) |
+| 계약 테스트 | contract test | 이벤트를 받은 프로그램이 약속한 결과를 내는지 확인합니다. | [31](lessons/31-contract.md) |
+| 합성 | synthesis | 인프라 코드를 배포 템플릿으로 변환합니다. | [32](lessons/32-cdk.md) |

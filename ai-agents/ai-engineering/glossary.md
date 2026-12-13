@@ -29,3 +29,5 @@
 | 멱등 키 | idempotency key | 재시도해도 같은 업무 요청임을 식별할 값입니다. | [08](lessons/08-recovery.md) |
 | 커밋 | commit | DB가 변경을 반영하는 시점입니다. 고객이 답을 받은 시점과 다를 수 있습니다. | [08](lessons/08-recovery.md) |
 | 재개 | resume | 저장한 결과를 확인한 뒤 남은 작업을 결정합니다. | [08](lessons/08-recovery.md) |
+| 셀 | cell | 행과 열 번호로 위치를 구별하는 표의 한 칸입니다. | [09](lessons/09-receipt.md) |
+| 검산 | cross-check | 단가와 수량으로 합계를 다시 계산해 읽은 값과 대조합니다. | [09](lessons/09-receipt.md) |

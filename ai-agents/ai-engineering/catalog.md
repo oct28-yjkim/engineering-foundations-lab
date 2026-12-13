@@ -1,6 +1,6 @@
 # AI Engineering from Scratch · 한국어로 찾는 원문 542편
 
-[20단계 학습 지도](roadmap.md) · [블로그 실습 8강](README.md) · [원본 사이트](https://aiengineeringfromscratch.com/)
+[20단계 학습 지도](roadmap.md) · [블로그 실습 9강](README.md) · [원본 사이트](https://aiengineeringfromscratch.com/)
 
 단계를 펼치고 제목을 누르면 원본 저장소의 **영어 강의 본문**으로 이동합니다. 제목은 [원본의 한국어 안내](https://github.com/rohitg00/ai-engineering-from-scratch/blob/26278652ecb355040722506d4dfa4a38f38d6392/i18n/ko/README.md)를 바탕으로 일부 용어를 블로그 표기에 맞췄습니다. 원본 강의 번호를 유지했으므로 중간 번호가 건너뛰는 곳이 있습니다. 외부 강의마다 준비물과 호출 비용이 다릅니다.
 

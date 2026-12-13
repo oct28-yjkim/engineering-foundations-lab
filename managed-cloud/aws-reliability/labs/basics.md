@@ -135,3 +135,88 @@ PY
 2 10
 3 20
 ```
+
+<a id="local-29"></a>
+
+## 29. 두 번 쓴 0
+
+[29강에서 이어서 실습하기](../lessons/29-stock.md)
+
+```bash
+python3 - <<'PY'
+print('reserved + left', 2 + 0, 1 + 0)
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+reserved + left 2 1
+```
+
+<a id="local-30"></a>
+
+## 30. 한 번만 재고 복구하기
+
+[30강에서 이어서 실습하기](../lessons/30-saga.md)
+
+```bash
+python3 - <<'PY'
+pending = {42}
+for order in [42, 42]:
+    print('release', int(order in pending))
+    pending.discard(order)
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+release 1
+release 0
+```
+
+<a id="local-31"></a>
+
+## 31. 취소한 책 빼기
+
+[31강에서 이어서 실습하기](../lessons/31-contract.md)
+
+```bash
+python3 - <<'PY'
+for cancelled in [0, 1, 2]:
+    print('ship', 2 - cancelled)
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+ship 2
+ship 1
+ship 0
+```
+
+<a id="local-32"></a>
+
+## 32. 큐 가시성의 권장값
+
+[32강에서 이어서 실습하기](../lessons/32-cdk.md)
+
+```bash
+python3 - <<'PY'
+for window in [0, 1]:
+    print(6 * 10 + window)
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+60
+61
+```

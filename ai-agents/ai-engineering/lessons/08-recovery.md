@@ -1,6 +1,6 @@
 # 08. 재개 버튼을 눌러도 예약이 한 건만 남을까요?
 
-[← 07강](07-approval.md) · [과정 안내](../README.md) · [MCP 복구 프로젝트 →](../../../capstones/mcp-tool-boundary-recovery.md)
+[← 07강](07-approval.md) · [과정 안내](../README.md) · [09강 →](09-receipt.md)
 
 ‘예약하기’를 누른 뒤 화면이 멈췄습니다. 직원 화면에는 이미 두 개를 예약한 내역이 보입니다. 고객이 다시 눌렀을 때 **기존 예약 번호를 돌려줄지, 두 개를 더 잡을지** 어떻게 판단할까요?
 
@@ -146,4 +146,4 @@ reused-1 bookings=1 stock=5
 
 ---
 
-[← 07강](07-approval.md) · [과정 안내](../README.md) · [MCP 복구 프로젝트 →](../../../capstones/mcp-tool-boundary-recovery.md)
+[← 07강](07-approval.md) · [과정 안내](../README.md) · [09강 →](09-receipt.md)

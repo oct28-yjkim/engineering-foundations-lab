@@ -16,9 +16,14 @@
 | 26 | [주문은 저장됐는데 왜 배송팀은 모를까요?](lessons/26-outbox.md) | 미발송·전달·배송 처리 건수 |
 | 27 | [주문 접수는 80밀리초인데 배송 준비까지 왜 5초가 걸릴까요?](lessons/27-async-traces.md) | 접수·대기·작업 시간 |
 | 28 | [한 가게에 주문이 몰리면 옆 가게의 배송도 늦어질까요?](lessons/28-fair-queues.md) | 판매자별 대기 p95와 전체 처리량 |
+| 29 | [마지막 한 권을 왜 두 명에게 팔았을까요?](lessons/29-stock.md) | DynamoDB 조건부 쓰기와 예약 건수 |
+| 30 | [결제가 거절됐는데 재고가 왜 돌아오지 않을까요?](lessons/30-saga.md) | Step Functions Saga와 중복 보상 |
+| 31 | [이벤트에 필드 하나를 더했는데 왜 두 권이 배송될까요?](lessons/31-contract.md) | 이벤트 스키마와 소비자 계약 테스트 |
+| 32 | [배포 전에 큐의 대기 시간이 짧다는 걸 알 수 있을까요?](lessons/32-cdk.md) | CDK 합성과 Lambda·SQS 시간 설정 |
 
 - **먼저 세 편만** 읽는다면 [23강](lessons/23-cache.md) → [24강](lessons/24-backlog.md) → [26강](lessons/26-outbox.md)을 권합니다. 한꺼번에 요청이 몰릴 때, 처리할 일이 밀릴 때, 저장된 일이 전달되지 않을 때를 구분합니다.
 - **운영 기록을 해석**하려면 [25강](lessons/25-s3-versions.md) → [27강](lessons/27-async-traces.md) → [28강](lessons/28-fair-queues.md)에서 어느 버전, 어느 요청, 어느 가게의 숫자인지 확인하세요.
+- **AWS Samples로 주문 한 건 따라가기** · [예약 충돌](lessons/29-stock.md) → [결제 거절](lessons/30-saga.md) → [부분 취소](lessons/31-contract.md) → [배포 전 검사](lessons/32-cdk.md) 순으로 진행합니다.
 
 ## 실습 준비
 
@@ -33,6 +38,6 @@ python3 managed-cloud/aws-reliability/labs/cache_lab.py
 
 ## 실험이 끝나면
 
-23·26강에서는 메모리 SQLite에 SQL을 실행합니다. 나머지는 파이썬에서 파일 내용과 사건 기록, 시각과 처리 순서를 재현합니다. 프로세스가 끝나면 실습 데이터도 사라집니다. 각 강의 끝의 AWS 관측 방법은 해당 서비스의 실험 결과와 구분해서 읽으세요.
+23·26·29·30강의 기본 실습에서는 메모리 SQLite에 SQL을 실행합니다. 나머지는 파이썬에서 파일 내용과 사건 기록, 시각과 처리 순서를 재현합니다. 프로세스가 끝나면 실습 데이터도 사라집니다. [선택 실습](labs/validation.md#dynamo-local)에서는 DynamoDB Local과 CDK 합성도 확인합니다.
 
 [짧은 예제](labs/basics.md) · [용어 사전](glossary.md) · [검증 기록](labs/validation.md) · [데이터 파이프라인 프로젝트](../../capstones/data-pipeline-pg-kafka-ch.md)

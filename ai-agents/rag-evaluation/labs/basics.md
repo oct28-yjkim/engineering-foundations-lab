@@ -27,3 +27,23 @@ PY
 correct True
 has_rule False
 ```
+
+<a id="local-01"></a>
+
+## 01. 상품과 버전으로 후보 좁히기
+
+[01강에서 이어서 실습하기](../lessons/01-metadata.md)
+
+```bash
+python3 - <<'PY'
+docs = [('sale', 1), ('general', 2), ('sale', 2)]
+print([x for x in docs if x == ('sale', 2)])
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+[('sale', 2)]
+```

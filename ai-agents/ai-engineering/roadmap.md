@@ -1,6 +1,6 @@
 # AI Engineering from Scratch · 20단계 학습 지도
 
-[AI 전체 지도](../../ai-models/ai-overview.md) · [한국어 실습 8강](README.md) · [원문 542편 찾기](catalog.md)
+[AI 전체 지도](../../ai-models/ai-overview.md) · [한국어 실습 9강](README.md) · [원문 542편 찾기](catalog.md)
 
 **지금 만들려는 것부터 고르세요.** [원본 과정](https://aiengineeringfromscratch.com/)의 단계 번호와 이 블로그의 강의 번호는 서로 다릅니다. 표 왼쪽의 단계는 원문 목록을, 오른쪽 링크는 같은 주제를 연습할 수 있는 자료를 엽니다. 원본 전용 분야는 외부 과정이라고 표시했습니다.
 

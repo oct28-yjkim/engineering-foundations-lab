@@ -13,6 +13,7 @@
 | 경로 | 제공·학습 범위 |
 | --- | --- |
 | [Spark 강의 00~08](spark/README.md) | 작은 주문 표를 집계하고, 나눠 계산한 결과를 합친 뒤 파일로 저장합니다. |
+| [Apache Flink 00강](flink/README.md) | [주문 시각과 처리 시각](flink/lessons/00-windows.md)을 각각 1분 단위로 묶고 Flink SQL로 검산합니다. |
 | [Hadoop 강의 00~07](hadoop/README.md) | 여러 곳에 파일을 나눠 저장하고 한 곳이 멈춰도 다시 읽을 수 있는지 확인합니다. |
 | [Databricks 강의 00~07](databricks/README.md) | 로컬 환경에서 표의 변경 기록과 접근 권한을 확인합니다. |
 | [실제 Spark 관측·진단](spark/operations.md) | SQL/DAG·stage/task·skew·spill·GC·streaming backlog, 원리 모형은 선택 부록 |
