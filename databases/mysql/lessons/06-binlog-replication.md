@@ -48,7 +48,7 @@ flowchart TB
             BIN[("mysql-bin.00000N")]
         end
         subgraph REP["컨테이너 efl-mysql-replica (복제본, server_id=8412)"]
-            IO["수신 스레드<br/>replication_connection_status"]
+            IO["수신 스레드<br/>replication_connection_<br/>status"]
             RELAY[("relay log")]
             SQLT["적용 코디네이터 + 워커 4개<br/>replication_applier_status"]
             D2[("efl_lab/*.ibd")]
@@ -80,7 +80,7 @@ flowchart LR
     TM -->|"다음"| UR["Update_rows<br/>전 이미지 · 후 이미지"]
     UR -->|"다음"| X["Xid: COMMIT"]
     G -.->|"원본 커밋 후 추가"| SE["원본 gtid_executed<br/>uuid:1-771"]
-    G -.->|"수신 후 추가"| RT["복제본 수신 집합<br/>RECEIVED_TRANSACTION_SET"]
+    G -.->|"수신 후 추가"| RT["복제본 수신 집합<br/>RECEIVED_<br/>TRANSACTION_SET"]
     G -.->|"적용 후 추가"| RE["복제본 gtid_executed"]
     classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
     classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
@@ -253,18 +253,18 @@ sequenceDiagram
 
 ### 3-2. 반동기 복제의 대기와 후퇴
 
-**그림 6-4. 상태 변화: 반동기 원본의 상태 (LAB 6-5)**
+**그림 6-4. 상태 변화: 복제본의 응답을 기다리는 조건**
 
 ```mermaid
 stateDiagram-v2
-    state "반동기 ON<br/>커밋마다 ACK 대기" as SEMI_ON
-    state "비동기로 후퇴<br/>ACK 안 기다림" as SEMI_OFF
-    [*] --> SEMI_OFF: 플러그인 활성화 직후
-    SEMI_OFF --> SEMI_ON: 반동기 복제본이 따라잡음
-    SEMI_ON --> SEMI_ON: 복제본 수신 ACK (Rpl_semi_sync_source_yes_tx 증가)
-    SEMI_ON --> SEMI_OFF: rpl_semi_sync_source_timeout 초과 (no_tx 증가)
-    SEMI_OFF --> SEMI_ON: 복제본 재연결·따라잡음
+    state "비동기 · ACK 대기 안 함" as ASYNC
+    state "반동기 · ACK 대기" as SYNC
+    [*] --> ASYNC
+    ASYNC --> SYNC: 복제본이 따라잡음
+    SYNC --> ASYNC: 응답 시간 초과
 ```
+
+플러그인을 켠 직후에는 복제본이 따라잡기 전까지 비동기로 동작합니다. 이후 ACK를 받으면 `Rpl_semi_sync_source_yes_tx`가 늘고, `rpl_semi_sync_source_timeout`을 넘기면 `Rpl_semi_sync_source_no_tx`가 늘어납니다. 복제본이 다시 따라잡으면 반동기로 돌아옵니다.
 
 반동기 복제의 ACK는 복제본이 **relay log에 쓰고 fsync했다**는 뜻이지 적용했다는 뜻이 아닙니다. 그리고 타임아웃(기본 10초)이 지나면 원본은 조용히 비동기로 돌아갑니다. "반동기라서 데이터 손실 0"은 이 후퇴 구간을 빼고 말한 것입니다.
 

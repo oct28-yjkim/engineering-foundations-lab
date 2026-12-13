@@ -109,7 +109,7 @@ flowchart TB
 
 ## 3. 동작 흐름: "배송 늦은 주문에 쿠폰 줘"가 처리되는 순서
 
-**그림 0-3. 동작 흐름: "배송 늦은 주문에 쿠폰 줘"가 처리되는 순서**
+**그림 0-3a. 동작 흐름: 배송이 늦은 주문 찾기**
 
 ```mermaid
 sequenceDiagram
@@ -118,12 +118,24 @@ sequenceDiagram
     participant AG as 에이전트(LLM)
     participant O as 온톨로지
     participant DB as 트리플 저장소
-    participant AC as 행동 실행기
     U->>AG: 배송이 늦은 주문에 5000원 쿠폰 발급해줘
     AG->>O: describe_ontology (주문·배송·쿠폰이 뭐지?)
     O-->>AG: Order -shippedAs→ Shipment, promisedDate, Coupon ...
     AG->>DB: sparql_select (약속일 지났고 배송 완료 없음)
     DB-->>AG: ex:o-1002 (고객 ex:c-lee)
+```
+
+조회 결과에서 배송이 늦은 주문은 `o-1002`입니다. 이 주문으로 쿠폰 발급을 미리 봅니다.
+
+**그림 0-3b. 동작 흐름: 쿠폰 발급을 미리 보고 승인하기**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 운영자
+    participant AG as 에이전트(LLM)
+    participant DB as 트리플 저장소
+    participant AC as 행동 실행기
     AG->>AC: run_action IssueDelayCoupon dry_run
     AC->>DB: 실행 조건 ASK → 사본에 UPDATE → SHACL 검증
     AC-->>AG: 미리보기 (+4 트리플)

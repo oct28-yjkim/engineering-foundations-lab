@@ -38,7 +38,7 @@ flowchart TB
     C1 --> V1["pg_stat_activity<br/>state별 개수"]
     C2 --> V2["pg_stat_activity<br/>wait_event + pg_blocking_pids<br/>(03강)"]
     C3 --> V3["pg_stat_statements<br/>→ EXPLAIN (ANALYZE, BUFFERS)<br/>(04강)"]
-    C4 --> V4["pg_stat_user_tables.n_dead_tup<br/>backend_xmin (05강)"]
+    C4 --> V4["pg_stat_user_tables<br/>.n_dead_tup<br/>backend_xmin (05강)"]
     C5 --> V5["pg_stat_replication<br/>pg_replication_slots (06강)"]
 ```
 

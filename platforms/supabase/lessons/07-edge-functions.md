@@ -63,7 +63,7 @@ flowchart TB
 ```mermaid
 flowchart LR
     REQ["들어온 요청<br/>Authorization: Bearer X"] -->|"그대로 전달"| CALL["함수 안 fetch<br/>/rest/v1/notes"]
-    ENVK["환경 변수<br/>SUPABASE_SERVICE_ROLE_KEY"] -.->|"코드가 골라 쓰면"| ADMIN["관리자 호출<br/>RLS 우회"]
+    ENVK["환경 변수<br/>SUPABASE_<br/>SERVICE_ROLE_KEY"] -.->|"코드가 골라 쓰면"| ADMIN["관리자 호출<br/>RLS 우회"]
     CALL -->|"X = 사용자 토큰"| R1["그 사용자의 행만"]
     CALL -->|"X = anon 키"| R2["0행 (정책상)"]
     ADMIN -->|"모든 행"| R3["전체"]

@@ -91,7 +91,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 3-3. 동작 흐름: SP 시작 SAML 로그인**
+**그림 3-3a. 동작 흐름: 서비스가 인증 요청을 보내는 과정**
 
 ```mermaid
 sequenceDiagram
@@ -103,6 +103,18 @@ sequenceDiagram
     SP->>SP: AuthnRequest ID 저장
     SP-->>B: 302 IdP SSO?SAMLRequest=압축·base64&RelayState=/wiki/home
     B->>IDP: GET SAMLRequest
+```
+
+브라우저가 인증 요청을 전달했습니다. 이제 사용자 신원을 확인하고 서명된 응답을 검증합니다.
+
+**그림 3-3b. 동작 흐름: 사용자 확인과 서명 검증 후 복귀**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as 브라우저
+    participant SP as SP (사내 위키)
+    participant IDP as IdP (Okta)
     IDP->>IDP: Issuer가 등록된 SP인지, ACS가 등록값인지 확인
     IDP-->>B: 로그인 화면 (세션 있으면 생략)
     B->>IDP: 비밀번호

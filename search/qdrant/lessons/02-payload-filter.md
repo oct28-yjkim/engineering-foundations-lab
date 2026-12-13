@@ -124,14 +124,27 @@ sequenceDiagram
 
 00강의 6개 포인트(`tenant`, `rating`)로 LAB 2-1의 정답을 먼저 적습니다.
 
-| ID | tenant | rating | ① alpha AND rating≥3 | ② beta OR rating≥4 | ③ NOT alpha | ④ rating in {0,5} |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | alpha | 5 | ✓ | ✓ | | ✓ |
-| 2 | alpha | 4 | ✓ | ✓ | | |
-| 3 | beta | 3 | | ✓ | ✓ | |
-| 4 | alpha | 2 | | | | |
-| 5 | beta | 1 | | ✓ | ✓ | |
-| 6 | beta | 0 | | ✓ | ✓ | ✓ |
+**필터에 넣을 데이터**
+
+| ID | tenant | rating |
+| --- | --- | --- |
+| 1 | alpha | 5 |
+| 2 | alpha | 4 |
+| 3 | beta | 3 |
+| 4 | alpha | 2 |
+| 5 | beta | 1 |
+| 6 | beta | 0 |
+
+**각 조건을 통과하는 ID**
+
+| 조건 | 결과 |
+| --- | --- |
+| ① alpha AND rating≥3 | 1, 2 |
+| ② beta OR rating≥4 | 1, 2, 3, 5, 6 |
+| ③ NOT alpha | 3, 5, 6 |
+| ④ rating in {0,5} | 1, 6 |
+
+ID 4는 alpha이지만 평점이 2라서 첫 번째 조건을 통과하지 못합니다.
 
 ## 4. 기능 한눈에
 

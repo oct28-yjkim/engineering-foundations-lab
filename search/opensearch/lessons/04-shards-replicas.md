@@ -31,26 +31,26 @@
 
 ## 2. 구조
 
-**그림 4-1. 물리 구조: 3→4노드 확장 LAB(compose.cluster.yaml)의 샤드 배치**
+**그림 4-1. 물리 구조: 노드 한 대를 추가할 때의 샤드 이동 예시**
 
 ```mermaid
 flowchart TB
     CLI["클라이언트<br/>127.0.0.1:19210"]
-    subgraph HOST["호스트 (노드마다 컨테이너 메모리 2GB, CPU 1)"]
-        subgraph A["os-a · 클러스터 관리자 후보 + 데이터"]
+    subgraph HOST["실습 호스트"]
+        subgraph A["os-a"]
             A0["P0"]
             A1["R1"]
         end
-        subgraph B["os-b · 클러스터 관리자 후보 + 데이터"]
+        subgraph B["os-b"]
             B1["P1"]
             B2["R2"]
         end
-        subgraph C["os-c · 클러스터 관리자 후보 + 데이터"]
+        subgraph C["os-c"]
             C2["P2"]
             C0["R0"]
         end
-        subgraph D["os-d · 데이터 전용 (profile expansion)"]
-            DX["새 샤드 배치 대상"]
+        subgraph D["os-d"]
+            DX["새 노드"]
         end
     end
     CLI -->|"HTTP"| A0
@@ -65,6 +65,8 @@ flowchart TB
     class A1,B2,C0,DX store
     class CLI ext
 ```
+
+`os-a`부터 `os-c`까지는 데이터를 저장하고 클러스터 관리자 후보가 됩니다. `expansion` 프로필로 추가한 `os-d`는 데이터 전용입니다. 컨테이너마다 메모리 2GB와 CPU 1개를 할당합니다.
 
 P는 기본 샤드, R은 복제본 샤드입니다. 같은 번호의 P와 R은 절대 같은 노드에 놓이지 않습니다. os-a·os-b·os-c 셋이 클러스터 관리자 후보라 하나가 빠져도 과반(2/3)이 남습니다. 이 그림의 실습은 [3→4노드 LAB](../labs/scaling-incidents.md)에서 하고, 이 강의의 LAB은 단일 노드에서 샤드 여러 개로 진행합니다.
 
@@ -94,7 +96,7 @@ flowchart LR
 
 ### 3-1. 분산 검색: 쿼리 단계와 가져오기 단계
 
-**그림 4-3. 동작 흐름: query_then_fetch**
+**그림 4-3a. 동작 흐름: 샤드별 검색 후보 수집**
 
 ```mermaid
 sequenceDiagram
@@ -113,6 +115,19 @@ sequenceDiagram
     S0-->>N: 상위 10개 ID·점수
     S1-->>N: 상위 10개 ID·점수
     S2-->>N: 상위 10개 ID·점수
+```
+
+각 샤드가 보낸 ID와 점수로 전체 순위를 정한 다음, 선택한 문서만 가져옵니다.
+
+**그림 4-3b. 동작 흐름: 전체 순위 확정과 문서 가져오기**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant N as 조정 노드
+    participant S0 as 샤드 0
+    participant S2 as 샤드 2
     N->>N: 30개 병합 → 전체 상위 10개
     N->>S0: 가져오기 (뽑힌 ID만)
     N->>S2: 가져오기

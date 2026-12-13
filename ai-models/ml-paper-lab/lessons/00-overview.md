@@ -93,7 +93,23 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 0-3. 동작 흐름: `ml --lab ridge | mlv ...` 한 번**
+**그림 0-3a. 동작 흐름: ridge 실습의 입력 검사와 예측**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 학습자 셸
+    participant M as lab.py main()
+    participant X as ridge_lab()
+    U->>M: --lab ridge --seed 17
+    M->>M: 인자 범위 검사(seed 0~2^32-1, epochs 1~500 ...)
+    M->>X: 실행
+    X->>X: 픽스처로 표준화·학습·예측
+```
+
+예측이 끝나면 결과를 손으로 계산한 값과 대조합니다.
+
+**그림 0-3b. 동작 흐름: 손계산 정답과 비교하고 결과 출력**
 
 ```mermaid
 sequenceDiagram
@@ -103,10 +119,6 @@ sequenceDiagram
     participant X as ridge_lab()
     participant O as 오라클 check()
     participant V as view.py
-    U->>M: --lab ridge --seed 17
-    M->>M: 인자 범위 검사(seed 0~2^32-1, epochs 1~500 ...)
-    M->>X: 실행
-    X->>X: 픽스처로 표준화·학습·예측
     X->>O: 결과와 손계산 정답 비교
     alt 모두 일치
         O-->>M: 통과

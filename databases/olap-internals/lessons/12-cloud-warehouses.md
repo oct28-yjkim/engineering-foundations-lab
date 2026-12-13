@@ -8,7 +8,7 @@
 
 이 강의를 마치면:
 
-- 세 시스템의 구조를 한 장 그림으로 그리고, 공통점(테이블 스테이크)과 차이점을 말합니다.
+- 세 시스템에서 계산하는 곳과 데이터를 저장하는 곳을 구분하고, 공통점과 차이점을 말합니다.
 - shuffle join과 broadcast join의 전송량을 계산해 BigQuery가 실행 중 전략을 바꾸는 근거를 이해합니다.
 - consistent hashing이 웨어하우스 크기를 바꿀 때 캐시를 얼마나 지키는지, Photon식 배치 단위 적응이 왜 필요한지 측정합니다.
 
@@ -27,28 +27,39 @@
 | Micro-partition | 작은 불변 파일 | Snowflake 저장 단위(비압축 50~500MB), min/max로 건너뛰기 |
 | Consistent hashing | 원형 시계판에 자리 배정 | 워커를 늘리고 줄여도 이동하는 파일이 약 1/N |
 
-## 2. 구조: 세 시스템 한 장 비교
+## 2. 구조: 세 시스템의 실행 위치와 저장소 { #2-구조-세-시스템-한-장-비교 }
 
-**그림 12-1. 물리 구조: BigQuery·Photon·Snowflake의 실행 노드와 저장소**
+**그림 12-1a. 물리 구조: BigQuery에서 작업을 나누는 위치**
 
 ```mermaid
 flowchart TB
-    subgraph BQ["BigQuery (Dremel)"]
-        bq1["루트·중간 서버"] --> bq2["stage 1 워커"]
-        bq2 --> bqs["메모리 셔플 서비스<br/>(넘치면 Colossus로)"]
-        bqs --> bq3["stage 2 워커"]
-        bq3 --> bqf["Colossus (Capacitor 파일)"]
-    end
-    subgraph PH["Databricks Photon"]
-        ph1["Spark 드라이버<br/>Catalyst 옵티마이저"] --> ph2["executor JVM"]
-        ph2 -- "JNI" --> ph3["Photon C++<br/>벡터화 kernel"]
-        ph3 --> phf["Delta Lake / Parquet<br/>(S3·ADLS·GCS)"]
-    end
-    subgraph SF["Snowflake"]
-        sf1["Cloud services<br/>(옵티마이저·카탈로그 FoundationDB)"] --> sf2["virtual warehouse<br/>(워커 + 로컬 SSD 캐시)"]
-        sf2 --> sff["S3 micro-partition"]
-    end
+    A["Dremel 루트·중간 서버"] -->|"작업 분배"| B["첫 단계 워커"]
+    B -->|"중간 결과"| S["메모리 셔플 서비스"]
+    S -->|"재분배"| C["다음 단계 워커"]
 ```
+
+Capacitor 파일은 Colossus에 있습니다. 셔플 데이터가 메모리를 넘으면 Colossus도 사용합니다.
+
+**그림 12-1b. 물리 구조: Databricks에서 Photon을 호출하는 위치**
+
+```mermaid
+flowchart TB
+    S["Spark 드라이버 · Catalyst"] -->|"실행 계획"| E["executor JVM"]
+    E -->|"JNI 호출"| P["Photon · C++ 벡터 연산"]
+    P -->|"파일 읽기"| D[("Delta Lake · Parquet")]
+```
+
+파일은 S3, ADLS 또는 GCS에 두고 연산은 워커의 Photon이 처리합니다.
+
+**그림 12-1c. 물리 구조: Snowflake에서 데이터를 읽는 위치**
+
+```mermaid
+flowchart TB
+    C["Cloud services<br/>옵티마이저와 카탈로그"] -->|"실행 계획"| V["Virtual warehouse<br/>워커와 로컬 SSD 캐시"]
+    V -->|"캐시에 없으면 읽기"| S[("S3의 마이크로 파티션")]
+```
+
+카탈로그는 FoundationDB를 사용합니다. 워커를 바꿔도 원본 데이터는 객체 저장소에 남습니다.
 
 **그림 12-2. 논리 구조: 세 시스템이 공유하는 처리 계층**
 

@@ -109,7 +109,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 6-3. 동작 흐름: 오류 하나의 서버 내부 경로**
+**그림 6-3a. 동작 흐름: SDK 응답과 이벤트 원문 저장**
 
 ```mermaid
 sequenceDiagram
@@ -118,15 +118,26 @@ sequenceDiagram
     participant K as Kafka
     participant I as events-consumer + taskworker
     participant N as nodestore (seaweedfs)
-    participant S as snuba-errors-consumer
-    participant C as ClickHouse
-    participant P as post-process-forwarder
     R->>K: ingest-events에 기록
     R-->>R: SDK에 200 응답 (이미 끝)
     K->>I: 소비 → preprocess_event 작업
     I->>I: 심볼리케이션, 정규화, 그룹화(이슈 결정)
     I->>N: 이벤트 원문 저장
     I->>K: events 토픽에 기록
+```
+
+SDK가 받은 성공 응답은 서버가 이벤트를 받았다는 뜻입니다. 검색과 알림에는 뒤의 처리가 더 필요합니다.
+
+**그림 6-3b. 동작 흐름: 검색용 데이터 반영과 알림 처리**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as Relay
+    participant K as Kafka
+    participant S as snuba-errors-consumer
+    participant C as ClickHouse
+    participant P as post-process-forwarder
     K->>S: 소비
     S->>C: 배치 insert (최대 750ms 모음)
     S->>K: snuba-commit-log에 "여기까지 저장"

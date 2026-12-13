@@ -95,22 +95,32 @@ flowchart LR
 
 ## 3. 동작 흐름: curl 파드가 helloworld를 부를 때
 
-**그림 1-3. 동작 흐름: curl 파드가 helloworld를 부를 때**
+**그림 1-3a. 동작 흐름: 파드 생성과 프록시 설정**
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant K as kubectl
     participant W as 주입 webhook(istiod)
-    participant C as curl 컨테이너
     participant O as curl Pod의 istio-proxy
     participant I as istiod
-    participant H as helloworld Pod의 istio-proxy
-    participant A as helloworld 앱
     K->>W: Pod 생성 요청
     W-->>K: istio-init + istio-proxy 컨테이너를 추가한 Pod
     O->>I: xDS 연결 (내 신원 증명, 인증서 요청)
     I-->>O: listener/route/cluster/endpoint + SPIFFE 인증서
+```
+
+프록시가 경로와 인증서를 받은 뒤 앱이 보낸 요청을 따라가 봅니다.
+
+**그림 1-3b. 동작 흐름: curl에서 helloworld까지 왕복**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as curl 컨테이너
+    participant O as curl Pod의 istio-proxy
+    participant H as helloworld Pod의 istio-proxy
+    participant A as helloworld 앱
     C->>O: GET http://helloworld:5000/hello (iptables가 15001로 돌림)
     O->>O: Host로 route 찾기 → cluster outbound|5000||helloworld → endpoint 선택
     O->>H: mTLS로 요청 (서로 인증서 확인)

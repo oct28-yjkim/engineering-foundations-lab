@@ -32,12 +32,23 @@
 
 ## 2. 구조
 
-| 컴퓨트 종류 | 누가 쓰나 | 런타임 | 시작 시간 | 과금 |
-| --- | --- | --- | --- | --- |
-| 범용 클러스터(all-purpose) | 사람이 노트북에서 대화형으로 | DBR 버전을 직접 고름 | 클래식 수 분 | 켜져 있는 동안 DBU + VM(클래식) |
-| 작업 클러스터(job) | 예약 작업 하나 | 작업 정의에 고정 | 작업마다 새로 | 작업 실행 시간만 |
-| SQL 웨어하우스 | SQL 편집기·BI·대시보드 | 채널(current·preview)만 고름 | 서버리스 수 초 | 크기별 DBU/시간(2X-Small 4) |
-| 서버리스 노트북·작업 | 노트북·작업 | 환경 버전(environment version) | 수 초 | 사용량 DBU |
+**사용자와 실행 환경**
+
+| 컴퓨트 종류 | 누가 쓰나 | 런타임 |
+| --- | --- | --- |
+| 범용 클러스터(all-purpose) | 사람이 노트북에서 대화형으로 | DBR 버전을 직접 고름 |
+| 작업 클러스터(job) | 예약 작업 하나 | 작업 정의에 고정 |
+| SQL 웨어하우스 | SQL 편집기·BI·대시보드 | 채널(current·preview)만 고름 |
+| 서버리스 노트북·작업 | 노트북·작업 | 환경 버전(environment version) |
+
+**시작 시간과 과금**
+
+| 컴퓨트 종류 | 시작 시간 | 과금 |
+| --- | --- | --- |
+| 범용 클러스터(all-purpose) | 클래식 수 분 | 켜져 있는 동안 DBU + VM(클래식) |
+| 작업 클러스터(job) | 작업마다 새로 | 작업 실행 시간만 |
+| SQL 웨어하우스 | 서버리스 수 초 | 크기별 DBU/시간(2X-Small 4) |
+| 서버리스 노트북·작업 | 수 초 | 사용량 DBU |
 
 **그림 1-1. 물리 구조: 클러스터 한 개의 프로세스 배치**
 
@@ -88,7 +99,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 1-3. 동작 흐름: 조인·집계 쿼리 한 번**
+**그림 1-3a. 동작 흐름: 조인과 집계의 실행 계획 세우기**
 
 ```mermaid
 sequenceDiagram
@@ -96,12 +107,24 @@ sequenceDiagram
     participant C as 클라이언트 (dsql)
     participant D as 드라이버
     participant UC as 카탈로그
-    participant E as 실행기
     participant S as 스토리지
     C->>D: SELECT … JOIN … GROUP BY
     D->>UC: 테이블 이름 → 위치·스키마
     D->>S: _delta_log 읽어 파일 목록 확정
     D->>D: 논리 계획 → 물리 계획 (작은 쪽 브로드캐스트)
+```
+
+계획이 정해지면 첫 스테이지가 파일을 읽습니다. 다음 작업의 크기는 실제 셔플 결과에 따라 달라집니다.
+
+**그림 1-3b. 동작 흐름: 셔플 결과에 맞춰 다음 작업 조정**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트 (dsql)
+    participant D as 드라이버
+    participant E as 실행기
+    participant S as 스토리지
     D->>E: 스테이지 1 태스크: 스캔 + 부분 집계
     E->>S: Parquet 읽기 (필요한 열만)
     E-->>D: 셔플 출력 크기 보고

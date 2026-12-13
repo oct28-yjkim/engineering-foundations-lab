@@ -24,38 +24,33 @@
 
 ## 2. 벤치마크 지도
 
-**그림 0-1. 논리 구조: 워크로드 유형별 벤치마크 도구 지도**
+**그림 0-1a. 논리 구조: 짧은 읽기와 쓰기를 측정할 때**
 
 ```mermaid
 flowchart LR
-    subgraph OLTP["트랜잭션 (짧은 읽기·쓰기)"]
-        TPCC["TPC-C / TPC-E<br/>(공식·감사)"]
-        PGB["pgbench<br/>(TPC-B 유사)"]
-        SB["sysbench oltp_*<br/>sysbench-tpcc"]
-        YCSB["YCSB<br/>(키-값 A~F)"]
-    end
-    subgraph OLAP["분석 (큰 스캔·집계·조인)"]
-        TPCH["TPC-H / TPC-DS<br/>(공식·감사)"]
-        SSB["SSB<br/>(별 스키마 13쿼리)"]
-        CB["ClickBench<br/>(평탄 테이블 43쿼리)"]
-        DBB["db-benchmark<br/>(groupby·join)"]
-    end
-    subgraph OTHER["그래프·벡터·검색·스트리밍"]
-        LDBC["LDBC SNB<br/>(공식·감사)"]
-        ANN["ANN-Benchmarks<br/>VectorDBBench"]
-        OSB["OpenSearch Benchmark"]
-        OMB["OpenMessaging<br/>Benchmark"]
-    end
-    PGB --> PG[("PostgreSQL")]
-    SB --> MY[("MySQL")]
-    SSB --> CH[("ClickHouse")]
-    SSB --> DK[("DuckDB")]
-    DBB --> DK
-    LDBC --> NJ[("Neo4j")]
-    ANN --> QD[("Qdrant")]
-    OSB --> OS[("OpenSearch")]
-    OMB --> KF[("Kafka")]
+    P["pgbench"] -->|"TPC-B 유사 부하"| G[("PostgreSQL")]
+    S["sysbench oltp_*<br/>sysbench-tpcc"] -->|"트랜잭션"| M[("MySQL")]
 ```
+
+공식 감사 대상은 TPC-C와 TPC-E입니다. 키와 값 중심의 작업은 YCSB의 A~F로 비교합니다.
+
+**그림 0-1b. 논리 구조: 스캔·집계·조인을 측정할 때**
+
+```mermaid
+flowchart LR
+    S["SSB · 별 스키마"] -->|"13개 쿼리"| C[("ClickHouse")]
+    S -->|"13개 쿼리"| D[("DuckDB")]
+    B["db-benchmark"] -->|"groupby · join"| D
+```
+
+공식 비교에는 TPC-H와 TPC-DS가 있습니다. ClickBench는 평탄한 테이블에서 쿼리 43개를 실행합니다.
+
+| 다른 작업 | 측정 도구 | 실습 대상 |
+| --- | --- | --- |
+| 그래프 | LDBC SNB(공식 감사) | Neo4j |
+| 벡터 | ANN-Benchmarks, VectorDBBench | Qdrant |
+| 검색 | OpenSearch Benchmark | OpenSearch |
+| 메시지 전달 | OpenMessaging Benchmark | Kafka |
 
 ## 3. DB별로 무엇을 돌리나: 재현 LAB
 

@@ -26,7 +26,7 @@ flowchart LR
     CR --> CAT["Glue Data Catalog<br/>db.access (JSON)"]
     CAT --> ATH["Athena 쿼리"]
     CAT --> JOB["Glue ETL 잡 (Spark)<br/>JSON → Parquet"]
-    JOB --> CUR["S3 curated/access/dt=…/*.parquet"]
+    JOB --> CUR["S3 curated/access/<br/>dt=…/*.parquet"]
     JOB --> CAT2["db.access_parquet<br/>(잡이 카탈로그 갱신)"]
     CAT2 --> ATH
     ATH --> OUT["S3 athena/ (결과)"]

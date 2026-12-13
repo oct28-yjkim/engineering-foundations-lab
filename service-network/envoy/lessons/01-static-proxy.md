@@ -103,7 +103,7 @@ clusters:
 
 ## 3. 동작 흐름
 
-**그림 1-3. 동작 흐름: shop.local 요청 하나**
+**그림 1-3a. 동작 흐름: 요청을 보낼 경로 찾기**
 
 ```mermaid
 sequenceDiagram
@@ -111,12 +111,23 @@ sequenceDiagram
     participant C as curl
     participant L as Listener
     participant H as HCM
-    participant R as router
-    participant B as backend v1
     C->>L: TCP 연결 :10000
     C->>H: GET /version, Host: shop.local
     H->>H: x-request-id 없으면 생성
     H->>H: virtual host 고르기 (Host) → route 고르기 (path)
+```
+
+일치하는 경로가 있는지, 대상 서버에 연결할 수 있는지에 따라 응답이 달라집니다.
+
+**그림 1-3b. 동작 흐름: 경로와 연결 상태에 따른 응답**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as curl
+    participant H as HCM
+    participant R as router
+    participant B as backend v1
     alt 맞는 route 없음
         H-->>C: 404 (flag NR, 앱에 안 감)
     else route → cluster app_v1

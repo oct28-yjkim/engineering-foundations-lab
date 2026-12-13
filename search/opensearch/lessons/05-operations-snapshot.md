@@ -84,7 +84,7 @@ flowchart LR
 
 ### 3-1. 스냅샷과 복원
 
-**그림 5-3. 동작 흐름: 증분 스냅샷과 이름 바꿔 복원**
+**그림 5-3a. 동작 흐름: 새 세그먼트만 추가해 스냅샷 저장**
 
 ```mermaid
 sequenceDiagram
@@ -100,6 +100,19 @@ sequenceDiagram
     D-->>M: 샤드 완료
     M->>R: 스냅샷 메타데이터 기록
     M-->>C: state SUCCESS
+```
+
+스냅샷 상태가 `SUCCESS`이면 원본과 이름이 겹치지 않도록 새 인덱스로 복원합니다.
+
+**그림 5-3b. 동작 흐름: 새 이름으로 인덱스 복원**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant M as 클러스터 관리자
+    participant D as 데이터 노드 (샤드)
+    participant R as 리포지토리 (fs)
     C->>M: POST /_snapshot/repo/s1/_restore (rename)
     M->>D: 새 인덱스 샤드를 리포지토리에서 복구
     R-->>D: 세그먼트 파일

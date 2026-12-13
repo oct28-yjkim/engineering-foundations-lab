@@ -51,7 +51,7 @@ flowchart LR
 flowchart LR
     CFG["config YAML<br/>biolatency.yaml"] -->|"programs"| OBJ["eBPF 객체<br/>biolatency.bpf.o"]
     OBJ -->|"정의"| MAP["map<br/>키: 장치 · 동작 · 구간"]
-    CFG -->|"metrics.histograms"| MET["지표 ebpf_exporter_bio_latency_seconds<br/>라벨 device · operation"]
+    CFG -->|"metrics.histograms"| MET["지표 ebpf_exporter_<br/>bio_latency_seconds<br/>라벨 device · operation"]
     MAP -->|"구간 카운트 → _bucket"| MET
     MET -->|"rate 후"| PQ["histogram_quantile(0.99, ...)"]
 ```
@@ -64,7 +64,7 @@ flowchart LR
 
 ## 3. 동작 흐름: I/O 한 건이 p99 그래프가 되기까지
 
-**그림 4-3. 동작 흐름: I/O 한 건이 p99 그래프가 되기까지**
+**그림 4-3a. 동작 흐름: 디스크 작업 시간을 구간별로 집계**
 
 ```mermaid
 sequenceDiagram
@@ -72,11 +72,21 @@ sequenceDiagram
     participant D as 디스크 I/O
     participant P as eBPF 프로그램
     participant M as map
-    participant E as ebpf_exporter
-    participant Q as Prometheus
     D->>P: block_rq_issue (시작 시각 저장)
     D->>P: block_rq_complete
     P->>M: 지연을 2의 거듭제곱 구간으로 바꿔 해당 칸 +1 (장치, 동작별)
+```
+
+누적 횟수만으로는 최근 지연을 알기 어렵습니다. Prometheus가 구간별 증가율을 구합니다.
+
+**그림 4-3b. 동작 흐름: 누적 횟수에서 p99 계산**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant M as map
+    participant E as ebpf_exporter
+    participant Q as Prometheus
     Q->>E: 5초마다 GET /metrics
     E->>M: map 전체 읽기
     E-->>Q: ebpf_exporter_bio_latency_seconds_bucket{device="vda",operation="write",le="3.2e-05"} 41075

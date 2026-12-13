@@ -68,7 +68,7 @@ flowchart TB
 
 ## 3. 동작 흐름
 
-**그림 18-3. 동작 흐름: 소스 업로드에서 롤링 배포까지**
+**그림 18-3a. 동작 흐름: 소스에서 배포할 이미지 만들기**
 
 ```mermaid
 sequenceDiagram
@@ -76,12 +76,22 @@ sequenceDiagram
     participant P as CodePipeline
     participant B as CodeBuild
     participant E as ECR
-    participant D as ECS 배포 액션
-    participant S as ECS 서비스
     P->>P: Source: S3 객체 버전 → 아티팩트
     P->>B: Build 시작 (소스 아티팩트)
     B->>E: 로그인 → 베이스 이미지 pull(풀스루 캐시) → build → push :TAG
     B-->>P: imagedefinitions.json [{"name":"web","imageUri":"…:TAG"}]
+```
+
+빌드 결과에 적힌 새 이미지로 태스크를 교체합니다.
+
+**그림 18-3b. 동작 흐름: 새 태스크로 교체하고 안정화 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as CodePipeline
+    participant D as ECS 배포 액션
+    participant S as ECS 서비스
     P->>D: Deploy
     D->>S: 현재 태스크 정의 복사 + web 이미지만 교체 → 새 리비전 → update-service
     S->>S: 새 태스크 기동 → ALB 헬스 체크 통과 → 옛 태스크 종료

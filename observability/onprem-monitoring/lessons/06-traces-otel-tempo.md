@@ -31,28 +31,39 @@
 
 **물리 구조: 해당 없음** — 이 강의의 구성 요소는 모두 [00 강의 그림 0-1](00-overview.md)의 LAB 호스트 컨테이너로 실행됩니다.
 
-**그림 6-1. 논리 구조: OTel Collector와 Tempo 트레이스 경로**
+**그림 6-1a. 논리 구조: 요청 하나가 두 서비스를 지나는 경로**
+
+```mermaid
+flowchart TB
+    L["loadgen"] -->|"초당 4건"| W["shop-web<br/>web-01 · web-02"]
+    W -->|"HTTP · traceparent"| A["shop-api<br/>api-01"]
+    W -->|"OTLP/HTTP"| R["OTel Collector<br/>포트 4318"]
+    A -->|"OTLP/HTTP"| R
+```
+
+웹 서버가 `traceparent`를 API 서버로 넘깁니다. 두 서버가 각각 보낸 작업 기록을 같은 요청으로 묶을 수 있는 이유입니다.
+
+**그림 6-1b. 논리 구조: 같은 작업 기록에서 트레이스와 지표 만들기**
+
+```mermaid
+flowchart TB
+    R["OTLP 수신"] -->|"메모리 제한 · dc1 표시 · 묶음 처리"| P["처리한 스팬"]
+    P -->|"OTLP gRPC"| T[("Tempo 3.1<br/>로컬 블록")]
+    P -->|"spanmetrics"| E["지표 노출<br/>포트 8889"]
+    M["Prometheus"] -->|"지표 수집"| E
+```
+
+Collector(contrib 0.166)는 HTTP 4318 또는 gRPC 4317로 받습니다. `memory_limiter`, `resource(dc=dc1)`, `batch`를 거친 스팬은 `otlp/tempo`로 전송됩니다.
+
+**그림 6-1c. 논리 구조: 느린 요청의 로그까지 찾아가기**
 
 ```mermaid
 flowchart LR
-    LG["loadgen<br/>초당 4건"] --> W["web-01/02<br/>shop-web"]
-    W -- "HTTP + traceparent" --> A["api-01<br/>shop-api"]
-    subgraph OC["OTel Collector (contrib 0.166)"]
-        R["receiver otlp<br/>:4317 gRPC :4318 HTTP"]
-        P1["processor<br/>memory_limiter → resource(dc=dc1) → batch"]
-        E1["exporter otlp/tempo"]
-        C["connector spanmetrics"]
-        E2["exporter prometheus :8889"]
-        R --> P1 --> E1
-        P1 --> C --> E2
-    end
-    W & A -- "OTLP/HTTP span" --> R
-    E1 -- "OTLP gRPC" --> T[("Tempo 3.1<br/>로컬 블록")]
-    E2 -- "scrape" --> PR["Prometheus"]
-    W & A -- "/metrics + exemplar" --> PR
-    W & A -- "app.log (trace_id)" --> LK["Loki"]
-    G["Grafana: 지표 exemplar → Tempo → Loki"] --> PR & T & LK
+    P["Prometheus 지표"] -->|"exemplar 선택"| T["Tempo 트레이스"]
+    T -->|"trace_id로 검색"| L["Loki 로그"]
 ```
+
+웹과 API 서버가 `/metrics`에 남긴 exemplar에서 시작합니다. Grafana에서 트레이스를 연 뒤 같은 `trace_id`를 가진 `app.log`를 찾습니다.
 
 | 구성 | LAB |
 | --- | --- |

@@ -101,7 +101,7 @@ flowchart TB
 
 ## 3. 동작 흐름: 요청 하나가 처리되는 순서
 
-**그림 0-3. 동작 흐름: 요청 하나가 처리되는 순서**
+**그림 0-3a. 동작 흐름: 요청과 권한 확인 후 감사 기록**
 
 ```mermaid
 sequenceDiagram
@@ -110,15 +110,27 @@ sequenceDiagram
     participant H as HTTP 리스너
     participant C as Core (라우터·토큰·ACL)
     participant A as Audit 장치
-    participant E as KV 엔진 (secret/)
-    participant B as Barrier
-    participant S as Storage
     U->>H: GET /v1/secret/data/hello (X-Vault-Token)
     H->>C: 요청 전달
     C->>C: sealed인가? (그렇다면 503)
     C->>C: 토큰 조회 · 만료 확인 (없거나 틀리면 403)
     C->>C: 정책: secret/data/hello에 read 허용? (아니면 403)
     C->>A: 요청 기록 (실패하면 요청 중단)
+```
+
+검사를 통과한 요청만 해당 경로를 맡은 엔진으로 넘어갑니다.
+
+**그림 0-3b. 동작 흐름: 저장된 값을 읽어 응답하기**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 클라이언트
+    participant C as Core (라우터·토큰·ACL)
+    participant A as Audit 장치
+    participant E as KV 엔진 (secret/)
+    participant B as Barrier
+    participant S as Storage
     C->>E: 라우터가 secret/ 마운트로 전달
     E->>B: 저장된 값 읽기
     B->>S: 암호문 읽기

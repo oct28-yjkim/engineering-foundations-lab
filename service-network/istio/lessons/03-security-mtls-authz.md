@@ -53,7 +53,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    SA["ServiceAccount curl"] -->|"SPIFFE ID"| SID["spiffe://cluster.local/ns/netlab/sa/curl"]
+    SA["ServiceAccount curl"] -->|"SPIFFE ID"| SID["spiffe://cluster.local/<br/>ns/netlab/sa/curl"]
     SID -->|"인증서 SAN"| CERT["워크로드 인증서<br/>istiod CA 서명"]
     PA["PeerAuthentication<br/>STRICT · PERMISSIVE"] -->|"평문 허용 여부"| CHK["httpbin istio-proxy 검사"]
     AP["AuthorizationPolicy<br/>from principals · to methods"] -->|"DENY 먼저, 다음 ALLOW"| CHK

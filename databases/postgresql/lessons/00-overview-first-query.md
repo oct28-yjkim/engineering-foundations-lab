@@ -98,7 +98,7 @@ flowchart LR
 
 ## 3. 동작 흐름: SQL 한 줄이 결과가 되기까지
 
-**그림 0-3. 동작 흐름: SQL 한 줄이 결과가 되기까지**
+**그림 0-3a. 동작 흐름: 접속부터 SELECT 실행 계획까지**
 
 ```mermaid
 sequenceDiagram
@@ -106,14 +106,25 @@ sequenceDiagram
     participant C as psql
     participant PM as postmaster
     participant B as backend
-    participant SB as shared buffers
-    participant D as 데이터 파일
     C->>PM: 접속 (사용자·DB·비밀번호)
     PM->>B: fork, 인증 확인 후 접속 넘김
     C->>B: SELECT status, count(*) ... GROUP BY status
     B->>B: parse (문법 검사) → analyze (테이블·컬럼 확인)
     B->>B: rewrite (뷰·규칙 펼치기)
     B->>B: plan (통계로 비용 계산, 가장 싼 계획 선택)
+```
+
+계획을 실행하려면 페이지가 필요합니다. 메모리에 있는지에 따라 읽는 경로가 달라집니다.
+
+**그림 0-3b. 동작 흐름: 캐시 여부에 따른 읽기와 결과 반환**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as psql
+    participant B as backend
+    participant SB as shared buffers
+    participant D as 데이터 파일
     B->>SB: 필요한 페이지 요청
     alt 이미 메모리에 있음 (shared hit)
         SB-->>B: 페이지

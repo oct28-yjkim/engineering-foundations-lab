@@ -91,7 +91,7 @@ flowchart TB
 
 ## 3. 동작 흐름: 적용 중 실패하면 무엇이 남나
 
-**그림 6-3. 동작 흐름: 적용 중 실패하면 무엇이 남나**
+**그림 6-3a. 동작 흐름: 앞선 리소스의 성공 기록**
 
 ```mermaid
 sequenceDiagram
@@ -106,6 +106,20 @@ sequenceDiagram
     C->>P: network 생성
     P-->>C: 성공
     C->>S: network 기록
+```
+
+네트워크 생성 결과가 상태 파일에 기록됐습니다. 이후 작업이 실패해도 이 기록은 남습니다.
+
+**그림 6-3b. 동작 흐름: 다음 작업의 실패와 재실행 범위**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant C as Terraform Core
+    participant L as state lock
+    participant P as provider
+    participant S as state 파일
     C->>P: database 생성
     P-->>C: 성공 (그러나 postcondition 실패)
     C->>S: database 기록 (이미 만들어졌으므로)

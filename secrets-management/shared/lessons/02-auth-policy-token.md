@@ -96,7 +96,7 @@ flowchart TB
 
 ## 3. 동작 흐름: 로그인부터 허용·거부까지
 
-**그림 2-3. 동작 흐름: 로그인부터 허용·거부까지**
+**그림 2-3a. 동작 흐름: 로그인 후 정책이 연결된 토큰 받기**
 
 ```mermaid
 sequenceDiagram
@@ -105,13 +105,24 @@ sequenceDiagram
     participant A as auth/userpass
     participant TS as Token store
     participant ID as Identity store
-    participant ACL as ACL 판정
-    participant KV as secret/ (KV v2)
     C->>A: POST /v1/auth/userpass/login/alice {password}
     A->>A: 비밀번호 해시 비교
     A->>ID: alias(alice@userpass) → entity 조회·생성
     A->>TS: 토큰 생성 (정책 default+team-a-read, TTL 1h)
     TS-->>C: auth.client_token, lease_duration=3600
+```
+
+로그인으로 받은 같은 토큰을 두 경로에 보내 권한 차이를 확인합니다.
+
+**그림 2-3b. 동작 흐름: 같은 토큰으로 두 경로를 읽은 결과**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant TS as Token store
+    participant ACL as ACL 판정
+    participant KV as secret/ (KV v2)
     C->>KV: GET /v1/secret/data/team-a/db (X-Vault-Token)
     KV->>TS: 토큰 유효? 정책 목록?
     KV->>ACL: read secret/data/team-a/db 허용?

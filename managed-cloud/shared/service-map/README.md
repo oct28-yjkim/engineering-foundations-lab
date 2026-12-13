@@ -8,26 +8,28 @@
 
 ## 서비스 하나를 받치는 리소스 지도
 
-**그림 0-1. 논리 구조: 서비스 하나를 받치는 AWS 리소스 계층**
+**그림 0-1a. 논리 구조: 사용자 요청이 서비스에 닿기까지**
 
 ```mermaid
 flowchart TB
-    U["사용자·파트너"] --> EDGE["엣지: CloudFront(OAC)·WAF·Route 53"]
-    EDGE --> LB["진입: ALB·NLB·API Gateway"]
-    LB --> CMP["컴퓨트: ECS·EC2(ASG)·Lambda·EKS"]
-    CMP --> DATA["데이터: RDS·Aurora·ElastiCache·S3·DynamoDB·DocumentDB·EFS·OpenSearch"]
-    CMP --> MSG["메시징: EventBridge·SNS·SQS·Kinesis·Firehose·MSK"]
-    DATA --> ANA["분석: Glue·Athena·Redshift"]
-    CMP --> AI["AI: Bedrock·SageMaker"]
-    subgraph Base["바닥"]
-        NET["네트워크: VPC·SG·TGW·Route 53 Resolver·VPN"]
-        SEC["보안·거버넌스: IAM·KMS·Secrets Manager·ACM·Organizations"]
-    end
-    subgraph Side["운영"]
-        OBS["관측: CloudWatch Logs·알람·Flow Logs·CloudTrail"]
-        CICD["CI/CD: CodeBuild·CodePipeline·CodeDeploy·CloudFormation StackSet·SSM"]
-    end
+    U["사용자·파트너"] -->|"접속"| E["엣지<br/>Route 53 · CloudFront · WAF"]
+    E -->|"전달"| L["진입점<br/>ALB · NLB · API Gateway"]
+    L -->|"처리 요청"| C["컴퓨트<br/>ECS · EC2 · Lambda · EKS"]
 ```
+
+각 상자는 같은 역할을 맡을 수 있는 서비스의 예입니다. 실제 배치에 따라 필요한 서비스만 고릅니다.
+
+**그림 0-1b. 논리 구조: 요청을 처리하는 동안 사용하는 서비스**
+
+```mermaid
+flowchart TB
+    C["컴퓨트"] -->|"읽기·쓰기"| D["저장소"]
+    C -->|"이벤트 발행"| E["메시징"]
+    C -->|"모델 호출"| A["AI"]
+    D -->|"집계"| Q["분석"]
+```
+
+데이터베이스와 파일은 저장소에서, 다음 작업으로 전달할 이벤트는 메시징에서 찾습니다. 아래 표에서 네트워크, 권한, 관측, 배포까지 역할별로 비교할 수 있습니다.
 
 ## 1. 컴퓨트 — [상세](03-compute-serverless.md)
 

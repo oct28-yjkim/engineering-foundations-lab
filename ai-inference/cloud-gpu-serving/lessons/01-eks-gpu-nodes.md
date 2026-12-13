@@ -28,28 +28,26 @@ GPU가 달린 서버를 추가해도 컨테이너가 곧바로 GPU를 쓸 수 �
 
 ## 2. 구조
 
-**그림 1-1. 물리 구조: Auto Mode GPU 노드와 GPU Operator 구성 요소**
+**그림 1-1a. 물리 구조: EKS Auto Mode에서 GPU를 요청할 때**
 
 ```mermaid
 flowchart TB
-    subgraph AM["EKS Auto Mode"]
-        NP["NodePool gpu-g6<br/>g6.xlarge · on-demand · limits gpu 2<br/>taint nvidia.com/gpu · WhenEmpty 5m"]
-        NC["NodeClass default<br/>서브넷 · 보안 그룹 · 역할"]
-        subgraph NODE["GPU 노드 (Auto Mode AMI)"]
-            DRV["NVIDIA 드라이버"]
-            TK["컨테이너 툴킷"]
-            DP["디바이스 플러그인 → nvidia.com/gpu: 1"]
-            POD["파드 (toleration + gpu 1)"]
-        end
-        NP --> NC --> NODE
-    end
-    subgraph MNG["일반 EKS (Managed Node Group)"]
-        OP["GPU Operator (Helm)"]
-        DS["DaemonSet: driver · toolkit · device-plugin · dcgm-exporter · validator"]
-        N2["GPU 노드 (일반 AMI 또는 GPU AMI)"]
-        OP --> DS --> N2
-    end
+    NP["NodePool · gpu-g6"] -->|"노드 설정 참조"| NC["NodeClass · default"]
+    NC -->|"서브넷 · 보안 그룹 · 역할"| N["GPU 노드 · Auto Mode AMI"]
+    N -->|"GPU 1개 제공"| P["GPU를 요청한 파드"]
 ```
+
+이 예는 온디맨드 `g6.xlarge`를 쓰고 GPU 한도를 2개로 둡니다. 노드의 드라이버·툴킷·디바이스 플러그인이 GPU를 노출합니다. 파드에는 `nvidia.com/gpu` taint에 맞는 toleration과 GPU 1개 요청이 필요합니다. 빈 노드는 5분 뒤 정리 대상이 됩니다.
+
+**그림 1-1b. 물리 구조: 일반 노드 그룹에서 GPU Operator를 쓸 때**
+
+```mermaid
+flowchart TB
+    O["GPU Operator · Helm"] -->|"구성 요소 관리"| D["DaemonSet"]
+    D -->|"노드에 배치"| N["일반 AMI 또는 GPU AMI"]
+```
+
+Operator가 관리하는 항목은 드라이버, 툴킷, 디바이스 플러그인, dcgm-exporter와 검증기입니다.
 
 **그림 1-2. 논리 구조: GPU가 스케줄러에 보이기까지**
 

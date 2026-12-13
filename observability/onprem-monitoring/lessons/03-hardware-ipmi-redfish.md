@@ -62,18 +62,28 @@ flowchart LR
 
 ## 3. 동작 흐름 — 팬 하나가 멈췄을 때
 
-**그림 3-2. 동작 흐름: 팬 하나가 멈췄을 때**
+**그림 3-2a. 동작 흐름: 팬이 멈췄을 때 관리 장치의 판단**
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant F as Fan1
     participant B as BMC
+    F->>B: 회전수 0 RPM
+    B->>B: 센서 임계값 비교 → Fans[0].Status.Health = "Critical", SEL에 기록
+```
+
+관리 장치에 기록된 팬 상태를 다음 수집 주기에 읽어 옵니다.
+
+**그림 3-2b. 동작 흐름: 센서 상태 수집과 알림 전송**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as BMC
     participant J as json_exporter
     participant P as Prometheus
     participant A as Alertmanager
-    F->>B: 회전수 0 RPM
-    B->>B: 센서 임계값 비교 → Fans[0].Status.Health = "Critical", SEL에 기록
     P->>J: 30초마다 /probe?module=redfish_thermal&target=https://bmc/redfish/v1/Chassis/1/Thermal
     J->>B: GET (Basic 인증)
     B-->>J: {"Fans":[{"Name":"Fan1","Reading":0,"Status":{"Health":"Critical"}}, ...]}

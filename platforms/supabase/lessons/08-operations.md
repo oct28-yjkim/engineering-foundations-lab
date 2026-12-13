@@ -57,9 +57,9 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    F1["20261206000001_create_projects.sql"] -->|"적용"| H["기록 테이블<br/>efl_migrations.history(version, name)"]
-    F2["20261206000002_add_rls.sql"] -->|"적용"| H
-    F3["20261206000003_add_index.sql"] -->|"적용"| H
+    F1["20261206000001_<br/>create_projects.sql"] -->|"적용"| H["기록 테이블<br/>efl_migrations.history(version, name)"]
+    F2["20261206000002_<br/>add_rls.sql"] -->|"적용"| H
+    F3["20261206000003_<br/>add_index.sql"] -->|"적용"| H
     H -->|"이미 있는 version은 건너뜀"| S["현재 스키마"]
     classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
     class H,S store

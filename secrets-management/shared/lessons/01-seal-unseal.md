@@ -92,7 +92,7 @@ flowchart TB
 
 ## 3. 동작 흐름: init부터 요청 처리까지
 
-**그림 1-3. 동작 흐름: init부터 요청 처리까지**
+**그림 1-3a. 동작 흐름: 초기화와 키 조각 발급**
 
 ```mermaid
 sequenceDiagram
@@ -105,12 +105,36 @@ sequenceDiagram
     S->>St: 루트 키로 잠근 keyring 저장 (암호문)
     S-->>Op: 조각 5개 + root token (이때 한 번만 보여 줌)
     Note over S: 아직 sealed
+```
+
+초기화가 끝나도 저장소는 아직 봉인된 상태입니다.
+
+**그림 1-3b. 동작 흐름: 키 조각을 모아 봉인 해제**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Op as 운영자
+    participant S as 서버 (Core)
+    participant St as Storage (Raft)
     Op->>S: operator unseal 조각1 → 1/3
     Op->>S: operator unseal 조각2 → 2/3
     Op->>S: operator unseal 조각3 → 3/3
     S->>S: 조각 3개로 루트 키 복원
     S->>St: 잠긴 keyring 읽기 → 루트 키로 풀기
     S-->>Op: Sealed false
+```
+
+봉인이 풀리면 첫 값을 암호화해 저장할 수 있습니다.
+
+**그림 1-3c. 동작 흐름: 첫 데이터 암호화와 저장**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Op as 운영자
+    participant S as 서버 (Core)
+    participant St as Storage (Raft)
     Op->>S: kv put secret/app (token)
     S->>St: keyring으로 암호화해 저장
     Note over S: 재시작·operator seal 하면 루트 키가 메모리에서 사라짐 → 다시 sealed

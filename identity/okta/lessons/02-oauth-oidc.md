@@ -95,7 +95,7 @@ flowchart LR
 
 ### 3-1. 인가 코드 + PKCE
 
-**그림 2-3. 동작 흐름: PKCE가 코드 도난을 막는 방식**
+**그림 2-3a. 동작 흐름: PKCE로 로그인하고 코드 받기**
 
 ```mermaid
 sequenceDiagram
@@ -103,12 +103,23 @@ sequenceDiagram
     participant A as 앱
     participant B as 브라우저
     participant O as 인증 서버
-    participant X as 공격자
     A->>A: verifier = 무작위 32바이트, challenge = BASE64URL(SHA256(verifier))
     A->>B: 302 /authorize?code_challenge=challenge&code_challenge_method=S256
     B->>O: 로그인
     O->>O: 코드에 challenge 저장
     O-->>B: 302 redirect_uri?code=C
+```
+
+같은 코드를 받더라도 검증값을 가진 클라이언트만 토큰 교환을 마칠 수 있습니다.
+
+**그림 2-3b. 동작 흐름: 검증값이 없을 때와 있을 때의 차이**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 앱
+    participant O as 인증 서버
+    participant X as 공격자
     X-->>X: 기록·악성 앱으로 code C를 가로챔
     X->>O: POST /token code=C (verifier 없음)
     O-->>X: 400 invalid_grant
@@ -130,19 +141,21 @@ sequenceDiagram
 
 ### 3-3. 리프레시 토큰 교체와 재사용 감지
 
-**그림 2-4. 상태 변화: 교체되는 리프레시 토큰**
+**그림 2-4. 상태 변화: 리프레시 토큰을 교체한 뒤의 두 경우**
 
 ```mermaid
 stateDiagram-v2
     state "R1 유효" as R1
-    state "R1 사용됨 · R2 유효" as R2
-    state "재사용 감지 · 가족 무효" as REVOKED
+    state "R2 유효" as R2
+    state "R3 유효" as R3
+    state "같은 계열의 토큰 무효" as STOP
     [*] --> R1: 로그인
-    R1 --> R2: R1로 갱신 → R2 발급
-    R2 --> R2: R2로 갱신 → R3 발급 (정상)
-    R2 --> REVOKED: 이미 쓴 R1을 다시 냄
-    REVOKED --> [*]: 다시 로그인해야 함
+    R1 --> R2: R1로 갱신
+    R2 --> R3: R2 사용
+    R2 --> STOP: 사용한 R1 재사용 감지
 ```
+
+정상적으로 갱신하면 새 토큰을 받습니다. 이미 쓴 토큰의 재사용이 감지되면 다시 로그인해야 합니다.
 
 Okta는 SPA 앱에서 교체가 기본이고, 직전 토큰을 잠깐 더 받아 주는 유예 시간이 기본 30초(0~60초)입니다. 유예 밖에서 쓴 토큰이 다시 오면 **가장 최근에 발급한 리프레시 토큰과 그 사이 발급한 액세스 토큰을 무효화**합니다([공식 문서](https://developer.okta.com/docs/guides/refresh-tokens/refresh-token-rotation/)). LAB은 유예 0초(`refreshTokenMaxReuse: 0`)입니다.
 

@@ -83,7 +83,7 @@ lease는 **그것을 빌린 토큰에 매달려 있습니다**. 토큰이 만료
 
 ## 3. 동작 흐름: 발급부터 회수까지
 
-**그림 4-3. 동작 흐름: 발급부터 회수까지**
+**그림 4-3a. 동작 흐름: 임시 DB 계정과 임대 정보 발급**
 
 ```mermaid
 sequenceDiagram
@@ -97,6 +97,19 @@ sequenceDiagram
     P-->>S: 성공
     S->>E: lease 등록 (TTL 1h, max_ttl 2h)
     S-->>A: lease_id, lease_duration=3600, username, password
+```
+
+발급받은 계정의 사용 기간을 바꾸거나 끝낼 때는 함께 받은 임대 ID를 씁니다.
+
+**그림 4-3b. 동작 흐름: 사용 기간 갱신과 계정 회수**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 애플리케이션
+    participant S as 서버 (Database 엔진)
+    participant E as Expiration Manager
+    participant P as PostgreSQL
     A->>P: 받은 계정으로 접속
     A->>S: PUT sys/leases/renew (increment 90m)
     S-->>A: lease_duration=5400

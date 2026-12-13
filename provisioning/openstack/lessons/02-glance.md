@@ -78,7 +78,23 @@ flowchart TB
 
 ## 3. 동작 흐름: 이미지가 VM 디스크가 되기까지
 
-**그림 2-3. 동작 흐름: 이미지가 VM 디스크가 되기까지**
+**그림 2-3a. 동작 흐름: 이미지를 업로드하고 상태 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant G as glance-api
+    participant S as Store (파일)
+    U->>G: image create (정보 등록, status queued)
+    U->>G: 파일 업로드
+    G->>S: 파일 저장, 체크섬 계산
+    G-->>U: status active
+```
+
+이미지가 `active`가 된 뒤 VM을 만들면 컴퓨트 노드가 로컬 캐시부터 확인합니다.
+
+**그림 2-3b. 동작 흐름: VM 디스크를 만들 때 캐시 확인**
 
 ```mermaid
 sequenceDiagram
@@ -89,10 +105,6 @@ sequenceDiagram
     participant N as nova-compute
     participant B as _base 캐시
     participant D as VM 디스크
-    U->>G: image create (정보 등록, status queued)
-    U->>G: 파일 업로드
-    G->>S: 파일 저장, 체크섬 계산
-    G-->>U: status active
     Note over U,N: 나중에 VM 생성 요청
     N->>B: 이 이미지가 캐시에 있나?
     alt 캐시에 없음 (이 노드의 첫 VM)

@@ -86,7 +86,7 @@ flowchart TB
 
 ## 3. 동작 흐름: run --all plan이 4개 unit을 처리하는 과정
 
-**그림 2-3. 동작 흐름: run --all plan이 큐를 도는 순서**
+**그림 2-3a. 동작 흐름: 먼저 network 계획 계산**
 
 ```mermaid
 sequenceDiagram
@@ -94,13 +94,24 @@ sequenceDiagram
     participant U as 사용자
     participant Q as Terragrunt 큐
     participant N as network
-    participant D as database
-    participant C as cache
-    participant A as app
     U->>Q: terragrunt run --all -- plan
     Q->>Q: unit 찾기 → DAG 만들기 → 순환 검사
     Q->>N: plan (의존 없음, 가장 먼저)
     N-->>Q: 끝
+```
+
+network가 끝나면 database와 cache는 서로를 기다릴 필요가 없습니다.
+
+**그림 2-3b. 동작 흐름: 독립 작업을 병렬로 마치고 app 실행**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant Q as Terragrunt 큐
+    participant D as database
+    participant C as cache
+    participant A as app
     par network가 끝나면 둘 다 출발
         Q->>D: network output 읽기 → plan
         Q->>C: network output 읽기 → plan

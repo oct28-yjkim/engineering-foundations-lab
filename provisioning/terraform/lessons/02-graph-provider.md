@@ -69,7 +69,7 @@ flowchart LR
 
 ## 3. 동작 흐름: init부터 그래프 순회까지
 
-**그림 2-3. 동작 흐름: init부터 그래프 순회까지**
+**그림 2-3a. 동작 흐름: 초기화 중 provider 설치와 버전 고정**
 
 ```mermaid
 sequenceDiagram
@@ -78,13 +78,24 @@ sequenceDiagram
     participant T as terraform
     participant R as registry / mirror
     participant L as .terraform.lock.hcl
-    participant P as provider 프로세스
     U->>T: terraform init
     T->>L: 기록된 버전·해시가 있나?
     T->>R: 버전 목록 조회 (제약 ~> 1.0 에 맞는 것)
     R-->>T: 패키지
     T->>T: 해시 계산 → 잠금 파일과 대조
     T->>L: 새로 고른 버전·해시 기록
+```
+
+설치된 provider를 실행해 리소스별로 어떤 변경이 필요한지 확인합니다.
+
+**그림 2-3b. 동작 흐름: 실행 그래프를 따라 변경 계획 계산**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant T as terraform
+    participant P as provider 프로세스
     U->>T: terraform plan / apply
     T->>P: 실행 + 핸드셰이크 (stdout 한 줄로 주소 알림)
     T->>P: GetProviderSchema (gRPC)

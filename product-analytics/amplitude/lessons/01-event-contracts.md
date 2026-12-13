@@ -78,7 +78,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 1-3. 동작 흐름: 계약이 지켜질 때와 깨질 때**
+**그림 1-3a. 동작 흐름: 계약과 일치하는 이벤트의 집계**
 
 ```mermaid
 sequenceDiagram
@@ -93,6 +93,20 @@ sequenceDiagram
     I->>P: 이름·속성 대조
     P-->>I: 계약 일치
     I->>C: 퍼널 3단계에 포함
+```
+
+같은 구매라도 이벤트 이름의 대소문자가 바뀌면 집계 결과가 달라집니다.
+
+**그림 1-3b. 동작 흐름: 이름이 다른 이벤트의 처리**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 앱 코드
+    participant S as SDK
+    participant I as 수집 엔드포인트
+    participant P as 트래킹 플랜·스키마
+    participant C as 차트
     A->>S: track("purchase completed", {price: "12000원"})
     S->>I: 이벤트 전송
     I->>P: 대조

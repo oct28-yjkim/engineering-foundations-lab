@@ -91,7 +91,7 @@ flowchart LR
 
 `bt -e 'tracepoint:syscalls:sys_enter_openat { @[comm] = count(); }'`를 실행하면:
 
-**그림 0-3. 동작 흐름: 한 줄 명령이 결과를 내기까지**
+**그림 0-3a. 동작 흐름: eBPF 프로그램 검사와 연결**
 
 ```mermaid
 sequenceDiagram
@@ -100,8 +100,6 @@ sequenceDiagram
     participant K as bpf() 시스템 호출
     participant V as Verifier
     participant J as JIT
-    participant H as tracepoint sys_enter_openat
-    participant M as Map @
     U->>U: 스크립트를 eBPF 바이트코드로 변환 (LLVM)
     U->>K: map 생성 요청 (BPF_MAP_CREATE)
     U->>K: 프로그램 로드 요청 (BPF_PROG_LOAD)
@@ -109,6 +107,18 @@ sequenceDiagram
     V-->>K: 통과 (실패하면 로드 거절 + 오류 로그)
     K->>J: 기계어로 변환
     U->>K: tracepoint에 연결 (attach)
+```
+
+프로그램이 연결됐습니다. 이제 이벤트가 발생할 때마다 카운터가 바뀝니다.
+
+**그림 0-3b. 동작 흐름: 이벤트 집계와 결과 출력**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as bpftrace (사용자 공간)
+    participant H as tracepoint sys_enter_openat
+    participant M as Map @
     loop 아무 프로세스가 openat()을 부를 때마다
         H->>M: 프로그램 실행: @[comm] += 1
     end

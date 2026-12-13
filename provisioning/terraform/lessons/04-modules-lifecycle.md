@@ -43,7 +43,7 @@ flowchart LR
         V["variable name, replicas"] --> R["terraform_data.this"] --> O["output id"]
     end
     MB -.source.-> Child
-    MB --> A["주소: module.billing.terraform_data.this"]
+    MB --> A["주소: module.billing.<br/>terraform_data.this"]
 ```
 
 **그림 4-2. 물리 구조: 모듈 파일과 state가 놓이는 곳**

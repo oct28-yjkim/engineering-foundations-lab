@@ -85,7 +85,7 @@ flowchart LR
 
 ## 3. 동작 흐름: SELECT 한 번
 
-**그림 0-3. 동작 흐름: SELECT 한 번**
+**그림 0-3a. 동작 흐름: SELECT에 필요한 데이터 범위 좁히기**
 
 ```mermaid
 sequenceDiagram
@@ -94,13 +94,25 @@ sequenceDiagram
     participant H as HTTP 창구
     participant Q as 쿼리 처리기
     participant M as MergeTree
-    participant D as 디스크 (part)
-    participant L as system.query_log
     U->>H: POST / (SQL, user, query_id)
     H->>Q: 인증 후 SQL 전달
     Q->>Q: 파싱 → 이름·타입 확정 → 실행 계획
     Q->>M: WHERE 조건과 필요한 열 목록
     M->>M: 파티션·정렬 키 목차로 읽을 granule 고르기
+```
+
+읽을 범위가 정해졌습니다. 다음에는 선택한 열과 블록만 읽습니다.
+
+**그림 0-3b. 동작 흐름: 선택한 블록을 처리하고 결과 전송**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as curl
+    participant Q as 쿼리 처리기
+    participant M as MergeTree
+    participant D as 디스크 (part)
+    participant L as system.query_log
     M->>D: 고른 granule의 필요한 열만 읽기
     D-->>Q: 압축 해제된 블록들
     Q->>Q: 여러 스레드가 블록을 집계 후 합침

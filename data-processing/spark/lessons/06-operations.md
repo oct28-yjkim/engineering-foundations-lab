@@ -49,7 +49,7 @@ flowchart TB
         end
         MASTER["Master JVM<br/>:7077 · UI :8080 · REST :6066"]
         subgraph W1["Worker 1 JVM (코어 1 · 1g) UI :8081"]
-            E1["실행기 JVM<br/>CoarseGrainedExecutorBackend"]
+            E1["실행기 JVM<br/>CoarseGrained<br/>ExecutorBackend"]
         end
         subgraph W2["Worker 2 JVM (코어 1 · 1g) UI :8082"]
             E2["실행기 JVM"]

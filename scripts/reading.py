@@ -160,6 +160,27 @@ def key_terms(html):
     return html[:match.start()] + group + html[match.end():]
 
 
+DIAGRAM = re.compile(r'(<pre class="mermaid"><code>)(.*?)(</code></pre>)', re.S)
+
+
+def readable_diagram(match):
+    """SVG를 원래 크기로 그린 뒤 화면에 맞춘다. 개별 설정이 있는 그림은 존중한다."""
+    opening, source, closing = match.groups()
+    if source.lstrip().startswith(("%%{", "---")):
+        return match[0]
+    kind = next(iter(source.split(maxsplit=1)), "")
+    settings = {
+        "flowchart": '"flowchart":{"useMaxWidth":false}',
+        "sequenceDiagram": '"sequence":{"useMaxWidth":false,"mirrorActors":false,"height":44,"width":104,"actorMargin":30,"diagramMarginX":10}',
+        "stateDiagram-v2": '"state":{"useMaxWidth":false}',
+    }
+    if kind not in settings:
+        return match[0]
+    directive = "%%{init: {" + settings[kind] + "}}%%\n"
+    return ('<div class="reading-figure">' + opening + directive + source
+            + closing + '</div>')
+
+
 def on_page_content(html, *, page, config, files):
     path = PurePosixPath(page.file.src_uri)
     number = re.match(r"\d+", path.stem) if path.parent.name == "lessons" else None
@@ -181,4 +202,4 @@ def on_page_content(html, *, page, config, files):
           or (path.parent.name in MODULES and path.stem[0].isdigit())
           or "과정별 실습 단계</a>" in html):
         html = introduction(html, lesson=False)
-    return unnumber_headings(html, path)
+    return DIAGRAM.sub(readable_diagram, unnumber_headings(html, path))

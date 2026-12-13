@@ -94,7 +94,7 @@ flowchart LR
 
 ### 3-1. 쿼리 하나의 컴파일
 
-**그림 2-3. 동작 흐름: spark.sql 호출부터 첫 태스크까지**
+**그림 2-3a. 동작 흐름: SQL의 테이블과 열 확인**
 
 ```mermaid
 sequenceDiagram
@@ -103,13 +103,23 @@ sequenceDiagram
     participant P as 파서
     participant A as Analyzer
     participant O as Optimizer
-    participant L as Planner
-    participant X as 실행 (AQE · codegen)
     U->>P: spark.sql("SELECT ... LEFT JOIN ... WHERE r.rid = 'r1'")
     P-->>U: DataFrame (파싱된 계획만 보관)
     U->>A: collect()
     A->>A: 테이블·열·타입 확인, 오류면 AnalysisException
     A->>O: 분석된 계획
+```
+
+테이블과 열이 확인되면 어떤 순서와 방식으로 계산할지 결정합니다.
+
+**그림 2-3b. 동작 흐름: 실행 계획을 정하고 첫 태스크 배정**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant O as Optimizer
+    participant L as Planner
+    participant X as 실행 (AQE · codegen)
     O->>O: 상수 접기, 조건 내리기, NULL 거부 조건으로 outer → inner
     O->>L: 최적화된 계획
     L->>L: 조인 전략·집계 방식 선택, Exchange 삽입

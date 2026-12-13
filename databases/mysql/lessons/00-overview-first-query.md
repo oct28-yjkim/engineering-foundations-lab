@@ -39,66 +39,53 @@ SQL에서 아직 알 수 없는 값은 `NULL`로 표시합니다. 실습에서 `
 
 ## 2. 구조
 
-**그림 0-1. 물리 구조: 실습 서버 한 대의 프로세스와 파일**
+**그림 0-1a. 물리 구조: 실습 PC에서 MySQL에 접속하는 경로**
 
 ```mermaid
 flowchart TB
-    subgraph HOST["호스트 (학습자 PC·VM)"]
-        CLI["mysql 클라이언트<br/>docker compose exec"]
-        subgraph CTR["컨테이너 efl-mysql-lab (mysql:8.4.11)"]
-            SOCK["Unix 소켓<br/>/var/run/mysqld/mysqld.sock"]
-            subgraph PROC["프로세스 mysqld"]
-                CT["커넥션 스레드<br/>접속마다 1개"]
-                BG["백그라운드 스레드<br/>log_writer · page_flush · purge"]
-                BP["버퍼 풀 128MiB<br/>16KB 페이지 8192장"]
-            end
-            subgraph DATA["볼륨 /var/lib/mysql"]
-                IBD[("efl_lab/*.ibd<br/>테이블스페이스")]
-                SYS[("ibdata1 · mysql.ibd<br/>시스템·딕셔너리")]
-                REDO[("#35;innodb_redo/<br/>redo 파일 32개")]
-                UNDO[("undo_001 · undo_002")]
-                BIN[("mysql-bin.00000N<br/>binlog")]
-            end
-        end
-    end
-    CLI -->|"소켓 접속(호스트 포트 없음)"| SOCK
-    SOCK -->|"인증 후 배정"| CT
-    CT -->|"페이지 읽기·쓰기"| BP
-    BG -.->|"더티 페이지 내려 쓰기"| IBD
-    BG -.->|"redo 기록·fsync"| REDO
-    CT -->|"커밋 시 기록"| BIN
-    BP -.->|"옛 버전 기록"| UNDO
-    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
-    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
-    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
-    class CT,BG,BP,SOCK proc
-    class IBD,SYS,REDO,UNDO,BIN store
-    class CLI ext
+    CLI["mysql 클라이언트"] -->|"Unix 소켓"| CT["mysqld · 접속 담당 스레드"]
+    CT -->|"페이지 읽기·수정"| BP["버퍼 풀 · 128MiB"]
 ```
 
-이 실습의 [compose.yaml](../compose.yaml)은 호스트 포트를 열지 않습니다. 모든 접속은 `docker compose exec`로 컨테이너 안에 들어가 Unix 소켓으로 붙습니다. 내구성 설정은 운영 기본값과 같은 `innodb_flush_log_at_trx_commit=1`, `sync_binlog=1`이고 GTID를 켰습니다.
+실습 PC에서 `docker compose exec`로 `efl-mysql-lab` 컨테이너 안의 클라이언트를 실행합니다. 접속마다 스레드 하나가 배정되고, 버퍼 풀에는 16KiB 페이지 8,192장이 들어갑니다.
 
-**그림 0-2. 논리 구조: 서버 계층과 InnoDB 계층**
+[실습 설정](../compose.yaml)에서는 호스트 포트를 열지 않습니다. 컨테이너 안에서 `/var/run/mysqld/mysqld.sock`으로 접속합니다.
+
+**그림 0-1b. 물리 구조: 메모리에서 바꾼 값이 디스크에 남는 곳**
 
 ```mermaid
-flowchart LR
-    APP["클라이언트<br/>SQL 문자열"] -->|"COM_QUERY"| CONN["접속·인증<br/>계정·권한"]
-    subgraph SRV["서버 계층"]
-        CONN -->|"문장"| PARSE["파서<br/>문법·이름 해석"]
-        PARSE -->|"구문 트리"| OPT["옵티마이저<br/>통계·비용으로 계획"]
-        OPT -->|"실행 계획"| EXEC["실행기<br/>이터레이터"]
-        EXEC -.->|"커밋 시"| BINLOG["binlog 기록"]
-    end
-    EXEC -->|"핸들러 API<br/>행 읽기·쓰기"| INNO["InnoDB<br/>잠금 · MVCC · 버퍼 풀"]
-    INNO -->|"페이지"| TS[("테이블스페이스<br/>.ibd")]
-    INNO -.->|"변경 기록"| RL[("redo · undo")]
-    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
-    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
-    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
-    class CONN,PARSE,OPT,EXEC,BINLOG,INNO proc
-    class TS,RL store
-    class APP ext
+flowchart TB
+    S["mysqld"] -->|"변경 기록"| R[("redo 로그")]
+    S -->|"커밋 기록"| B[("binlog")]
+    S -.->|"수정한 페이지를 나중에 기록"| F[("테이블 파일<br/>efl_lab/*.ibd")]
 ```
+
+세 파일은 모두 `/var/lib/mysql` 볼륨에 있습니다. 변경 기록을 먼저 남기므로 커밋 응답이 왔을 때 테이블 파일에는 아직 옛 값이 있을 수 있습니다. 파일별 형식은 아래 표에서 확인합니다.
+
+내구성 설정은 운영 기본값과 같은 `innodb_flush_log_at_trx_commit=1`, `sync_binlog=1`이고 GTID를 켰습니다.
+
+**그림 0-2a. 논리 구조: 서버가 SQL을 실행 계획으로 바꾸는 과정**
+
+```mermaid
+flowchart TB
+    A["인증된 연결"] -->|"SQL 전송"| B["파서"]
+    B -->|"구문 트리"| C["옵티마이저"]
+    C -->|"실행 계획"| D["실행기"]
+```
+
+클라이언트가 `COM_QUERY`로 SQL을 보내면 서버가 문법과 이름을 확인합니다. 옵티마이저는 통계와 비용을 바탕으로 읽을 순서를 정합니다.
+
+**그림 0-2b. 논리 구조: 실행기가 행을 읽고 바꾸는 과정**
+
+```mermaid
+flowchart TB
+    D["실행기"] -->|"핸들러 API"| I["InnoDB"]
+    I -->|"페이지 읽기·쓰기"| T[("테이블 파일")]
+    I -.->|"변경 기록"| R[("redo · undo")]
+    D -.->|"커밋 시"| B[("서버 binlog")]
+```
+
+실행기는 행을 요청합니다. InnoDB는 버퍼 풀에서 페이지를 찾고, 필요하면 파일에서 읽습니다. 잠금과 이전 버전 관리도 InnoDB가 맡습니다.
 
 | 구성 요소 | 계층 | 하는 일 | 이 코스에서 깊게 보는 강의 |
 | --- | --- | --- | --- |
@@ -195,22 +182,34 @@ InnoDB 안쪽 부품은 [01](01-foundations-storage.md)(테이블스페이스·�
 
 ### 2-2. 데이터 디렉터리 파일 지도
 
-| 파일 | 주인 부품 | 형식 | 단위 | 자세히 |
-| --- | --- | --- | --- | --- |
-| `efl_lab/*.ibd` | InnoDB 테이블스페이스 | 바이너리, 페이지의 연속 | 16KiB 페이지 | [01](01-foundations-storage.md) 2-2절 |
-| `mysql.ibd` | 데이터 사전 | `.ibd`와 같음 | 16KiB 페이지 | 위 카드 |
-| `ibdata1` | 시스템 테이블스페이스 | `.ibd`와 같음. 고정 페이지(change buffer·트랜잭션 시스템·사전 머리) | 16KiB 페이지 | [02](02-buffer-redo-mvcc.md) LAB 2-9 |
-| `undo_001` · `undo_002` | undo | `.ibd`와 같음. 롤백 세그먼트 페이지 | 16KiB 페이지 | [02](02-buffer-redo-mvcc.md) LAB 2-9 |
-| `#innodb_redo/#ib_redoN` | redo | 바이너리, 머리 2,048바이트 + 블록 | 512바이트 블록 | [02](02-buffer-redo-mvcc.md) 2-2절 |
-| `#ib_16384_0.dblwr` · `_1.dblwr` | doublewrite | 페이지 사본의 연속 | 16KiB 칸 | [02](02-buffer-redo-mvcc.md) LAB 2-8 |
-| `#innodb_temp/`, `ibtmp1` | 임시 테이블 | `.ibd`와 같음, 재시작 때 새로 만듦 | 16KiB 페이지 | — |
-| `mysql-bin.NNNNNN` | binlog | 바이너리, 매직 + 이벤트 | 이벤트 | [06](06-binlog-replication.md) 2-2절 |
-| `mysql-bin.index` | binlog | 텍스트, 한 줄에 파일 이름 하나 | 줄 | LAB 0-6 |
-| `ib_buffer_pool` | 버퍼 풀 | 텍스트, `공간 ID,페이지 번호` | 줄 | LAB 0-6 |
-| `auto.cnf` | 서버 | 텍스트(INI), `server-uuid` | 줄 | LAB 0-6 |
-| `performance_schema/*.sdi`, `mysql/*.sdi` | 데이터 사전 | 텍스트 JSON(InnoDB가 아닌 테이블의 정의) | 파일 | LAB 0-6 |
-| `mysql/slow_log.CSV` 등 | 로그 테이블 | CSV(`log_output=TABLE`일 때) | 줄 | [07](07-production-research.md) |
-| `*.pem` | TLS·RSA 키 | PEM 텍스트 | 파일 | — |
+**테이블과 이전 버전**
+
+| 파일과 역할 | 형식과 단위 | 관련 내용 |
+| --- | --- | --- |
+| `efl_lab/*.ibd`<br/>InnoDB 테이블스페이스 | 바이너리, 페이지의 연속 · 16KiB 페이지 | [01](01-foundations-storage.md) 2-2절 |
+| `mysql.ibd`<br/>데이터 사전 | `.ibd`와 같음 · 16KiB 페이지 | 데이터 사전 |
+| `ibdata1`<br/>시스템 테이블스페이스 | `.ibd`와 같음. 고정 페이지(change buffer·트랜잭션 시스템·사전 머리) · 16KiB 페이지 | [02](02-buffer-redo-mvcc.md) LAB 2-9 |
+| `undo_001` · `undo_002`<br/>undo | `.ibd`와 같음. 롤백 세그먼트 페이지 · 16KiB 페이지 | [02](02-buffer-redo-mvcc.md) LAB 2-9 |
+| `#innodb_temp/`, `ibtmp1`<br/>임시 테이블 | `.ibd`와 같음, 재시작 때 새로 만듦 · 16KiB 페이지 | — |
+
+**변경 기록과 복구**
+
+| 파일과 역할 | 형식과 단위 | 관련 내용 |
+| --- | --- | --- |
+| `#innodb_redo/#ib_redoN`<br/>redo | 바이너리, 머리 2,048바이트 + 블록 · 512바이트 블록 | [02](02-buffer-redo-mvcc.md) 2-2절 |
+| `#ib_16384_0.dblwr` · `_1.dblwr`<br/>doublewrite | 페이지 사본의 연속 · 16KiB 칸 | [02](02-buffer-redo-mvcc.md) LAB 2-8 |
+| `mysql-bin.NNNNNN`<br/>binlog | 바이너리, 매직 + 이벤트 · 이벤트 | [06](06-binlog-replication.md) 2-2절 |
+| `mysql-bin.index`<br/>binlog | 텍스트, 한 줄에 파일 이름 하나 · 줄 | LAB 0-6 |
+
+**서버 설정과 부가 정보**
+
+| 파일과 역할 | 형식과 단위 | 관련 내용 |
+| --- | --- | --- |
+| `ib_buffer_pool`<br/>버퍼 풀 | 텍스트, `공간 ID,페이지 번호` · 줄 | LAB 0-6 |
+| `auto.cnf`<br/>서버 | 텍스트(INI), `server-uuid` · 줄 | LAB 0-6 |
+| `performance_schema/*.sdi`, `mysql/*.sdi`<br/>데이터 사전 | 텍스트 JSON(InnoDB가 아닌 테이블의 정의) · 파일 | LAB 0-6 |
+| `mysql/slow_log.CSV` 등<br/>로그 테이블 | CSV(`log_output=TABLE`일 때) · 줄 | [07](07-production-research.md) |
+| `*.pem`<br/>TLS·RSA 키 | PEM 텍스트 · 파일 | — |
 
 바이너리 파일은 이 코스의 [innodb_files.py](../labs/innodb_files.py)(`ibf`)로 해석합니다. MySQL 배포판의 `ibd2sdi`·`innochecksum`·`mysqlbinlog`가 같은 일을 하지만, 실습 이미지(서버 최소 패키지)에는 들어 있지 않습니다.
 
@@ -231,33 +230,37 @@ InnoDB 안쪽 부품은 [01](01-foundations-storage.md)(테이블스페이스·�
 
 <a id="my01"></a>
 
-autocommit 상태에서 `UPDATE t SET n=n+1 WHERE id=1` 한 줄이 실행되는 순서입니다. 괄호 안은 LAB 0-5에서 실제로 보이는 Performance Schema stage 이름입니다.
+autocommit 상태에서 `UPDATE t SET n=n+1 WHERE id=1` 한 줄이 실행되는 순서입니다. LAB 0-5의 Performance Schema에서 `checking permissions`, `Opening tables`, `System lock`, `updating`, `waiting for handler commit`을 차례로 찾아보세요.
 
-**그림 0-3. 동작 흐름: autocommit UPDATE 한 줄**
+**그림 0-3a. 동작 흐름: UPDATE가 메모리의 값을 바꾸기까지**
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    participant C as 클라이언트 (mysql)
-    participant S as 서버 계층 (커넥션 스레드)
+    participant S as 서버
     participant I as InnoDB
-    participant R as redo 로그
-    participant B as binlog
-    C->>S: UPDATE t SET n=n+1 WHERE id=1
-    Note over S: 권한 확인 (checking permissions)<br/>테이블 열기 (Opening tables)
-    S->>I: 핸들러로 id=1 행 요청 (System lock, updating)
-    I->>I: 버퍼 풀에 페이지 없으면 .ibd에서 읽기
-    I->>I: 행 잠금(X) → undo에 옛 값 → 페이지 수정(더티)
-    I->>R: redo 레코드를 로그 버퍼에
-    S->>I: 커밋 준비 (waiting for handler commit)
-    I->>R: redo prepare 기록·fsync
-    S->>B: binlog에 트랜잭션 기록·fsync
-    I->>R: 커밋 표시
-    S-->>C: Query OK, 1 row affected
-    Note over I: 더티 페이지는 나중에 백그라운드가 .ibd로 내려 씀
+    S->>S: 권한 확인과 테이블 열기
+    S->>I: id가 1인 행 요청
+    I->>I: 페이지 확인과 행 잠금
+    I->>I: 이전 값 보관 후 수정
 ```
 
-핵심은 **커밋 응답 시점에 데이터 파일(.ibd)은 아직 옛 페이지일 수 있다**는 점입니다. 장애가 나면 redo가 페이지 변경을 다시 적용하고, binlog와 redo가 같은 트랜잭션을 커밋으로 기록했는지 맞춰 봅니다(자세히는 [02](02-buffer-redo-mvcc.md)와 [06](06-binlog-replication.md)).
+버퍼 풀에 페이지가 없으면 `.ibd`에서 읽습니다. 행에 배타 잠금(X)을 걸고 undo에 옛 값을 보관한 뒤, 변경 내용을 redo 로그 버퍼에 남깁니다.
+
+**그림 0-3b. 동작 흐름: 커밋을 마치고 성공을 알리기까지**
+
+```mermaid
+sequenceDiagram
+    participant S as 서버
+    participant I as InnoDB
+    S->>I: 커밋 준비 요청
+    I->>I: redo에 준비 기록 후 fsync
+    I-->>S: 준비 완료
+    S->>S: binlog 기록 후 fsync
+    S->>I: 커밋 확정
+    I-->>S: 커밋 완료
+```
+
+서버가 `Query OK, 1 row affected`를 반환해도 **데이터 파일(.ibd)에는 아직 옛 페이지가 남아 있을 수 있습니다.** 수정한 페이지는 백그라운드 스레드가 나중에 씁니다. 장애가 나면 redo가 페이지 변경을 다시 적용하고, binlog와 redo가 같은 트랜잭션을 커밋으로 기록했는지 맞춰 봅니다(자세히는 [02](02-buffer-redo-mvcc.md)와 [06](06-binlog-replication.md)).
 
 ## 4. 기능 한눈에
 

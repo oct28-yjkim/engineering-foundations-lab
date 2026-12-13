@@ -93,7 +93,7 @@ flowchart LR
 
 ### 3-1. 쓰기 파이프라인
 
-**그림 2-3. 동작 흐름: 블록 하나를 복제 2로 쓰기**
+**그림 2-3a. 동작 흐름: 복제본 두 개를 쓸 경로 연결**
 
 ```mermaid
 sequenceDiagram
@@ -106,6 +106,19 @@ sequenceDiagram
     C->>NN: addBlock → 새 블록 ID + DataNode 2대 (배치 정책)
     C->>D1: 파이프라인 연결 (D2 주소 포함)
     D1->>D2: 파이프라인 연결
+```
+
+두 DataNode가 연결되면 같은 경로로 패킷을 보내고 반대 방향으로 확인을 받습니다.
+
+**그림 2-3b. 동작 흐름: 패킷 전송과 저장 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant NN as NameNode
+    participant D1 as DataNode 1
+    participant D2 as DataNode 2 (다른 랙)
     loop 패킷(64KB)마다
         C->>D1: 패킷 + 체크섬
         D1->>D2: 같은 패킷 전달 (디스크 쓰기와 동시에)

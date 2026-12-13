@@ -25,40 +25,25 @@
 
 ## 2. 구조: needle-mini의 두 클래스
 
-**그림 4-1. 논리 구조: needle-mini의 두 클래스**
+**그림 4-1. 논리 구조: Tensor가 계산 과정을 기억하는 방법**
 
 ```mermaid
-classDiagram
-    class Tensor {
-        cached_data: numpy.ndarray
-        op: Op 또는 None
-        inputs: list~Tensor~
-        requires_grad: bool
-        grad: Tensor
-        make_from_op(op, inputs)
-        backward()
-        detach()
-        data
-    }
-    class Op {
-        compute(*arrays) ndarray
-        gradient(out_grad, node) Tensor 또는 tuple
-        gradient_as_tuple()
-    }
-    class EWiseMul {
-        compute(a, b) = a*b
-        gradient = (out_grad*rhs, out_grad*lhs)
-    }
-    class AddScalar {
-        scalar
-        compute(a) = a+scalar
-        gradient = out_grad
-    }
-    Op <|-- EWiseMul
-    Op <|-- AddScalar
-    Tensor --> Op : op
-    Tensor --> Tensor : inputs
+flowchart TB
+    T["계산 결과 · Tensor"] -->|"inputs"| A["입력 Tensor 목록"]
+    T -->|"op"| B["적용한 연산 · Op"]
+    T -->|"cached_data"| C[("계산한 배열")]
 ```
+
+`make_from_op(op, inputs)`로 만든 결과에는 어떤 입력에 어떤 연산을 했는지가 남습니다. `backward()`는 이 연결을 거슬러 올라갑니다. 직접 만든 입력은 `op`가 `None`일 수 있습니다.
+
+**두 연산은 기울기를 어떻게 돌려줄까?**
+
+| Op의 하위 클래스 | 순방향 `compute` | 역방향 `gradient` |
+| --- | --- | --- |
+| `EWiseMul` | `a * b` | `a`에는 `out_grad * b`, `b`에는 `out_grad * a` |
+| `AddScalar` | `a + scalar` | `a`에 `out_grad` 그대로 전달 |
+
+`compute(*arrays)`는 NumPy 배열을 반환합니다. `gradient(out_grad, node)`의 결과는 Tensor 하나 또는 튜플입니다. `gradient_as_tuple()`은 두 경우를 모두 튜플로 맞춥니다.
 
 **그림 4-2. 물리 구조: 순방향 뒤 메모리에 남는 그래프와 배열**
 

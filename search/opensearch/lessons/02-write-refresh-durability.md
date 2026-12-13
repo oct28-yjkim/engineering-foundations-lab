@@ -90,7 +90,7 @@ flowchart LR
 
 ### 3-1. 쓰기 한 건의 시점들
 
-**그림 2-3. 동작 흐름: 응답, 가시성, 커밋의 순서**
+**그림 2-3a. 동작 흐름: 문서 저장과 쓰기 응답**
 
 ```mermaid
 sequenceDiagram
@@ -98,11 +98,22 @@ sequenceDiagram
     participant C as 클라이언트
     participant P as 기본 샤드
     participant T as 트랜스로그
-    participant L as Lucene (세그먼트)
     C->>P: PUT /l02-orders/_doc/o1
     P->>P: _seq_no 부여, 버퍼에 추가
     P->>T: append + fsync (durability=request)
     P-->>C: 201 created, _seq_no=0
+```
+
+쓰기가 성공했습니다. 같은 문서를 ID로 읽을 때와 검색할 때를 비교합니다.
+
+**그림 2-3b. 동작 흐름: 새로 고침 전후의 조회 결과**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant P as 기본 샤드
+    participant L as Lucene (세그먼트)
     C->>P: GET _doc/o1
     P-->>C: found (버퍼·트랜스로그에서 실시간 조회)
     C->>P: _search
@@ -111,6 +122,18 @@ sequenceDiagram
     P->>L: 버퍼 → 세그먼트 열기
     C->>P: _search
     P-->>C: 1건
+```
+
+검색으로 찾을 수 있게 된 뒤에도 디스크에 커밋하는 작업은 별도로 진행됩니다.
+
+**그림 2-3c. 동작 흐름: 플러시와 트랜스로그 정리**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as 기본 샤드
+    participant T as 트랜스로그
+    participant L as Lucene (세그먼트)
     Note over P,T: 플러시
     L->>L: fsync + segments_N 기록
     P->>T: 새 세대 시작, 옛 기록 정리

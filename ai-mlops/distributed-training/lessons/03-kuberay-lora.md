@@ -77,7 +77,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 3-3. 동작 흐름: RayJob 생성부터 GPU 노드 정리까지**
+**그림 3-3a. 동작 흐름: RayJob에 필요한 워커 확보**
 
 ```mermaid
 sequenceDiagram
@@ -92,11 +92,34 @@ sequenceDiagram
     K->>W: worker Pod 생성 (nvidia.com/gpu: 4 요청, Pending)
     A->>A: Pending Pod를 보고 NodeClaim → g6e.12xlarge 기동 (수 분)
     Note over H,W: 이미지 18GiB pull (첫 실행에 가장 오래 걸림)
+```
+
+워커가 준비되면 런처가 학습을 시작합니다.
+
+**그림 3-3b. 동작 흐름: 학습 실행과 체크포인트 저장**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant H as Ray head
+    participant W as Ray GPU worker
     H->>H: 사이드카가 ray job submit
     H->>W: 런처의 Ray actor를 GPU worker에 배치
     W->>W: Qwen3-8B 다운로드 (PVC에 캐시, 두 번째부터 생략)
     W->>W: torchrun --nproc_per_node 4 → TP=1, DP=4, 100 iteration
     W->>W: iter_0000100 → PEFT 어댑터 export
+```
+
+체크포인트를 저장한 뒤에는 클러스터와 빈 노드가 언제 사라지는지 확인합니다.
+
+**그림 3-3c. 동작 흐름: 작업 종료와 GPU 노드 정리**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant K as KubeRay operator
+    participant A as Auto Mode (Karpenter)
+    participant H as Ray head
     H-->>K: 잡 SUCCEEDED
     K->>K: 600초 뒤 RayCluster 삭제
     A->>A: 빈 노드 10분 뒤 종료 → 과금 끝

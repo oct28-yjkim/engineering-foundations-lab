@@ -33,8 +33,8 @@
 ```mermaid
 flowchart LR
     subgraph JVM["Neo4j 프로세스"]
-        HEAP["JVM 힙<br/>server.memory.heap.max_size<br/>쿼리 실행 · 트랜잭션 상태"]
-        PC["페이지 캐시 (힙 밖)<br/>server.memory.pagecache.size<br/>store 파일 사본"]
+        HEAP["JVM 힙<br/>server.memory.<br/>heap.max_size<br/>쿼리 실행 · 트랜잭션 상태"]
+        PC["페이지 캐시 (힙 밖)<br/>server.memory.<br/>pagecache.size<br/>store 파일 사본"]
         LM["잠금 관리자<br/>노드·관계 단위 잠금 · 교착 감지"]
     end
     T1["트랜잭션 A"] --> LM

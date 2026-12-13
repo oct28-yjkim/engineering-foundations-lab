@@ -51,7 +51,7 @@ flowchart TB
         end
     end
     subgraph SAAS["Amplitude SaaS (리전 US 또는 EU, 내부 비공개)"]
-        API["수집 엔드포인트<br/>api2.amplitude.com/2/httpapi"]
+        API["수집 엔드포인트<br/>api2.amplitude.com<br/>/2/httpapi"]
         STORE[("이벤트 저장소")]
         UI["차트 · User Lookup"]
     end
@@ -114,7 +114,7 @@ sequenceDiagram
         I-->>S: 오류
         S->>I: 같은 배치 재시도 (최대 5회 시도)
     end
-    Note over I,C: 서버가 사용자를 묶고 저장한 뒤 차트가 정의대로 계산
+    Note over I,C: 서버가 사용자별로 묶어 저장<br/>차트가 정의에 따라 집계
     C-->>U: 퍼널 1→1→1
 ```
 

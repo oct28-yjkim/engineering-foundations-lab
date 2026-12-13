@@ -99,7 +99,7 @@ Spark SQL 파일 소스는 HDFS 블록 경계를 그대로 쓰지 않습니다. 
 
 ## 3. 동작 흐름
 
-**그림 6-3. 동작 흐름: client 모드 제출부터 끝까지**
+**그림 6-3a. 동작 흐름: 클라이언트 모드에서 실행기 등록**
 
 ```mermaid
 sequenceDiagram
@@ -116,6 +116,19 @@ sequenceDiagram
     RM-->>AM: 컨테이너 배정
     AM->>E: CoarseGrainedExecutorBackend 실행
     E->>S: 드라이버에 등록 (RPC)
+```
+
+드라이버에 등록된 실행기가 태스크를 받아 블록을 읽습니다.
+
+**그림 6-3b. 동작 흐름: 태스크 처리와 컨테이너 반환**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as spark-submit (client, 드라이버)
+    participant H as HDFS
+    participant RM as ResourceManager
+    participant E as 실행기 컨테이너 2개
     S->>E: 태스크 배정 (지역성 대기 spark.locality.wait 3초)
     E->>H: 블록 읽기 (같은 노드 디스크)
     E-->>S: 결과 · 셔플 상태

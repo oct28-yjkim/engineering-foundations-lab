@@ -37,7 +37,7 @@
 flowchart LR
     subgraph SRV["db-01 (가상 서버)"]
         K["리눅스 커널<br/>/proc · /sys"]
-        TF["/var/lib/node_exporter/textfile/*.prom<br/>(백업·SMART 스크립트가 씀)"]
+        TF["/var/lib/node_exporter/<br/>textfile/*.prom<br/>(백업·SMART 스크립트가 씀)"]
         NE["node_exporter :9100<br/>collector: cpu, meminfo, filesystem,<br/>netdev, textfile ..."]
         K --> NE
         TF --> NE

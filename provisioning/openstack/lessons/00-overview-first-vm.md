@@ -137,7 +137,7 @@ nova-compute가 DB에 직접 접근하지 않고 conductor를 거치는 이유�
 
 ### 3-1. `openstack server create`가 VM이 되기까지
 
-**그림 0-3. 동작 흐름: `openstack server create`가 VM이 되기까지**
+**그림 0-3a. 동작 흐름: VM 생성 요청 접수**
 
 ```mermaid
 sequenceDiagram
@@ -145,23 +145,44 @@ sequenceDiagram
     participant U as 사용자 CLI
     participant K as Keystone
     participant A as nova-api
-    participant C as nova-conductor
-    participant S as nova-scheduler
-    participant P as Placement
-    participant N as nova-compute
-    participant G as Glance
-    participant Q as Neutron (OVN)
-    participant L as libvirt
     U->>K: 토큰 요청 (user / password / project)
     K-->>U: 토큰 + 서비스 주소록
     U->>A: POST /servers (image, flavor, network)
     A-->>U: 202 Accepted, server id, status BUILD
+```
+
+`202 Accepted`는 요청을 접수했다는 뜻입니다. VM은 아직 `BUILD` 상태입니다.
+
+**그림 0-3b. 동작 흐름: 호스트 선택과 자원 예약**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as nova-api
+    participant C as nova-conductor
+    participant S as nova-scheduler
+    participant P as Placement
     A->>C: (RPC) 생성 작업 전달
     C->>S: (RPC) 놓을 호스트 선택 요청
     S->>P: 이 flavor를 받을 수 있는 후보?
     P-->>S: 후보 호스트 목록
     S->>P: 선택한 호스트에 자원 할당 기록
     S-->>C: 호스트 결정
+```
+
+호스트가 정해지면 해당 호스트의 nova-compute가 VM을 시작합니다.
+
+**그림 0-3c. 동작 흐름: 선택한 호스트에서 VM 시작**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자 CLI
+    participant C as nova-conductor
+    participant N as nova-compute
+    participant G as Glance
+    participant Q as Neutron (OVN)
+    participant L as libvirt
     C->>N: (RPC) build_and_run_instance
     N->>G: 이미지 다운로드 (호스트에 캐시)
     N->>Q: 포트 생성 · 호스트에 바인딩

@@ -89,12 +89,23 @@ sequenceDiagram
 
 00강 6개 포인트에서 dense 쿼리 `[1,0,0,0]`, 희소 쿼리 `{indices:[0], values:[1]}`(점수 = lexical 차원 0의 값)입니다.
 
-| ID | dense 순위(점수) | lexical 순위(점수) | RRF k=2 | DBSF |
-| --- | --- | --- | --- | --- |
-| 1 | 0 (1.0) | 2 (4) | 1/2 + 1/4 = 0.75 | 0.667 + 0.333 = 1.0 |
-| 2 | 1 (0.8) | 0 (6) | 1/3 + 1/2 = 0.833 | 0.5 + 0.667 = 1.167 |
-| 3 | 2 (0.6) | — | 1/4 = 0.25 | 0.333 |
-| 4 | — | 1 (5) | 1/3 = 0.333 | 0.5 |
+**검색 방식별 순위와 점수**
+
+| ID | dense 순위(점수) | lexical 순위(점수) |
+| --- | --- | --- |
+| 1 | 0 (1.0) | 2 (4) |
+| 2 | 1 (0.8) | 0 (6) |
+| 3 | 2 (0.6) | — |
+| 4 | — | 1 (5) |
+
+**결합 방식별 최종 점수**
+
+| ID | RRF k=2 | DBSF |
+| --- | --- | --- |
+| 1 | 1/2 + 1/4 = 0.75 | 0.667 + 0.333 = 1.0 |
+| 2 | 1/3 + 1/2 = 0.833 | 0.5 + 0.667 = 1.167 |
+| 3 | 1/4 = 0.25 | 0.333 |
+| 4 | 1/3 = 0.333 | 0.5 |
 
 DBSF는 목록마다 평균 μ와 **표본** 표준편차 σ(n−1로 나눔)를 구해 [μ−3σ, μ+3σ]를 [0, 1]로 바꿉니다. dense 목록 {1.0, 0.8, 0.6}은 μ=0.8, σ=0.2 → 범위 [0.2, 1.4], 1.0 → 0.667. lexical {6, 5, 4}는 μ=5, σ=1 → [2, 8], 6 → 0.667. 근거: [고정 소스 `score_fusion.rs`](https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/lib/segment/src/common/score_fusion.rs)(μ±3σ, 분산을 `len − 1`로 나눔), RRF 기본 k는 [고정 소스 `reciprocal_rank_fusion.rs`](https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/lib/segment/src/common/reciprocal_rank_fusion.rs)의 `DEFAULT_RRF_K = 2`.
 

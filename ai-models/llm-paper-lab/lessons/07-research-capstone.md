@@ -87,7 +87,7 @@ flowchart LR
 
 ### 3-1. M13: 주장에서 변이 검출까지
 
-**그림 7-3. 동작 흐름: 변이 검출 절차**
+**그림 7-3a. 동작 흐름: 원래 구현의 통과 여부 확인**
 
 ```mermaid
 sequenceDiagram
@@ -100,10 +100,34 @@ sequenceDiagram
     R->>I: 원래 구현 실행
     I->>T: 결과
     T-->>R: 통과 (기준 상태)
+```
+
+원래 구현이 통과해야 이후의 실패를 변경한 코드와 연결할 수 있습니다.
+
+**그림 7-3b. 동작 흐름: 한 곳을 바꿔 테스트가 잡아내는지 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as 연구자
+    participant I as 구현
+    participant T as 테스트
     R->>I: 변이 하나 주입 (예 - 마스크 무시)
     R->>R: 어떤 테스트가 실패해야 하는지 미리 적음
     I->>T: 변이 결과
     T-->>R: 기대한 테스트가 실패해야 함 (시간 초과 등 무관한 실패는 제외)
+```
+
+변경을 되돌렸을 때 같은 테스트가 다시 통과하는지 확인합니다.
+
+**그림 7-3c. 동작 흐름: 원상 복구 후 결과 기록**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant R as 연구자
+    participant I as 구현
+    participant T as 테스트
     R->>I: 복구
     I->>T: 결과
     T-->>R: 다시 통과

@@ -32,7 +32,7 @@ flowchart LR
     subgraph PY["Python 프로세스"]
         DF["pandas DataFrame<br/>targets"]
         AR["Arrow Table"]
-        CON["duckdb.connect('shop.duckdb')"]
+        CON["duckdb.connect(<br/>'shop.duckdb')"]
         CON -- "FROM targets<br/>(replacement scan)" --> DF
         CON -- ".df() / .to_arrow_table()" --> OUT["결과 DataFrame / Arrow"]
         CON --> AR

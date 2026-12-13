@@ -42,7 +42,7 @@ flowchart TB
     end
     subgraph M2["마운트 pki_int/ (중간, max 5년)"]
         I["issuer: Lab Intermediate CA"]
-        RO["role: web<br/>allowed_domains=lab.internal<br/>max_ttl=72h"]
+        RO["role: web<br/>allowed_domains=<br/>lab.internal<br/>max_ttl=72h"]
         CRL["CRL · 발급 기록"]
     end
     R -- "CSR에 서명" --> I
@@ -52,35 +52,28 @@ flowchart TB
     C["클라이언트<br/>루트 CA만 신뢰"] -. "leaf → 중간 → 루트 확인" .-> L
 ```
 
-**그림 6-2. 물리 구조: 인증서와 키 파일이 놓이는 곳**
+**그림 6-2a. 물리 구조: 서버 인증서를 발급할 때**
 
 ```mermaid
 flowchart TB
-    subgraph SRVH["서버 컨테이너"]
-        PKI["pki/ · pki_int/ 엔진"]
-        CAKEY[("CA 개인 키<br/>저장소 안, 밖으로 안 나감")]
-        CRL[("CRL · 발급 기록")]
-    end
-    subgraph WEB["웹 서버 api.lab.internal"]
-        LEAF[("leaf 인증서 + 개인 키<br/>1h~72h")]
-        TLS["TLS 리스너 :443"]
-    end
-    subgraph CLIH["클라이언트 호스트"]
-        TRUST[("신뢰 저장소<br/>Lab Root CA만")]
-        CLIENT["curl"]
-    end
-    WEB -->|"issue 요청"| PKI
-    PKI -->|"서명"| CAKEY
-    PKI -->|"발급 기록"| CRL
-    PKI -->|"인증서 반환"| LEAF
-    TLS -->|"읽기"| LEAF
-    CLIENT -->|"TLS 연결"| TLS
-    CLIENT -->|"사슬 검증"| TRUST
-    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
-    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
-    class PKI,TLS,CLIENT proc
-    class CAKEY,CRL,LEAF,TRUST store
+    W["api.lab.internal"] -->|"issue 요청"| P["서버 컨테이너<br/>pki · pki_int"]
+    P -->|"서명에 사용"| K[("CA 개인 키")]
+    P -->|"기록"| C[("발급 내역 · CRL")]
+    P -->|"발급 결과"| L[("웹 서버<br/>인증서와 개인 키")]
 ```
+
+웹 서버는 유효기간이 1~72시간인 인증서와 그 키를 보관합니다. CA 개인 키는 발급 서버의 저장소에 남습니다.
+
+**그림 6-2b. 물리 구조: 클라이언트가 서버를 확인할 때**
+
+```mermaid
+flowchart TB
+    C["클라이언트 · curl"] -->|"TLS 연결"| W["api.lab.internal<br/>포트 443"]
+    W -->|"읽기"| L[("서버 인증서와 개인 키")]
+    C -->|"인증서 체인 확인"| R[("신뢰 저장소<br/>Lab Root CA")]
+```
+
+클라이언트의 신뢰 저장소에는 Lab Root CA만 넣습니다.
 
 | 구성 | 하는 일 | 확인 방법 |
 | --- | --- | --- |

@@ -95,32 +95,36 @@ flowchart LR
 
 Okta 사용자는 아래 상태를 오갑니다([공식 문서](https://help.okta.com/oie/en-us/content/topics/users-groups-profiles/usgp-end-user-states.htm)). 앱 계정 비활성화는 **DEPROVISIONED**(관리 콘솔 표시 "Deactivated")에서 일어나고, SUSPENDED는 로그인만 막습니다.
 
-**그림 1-3. 상태 변화: Okta 사용자 상태**
+**그림 1-3a. 상태 변화: 계정을 만든 뒤 처음 활성화할 때**
 
 ```mermaid
 stateDiagram-v2
-    state "STAGED (생성됨)" as STAGED
-    state "PROVISIONED (사용자 조치 대기)" as PROVISIONED
-    state "ACTIVE (사용 가능)" as ACTIVE
-    state "RECOVERY (비밀번호 재설정 중)" as RECOVERY
-    state "PASSWORD_EXPIRED" as EXPIRED
-    state "LOCKED_OUT (잠김)" as LOCKED
-    state "SUSPENDED (일시 정지)" as SUSPENDED
-    state "DEPROVISIONED (비활성)" as DEPROVISIONED
-    [*] --> STAGED: activate=false로 생성
-    STAGED --> PROVISIONED: 활성화 (비밀번호 없음)
-    STAGED --> ACTIVE: 활성화 (비밀번호 있음)
-    PROVISIONED --> ACTIVE: 사용자가 활성화 메일·비밀번호 설정
-    ACTIVE --> RECOVERY: 관리자가 비밀번호 재설정
-    ACTIVE --> EXPIRED: 비밀번호 만료
-    ACTIVE --> LOCKED: 로그인 실패 한도 초과
-    ACTIVE --> SUSPENDED: suspend
-    SUSPENDED --> ACTIVE: unsuspend
-    RECOVERY --> ACTIVE: 새 비밀번호
-    EXPIRED --> ACTIVE: 새 비밀번호
-    LOCKED --> ACTIVE: unlock 또는 시간 경과
-    ACTIVE --> DEPROVISIONED: deactivate (앱 할당 해제)
-    DEPROVISIONED --> [*]: delete (영구 삭제)
+    state "STAGED · 생성됨" as NEW
+    state "PROVISIONED · 사용자 조치 대기" as WAIT
+    state "ACTIVE · 사용 가능" as ACTIVE
+    [*] --> NEW: activate=false
+    NEW --> WAIT: 비밀번호 없이 활성화
+    NEW --> ACTIVE: 비밀번호가 있음
+    WAIT --> ACTIVE: 메일에서 비밀번호 설정
+```
+
+활성화한 계정으로 로그인할 수 없을 때는 사용자 상태를 먼저 확인합니다.
+
+| 상태 | 원인 | 다시 사용하는 방법 |
+| --- | --- | --- |
+| `RECOVERY` | 관리자가 재설정 요청 | 새 비밀번호 설정 |
+| `PASSWORD_EXPIRED` | 비밀번호 만료 | 새 비밀번호 설정 |
+| `LOCKED_OUT` | 실패 횟수 초과 | 잠금 해제 또는 대기 |
+| `SUSPENDED` | 관리자가 일시 정지(`suspend`) | `unsuspend` |
+
+**그림 1-3b. 상태 변화: 계정을 비활성화하고 삭제할 때**
+
+```mermaid
+stateDiagram-v2
+    state "ACTIVE · 사용 가능" as ACTIVE
+    state "DEPROVISIONED · 앱 할당 해제" as OFF
+    ACTIVE --> OFF: deactivate
+    OFF --> [*]: delete로 영구 삭제
 ```
 
 LAB의 Keycloak에는 상태 칸이 하나로 모여 있지 않습니다. 같은 효과를 이렇게 냅니다.

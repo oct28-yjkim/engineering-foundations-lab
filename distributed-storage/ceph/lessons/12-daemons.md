@@ -70,7 +70,7 @@ MGR을 바꾸는 동안 관리 화면은 늦어져도 이미 연결된 데이터
 
 ## 3. 동작 흐름
 
-**그림 12-3. 동작 흐름: 기존 요청이 끝나기 전에 멈추지 않기**
+**그림 12-3a. 동작 흐름: 기존 다운로드 중 새 경로 시험**
 
 ```mermaid
 sequenceDiagram
@@ -82,12 +82,34 @@ sequenceDiagram
     L->>B: 기존 다운로드
     L->>A: 시험 업로드와 재조회
     A-->>L: 내용 일치
+```
+
+시험 요청이 성공하면 새 요청부터 경로를 옮깁니다.
+
+**그림 12-3b. 동작 흐름: 새 요청을 옮기고 진행 중인 요청 마치기**
+
+```mermaid
+sequenceDiagram
+    participant U as 손님
+    participant L as 분배 장치
+    participant A as 유지할 RGW
+    participant B as 교체할 RGW
     U->>L: 영수증 42 요청
     L->>A: 새 요청은 A로
     B-->>L: 41 전송 완료
     L-->>U: 41 전달
     A-->>L: 42 완료
     L-->>U: 42 전달
+```
+
+기존 전송까지 끝났는지 확인한 뒤 서버 한 대만 재시작합니다.
+
+**그림 12-3c. 동작 흐름: 비어 있는 서버를 재시작하고 검증**
+
+```mermaid
+sequenceDiagram
+    participant L as 분배 장치
+    participant B as 교체할 RGW
     Note over L,B: B에 새 유입과 진행 중 요청이 모두 없을 때만 변경
     B->>B: 프로세스 한 개 재시작
     L->>B: 별도 시험 요청

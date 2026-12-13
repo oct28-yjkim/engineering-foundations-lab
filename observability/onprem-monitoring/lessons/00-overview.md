@@ -74,44 +74,42 @@ flowchart TB
 
 모든 장비와 모니터링 구성 요소가 호스트 한 대의 컨테이너입니다. 실제 데이터센터처럼 **서비스망(svc)과 관리망(oob)을 나눠**, 스위치·BMC는 관리망에만 붙고 Prometheus·exporter·Alloy가 두 망에 모두 붙습니다. 학습자는 `127.0.0.1`의 포트로만 접속합니다.
 
-**그림 0-2. 논리 구조: 가상 데이터센터 dc1의 신호 경로**
+**그림 0-2a. 논리 구조: 어느 장비에서 지표를 가져오나**
 
 ```mermaid
-flowchart LR
-    subgraph RACKA["랙 A"]
-        W1["web-01<br/>node_exporter + 앱"]
-        W2["web-02<br/>node_exporter + 앱"]
-        SA["sw-tor-a<br/>SNMP"]
-    end
-    subgraph RACKB["랙 B"]
-        A1["api-01<br/>node_exporter + 앱"]
-        D1["db-01<br/>node_exporter + textfile"]
-        SB["sw-tor-b<br/>SNMP"]
-        B1["bmc-api-01 · bmc-db-01<br/>Redfish"]
-    end
-    CMDB[("CMDB<br/>HTTP SD")]
-    subgraph MON["모니터링 스택"]
-        EXP["blackbox · snmp_exporter · json_exporter"]
-        PA["Prometheus A"]
-        PB["Prometheus B"]
-        TQ["Thanos Query/Store"]
-        AM["Alertmanager ×2"]
-        AL["Alloy"] --> LK[("Loki")]
-        OC["OTel Collector"] --> TP[("Tempo")]
-        GF["Grafana"]
-    end
-    CMDB -. "대상 목록" .-> PA & PB
-    W1 & W2 & A1 & D1 -- "pull /metrics" --> PA & PB
-    SA & SB -- "SNMP" --> EXP
-    B1 -- "Redfish JSON" --> EXP
-    EXP --> PA & PB
-    PA & PB --> TQ --> GF
-    PA & PB -- "알림" --> AM --> N["notify<br/>(가짜 Slack·PagerDuty)"]
-    W1 & W2 & A1 & D1 -- "로그 파일 · syslog" --> AL
-    SA & SB -- "syslog UDP 514" --> AL
-    W1 & W2 & A1 -- "OTLP 트레이스" --> OC
-    LK & TP --> GF
+flowchart TB
+    C["CMDB · HTTP SD"] -.->|"대상 목록"| P["Prometheus A와 B"]
+    P -->|"/metrics 요청"| N["서버 4대<br/>node_exporter"]
+    P -->|"장비 지표 요청"| E["snmp_exporter<br/>json_exporter"]
+    E -->|"SNMP"| S["스위치 2대"]
+    E -->|"Redfish"| B["BMC 2대"]
 ```
+
+각 Prometheus가 같은 대상을 조회합니다. `db-01`은 textfile로 추가 지표를 제공하고, blackbox_exporter는 서비스가 실제로 응답하는지 확인합니다.
+
+**그림 0-2b. 논리 구조: 같은 지표를 조회하고 경보로 받는 경로**
+
+```mermaid
+flowchart TB
+    P["Prometheus A와 B"] -->|"지표 제공"| T["Thanos Query / Store"]
+    T -->|"조회 결과"| G["Grafana"]
+    P -->|"경보 전달"| A["Alertmanager 2대"]
+    A -->|"알림"| N["실습용 수신기"]
+```
+
+Grafana에서 지표가 보이는데 알림만 오지 않으면 경보 규칙과 Alertmanager의 전달 기록을 확인합니다.
+
+**그림 0-2c. 논리 구조: 로그와 트레이스를 찾는 곳**
+
+```mermaid
+flowchart TB
+    S["서버 · 스위치"] -->|"파일 · syslog"| A["Alloy"]
+    A -->|"로그 저장"| L[("Loki")]
+    W["웹 · API 서버"] -->|"OTLP"| O["OTel Collector"]
+    O -->|"트레이스 저장"| T[("Tempo")]
+```
+
+Grafana에서 로그는 Loki로, 요청이 거친 경로는 Tempo로 조회합니다. 스위치의 syslog는 UDP 514번 포트로 들어옵니다.
 
 | 관측 대상 | 무엇을 보나 | 수집 방법(이 코스) | 강의 |
 | --- | --- | --- | --- |

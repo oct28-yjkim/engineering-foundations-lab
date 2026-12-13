@@ -223,15 +223,41 @@ dc --profile zabbix stop zabbix-web zabbix-server zbx-db zabbix-agent-web-01
 
 ## 6. 선택 기준 — 설치형 모니터링 비교
 
-| 제품 | 형태 | 저장소 | 강점 | 약점·주의 | 어울리는 조직 |
-| --- | --- | --- | --- | --- | --- |
-| **Prometheus 스택**(이 코스) | 부품 조립(Prometheus·Alertmanager·Grafana·Loki·Tempo·Thanos) | TSDB + 객체 저장소 | 라벨 기반 쿼리, 클라우드 네이티브·Kubernetes 표준, 코드로 관리 | 부품이 많음, 네트워크 장비·하드웨어는 exporter 설정이 필요 | 개발·SRE 조직, 컨테이너·마이크로서비스 |
-| **Zabbix** 8.0 LTS | 올인원 | 관계형 DB(+TimescaleDB) | 템플릿·LLD·SNMP·IPMI 내장, 웹 UI로 운영, proxy | DB가 병목, 라벨 기반 쿼리 약함, 설정이 UI·DB에 있음(API로 자동화) | 인프라·네트워크 운영팀, 장비 종류가 많은 전통 DC |
-| Icinga 2 / Nagios | 검사(check) 결과 중심 | 상태 + 선택적 TSDB | 수천 개 플러그인, 서비스 상태(OK/WARN/CRIT) 모델 | 시계열 분석은 별도 도구 | 상태 검사 위주, 기존 Nagios 자산 |
-| LibreNMS | 네트워크 특화 | MySQL + RRD | SNMP 자동 발견, 포트·토폴로지(LLDP/CDP) 지도 | 서버·앱 관측은 약함 | 네트워크팀 |
-| Checkmk | 올인원(Nagios 계열 코어) | RRD | 자동 서비스 발견, 에이전트 배포 편함 | 고급 기능은 상용판 | 중소 규모 인프라팀 |
-| Netdata | 노드당 에이전트, 1초 해상도 | 로컬 + 부모 노드 | 설치 즉시 수백 개 지표·대시보드 | 장기 보관·중앙 집계는 구성 필요 | 빠른 문제 분석 |
-| VictoriaMetrics | Prometheus 호환 저장소 | 자체 TSDB | 자원 효율, 단일 바이너리, PromQL 호환(MetricsQL) | 생태계 일부 비표준 | Prometheus 저장 비용·규모 문제 |
+**설치 방식과 저장소**
+
+| 제품 | 형태 | 저장소 |
+| --- | --- | --- |
+| **Prometheus 스택**(이 코스) | 부품 조립(Prometheus·Alertmanager·Grafana·Loki·Tempo·Thanos) | TSDB + 객체 저장소 |
+| **Zabbix** 8.0 LTS | 올인원 | 관계형 DB(+TimescaleDB) |
+| Icinga 2 / Nagios | 검사(check) 결과 중심 | 상태 + 선택적 TSDB |
+| LibreNMS | 네트워크 특화 | MySQL + RRD |
+| Checkmk | 올인원(Nagios 계열 코어) | RRD |
+| Netdata | 노드당 에이전트, 1초 해상도 | 로컬 + 부모 노드 |
+| VictoriaMetrics | Prometheus 호환 저장소 | 자체 TSDB |
+
+**제품별 장점과 주의점**
+
+| 제품 | 강점 | 약점·주의 |
+| --- | --- | --- |
+| **Prometheus 스택**(이 코스) | 라벨 기반 쿼리, 클라우드 네이티브·Kubernetes 표준, 코드로 관리 | 부품이 많음, 네트워크 장비·하드웨어는 exporter 설정이 필요 |
+| **Zabbix** 8.0 LTS | 템플릿·LLD·SNMP·IPMI 내장, 웹 UI로 운영, proxy | DB가 병목, 라벨 기반 쿼리 약함, 설정이 UI·DB에 있음(API로 자동화) |
+| Icinga 2 / Nagios | 수천 개 플러그인, 서비스 상태(OK/WARN/CRIT) 모델 | 시계열 분석은 별도 도구 |
+| LibreNMS | SNMP 자동 발견, 포트·토폴로지(LLDP/CDP) 지도 | 서버·앱 관측은 약함 |
+| Checkmk | 자동 서비스 발견, 에이전트 배포 편함 | 고급 기능은 상용판 |
+| Netdata | 설치 즉시 수백 개 지표·대시보드 | 장기 보관·중앙 집계는 구성 필요 |
+| VictoriaMetrics | 자원 효율, 단일 바이너리, PromQL 호환(MetricsQL) | 생태계 일부 비표준 |
+
+**어떤 조직에 맞나**
+
+| 제품 | 어울리는 조직 |
+| --- | --- |
+| **Prometheus 스택**(이 코스) | 개발·SRE 조직, 컨테이너·마이크로서비스 |
+| **Zabbix** 8.0 LTS | 인프라·네트워크 운영팀, 장비 종류가 많은 전통 DC |
+| Icinga 2 / Nagios | 상태 검사 위주, 기존 Nagios 자산 |
+| LibreNMS | 네트워크팀 |
+| Checkmk | 중소 규모 인프라팀 |
+| Netdata | 빠른 문제 분석 |
+| VictoriaMetrics | Prometheus 저장 비용·규모 문제 |
 
 ### 클라우드 관리형과의 대응
 

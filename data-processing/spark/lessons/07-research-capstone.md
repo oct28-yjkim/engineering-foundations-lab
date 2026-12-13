@@ -111,11 +111,21 @@ sequenceDiagram
 
 ### 3-2. 논문 주장을 다루는 세 단계
 
-| 논문 | 읽을 주장 | ① 원리 시연(이 코스 LAB) | ② 선택 재현 | ③ 전체 재현 |
-| --- | --- | --- | --- | --- |
-| [RDD, NSDI 2012](https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia) | 계보로 잃은 파티션을 재계산 | [01 LAB 1-6](01-execution-model.md#lab-1-6-재계산과-부수-효과-누산기와-태스크-재시도), [06 LAB 6-3](06-operations.md#lab-6-3-작업-중-실행기-하나를-강제-종료) | 다중 노드에서 노드 장애 후 재계산 시간 | 논문의 클러스터·작업 부하 |
-| [Spark SQL, SIGMOD 2015](https://people.csail.mit.edu/matei/papers/2015/sigmod_spark_sql.pdf) | 규칙 기반 확장 가능한 최적화기 | [02 LAB 2-1](02-sql-catalyst.md#lab-2-1-네-단계-계획에서-규칙이-바꾼-곳-찾기) | 사용자 규칙 추가(`spark.sql.extensions`) | TPC-DS 비교 |
-| [Structured Streaming, SIGMOD 2018](https://people.eecs.berkeley.edu/~matei/papers/2018/sigmod_structured_streaming.pdf) | 증분 실행 + 오프셋·커밋 로그로 정확히 한 번 | [05 LAB 5-4](05-structured-streaming.md#lab-5-4-foreachbatch-재실행-중복과-멱등-쓰기) | Kafka 소스 + 트랜잭션 싱크 재시작 | 논문의 처리량 비교 |
+**이 실습에서 확인하는 주장**
+
+| 논문 | 읽을 주장 | ① 원리 시연(이 코스 LAB) |
+| --- | --- | --- |
+| [RDD, NSDI 2012](https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia) | 계보로 잃은 파티션을 재계산 | [01 LAB 1-6](01-execution-model.md#lab-1-6-재계산과-부수-효과-누산기와-태스크-재시도), [06 LAB 6-3](06-operations.md#lab-6-3-작업-중-실행기-하나를-강제-종료) |
+| [Spark SQL, SIGMOD 2015](https://people.csail.mit.edu/matei/papers/2015/sigmod_spark_sql.pdf) | 규칙 기반 확장 가능한 최적화기 | [02 LAB 2-1](02-sql-catalyst.md#lab-2-1-네-단계-계획에서-규칙이-바꾼-곳-찾기) |
+| [Structured Streaming, SIGMOD 2018](https://people.eecs.berkeley.edu/~matei/papers/2018/sigmod_structured_streaming.pdf) | 증분 실행 + 오프셋·커밋 로그로 정확히 한 번 | [05 LAB 5-4](05-structured-streaming.md#lab-5-4-foreachbatch-재실행-중복과-멱등-쓰기) |
+
+**논문을 더 재현하려면**
+
+| 논문 | ② 선택 재현 | ③ 전체 재현 |
+| --- | --- | --- |
+| [RDD, NSDI 2012](https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia) | 다중 노드에서 노드 장애 후 재계산 시간 | 논문의 클러스터·작업 부하 |
+| [Spark SQL, SIGMOD 2015](https://people.csail.mit.edu/matei/papers/2015/sigmod_spark_sql.pdf) | 사용자 규칙 추가(`spark.sql.extensions`) | TPC-DS 비교 |
+| [Structured Streaming, SIGMOD 2018](https://people.eecs.berkeley.edu/~matei/papers/2018/sigmod_structured_streaming.pdf) | Kafka 소스 + 트랜잭션 싱크 재시작 | 논문의 처리량 비교 |
 
 로컬 LAB은 ①입니다. ②·③을 하지 않았다면 결과 보고서에 "원리 시연까지"라고 적습니다.
 

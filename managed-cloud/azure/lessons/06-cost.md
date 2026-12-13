@@ -33,7 +33,7 @@ flowchart LR
 flowchart TB
     PC["작업 PC az · curl"]
     subgraph AZURE["Azure"]
-        ARM["management.azure.com<br/>Microsoft.CostManagement/query"]
+        ARM["management.azure.com<br/>Microsoft.<br/>CostManagement/query"]
         BILL[("청구 데이터<br/>구독 범위")]
         subgraph RG["리소스 그룹 · MC_ 리소스 그룹"]
             ORPH["남은 디스크 · IP · VM"]

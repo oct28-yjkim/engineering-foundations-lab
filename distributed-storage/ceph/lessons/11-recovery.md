@@ -81,13 +81,12 @@ flowchart TB
 
 ### b가 갑자기 멈췄을 때
 
-**그림 11-3. 동작 흐름: 장애를 감지한 시각과 손님이 응답을 받은 시각**
+**그림 11-3a. 동작 흐름: 장애 감지와 해당 PG의 요청 재개**
 
 ```mermaid
 sequenceDiagram
     participant M as 모니터
     participant P as 남은 OSD들
-    participant D as 새 대상 d
     participant U as 앱
     P->>M: b의 응답이 없음을 보고
     M-->>P: 변경된 OSD 지도
@@ -95,6 +94,18 @@ sequenceDiagram
     P->>P: PG별 작업 이력 대조와 대기
     P-->>U: 해당 PG가 활성화되고 각 작업이 완료되면 응답
     Note over U,P: 이 사이에 앱의 제한 시간이 지날 수 있음
+```
+
+해당 PG가 다시 요청을 받기 시작해도 복제본 복구는 계속될 수 있습니다.
+
+**그림 11-3b. 동작 흐름: 복구 중 새 주문을 처리하는 과정**
+
+```mermaid
+sequenceDiagram
+    participant M as 모니터
+    participant P as 남은 OSD들
+    participant D as 새 대상 d
+    participant U as 앱
     M-->>P: b가 배치에서 빠지고 d가 후보가 된 지도
     par 복구 작업
         P->>D: 필요한 객체와 변경분 전송

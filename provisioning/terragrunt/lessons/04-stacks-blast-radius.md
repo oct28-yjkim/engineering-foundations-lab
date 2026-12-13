@@ -35,7 +35,7 @@
 flowchart TB
     subgraph catalog["catalog/ (틀)"]
         UT["units/service/terragrunt.hcl<br/>values.name, values.module ..."]
-        ST["stacks/env/terragrunt.stack.hcl<br/>unit network, unit api"]
+        ST["stacks/env/<br/>terragrunt.stack.hcl<br/>unit network, unit api"]
     end
     L["live/terragrunt.stack.hcl<br/>stack dev, stack prod"]
     L -- "stack generate" --> G

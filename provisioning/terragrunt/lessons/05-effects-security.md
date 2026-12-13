@@ -86,7 +86,25 @@ flowchart TB
 
 ## 3. 동작 흐름: `terragrunt run -- plan` 한 번에 일어나는 일
 
-**그림 5-3. 동작 흐름: `terragrunt run` 한 번의 부작용 순서**
+**그림 5-3a. 동작 흐름: 실행 전 입력 준비와 훅 호출**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant TG as terragrunt
+    participant SH as 셸
+    U->>TG: run -- plan
+    TG->>TG: terragrunt.hcl 파싱
+    TG->>SH: run_cmd (locals 안)
+    SH-->>TG: stdout → 값
+    TG->>TG: inputs를 TF_VAR_* 로 변환
+    TG->>SH: before_hook (cache 폴더에서)
+```
+
+실행 전 훅이 끝나면 Terraform의 종료 코드에 따라 다음 작업이 갈립니다.
+
+**그림 5-3b. 동작 흐름: 실행 결과에 따른 후속 훅과 종료 코드**
 
 ```mermaid
 sequenceDiagram
@@ -95,12 +113,6 @@ sequenceDiagram
     participant TG as terragrunt
     participant SH as 셸
     participant TF as terraform
-    U->>TG: run -- plan
-    TG->>TG: terragrunt.hcl 파싱
-    TG->>SH: run_cmd (locals 안)
-    SH-->>TG: stdout → 값
-    TG->>TG: inputs를 TF_VAR_* 로 변환
-    TG->>SH: before_hook (cache 폴더에서)
     TG->>TF: terraform plan
     alt 성공
         TF-->>TG: exit 0/2

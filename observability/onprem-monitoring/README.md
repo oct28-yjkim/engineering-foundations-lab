@@ -10,33 +10,33 @@
 
 ## 가상 데이터센터
 
-**그림 R-1. 논리 구조: 가상 데이터센터와 모니터링 스택**
+**그림 R-1a. 물리 구조: 실습 장비가 놓인 두 랙**
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph RA["랙 A"]
-        W1["web-01"] & W2["web-02"]
-        SA["sw-tor-a<br/>(SNMP)"]
+        W["web-01 · web-02"]
+        SA["sw-tor-a<br/>SNMP"]
     end
     subgraph RB["랙 B"]
-        A1["api-01"] & D1["db-01"]
-        SB["sw-tor-b<br/>(SNMPv3)"]
-        BA["bmc-api-01"] & BD["bmc-db-01<br/>(Redfish)"]
+        A["api-01 · db-01"]
+        SB["sw-tor-b<br/>SNMPv3"]
+        B["bmc-api-01 · bmc-db-01<br/>Redfish"]
     end
-    CM["CMDB<br/>(HTTP SD)"]
-    subgraph MON["모니터링"]
-        P["Prometheus A·B<br/>+ Thanos"] --> AM["Alertmanager ×2"]
-        L["Loki ← Alloy"]
-        T["Tempo ← OTel Collector"]
-        G["Grafana"]
-    end
-    RA & RB -- "지표(pull)" --> P
-    RA & RB -- "syslog·파일 로그" --> L
-    RA & RB -- "OTLP 트레이스" --> T
-    CM -- "수집 대상 목록" --> P
-    AM --> N["알림 수신기<br/>(가짜 Slack·PagerDuty)"]
-    G --> P & L & T
 ```
+
+랙 B에서만 수집이 끊기면 두 서버와 관리 장치가 공유하는 경로부터 확인합니다.
+
+**그림 R-1b. 논리 구조: Grafana에서 조회하는 세 가지 신호**
+
+```mermaid
+flowchart TB
+    G["Grafana"] -->|"지표"| T["Thanos · Prometheus A/B"]
+    G -->|"로그"| L["Loki"]
+    G -->|"트레이스"| P["Tempo"]
+```
+
+Prometheus는 CMDB에서 대상을 받아 지표를 가져옵니다. 로그는 Alloy, 트레이스는 OTel Collector가 전달합니다. 경보가 발생하면 Alertmanager 두 대가 실습용 알림 수신기로 보냅니다.
 
 ## 강의
 

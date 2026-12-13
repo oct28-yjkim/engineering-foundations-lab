@@ -67,7 +67,7 @@ ELEMENTS = [
     ("제약", section(r"\d+\. 제약", r"\d+-제약사항과-주의점")),
     ("LAB", section(r"\d+\. LAB", r"\d+-lab")),
 ]
-CAPTION = re.compile(r"^\*\*그림 [0-9A-Za-z]+-[0-9]+\. (물리 구조|논리 구조|동작 흐름|상태 변화): .+\*\*\s*$")
+CAPTION = re.compile(r"^\*\*그림 [0-9A-Za-z]+-[0-9]+[a-z]?\. (물리 구조|논리 구조|동작 흐름|상태 변화): .+\*\*\s*$")
 NOT_APPLICABLE = re.compile(r"(물리|논리) 구조: 해당 없음")
 FENCE = re.compile(r"^(```+|~~~+)\s*([\w+-]*)")
 ARROW = re.compile(r"(-->|->|→|←|<-|▶|▼|↓|↑)")

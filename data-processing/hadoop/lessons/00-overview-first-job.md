@@ -136,7 +136,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 0-3. 동작 흐름: wordcount 작업 하나가 실행되는 순서**
+**그림 0-3a. 동작 흐름: wordcount 작업 제출과 실행 준비**
 
 ```mermaid
 sequenceDiagram
@@ -146,12 +146,25 @@ sequenceDiagram
     participant RM as ResourceManager
     participant NM as NodeManager (worker)
     participant AM as MRAppMaster (컨테이너)
-    participant T as 맵·리듀스 태스크 (컨테이너)
     C->>NN: 입력 파일의 블록 목록 조회 (입력 분할 계산)
     C->>NN: 작업 JAR·설정을 HDFS 스테이징 폴더에 쓰기
     C->>RM: 애플리케이션 제출 (큐 default)
     RM->>NM: ApplicationMaster 컨테이너 시작
     NM->>AM: MRAppMaster JVM 실행
+```
+
+작업을 맡은 MRAppMaster가 준비됐습니다. 이제 맵 태스크를 실행할 컨테이너를 요청합니다.
+
+**그림 0-3b. 동작 흐름: 맵과 리듀스를 거쳐 HDFS에 결과 저장**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as client (hadoop jar)
+    participant NN as NameNode
+    participant RM as ResourceManager
+    participant AM as MRAppMaster (컨테이너)
+    participant T as 맵·리듀스 태스크 (컨테이너)
     AM->>RM: 맵 태스크 수만큼 컨테이너 요청 (블록 위치 힌트 포함)
     RM-->>AM: 컨테이너 배정 (가능하면 블록이 있는 노드)
     AM->>T: 맵 태스크 → 셔플 → 리듀스 태스크 실행

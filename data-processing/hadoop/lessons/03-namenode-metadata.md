@@ -38,38 +38,25 @@
 
 ## 2. 구조
 
-**그림 3-1. 물리 구조: LAB의 단일 NameNode와 운영 HA 구성**
+**그림 3-1a. 물리 구조: 실습에서 변경 기록을 쓰는 위치**
 
 ```mermaid
 flowchart TB
-    subgraph LAB["LAB (이 코스)"]
-        NN["namenode<br/>NameNode (Active 하나)"]
-        DIR[("/tmp/hadoop-hadoop/dfs/name/current<br/>VERSION · seen_txid<br/>fsimage_N · edits_A-B · edits_inprogress_C")]
-        NN -->|"변경마다 edits 추가 · fsync"| DIR
-    end
-    subgraph PROD["운영 HA (그림으로만)"]
-        ANN["NameNode Active"]
-        SNN["NameNode Standby<br/>체크포인트 담당"]
-        subgraph JN["JournalNode 3대"]
-            J1[("JN1")]
-            J2[("JN2")]
-            J3[("JN3")]
-        end
-        ZK["ZooKeeper 3대 + ZKFC 2개"]
-        ANN -->|"edits 쓰기 (과반 성공)"| J1
-        ANN -->|"edits 쓰기"| J2
-        ANN -->|"edits 쓰기"| J3
-        J2 -.->|"edits 따라 읽기"| SNN
-        SNN -.->|"새 fsimage 업로드"| ANN
-        ZK -.->|"Active 선출 · 전환"| ANN
-    end
-    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
-    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
-    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
-    class NN,ANN,SNN ctrl
-    class DIR,J1,J2,J3 store
-    class ZK ext
+    N["NameNode 한 대"] -->|"edits 추가 후 fsync"| D[("로컬 name 디렉터리")]
 ```
+
+`/tmp/hadoop-hadoop/dfs/name/current`에 `VERSION`, `seen_txid`, `fsimage_N`, `edits_A-B`, `edits_inprogress_C`가 있습니다. 이 서버가 멈추면 바로 이어받을 대기 서버가 없습니다.
+
+**그림 3-1b. 물리 구조: 운영 환경에서 대기 서버가 따라가는 경로**
+
+```mermaid
+flowchart TB
+    Z["ZooKeeper 3대 · ZKFC 2개"] -.->|"Active 선출"| A["Active NameNode"]
+    A -->|"edits 기록"| J[("JournalNode 3대")]
+    J -.->|"변경 기록 제공"| S["Standby NameNode"]
+```
+
+Active는 세 대 중 두 대 이상에 기록해야 성공으로 봅니다. Standby는 변경을 읽어 체크포인트를 만들고 새 fsimage를 Active에 보냅니다.
 
 | 구성 요소 | 하는 일 | LAB에 있나 |
 | --- | --- | --- |
@@ -118,22 +105,23 @@ sequenceDiagram
 
 ### 3-2. 체크포인트와 재시작
 
-**그림 3-4. 상태 변화: NameNode 시작부터 정상 운영까지**
+**그림 3-4. 상태 변화: NameNode가 안전 모드를 벗어나는 조건**
 
 ```mermaid
 stateDiagram-v2
     state "fsimage 읽기" as LOAD
     state "edits 다시 적용" as REPLAY
-    state "안전 모드 (읽기 전용)" as SAFE
-    state "정상 (Active)" as ACTIVE
+    state "안전 모드 · 읽기 전용" as SAFE
+    state "정상 운영" as ACTIVE
     [*] --> LOAD
     LOAD --> REPLAY
     REPLAY --> SAFE: 새 edits_inprogress 열기
-    SAFE --> SAFE: 블록 보고 받는 중
-    SAFE --> ACTIVE: 보고율 99.9% 이상 + extension 경과
-    ACTIVE --> SAFE: dfsadmin -safemode enter 또는 디스크 여유 부족
-    SAFE --> ACTIVE: dfsadmin -safemode leave
+    SAFE --> ACTIVE: 블록 보고율 충족 후 대기 시간 경과
 ```
+
+안전 모드에서 블록 보고를 모읍니다. 이 예에서는 보고율이 99.9% 이상이 된 뒤 추가 대기 시간(`extension`)이 지나야 쓰기가 열립니다.
+
+디스크 여유 공간이 부족하거나 `dfsadmin -safemode enter`를 실행하면 다시 안전 모드에 들어갑니다. 수동 해제 명령은 `dfsadmin -safemode leave`입니다.
 
 1. 체크포인트 주기는 `dfs.namenode.checkpoint.period`(기본 3600초) 또는 `dfs.namenode.checkpoint.txns`(기본 1,000,000건) 중 먼저 오는 쪽입니다. 체크포인트가 오래 없으면 edits가 길어져 재시작이 몇십 분씩 걸립니다.
 2. 안전 모드 해제 조건은 보고된 블록 비율 `dfs.namenode.safemode.threshold-pct`(기본 0.999) 이상, 그 뒤 `dfs.namenode.safemode.extension`(기본 30초, LAB 5초)만큼 더 기다리기입니다.

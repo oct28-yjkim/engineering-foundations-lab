@@ -98,7 +98,7 @@ flowchart TB
 
 ## 3. 동작 흐름: 에이전트 루프 한 바퀴
 
-**그림 6-3. 동작 흐름: 에이전트 루프 한 바퀴**
+**그림 6-3a. 동작 흐름: 에이전트가 온톨로지 읽기**
 
 ```mermaid
 sequenceDiagram
@@ -113,6 +113,19 @@ sequenceDiagram
     L->>X: describe_ontology()
     X-->>L: 클래스·관계 설명 텍스트
     L->>M: tool_result 추가해 다시 요청
+```
+
+관계 이름을 확인한 모델은 이제 지연 주문을 찾는 질의를 만들 수 있습니다.
+
+**그림 6-3b. 동작 흐름: 지연 주문을 찾아 승인 후 처리하기**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant L as loop() (agent.py)
+    participant M as Claude API
+    participant X as execute() 도구
     M-->>L: sparql_select(query=...)
     Note over L,X: 질의가 틀리면 오류 문장을 그대로 돌려줘 모델이 고쳐 씀
     M-->>L: run_action(dry_run=true) → 미리보기

@@ -30,23 +30,36 @@
 
 ## 2. 구조
 
-**그림 7-1. 논리 구조: 소스 패키지와 호출 관계**
+**그림 7-1a. 논리 구조: 명령에서 실행 계획을 만들기까지**
 
 ```mermaid
 flowchart TB
-    CLI["internal/command<br>plan.go, apply.go"] --> CFG["internal/configs<br>HCL 파일 읽기, 모듈 트리"]
-    CLI --> BE["internal/backend/local<br>opPlan, opApply"]
-    BE --> SM["internal/states/statemgr<br>잠금, 읽기, 쓰기"]
-    BE --> CTX["internal/terraform<br>Context.Plan / Apply"]
-    CTX --> GB["graph_builder_plan.go<br>transform_*.go"]
-    GB --> WALK["internal/dag<br>병렬 walk"]
-    WALK --> NODE["node_resource_plan_instance.go<br>node_resource_apply_instance.go"]
-    NODE --> PI["internal/providers<br>provider Interface"]
-    PI --> G6["internal/plugin6<br>GRPCProvider"]
-    G6 -- gRPC --> EXT["외부 provider 프로세스<br>예: AWS"]
-    PI --> BUILTIN["internal/builtin/providers/terraform<br>terraform_data - 같은 프로세스 안"]
-    CTX --> PLAN["internal/plans + plans/planfile<br>변경 목록, plan 파일"]
+    C["internal/command<br/>plan.go · apply.go"] -->|"모듈 읽기"| H["internal/configs"]
+    C -->|"opPlan · opApply"| B["internal/backend/local"]
+    B -->|"잠금 · 읽기 · 쓰기"| S["internal/states/statemgr"]
+    B -->|"실행"| T["internal/terraform<br/>Context.Plan · Apply"]
 ```
+
+계획을 만드는 쪽은 `internal/plans`에 변경 목록을 담고, 저장을 요청하면 `plans/planfile`을 통해 파일로 씁니다.
+
+**그림 7-1b. 논리 구조: 의존 관계를 따라 provider를 호출할 때**
+
+```mermaid
+flowchart TB
+    B["계획 그래프 생성"] -->|"병렬 순회"| W["internal/dag"]
+    W -->|"리소스별 실행"| P["internal/providers"]
+    P -->|"gRPC"| G["외부 provider 프로세스"]
+    P -->|"직접 호출"| I["내장 terraform_data"]
+```
+
+외부 provider는 별도 프로세스에서 실행됩니다. 내장 provider는 Terraform과 같은 프로세스에서 실행됩니다.
+
+| 추적할 작업 | 소스 파일 또는 패키지 |
+| --- | --- |
+| 그래프 생성 | `graph_builder_plan.go`, `transform_*.go` |
+| 계획과 적용 | `node_resource_plan_instance.go`, `node_resource_apply_instance.go` |
+| 외부 provider 호출 | `internal/plugin6`의 `GRPCProvider` |
+| 내장 provider 호출 | `internal/builtin/providers/terraform` |
 
 **그림 7-2. 물리 구조: plan 한 번에 뜨는 프로세스와 파일**
 
@@ -87,7 +100,7 @@ flowchart TB
 
 ## 3. 동작 흐름: `terraform plan -out` 한 번
 
-**그림 7-3. 동작 흐름: `terraform plan -out` 한 번**
+**그림 7-3a. 동작 흐름: 설정 검사와 잠금 획득**
 
 ```mermaid
 sequenceDiagram
@@ -97,13 +110,26 @@ sequenceDiagram
     participant SM as statemgr.Filesystem
     participant CTX as terraform.Context
     participant G as graph builder + dag walker
-    participant P as provider
-    participant PF as planfile
     CMD->>CMD: 인자 해석, configs로 .tf 읽기
     CMD->>BE: 작업 실행 요청
     BE->>SM: 잠금(fcntl flock) + 최신 snapshot 읽기
     BE->>CTX: Validate
     CTX->>G: walkValidate 그래프 만들고 걷기
+```
+
+검증을 통과한 설정을 바탕으로 각 리소스의 변경을 계산합니다.
+
+**그림 7-3b. 동작 흐름: 리소스별 계획을 모아 파일로 저장**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant BE as backend/local (opPlan)
+    participant SM as statemgr.Filesystem
+    participant CTX as terraform.Context
+    participant G as graph builder + dag walker
+    participant P as provider
+    participant PF as planfile
     BE->>CTX: Plan
     CTX->>G: walkPlan 그래프 (transformer 수십 개)
     loop 리소스 노드마다 (의존 없으면 병렬)

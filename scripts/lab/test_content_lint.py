@@ -89,6 +89,12 @@ class ContentLintTest(unittest.TestCase):
     def test_good_diagrams_pass(self):
         self.assertEqual(run(cl.check_diagrams, GOOD), [])
 
+    def test_parts_keep_the_original_figure_type(self):
+        for part in ("1-2a", "1-2b", "1-2c"):
+            text = f"**그림 {part}. 물리 구조: 실행 위치**"
+            self.assertTrue(cl.lesson_status(text)["물리 그림"])
+        self.assertIsNone(cl.CAPTION.match("**그림 1-2abc. 물리 구조: 실행 위치**"))
+
     def test_terms_skip_code(self):
         text = "스냅숏을 찍습니다. `레플리카`\n```bash\necho 스냅숏\n```\n레플리카셋은 괜찮음\n"
         msgs = [m for _, m in run(cl.check_terms, text)]

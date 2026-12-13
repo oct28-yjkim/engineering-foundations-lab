@@ -22,7 +22,7 @@
 
 ```mermaid
 flowchart LR
-    ME["나 / cb_probe.py"] -->|"조회 (무료)"| D["DescribeCapacityBlockOfferings"]
+    ME["나 / cb_probe.py"] -->|"조회 (무료)"| D["DescribeCapacity<br/>BlockOfferings"]
     ME -->|"조회 (무료)"| S["GetSpotPlacementScores"]
     ME -.->|"구매 (선불·환불 불가)<br/>이 강의에서 실행 안 함"| P["PurchaseCapacityBlock"]
     P --> R["Capacity Reservation<br/>(시작일에 활성화)"]

@@ -81,7 +81,7 @@ flowchart LR
 
 ## 3. 동작 흐름 — 업그레이드 한 번
 
-**그림 3-3. 동작 흐름: 업그레이드 한 번**
+**그림 3-3a. 동작 흐름: 제어 영역과 애드온 업그레이드**
 
 ```mermaid
 sequenceDiagram
@@ -89,12 +89,22 @@ sequenceDiagram
     participant O as 운영자
     participant CP as Control plane
     participant AD as 애드온 (CNI·DNS·CSI)
-    participant NP as 노드 풀
-    participant W as 워크로드 (PDB)
     O->>CP: 1) 사전 점검: 지원 중단 API 사용 여부 (EKS insights / GKE 사용 중단 알림 / AKS 업그레이드 점검)
     O->>CP: 2) control plane 1 minor 올리기 (예: 1.33 → 1.34)
     CP-->>O: 수 분~수십 분, API는 계속 응답 (HA control plane)
     O->>AD: 3) 애드온을 새 버전 호환으로
+```
+
+제어 영역과 애드온이 준비되면 워크로드가 실행되는 노드를 교체합니다.
+
+**그림 3-3b. 동작 흐름: 노드를 교체하고 서비스 상태 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant O as 운영자
+    participant NP as 노드 풀
+    participant W as 워크로드 (PDB)
     O->>NP: 4) 노드 풀 업그레이드 (surge)
     NP->>NP: 새 노드 추가 (max surge)
     NP->>W: 옛 노드 cordon + drain (PDB 존중)

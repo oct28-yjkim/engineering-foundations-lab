@@ -97,7 +97,7 @@ sequenceDiagram
     CT->>CT: 파티션 0의 ISR {2,3,1}에서 새 리더 선택 → kafka-3
     CT->>B3: 메타데이터 갱신: 너가 리더, ISR={3,1}
     CT->>B1: 메타데이터 갱신: 리더는 kafka-3
-    Note over B3,B1: 생산자·소비자는 메타데이터를 다시 받아 kafka-3로 이동
+    Note over B3,B1: 생산자와 소비자가 메타데이터 갱신<br/>새 리더 kafka-3에 연결
     Note over B2: 재시작
     B2->>B3: Fetch로 따라잡기
     B3->>CT: kafka-2가 따라잡았음 → ISR={3,1,2}

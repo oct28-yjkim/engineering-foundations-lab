@@ -89,35 +89,47 @@ flowchart LR
 
 생성 흐름은 [00 개요의 순서도](00-overview-first-vm.md#3-1-openstack-server-create가-vm이-되기까지)를 다시 봅니다. 여기서는 생성 이후의 **상태 전이**를 봅니다.
 
-**그림 3-3. 상태 변화: VM 상태 전이**
+**그림 3-3. 상태 변화: VM을 만들었을 때 확인할 상태**
 
 ```mermaid
 stateDiagram-v2
     [*] --> BUILD: create
     BUILD --> ACTIVE: 성공
     BUILD --> ERROR: 실패
-    ACTIVE --> SHUTOFF: stop
-    SHUTOFF --> ACTIVE: start
-    ACTIVE --> PAUSED: pause
-    PAUSED --> ACTIVE: unpause
-    ACTIVE --> SUSPENDED: suspend
-    SUSPENDED --> ACTIVE: resume
-    ACTIVE --> SHELVED_OFFLOADED: shelve
-    SHELVED_OFFLOADED --> ACTIVE: unshelve
-    ACTIVE --> VERIFY_RESIZE: resize
-    VERIFY_RESIZE --> ACTIVE: confirm / revert
     ACTIVE --> [*]: delete
 ```
 
+`ACTIVE`가 된 뒤에는 중지 방식에 따라 복귀 명령이 달라집니다.
+
+| 실행한 명령 | 바뀐 상태 | ACTIVE로 돌아가기 |
+| --- | --- | --- |
+| `stop` | SHUTOFF | `start` |
+| `pause` | PAUSED | `unpause` |
+| `suspend` | SUSPENDED | `resume` |
+| `shelve` 후 오프로드 | SHELVED_OFFLOADED | `unshelve` |
+| `resize` | VERIFY_RESIZE | 새 크기는 `confirm`, 이전 크기는 `revert` |
+
 상태마다 **무엇이 남고 무엇이 풀리는지**가 다릅니다. 이 표가 Nova 운영의 핵심입니다.
 
-| 상태 | 게스트 메모리 | 노드 자원(CPU·RAM 예약) | 디스크 | 돌아오는 속도 |
-| --- | --- | --- | --- | --- |
-| SHUTOFF (stop) | 사라짐 (전원 끔) | **계속 잡고 있음** | 노드에 남음 | 부팅 시간만큼 |
-| PAUSED | RAM에 그대로 | 잡고 있음 | 노드에 남음 | 즉시 |
-| SUSPENDED | 디스크에 저장 | 잡고 있음 | 노드에 남음 | 빠름 |
-| SHELVED_OFFLOADED | 사라짐 | **반납** | 스냅샷 이미지로 Glance에 보관 | 느림 (다시 배치·이미지 다운로드) |
-| 삭제 | 사라짐 | 반납 | 삭제 | — |
+**메모리와 노드 자원은 남는가**
+
+| 상태 | 게스트 메모리 | 노드 자원(CPU·RAM 예약) |
+| --- | --- | --- |
+| SHUTOFF (stop) | 사라짐 (전원 끔) | **계속 잡고 있음** |
+| PAUSED | RAM에 그대로 | 잡고 있음 |
+| SUSPENDED | 디스크에 저장 | 잡고 있음 |
+| SHELVED_OFFLOADED | 사라짐 | **반납** |
+| 삭제 | 사라짐 | 반납 |
+
+**디스크 위치와 복귀 시간**
+
+| 상태 | 디스크 | 돌아오는 속도 |
+| --- | --- | --- |
+| SHUTOFF (stop) | 노드에 남음 | 부팅 시간만큼 |
+| PAUSED | 노드에 남음 | 즉시 |
+| SUSPENDED | 노드에 남음 | 빠름 |
+| SHELVED_OFFLOADED | 스냅샷 이미지로 Glance에 보관 | 느림 (다시 배치·이미지 다운로드) |
+| 삭제 | 삭제 | — |
 
 "VM을 꺼 두면 자원이 풀린다"는 오해가 많습니다. stop은 자원을 계속 잡고 있어서, 다른 사람이 그 자리에 VM을 만들 수 없습니다. 자원을 돌려주려면 shelve하거나 지워야 합니다.
 

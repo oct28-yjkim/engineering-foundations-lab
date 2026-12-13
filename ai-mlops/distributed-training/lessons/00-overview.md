@@ -96,12 +96,23 @@ sequenceDiagram
 
 ## 4. 기능 — 병렬화 방식별 통신
 
-| 방식 | 나누는 것 | 스텝마다 생기는 통신 | 통신 크기 | 잘 맞는 연결 |
-| --- | --- | --- | --- | --- |
-| DP | 데이터 | gradient all-reduce 1회 | 학습 파라미터 수 × 2바이트(bf16) | 노드 간도 가능 |
-| TP | 층 내부 행렬 | 층마다 activation all-reduce 2회 | 배치 × 시퀀스 × hidden | 노드 안 NVLink만 |
-| PP | 층 구간 | 구간 경계에서 activation 전달 | 마이크로배치 × 시퀀스 × hidden | 노드 간도 가능 |
-| EP | MoE expert | 토큰 all-to-all 2회 (dispatch, combine) | 토큰 × hidden | 노드 안 권장 |
+**무엇을 나누고 통신하나**
+
+| 방식 | 나누는 것 | 스텝마다 생기는 통신 |
+| --- | --- | --- |
+| DP | 데이터 | gradient all-reduce 1회 |
+| TP | 층 내부 행렬 | 층마다 activation all-reduce 2회 |
+| PP | 층 구간 | 구간 경계에서 activation 전달 |
+| EP | MoE expert | 토큰 all-to-all 2회 (dispatch, combine) |
+
+**통신량과 적합한 연결**
+
+| 방식 | 통신 크기 | 잘 맞는 연결 |
+| --- | --- | --- |
+| DP | 학습 파라미터 수 × 2바이트(bf16) | 노드 간도 가능 |
+| TP | 배치 × 시퀀스 × hidden | 노드 안 NVLink만 |
+| PP | 마이크로배치 × 시퀀스 × hidden | 노드 간도 가능 |
+| EP | 토큰 × hidden | 노드 안 권장 |
 
 규칙은 하나입니다. **자주, 많이 통신하는 방식(TP, EP)은 가장 빠른 연결(노드 안 NVLink) 안에 두고, 드물게 통신하는 방식(DP, PP)을 노드 사이에 둡니다.** [03 강의](03-kuberay-lora.md)의 g6e.12xlarge는 GPU 사이에 NVLink가 없고 PCIe뿐이라 TP=1, DP=4를 고릅니다.
 

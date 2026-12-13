@@ -100,7 +100,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 4-3. 동작 흐름: 401에서 도구 실행까지**
+**그림 4-3a. 동작 흐름: 인증이 필요한 서버에서 토큰 받기**
 
 ```mermaid
 sequenceDiagram
@@ -108,13 +108,24 @@ sequenceDiagram
     participant C as 클라이언트
     participant RS as MCP 서버 (리소스 서버)
     participant AS as 인가 서버
-    participant T as 도구 핸들러
     C->>RS: POST /mcp (토큰 없음)
     RS-->>C: 401 WWW-Authenticate: resource_metadata=...
     C->>RS: GET /.well-known/oauth-protected-resource/mcp
     RS-->>C: resource, authorization_servers, scopes_supported
     C->>AS: 인가 코드 흐름 (PKCE, resource=서버 URL)
     AS-->>C: 액세스 토큰 (aud=서버 URL)
+```
+
+토큰을 받으면 앞서 거절된 요청을 다시 보냅니다.
+
+**그림 4-3b. 동작 흐름: 토큰을 확인하고 호출 결과 돌려주기**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant RS as MCP 서버 (리소스 서버)
+    participant T as 도구 핸들러
     C->>RS: POST /mcp + Bearer 토큰
     RS->>RS: 서명·만료·발급자·대상·필수 범위
     alt 토큰 문제

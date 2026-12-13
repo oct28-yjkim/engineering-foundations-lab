@@ -73,7 +73,7 @@ LiteLLM 내부는 메모리 + Redis 2단(DualCache)입니다. 그래서 Redis가
 
 ## 3. 동작 흐름
 
-**그림 5-3. 동작 흐름: 같은 질문 두 번 — 미스 뒤 적중**
+**그림 5-3a. 동작 흐름: 첫 질문의 응답을 캐시에 저장**
 
 ```mermaid
 sequenceDiagram
@@ -89,6 +89,18 @@ sequenceDiagram
     M-->>P: "[mock-a #1] 캐시 질문"
     P->>R: SET 캐시키 응답 EX 60
     P-->>C: 응답
+```
+
+첫 응답이 캐시에 남았습니다. 이제 똑같은 질문을 다시 보냅니다.
+
+**그림 5-3b. 동작 흐름: 같은 질문에 저장된 응답 반환**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant P as Proxy
+    participant R as Redis
     C->>P: "캐시 질문" (2번째)
     P->>R: GET 캐시키
     R-->>P: 있음

@@ -82,7 +82,7 @@ flowchart TB
 
 ## 3. 동작 흐름: SELECT 한 번의 일생
 
-**그림 3-3. 동작 흐름: SELECT 한 번의 일생**
+**그림 3-3a. 동작 흐름: SELECT의 실행 파이프라인 구성**
 
 ```mermaid
 sequenceDiagram
@@ -100,6 +100,19 @@ sequenceDiagram
     A->>P: 의미가 확정된 쿼리
     P->>M: 정렬 키·파티션으로 읽을 granule 고르기
     P->>X: Plan → Pipeline (Processor × max_threads)
+```
+
+계획을 실제로 수행하는 단위는 블록입니다. 각 스레드가 부분 결과를 만듭니다.
+
+**그림 3-3b. 동작 흐름: 블록별 처리와 최종 결과 전송**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트(curl)
+    participant X as Pipeline 실행기
+    participant M as MergeTree part
+    participant L as query_log
     loop 블록마다
         X->>M: 필요한 열만 granule 단위로 읽기 (PREWHERE 먼저)
         X->>X: 필터 → 부분 집계 (스레드별)

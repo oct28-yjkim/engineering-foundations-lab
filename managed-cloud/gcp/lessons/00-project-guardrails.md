@@ -25,7 +25,7 @@
 flowchart LR
     BA["Billing account<br/>(결제 수단)"] -- "연결" --> P["Project efl...-lab"]
     BA --> BUD["Budget $10/월<br/>50%·90%·예측 100%"]
-    P --> API["활성화한 API<br/>compute·container·sqladmin..."]
+    P --> API["활성화한 API<br/>compute·container<br/>·sqladmin..."]
     P --> RES["리소스 (라벨 labid=...)"]
     DEL["gcloud projects delete"] -. "코스 끝" .-> P
 ```

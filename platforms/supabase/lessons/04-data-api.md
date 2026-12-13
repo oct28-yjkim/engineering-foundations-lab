@@ -64,7 +64,7 @@ flowchart TB
 ```mermaid
 flowchart LR
     PATH["경로 /products"] -->|"FROM"| SQL["SELECT … FROM public.products<br/>WHERE … ORDER BY … LIMIT …"]
-    SEL["select=name,price,categories(name)"] -->|"열 목록 + 외래 키 JOIN"| SQL
+    SEL["select=name,price,<br/>categories(name)"] -->|"열 목록 + 외래 키 JOIN"| SQL
     FLT["price=gt.100 · name=ilike.*pro*"] -->|"WHERE"| SQL
     ORD["order=price.desc · limit=2"] -->|"ORDER BY · LIMIT"| SQL
     JWT["Authorization: Bearer JWT"] -->|"SET LOCAL role · request.jwt.claims"| SQL

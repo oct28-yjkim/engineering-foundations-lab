@@ -53,33 +53,26 @@ flowchart LR
     LOG -- "로그 기반 지표" --> MET
 ```
 
-**그림 5-2. 물리 구조: 신호가 만들어지고 저장되는 위치**
+**그림 5-2a. 물리 구조: 지표에서 경보까지**
 
 ```mermaid
 flowchart TB
-    subgraph REGION["리전"]
-        subgraph VPC["고객 VPC"]
-            NODE["노드·VM<br/>+ 에이전트 (CloudWatch·Ops·Azure Monitor)"]
-        end
-        MDB["관리형 DB<br/>(클라우드가 지표 수집)"]
-        MCP["K8s control plane<br/>(클라우드 계정 안)"]
-        MSTORE[("지표 저장소<br/>리전 단위")]
-        LSTORE[("로그 저장소<br/>로그 그룹 · 버킷 · 작업 영역")]
-    end
-    AUDIT[("감사 로그<br/>전역·계정 단위, 버킷으로 내보내기")]
-    PAGER["알림 대상<br/>이메일 · Slack · PagerDuty"]
-    NODE -->|"HTTPS 전송"| LSTORE
-    NODE -->|"HTTPS 전송"| MSTORE
-    MDB -->|"기본 지표"| MSTORE
-    MCP -.->|"켜면 전송 (과금)"| LSTORE
-    MSTORE -->|"경보 규칙 평가 후"| PAGER
-    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
-    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
-    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
-    class NODE,MDB,MCP proc
-    class MSTORE,LSTORE,AUDIT store
-    class PAGER ext
+    N["고객 VPC<br/>노드·VM 에이전트"] -->|"HTTPS"| M[("리전별 지표 저장소")]
+    D["관리형 DB"] -->|"기본 지표"| M
+    M -->|"경보 조건 충족"| A["이메일 · Slack · PagerDuty"]
 ```
+
+노드에는 CloudWatch, Ops 또는 Azure Monitor 에이전트를 둡니다. 관리형 DB의 기본 지표는 클라우드가 수집합니다.
+
+**그림 5-2b. 물리 구조: 애플리케이션 로그와 감사 로그**
+
+```mermaid
+flowchart TB
+    N["노드·VM 에이전트"] -->|"HTTPS"| L[("리전별 로그 저장소")]
+    K["Kubernetes 제어 영역"] -.->|"수집을 켜면 전송"| L
+```
+
+제어 영역 로그를 켜면 비용이 발생할 수 있습니다. 리전별 로그는 로그 그룹·버킷·작업 영역에서 찾고, 계정이나 전역 단위의 감사 로그는 별도로 버킷에 내보낼 수 있습니다.
 
 | 역할 | AWS | GCP | Azure |
 | --- | --- | --- | --- |

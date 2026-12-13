@@ -84,7 +84,7 @@ flowchart LR
 
 ### 3-1. 디스크 flood stage의 진행
 
-**그림 7-3. 동작 흐름: 디스크가 차서 쓰기가 막혔다가 풀리기까지**
+**그림 7-3a. 동작 흐름: 공간 부족으로 쓰기가 막히는 시점**
 
 ```mermaid
 sequenceDiagram
@@ -99,6 +99,19 @@ sequenceDiagram
     M->>S: 모든 데이터 노드가 초과 → cluster.blocks.create_index
     C->>S: 쓰기
     S-->>C: 429 cluster_block_exception
+```
+
+공간을 확보한 뒤 다음 사용률 검사에서 차단이 해제되는지 확인합니다.
+
+**그림 7-3b. 동작 흐름: 공간 확보 후 쓰기 재개**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant M as 디스크 모니터 (클러스터 관리자)
+    participant S as 클러스터 상태
+    participant D as 노드 디스크
     Note over D: 디스크 확보 (오래된 인덱스 삭제 · 노드 추가)
     M->>D: 사용률 확인
     D-->>M: high 워터마크 아래
@@ -111,19 +124,29 @@ sequenceDiagram
 
 ### 3-2. 인덱스 차단 상태
 
-**그림 7-4. 상태 변화: 인덱스 쓰기 가능 여부**
+**그림 7-4a. 상태 변화: 디스크가 가득 찰 때 자동으로 걸리는 제한**
 
 ```mermaid
 stateDiagram-v2
-    state "쓰기 가능" as WRITABLE
-    state "읽기·삭제만 (자동 차단)" as RO_AUTO
-    state "쓰기 차단 (수동)" as BLOCKED
-    [*] --> WRITABLE
-    WRITABLE --> RO_AUTO: 디스크 flood stage 초과
-    RO_AUTO --> WRITABLE: high 워터마크 아래로 (자동 해제)
-    WRITABLE --> BLOCKED: index.blocks.write=true (_split 준비 등)
-    BLOCKED --> WRITABLE: index.blocks.write=null
+    state "쓰기 가능" as OK
+    state "읽기와 인덱스 삭제만 허용" as RO
+    OK --> RO: flood stage 초과
+    RO --> OK: high 기준 아래로 감소
 ```
+
+공간을 확보해 디스크 사용량을 낮추면 자동으로 해제됩니다.
+
+**그림 7-4b. 상태 변화: 관리자가 직접 건 쓰기 제한**
+
+```mermaid
+stateDiagram-v2
+    state "쓰기 가능" as OK
+    state "쓰기 차단" as BLOCKED
+    OK --> BLOCKED: write 설정
+    BLOCKED --> OK: 설정 해제
+```
+
+`_split` 준비 등으로 `index.blocks.write=true`를 설정했다면 작업이 끝난 뒤 이 값을 `null`로 되돌립니다.
 
 ## 4. 기능 한눈에
 

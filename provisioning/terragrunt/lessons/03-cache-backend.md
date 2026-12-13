@@ -80,7 +80,7 @@ flowchart LR
 <a id="tg06"></a>
 ## 3. 동작 흐름: terragrunt plan 한 번에 일어나는 일
 
-**그림 3-3. 동작 흐름: terragrunt plan 한 번이 캐시를 만드는 순서**
+**그림 3-3a. 동작 흐름: 소스와 설정을 캐시에 모으기**
 
 ```mermaid
 sequenceDiagram
@@ -89,13 +89,25 @@ sequenceDiagram
     participant TG as Terragrunt
     participant S as source (모듈)
     participant C as 작업 폴더 (cache)
-    participant TF as Terraform
-    participant B as backend (state 위치)
     U->>TG: terragrunt run -- plan
     TG->>TG: 설정 파싱, source 주소로 작업 폴더 경로 계산
     TG->>S: 모듈 파일 가져오기 (로컬은 매번 복사, 원격은 버전이 바뀔 때만)
     S-->>C: main.tf 등 복사
     TG->>C: unit 폴더의 파일도 복사 (숨김 파일 제외)
+```
+
+파일을 모은 캐시 디렉터리가 Terraform의 작업 위치가 됩니다.
+
+**그림 3-3b. 동작 흐름: 캐시 안에서 초기화와 계획 실행**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant TG as Terragrunt
+    participant C as 작업 폴더 (cache)
+    participant TF as Terraform
+    participant B as backend (state 위치)
     TG->>C: generate → versions_override.tf, remote_state → backend.tf
     TG->>TF: (필요하면) terraform init 자동 실행
     TF->>B: backend.tf가 가리키는 곳에서 state 읽기·잠금

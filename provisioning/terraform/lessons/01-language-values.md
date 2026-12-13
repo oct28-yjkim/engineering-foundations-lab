@@ -105,7 +105,7 @@ flowchart TB
 
 ## 3. 동작 흐름: init → validate → plan → apply
 
-**그림 1-3. 동작 흐름: init → validate → plan → apply**
+**그림 1-3a. 동작 흐름: 초기화와 설정 검사**
 
 ```mermaid
 sequenceDiagram
@@ -113,16 +113,40 @@ sequenceDiagram
     participant U as 사용자
     participant T as terraform CLI
     participant D as .terraform/ 폴더
-    participant S as state 파일
-    participant P as provider
     U->>T: terraform init
     T->>D: provider·module 설치, backend 준비
     U->>T: terraform validate
     T->>T: 문법·타입·참조 검사 (state·API 안 봄)
+```
+
+설정 검사를 통과하면 현재 상태를 읽어 변경할 항목을 계산합니다.
+
+**그림 1-3b. 동작 흐름: 현재 상태와 원하는 상태 비교**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant T as terraform CLI
+    participant S as state 파일
+    participant P as provider
     U->>T: terraform plan -out=v1.tfplan
     T->>S: 현재 장부 읽기 (+ lock)
     T->>P: 실제 상태 새로 읽기(refresh), 변경안 계산
     T-->>U: + 생성 / ~ 수정 / -/+ 교체 / - 삭제
+```
+
+계획에 표시된 변경은 적용 단계에서 실제 리소스에 반영됩니다.
+
+**그림 1-3c. 동작 흐름: 변경 적용과 상태 저장**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자
+    participant T as terraform CLI
+    participant S as state 파일
+    participant P as provider
     U->>T: terraform apply v1.tfplan
     T->>P: 순서대로 생성·수정·삭제
     P-->>T: 새 ID 등 결과값 (unknown이 known으로)

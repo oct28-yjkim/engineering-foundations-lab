@@ -98,7 +98,7 @@ flowchart LR
 
 ### 3-1. SSO 뒤 단계 인증
 
-**그림 4-3. 동작 흐름: web-app 로그인 뒤 admin-console 접근**
+**그림 4-3a. 동작 흐름: 웹 앱에서 첫 로그인**
 
 ```mermaid
 sequenceDiagram
@@ -106,12 +106,23 @@ sequenceDiagram
     participant B as 브라우저 (carol)
     participant I as IdP (정책 엔진)
     participant W as web-app (silver)
-    participant C as admin-console (gold)
     B->>I: /authorize client=web-app
     I->>I: 세션 없음 → 비밀번호 요구
     B->>I: 비밀번호
     I-->>B: 코드 (세션 LoA 1 기록)
     B->>W: 코드 → 토큰 (acr=silver)
+```
+
+웹 앱에서 만든 세션은 남아 있습니다. 관리자 화면은 이보다 높은 인증 수준을 요구합니다.
+
+**그림 4-3b. 동작 흐름: 관리자 화면에서 추가 인증과 세션 재사용**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as 브라우저 (carol)
+    participant I as IdP (정책 엔진)
+    participant C as admin-console (gold)
     B->>I: /authorize client=admin-console (기본 acr=gold)
     I->>I: 세션 LoA 1 < 요구 2 → OTP만 요구
     B->>I: TOTP 6자리

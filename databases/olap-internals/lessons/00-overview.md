@@ -92,7 +92,7 @@ flowchart TB
 
 ## 3. 동작 흐름: SQL 한 줄의 여행
 
-**그림 0-3. 동작 흐름: SQL 한 줄의 여행**
+**그림 0-3a. 동작 흐름: SQL에서 물리 계획 만들기**
 
 ```mermaid
 sequenceDiagram
@@ -101,13 +101,24 @@ sequenceDiagram
     participant F as 파서·바인더
     participant O as 옵티마이저
     participant S as 스케줄러
-    participant W as 워커들
-    participant St as S3
     C->>F: SELECT region, sum(...) FROM sales JOIN stores ...
     F->>F: 토큰 → 구문 트리, 카탈로그로 테이블·열·타입 확인
     F->>O: 논리 계획
     O->>O: 필터 내리기, 조인 순서, 해시 조인 선택 (통계가 없으면 추정이 틀림)
     O->>S: 물리 계획(트리 또는 DAG)
+```
+
+물리 계획이 정해지면 실행할 작업을 워커에 나눠 줍니다.
+
+**그림 0-3b. 동작 흐름: 계획을 나눠 실행하고 결과 합치기**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant S as 스케줄러
+    participant W as 워커들
+    participant St as S3
     S->>W: 파이프라인을 태스크로 쪼개 배정
     W->>St: 필요한 파일의 필요한 열·row group만 바이트 범위로 읽기
     W->>W: 스캔 → 필터 → 조인 build/probe → 부분 집계
@@ -123,12 +134,23 @@ sequenceDiagram
 
 ## 4. 기능 한눈에: 세대별 비교
 
-| 세대 | 대표 | 저장 | 형식·카탈로그 | 강의에서 짚은 점 |
-| --- | --- | --- | --- | --- |
-| 모놀리식 DW (2000s) | Teradata, Vertica, Greenplum, Netezza, MonetDB | shared-nothing | 자체 형식, DB가 독점 | Vertica·Greenplum은 PostgreSQL 포크, Netezza는 FPGA로 순차 스캔 가속 |
-| 데이터 레이크 (2010s) | Hadoop/HDFS, S3 + Hive | 분산 파일 | Parquet·ORC, 수동 카탈로그 | 승인 없이 파일부터 올림. 파일을 카탈로그에 알려야 쿼리 가능 |
-| 레이크하우스 (2020s) | Databricks, Snowflake, BigQuery | shared-disk (S3) | Parquet + Delta/Iceberg 카탈로그 | 증분 갱신·트랜잭션·통계를 자동화. "마케팅 용어" 측면도 있음 |
-| 조합형(composable) | Velox, Arrow, DataFusion, Calcite | 무관 | 표준 형식 공유 | 부품끼리 타입(32/64비트 정수, decimal) 불일치가 골칫거리 |
+**세대별 대표 시스템과 저장 위치**
+
+| 세대 | 대표 | 저장 |
+| --- | --- | --- |
+| 모놀리식 DW (2000s) | Teradata, Vertica, Greenplum, Netezza, MonetDB | shared-nothing |
+| 데이터 레이크 (2010s) | Hadoop/HDFS, S3 + Hive | 분산 파일 |
+| 레이크하우스 (2020s) | Databricks, Snowflake, BigQuery | shared-disk (S3) |
+| 조합형(composable) | Velox, Arrow, DataFusion, Calcite | 무관 |
+
+**파일 형식과 핵심 차이**
+
+| 세대 | 형식·카탈로그 | 강의에서 짚은 점 |
+| --- | --- | --- |
+| 모놀리식 DW (2000s) | 자체 형식, DB가 독점 | Vertica·Greenplum은 PostgreSQL 포크, Netezza는 FPGA로 순차 스캔 가속 |
+| 데이터 레이크 (2010s) | Parquet·ORC, 수동 카탈로그 | 승인 없이 파일부터 올림. 파일을 카탈로그에 알려야 쿼리 가능 |
+| 레이크하우스 (2020s) | Parquet + Delta/Iceberg 카탈로그 | 증분 갱신·트랜잭션·통계를 자동화. "마케팅 용어" 측면도 있음 |
+| 조합형(composable) | 표준 형식 공유 | 부품끼리 타입(32/64비트 정수, decimal) 불일치가 골칫거리 |
 
 | 비교 | Shared-nothing | Shared-disk |
 | --- | --- | --- |

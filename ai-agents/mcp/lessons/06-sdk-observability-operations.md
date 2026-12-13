@@ -38,41 +38,28 @@
 | 도구 실행 | — | `ToolManager` (`server/mcpserver/tools/tool_manager.py`), 인자 모델 (`server/mcpserver/utilities/func_metadata.py`) |
 | 전송 | `stdio_client`, `streamable_http_client` | `stdio`, `_streamable_http_modern.py`(2026-07-28 HTTP) |
 
-**그림 6-1. 물리 구조: 운영 배치와 관측 지점**
+**그림 6-1a. 물리 구조: 요청을 어느 서버가 처리하나**
 
 ```mermaid
 flowchart TB
-    CLIENT["MCP 클라이언트들"]
-    subgraph EDGE["경계"]
-        LB["로드 밸런서 · 프록시<br/>유휴 타임아웃 · 본문 크기"]
-    end
-    subgraph NODE1["서버 인스턴스 1 (컨테이너)"]
-        APP1["MCPServer + uvicorn<br/>/mcp · /healthz"]
-    end
-    subgraph NODE2["서버 인스턴스 2 (컨테이너)"]
-        APP2["MCPServer + uvicorn"]
-    end
-    KMS["상태 봉인 키<br/>(모든 인스턴스 공통)"]
-    DB[("업무 DB<br/>멱등 키 유니크 제약")]
-    OTEL[("트레이스 · 메트릭 저장소")]
-    CLIENT -->|"HTTPS POST"| LB
-    LB -->|"요청 단위 분산"| APP1
-    LB -->|"요청 단위 분산"| APP2
-    KMS -.->|"keys=[new, old]"| APP1
-    KMS -.->|"keys=[new, old]"| APP2
-    APP1 -->|"트랜잭션"| DB
-    APP2 -->|"트랜잭션"| DB
-    APP1 -.->|"OTLP"| OTEL
-    APP2 -.->|"OTLP"| OTEL
-    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
-    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
-    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
-    classDef ext fill:#fafafa,stroke:#9e9e9e,stroke-dasharray:4 3,color:#424242
-    class APP1,APP2 proc
-    class DB,OTEL store
-    class LB,KMS ctrl
-    class CLIENT ext
+    C["MCP 클라이언트"] -->|"HTTPS POST"| LB["로드 밸런서 · 프록시"]
+    LB -->|"요청 분산"| A["컨테이너 1<br/>MCPServer + uvicorn"]
+    LB -->|"요청 분산"| B["컨테이너 2<br/>MCPServer + uvicorn"]
+    A -->|"트랜잭션"| DB[("업무 DB")]
+    B -->|"트랜잭션"| DB
 ```
+
+프록시는 유휴 시간과 본문 크기를 제한합니다. 서버는 `/mcp`로 요청을 받고 `/healthz`로 상태를 알립니다. 같은 요청이 두 서버에 도착해도 DB의 멱등 키 제약이 중복 기록을 막습니다.
+
+**그림 6-1b. 물리 구조: 두 서버가 공유하는 키와 관측 경로**
+
+```mermaid
+flowchart TB
+    K["상태 봉인 키<br/>새 키와 이전 키"] -.->|"같은 키 목록"| S["서버 1 · 서버 2"]
+    S -.->|"OTLP"| O[("트레이스 · 메트릭 저장소")]
+```
+
+키를 교체할 때는 두 서버 모두 `keys=[new, old]`를 사용합니다.
 
 2026-07-28은 세션이 없어 요청마다 아무 인스턴스로 보내도 됩니다(고정 세션 불필요). 대신 MRTR 재시도가 다른 인스턴스로 가도 풀리도록 **상태 봉인 키를 모든 인스턴스가 공유**하고, 멱등 키 확인은 공유 DB에서 해야 합니다.
 

@@ -31,7 +31,7 @@
 ```mermaid
 flowchart TB
     subgraph C["Caffe (1세대)"]
-        L["Layer.forward(bottom→top)<br/>Layer.backward(top_grad→bottom_grad)"]
+        L["Layer.forward<br/>(bottom→top)<br/>Layer.backward<br/>(top_grad→bottom_grad)"]
     end
     subgraph TF["TensorFlow 1.0 (선언형)"]
         G["그래프 먼저 선언<br/>v1=placeholder, v4=v2*v3"]

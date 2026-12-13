@@ -32,6 +32,20 @@ class ReadingTest(unittest.TestCase):
         self.assertEqual((meta["series"], meta["lesson"], meta["course_url"]),
                          ("직접 지정", "과정 02강", "course/"))
 
+    def test_figure_sizing_and_local_settings(self):
+        path = "topic/course/lessons/02-test.md"
+        block = '<pre class="mermaid"><code>{}</code></pre>'
+        source = 'flowchart TB\n    A --&gt; B'
+        custom = block.format('%%{init: {"sequence":{"width":80}}}%%\nsequenceDiagram\n    A-&gt;&gt;B: 요청')
+        example = "<pre><code>flowchart LR\nA --&gt; B</code></pre>"
+        body = "\n".join([block.format(source), custom, example])
+        out, _, _ = self.render(path, body)
+        self.assertEqual(out.count('class="reading-figure"'), 1)
+        self.assertIn('"useMaxWidth":false', out)
+        self.assertIn(source, out)
+        self.assertIn(custom, out)
+        self.assertIn(example, out)
+
     def test_links_and_original_anchors(self):
         lab = '<p><a href="../../labs/#steps">과정별 실습 단계</a></p>'
         nav = '<p><a href="../../">학습 순서</a></p>'

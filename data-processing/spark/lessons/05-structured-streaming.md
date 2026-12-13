@@ -93,7 +93,7 @@ flowchart LR
     WM -.->|"윈도 끝 ≤ 워터마크면 확정"| STATE
     STATE -->|"append: 확정 시 1번"| OUT["싱크"]
     STATE -->|"update: 바뀔 때마다"| OUT
-    WM -.->|"윈도 끝 ≤ 워터마크인 늦은 행은 버림"| DROP["버린 행 수<br/>numRowsDroppedByWatermark"]
+    WM -.->|"윈도 끝 ≤ 워터마크인 늦은 행은 버림"| DROP["버린 행 수<br/>numRowsDropped<br/>ByWatermark"]
     classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
     classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
     class STATE store

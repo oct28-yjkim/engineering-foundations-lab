@@ -82,7 +82,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 7-3. 동작 흐름: Agent 로그인과 audit 기록**
+**그림 7-3a. 동작 흐름: 로그인 요청 기록과 토큰 저장**
 
 ```mermaid
 sequenceDiagram
@@ -90,8 +90,6 @@ sequenceDiagram
     participant AG as Agent
     participant S as 서버 core
     participant AU as Audit device
-    participant KV as secret/
-    participant F as 렌더링 파일
     AG->>S: POST auth/approle/login (role_id, secret_id)
     S->>AU: request 기록 (secret_id는 HMAC)
     alt 기록 실패 (모든 audit device 실패)
@@ -100,6 +98,18 @@ sequenceDiagram
     S-->>AU: response 기록 (client_token은 HMAC)
     S-->>AG: 토큰 (TTL 10m)
     AG->>AG: sink 파일에 토큰 저장
+```
+
+에이전트는 저장한 토큰을 사용해 앱이 읽을 파일을 만듭니다.
+
+**그림 7-3b. 동작 흐름: 비밀 값 조회와 변경된 파일 갱신**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant AG as Agent
+    participant KV as secret/
+    participant F as 렌더링 파일
     AG->>KV: GET secret/data/app/db
     KV-->>AG: {user, pass}
     AG->>F: 템플릿 렌더링 → app.env

@@ -31,39 +31,37 @@
 
 **물리 구조: 해당 없음** — 이 강의의 구성 요소는 모두 [00 강의 그림 0-1](00-overview.md)의 LAB 호스트 컨테이너로 실행됩니다.
 
-**그림 5-1. 논리 구조: Alloy와 Loki 로그 경로**
+**그림 5-1a. 논리 구조: Alloy가 파일과 syslog를 받는 방법**
 
 ```mermaid
-flowchart LR
-    subgraph SRV["서버 web-01·web-02·api-01·db-01"]
-        F["/var/log/app/app.log<br/>(JSON 한 줄씩)"]
-        J["journald<br/>(실서버, LAB 미사용)"]
-        S5["syslog-send RFC5424"]
-    end
-    subgraph NET["스위치 sw-tor-a·b"]
-        S3["syslog RFC3164"]
-    end
-    subgraph AL["Alloy :12345"]
-        FM["local.file_match<br/>+ discovery.relabel(host)"]
-        SF["loki.source.file<br/>(positions 저장)"]
-        PR["loki.process<br/>json → labels(level, service)<br/>structured_metadata(trace_id)"]
-        SY["loki.source.syslog<br/>UDP 514 rfc3164 · TCP 1514 rfc5424"]
-        LW["loki.write"]
-        FM --> SF --> PR --> LW
-        SY --> LW
-    end
-    subgraph LK["Loki :3100 (단일 바이너리)"]
-        D["distributor"] --> I["ingester<br/>(메모리 → 청크)"]
-        I --> ST[("파일시스템<br/>TSDB 인덱스 + 청크")]
-        Q["querier"] --> ST
-        RU["ruler<br/>LogQL 알림"] --> AM["Alertmanager"]
-    end
-    F --> FM
-    S5 -- "TCP 1514" --> SY
-    S3 -- "UDP 514" --> SY
-    LW -- "HTTP push" --> D
-    G["Grafana Explore · lq 도우미"] --> Q
+flowchart TB
+    F["서버 4대<br/>app.log"] -->|"파일 탐색"| M["local.file_match"]
+    M -->|"읽은 위치 저장"| S["loki.source.file"]
+    S -->|"JSON 한 줄"| P["loki.process"]
+    P -->|"라벨 추가"| W["loki.write"]
+    N["서버 · 스위치"] -->|"syslog"| Y["loki.source.syslog"]
+    Y -->|"전달"| W
 ```
+
+서버의 `/var/log/app/app.log`는 `discovery.relabel`로 호스트를 구분합니다. `level`과 `service`는 라벨로, `trace_id`는 구조화된 메타데이터로 남깁니다. 이 실습에서는 journald를 쓰지 않습니다.
+
+| 발신 장치 | syslog 형식 | Alloy 수신 포트 |
+| --- | --- | --- |
+| 서버 | RFC 5424 | TCP 1514 |
+| 스위치 | RFC 3164 | UDP 514 |
+
+**그림 5-1b. 논리 구조: Loki가 로그를 저장하고 조회하는 방법**
+
+```mermaid
+flowchart TB
+    W["Alloy · loki.write"] -->|"HTTP push"| D["Loki · distributor"]
+    D -->|"분배"| I["ingester"]
+    I -->|"청크 기록"| S[("파일시스템<br/>TSDB 인덱스와 청크")]
+    G["Grafana Explore · lq"] -->|"LogQL"| Q["querier"]
+    Q -->|"조회"| S
+```
+
+Alloy의 상태는 12345번 포트에서 확인합니다. Loki는 3100번 포트로 받고, `ruler`가 LogQL 경보를 평가해 Alertmanager로 보냅니다.
 
 | 구성 | LAB |
 | --- | --- |
@@ -73,7 +71,13 @@ flowchart LR
 
 ## 3. 동작 흐름 — 앱 로그 한 줄
 
-**그림 5-2. 동작 흐름: 앱 로그 한 줄**
+앱이 남긴 한 줄을 따라가 봅니다.
+
+```json
+{"level":"error","service":"shop-api","trace_id":"c311...","msg":"upstream db connection reset"}
+```
+
+**그림 5-2a. 동작 흐름: 앱 로그 한 줄에서 라벨 추출**
 
 ```mermaid
 sequenceDiagram
@@ -81,14 +85,26 @@ sequenceDiagram
     participant A as api-01 앱
     participant F as app.log
     participant Y as Alloy
-    participant L as Loki
-    A->>F: {"level":"error","service":"shop-api","trace_id":"c311...","msg":"upstream db connection reset"}
+    A->>F: DB 연결 오류 한 줄 기록
     Y->>F: 새 줄 감지(tail), positions 갱신
-    Y->>Y: json 파싱 → 라벨 level=error, service=shop-api / metadata trace_id=c311...
-    Y->>L: POST /loki/api/v1/push (스트림 {host="api-01",level="error",service="shop-api",source="app"})
-    L->>L: 스트림 인덱스 갱신, 청크에 본문 추가
-    Note over L: ruler가 30초마다 count_over_time({source="app",level="error"}[2m]) 평가
+    Y->>Y: level과 service를 라벨로 추출
 ```
+
+라벨은 `{host="api-01",level="error",service="shop-api",source="app"}`입니다. `trace_id`는 메타데이터로 남습니다.
+
+**그림 5-2b. 동작 흐름: Loki에 저장하고 오류 횟수 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Y as Alloy
+    participant L as Loki
+    Y->>L: POST /loki/api/v1/push
+    L->>L: 스트림 인덱스 갱신, 청크에 본문 추가
+    Note over L: 30초마다 최근 2분의 오류 집계
+```
+
+`ruler`가 평가하는 식은 `count_over_time({source="app",level="error"}[2m])`입니다.
 
 ## 4. 기능 한눈에 — LogQL
 

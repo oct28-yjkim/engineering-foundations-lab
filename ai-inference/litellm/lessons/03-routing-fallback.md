@@ -78,7 +78,7 @@ flowchart TB
 
 ## 3. 동작 흐름: 배포 하나가 고장 났을 때
 
-**그림 3-3. 동작 흐름: 배포 하나가 고장 났을 때**
+**그림 3-3a. 동작 흐름: 같은 모델의 다른 배포로 재시도**
 
 ```mermaid
 sequenceDiagram
@@ -87,7 +87,6 @@ sequenceDiagram
     participant R as Router
     participant A as mock-a (고장)
     participant B as mock-b
-    participant V as vllm-mock (backup)
     C->>R: model=chat
     R->>A: 1차 시도 (weight 3이라 자주 뽑힘)
     A-->>R: 500
@@ -96,6 +95,19 @@ sequenceDiagram
     B-->>R: 200
     R-->>C: 200, x-litellm-attempted-retries ≥ 1
     Note over R: 30초 동안 chat 요청은 mock-b 로만
+```
+
+다른 배포에서 성공하면 요청은 여기서 끝납니다. 같은 모델의 배포가 모두 실패한 경우만 다음 경로를 탑니다.
+
+**그림 3-3b. 동작 흐름: 모든 배포가 실패하면 대체 모델 호출**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant R as Router
+    participant B as mock-b
+    participant V as vllm-mock (backup)
     C->>R: model=chat (mock-b 도 고장 난 뒤)
     R->>B: 시도·재시도 모두 실패
     R->>V: fallbacks: chat → backup

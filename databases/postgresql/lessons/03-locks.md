@@ -42,30 +42,26 @@ flowchart TB
     D["세션 D<br/>SELECT"] -->|"C 뒤에 줄섬"| RL
 ```
 
-**그림 3-2. 물리 구조: 잠금이 기록되는 곳**
+**그림 3-2a. 물리 구조: 트랜잭션 A가 보유한 잠금**
 
 ```mermaid
 flowchart TB
-    subgraph SHM["공유 메모리"]
-        FP["backend별 fast-path 칸<br/>약한 테이블 잠금(AccessShare 등)"]
-        LT[("주 잠금 테이블 · 16개 파티션<br/>칸 수 = max_locks_per_transaction ×<br/>(max_connections + max_prepared_transactions)")]
-        PP["PGPROC<br/>backend별 대기 상태"]
-    end
-    subgraph PAGE["heap 페이지"]
-        TU["tuple xmax = 805<br/>행 잠금은 여기에 표시"]
-    end
-    BA["backend A"] --> FP
-    BA -- "XID 805 잠금 보유" --> LT
-    BB["backend B"] -- "xmax 확인" --> TU
-    BB -- "XID 805 잠금 대기" --> LT
-    LT --- PP
-    classDef proc fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
-    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
-    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
-    class BA,BB,PP proc
-    class LT,TU store
-    class FP ctrl
+    A["백엔드 A"] -->|"약한 테이블 잠금"| FP["백엔드별 fast-path 슬롯"]
+    A -->|"XID 805 잠금"| LT[("공유 메모리<br/>주 잠금 테이블")]
 ```
+
+`AccessShare` 같은 약한 테이블 잠금은 fast-path 슬롯에 둘 수 있습니다. 주 잠금 테이블은 16개 파티션으로 나뉩니다.
+
+**그림 3-2b. 물리 구조: 백엔드 B가 기다릴 대상을 찾는 과정**
+
+```mermaid
+flowchart TB
+    B["백엔드 B"] -->|"행 확인"| T["heap 페이지<br/>행의 xmax = 805"]
+    T -->|"XID 805 확인"| L[("공유 메모리<br/>주 잠금 테이블")]
+    L -->|"대기 상태 기록"| P["백엔드 B의 PGPROC"]
+```
+
+행에서 찾은 번호가 805이므로 B는 트랜잭션 805가 끝나길 기다립니다.
 
 | 테이블 잠금 모드 (약 → 강) | 누가 잡나 | 대표적으로 충돌하는 상대 |
 | --- | --- | --- |

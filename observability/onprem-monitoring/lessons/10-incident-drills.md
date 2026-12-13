@@ -381,13 +381,25 @@ notify_log 12 | awk '{print $1, $2, $3, $4}'
 
 ## 6. 결과 정리 — 이 LAB에서 잰 감지 시간
 
-| 훈련 | 알림 | 설정(창·for) | 실측 TTD(알림 도착) 1차 / 2차 | 계산과 비교 |
-| --- | --- | --- | --- | --- |
-| 1 API 지연 | HighLatencyP99 (warning) | p99 1분 창, `for: 1m` | 96초 / 100초 | 느린 요청이 1분 창에 쌓여 p99가 0.5초를 넘기까지 약 30초 + 60초 + `group_wait` 10초 |
-| 2 업링크 CRC | InterfaceErrors (warning) | rate 2분 창, `for: 1m` | 75초 / 96초 | SNMP 수집(15초 주기) 두 번이 쌓여야 rate 계산 + 60초 + 10초 |
-| 3a 디스크 추세 | DataDiskWillFillIn1h (warning) | predict_linear 10분, `for: 2m` | 171초 / 176초 | 수집 1~3회 + 120초 + 10초 |
-| 3b 디스크 임박 | DataDiskAlmostFull (critical) | 즉시 값, `for: 1m` | 75초 / 75초 | 수집 1회 + 60초 + 10초 |
-| 4 로그 수집기 정지 | ScrapeTargetDown (warning) | `for: 2m` | 146초 / 136초 | 수집 실패 1회 + 120초 + 10초 |
+**어떤 조건에서 경보가 울리나**
+
+| 훈련 | 알림 | 설정(창·for) |
+| --- | --- | --- |
+| 1 API 지연 | HighLatencyP99 (warning) | p99 1분 창, `for: 1m` |
+| 2 업링크 CRC | InterfaceErrors (warning) | rate 2분 창, `for: 1m` |
+| 3a 디스크 추세 | DataDiskWillFillIn1h (warning) | predict_linear 10분, `for: 2m` |
+| 3b 디스크 임박 | DataDiskAlmostFull (critical) | 즉시 값, `for: 1m` |
+| 4 로그 수집기 정지 | ScrapeTargetDown (warning) | `for: 2m` |
+
+**알림이 도착하기까지 걸린 시간**
+
+| 훈련 | 실측 TTD(알림 도착) 1차 / 2차 | 계산과 비교 |
+| --- | --- | --- |
+| 1 API 지연 | 96초 / 100초 | 느린 요청이 1분 창에 쌓여 p99가 0.5초를 넘기까지 약 30초 + 60초 + `group_wait` 10초 |
+| 2 업링크 CRC | 75초 / 96초 | SNMP 수집(15초 주기) 두 번이 쌓여야 rate 계산 + 60초 + 10초 |
+| 3a 디스크 추세 | 171초 / 176초 | 수집 1~3회 + 120초 + 10초 |
+| 3b 디스크 임박 | 75초 / 75초 | 수집 1회 + 60초 + 10초 |
+| 4 로그 수집기 정지 | 146초 / 136초 | 수집 실패 1회 + 120초 + 10초 |
 
 1차·2차는 같은 강의를 두 번 실행한 값입니다(2026-12-06, 이 LAB). 수집 주기와 규칙 평가 시점이 어긋나는 정도에 따라 20초 안팎 차이가 납니다. 해소도 공짜가 아닙니다. 훈련 2에서 오류가 멈춘 뒤 알림이 사라지기까지 126초, RESOLVED 통보까지 181초가 걸렸습니다(rate 2분 창 + `group_interval` 1분).
 

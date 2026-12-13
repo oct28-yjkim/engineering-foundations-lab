@@ -58,7 +58,7 @@ flowchart LR
     DB["운영 DB"] --> D1["pg_dump<br/>논리 백업"]
     DB --> D2["pg_basebackup<br/>파일 사본"]
     DB --> D3["스트리밍 복제<br/>WAL 실시간 전송"]
-    D2 --> AR["WAL 보관<br/>archive_command·archive_library"]
+    D2 --> AR["WAL 보관<br/>archive_command<br/>·archive_library"]
     D1 --> R1["백업 시점으로 복구<br/>다른 메이저 버전에도 가능"]
     AR --> R2["원하는 시점으로 복구 (PITR)"]
     D3 --> R3["promote로 즉시 전환<br/>실수한 DROP도 그대로 복제됨"]
@@ -68,11 +68,21 @@ flowchart LR
     class R1,R2,R3 store
 ```
 
-| 방법 | 단위 | 다른 메이저 버전으로 | 특정 시점 복구 | 복구 속도(큰 DB) |
-| --- | --- | --- | --- | --- |
-| `pg_dump` / `pg_restore` | DB·스키마·테이블 | 가능 (업그레이드에 사용) | 불가 (백업 시점만) | 느림 (인덱스 재생성) |
-| `pg_basebackup` + WAL 보관 | 클러스터 전체 | 불가 | 가능 (PITR) | 빠름 (파일 복사 + WAL 재생) |
-| 스트리밍 복제본 | 클러스터 전체 | 불가 | — (항상 최신을 따라감) | 가장 빠름 (promote만) |
+**백업 범위와 버전 이동**
+
+| 방법 | 단위 | 다른 메이저 버전으로 |
+| --- | --- | --- |
+| `pg_dump` / `pg_restore` | DB·스키마·테이블 | 가능 (업그레이드에 사용) |
+| `pg_basebackup` + WAL 보관 | 클러스터 전체 | 불가 |
+| 스트리밍 복제본 | 클러스터 전체 | 불가 |
+
+**복구 시점과 속도**
+
+| 방법 | 특정 시점 복구 | 복구 속도(큰 DB) |
+| --- | --- | --- |
+| `pg_dump` / `pg_restore` | 불가 (백업 시점만) | 느림 (인덱스 재생성) |
+| `pg_basebackup` + WAL 보관 | 가능 (PITR) | 빠름 (파일 복사 + WAL 재생) |
+| 스트리밍 복제본 | — (항상 최신을 따라감) | 가장 빠름 (promote만) |
 
 복제본은 **백업이 아닙니다.** primary에서 실수로 `DROP TABLE`하면 그 명령도 수 밀리초 만에 복제본에 재생됩니다.
 

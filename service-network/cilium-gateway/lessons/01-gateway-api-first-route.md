@@ -84,7 +84,7 @@ flowchart LR
 
 ## 3. 동작 흐름: 선언부터 첫 요청까지
 
-**그림 1-3. 동작 흐름: 선언부터 첫 요청까지**
+**그림 1-3a. 동작 흐름: Gateway 설정을 프록시에 반영**
 
 ```mermaid
 sequenceDiagram
@@ -94,12 +94,23 @@ sequenceDiagram
     participant O as cilium-operator
     participant G as cilium-agent
     participant E as cilium-envoy
-    participant P as echo-v1 Pod
     D->>A: Gateway, HTTPRoute 생성
     O->>A: watch로 감지
     O->>A: Gateway status Accepted/Programmed, Route status Accepted/ResolvedRefs
     O->>A: CiliumEnvoyConfig + Gateway Service 생성
     G->>E: listener :8080, route "/", cluster netlab/echo-v1 전달
+```
+
+프록시에 수신 포트와 경로가 반영됐습니다. 이제 첫 요청을 보냅니다.
+
+**그림 1-3b. 동작 흐름: 첫 HTTP 요청을 서비스에 전달**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant D as 사용자 (kubectl)
+    participant E as cilium-envoy
+    participant P as echo-v1 Pod
     Note over D,P: 이제 요청
     D->>E: GET http://localhost:8080/ (eBPF가 Envoy로 넘김)
     E->>E: Host·경로로 route 매칭

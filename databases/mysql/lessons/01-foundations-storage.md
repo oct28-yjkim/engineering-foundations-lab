@@ -166,25 +166,36 @@ flowchart LR
 
 아래 오프셋은 MySQL 소스 `mysql-8.4.11` 태그의 [fil0types.h](https://github.com/mysql/mysql-server/blob/mysql-8.4.11/storage/innobase/include/fil0types.h), [page0types.h](https://github.com/mysql/mysql-server/blob/mysql-8.4.11/storage/innobase/include/page0types.h), [rem/rec.h](https://github.com/mysql/mysql-server/blob/mysql-8.4.11/storage/innobase/rem/rec.h)에서 확인했습니다. LAB 1-6~1-9가 같은 값을 실제 파일에서 읽습니다.
 
-**그림 1-3. 논리 구조: INDEX 페이지 16,384바이트의 칸 나누기**
+**그림 1-3a. 논리 구조: INDEX 페이지의 앞과 뒤에 저장되는 정보**
 
 ```mermaid
 flowchart TB
-    A["0~37 FIL 머리 38바이트<br/>체크섬 · 페이지 번호 · prev · next · LSN · 유형 · 공간 ID"]
-    B["38~93 INDEX 머리 36 + 세그먼트 머리 20바이트<br/>디렉터리 슬롯 수 · heap top · 레코드 수 · 최대 트랜잭션 ID · 레벨 · 인덱스 ID"]
-    C["94~119 infimum · supremum 레코드<br/>각각 머리 5바이트 + 8바이트 문자열"]
-    D["120~ 사용자 레코드 더미(heap)<br/>들어온 순서로 쌓이고 next 포인터로 키 순서"]
-    E["빈 공간"]
-    F["끝에서 앞으로 페이지 디렉터리<br/>슬롯 2바이트씩, 대표 레코드 offset"]
-    G["16376~16383 FIL 꼬리 8바이트<br/>체크섬 · LSN 하위 4바이트"]
-    A --> B --> C --> D --> E --> F --> G
-    D -.->|"next 포인터 상대 offset"| D
-    F -.->|"이진 탐색 출발점"| D
-    classDef store fill:#fff3e0,stroke:#ef6c00,color:#e65100
-    classDef ctrl fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
-    class A,B,C,F,G ctrl
-    class D,E store
+    A["0~37 · FIL 머리"] --> B["38~93 · INDEX와 세그먼트 머리"]
+    B --> C["94~119 · infimum과 supremum"]
+    C --> D["120부터 · 사용자 레코드"]
+    D --> E["빈 공간"]
+    E --> F["페이지 디렉터리"]
+    F --> G["16376~16383 · FIL 꼬리"]
 ```
+
+페이지 한 장은 16,384바이트입니다. 레코드는 앞에서부터 쌓이고, 디렉터리의 슬롯은 뒤에서부터 2바이트씩 늘어납니다.
+
+| 영역 | 기록하는 값 |
+| --- | --- |
+| FIL 머리 38바이트 | 체크섬, 페이지 번호, 이전·다음 페이지, LSN, 유형, 공간 ID |
+| INDEX 머리 36바이트와 세그먼트 머리 20바이트 | 슬롯 수, heap top, 레코드 수, 최대 트랜잭션 ID, 레벨, 인덱스 ID와 세그먼트 정보 |
+| 경계 레코드 2개 | 각각 머리 5바이트와 문자열 8바이트 |
+| FIL 꼬리 8바이트 | 체크섬과 LSN 하위 4바이트 |
+
+**그림 1-3b. 논리 구조: 페이지 안에서 키를 찾는 순서**
+
+```mermaid
+flowchart LR
+    D["디렉터리 슬롯"] -->|"이진 탐색"| R["대표 레코드 위치"]
+    R -->|"next로 이동"| K["찾는 키"]
+```
+
+레코드는 삽입된 순서로 쌓입니다. 키 순서로 읽을 때는 `next`에 저장된 상대 위치를 따라갑니다.
 
 **FIL 머리와 꼬리 (모든 페이지 공통)**
 

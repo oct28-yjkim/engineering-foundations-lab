@@ -102,7 +102,22 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 0-3. 동작 흐름: 모델이 고른 도구가 실행되기까지**
+**그림 0-3a. 동작 흐름: 지원 버전과 도구 목록 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant S as 서버 (course_server)
+    C->>S: server/discover (선택)
+    S-->>C: 지원 버전 · 기능 선언
+    C->>S: tools/list
+    S-->>C: 도구 이름 · 입력 스키마 · 힌트
+```
+
+목록을 받으면 모델이 호출할 도구와 인자를 고를 수 있습니다.
+
+**그림 0-3b. 동작 흐름: 모델이 고른 도구 실행**
 
 ```mermaid
 sequenceDiagram
@@ -111,10 +126,6 @@ sequenceDiagram
     participant H as 호스트 (AI 앱)
     participant C as 클라이언트
     participant S as 서버 (course_server)
-    C->>S: server/discover (선택)
-    S-->>C: 지원 버전 · 기능 선언
-    C->>S: tools/list
-    S-->>C: 도구 이름 · 입력 스키마 · 힌트
     U->>H: "widget-a 재고 알려 줘"
     H->>H: 모델이 lookup_inventory 선택
     Note over H: 부작용 있는 도구면 사용자 승인

@@ -74,7 +74,23 @@ flowchart TB
 
 `shop:IssueDelayCoupon`(배송 지연 보상 쿠폰 발급) 정의는 `labs/data/shop-actions.ttl`에 있습니다.
 
-**그림 5-2. 동작 흐름: 행동 하나가 실행되는 순서**
+**그림 5-2a. 동작 흐름: 입력과 실행 조건 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 사용자/에이전트
+    participant R as actions.py
+    participant G as 작업 그래프 (state.ttl)
+    U->>R: run IssueDelayCoupon order=o-1002 amount=5000
+    R->>R: ① 입력 타입: o-1002는 Order? 5000은 integer?
+    R->>G: ② 실행 조건 ASK: SHIPPED, 약속일 < 기준일, 배송완료 없음, 쿠폰 없음
+    G-->>R: true
+```
+
+실행 조건을 통과하면 먼저 그래프 사본에 변경을 적용합니다.
+
+**그림 5-2b. 동작 흐름: 사본을 검증한 뒤 변경 기록 저장**
 
 ```mermaid
 sequenceDiagram
@@ -84,10 +100,6 @@ sequenceDiagram
     participant G as 작업 그래프 (state.ttl)
     participant S as SHACL
     participant A as 감사 기록
-    U->>R: run IssueDelayCoupon order=o-1002 amount=5000
-    R->>R: ① 입력 타입: o-1002는 Order? 5000은 integer?
-    R->>G: ② 실행 조건 ASK: SHIPPED, 약속일 < 기준일, 배송완료 없음, 쿠폰 없음
-    G-->>R: true
     R->>R: ③ 그래프 사본에 UPDATE (쿠폰 개체 + 링크 3개)
     R->>S: ④ 사본 전체 검증 (금액 한도, 주문당 1장)
     S-->>R: 통과

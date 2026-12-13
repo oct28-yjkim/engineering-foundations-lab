@@ -34,21 +34,37 @@
 
 세 클라우드 모두 "조직 → 결제 단위 → 리소스 묶음 → 리소스"의 네 층입니다. 이름과 경계가 조금씩 다릅니다.
 
-**그림 0-1. 논리 구조: 세 클라우드의 리소스 계층**
+**그림 0-1a. 논리 구조: AWS에서 리소스가 속한 계정 찾기**
+
+```mermaid
+flowchart LR
+    O["Organization"] --> U["OU"] --> A["Account"] --> R["리전별 리소스"]
+```
+
+계정이 권한과 리소스를 구분하는 기본 경계입니다. 비용도 계정별로 확인할 수 있습니다.
+
+**그림 0-1b. 논리 구조: GCP에서 프로젝트와 결제 계정 구분하기**
 
 ```mermaid
 flowchart TB
-    subgraph AWS
-        A1["Organization"] --> A2["OU"] --> A3["Account<br/>(결제·권한·리소스 경계)"] --> A4["리소스<br/>(리전별)"]
-    end
-    subgraph GCP
-        G1["Organization"] --> G2["Folder"] --> G3["Project<br/>(API 활성화·IAM·리소스 경계)"] --> G4["리소스"]
-        GB["Billing account"] -. "연결" .-> G3
-    end
-    subgraph Azure
-        Z0["Entra ID tenant<br/>(사람·앱 신원)"] --> Z1["Management group"] --> Z2["Subscription<br/>(결제·한도 경계)"] --> Z3["Resource group<br/>(수명 주기 묶음)"] --> Z4["리소스"]
-    end
+    O["Organization"] --> F["Folder"] --> P["Project"]
+    B["Billing account"] -.->|"결제 연결"| P
+    P --> R["리소스"]
 ```
+
+API 활성화와 리소스 관리는 프로젝트 단위입니다. 결제 계정은 프로젝트에 연결합니다.
+
+**그림 0-1c. 논리 구조: Azure에서 구독과 리소스 그룹 구분하기**
+
+```mermaid
+flowchart TB
+    T["Entra ID tenant"] --> M["Management group"]
+    M --> S["Subscription"]
+    S --> G["Resource group"]
+    G --> R["리소스"]
+```
+
+테넌트는 사용자와 앱의 신원을 관리합니다. 결제와 한도는 구독에서, 함께 만들고 지울 리소스는 리소스 그룹에서 관리합니다.
 
 **그림 0-2. 물리 구조: 리전·가용 영역과 control plane·data plane의 위치**
 
@@ -91,7 +107,7 @@ flowchart TB
 
 ## 3. 동작 흐름 — CLI 명령 하나가 리소스가 되기까지
 
-**그림 0-3. 동작 흐름: CLI 명령 하나가 리소스가 되기까지**
+**그림 0-3a. 동작 흐름: 토큰 발급과 권한 확인**
 
 ```mermaid
 sequenceDiagram
@@ -100,14 +116,25 @@ sequenceDiagram
     participant ID as 인증 (STS / OAuth / Entra ID)
     participant API as 리소스 API (control plane)
     participant POL as 권한·정책 평가
-    participant Q as 할당량(quota)
-    participant DP as Data plane (실제 서버·네트워크)
-    participant BILL as 과금·감사 로그
     U->>ID: 자격 증명으로 토큰 요청
     ID-->>U: 짧게 사는 토큰
     U->>API: 생성 요청 + 토큰
     API->>POL: 이 신원이 이 작업을 이 리소스에 해도 되나?
     POL-->>API: 허용 / 거부(AccessDenied·403)
+```
+
+권한이 있어도 남은 한도가 부족하면 생성할 수 없습니다.
+
+**그림 0-3b. 동작 흐름: 한도 확인부터 리소스 생성 완료까지**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 나 (aws / gcloud / az)
+    participant API as 리소스 API (control plane)
+    participant Q as 할당량(quota)
+    participant DP as Data plane (실제 서버·네트워크)
+    participant BILL as 과금·감사 로그
     API->>Q: 남은 한도 확인
     API->>DP: 비동기 생성 시작
     API-->>U: 요청 ID / 작업 ID (아직 "생성 중")
@@ -123,16 +150,31 @@ sequenceDiagram
 
 ## 4. 운영 지도 — 이 코스의 8개 축
 
-| 강의 | 운영 축 | 핵심 질문 | AWS | GCP | Azure |
-| --- | --- | --- | --- | --- | --- |
-| 00 | 계정·가드레일 | 어디에 만들고, 비용 폭주를 어떻게 알아채나 | Account·Budgets | Project·Budgets | Subscription·RG·Budgets |
-| [01](01-iam.md) | IAM | 누가 무엇을 할 수 있나 | IAM role·policy | IAM role binding·SA | Entra ID + Azure RBAC |
-| [02](02-network.md) | 네트워크 | 어디서 어디로 통신하나 | VPC·SG·NAT GW | VPC(전역)·방화벽·Cloud NAT | VNet·NSG·NAT GW |
-| [03](03-kubernetes.md) | 관리형 Kubernetes | 클러스터를 어떻게 만들고 올리나 | EKS | GKE | AKS |
-| [04](04-database.md) | 관리형 DB | 백업·복구·장애 조치를 어떻게 하나 | RDS | Cloud SQL | Azure DB for PostgreSQL |
-| [05](05-observability.md) | 모니터링·로깅 | 무엇을 보고 언제 깨우나 | CloudWatch·CloudTrail | Cloud Monitoring·Logging | Azure Monitor·Log Analytics |
-| [06](06-cost.md) | 비용 관리 | 돈이 어디로 새나 | Cost Explorer | Billing reports·BigQuery export | Cost Management |
-| [07](07-incident-response.md) | 장애 대응 | 깨졌을 때 무엇부터 보나 | Health Dashboard | Service Health | Service Health·Resource Health |
+**강의별로 확인할 질문**
+
+| 강의 | 운영 축 | 핵심 질문 |
+| --- | --- | --- |
+| 00 | 계정·가드레일 | 어디에 만들고, 비용 폭주를 어떻게 알아채나 |
+| [01](01-iam.md) | IAM | 누가 무엇을 할 수 있나 |
+| [02](02-network.md) | 네트워크 | 어디서 어디로 통신하나 |
+| [03](03-kubernetes.md) | 관리형 Kubernetes | 클러스터를 어떻게 만들고 올리나 |
+| [04](04-database.md) | 관리형 DB | 백업·복구·장애 조치를 어떻게 하나 |
+| [05](05-observability.md) | 모니터링·로깅 | 무엇을 보고 언제 깨우나 |
+| [06](06-cost.md) | 비용 관리 | 돈이 어디로 새나 |
+| [07](07-incident-response.md) | 장애 대응 | 깨졌을 때 무엇부터 보나 |
+
+**클라우드별 서비스 이름**
+
+| 운영 축 | AWS | GCP | Azure |
+| --- | --- | --- | --- |
+| 계정·가드레일 | Account·Budgets | Project·Budgets | Subscription·RG·Budgets |
+| IAM | IAM role·policy | IAM role binding·SA | Entra ID + Azure RBAC |
+| 네트워크 | VPC·SG·NAT GW | VPC(전역)·방화벽·Cloud NAT | VNet·NSG·NAT GW |
+| 관리형 Kubernetes | EKS | GKE | AKS |
+| 관리형 DB | RDS | Cloud SQL | Azure DB for PostgreSQL |
+| 모니터링·로깅 | CloudWatch·CloudTrail | Cloud Monitoring·Logging | Azure Monitor·Log Analytics |
+| 비용 관리 | Cost Explorer | Billing reports·BigQuery export | Cost Management |
+| 장애 대응 | Health Dashboard | Service Health | Service Health·Resource Health |
 
 ## 5. 책임 경계 — 서비스별로 누가 하나
 

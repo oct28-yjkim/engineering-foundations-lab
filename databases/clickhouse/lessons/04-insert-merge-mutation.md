@@ -78,7 +78,7 @@ flowchart TB
 
 ## 3. 동작 흐름: INSERT부터 merge, mutation까지
 
-**그림 4-3. 동작 흐름: INSERT부터 merge, mutation까지**
+**그림 4-3a. 동작 흐름: INSERT와 새 part 생성**
 
 ```mermaid
 sequenceDiagram
@@ -86,16 +86,38 @@ sequenceDiagram
     participant C as 클라이언트
     participant S as 서버
     participant D as 디스크(part)
-    participant M as Merge 스레드
-    participant Q as Mutation 큐
     C->>S: INSERT (행 1,000개)
     S->>S: 정렬 키로 정렬, 열별 압축
     S->>D: 새 part all_1_1_0 기록
     S-->>C: 200 OK (이 시점에 조회 가능)
     C->>S: INSERT ×5 (각 1행)
     S->>D: part 5개 추가 (all_2_2_0 … all_6_6_0)
+```
+
+INSERT가 성공한 직후에는 작은 part가 여러 개 남아 있을 수 있습니다.
+
+**그림 4-3b. 동작 흐름: 작은 part를 하나로 병합**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant D as 디스크(part)
+    participant M as Merge 스레드
     M->>D: 작은 part 6개 선택 → 합쳐서 all_1_6_1
     M->>D: 옛 part 6개 비활성 (8분 뒤 삭제)
+```
+
+이미 쓴 행을 바꾸는 작업도 백그라운드에서 진행됩니다.
+
+**그림 4-3c. 동작 흐름: 변경 요청 접수와 실제 반영**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant S as 서버
+    participant D as 디스크(part)
+    participant Q as Mutation 큐
     C->>S: ALTER TABLE UPDATE ...
     S->>Q: mutation_10 등록
     S-->>C: 200 OK (아직 적용 전)

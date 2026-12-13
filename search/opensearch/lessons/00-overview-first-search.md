@@ -98,7 +98,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 0-3. 동작 흐름: 문서 하나를 넣고 검색하기**
+**그림 0-3a. 동작 흐름: 문서를 저장하고 응답 받기**
 
 ```mermaid
 sequenceDiagram
@@ -113,6 +113,18 @@ sequenceDiagram
     P->>P: 분석기로 텀 생성, 메모리 버퍼에 추가
     P->>D: 트랜스로그에 기록
     P-->>C: 201 created (아직 검색 안 됨)
+```
+
+저장 응답을 받은 문서는 새로 고침 뒤에 검색 결과에 나타납니다.
+
+**그림 0-3b. 동작 흐름: 새로 고침 후 검색 결과 가져오기**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트 (curl)
+    participant N as 노드 (조정 노드)
+    participant P as 기본 샤드 0
     Note over P: 새로 고침 (기본 1초)
     P->>P: 버퍼 → 새 세그먼트 열기
     C->>N: GET /l00-books/_search?q=title:search

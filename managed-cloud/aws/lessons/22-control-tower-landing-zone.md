@@ -77,7 +77,7 @@ flowchart TB
 
 ## 3. 동작 흐름
 
-**그림 22-3. 동작 흐름: 랜딩 존 설정과 계정 추가**
+**그림 22-3a. 동작 흐름: 랜딩 존에 공통 기반 만들기**
 
 ```mermaid
 sequenceDiagram
@@ -86,11 +86,23 @@ sequenceDiagram
     participant O as Organizations
     participant CT as Control Tower
     participant L as Log Archive·Audit 계정
-    participant S as Sandbox 계정
     U->>O: create-organization · create-account(Log, Audit)
     U->>U: Control Tower 서비스 역할 4개 생성
     U->>CT: create-landing-zone (매니페스트: 거버넌스 리전·로그·Config·보안 역할·Identity Center)
     CT->>L: 버킷·조직 트레일·Config 집계·감사 역할 배포 (30~60분)
+```
+
+공통 설정을 만든 뒤 새 계정에 적용할 규칙을 정합니다.
+
+**그림 22-3b. 동작 흐름: 조직 단위에 계정과 통제 추가**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 나 (관리 계정)
+    participant O as Organizations
+    participant CT as Control Tower
+    participant S as Sandbox 계정
     U->>O: Sandbox OU 생성
     U->>CT: enable-baseline(AWSControlTowerBaseline, 대상 = Sandbox OU)
     U->>O: create-account(Sandbox 1) → Sandbox OU로 이동

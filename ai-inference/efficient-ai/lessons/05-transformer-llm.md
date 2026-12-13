@@ -77,7 +77,7 @@ sequenceDiagram
     C-->>L: 지금까지의 K, V 전체
     L->>L: softmax(q·Kᵀ/√d)·V  → 토큰당 O(N)
     L-->>U: 다음 층 → 마지막 head에서 다음 토큰 샘플
-    Note over L,C: 캐시가 없으면 매 토큰마다 앞 N개를 다시 계산 → 토큰당 O(N²), 전체 O(N³)
+    Note over L,C: 캐시가 없으면 앞 N개를 매번 다시 계산<br/>토큰당 O(N²), 전체 O(N³)
 ```
 
 Query는 캐시하지 않습니다. 그 토큰이 한 번 쓰고 끝나지만, K·V는 이후 모든 토큰이 다시 씁니다.

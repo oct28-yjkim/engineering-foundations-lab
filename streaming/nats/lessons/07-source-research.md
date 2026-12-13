@@ -107,23 +107,31 @@ sequenceDiagram
 2. 같은 revision을 읽은 두 작업자 중 먼저 쓴 쪽만 성공하고, 나머지는 거부를 받아 다시 읽습니다. 잠금 없이 "잃어버린 갱신"을 막습니다.
 3. `create`는 기대값 0(키 없음)으로 쓰는 것과 같아, 여러 작업자 중 한 명만 성공합니다(선출·분산 잠금).
 
-**그림 7-4. 상태 변화: 키 하나의 수명**
+**그림 7-4a. 상태 변화: 키를 만들고 갱신할 때**
 
 ```mermaid
 stateDiagram-v2
-    state "없음" as ABSENT
-    state "값 있음" as PRESENT
-    state "삭제 표식" as DELETED
-    state "purge 표식" as PURGED
-    [*] --> ABSENT
-    ABSENT --> PRESENT: put · create
-    PRESENT --> PRESENT: put · update(last 일치)
-    PRESENT --> DELETED: delete (이전 값은 history에 남음)
-    PRESENT --> PURGED: purge (이전 값 모두 제거)
-    DELETED --> PRESENT: put · create
-    PURGED --> PRESENT: put · create
-    PRESENT --> ABSENT: TTL 만료
+    state "키 없음" as EMPTY
+    state "값 있음" as VALUE
+    [*] --> EMPTY
+    EMPTY --> VALUE: put 또는 create
+    VALUE --> EMPTY: TTL 만료
 ```
+
+값을 바꿀 때 `put`은 새 값을 기록합니다. `update`는 기대한 마지막 리비전이 실제 값과 일치해야 성공합니다.
+
+**그림 7-4b. 상태 변화: 삭제한 뒤 남는 기록**
+
+```mermaid
+stateDiagram-v2
+    state "값 있음" as VALUE
+    state "삭제 표식" as DEL
+    state "purge 표식" as PURGE
+    VALUE --> DEL: delete
+    VALUE --> PURGE: purge
+```
+
+`delete`는 보관 범위 안의 이전 값을 남깁니다. `purge`는 이전 값도 지웁니다. 두 경우 모두 `put`이나 `create`로 값을 다시 쓸 수 있습니다.
 
 ## 4. 기능 한눈에
 

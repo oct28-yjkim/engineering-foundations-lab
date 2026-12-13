@@ -107,7 +107,7 @@ flowchart LR
 
 ## 3. 동작 흐름
 
-**그림 0-3. 동작 흐름: 가입하고 내 노트를 읽기까지**
+**그림 0-3a. 동작 흐름: 가입 후 토큰 받기**
 
 ```mermaid
 sequenceDiagram
@@ -115,12 +115,24 @@ sequenceDiagram
     participant C as 클라이언트
     participant G as 게이트웨이 (Envoy)
     participant A as Auth (GoTrue)
-    participant R as Data API (PostgREST)
     participant D as Postgres
     C->>G: POST /auth/v1/signup (apikey=anon)
     G->>A: POST /signup
     A->>D: INSERT auth.users, auth.sessions
     A-->>C: access_token(JWT, sub=사용자) + refresh_token
+```
+
+가입 응답에서 받은 토큰을 다음 조회에 사용합니다.
+
+**그림 0-3b. 동작 흐름: 토큰으로 내 노트만 조회**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant G as 게이트웨이 (Envoy)
+    participant R as Data API (PostgREST)
+    participant D as Postgres
     C->>G: GET /rest/v1/notes (apikey, Authorization: Bearer access_token)
     G->>R: GET /notes
     R->>R: JWT 서명·만료 검사

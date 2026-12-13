@@ -82,7 +82,40 @@ access token은 어디에도 저장되지 않습니다. 서명만 맞으면 믿�
 
 ## 3. 동작 흐름
 
-**그림 2-3. 동작 흐름: 로그인 → 갱신 → 로그아웃, 그리고 남는 access token**
+**그림 2-3a. 동작 흐름: 로그인과 토큰 갱신**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant A as Auth (GoTrue)
+    participant D as auth 스키마
+    C->>A: POST /token?grant_type=password
+    A->>D: 비밀번호 해시 비교, sessions·refresh_tokens INSERT
+    A-->>C: access token AT1 (exp=+1h) + refresh token RT1
+    C->>A: POST /token?grant_type=refresh_token (RT1)
+    A->>D: RT1 revoked=true, RT2 INSERT
+    A-->>C: AT2 + RT2
+```
+
+갱신한 토큰으로 로그아웃을 요청합니다.
+
+**그림 2-3b. 동작 흐름: 로그아웃으로 세션 종료**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 클라이언트
+    participant A as Auth (GoTrue)
+    participant D as auth 스키마
+    C->>A: POST /logout (Bearer AT2)
+    A->>D: 세션과 refresh token 삭제
+    A-->>C: 204
+```
+
+로그아웃 직후에도 기존 액세스 토큰을 어디에서 검사하는지에 따라 결과가 달라집니다.
+
+**그림 2-3c. 동작 흐름: 남은 토큰으로 두 API를 호출한 결과**
 
 ```mermaid
 sequenceDiagram
@@ -91,15 +124,6 @@ sequenceDiagram
     participant A as Auth (GoTrue)
     participant D as auth 스키마
     participant R as Data API (PostgREST)
-    C->>A: POST /token?grant_type=password
-    A->>D: 비밀번호 해시 비교, sessions·refresh_tokens INSERT
-    A-->>C: access token AT1 (exp=+1h) + refresh token RT1
-    C->>A: POST /token?grant_type=refresh_token (RT1)
-    A->>D: RT1 revoked=true, RT2 INSERT
-    A-->>C: AT2 + RT2
-    C->>A: POST /logout (Bearer AT2)
-    A->>D: 세션과 refresh token 삭제
-    A-->>C: 204
     C->>R: GET /notes (Bearer AT2)
     R->>R: 서명·만료만 검사 → 통과
     R-->>C: 200 (데이터 반환)

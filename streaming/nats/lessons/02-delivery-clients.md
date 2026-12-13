@@ -114,23 +114,34 @@ sequenceDiagram
 3. 구독자가 하나도 없으면 서버가 헤더 `NATS/1.0 503`만 있는 메시지를 즉시 돌려줍니다(헤더를 지원하는 클라이언트만). 라이브러리는 이것을 `NoRespondersError`로 바꿉니다.
 4. **시간 초과는 "실패했다"가 아니라 "모른다"입니다.** 응답자가 처리하고 늦게 응답했을 수 있으므로, 같은 요청을 다시 보낼 때는 응답자 쪽에서 중복을 걸러야 합니다(04강의 멱등 처리).
 
-**그림 2-4. 상태 변화: 클라이언트 연결 수명**
+**그림 2-4a. 상태 변화: 연결이 끊긴 뒤 재접속할 때**
 
 ```mermaid
 stateDiagram-v2
-    state "연결됨" as CONNECTED
-    state "재연결 중" as RECONNECTING
-    state "drain 중" as DRAINING
+    state "연결됨" as OK
+    state "재연결 중" as RETRY
     state "닫힘" as CLOSED
-    [*] --> CONNECTED: INFO·CONNECT·PONG
-    CONNECTED --> RECONNECTING: TCP 끊김·PING 2회 무응답
-    RECONNECTING --> CONNECTED: 서버 목록 중 하나에 재접속, 구독 다시 등록
-    RECONNECTING --> CLOSED: 재시도 횟수 소진(nats-py 기본 60회, 2초 간격)
-    CONNECTED --> DRAINING: drain()
-    DRAINING --> CLOSED: 대기열 처리 끝(기본 30초 한도)
-    CONNECTED --> CLOSED: close()
-    CLOSED --> [*]
+    [*] --> OK: INFO · CONNECT · PONG
+    OK --> RETRY: TCP 단절 또는 PING 무응답
+    RETRY --> OK: 재접속 후 구독 복원
+    RETRY --> CLOSED: 재시도 소진
 ```
+
+이 예에서는 PING에 두 번 응답이 없으면 서버 목록에서 다시 연결할 곳을 찾습니다. nats-py의 기본 재시도 간격은 2초, 횟수는 60회입니다.
+
+**그림 2-4b. 상태 변화: 앱이 직접 연결을 닫을 때**
+
+```mermaid
+stateDiagram-v2
+    state "연결됨" as OK
+    state "대기열 처리 중" as WAIT
+    state "닫힘" as CLOSED
+    OK --> WAIT: drain()
+    WAIT --> CLOSED: 처리 완료
+    OK --> CLOSED: close()
+```
+
+`drain()`은 남은 작업을 처리할 시간을 줍니다. 기본 한도는 30초입니다. `close()`는 바로 닫습니다.
 
 재연결하면 라이브러리가 구독을 서버에 다시 등록하고, 끊긴 동안 발행하려던 메시지는 재연결 버퍼(nats-py 기본 2MiB)에 쌓았다가 보냅니다. 하지만 **끊긴 동안 다른 사람이 보낸 Core 메시지는 서버가 저장하지 않으므로 받을 방법이 없습니다.** 클러스터에서 재연결은 05강 LAB에서 봅니다.
 

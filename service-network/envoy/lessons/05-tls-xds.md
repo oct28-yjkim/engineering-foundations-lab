@@ -102,7 +102,7 @@ dynamic_resources:
 
 ## 3. 동작 흐름
 
-**그림 5-3. 동작 흐름: 파일 xDS 변경의 ACK와 NACK**
+**그림 5-3a. 동작 흐름: 올바른 설정 적용**
 
 ```mermaid
 sequenceDiagram
@@ -115,10 +115,36 @@ sequenceDiagram
     F-->>E: 파일 변경 감지
     E->>E: 검증 OK → 새 listener 적용 (ACK)
     C->>E: GET /version → v2
+```
+
+새 설정에 오류가 있을 때 이전 설정이 유지되는지 확인합니다.
+
+**그림 5-3b. 동작 흐름: 잘못된 설정 거부 후 응답 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 운영자
+    participant F as xds/lds.yaml
+    participant E as Envoy
+    participant C as client
     U->>F: version l3 (timeout: -5s, 잘못됨)
     F-->>E: 파일 변경 감지
     E->>E: 검증 실패 → 거절 (NACK), update_rejected +1
     C->>E: GET /version → 여전히 v2
+```
+
+오류를 고친 뒤에는 새 버전을 받아들였는지 확인합니다.
+
+**그림 5-3c. 동작 흐름: 수정한 설정을 다시 적용**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 운영자
+    participant F as xds/lds.yaml
+    participant E as Envoy
+    participant C as client
     U->>F: version l4 (route → app_v1)
     E->>E: ACK
     C->>E: GET /version → v1
