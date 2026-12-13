@@ -93,7 +93,10 @@ def inventory(pages, site_url, repo_url):
     internal = [urlsplit(url) for url in (site_url, repo_url) if url]
     sources, links = [], {}
     for page in sorted(pages, key=lambda p: ("/lessons/" not in p.file.src_uri, p.file.src_uri)):
-        if not page.content or "http" not in page.content or page.file.src_uri == "references.md":
+        # 직접 고른 학습 사이트와 강의에서 인용한 자료는 별도로 관리한다.
+        if page.file.src_uri in {"references.md", "learning-links.md"}:
+            continue
+        if not page.content or "http" not in page.content:
             continue
         parser = BodyLinks()
         parser.feed(page.content)

@@ -19,6 +19,13 @@ def inventory(*pages):
 
 
 class ReferenceTest(unittest.TestCase):
+    def test_curated_sites_do_not_count_as_citations(self):
+        body = '<a href="https://aiengineeringfromscratch.com/">AI Engineering from Scratch</a>'
+        curated = page(body)
+        curated.file.src_uri = "learning-links.md"
+        self.assertEqual(inventory(curated), dict(rows=[], sources=[]))
+        self.assertEqual(len(inventory(curated, page(body))["sources"]), 1)
+
     def test_exclude_site_repo_local_and_code_examples(self):
         urls = ["#here", "../demo/", "javascript:void(0)", "file:///data",
                 "https://me.github.io/lab/labs/", "https://github.com/me/lab",
