@@ -48,7 +48,7 @@ def md_files():
         rel = p.relative_to(ROOT)
         if rel.parts[0] in SKIP_TOP:
             continue
-        yield p, str(rel)
+        yield p, rel.as_posix()
 
 
 def image_tag(ref):
@@ -113,7 +113,7 @@ TWO_PART_VERSIONS = {"postgres"}
 
 def check_images(rep):
     for f in sorted(ROOT.rglob("compose*.y*ml")):
-        rel = str(f.relative_to(ROOT))
+        rel = f.relative_to(ROOT).as_posix()
         if rel.split("/")[0] in SKIP_TOP:
             continue
         for m in IMAGE.finditer(f.read_text(encoding="utf-8")):

@@ -9,6 +9,7 @@ MkDocs는 저장소 루트를 docs_dir로 직접 쓸 수 없으므로(mkdocs.yml
 """
 import json
 import os
+from pathlib import Path
 import re
 import shutil
 import sys
@@ -19,7 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, ".site-src")
 
 # 사이트 원본에서 제외할 경로(저장소 루트 기준 첫 구성 요소)와 이름
-SKIP_TOP = {".git", ".github", ".site-src", "site", ".venv", "venv", "lab-workspaces", ".lab-status", "overrides"}
+SKIP_TOP = {".git", ".github", ".site-src", "site", ".venv", "venv", "lab-workspaces", ".lab-status",
+            "overrides", "knowledge", "dist"}
 SKIP_NAMES = {"__pycache__", ".terraform", ".terragrunt-cache", ".DS_Store", "mkdocs.yml"}
 
 # 코스 디렉터리 안에서 앞쪽에 둘 항목. 나머지는 이름순.
@@ -101,6 +103,8 @@ def copy_tree():
         rel = os.path.relpath(dirpath, ROOT)
         if rel == ".":
             dirnames[:] = [d for d in dirnames if d not in SKIP_TOP and d not in SKIP_NAMES]
+        elif rel == "scripts":
+            dirnames[:] = [d for d in dirnames if d not in SKIP_NAMES and d != "knowledge"]
         else:
             dirnames[:] = [d for d in dirnames if d not in SKIP_NAMES]
         target = os.path.join(OUT, rel)
@@ -224,13 +228,16 @@ def main():
     if not cats:
         sys.exit("STUDY_GUIDE.md에서 카테고리 제목을 찾지 못했습니다.")
     write_order_files(cats, courses)
-    add_solution_previews(__import__("pathlib").Path(OUT))
+    out = Path(OUT)
+    add_solution_previews(out)
     from lab.site import write_labs_page  # PyYAML 필요(mkdocs와 함께 설치됨)
-    totals = write_labs_page(__import__("pathlib").Path(OUT), cats, courses)
+    totals = write_labs_page(out, cats, courses)
     os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
     shutil.copy2(os.path.join(ROOT, "scripts", "site", "labs.css"), os.path.join(OUT, "assets", "labs.css"))
     from lab.catalog import write_catalog
-    write_catalog(__import__("pathlib").Path(OUT), cats)
+    from knowledge.build import publish
+    catalog = write_catalog(out, cats)
+    publish(out, catalog)
     print(f"{OUT} 준비 완료: 카테고리 {len(cats)}개, LAB {totals['courses']}개")
 
 
