@@ -1,16 +1,31 @@
-# MCP: Zero to Hero → Protocol, Trust & Tool Execution Engineering
+# MCP · 도구 탐색부터 호출과 복구까지
 
-[전체 지도](../../STUDY_GUIDE.md) › [AI 에이전트](../README.md) › MCP
+[전체 학습 지도](../../STUDY_GUIDE.md) · [AI 에이전트](../README.md) · [학습 순서](learning-path.md)
 
-> **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
+“상품이 몇 개 남았나요?” 앱은 먼저 `tools/list`로 도구 이름과 입력 형식을 확인합니다. 그다음 `tools/call`로 `lookup_inventory`에 상품 코드를 보내면 수량을 받습니다. 재고를 조회해도 예약 건수는 그대로입니다.
 
-Model Context Protocol을 함수 연결법에서 출발하여 **프로토콜 계약·권한 경계·장애 후 실행 결과·구현 검증**까지 연구하는 개요 1강 + 기본 7강(14모듈) 과정입니다. “연결 성공”을 “안전한 agent”와 같은 뜻으로 쓰지 않습니다. 기본은 실제 client/server 실행·요청 관측·오류 진단이며 GPU·모델 API·외부 계정은 필수가 아닙니다.
+이 과정에서는 **MCP(Model Context Protocol)**를 따라 클라이언트와 서버가 어떤 메시지를 주고받는지 확인합니다. 모델, GPU, 외부 계정 없이 합성 재고 서버를 실행합니다.
+
+## 재고를 한 번 조회하려면
+
+[실습 환경](environment.md)을 준비한 뒤 저장소 최상위 폴더에서 Bash로 실행하세요. Python 3.10 이상, curl, jq가 필요합니다. 첫 실행에서는 별도 가상환경에 SDK를 설치합니다.
+
+```bash
+source ai-agents/mcp/labs/env.sh
+mcp_setup
+sdkdemo discover
+wire --raw <<'EOF'
+tools/call {"name":"lookup_inventory","arguments":{"sku":"widget-a"}}
+EOF
+```
+
+`sdkdemo discover`가 출력하는 목록에서 `lookup_inventory`를 찾으세요. 마지막 명령이 실제로 재고를 조회합니다. 응답의 `structuredContent`에 `sku`가 `widget-a`, `quantity`가 7이면 됩니다. [첫 강의에서 요청과 응답 읽기](lessons/00-overview-first-call.md#5-lab)
 
 ## 강의 (기본 트랙)
 
-모든 강의는 [강의 표준](../../foundations/lesson-standard.md)의 여덟 칸(쉬운 말 → 구조(물리·논리 그림) → 동작 흐름 → 기능 → LAB → 제약 → 문제 해결 → 확인 문제)을 따릅니다. LAB은 합성 재고 서버 [`course_server.py`](labs/course_server.py) 하나를 stdio와 HTTP로 직접 불러 보며, 모든 예상 출력은 `scripts/lab_run.py`로 실측한 값입니다. 용어는 [용어 사전](glossary.md)에 모았습니다.
+입문 1강과 기본 7강으로 구성됩니다. 강의마다 [실습용 서버](labs/course_server.py)로 확인할 항목을 정리했습니다. [용어 사전](glossary.md) · [강의별 실습과 완료 기준](learning-path.md#mcp-practice)
 
-| 강의 | 모듈 | 핵심 질문 | 대표 LAB |
+| 강의 | 모듈 | 핵심 질문 | 대표 실습 |
 | --- | --- | --- | --- |
 | [00 한눈에 보기](lessons/00-overview-first-call.md) | — | 호스트·클라이언트·서버는 각각 무엇을 맡는가? | SDK venv, 첫 호출, 바이트로 보기 |
 | [01 아키텍처·JSON-RPC·규격 버전](lessons/01-architecture-revisions.md) | MC01–02 | 요청 `id`·`clientInfo`·`_meta`가 보장하는 것과 못 하는 것은? | 봉투 누락·버전 불일치 오류 코드 |
@@ -21,26 +36,18 @@ Model Context Protocol을 함수 연결법에서 출발하여 **프로토콜 계
 | [06 SDK 내부·관측·운영](lessons/06-sdk-observability-operations.md) | MC11–12 | SDK 편의 기능 뒤의 실제 경로와 실패 층은? | 소스 위치 찾기·오류 층·왕복 시간·남은 프로세스 |
 | [07 상호 운용·이전·미니 연구](lessons/07-interop-migration-research.md) | MC13–14 | 한 구현의 성공을 다른 세대·구현에 일반화할 수 있는가? | 두 세대 stdio·HTTP 비교, 호환성 기록표 |
 
-빠른 시작(저장소 루트, bash·Python 3.10+·curl·jq):
-
-```bash
-source ai-agents/mcp/labs/env.sh
-mcp_setup          # 별도 venv에 mcp==2.3.0
-sdkdemo discover   # SDK 클라이언트로 첫 호출
-```
-
 기준일은 **2026-12-06**, 규격은 **2026-07-28**, Python SDK는 **2.3.0**입니다. SDK 버전과 규격 버전은 서로 다른 축입니다. [공식 버전 규칙](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning), [변경 사항](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [SDK 릴리스](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)를 함께 확인합니다.
 
 ## 더 깊이
 
-여러 창고가 똑같이 `lookup_inventory`를 제공한다면 [MCP Gateway & Registry 실습](../mcp-gateway-registry/lessons/00-virtual-tools.md)에서 두 도구를 한 주소로 묶고 별칭으로 창고를 선택해 보세요.
+| 다음 목표 | 안내 |
+| --- | --- |
+| 배포한 MCP 서버를 연결하고 권한을 확인하기 | [백엔드 온보딩 초안](../mcp-gateway-registry/backend-onboarding.md) · [신청·검증 양식](../mcp-gateway-registry/onboarding-checklist.md) |
+| 이름이 같은 도구를 한 목록에서 구별하기 | [MCP Gateway & Registry 실습](../mcp-gateway-registry/lessons/00-virtual-tools.md) |
+| 오류를 진단하고 근거 확인하기 | [운영 실습](operations.md) · [소스 지도](source-reading.md) · [호환성 지도](compatibility.md) |
+| 14모듈을 순서대로 공부하기 | [28주 심화 과정](curriculum.md) · [평가표](assessment.md) · [8주 실전 프로젝트](../../capstones/mcp-tool-boundary-recovery.md) |
 
-1. [환경·안전 범위](environment.md)와 [28주 심화 커리큘럼](curriculum.md): 강의별 제출물과 평가 기준.
-2. [운영·트러블슈팅](operations.md)과 [소스 지도](source-reading.md): 강의 LAB에서 본 실패를 규격·구현·시험에 연결.
-3. [호환성 지도](compatibility.md): 현대·이전 규격과 구현별 차이.
-4. [평가표](assessment.md): 실행한 범위, 설계만 한 범위, 미검증 환경을 구분해 제출.
-
-권장 시간은 **28주 × 주 12시간 = 336시간**입니다. MC14는 기존 자산을 사용하는 2주 연구이며, [8주 MCP 경계·복구 캡스톤](../../capstones/mcp-tool-boundary-recovery.md)은 별도 확장 과정입니다. 기간이나 테스트 수 자체를 숙련도의 보장으로 사용하지 않습니다.
+심화 과정의 권장 시간은 28주 × 주 12시간으로 총 336시간입니다. 마지막 모듈은 2주간의 미니 연구입니다. 8주 실전 프로젝트는 별도로 진행합니다.
 
 ## 제공물과 증거 경계
 
@@ -53,12 +60,12 @@ sdkdemo discover   # SDK 클라이언트로 첫 호출
 | 복구 | 메모리 원장으로 멱등 키 재시도·거절·위조 상태·재사용(05강) | 동시 재시도의 원자성, 영구 저장소 |
 | 회귀 검사 | `sdk_lab.py --run-local` 10개, 원리 모형 단위 테스트 151개(06강) | 공식 규격 준수 검사(conformance) 전체 |
 
-실행 상태와 테스트 수는 [검증 기록](labs/validation.md)에 적습니다. 가벼운 모형이 다루지 않는 부분을 강의의 수동 실험과 구술 질문으로 명확히 남깁니다.
+[검증 기록](labs/validation.md)에서 실행 환경, 확인한 항목과 한계를 확인하세요.
 
 ## 학습 중 반드시 지킬 경계
 
-tool 설명·annotations·resource 내용·prompt template은 권한을 주는 명령이 아닙니다. roots도 OS sandbox가 아닙니다. MCP 연결 인증과 앱의 작업 승인, downstream 데이터 접근 권한은 각각 확인합니다. 실제 토큰·DB 암호·클라우드 키를 모델 prompt·tool 결과·trace에 싣지 않습니다. secret 사용 설계는 [OpenBao](../../secrets-management/openbao/README.md)와 [Vault](../../secrets-management/vault/README.md) 트랙으로 확장하되, 기본 실습에는 자격 증명을 넣지 않습니다.
+도구 설명, 주석, 리소스 내용과 프롬프트는 접근 권한을 부여하지 않습니다. `roots`만으로 운영체제의 파일 접근을 제한할 수도 없습니다. 연결 인증, 앱의 작업 승인, 백엔드 데이터 권한을 각각 확인하세요.
 
-현재 규격에서 Roots·Sampling·Logging은 Deprecated이고 Tasks는 선택 extension입니다. 새 구현에 deprecated 기능을 추가하는 대신 이전 시스템 분석·마이그레이션 과제로 다룹니다. 모든 기능이 모든 client에 지원된다고 가정하지 않습니다. [공식 변경 사항](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+토큰과 비밀번호는 프롬프트, 도구 결과, 추적 로그에서 제외합니다. 자격 증명 관리는 [OpenBao](../../secrets-management/openbao/README.md)와 [Vault](../../secrets-management/vault/README.md)에서 다룹니다. [LiteLLM](../../ai-inference/litellm/README.md)으로 모델 호출 비용과 키를 관리할 때도 MCP 도구 권한은 별도로 설정합니다.
 
-**LLM 호출 경계:** agent가 부르는 모델 API를 [LiteLLM](../../ai-inference/litellm/README.md) 같은 AI 게이트웨이 뒤로 모으면 공급자 키를 agent에 주지 않고 가상 키·예산·rate limit으로 통제할 수 있습니다. MCP 도구 권한과 모델 호출 권한은 별개로 설계합니다.
+이 과정의 규격에서 Roots·Sampling·Logging은 사용 중단 예정이며 Tasks는 선택 확장입니다. [규격 변경 사항](https://modelcontextprotocol.io/specification/2026-07-28/changelog)과 클라이언트의 지원 범위를 함께 확인하세요.

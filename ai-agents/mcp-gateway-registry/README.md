@@ -1,23 +1,39 @@
-# MCP Gateway & Registry · 두 창고의 재고를 한곳에서 조회하기
+# MCP Gateway & Registry · 서버 등록과 도구 호출
 
 [전체 학습 지도](../../STUDY_GUIDE.md) · [AI 에이전트](../README.md) · [GitHub 원본 프로젝트](https://github.com/agentic-community/mcp-gateway-registry)
 
-서울 창고에는 상품이 7개, 부산 창고에는 2개 있습니다. 두 창고가 모두 `lookup_inventory`라는 이름으로 재고를 알려 준다면, 챗봇은 어떻게 서울 창고를 골라야 할까요?
+레지스트리는 서버와 도구의 목록을 관리합니다. 게이트웨이는 앱을 사용하는 사람의 권한을 확인하고 요청을 해당 서버로 보냅니다. 이 과정에서는 서울과 부산의 재고를 조회하는 예제로 두 역할을 살펴봅니다.
 
-[**00. 이름이 같은 재고 조회 도구 두 개를 어떻게 구별할까요?**](lessons/00-virtual-tools.md)
+## 목적에 맞는 문서 찾기
 
-[MCP 첫 호출](../mcp/lessons/00-overview-first-call.md)에서 도구 하나를 불러 본 독자를 위한 15분 실습입니다. [MCP Gateway & Registry](https://github.com/agentic-community/mcp-gateway-registry)는 여러 서버와 도구를 등록해 두고, 앱이 게이트웨이를 통해 필요한 도구를 호출할 수 있게 합니다. 이번에는 **가상 MCP 서버** 하나에 두 창고의 조회 도구를 묶습니다.
+| 지금 하려는 일 | 읽을 문서 | 필요한 준비 |
+| --- | --- | --- |
+| MCP로 도구 하나를 처음 호출합니다. | [MCP 첫 호출](../mcp/lessons/00-overview-first-call.md) | Bash와 Python 3.10 이상, curl, jq |
+| 같은 이름의 도구를 한 주소에 묶습니다. | [00. 이름이 같은 재고 조회 도구 두 개를 어떻게 구별할까요?](lessons/00-virtual-tools.md) | Python 3.9 이상, 약 15분 |
+| 이미 배포한 서버를 게이트웨이에 연결합니다. | [백엔드 온보딩 가이드 초안](backend-onboarding.md) | 테스트 서버, 레지스트리, 등록·권한 설정 담당자 |
+| 팀에 등록을 요청하고 결과를 남깁니다. | [등록 신청서와 검증표](onboarding-checklist.md) | 백엔드 주소, 도구 목록, 테스트 계정 |
 
 ## 실습 준비
 
-[실습 파일을 내려받고](../../foundations/preparation.md#강의에-나온-파일은-어디에-있나요) 저장소 최상위 폴더에서 Python 3.9 이상으로 실행하세요. Windows에서는 `py -3`을 써도 됩니다.
+[실습 파일을 내려받고](../../foundations/preparation.md#강의에-나온-파일은-어디에-있나요) 저장소 최상위 폴더에서 실행합니다. Windows에서는 `python3` 대신 `py -3`을 써도 됩니다.
 
 ```bash
 python3 ai-agents/mcp-gateway-registry/labs/inventory.py
+python3 ai-agents/mcp-gateway-registry/labs/inventory.py --call seoul_stock
+python3 ai-agents/mcp-gateway-registry/labs/inventory.py --call busan_stock
 ```
 
-화면에 `seoul_stock`과 `busan_stock`이 보이면 [강의 실습](lessons/00-virtual-tools.md#5-lab)에서 같은 상품을 두 번 조회하세요. 한 줄의 결과에서 **앱이 부른 이름, 실제 창고 경로, 창고가 받은 도구 이름**을 짚을 수 있으면 됩니다.
+첫 명령은 도구 이름 두 개를 출력합니다. 다음 두 명령에서는 같은 상품을 조회합니다. 출력의 경로와 수량을 함께 읽어 보세요.
 
-[가상 서버 설정 예제](labs/warehouses.json)와 Python 표준 라이브러리만 사용합니다. 실제 게이트웨이와 창고 서버를 띄우지 않으며 모델, 계정, Docker가 필요 없습니다. [실제 배포 절차](https://github.com/agentic-community/mcp-gateway-registry#quick-start)는 원본 프로젝트에서 확인하세요.
+| 앱이 선택한 별칭 | 선택한 창고 | 창고가 받은 이름 | `widget-a` 수량 |
+| --- | --- | --- | --- |
+| `seoul_stock` | `/seoul` | `lookup_inventory` | 7개 |
+| `busan_stock` | `/busan` | `lookup_inventory` | 2개 |
 
-[짧은 예제](labs/basics.md) · [용어 사전](glossary.md) · [검증 기록](labs/validation.md) · [다음 질문 · 조회할 수 있으면 예약도 할 수 있을까요?](../mcp/lessons/04-authorization-trust.md)
+[짧은 예제](labs/basics.md)에서 이름을 세어 보고 [강의 실습](lessons/00-virtual-tools.md#5-lab)에서 별칭을 없애 보세요. [예제 설정](labs/warehouses.json)과 [Python 코드](labs/inventory.py)는 내 컴퓨터에서만 동작합니다. 모델, 계정과 Docker가 필요 없고 따로 정리할 서버도 없습니다.
+
+## 실제 서버를 연결할 때
+
+먼저 서울 창고 한 곳만 등록합니다. [조회 성공과 권한 거부](backend-onboarding.md#test)를 확인한 뒤 부산 창고도 같은 방식으로 검증하세요. 두 창고를 한 주소로 제공할 때 가상 서버와 별칭이 필요합니다. 게이트웨이 설치부터 시작한다면 [원본 프로젝트의 설치 안내](https://github.com/agentic-community/mcp-gateway-registry#quick-start)를 참고하세요.
+
+[용어 사전](glossary.md) · [로컬 실습 검증 기록](labs/validation.md) · [도구 호출 권한](../mcp/lessons/04-authorization-trust.md)

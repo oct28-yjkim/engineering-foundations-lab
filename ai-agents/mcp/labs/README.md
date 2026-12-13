@@ -13,6 +13,17 @@
 
 모든 명령은 저장소 루트에서 실행합니다. 필요한 것은 bash, Python 3.10 이상, curl, jq입니다. 모델·API 키·Docker·외부 계정은 쓰지 않습니다.
 
+## 어떤 서버를 실행하나요?
+
+| 실행 방법 | 대상 | 결과를 읽는 법 |
+| --- | --- | --- |
+| `sdkdemo discover` | `course_server.py` | 강의용 도구 네 개의 이름을 확인합니다. |
+| `wire`로 `tools/call` 전송 | `course_server.py` | [첫 호출](../lessons/00-overview-first-call.md#5-lab)에서 테넌트 A의 `widget-a` 재고 7개를 읽습니다. |
+| `lab_check` | `sdk_lab.py`와 `sdk_server.py` | 별도 회귀 검사에서 `widget-a`는 7개, `widget-b`는 0개입니다. |
+| [게이트웨이 실습](../../mcp-gateway-registry/README.md#실습-준비) | `inventory.py` | 같은 상품을 두 창고에서 조회합니다. 서울 7개, 부산 2개입니다. |
+
+세 예제의 데이터는 독립적입니다. 검증할 서버와 입력을 먼저 고르세요.
+
 ## 0. 이 폴더의 파일과 단축 함수
 
 | 파일·함수 | 하는 일 | 쓰는 강의 |

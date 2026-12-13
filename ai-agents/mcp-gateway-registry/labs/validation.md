@@ -5,6 +5,8 @@
 - **구조** · 2026-12-13, Ubuntu(WSL) Python 3.12.3에서 [설정 파일](warehouses.json)과 [로컬 모형](inventory.py)을 실행했습니다.
 - **제약** · 창고와 재고는 예시입니다. 실제 MCP 통신, 게이트웨이 배포, 인증과 접근 권한은 검증하지 않았습니다.
 
+## 로컬 실습에서 확인한 결과
+
 | 조건 | 확인한 결과 |
 | --- | --- |
 | 두 별칭 제거 | `duplicate name: lookup_inventory`를 출력하고 종료 코드 1로 중단했습니다. |
@@ -25,3 +27,7 @@ python3 -B scripts/lab_run.py ai-agents/mcp-gateway-registry
 ```
 
 [단위 테스트](test_inventory.py) 7개와 강의 명령 블록 3개를 확인했습니다. 이름 중복 사례는 실패를 예상하고 종료 상태와 문구를 함께 검사했습니다. 공통 러너로 출력을 채운 뒤 다시 실행한 결과 출력 불일치와 건너뛴 블록은 모두 0개였습니다.
+
+## 실제 등록 후에 확인할 항목
+
+이 기록의 7개와 2개는 예제에 고정된 수량입니다. 실제 창고의 데이터와 게이트웨이 권한은 [온보딩 가이드](../backend-onboarding.md#test)에 따라 검증하고 [별도 검증표](../onboarding-checklist.md)에 기록하세요.

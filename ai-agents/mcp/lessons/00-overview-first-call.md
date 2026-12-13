@@ -160,7 +160,9 @@ mcpy -B ai-agents/mcp/labs/sdk_lab.py --check | jq -c '{installed_sdk, ready, pr
 
 전역 Python에는 아무것도 설치하지 않습니다. venv는 `lab-workspaces/`(git에서 제외) 아래에 생깁니다.
 
-### LAB 0-2. SDK 클라이언트로 첫 호출
+<a id="lab-0-2-sdk-클라이언트로-첫-호출"></a>
+
+### LAB 0-2. SDK로 도구 목록 확인하기
 
 ```bash
 sdkdemo discover
@@ -176,7 +178,11 @@ tools: ["lookup_inventory","reserve_item","confirm_shipping","slow_report"]
 
 SDK `Client`가 `course_server.py --stdio`를 자식 프로세스로 띄우고, `server/discover`로 버전을 고른 뒤 `tools/list`를 불렀습니다.
 
-### LAB 0-3. 같은 일을 바이트로 보기
+목록에는 도구 이름만 있고 재고 수량은 없습니다. 다음 명령으로 상품 코드를 보내야 수량을 받을 수 있습니다.
+
+<a id="lab-0-3-같은-일을-바이트로-보기"></a>
+
+### LAB 0-3. 재고를 조회하고 응답 원문 읽기
 
 `wire`는 SDK 없이 JSON 한 줄을 보내고 받은 줄을 그대로 보여 줍니다. `--raw`는 요약 없이 원문을 출력합니다.
 
@@ -229,6 +235,8 @@ OK: 실제 SDK stdio 검사 10개 통과
 | `"ready": false` | venv의 mcp 버전이 2.3.0이 아님 | `mcpy -m pip show mcp mcp-types` |
 | `wire: command not found` | env.sh를 현재 셸에 불러오지 않음 | `source ai-agents/mcp/labs/env.sh` |
 | `lab_check`가 `FAIL` | 서버 실행 실패 또는 SDK 불일치 | `mcpy -B ai-agents/mcp/labs/sdk_lab.py --run-local` |
+
+여러 서버가 같은 이름의 재고 도구를 제공한다면 [두 창고 실습](../../mcp-gateway-registry/lessons/00-virtual-tools.md)을 이어서 해 보세요. 이미 배포한 서버를 연결하려면 [백엔드 온보딩 초안](../../mcp-gateway-registry/backend-onboarding.md)에서 필요한 정보를 확인할 수 있습니다.
 
 ## 확인 문제
 

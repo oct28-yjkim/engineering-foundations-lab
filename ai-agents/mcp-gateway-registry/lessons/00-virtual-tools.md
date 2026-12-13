@@ -2,11 +2,13 @@
 
 [← MCP 첫 호출](../../mcp/lessons/00-overview-first-call.md) · [과정 안내](../README.md) · [도구 호출 권한 →](../../mcp/lessons/04-authorization-trust.md)
 
-“오늘 서울에서 `widget-a`를 다섯 개 받을 수 있나요?” 가상의 서울 창고에는 7개, 부산 창고에는 2개가 있습니다. 두 창고 모두 `lookup_inventory`에 상품 코드를 보내면 정확한 수량을 돌려줍니다. 그런데 챗봇이 부산에 물어보면 서울에서 받을 수 있는 물건을 품절로 안내할 수 있습니다.
+“오늘 서울에서 `widget-a`를 다섯 개 받을 수 있나요?” 가상의 서울 창고에는 7개, 부산 창고에는 2개가 있습니다. 두 창고 모두 `lookup_inventory`에 상품 코드를 보내면 정확한 수량을 돌려줍니다. 그런데 챗봇이 부산에 물어보면 서울에서 다섯 개를 받을 수 있는데도 재고가 부족하다고 답할 수 있습니다.
 
 두 도구를 한 목록에 넣을 때 서울 도구에는 `seoul_stock`, 부산 도구에는 `busan_stock`이라는 **별칭**을 붙여 봅시다. 앱은 창고를 구별할 수 있고 두 창고는 원래 쓰던 함수 이름을 그대로 유지합니다.
 
 [용어 사전](../glossary.md) · [MCP Gateway & Registry 원본 저장소](https://github.com/agentic-community/mcp-gateway-registry) · [1.40.0 가상 MCP 서버 설계](https://github.com/agentic-community/mcp-gateway-registry/blob/1.40.0/docs/design/virtual-mcp-server.md)
+
+이 강의에서는 Python으로 창고를 선택하는 과정을 실습합니다. 실제 서버를 연결하는 작업은 [백엔드 온보딩 가이드 초안](../backend-onboarding.md)에서 다룹니다.
 
 ## 1. 쉬운 말로 먼저
 
@@ -50,7 +52,7 @@ flowchart LR
     B -->|"부산"| D["/busan · lookup_inventory"]
 ```
 
-[설정 파일](../labs/warehouses.json)의 `tool_mappings`는 아래 표와 같습니다. 왼쪽 한 칸으로 오른쪽 두 칸을 찾습니다.
+[설정 파일](../labs/warehouses.json)의 `tool_mappings`는 아래 표와 같습니다. 앱이 보낸 별칭으로 창고 경로와 원래 도구 이름을 찾습니다.
 
 | 앱이 부르는 이름 `alias` | 서버 경로 `backend_server_path` | 창고가 받는 이름 `tool_name` |
 | --- | --- | --- |
@@ -148,6 +150,8 @@ tools/call: busan_stock -> /busan lookup_inventory sku=widget-a quantity=2
 
 서울의 7개는 요청한 5개보다 많고 부산의 2개는 부족합니다. 두 줄에서 `lookup_inventory`와 상품 코드가 같아도 경로가 다르면 수량이 달라집니다. 서울에서 다섯 개를 **지금 예약할 수 있는지**는 예약 요청의 결과까지 봐야 합니다.
 
+**확인해 보기** · 두 창고가 모두 7개를 돌려준다면 수량만 비교해서는 연결이 바뀌었는지 알 수 없습니다. [단위 테스트](../labs/test_inventory.py)에서 별칭별 경로를 따로 검사하는 이유입니다.
+
 ## 6. 제약사항과 주의점
 
 | 제약 | 이유 | 대처 |
@@ -181,4 +185,4 @@ tools/call: busan_stock -> /busan lookup_inventory sku=widget-a quantity=2
 <p>수량만 확인하는 테스트는 경로가 바뀌어도 통과합니다. 별칭별로 선택된 서버 경로와 원래 도구 이름도 검사해야 합니다.</p>
 </details>
 
-[검증 기록](../labs/validation.md) · [← MCP 첫 호출](../../mcp/lessons/00-overview-first-call.md) · [과정 안내](../README.md) · [도구 호출 권한 →](../../mcp/lessons/04-authorization-trust.md)
+[로컬 검증 기록](../labs/validation.md) · [실제 서버 등록과 권한 확인](../backend-onboarding.md) · [← MCP 첫 호출](../../mcp/lessons/00-overview-first-call.md) · [과정 안내](../README.md) · [도구 호출 권한 →](../../mcp/lessons/04-authorization-trust.md)

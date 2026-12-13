@@ -1,23 +1,30 @@
-# AI 에이전트 — 앱·도구 연동
+# AI 에이전트 · 앱과 도구 연결하기
 
-[전체 지도](../STUDY_GUIDE.md) › AI 에이전트
+[전체 학습 지도](../STUDY_GUIDE.md) · [AI 전체 지도](../ai-models/ai-overview.md)
 
-“파란색 신발이 지금 몇 켤레 남았나요?” 마지막 한 켤레가 방금 팔렸다면 모델이 어제 읽은 상품 설명만으로는 답하기 어렵습니다. 지금 재고를 확인할 수 있는 도구가 필요합니다.
+“서울에서 오늘 상품 다섯 개를 받을 수 있나요?” 챗봇이 이 질문에 답하려면 어느 창고에 물을지 정하고, 재고를 조회하고, 조회와 예약의 권한을 구분해야 합니다.
 
-[MCP 첫 호출](mcp/lessons/00-overview-first-call.md)에서는 어떤 도구가 있는지 목록을 받고 재고를 조회합니다. 모델을 따로 준비할 필요가 없습니다. 고객과 주문, 상품이 서로 어떻게 연결되는지 컴퓨터가 이해할 수 있게 표현하는 일은 [온톨로지](ontology/learning-path.md)에서 다룹니다. [AI 전체 지도](../ai-models/ai-overview.md)
+## 지금 하려는 일부터 시작하기
 
-| 코스 | 기간 | 첫 문서 | 선수·환경 |
-| --- | --- | --- | --- |
-| [MCP](mcp/README.md) | 28주·14모듈·7강·336시간 | [학습 순서](mcp/learning-path.md) | [환경과 선수 조건](mcp/environment.md) |
-| [MCP Gateway & Registry](mcp-gateway-registry/README.md) | 1강·약 15분 | [창고별 재고 조회 도구 구별하기](mcp-gateway-registry/lessons/00-virtual-tools.md) | MCP 첫 호출, Python 3.9 이상 |
-| [온톨로지](ontology/README.md) | 강의 8개·약 20시간 | [학습 순서](ontology/learning-path.md) | [LAB 환경](ontology/labs/README.md) (파이썬, Fuseki는 Docker) |
-| [RAG 평가](rag-evaluation/README.md) | 1강·약 15분 | [반품 규정과 답변 비교](rag-evaluation/lessons/00-retrieval-and-answer.md) | Python 3.9 이상, 모델 호출 없음 |
+| 하려는 일 | 먼저 열 문서 | 확인할 결과 |
+| --- | --- | --- |
+| 앱에서 도구를 한 번 불러 보기 | [MCP 첫 호출](mcp/lessons/00-overview-first-call.md) | 도구 목록을 받은 뒤 `widget-a`의 수량 7을 확인합니다. |
+| 팀의 MCP 서버를 게이트웨이에 연결하기 | [백엔드 온보딩 초안](mcp-gateway-registry/backend-onboarding.md) · [신청·검증 양식](mcp-gateway-registry/onboarding-checklist.md) | 지정한 그룹만 재고를 조회하고 예약 요청은 거부됩니다. |
+| 한 주소에서 여러 창고를 구별하기 | [가상 서버 실습](mcp-gateway-registry/lessons/00-virtual-tools.md) | 서울과 부산의 도구 이름이 같아도 별칭으로 창고를 선택합니다. |
+| 조회 뒤 예약이 중복되는 문제 다루기 | [도구 권한과 장애 복구 프로젝트](../capstones/mcp-tool-boundary-recovery.md) | 요청을 재시도했을 때 실제 예약 건수를 대조합니다. |
 
-[MCP 도구 권한·복구 실전 프로젝트](../capstones/mcp-tool-boundary-recovery.md)
+## 과정과 준비물
+
+| 과정 | 학습 범위 | 준비물 |
+| --- | --- | --- |
+| [MCP](mcp/README.md) | [입문 1강과 기본 7강](mcp/learning-path.md) · 심화 14모듈, 28주 | [Python 3.10 이상, Bash, curl, jq](mcp/environment.md) |
+| [MCP Gateway & Registry](mcp-gateway-registry/README.md) | 로컬 실습 1강, 약 15분 · 별도 온보딩 안내 | 실습은 Python 3.9 이상, 실제 등록은 테스트 환경과 권한 필요 |
+| [온톨로지](ontology/README.md) | [고객·주문·상품의 관계](ontology/learning-path.md) · 8강, 약 20시간 | [Python, Fuseki 실습은 Docker](ontology/labs/README.md) |
+| [RAG 평가](rag-evaluation/README.md) | [반품 규정과 답변 비교](rag-evaluation/lessons/00-retrieval-and-answer.md) · 1강, 약 15분 | Python 3.9 이상, 모델 호출 없음 |
 
 ## 다른 카테고리와의 연결
 
-- 온톨로지의 저장소 쪽 비교(속성 그래프)는 [Neo4j](../databases/neo4j/README.md)
-- 도구 실행에 쓰는 credential 경계는 [비밀 관리](../secrets-management/README.md)
-- 도구 호출의 오류 관측은 [관측](../observability/README.md)
-- 모델이 기본 실습에 필요하지 않으며, 모델 원리는 [AI 모델 원리](../ai-models/README.md)에서 다룹니다
+- 고객과 주문의 관계를 저장하려면 [Neo4j](../databases/neo4j/README.md)에서 속성 그래프를 살펴보세요.
+- 백엔드 접속 키를 보관하고 교체하는 방법은 [비밀 관리](../secrets-management/README.md)에서 다룹니다.
+- 도구 호출이 느리거나 실패하면 [관측](../observability/README.md)에서 요청 기록을 읽는 법을 확인하세요.
+- 모델이 답변을 생성하는 과정은 [AI 모델 원리](../ai-models/README.md)에서 다룹니다.

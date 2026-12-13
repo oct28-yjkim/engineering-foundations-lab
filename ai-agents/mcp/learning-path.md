@@ -4,13 +4,20 @@
 
 ## 1. 무엇을 배우는가
 
-MCP는 호스트가 외부 도구·리소스·프롬프트와 통신하는 계약입니다. 호스트·클라이언트·서버의 역할, 전송, 도구 스키마와 업무 권한을 나누어 배웁니다. LAB은 모델 없이 합성 재고 서버 하나(`labs/course_server.py`)를 stdio와 127.0.0.1 HTTP로 직접 불러 보며, 모든 예상 출력은 실측값입니다.
+목표에 맞는 경로를 고르세요. 00~07강은 로컬에서 실습합니다.
+
+- **처음 호출할 때** · [00강](lessons/00-overview-first-call.md)에서 목록과 수량을 확인한 뒤 01~02강에서 요청 형식을 읽습니다.
+- **팀 서버를 연결할 때** · [03강 전송](lessons/03-transports-routing.md)과 [04강 권한](lessons/04-authorization-trust.md)을 읽고 [백엔드 온보딩 초안](../mcp-gateway-registry/backend-onboarding.md)에서 스테이징 검증으로 이어 갑니다.
+- **서버가 여러 곳일 때** · [가상 서버 실습](../mcp-gateway-registry/lessons/00-virtual-tools.md)에서 별칭이 어느 창고를 가리키는지 확인합니다.
+- **오류가 발생할 때** · 05~07강에서 재시도, 실행 기록, 규격 호환성을 확인합니다.
 
 ## 2. 첫 실행까지
 
 1. [환경과 선수 조건](environment.md)을 확인합니다. 필요한 것은 bash, Python 3.10 이상, curl, jq입니다(Ubuntu·Amazon Linux 공용).
 2. [00 한눈에 보기](lessons/00-overview-first-call.md)의 LAB 0-1~0-4로 SDK venv를 만들고 첫 호출을 합니다.
-3. 아래 표를 위에서 아래로 진행합니다. 각 강의의 `## 5. LAB` 블록을 터미널 하나에서 차례로 붙여 넣으면 됩니다(앞 블록의 변수가 뒤 블록에 이어짐).
+3. 한 강의의 5절 명령을 같은 터미널에서 순서대로 실행하세요. 앞에서 설정한 변수와 함수를 다음 명령에서도 사용합니다.
+
+<a id="mcp-practice"></a>
 
 ## 3. 강의 → LAB → 완료 증거
 
@@ -27,7 +34,7 @@ MCP는 호스트가 외부 도구·리소스·프롬프트와 통신하는 계�
 
 ## 4. 어디까지 제공되는가
 
-LAB 범위는 합성 서버 하나, 공식 Python SDK 2.3.0, 규격 2026-07-28(비교용 2025-11-25)입니다. 실제 인가 서버·JWT 서명 검증·TLS·프록시·다른 언어 SDK·실제 AI 앱·Tasks/Apps 확장은 강의 설명과 [캡스톤](../../capstones/mcp-tool-boundary-recovery.md)에서 별도 환경으로 다룹니다. LAB 통과는 공식 규격 준수 검사 통과를 뜻하지 않습니다.
+실습 범위는 합성 서버 하나, 공식 Python SDK 2.3.0, 규격 2026-07-28(비교용 2025-11-25)입니다. 실제 인가 서버·JWT 서명 검증·TLS·프록시·다른 언어 SDK·실제 AI 앱·Tasks/Apps 확장은 강의 설명과 [캡스톤](../../capstones/mcp-tool-boundary-recovery.md)에서 별도 환경으로 다룹니다. LAB 통과는 공식 규격 준수 검사 통과를 뜻하지 않습니다.
 
 ## 5. 마치고 다음으로
 
@@ -35,4 +42,4 @@ LAB 범위는 합성 서버 하나, 공식 Python SDK 2.3.0, 규격 2026-07-28(�
 
 [전체 모듈·시간 계획](curriculum.md) · [운영·진단](operations.md) · [평가·완료 기준](assessment.md) · [실행 검증 기록](labs/validation.md)
 
-이 안내의 문서 연결 점검은 제품/GPU/cloud를 새로 실행했다는 뜻이 아닙니다. 실제 수행한 단계와 결과만 자신의 학습 기록에 표시합니다.
+스테이징에서 서버를 등록했다면 [신청·검증 양식](../mcp-gateway-registry/onboarding-checklist.md)에 로컬 실습 결과와 구분해 기록하세요.
