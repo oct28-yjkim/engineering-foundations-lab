@@ -14,6 +14,7 @@
 - **오류 추적** [결제 오류는 어디에 기록될까요?](observability/sentry/lessons/00-overview-first-event.md)
 - **네트워크** [주소를 입력하면 서버에 어떻게 연결될까요?](service-network/basics/00-request-path.md)
 - **AI 연동** [챗봇은 최신 재고를 어떻게 확인할까요?](ai-agents/mcp/lessons/00-overview-first-call.md)
+- **면접 준비** [같은 숫자가 두 번 나와도 Two Sum을 풀 수 있을까요?](job-interview/coding-test/posts/01-two-sum.md)
 
 </div>
 
@@ -21,6 +22,7 @@
 
 ## 새로 올라온 글
 
+- [Job Interview](job-interview/README.md) · [코딩 테스트 12주 과정](job-interview/coding-test/cording-test/CURRICULUM.md) · [기존 풀이 17개](job-interview/coding-test/archive.md) · [부서별 급여 상위 3명](job-interview/sql-test/posts/01-top-three.md)
 - [JSON 형식은 맞는데 왜 반품 접수가 거절될까요?](ai-agents/ai-engineering/lessons/01-structured-output.md) · [AI 엔지니어링 실습 8강](ai-agents/ai-engineering/README.md) · [AI Engineering from Scratch 20단계](ai-agents/ai-engineering/roadmap.md)
 - [이름이 같은 재고 조회 도구 두 개를 어떻게 구별할까요?](ai-agents/mcp-gateway-registry/lessons/00-virtual-tools.md) · [MCP Gateway & Registry 실습](ai-agents/mcp-gateway-registry/README.md) · [GitHub 원본](https://github.com/agentic-community/mcp-gateway-registry)
 - [재고 조회를 4배 빠르게 해도 주문은 왜 그대로일까요?](observability/distributed-performance/lessons/00-orders.md) · [분산 시스템 성능 분석 16강](observability/distributed-performance/README.md) · [Docker 주문 실습](observability/distributed-performance/labs/stack.md)

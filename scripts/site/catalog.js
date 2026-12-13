@@ -12,7 +12,7 @@
     routes: "과정명을 누르면 안내가 열립니다. 공유하는 실습과 상위 과정의 실습은 따로 표시합니다.",
     labs: "정상 기능 이상 실측 " + measured + "개 중 근거 링크 미등록 " + countMissing +
       "개입니다. 링크가 비어 있어도 다른 문서에 기록이 있을 수 있습니다.",
-    lessons: "강의 폴더에서 파일명이 숫자로 시작하는 문서를 한 번씩 셉니다. 공통 강의도 포함합니다."
+    lessons: "과정별 강의와 Job Interview의 면접 연습 글을 찾을 수 있습니다."
   };
   let view;
   function el(tag, text, cls) {

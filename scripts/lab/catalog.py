@@ -74,7 +74,8 @@ def inventory(categories):
         labs[key] = lab_row(key, lab)
     lessons = []
     for _, cat in categories:
-        for path in sorted((ROOT / cat).rglob("lessons/[0-9]*.md")):
+        folder = "posts" if cat == "job-interview" else "lessons"
+        for path in sorted((ROOT / cat).rglob(folder + "/[0-9]*.md")):
             key = path.parent.parent.relative_to(ROOT).as_posix()
             h1 = re.search(r"^# (.+)$", path.read_text(encoding="utf-8"), re.M)
             lessons.append(dict(key=key, cat=cat, file=path.relative_to(ROOT).as_posix(),

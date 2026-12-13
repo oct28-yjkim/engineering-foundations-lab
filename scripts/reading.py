@@ -29,7 +29,7 @@ TERMS = re.compile(
     r'(?:<th>비유</th>\s*<th>실제 뜻</th>|<th>쉬운 말</th>)\s*'
     r'</tr>\s*</thead>\s*<tbody>(.*?)</tbody>\s*</table>)', re.S)
 DIRECTORIES = {"STUDY_GUIDE.md", "foundations/catalog.md", "labs.md"}
-MODULES = {"advanced", "labs", "basics", "extensions", "service-map"}
+MODULES = {"advanced", "labs", "basics", "extensions", "service-map", "posts"}
 OUTLINE_NUMBER = re.compile(r'^(<h[1-6] id="[^"]+">)\d{1,2}(?:[.-]\d{1,2})*\. +', re.M)
 UNIT_NUMBER = re.compile(
     r'^(<h[12] id="[^"]+">)(심화 |RAG |AWS |GCP |Azure )?'

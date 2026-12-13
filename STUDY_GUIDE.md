@@ -14,6 +14,7 @@
 - **[오류와 사용자 행동 살펴보기](#오류와-사용자-행동-살펴보기)** · 관측 / 제품 분석
 - **[서버와 네트워크 이해하기](#서버와-네트워크-이해하기)** · 서비스 네트워킹 / 프로비저닝 / 매니지드 클라우드 운영
 - **[AI를 배우고 앱에 연결하기](#ai를-배우고-앱에-연결하기)** · AI 모델 원리 / MLOps / AI 추론 / AI 에이전트
+- **[면접 준비](#job-interview)** · 코딩 / SQL / 시스템 설계 / 기술 면접 / 복기
 
 ### [운영체제](foundations/operating-systems/README.md)
 
@@ -206,6 +207,18 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | [온톨로지](ai-agents/ontology/learning-path.md) | [같은 주문 번호가 두 줄이면 주문도 두 건일까요?](ai-agents/ontology/lessons/00-overview-first-graph.md) | Python, 일부 실습에 Docker |
 | [RAG 평가](ai-agents/rag-evaluation/README.md) | [반품 규정을 찾았는데 챗봇은 왜 기한을 틀릴까요?](ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) | Python, 모델과 API 없이 실행 |
 | [AI 엔지니어링 실습](ai-agents/ai-engineering/README.md) | [JSON 형식은 맞는데 왜 반품 접수가 거절될까요?](ai-agents/ai-engineering/lessons/01-structured-output.md) | 8강 · Python과 SQLite, 모델 호출 없이 실행 |
+
+## 면접 준비
+
+### [Job Interview](job-interview/README.md)
+
+| 과정 | 처음 풀어 볼 질문 | 실습 준비 |
+| --- | --- | --- |
+| [Coding Test](job-interview/coding-test/README.md) | [같은 숫자가 두 번 나와도 Two Sum을 풀 수 있을까요?](job-interview/coding-test/posts/01-two-sum.md) | Python 3, 12주 과정과 기존 풀이 |
+| [SQL Test](job-interview/sql-test/README.md) | [부서별 급여 3위가 두 명이면 몇 명을 뽑을까요?](job-interview/sql-test/posts/01-top-three.md) | SQLite |
+| [System Design](job-interview/system-design/README.md) | [주문 알림을 재시도하면 같은 문자가 두 번 갈까요?](job-interview/system-design/posts/01-notifications.md) | 종이와 펜 |
+| [기술 면접](job-interview/technical/README.md) | [인덱스가 있는데도 왜 전체 행을 읽을까요?](job-interview/technical/posts/01-index.md) | SQLite |
+| [실전 면접 복기](job-interview/review/README.md) | [틀린 풀이를 다음 면접에서 어떻게 고칠까요?](job-interview/review/posts/01-counterexample.md) | 예시와 복기 양식 |
 
 <a id="실습-뒤에-할-일"></a>
 <a id="운영-지도"></a>

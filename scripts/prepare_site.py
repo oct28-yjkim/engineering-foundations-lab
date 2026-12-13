@@ -40,6 +40,7 @@ GUIDE_FOLDERS = {"operations", "capstones"}
 
 # 학습 지도에 없는 공통 폴더만 경로별로 이름을 지정합니다.
 DIR_TITLES = {
+    "job-interview/coding-test/cording-test": "12주 과정과 원본 자료",
     "capstones": "실전 프로젝트",
     "secrets-management/shared": "공통 강의",
     "databases/shared": "실습 환경",
@@ -57,6 +58,7 @@ DIR_TITLES = {
     "ai-inference/common": "서빙 실습 준비",
 }
 NAME_TITLES = {
+    "posts": "면접 연습",
     "benchmarks": "벤치마크",
     # 코스 안의 공통 폴더
     "lessons": "강의", "labs": "실습", "advanced": "심화", "shared": "공통",
@@ -71,6 +73,7 @@ CATEGORY_ROW = re.compile(r"^### \[([^\]]+)\]\(([\w.-]+)/(?:operating-systems/)?
 COURSE_ROW = re.compile(r"^\|\s*\[([^\]]+)\]\(([\w.-]+)/([\w.-]+)/[\w.-]+\.md\)")
 PROJECT_ROW = re.compile(r"^\|\s*\[([^\]]+)\]\(([\w.-]+\.md)\)")
 PAGE_TITLES = {
+    "job-interview/coding-test/cording-test/templates/review.md": "오답 기록 양식",
     "ai-models/ai-overview.md": "AI 학습 지도",
     "ai-models/roadmap.md": "논문 학습 순서",
     "managed-cloud/learning-path.md": "업무별 학습 순서",
@@ -198,12 +201,30 @@ def write_order_files(cats, courses):
         write_pages(dirpath, lines)
 
 
+def add_solution_previews(root):
+    """원본 파일을 복제해서 관리하지 않고, 배포용 목차에만 코드 보기를 붙인다."""
+    folder = root / "job-interview" / "coding-test"
+    page = folder / "archive.md"
+
+    def preview(match):
+        path = folder / match[1]
+        language = {".go": "go", ".py": "python"}[path.suffix]
+        code = path.read_text(encoding="utf-8").rstrip()
+        return (f'<details markdown="1">\n<summary>원본 코드 보기</summary>\n\n'
+                f'{match[0]}\n\n```{language}\n{code}\n```\n\n</details>')
+
+    body = page.read_text(encoding="utf-8")
+    body = re.sub(r"^\[원본 파일\]\((cording-test/[\w/-]+\.(?:go|py))\)$", preview, body, flags=re.M)
+    page.write_text(body, encoding="utf-8")
+
+
 def main():
     copy_tree()
     cats, courses = navigation()
     if not cats:
         sys.exit("STUDY_GUIDE.md에서 카테고리 제목을 찾지 못했습니다.")
     write_order_files(cats, courses)
+    add_solution_previews(__import__("pathlib").Path(OUT))
     from lab.site import write_labs_page  # PyYAML 필요(mkdocs와 함께 설치됨)
     totals = write_labs_page(__import__("pathlib").Path(OUT), cats, courses)
     os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
