@@ -156,6 +156,7 @@ def write_order_files(cats, courses):
     # mkdocs.yml에 지정한 상단 메뉴 뒤에 과정별 목차를 붙입니다.
     root_nav = ["nav:", "  - ..."]
     root_nav += [f"  - {d}" for _, d in cats]
+    root_nav.append("  - references.md")
     write_pages(OUT, root_nav)
     titles = {d: t for t, d in cats}
     for category, labels in courses.items():

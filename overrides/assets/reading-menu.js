@@ -4,6 +4,7 @@
   if (!sidebar) return;
   const button = sidebar.querySelector(".reading-toggle");
   const menu = sidebar.querySelector("#reading-menu");
+  const resources = menu.querySelector(".reading-resources");
   const wide = window.matchMedia("(min-width: 960px)");
   const expanded = () => button.getAttribute("aria-expanded") === "true";
   const setExpanded = value => button.setAttribute("aria-expanded", String(value));
@@ -64,7 +65,8 @@
       const row = current.getBoundingClientRect();
       const panel = menu.getBoundingClientRect();
       if (row.top < panel.top) menu.scrollTop += row.top - panel.top;
-      if (row.bottom > panel.bottom) menu.scrollTop += row.bottom - panel.bottom;
+      const lowerEdge = resources?.getBoundingClientRect().top ?? panel.bottom;
+      if (row.bottom > lowerEdge) menu.scrollTop += row.bottom - lowerEdge;
     }
   }
   function schedule() {

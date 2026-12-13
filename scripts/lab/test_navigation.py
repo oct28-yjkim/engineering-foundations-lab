@@ -69,7 +69,7 @@ class NavigationTest(unittest.TestCase):
                 for folder, title in labels.items():
                     self.assertEqual(menu(root / group / folder)["title"], title, folder)
             self.assertTrue(site.GUIDE_FOLDERS.isdisjoint(groups))
-            self.assertEqual(menu(root)["nav"], ["...", *groups])
+            self.assertEqual(menu(root)["nav"], ["...", *groups, "references.md"])
             self.assertEqual(menu(root / "capstones")["title"], "실전 프로젝트")
             projects = menu(root / "capstones")["nav"]
             self.assertEqual(projects[0], "README.md")
@@ -81,7 +81,8 @@ class NavigationTest(unittest.TestCase):
         nav = yaml.safe_load(config.split("\ntheme:", 1)[0])
         top = nav["nav"]
         self.assertEqual([next(iter(x)) for x in top if isinstance(x, dict)],
-                         ["홈", "전체 학습 지도"])
+                         ["홈", "전체 학습 지도", "외부 참고 자료"])
+        self.assertEqual(top[-1], {"외부 참고 자료": "references.md"})
         guide = next(x["전체 학습 지도"] for x in top if "전체 학습 지도" in x)
         self.assertEqual(guide, [
             {"과정 찾기": "STUDY_GUIDE.md"},
