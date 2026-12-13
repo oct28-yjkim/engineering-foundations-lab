@@ -87,6 +87,7 @@ class NavigationTest(unittest.TestCase):
         self.assertEqual(guide, [
             {"과정 찾기": "STUDY_GUIDE.md"},
             {"학습자료 목록": "foundations/catalog.md"},
+            {"개념별 학습 경로": "knowledge/index.md"},
             {"기술 글쓰기": ["foundations/README.md"]},
         ])
         for pattern in ("/labs.md", "/operations/**", "/capstones/**", "/foundations/templates/**"):

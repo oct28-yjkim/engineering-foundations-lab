@@ -108,3 +108,4 @@ def write_catalog(out_dir, categories):
     html = (f'<link rel="stylesheet" href="../../assets/catalog-{tag}.css">\n'
             f'<script defer src="../../assets/catalog-{tag}.js"></script>')
     page.write_text(page.read_text(encoding="utf-8").replace("<!-- catalog-assets -->", html), encoding="utf-8")
+    return data
