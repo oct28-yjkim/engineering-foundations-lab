@@ -1,9 +1,9 @@
 # MCP Gateway & Registry 실습 검증 기록
 
-- **목적** · 같은 이름의 도구를 한 목록에 넣을 때 중복을 감지하고, 별칭으로 선택한 창고와 조회 수량을 대조합니다.
+- **목적** · 별칭으로 선택한 창고와 조회 수량을 대조하고 [요청 헤더와 로그인 사용자](#headers)를 구분합니다.
 - **관련 강의** · [00. 두 창고의 재고 조회](../lessons/00-virtual-tools.md)
 - **구조** · 2026-12-13, Ubuntu(WSL) Python 3.12.3에서 [설정 파일](warehouses.json)과 [로컬 모형](inventory.py)을 실행했습니다.
-- **제약** · 창고와 재고는 예시입니다. 실제 MCP 통신, 게이트웨이 배포, 인증과 접근 권한은 검증하지 않았습니다.
+- **제약** · 창고와 계정은 예시입니다. 전체 게이트웨이 배포, MCP 세션 협상, 실제 인증 기관과 운영 권한은 검증 범위에서 제외했습니다.
 
 ## 로컬 실습에서 확인한 결과
 
@@ -27,6 +27,40 @@ python3 -B scripts/lab_run.py ai-agents/mcp-gateway-registry
 ```
 
 [단위 테스트](test_inventory.py) 7개와 강의 명령 블록 3개를 확인했습니다. 이름 중복 사례는 실패를 예상하고 종료 상태와 문구를 함께 검사했습니다. 공통 러너로 출력을 채운 뒤 다시 실행한 결과 출력 불일치와 건너뛴 블록은 모두 0개였습니다.
+
+<a id="headers"></a>
+
+## 요청 헤더와 로그인 사용자 실습
+
+2026-12-13, Ubuntu 24.04(WSL), Python 3.12.3에서 [헤더 처리 가이드](../request-headers.md)의 사례를 두 번 실행했습니다. 두 실행 모두 실제 HTTP POST로 `tools/call` 본문을 전송했습니다. 가상 계정 두 개와 실행할 때마다 새로 만든 임시 인증값을 사용했습니다.
+
+| 확인한 동작 | 백엔드 입구에서 관찰한 값 | 업무 처리 결과 |
+| --- | --- | --- |
+| E · 같은 사용자로 세 번 호출 | `Lab-A01` → `Lab-B02` → 헤더 없음 | 각 요청별 추적값 유지, 생략 시 이전 값 없음 |
+| C · 같은 사번·부서·테넌트를 두 사용자가 전송 | 두 요청 모두 `LAB-000 / demo / sample` | 첫 계정은 `LAB-101 / sales / north`, 둘째는 `LAB-202 / support / south` |
+| 사용자 정보 없이 인증된 호출 | 클라이언트의 쿠키·게이트웨이 인증값·`X-User` 미전달 | 백엔드용 임시 인증값으로 첫 계정 확인 |
+| 로그인 없이 사번만 전송 | 모의 게이트웨이가 401 반환 | 업무 호출 0건 |
+| 클라이언트용 인증값을 백엔드에 직접 제시 | 모의 백엔드가 401 반환 | 업무 호출 0건 |
+
+### 1. Python만으로 실행
+
+저장소 최상위 폴더에서 [헤더 테스트](test_request_headers.py)를 실행합니다. 모의 게이트웨이와 백엔드가 `127.0.0.1`의 임시 포트에서 실행되고 종료됩니다. 다섯 검사 모두 통과했습니다. 위의 전체 단위 테스트 명령에는 창고 7개와 헤더 5개가 포함됩니다.
+
+```bash
+python3 -B ai-agents/mcp-gateway-registry/labs/test_request_headers.py
+```
+
+### 2. Nginx와 원본 필터로 다시 실행
+
+Linux에서 Nginx 실행 파일이 `PATH`에 있어야 합니다. 일반 사용자로 실행합니다. [1.40.0의 원본 파일](https://github.com/agentic-community/mcp-gateway-registry/blob/ce85c150bd00e7db0ba3e1bbf9fe16bc432f6f06/auth_server/server.py)을 준비하고 아래 마지막 경로를 해당 파일 위치로 바꿉니다.
+
+```bash
+python3 -B ai-agents/mcp-gateway-registry/labs/check_nginx_headers.py /path/to/auth_server/server.py
+```
+
+[선택 실습 코드](check_nginx_headers.py)는 임시 설정으로 Nginx를 띄우고 [원본 필터](https://github.com/agentic-community/mcp-gateway-registry/blob/1.40.0/auth_server/server.py#L8601-L8661)와 [교환 성공 후 헤더 처리 부분](https://github.com/agentic-community/mcp-gateway-registry/blob/1.40.0/auth_server/server.py#L10461-L10468)만 분리합니다. 실행할 코드의 SHA-256이 검토한 값과 다르면 중단합니다. Nginx 1.24.0에서 같은 다섯 검사를 통과했습니다. 출력의 `observed`는 백엔드가 받은 가상 입력이고 `effective`는 업무 처리에 사용한 값입니다.
+
+**해석 범위** · Nginx는 헤더 전달에 필요한 지시어만 적용했습니다. 로그인·토큰 교환은 임시 대응표로 재현했고 사번·부서·테넌트를 다시 설정한 부분은 실습용 백엔드 코드입니다. 두 401은 모의 서비스에서 확인한 상태 코드입니다. 실제 환경에서는 [스테이징 확인 절차](../request-headers.md#verify)를 별도로 진행합니다.
 
 ## 실제 등록 후에 확인할 항목
 

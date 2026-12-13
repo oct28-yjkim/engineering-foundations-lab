@@ -1,4 +1,4 @@
-# Python 표준 라이브러리로 실행하며 별도 서비스는 띄우지 않는다.
+# 헤더 테스트는 Python 표준 라이브러리로 임시 루프백 서버를 실행한 뒤 닫는다.
 lab_up() {
   python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' ||
     { echo 'FAIL: Python >=3.9 required'; return 1; }

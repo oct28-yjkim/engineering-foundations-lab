@@ -11,6 +11,7 @@
 | MCP로 도구 하나를 처음 호출합니다. | [MCP 첫 호출](../mcp/lessons/00-overview-first-call.md) | Bash와 Python 3.10 이상, curl, jq |
 | 같은 이름의 도구를 한 주소에 묶습니다. | [00. 이름이 같은 재고 조회 도구 두 개를 어떻게 구별할까요?](lessons/00-virtual-tools.md) | Python 3.9 이상, 약 15분 |
 | 이미 배포한 서버를 게이트웨이에 연결합니다. | [백엔드 온보딩 가이드 초안](backend-onboarding.md) | 테스트 서버, 레지스트리, 등록·권한 설정 담당자 |
+| 요청별 헤더를 전달하고 로그인한 사용자를 확인합니다. | [MCP 요청 헤더 전달과 사용자 확인](request-headers.md) | 로컬 HTTP 실습은 Python 3.9 이상, 원본 필터 검증은 Linux와 Nginx |
 | 팀에 등록을 요청하고 결과를 남깁니다. | [등록 신청서와 검증표](onboarding-checklist.md) | 백엔드 주소, 도구 목록, 테스트 계정 |
 
 ## 실습 준비
