@@ -2,6 +2,14 @@
 
 처음이라면 **Two Sum**부터 풀어 보세요. 숫자 두 개의 합을 찾는 문제로, 반복 횟수를 줄이는 방법과 같은 원소를 두 번 쓰는 실수를 함께 다룹니다.
 
+## LeetCode Top 100 Liked
+
+[100문제 전체 목차](leetcode-top-100/README.md)에서 문제 번호, 제목, 유형이나 난이도로 찾아보세요. 문제마다 풀이를 선택한 이유와 손으로 따라갈 예시, Python 3 코드, 반례를 담았습니다.
+
+- [Two Sum](leetcode-top-100/01-hash/001-two-sum.md)에서 같은 값을 두 번 써야 할 때 위치를 구별합니다.
+- [LRU Cache](leetcode-top-100/07-list/035-lru-cache.md)에서 읽기와 갱신이 퇴출 순서에 미치는 영향을 확인합니다.
+- [Edit Distance](leetcode-top-100/16-grid-dp/095-edit-distance.md)에서 두 단어를 맞추는 최소 편집 횟수를 구합니다.
+
 ## 문제별 해설
 
 - [Two Sum](posts/01-two-sum.md) · 필요한 짝을 한 번에 찾는 해시 테이블

@@ -215,7 +215,7 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
-| [Coding Test](job-interview/coding-test/README.md) | [같은 숫자가 두 번 나와도 Two Sum을 풀 수 있을까요?](job-interview/coding-test/posts/01-two-sum.md) | Python 3, 12주 과정과 기존 풀이 |
+| [Coding Test](job-interview/coding-test/README.md) | [같은 숫자가 두 번 나와도 Two Sum을 풀 수 있을까요?](job-interview/coding-test/posts/01-two-sum.md) | Python 3 · [LeetCode 100문제 풀이](job-interview/coding-test/leetcode-top-100/README.md) · 12주 과정 |
 | [SQL Test](job-interview/sql-test/README.md) | [부서별 급여 3위가 두 명이면 몇 명을 뽑을까요?](job-interview/sql-test/posts/01-top-three.md) | SQLite |
 | [System Design](job-interview/system-design/README.md) | [주문 알림을 재시도하면 같은 문자가 두 번 갈까요?](job-interview/system-design/posts/01-notifications.md) | 종이와 펜 |
 | [기술 면접](job-interview/technical/README.md) | [인덱스가 있는데도 왜 전체 행을 읽을까요?](job-interview/technical/posts/01-index.md) | SQLite |

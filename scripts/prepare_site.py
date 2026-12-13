@@ -42,6 +42,24 @@ GUIDE_FOLDERS = {"operations", "capstones"}
 
 # 학습 지도에 없는 공통 폴더만 경로별로 이름을 지정합니다.
 DIR_TITLES = {
+    "job-interview/coding-test/leetcode-top-100": "LeetCode Top 100 Liked",
+    "job-interview/coding-test/leetcode-top-100/01-hash": "해시",
+    "job-interview/coding-test/leetcode-top-100/02-pointers": "두 포인터",
+    "job-interview/coding-test/leetcode-top-100/03-window": "슬라이딩 윈도우",
+    "job-interview/coding-test/leetcode-top-100/04-subarray": "연속 구간",
+    "job-interview/coding-test/leetcode-top-100/05-array": "배열",
+    "job-interview/coding-test/leetcode-top-100/06-matrix": "행렬",
+    "job-interview/coding-test/leetcode-top-100/07-list": "연결 리스트",
+    "job-interview/coding-test/leetcode-top-100/08-tree": "이진 트리",
+    "job-interview/coding-test/leetcode-top-100/09-graph": "그래프",
+    "job-interview/coding-test/leetcode-top-100/10-backtracking": "백트래킹",
+    "job-interview/coding-test/leetcode-top-100/11-binary-search": "이분 탐색",
+    "job-interview/coding-test/leetcode-top-100/12-stack": "스택",
+    "job-interview/coding-test/leetcode-top-100/13-heap": "힙",
+    "job-interview/coding-test/leetcode-top-100/14-greedy": "그리디",
+    "job-interview/coding-test/leetcode-top-100/15-dp": "동적 계획법",
+    "job-interview/coding-test/leetcode-top-100/16-grid-dp": "다차원 동적 계획법",
+    "job-interview/coding-test/leetcode-top-100/17-tricks": "자료구조와 수학",
     "job-interview/coding-test/cording-test": "12주 과정과 원본 자료",
     "capstones": "실전 프로젝트",
     "secrets-management/shared": "공통 강의",
@@ -222,6 +240,24 @@ def add_solution_previews(root):
     page.write_text(body, encoding="utf-8")
 
 
+def add_leetcode_previews(root):
+    """각 문제의 실행 파일에서 제출 코드와 로컬 테스트를 분리해 게재합니다."""
+    folder = root / "job-interview/coding-test/leetcode-top-100"
+    for page in folder.glob("*/*.md"):
+        source = page.with_suffix(".py").read_text(encoding="utf-8")
+        setup, code = source.split("# 제출 코드\n")
+        solution, tests = code.split("# 로컬 검증\n")
+        helpers = setup.partition("\n")[2].strip()
+        body = page.read_text(encoding="utf-8")
+        check = "### 테스트로 확인하기\n\n"
+        if helpers:
+            check += ('<details markdown="1">\n<summary>로컬 노드 정의 보기</summary>\n\n'
+                      f'```python\n{helpers}\n```\n\n</details>\n\n')
+        check += f"```python\n{tests.strip()}\n```"
+        body = body.replace("<!-- lc:solution -->", f"```python\n{solution.rstrip()}\n```")
+        page.write_text(body.replace("<!-- lc:checks -->", check), encoding="utf-8")
+
+
 def main():
     copy_tree()
     cats, courses = navigation()
@@ -230,6 +266,7 @@ def main():
     write_order_files(cats, courses)
     out = Path(OUT)
     add_solution_previews(out)
+    add_leetcode_previews(out)
     from lab.site import write_labs_page  # PyYAML 필요(mkdocs와 함께 설치됨)
     totals = write_labs_page(out, cats, courses)
     os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)

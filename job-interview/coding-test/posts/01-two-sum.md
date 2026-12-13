@@ -1,5 +1,7 @@
 # Two Sum을 한 번만 훑어서 풀기
 
+[LeetCode 제출 코드와 반례](../leetcode-top-100/01-hash/001-two-sum.md) · [Top 100 전체 목차](../leetcode-top-100/README.md)
+
 `[3, 3]`에서 합이 6인 두 수를 고르면 답은 `[0, 1]`입니다. 값은 같아도 두 숫자의 위치는 다릅니다.
 
 ## 문제와 조건

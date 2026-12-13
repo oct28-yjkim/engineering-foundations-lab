@@ -75,8 +75,13 @@ def inventory(categories):
     lessons = []
     for _, cat in categories:
         folder = "posts" if cat == "job-interview" else "lessons"
-        for path in sorted((ROOT / cat).rglob(folder + "/[0-9]*.md")):
-            key = path.parent.parent.relative_to(ROOT).as_posix()
+        files = sorted((ROOT / cat).rglob(folder + "/[0-9]*.md"))
+        plan = ROOT / cat / "coding-test" / "leetcode-top-100"
+        if cat == "job-interview":
+            files.extend(sorted(plan.glob("*/[0-9]*.md")))
+        for path in files:
+            course = plan.parent if plan in path.parents else path.parent.parent
+            key = course.relative_to(ROOT).as_posix()
             h1 = re.search(r"^# (.+)$", path.read_text(encoding="utf-8"), re.M)
             lessons.append(dict(key=key, cat=cat, file=path.relative_to(ROOT).as_posix(),
                                 course=names.get(key, labs.get(key, {}).get("title", key)),

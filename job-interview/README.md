@@ -4,7 +4,7 @@
 
 ## 분야별 연습
 
-- **[Coding Test](coding-test/README.md)** · [같은 숫자 두 개로 목표 합 만들기](coding-test/posts/01-two-sum.md)
+- **[Coding Test](coding-test/README.md)** · [LeetCode Top 100 Liked 풀이와 해설](coding-test/leetcode-top-100/README.md) · [같은 숫자 두 개로 목표 합 만들기](coding-test/posts/01-two-sum.md)
 - **[SQL Test](sql-test/README.md)** · [부서별 급여 상위 3명과 동점자 처리](sql-test/posts/01-top-three.md)
 - **[System Design](system-design/README.md)** · [주문 알림을 두 번 보내지 않는 방법](system-design/posts/01-notifications.md)
 - **[기술 면접](technical/README.md)** · [인덱스가 있어도 전체 행을 읽는 이유](technical/posts/01-index.md)
