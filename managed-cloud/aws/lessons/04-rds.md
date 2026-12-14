@@ -217,3 +217,7 @@ aws rds describe-db-instances --query 'DBInstances[].DBInstanceIdentifier'   # �
 
 1. 복원본에서 `max(created_at)`이 `T_GOOD`보다 늦은 행이 있을 수 있나요? 왜 그런가요?
 2. `--backup-retention-period 0`으로 만든 인스턴스에서 같은 사고가 나면 무엇으로 복구하나요?
+
+## 장애 전환 기록 판독
+
+클라우드 계정 없이 [관리형 DB 전환 연습](../../../databases/shared/db-practice/managed.md)에서 접속 복구와 첫 주문 성공 시간을 각각 계산하고 읽기 주소를 점검합니다.

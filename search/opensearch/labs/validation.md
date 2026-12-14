@@ -56,3 +56,11 @@ python -B search/opensearch/labs/engine_lab.py --run-local
 ```
 
 실제 runner의 `mode: local_engine`과 `status: PASS`, 신규 index 이름, 최종 문서 6개 oracle을 확인하고 image digest·서버/플러그인·host fingerprint를 보고서에 남깁니다. 실패했다면 stage와 보존 index를 기록하고 검증 상태를 실패/미완료로 유지합니다. healthcheck나 mock PASS로 대체하지 않습니다. 성공해도 단일 노드 합성 fixture만 통과한 것이며 위의 미검증 항목은 자동으로 완료되지 않습니다.
+
+## 추가 실습 검증 기록
+
+2026-12-15 · WSL2 · `run.py os`
+
+- [08. 검색 결과 열두 건과 입력 오류 한 건을 어떻게 구별할까?](../lessons/08-routing-and-ingest.md)
+
+[실습 준비와 실행](../../../databases/shared/db-practice/README.md) · [비교 과제](../../../databases/shared/db-practice/workbook.md) · [실측 기록](../../../databases/shared/db-practice/validation.md)

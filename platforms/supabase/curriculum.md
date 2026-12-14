@@ -38,3 +38,11 @@
 PostgreSQL의 MVCC·RLS·복구를 더 이해하고 싶으면 [PostgreSQL 트랙](../../databases/postgresql/README.md)으로 돌아갑니다. Realtime 알림과 replay 가능한 데이터 파이프라인을 비교할 때 [Kafka 트랙](../../streaming/kafka/README.md)을, 분석 복제를 설계할 때 [ClickHouse 트랙](../../databases/clickhouse/README.md)을 연결합니다. 이 세 트랙 전체 완료를 SU14 시작 조건으로 만들지는 않습니다.
 
 SU14는 두 tenant의 업무 API·파일·재시도·복구를 포함한 작은 2주 결과물입니다. 전체 Supabase·Sentry 앱의 관측·보안·복구 통합은 별도8주 [보안·관측 앱 캡스톤](../../capstones/secure-observable-app.md)으로 확장합니다. 대규모 multi-region, 완전 CDC, 모든 서비스 HA, production 배포는 자동 포함되지 않습니다. 데이터 분석 파이프라인은 [공통 DB 캡스톤](../../capstones/data-pipeline-pg-kafka-ch.md)의 선택 경로입니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [09. 같은 API로 산 주문이 다른 주소에서 늦게 보이는 이유](lessons/09-routing-and-visibility.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

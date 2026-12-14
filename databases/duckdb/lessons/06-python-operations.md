@@ -353,3 +353,5 @@ DROP TABLE lab67_sorted;
 ---
 
 [← 05 메모리·대용량](05-memory.md) · [학습 순서](../learning-path.md) · [코스 개요](../README.md)
+
+다음 강의는 [파일을 하나 더 썼더니 매출이 왜 늘었을까?](07-objects-and-files.md)입니다.

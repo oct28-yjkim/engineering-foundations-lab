@@ -54,3 +54,11 @@ OS01–04는 분석·저장·write, OS05–08은 query·분산 검색, OS09–12
 동료가 임의 query 5개와 문서 ID 최대 10개를 골라 일치/제외/정렬/삭제/권한 원인을 추적할 수 있어야 합니다. 잘못된 구현에서 실패하는 테스트와 정상·실패·수정/복구 실행을 함께 냅니다. 설계만 작성한 실패 조건은 실제 실행 gate를 대신하지 않습니다.
 
 큰 통합은 선택 [8주 검색 품질·복구 캡스톤](../../capstones/search-quality-recovery.md)으로 분리합니다. [실험 보고서](../../foundations/templates/experiment-report.md)와 [장애 기록](../../foundations/templates/incident-review.md)에 corpus/judgment fingerprint, index UUID, principal, query candidate, snapshot/restore 검산 항목을 추가합니다.
+
+## 이어서 실습하기
+
+입력과 관측 위치, 실패 시 대조군, 복구 후 검산, 적용할 수 없는 환경을 각각 1점으로 평가합니다. 성공 로그만 제출하면 검산 점수를 주지 않습니다.
+
+- [08. 검색 결과 열두 건과 입력 오류 한 건을 어떻게 구별할까?](lessons/08-routing-and-ingest.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

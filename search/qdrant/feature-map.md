@@ -52,8 +52,9 @@
 | 스냅샷 | 컬렉션 시점 사본 | 백업·이전·복제 | 같은 호스트면 백업 아님, 별칭 미포함, 이후 쓰기 없음 | [06 LAB 6-3](lessons/06-operations-features.md#lab-6-3-스냅샷-만들고-새-이름으로-복원) |
 | API 키·JWT RBAC | 인증·컬렉션별 권한 | 모든 운영 환경 | 평문 HTTP면 키 노출 → TLS 함께 | [06 LAB 6-4](lessons/06-operations-features.md#lab-6-4-api-키와-jwt-권한) |
 | 샤드·복제본·일관성 | 분산·장애 대비 | 노드 장애에도 읽기·쓰기 | 읽기 `majority`는 전부에 묻음(1.19.1 구현) | [07 LAB 7-2~7-5](lessons/07-distributed.md#5-lab) |
-| `move_shard`·`replicate_shard` | 복제본 수동 이동·추가 | 노드 추가 후 재배치 | 오픈소스는 자동 재배치·리샤딩 없음 | 조사 |
-| 사용자 지정 샤드 키 | tenant별 샤드 | 큰 tenant 격리 | 샤드가 많아지면 관리 비용 | 조사 |
+| 로드 밸런서·READ/WRITE 프록시 | 진입 요청 분산·메서드와 경로별 허용 | 검색과 적재의 정책을 따로 운영 | 샤드와 CPU는 공유하며 쓰기 조건이 그대로 적용됨 | [LAB 7-6](labs/proxy.md) |
+| `move_shard`·`replicate_shard` | 복제본 수동 이동·추가 | 노드 추가 후 재배치 | 피어를 추가한 뒤 실제 이동 여부 확인 | [8-3](lessons/08-placement-and-transfer.md) |
+| 사용자 지정 샤드 키 | tenant별 샤드 | 큰 tenant 격리 | 샤드가 많아지면 관리 비용 | [8-1](lessons/08-placement-and-transfer.md) |
 | 지표·텔레메트리 | `/metrics`, `/telemetry` | 대시보드·경보 | 컬렉션별 지표는 설정 필요 | [운영 관측](operations.md) |
 
 ## 이 코스 밖의 제품·환경

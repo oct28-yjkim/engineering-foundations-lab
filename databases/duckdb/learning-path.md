@@ -58,3 +58,11 @@ DuckDB는 하나의 프로세스 안에서 저장·실행·트랜잭션이 모�
 - 같은 열 지향 분석을 서버·분산으로 확장: [ClickHouse](../clickhouse/learning-path.md)
 - 여러 대가 필요한 규모: [Apache Spark](../../data-processing/spark/learning-path.md)
 - 트랜잭션 DB의 다른 설계(잠금 대기·MVCC·vacuum): [PostgreSQL](../postgresql/learning-path.md)
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [07. 파일을 하나 더 썼더니 매출이 왜 늘었을까?](lessons/07-objects-and-files.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

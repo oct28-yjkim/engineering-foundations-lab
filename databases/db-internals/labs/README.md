@@ -61,3 +61,11 @@ dbi list
 | P4 동시성 제어 | `serial`, `2pl`, `occ`, `mvcc` | 실제 MVCC 저장소, 워터마크, GC |
 
 C++로 직접 구현해 보려면 [BusTub 저장소](https://github.com/cmu-db/bustub)를 받아 과정 홈페이지의 프로젝트 설명을 따르세요. 공개 저장소에는 과제 뼈대만 있고 채점기는 CMU 학생용입니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [16. 사본이 네 개씩인데 왜 두 서버만 가득 찰까?](../lessons/16-placement-and-failure.md)
+
+[실습 준비와 실행](../../shared/db-practice/README.md) · [비교 과제](../../shared/db-practice/workbook.md) · [실측 기록](../../shared/db-practice/validation.md)

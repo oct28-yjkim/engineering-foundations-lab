@@ -79,3 +79,11 @@ snapshot ID+shard status / restore target / lost+stale+unauthorized IDs / RTO+RP
 [평가표](assessment.md)는 정확성 25, 원리·소스 25, 실험·반증 25, 운영·재현성 25점입니다. 총 80점 이상, 모든 영역 15점 이상, 필수 gate를 함께 충족해야 합니다. 모형만 했다면 원리 학습으로, 실제 기준선·사건·회복 관문을 통과했다면 단일 노드 운영으로 기록합니다. CLUSTER-LAB·SECURITY-LAB·ANN-LAB은 별도 상태로 남깁니다.
 
 매 모듈은 업무 질문 → 불변식·실패 모델 → 입력·기대값 → 실행 범위 → 관찰 → 경쟁 가설 → 소스 근거 → 한계 순으로 제출합니다. HTTP 200·cluster green·높은 nDCG 중 어느 하나도 다른 gate를 대신하지 않습니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 검색 결과 열두 건과 입력 오류 한 건을 어떻게 구별할까?](lessons/08-routing-and-ingest.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

@@ -189,3 +189,7 @@ Cloud SQL 인스턴스 이름은 **삭제 후 최대 1주일 재사용 불가**�
 
 1. `activation-policy=NEVER`로 멈춘 동안 나가는 비용은 무엇인가요?
 2. `--retained-transaction-log-days=1`이면 어제 아침으로 PITR이 가능한가요?
+
+## 장애 전환 기록 판독
+
+클라우드 계정 없이 [관리형 DB 전환 연습](../../../databases/shared/db-practice/managed.md)에서 접속 복구와 첫 주문 성공 시간을 각각 계산하고 읽기 주소를 점검합니다.

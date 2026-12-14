@@ -48,3 +48,11 @@ Neo4j는 데이터를 **노드(점)와 관계(선)** 로 저장하는 그래프 
 ## 벤치마크 재현 LAB
 
 [벤치마크 재현 LAB](labs/benchmark.md): LDBC SNB 모양 소셜 그래프로 IS1·IC2·IC9·IC13 지연 분위수를 재고, 인덱스를 지웠을 때 계획과 DB hits가 어떻게 바뀌는지 `PROFILE`로 봅니다. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../benchmarks/README.md)에 있습니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [06. 사과 두 개를 찾았는데 추천 결과에는 왜 하나만 남을까?](lessons/06-routing-and-indexes.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

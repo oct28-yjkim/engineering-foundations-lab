@@ -94,3 +94,11 @@ python3 scripts/lab_run.py databases/duckdb --list     # 실행 계획(건너뛰
 | 대화형 CLI 진입, 03강 터미널 두 개 잠금, Quack 서버, 04강 원격 파일 | `skip` 마커(사유는 `--list`로 확인) |
 
 시간·크기 숫자(실행 시간, spill 양)는 CPU·디스크에 따라 달라집니다. 강의의 값은 4코어 환경의 예시입니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [07. 파일을 하나 더 썼더니 매출이 왜 늘었을까?](../lessons/07-objects-and-files.md)
+
+[실습 준비와 실행](../../shared/db-practice/README.md) · [비교 과제](../../shared/db-practice/workbook.md) · [실측 기록](../../shared/db-practice/validation.md)

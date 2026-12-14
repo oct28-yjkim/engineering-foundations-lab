@@ -37,6 +37,7 @@ lab_up && lab_check      # 단일 노드 기동(127.0.0.1:16333) · 버전·쓰�
 | 단일 노드(1GiB · 2CPU, 인증 없음) | [compose.yaml](compose.yaml) | 00~06 |
 | 인증 컨테이너(API 키·읽기 전용 키·JWT, 127.0.0.1:16336) | `secure_up`이 `docker run`으로 띄움 | 06 |
 | 3노드 분산(16343~16345) | [compose.cluster.yaml](compose.cluster.yaml) | 07 |
+| 3노드와 HAProxy 3개(16343~16350) | [읽기·쓰기 프록시와 API 라우팅](labs/proxy.md) · [자동 실험](labs/proxy/run.py) | 07 이후 선택 LAB 7-6 |
 
 [labs/env.sh](labs/env.sh)의 함수: `lab_up`·`lab_check`·`lab_down`(단일·3노드·인증 컨테이너와 볼륨 삭제), `qd`(REST 호출), `qd_code`(상태 코드·오류만), `qd_new`(새 컬렉션 이름), `qd_fixture`(공통 6개 포인트), `qdx`(컨테이너 안 명령), `cluster_up`·`qc`·`qc_states`·`qc_wait_active`(3노드), `secure_up`·`qds`·`qd_jwt`(인증). 20,000개 합성 데이터 적재와 recall 계산은 [labs/qd_index.py](labs/qd_index.py)가 합니다.
 
@@ -65,3 +66,11 @@ python3 scripts/lab_run.py search/qdrant --mode smoke # lab_up → lab_check →
 - [OpenSearch](../opensearch/README.md): BM25·밀집·하이브리드를 같은 쿼리로 비교합니다. 같은 RRF라도 상수 k가 달라(Qdrant 2, 흔한 기본 60) 점수를 직접 비교할 수 없습니다(05강).
 - [PostgreSQL](../../databases/postgresql/README.md) · [Kafka](../../streaming/kafka/README.md): 원장 DB → 검색 사본의 버전·삭제·재처리. 03강의 `update_filter` 버전 비교가 이어집니다.
 - [LiteLLM](../../ai-inference/litellm/README.md): RAG에서 검색 결과를 모델에 넣는 쪽입니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 네 번째 피어를 추가했는데 사본은 왜 그대로일까?](lessons/08-placement-and-transfer.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

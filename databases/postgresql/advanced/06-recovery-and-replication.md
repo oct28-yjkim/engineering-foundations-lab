@@ -103,7 +103,7 @@ SELECT slot_name, slot_type, active, restart_lsn, confirmed_flush_lsn,
 FROM pg_replication_slots;
 ```
 
-현재 Compose에는 replica가 없습니다. 결과가 0행이면 “지연 0”이 아니라 “해당 연결/slot 없음”으로 해석합니다. 관찰을 위해 필요 없는 slot을 만들지 않습니다.
+기본 Compose에는 대기 서버가 없습니다. [LAB 6-2](../lessons/06-backup-replication.md)는 임시 대기 서버를 띄우고 [09강](../lessons/09-routing-and-replay.md)은 독립 환경에서 논리 구독과 물리 복제를 차례로 실습합니다. 보관 WAL을 사용한 시점 복구는 별도로 구성합니다. 결과가 0행이면 “지연 0”이 아니라 “해당 연결/slot 없음”으로 해석합니다. 관찰을 위해 필요 없는 slot을 만들지 않습니다.
 
 ### T 실험 사양: physical P→S와 logical P→L
 

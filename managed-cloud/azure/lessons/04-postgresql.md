@@ -183,3 +183,7 @@ az postgres flexible-server list -g "$RG" -o table
 
 1. 복원본과 원본을 한 달 내내 같이 켜 두면 무료 750시간으로 충분한가요?
 2. `stop`해 둔 서버가 8일 뒤 비용을 내고 있다면 왜인가요?
+
+## 장애 전환 기록 판독
+
+클라우드 계정 없이 [관리형 DB 전환 연습](../../../databases/shared/db-practice/managed.md)에서 접속 복구와 첫 주문 성공 시간을 각각 계산하고 읽기 주소를 점검합니다.

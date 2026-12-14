@@ -76,3 +76,12 @@ backup manifest / replay boundaries / restored business ledger / measured RPO+RT
 [평가표](assessment.md)는 정확성 25, 원리·소스 25, 실험·반증 25, 운영·재현성 25점입니다. **총 80점 이상·모든 영역 15점 이상·필수 gate 전부 충족**이 선언한 범위의 완료 기준입니다. 모형만 했다면 원리 학습으로, 실제 기준선·사건·회복 관문을 통과했다면 단일 노드 운영으로 표기합니다. RESTORE-LAB·REPLICA-LAB·SECURITY-LAB·BUILD는 각각 별도 상태를 남깁니다.
 
 MY14 안에서 새 다중 클러스터·CDC 플랫폼·클라우드를 모두 구축하지 않습니다. 큰 통합은 선택 [8주 캡스톤](../../capstones/mysql-transaction-recovery.md)으로 진행합니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 주문 이력의 10번은 어느 파티션에 들어갈까?](lessons/08-objects-and-partitions.md)
+- [09. 복제 대기가 끝나지 않으면 주문 조회를 어디로 보낼까?](lessons/09-routing-and-gtid.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

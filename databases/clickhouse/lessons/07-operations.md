@@ -463,3 +463,5 @@ docker compose -f databases/clickhouse/compose.yaml exec -T clickhouse sh -c 'rm
 ---
 
 [← 06 JOIN·집계·근사](06-joins-and-aggregation.md) · [학습 순서](../learning-path.md) · [심화 트랙 →](../advanced/01-foundations-and-types.md)
+
+다음 강의는 [접수 서버는 균등한데 왜 한 샤드만 바쁠까?](08-cluster-operations.md)입니다.

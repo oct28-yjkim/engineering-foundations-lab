@@ -101,3 +101,12 @@ python -B databases/mysql/labs/engine_lab.py --run-local
 실제 출력의 `mode: local_engine`과 `status: PASS`, 신규 `efl_mysql_<UUID>` DB, 계정 2개·주문 4개·잔액 8750/6250 및 제약 오류 oracle을 확인합니다. image digest·서버 설정·실행 로그와 실패 stage를 새 보고서에 남깁니다. healthcheck 성공이나 mock PASS로 대신하지 않습니다.
 
 실패했거나 timeout이 발생하면 namespace를 보존하고 서버의 실제 상태를 별도로 확인합니다. 성공해도 이 작은 단일 세션 fixture만 통과한 것이며 위의 미검증 경계가 자동으로 해소되지는 않습니다.
+
+## 추가 실습 검증 기록
+
+2026-12-15 · WSL2 · `run.py my`
+
+- [08. 주문 이력의 10번은 어느 파티션에 들어갈까?](../lessons/08-objects-and-partitions.md)
+- [09. 복제 대기가 끝나지 않으면 주문 조회를 어디로 보낼까?](../lessons/09-routing-and-gtid.md)
+
+[실습 준비와 실행](../../shared/db-practice/README.md) · [비교 과제](../../shared/db-practice/workbook.md) · [실측 기록](../../shared/db-practice/validation.md)

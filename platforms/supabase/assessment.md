@@ -115,3 +115,11 @@ command 앱의 복원 증거에는 `su_lab_command_ledger`와 `su_lab_task_audit
 5. PostgreSQL restore가 성공한 뒤에도 Storage object·Auth 설정·키·Edge 외부 부작용 중 무엇을 추가 검산해야 하는가?
 
 최종 판정은 점수뿐 아니라 **신뢰 경계·음성 검사·실행 범위의 정직한 표시**를 포함합니다. 통과 범위와 남은 운영/통합 실험을 함께 기록해야 다음 단계로 진행할 수 있습니다.
+
+## 이어서 실습하기
+
+입력과 관측 위치, 실패 시 대조군, 복구 후 검산, 적용할 수 없는 환경을 각각 1점으로 평가합니다. 성공 로그만 제출하면 검산 점수를 주지 않습니다.
+
+- [09. 같은 API로 산 주문이 다른 주소에서 늦게 보이는 이유](lessons/09-routing-and-visibility.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

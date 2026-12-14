@@ -37,3 +37,7 @@ OpenSearch와 Qdrant를 단순 우열로 묶지 않습니다. 필요한 text/vec
 ## 벤치마크
 
 **벤치마크:** [Qdrant 벤치마크 LAB](qdrant/labs/benchmark.md)(ANN-Benchmarks 방식 recall↔QPS)과 [OpenSearch 벤치마크 LAB](opensearch/labs/benchmark.md)(OpenSearch Benchmark). 공통 해설은 [DB 벤치마크 지도](../databases/benchmarks/README.md).
+
+## 데이터베이스 비교 실습
+
+[주문을 저장한 뒤 다른 서버에서 읽기까지](../databases/shared/db-practice/README.md)에서 객체, 복제, 분산 부하와 장애 복구를 함께 확인합니다.

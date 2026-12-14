@@ -40,6 +40,8 @@
 
 ### [데이터베이스](databases/README.md)
 
+[객체와 분산 운영 비교 실습](databases/shared/db-practice/README.md) · 주문 한 건으로 저장 위치, 복제 지연, 장애 전환과 복구를 대조합니다.
+
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
 | [DuckDB](databases/duckdb/learning-path.md) | [주문 파일에서 도시별 매출을 구하려면 어떻게 할까요?](databases/duckdb/lessons/00-overview-first-query.md) | 터미널과 DuckDB, 서버 불필요 |

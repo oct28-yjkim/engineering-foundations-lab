@@ -382,3 +382,5 @@ rm -rf "$MIG" /tmp/sb-projects.dump /tmp/sb-storage.tar
 ---
 
 [← 07 Edge Functions](07-edge-functions.md) · [학습 순서](../learning-path.md) · [강의 목록 →](../README.md#읽는-순서)
+
+다음 강의는 [같은 API로 산 주문이 다른 주소에서 늦게 보이는 이유](09-routing-and-visibility.md)입니다.

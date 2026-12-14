@@ -66,3 +66,12 @@ python3 -B databases/mysql/labs/offline_lab.py --lab all
 ## 벤치마크 재현 LAB
 
 [벤치마크 재현 LAB](labs/benchmark.md): sysbench `oltp_read_write`로 스레드 수에 따른 처리량을 재고, 내구성 설정을 풀어도 빨라지지 않는 CPU 병목을 확인합니다. TPC-C 유사(sysbench-tpcc) 명령 포함. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../benchmarks/README.md)에 있습니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 주문 이력의 10번은 어느 파티션에 들어갈까?](lessons/08-objects-and-partitions.md)
+- [09. 복제 대기가 끝나지 않으면 주문 조회를 어디로 보낼까?](lessons/09-routing-and-gtid.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

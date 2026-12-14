@@ -78,3 +78,12 @@ SQL 자산: [01_exercises.sql](sql/01_exercises.sql)(SQL·운영 기본 문제),
 ## 벤치마크 재현 LAB
 
 [벤치마크 재현 LAB](labs/benchmark.md): pgbench로 TPC-B 유사 부하를 걸고 클라이언트 수·`synchronous_commit`·스케일(행 잠금 경합)을 바꿔 TPS와 p50/p95/p99를 잽니다. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../benchmarks/README.md)에 있습니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 주문 3번은 사라졌는데 다음 번호는 왜 4번일까?](lessons/08-objects-and-ownership.md)
+- [09. 주문을 저장했는데 읽기 서버에는 왜 보이지 않을까?](lessons/09-routing-and-replay.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

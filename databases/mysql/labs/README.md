@@ -148,3 +148,12 @@ python3 -B -m unittest discover -s databases/mysql/labs -p "test_*.py" -v
 | `commit-recovery` | durable marker·ACK 불확실성 | fsync·crash recovery·PITR |
 
 covering lookup 생략은 정적 모형의 계약이며 실제 secondary index 읽기는 visibility 때문에 clustered record를 확인할 수 있습니다. runner mock도 실제 MySQL 실행 증거가 아닙니다. 기존 [검증 기록](validation.md)은 코드 검증의 과거 기록으로 유지합니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 주문 이력의 10번은 어느 파티션에 들어갈까?](../lessons/08-objects-and-partitions.md)
+- [09. 복제 대기가 끝나지 않으면 주문 조회를 어디로 보낼까?](../lessons/09-routing-and-gtid.md)
+
+[실습 준비와 실행](../../shared/db-practice/README.md) · [비교 과제](../../shared/db-practice/workbook.md) · [실측 기록](../../shared/db-practice/validation.md)

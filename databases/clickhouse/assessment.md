@@ -80,3 +80,11 @@
 ## 완료 기록
 
 마지막 보고서에 G1/G2/G3/G4, 프로젝트 A/B/C, source 정적 추적, 동적 프로파일링, cluster 실행, restore 실행을 각각 완료/미완료로 표시합니다. 미검증 항목과 원인을 적고 실제 수행 범위에 맞춰 “단일 노드 심화 완료” 또는 “분산·복구까지 검증 완료”로 표현합니다. 다음 단계는 PostgreSQL 변경의 의미를 ClickHouse까지 보존하는 [실전 프로젝트](../../capstones/data-pipeline-pg-kafka-ch.md)입니다.
+
+## 이어서 실습하기
+
+입력과 관측 위치, 실패 시 대조군, 복구 후 검산, 적용할 수 없는 환경을 각각 1점으로 평가합니다. 성공 로그만 제출하면 검산 점수를 주지 않습니다.
+
+- [08. 접수 서버는 균등한데 왜 한 샤드만 바쁠까?](lessons/08-cluster-operations.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

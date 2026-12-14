@@ -108,3 +108,11 @@ python3 scripts/lab_run.py databases/neo4j --list   # 건너뛰는 블록과 사
 | 대화형 셸, 터미널 두 개 실습, 일부러 오래 도는 쿼리, GDS 플러그인 | `skip` 마커(사유는 `--list`로 확인) |
 
 실행 계획의 세부 숫자(db hits, 시간)는 환경에 따라 다릅니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [06. 사과 두 개를 찾았는데 추천 결과에는 왜 하나만 남을까?](../lessons/06-routing-and-indexes.md)
+
+[실습 준비와 실행](../../shared/db-practice/README.md) · [비교 과제](../../shared/db-practice/workbook.md) · [실측 기록](../../shared/db-practice/validation.md)

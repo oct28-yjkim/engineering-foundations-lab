@@ -24,6 +24,7 @@ Qdrant는 벡터와 페이로드를 함께 저장하고, 거리 함수로 가까
 | 05 | [Query API](lessons/05-query-api.md) | 5-2 RRF·DBSF, 5-3 재순위 | 융합 점수 손계산, 후보 수가 결과 상한인 것 |
 | 06 | [운영 기능](lessons/06-operations-features.md) | 6-1 strict mode, 6-2 별칭, 6-3 스냅샷, 6-4 API 키·JWT | 제한을 끄지 않고 통과시킴, 별칭 되돌리기, 복원본 검산, 401·403 표 |
 | 07 | [분산](lessons/07-distributed.md) | 7-3 노드 정지, 7-4 조건 변경, 7-5 복귀 | `majority` 실패·`quorum` 성공 이유(소스), Dead → Active, 최종 개수 7 |
+| 07 심화 | [읽기·쓰기 프록시와 API 라우팅](labs/proxy.md) | 7-6 직접 접속·공용 LB·두 주소·자동 라우팅 비교 | 접수 피어와 사본 위치를 구분하고 피어·읽기 프록시·쓰기 프록시 장애를 각각 복구 |
 
 한 강의를 끝낼 때마다 `입력 → 예상 → 실제 → 이유 → 제약`을 짧게 적습니다. 강의 끝의 확인 문제를 답을 보기 전에 풀어 봅니다.
 
@@ -33,3 +34,11 @@ Qdrant는 벡터와 페이로드를 함께 저장하고, 거리 함수로 가까
 - 기능별 쓰는 경우와 쓰지 않는 경우: [기능 지도](feature-map.md)
 - 더 깊이: [커리큘럼·연구 과제](curriculum.md)(소스 추적·작은 변경 연구), [고정 소스 읽기](source-reading.md), [평가](assessment.md)
 - 속도까지 재기: [벤치마크 재현 LAB](labs/benchmark.md)
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 네 번째 피어를 추가했는데 사본은 왜 그대로일까?](lessons/08-placement-and-transfer.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

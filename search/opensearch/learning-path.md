@@ -69,3 +69,11 @@ OpenSearch는 분석기·Lucene 세그먼트·샤드·클러스터 관리자가 
 ## 6. 참고 문서
 
 [운영 런북](operations.md) · [평가·완료 기준](assessment.md) · [소스·논문 지도](source-reading.md) · [검증 기록](labs/validation.md)
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 검색 결과 열두 건과 입력 오류 한 건을 어떻게 구별할까?](lessons/08-routing-and-ingest.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

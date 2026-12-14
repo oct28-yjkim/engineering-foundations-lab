@@ -56,3 +56,11 @@ Cypher 블록은 `docker exec -it neo4j-lab cypher-shell -u neo4j -p neo4jlab-pa
 - 같은 질문을 조인으로 풀어 보고 실행 계획 비교: [PostgreSQL](../postgresql/learning-path.md)
 - 벡터 검색과 결합(GraphRAG): [Qdrant](../../search/qdrant/learning-path.md)
 - 가중치 최단 경로·PageRank·커뮤니티 탐지: Neo4j Graph Data Science 문서
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [06. 사과 두 개를 찾았는데 추천 결과에는 왜 하나만 남을까?](lessons/06-routing-and-indexes.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

@@ -81,3 +81,12 @@ postgresql-capstone/
 ## 재평가
 
 실패한 관문은 같은 답을 외워 제출하지 말고 데이터 분포·세션 순서·장애 지점을 하나 바꿔 다시 수행합니다. 수정 전후를 보관하고 원래 설명이 왜 틀렸는지 기록합니다. 고급 검증 이후에도 새 workload·버전·운영 장애에서 이 과정을 반복하는 것이 전문성을 유지하는 방법입니다.
+
+## 이어서 실습하기
+
+입력과 관측 위치, 실패 시 대조군, 복구 후 검산, 적용할 수 없는 환경을 각각 1점으로 평가합니다. 성공 로그만 제출하면 검산 점수를 주지 않습니다.
+
+- [08. 주문 3번은 사라졌는데 다음 번호는 왜 4번일까?](lessons/08-objects-and-ownership.md)
+- [09. 주문을 저장했는데 읽기 서버에는 왜 보이지 않을까?](lessons/09-routing-and-replay.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

@@ -162,3 +162,11 @@ python3 -B -m unittest discover -s search/opensearch/labs -p "test_*.py" -v
 | `hybrid-filter` | RRF·후보 coverage·filter | embedding·HNSW·보안·성능 |
 
 기존 [검증 기록](validation.md)은 보조 코드 검증의 과거 기록으로 보존합니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 검색 결과 열두 건과 입력 오류 한 건을 어떻게 구별할까?](../lessons/08-routing-and-ingest.md)
+
+[실습 준비와 실행](../../../databases/shared/db-practice/README.md) · [비교 과제](../../../databases/shared/db-practice/workbook.md) · [실측 기록](../../../databases/shared/db-practice/validation.md)

@@ -49,3 +49,11 @@ DuckDB는 내 프로그램(CLI, Python) 안에서 라이브러리로 도는 **�
 ## 벤치마크 재현 LAB
 
 [벤치마크 재현 LAB](labs/benchmark.md): db-benchmark groupby 10문항과 ClickHouse와 같은 SSB 데이터로 스레드 수·메모리 DB vs 파일 DB·결과 전송 비용을 잽니다. TPC-H(`tpch` 확장) 경로 포함. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../benchmarks/README.md)에 있습니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [07. 파일을 하나 더 썼더니 매출이 왜 늘었을까?](lessons/07-objects-and-files.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

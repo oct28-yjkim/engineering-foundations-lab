@@ -6,7 +6,7 @@
 
 [커리큘럼](../curriculum.md) · 이전: [MV와 수명 관리](06-materialization-and-lifecycle.md) · 다음: [종합 평가](../assessment.md)
 
-현재 Compose는 단일 노드입니다. 이 강의는 **클러스터·백업·부하 격리 환경의 설계 및 추가 구현 과제**이며 해당 인프라를 이미 제공한다고 주장하지 않습니다. 단일 노드에서 조회 가능한 관찰은 따로 표시합니다. 문서만 읽은 경우 M13–M14 실행 검증은 미완료입니다.
+기본 Compose는 단일 노드입니다. M13의 2샤드·2사본과 Keeper 장애는 [08강](../lessons/08-cluster-operations.md)의 별도 실행기로 검증합니다. 독립 백업 저장소와 부하 격리는 추가 과제입니다. 단일 노드에서 조회 가능한 관찰은 따로 표시합니다. 문서만 읽은 경우 M13–M14 실행 검증은 미완료입니다.
 
 ## M13 분산 경계와 합의 CLUSTER-DESIGN
 
@@ -107,7 +107,7 @@ replication은 가용성을 높이지만 잘못된 DELETE나 논리 오류도 �
 
 ### 추가 구축 과제 A: 독립 복구
 
-1. 백업 destination과 권한, 허용 disk/path 또는 object storage 설정을 구성합니다. 현재 Compose에는 이를 설정하지 않았으므로 바로 실행 가능한 BACKUP 경로를 가정하지 않습니다.
+1. 백업 destination과 권한, 허용 disk/path 또는 object storage 설정을 구성합니다. [07강의 File 백업](../lessons/07-operations.md)은 기본 이미지의 로컬 허용 경로를 씁니다. M14에서는 원본 저장 장치가 사라진 뒤에도 접근할 수 있는 독립 사본으로 복원합니다.
 2. raw·MV target·DDL·계정/권한·설정의 백업 범위를 정의합니다. backup 객체가 비밀정보를 담는지도 구별합니다. source와 target의 시점이 엇갈릴 때 재계산할지 동시점으로 보호할지 정합니다.
 3. `event_id`와 expected aggregate 원장을 별도로 보존하고 성공적으로 확인한 마지막 ingestion 위치를 표시합니다. 외부 replay log의 보관 기간도 RPO에 포함합니다.
 4. 백업 실행 후 독립된 빈 복구 환경에 restore합니다. 원본 볼륨을 복구 환경에 재사용하지 않습니다. 인증, DDL, 행 수, distinct id, 시간 범위, group별 금액, 대표 query와 MV의 신규 insert 반응을 확인합니다.

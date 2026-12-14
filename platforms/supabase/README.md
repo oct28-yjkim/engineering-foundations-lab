@@ -65,3 +65,11 @@ lab_down      # 컨테이너·볼륨 삭제
 ## 안전 규칙
 
 LAB의 비밀번호·JWT 비밀은 [labs/env.sh](labs/env.sh)에 적힌 로컬 전용 값이고 127.0.0.1에만 노출됩니다. 운영 프로젝트에 재사용하지 않습니다. `service_role` 키, refresh token, DB 비밀번호는 Git·스크린샷·로그에 남기지 않습니다. 호스팅 프로젝트를 쓰는 실습은 없으므로 비용이 들지 않습니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [09. 같은 API로 산 주문이 다른 주소에서 늦게 보이는 이유](lessons/09-routing-and-visibility.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

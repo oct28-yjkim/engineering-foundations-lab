@@ -87,3 +87,11 @@ python3 scripts/lab_run.py databases/db-internals            # 전체 강의 실
 python3 scripts/lab_run.py databases/db-internals 03         # 03 강의만
 python3 scripts/lab_run.py databases/db-internals --list     # 실행하지 않고 계획만
 ```
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [16. 사본이 네 개씩인데 왜 두 서버만 가득 찰까?](lessons/16-placement-and-failure.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

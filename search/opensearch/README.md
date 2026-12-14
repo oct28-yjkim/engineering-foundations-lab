@@ -48,3 +48,11 @@ python3 scripts/lab_run.py search/opensearch     # LAB 문서 + 강의 00~07 전
 - 관리형 서비스: Amazon OpenSearch Service는 같은 엔진이지만 노드·스냅샷·보안을 AWS가 관리합니다. [관리형 클라우드 코스](../../managed-cloud/README.md)에서 다룹니다.
 
 큰 통합 과제는 선택 [8주 검색 품질·복구 캡스톤](../../capstones/search-quality-recovery.md), 부하 측정은 [벤치마크 재현 LAB](labs/benchmark.md)과 [DB 벤치마크 지도](../../databases/benchmarks/README.md)에 있습니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 검색 결과 열두 건과 입력 오류 한 건을 어떻게 구별할까?](lessons/08-routing-and-ingest.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

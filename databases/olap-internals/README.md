@@ -60,3 +60,11 @@ olap wcoj                              # 08강: 이진 조인 vs generic join
 | 실습 | 오픈소스 DBMS에 기능을 구현하는 학기 프로젝트 | 실제 엔진에서 측정 + Python 축소판으로 원리 재현 |
 | 논문 | 강의마다 필수·선택 논문 읽고 리뷰 제출 | 필수 논문 링크와 핵심 결론을 본문에 요약 |
 | 범위 | 영상 22개 | 14개 강의로 묶음(같은 주제 영상을 합침) |
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [14. 워커를 늘려도 마지막 조각이 늦는 이유](lessons/14-operators-and-skew.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

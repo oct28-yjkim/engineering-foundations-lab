@@ -74,3 +74,11 @@
 | 실습 | 오픈소스 DBMS에 기능 구현 프로젝트(C++/Rust) | 실제 엔진(DuckDB·ClickHouse) 측정 + 표준 라이브러리 Python 축소판 |
 | 읽기 | 강의마다 필수·선택 논문 | 강의 문서 상단에 필수 논문 링크 |
 | 비용 | 대학 클러스터 | 노트북 또는 4 vCPU 클라우드 VM, 클라우드 비용은 [LAB 안내](labs/README.md#비용) 참고 |
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [14. 워커를 늘려도 마지막 조각이 늦는 이유](lessons/14-operators-and-skew.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

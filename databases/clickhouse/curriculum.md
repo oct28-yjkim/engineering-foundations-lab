@@ -83,3 +83,11 @@ SQL / 설정 / 동시성 / warm-up / 측정 순서 / query_id
 - G4, M13–M14: 분산·운영. 설계 리뷰와 실제 실행을 분리해 기록. 복구 증거 없는 RPO/RTO 달성 주장은 불합격.
 
 출석이나 분량으로 부족한 증거를 대체하지 않습니다. 상세 채점은 [assessment.md](assessment.md)를 사용합니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 접수 서버는 균등한데 왜 한 샤드만 바쁠까?](lessons/08-cluster-operations.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)

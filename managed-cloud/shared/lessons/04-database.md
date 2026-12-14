@@ -142,3 +142,7 @@ PITR은 **원본을 되감지 않습니다.** 새 인스턴스가 생기므로 �
 - [RDS 백업·PITR](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html) · [RDS Multi-AZ](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html) · [RDS PostgreSQL 요금](https://aws.amazon.com/rds/postgresql/pricing/)
 - [Cloud SQL 백업](https://cloud.google.com/sql/docs/postgres/backup-recovery/backups) · [Cloud SQL PITR](https://cloud.google.com/sql/docs/postgres/backup-recovery/pitr) · [Cloud SQL 요금](https://cloud.google.com/sql/pricing)
 - [Azure PostgreSQL 백업·복원](https://learn.microsoft.com/azure/postgresql/flexible-server/concepts-backup-restore) · [고가용성](https://learn.microsoft.com/azure/postgresql/flexible-server/concepts-high-availability) · [무료 계정으로 사용](https://learn.microsoft.com/azure/postgresql/flexible-server/how-to-deploy-on-azure-free-account)
+
+## 장애 전환 기록 판독
+
+클라우드 계정 없이 [관리형 DB 전환 연습](../../../databases/shared/db-practice/managed.md)에서 접속 복구와 첫 주문 성공 시간을 각각 계산하고 읽기 주소를 점검합니다.

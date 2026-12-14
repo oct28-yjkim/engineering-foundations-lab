@@ -111,7 +111,7 @@ flowchart LR
 | `majority` | **전부** | 과반에 있는 것 | **실패** |
 | `all` | 전부 | 전부에 있는 것 | 실패 |
 
-[고정 소스 `execute_read_operation.rs` 89~95행](https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/lib/collection/src/shards/replica_set/execute_read_operation.rs#L89-L95)에서 `Majority`는 필요한 응답 수를 `total_count`(전부)로, `Quorum`은 `total_count / 2 + 1`로 잡습니다. 그런데 같은 버전의 [`consistency_params.rs` 152~154행 주석](https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/lib/collection/src/operations/consistency_params.rs#L152-L154)과 이것으로 만든 OpenAPI 설명은 반대로("majority = N/2+1개에 묻기, quorum = 전부에 묻기") 적혀 있습니다. LAB 7-4의 실측은 소스 코드 쪽과 같습니다. **이름이나 API 설명만 보고 고르지 말고 장애 상태에서 직접 확인합니다.**
+[고정 소스 `execute_read_operation.rs` 89~95행](https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/lib/collection/src/shards/replica_set/execute_read_operation.rs#L89-L95)에서 `Majority`는 필요한 응답 수를 `total_count`(전부)로, `Quorum`은 `total_count / 2 + 1`로 잡습니다. 그런데 같은 버전의 [`consistency_params.rs` 152~154행 주석](https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/lib/collection/src/operations/consistency_params.rs#L152-L154)과 이것으로 만든 OpenAPI 설명은 반대로("majority = N/2+1개에 묻기, quorum = 전부에 묻기") 적혀 있습니다. LAB 7-3의 실측은 소스 코드 쪽과 같습니다. **이름이나 API 설명만 보고 고르지 말고 장애 상태에서 직접 확인합니다.**
 
 ## 3. 동작 흐름
 
@@ -159,7 +159,7 @@ stateDiagram-v2
     PARTIAL --> DEAD: 전송 실패
 ```
 
-LAB 7-4처럼 쓰기가 아예 실패하면(조건 3을 못 채움) 확정된 쓰기가 없으므로 꺼진 피어의 복제본도 Dead가 되지 않고 Active로 보입니다. "피어가 꺼짐"과 "복제본이 Dead"는 다른 신호입니다.
+LAB 7-3처럼 쓰기가 아예 실패하면(조건 3을 못 채움) 확정된 쓰기가 없으므로 꺼진 피어의 복제본도 Dead가 되지 않고 Active로 보입니다. "피어가 꺼짐"과 "복제본이 Dead"는 다른 신호입니다.
 
 ## 4. 기능 한눈에
 
@@ -384,6 +384,14 @@ $QDCC stop > /dev/null 2>&1 && echo '3노드 정지'
 lab_down
 ```
 
+### LAB 7-6. 읽기·쓰기 프록시와 API 라우팅 (선택)
+
+앞에서는 모든 피어가 모든 샤드를 가졌습니다. 이번에는 RF를 2로 두고 사본이 없는 피어에 직접 쓰기와 검색을 요청합니다. 일반 피어가 둘 다 처리할 수 있으므로 요청 분산만 필요하면 공용 로드 밸런서로 시작할 수 있습니다.
+
+[실습 안내와 라우팅 규칙](../labs/proxy.md)에서 공용 주소, 읽기·쓰기 전용 주소 두 개, 한 주소에서 API별로 분기하는 구성을 비교합니다. 첫 요청을 받은 피어와 실제 데이터를 보관하는 피어를 구분하고, 읽기와 삭제가 모두 `POST`일 때 올바른 경로를 확인합니다. 마지막으로 피어와 각 프록시를 따로 정지해 장애 범위를 비교합니다.
+
+07강의 3노드가 정지한 상태에서 저장소 루트의 `python3 search/qdrant/labs/proxy/run.py`로 실행합니다. 기본 러너와 별도로 새 프로젝트를 만들고 정리합니다.
+
 ## 6. 제약사항과 주의점
 
 | 제약 | 이유 | 대처 |
@@ -392,7 +400,7 @@ lab_down
 | `shard_number`는 생성 후 못 바꿈(오픈소스) | 포인트 → 샤드 해시가 샤드 수에 묶임 | 처음에 노드 증설을 고려해 넉넉히(노드 수의 배수) |
 | 쓰기 실패 ≠ 미적용 | 이미 성공한 복제본은 되돌리지 않음 | 같은 ID·같은 값으로 재시도, 결과를 다시 읽어 확인 |
 | 읽기 `majority`는 전부에게 물음 | 1.19.1 구현(문서 설명과 반대) | 장애 중 읽기는 `quorum`이나 숫자. 직접 장애 실험으로 확인 |
-| `write_consistency_factor`를 낮추면 Dead 복제본이 생김 | 일부 없이 확정 | 복귀 후 Active까지 기다리고 검산 |
+| `write_consistency_factor`를 2로 바꿔 쓴 뒤 일부 사본이 Dead | 중단된 사본이 갱신을 놓쳤고 나머지 둘로 쓰기가 확정됨 | 복귀 후 Active까지 기다리고 검산 |
 | Raft는 과반이 필요 | 3노드에서 2개가 꺼지면 메타데이터 변경 불가 | 노드는 홀수(3·5), 서로 다른 장애 영역에 |
 | 피어 포트 6335는 인증 없음 | 노드 간 내부 통신 | 외부 미공개, 네트워크 정책으로 격리 |
 | 같은 호스트의 컨테이너 3개 | LAB 편의 | 운영은 노드를 다른 호스트·가용 영역에. 쿠버네티스는 공식 Helm 차트 |
@@ -450,3 +458,5 @@ lab_down
 오픈소스는 기존 샤드를 자동으로 옮기지 않습니다. `move_shard`·`replicate_shard`로 직접 배치를 바꿔야 합니다. 샤드 수가 노드 수보다 적으면 옮길 샤드도 부족하니 처음에 샤드 수를 넉넉히 잡습니다.
 
 </details>
+
+다음 강의는 [네 번째 피어를 추가했는데 사본은 왜 그대로일까?](08-placement-and-transfer.md)입니다.

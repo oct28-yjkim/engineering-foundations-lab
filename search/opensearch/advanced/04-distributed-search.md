@@ -9,6 +9,8 @@
 
 [커리큘럼](../curriculum.md) · [소스 지도](../source-reading.md) · [실습 안내](../labs/README.md)
 
+[3→4노드 확장과 한 노드 중단](../labs/scaling-incidents.md), [접수 경로와 입력 오류 분리](../lessons/08-routing-and-ingest.md)를 먼저 수행합니다. 세그먼트 복제와 관리자 과반 상실은 별도 시나리오입니다.
+
 제공 LOCAL-ENGINE은 단일 노드·작은 fixture입니다. 이 강의의 다중 shard·replica·PIT·장애 주입은 별도 구현이며, CPU `distributed-topk`는 후보와 집계의 단순 모형입니다. 단일 프로세스의 목록 병합을 실제 coordinator·network·quorum 실험으로 부르지 않습니다.
 
 <a id="os07"></a>

@@ -1,5 +1,23 @@
 # Qdrant LAB 검증 기록
 
+## 2026-12-14 선택 LAB 7-6 실측
+
+[읽기·쓰기 프록시 실험](proxy.md)을 WSL2 Ubuntu 24.04.2, Python 3.12.3, Docker Engine 28.0.1, Compose 2.33.1에서 실행했다. Qdrant 1.19.1 피어 세 개와 HAProxy 3.2.28 컨테이너 세 개를 사용했다. `python3 search/qdrant/labs/proxy/run.py --pause`에서 두 번의 입력을 즉시 진행한 실행은 이미지 준비 후 약 43초 걸렸다.
+
+| 검증 항목 | 관찰 결과 |
+| --- | --- |
+| 사본이 없는 피어 | B는 qdrant1과 qdrant2에 배치됐다. qdrant3에 보낸 쓰기와 검색으로 ID 7을 확인했다. |
+| 경로별 각 12건 | qdrant1에 직접 보내면 읽기와 쓰기 모두 12/0/0이었다. 공용, 프록시 두 주소, 한 주소의 경로 분기는 각각 4/4/4였다. |
+| 경로 검사 | ID 55를 넣고 POST 검색·삭제·재조회를 했다. 읽기 포트의 갱신과 삭제, 쓰기 포트의 검색, 라우터의 관리 API 요청을 모두 403으로 거부했다. |
+| qdrant1 중단 | 헬스 체크 반영 후 0/6/6으로 분산됐다. A의 ID 99 쓰기는 성공했고 B의 ID 9 쓰기는 qdrant2에서 HTTP 500을 반환했다. |
+| 피어 복귀 | A 사본 6개와 B 사본 2개가 Active로 돌아왔다. ID 9에 같은 값을 다시 보내고 `consistency=all`로 ID·벡터·페이로드를 검산했다. |
+| reader 중단과 복귀 | 자동 경로의 검색 503, 쓰기 200, 공용 검색 200. 복귀 후 자동 경로의 상위 ID는 101, 99, 3이었다. |
+| writer 중단과 복귀 | 자동 경로의 쓰기 503, 검색 200, ID 102 미조회. 복귀 후 새 쓰기 200, 상위 ID 102, 101, 99를 확인하고 실습 프로젝트를 정리했다. |
+
+별도 실행에서 실습서의 curl 명령도 두 멈춤 시점에 검증했다. 정상 시 포트 순서대로 검색은 200·200·403·200, 쓰기는 403·200·200이었다. 피어 한 대를 정지한 뒤 진단 CSV에서 DOWN 1개와 UP 2개를 확인했고 라우터의 검색에서 reader 헤더와 ID 99를 확인했다.
+
+초기 구성에서는 피어 정지 시 HAProxy의 20초 대기 한도가 먼저 만료돼 504를 받았다. 이 응답을 Qdrant의 WCF 검증 성공으로 세지 않았다. 실습용 Compose에서 DNS 재시도 시간을 줄이고 프록시의 대기 한도를 늘린 뒤 Qdrant 피어 헤더와 JSON 오류를 함께 확인했다. 이 수치는 실습 환경에 맞춘 값이다. 접수 분포는 새 연결을 쓰는 순차 REST 요청의 결과다. gRPC, 장기 연결, 처리량, TLS, 다중 호스트 환경은 검증 범위에서 제외했다.
+
 ## 2026-12-06 강의 표준 재작성 뒤 실측
 
 Ubuntu 24.04(커널 6.18), Docker 29.9, `qdrant/qdrant:v1.19.1`(commit 6ab21ca)에서 `python3 scripts/lab_run.py search/qdrant`가 전부 통과했습니다. 강의 00~07의 expect 블록 44개(07강 `lab_down` 1개는 skip), lab_up·lab_check·lab_down 포함 57초. 이미지는 미리 받아 둔 상태입니다.
@@ -84,3 +102,11 @@ docker compose -f search/qdrant/compose.cluster.yaml config --services
 - 인증·TLS·JWT/tenant 인가, remote backup·host/AZ 손실·partition·upgrade/reshard
 
 기능 설명과 실행 절차가 제공돼도 실측은 별도 관문입니다. [기능 지도](../feature-map.md)의 E/R 항목은 추가 환경·구현 또는 조사 과제이며 자동 제공으로 해석하지 않습니다. 회사 리소스·credential·사용자 데이터에는 접근하지 않았습니다.
+
+## 추가 실습 검증 기록
+
+2026-12-15 · WSL2 · `run.py qd`
+
+- [08. 네 번째 피어를 추가했는데 사본은 왜 그대로일까?](../lessons/08-placement-and-transfer.md)
+
+[실습 준비와 실행](../../../databases/shared/db-practice/README.md) · [비교 과제](../../../databases/shared/db-practice/workbook.md) · [실측 기록](../../../databases/shared/db-practice/validation.md)

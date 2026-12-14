@@ -113,3 +113,7 @@ MySQL과 PostgreSQL을 비교할 때는 clustered row/secondary lookup과 heap/T
 | [실전 프로젝트](../capstones/README.md) | PG → Kafka → CH, MySQL 트랜잭션 연구 |
 
 [전체 카테고리 지도](../STUDY_GUIDE.md#카테고리-지도)
+
+## 데이터베이스 비교 실습
+
+[주문을 저장한 뒤 다른 서버에서 읽기까지](shared/db-practice/README.md)에서 객체, 복제, 분산 부하와 장애 복구를 함께 확인합니다.

@@ -40,3 +40,11 @@
 - [실험 보고서](../../foundations/templates/experiment-report.md)와 [사건 보고서](../../foundations/templates/incident-report.md)에 query/corpus fingerprint·collection/schema·실행 버전·원시 결과·제한 조치·회복 정답·미검증 항목을 첨부합니다. 실사용 문서·token·snapshot 원문은 올리지 않습니다.
 
 QD14는 기존 환경의 한 검색 경로를 대상으로 한 변경과 두 실패를 검증하는 2주 연구입니다. 임베딩 모델 학습·다중 region·전체 RAG 서비스를 한꺼번에 새로 만들지 않습니다. 성능 개선이 tenant 누출이나 삭제 부활을 동반하면 점수와 관계없이 미통과입니다.
+
+## 이어서 실습하기
+
+입력과 관측 위치, 실패 시 대조군, 복구 후 검산, 적용할 수 없는 환경을 각각 1점으로 평가합니다. 성공 로그만 제출하면 검산 점수를 주지 않습니다.
+
+- [08. 네 번째 피어를 추가했는데 사본은 왜 그대로일까?](lessons/08-placement-and-transfer.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

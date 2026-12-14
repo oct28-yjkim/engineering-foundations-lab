@@ -380,3 +380,5 @@ MATCH (a:Account) DETACH DELETE a;
 ---
 
 [← 04 경로·추천](04-paths.md) · [학습 순서](../learning-path.md) · [코스 개요](../README.md)
+
+다음 강의는 [사과 두 개를 찾았는데 추천 결과에는 왜 하나만 남을까?](06-routing-and-indexes.md)입니다.

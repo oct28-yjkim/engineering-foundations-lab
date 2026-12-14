@@ -13,7 +13,7 @@
 | QD01 / 1–2 | [01 벡터·거리](lessons/01-vectors-distance.md) LAB 1-1~1-4 | 거리·차원·이름의 계약은 무엇을 막고 무엇을 못 막나 | 거리별 손계산 표, 오류 3종, "같은 차원 ≠ 같은 의미 공간" 반례 |
 | QD02 / 3–4 | [02 페이로드·필터](lessons/02-payload-filter.md) LAB 2-1~2-4 | 필터 정답 집합을 어떻게 독립적으로 만드나 | 필터 8개 이상의 예상/실제 ID, nested 반례, 타입 계약 |
 | QD03 / 5–6 | [03 쓰기 경로](lessons/03-write-path-storage.md) LAB 3-1~3-3 | 응답·적용·검색·내구성은 각각 언제인가 | 정상/중복/늦은 재전송/미확정 네 원장, `update_filter` 버전 정책 |
-| QD04 / 7–8 | [03 쓰기 경로](lessons/03-write-path-storage.md) LAB 3-5 | 옵티마이저가 밀렸을 때 무엇을 보나 | 적재 중 `status`·`indexed_vectors_count`·세그먼트 수 시간선, 경쟁 가설 3개 |
+| QD04 / 7–8 | [03 쓰기 경로](lessons/03-write-path-storage.md) LAB 3-5 · [8-2 적재 시간선](lessons/08-placement-and-transfer.md) | 옵티마이저가 밀렸을 때 무엇을 보나 | 적재 중 `status`·`indexed_vectors_count`·세그먼트 수 시간선, 경쟁 가설 3개 |
 | QD05 / 9–10 | [04 HNSW](lessons/04-hnsw-quantization.md) LAB 4-1~4-3 | 필터 선택도별로 HNSW·풀 스캔 중 무엇이 쓰이나 | 선택도 3구간 × recall·지연, 인덱스 사용 증거와 추론 구분 |
 | QD06 / 11–12 | [04 양자화](lessons/04-hnsw-quantization.md) LAB 4-4 | 품질·지연·메모리의 균형점 | scalar·binary × rescore·oversampling 표, cold/warm 순서 |
 | QD07 / 13–14 | [05 Query API](lessons/05-query-api.md) LAB 5-1~5-3 | 하이브리드가 단일 검색보다 나은 조건 | dense·sparse·rrf·dbsf recall 비교, 두 목록 모두 놓친 정답 반례 |
@@ -21,7 +21,7 @@
 | QD09 / 17–18 | [06 운영](lessons/06-operations-features.md) LAB 6-1·6-4 | 비용 제한과 권한 경계 | strict mode 거부·회복, 관리자/읽기/JWT × 읽기/쓰기/관리 행렬 |
 | QD10 / 19–20 | [06 운영](lessons/06-operations-features.md) LAB 6-2·6-3 | 모델 교체·복구 절차 | 별칭 전환 원장, 스냅샷 시점·복원 검산, RPO·RTO 정의 |
 | QD11 / 21–22 | [07 분산](lessons/07-distributed.md) LAB 7-1~7-4 | 메타데이터 합의와 데이터 복제의 차이 | 설정별 예상/실제 쓰기·읽기 결과, 소스 근거 |
-| QD12 / 23–24 | [07 분산](lessons/07-distributed.md) LAB 7-5 | 노드 추가·이동·복구 | `move_shard`·`replicate_shard` 전후 배치도, 전송 중 검색 정합 |
+| QD12 / 23–24 | [07 분산](lessons/07-distributed.md) LAB 7-5 · [프록시 LAB 7-6](labs/proxy.md) | 노드 복귀·읽기/쓰기 라우팅·확장 | 피어별 접수 건수와 피어·프록시 장애별 결과. [8-3 이동·복제](lessons/08-placement-and-transfer.md) 전후의 배치도와 ID·벡터 대조. 실제 전송과 갱신이 겹치는지는 별도 관찰 |
 | QD13 / 25–26 | [고정 소스 읽기](source-reading.md) | API 결과에서 구현의 실패 분기까지 | 함수 5개·자료구조 2개·거부 분기 1개, 실제 LAB 입출력과 연결 |
 | QD14 / 27–28 | 아래 연구 과제 | 한 경로·한 변경·두 실패 | 독립 정답, 정상→문제→조치→회복 시간선, 한계 |
 
@@ -67,3 +67,11 @@ latency interval+units / errors+timeouts / snapshot target / recovery gates / no
 - G4 QD13–14: 소스 가설을 재현 가능한 반례와 연결하고 실패·미확인·재현 불가도 보고합니다.
 
 [평가표](assessment.md)의 총 80점 이상·모든 영역 15/25 이상·선언한 범위의 필수 gate를 함께 충족합니다. 단일 노드, 분산, 보안, 대규모 ANN, Cloud 기능은 별도 완료 상태입니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 네 번째 피어를 추가했는데 사본은 왜 그대로일까?](lessons/08-placement-and-transfer.md)
+
+[실습 준비와 실행](../../databases/shared/db-practice/README.md) · [비교 과제](../../databases/shared/db-practice/workbook.md) · [실측 기록](../../databases/shared/db-practice/validation.md)

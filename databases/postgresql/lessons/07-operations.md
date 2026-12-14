@@ -327,3 +327,5 @@ pg -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_
 ---
 
 [← 06 백업과 복제](06-backup-replication.md) · [학습 순서](../learning-path.md) · [심화 트랙 →](../learning-path.md#4-심화-트랙)
+
+다음 강의는 [주문 3번은 사라졌는데 다음 번호는 왜 4번일까?](08-objects-and-ownership.md)입니다.

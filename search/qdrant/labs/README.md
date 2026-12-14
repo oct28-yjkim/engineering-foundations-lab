@@ -35,8 +35,11 @@ lab_check     # 버전 1.19.1, 포트 16333 확인
 | [05](../lessons/05-query-api.md) | 5-1~5-6 | dense·sparse, RRF·DBSF, 재순위, group_by, recommend, formula | 단일 |
 | [06](../lessons/06-operations-features.md) | 6-1~6-4 | strict mode, 별칭 전환, 스냅샷 복원, API 키·JWT | 단일 + 인증 컨테이너 |
 | [07](../lessons/07-distributed.md) | 7-1~7-5 | 3노드 피어, 샤드×복제본, 노드 정지 중 쓰기·읽기 일관성, 복귀 | 3노드 |
+| [07 심화](proxy.md) | 7-6 | 공용 LB·READ/WRITE 프록시·API 경로 분기와 개별 장애 | 3노드 + HAProxy 3개, 별도 실행 |
 
 07강은 `compose.cluster.yaml`의 독립 3노드(호스트 포트 16343~16345, 컨테이너 합계 3GiB·3CPU)를 씁니다. 단일 노드 파일과 합치지 않습니다.
+
+[LAB 7-6](proxy.md)은 07강 서버를 종료한 뒤 `python3 search/qdrant/labs/proxy/run.py`로 따로 실행합니다. 기본 강의 러너에는 포함되지 않습니다.
 
 ## 3. 러너로 한 번에 확인
 
@@ -91,3 +94,11 @@ lab_down      # 단일 노드·3노드·인증 컨테이너와 볼륨을 지우�
 | [advanced.md](advanced.md) | 옛 "고급 기능" 절차가 어느 강의 LAB으로 옮겨졌는지 안내 |
 | [cluster.md](cluster.md) | 옛 "3노드" 절차가 07강으로 옮겨졌음을 안내 |
 | [validation.md](validation.md) | 실측 기록 |
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 네 번째 피어를 추가했는데 사본은 왜 그대로일까?](../lessons/08-placement-and-transfer.md)
+
+[실습 준비와 실행](../../../databases/shared/db-practice/README.md) · [비교 과제](../../../databases/shared/db-practice/workbook.md) · [실측 기록](../../../databases/shared/db-practice/validation.md)

@@ -544,3 +544,5 @@ os_api GET '/_cluster/settings?flat_settings=true' | jq -c .persistent
 ---
 
 [← 06 벡터·하이브리드](06-vector-hybrid.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
+다음 강의는 [검색 결과 열두 건과 입력 오류 한 건을 어떻게 구별할까?](08-routing-and-ingest.md)입니다.

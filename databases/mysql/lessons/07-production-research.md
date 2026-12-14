@@ -432,3 +432,5 @@ lab_down
 ---
 
 [← 06 binlog·GTID·복제](06-binlog-replication.md) · [학습 순서](../learning-path.md) · [평가·완료 확인 →](../assessment.md)
+
+다음 강의는 [주문 이력의 10번은 어느 파티션에 들어갈까?](08-objects-and-partitions.md)입니다.

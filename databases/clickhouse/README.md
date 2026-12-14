@@ -118,3 +118,11 @@ docker compose -f databases/clickhouse/compose.yaml exec -T clickhouse clickhous
 ## 벤치마크 재현 LAB
 
 [벤치마크 재현 LAB](labs/benchmark.md): 공식 SSB `lineorder_flat` 13쿼리를 ClickBench 규칙(3회, cold/hot)으로 실행하고 SF1·SF10, `max_threads`에 따른 시간과 읽은 행 수를 비교합니다. 공식 벤치마크 소개와 결과 읽는 법은 [DB 벤치마크 지도](../benchmarks/README.md)에 있습니다.
+
+## 이어서 실습하기
+
+기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
+
+- [08. 접수 서버는 균등한데 왜 한 샤드만 바쁠까?](lessons/08-cluster-operations.md)
+
+[실습 준비와 실행](../shared/db-practice/README.md) · [비교 과제](../shared/db-practice/workbook.md) · [실측 기록](../shared/db-practice/validation.md)
