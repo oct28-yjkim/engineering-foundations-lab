@@ -1,6 +1,7 @@
 """MkDocs 화면에 공통 글 서식을 적용한다. 원본과 실습 블록, 절 주소는 유지한다."""
 from html import unescape
-from pathlib import PurePosixPath
+import json
+from pathlib import Path, PurePosixPath
 import re
 
 
@@ -29,6 +30,8 @@ TERMS = re.compile(
     r'(?:<th>비유</th>\s*<th>실제 뜻</th>|<th>쉬운 말</th>)\s*'
     r'</tr>\s*</thead>\s*<tbody>(.*?)</tbody>\s*</table>)', re.S)
 DIRECTORIES = {"STUDY_GUIDE.md", "foundations/catalog.md", "labs.md"}
+# 1536 × 1024 원화의 지명 중심과 폭, 작은 화면용 번호 중심. 인쇄된 번호 순서로 관리한다.
+MAP_PLACES = json.loads(Path(__file__).with_name("site").joinpath("study-map.json").read_text(encoding="utf-8"))
 MODULES = {"advanced", "labs", "basics", "extensions", "service-map", "posts"}
 OUTLINE_NUMBER = re.compile(r'^(<h[1-6] id="[^"]+">)\d{1,2}(?:[.-]\d{1,2})*\. +', re.M)
 UNIT_NUMBER = re.compile(
@@ -53,11 +56,26 @@ def unnumber_headings(html, path):
     return OUTLINE_NUMBER.sub(r'\1', html)
 
 
+def map_location(path):
+    """학습 분야와 별개인 공통 문서는 전체 지도로 연결한다."""
+    category = path.parts[0]
+    if category not in MAP_PLACES or (category == "foundations" and (
+            len(path.parts) < 3 or path.parts[1] not in {"operating-systems", "posix-linux", "numa", "acceleration"})):
+        return None
+    x, y = MAP_PLACES[category][:2]
+    return dict(x=round(x / 1536 * 100, 2), y=round(y / 1024 * 100, 2),
+                key=path.parent.as_posix())
+
+
 def context(page, files, path, number):
     """주제와 과정명은 탐색 메뉴에서 읽고 강의가 지정한 이름은 존중한다."""
     meta = page.meta
     meta.setdefault("template", "reading.html")
     meta["reading_wide"] = path.as_posix() in DIRECTORIES
+    if path.as_posix() == "STUDY_GUIDE.md":
+        meta["map_places"] = list(MAP_PLACES.items())
+    elif location := map_location(path):
+        meta["map_location"] = location
     if meta["reading_wide"] or page.is_homepage:
         return
     parents = [item.title for item in reversed(list(page.ancestors))]

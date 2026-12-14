@@ -1,5 +1,5 @@
 """공통 강의 화면과 링크 보존 규칙을 MkDocs 설치 없이 검사한다."""
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import sys
 from types import SimpleNamespace as Item
 import unittest
@@ -9,6 +9,33 @@ import reading  # noqa: E402
 
 
 class ReadingTest(unittest.TestCase):
+    def test_map_positions_and_course_shortcuts(self):
+        import prepare_site
+        from lab.catalog import read_routes
+
+        guide = Path(prepare_site.ROOT, "STUDY_GUIDE.md").read_text(encoding="utf-8")
+        self.assertEqual(list(reading.MAP_PLACES), [key for _, key in prepare_site.read_guide()[0]])
+        _, meta, _ = self.render("STUDY_GUIDE.md", "")
+        self.assertEqual(meta["map_places"], list(reading.MAP_PLACES.items()))
+        for route in read_routes(guide):
+            for source in (route["entry"], route["first"]):
+                location = reading.map_location(PurePosixPath(source))
+                # OpenBao와 Vault의 공통 첫 글은 같은 분야를 가리킨다.
+                key = route["cat"] + "/shared" if "/shared/" in source else route["key"]
+                self.assertTrue((location["key"] + "/").startswith(key + "/"), source)
+        for path in ("foundations/catalog.md", "foundations/templates/README.md", "labs.md"):
+            self.assertIsNone(reading.map_location(PurePosixPath(path)))
+
+    def test_map_targets_fit_and_do_not_overlap(self):
+        boxes = []
+        for key, (x, y, width, sx, sy) in reading.MAP_PLACES.items():
+            self.assertTrue(width / 2 < x < 1536 - width / 2 and 25 < y < 999, key)
+            self.assertTrue(66 < sx < 1470 and 66 < sy < 958, key)
+            for px, py, pw, psx, psy in boxes:
+                self.assertTrue(abs(y - py) >= 50 or abs(x - px) >= (width + pw) / 2, key)
+                self.assertGreater((sx - psx)**2 + (sy - psy)**2, 132**2, key)
+            boxes.append((x, y, width, sx, sy))
+
     def render(self, path, body, meta=None):
         section = Item(id="1-쉬운-말로-먼저", title="1. 쉬운 말로 먼저")
         page = Item(file=Item(src_uri=path), meta=meta or {}, is_homepage=path == "README.md",
