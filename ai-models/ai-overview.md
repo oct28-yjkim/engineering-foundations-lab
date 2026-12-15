@@ -41,6 +41,18 @@ ML/DL에는 작은 모델의 실제 fitting/학습을 포함하며, LLM의 기�
 
 MCP의 기준은 protocol 2026-07-28, SDK 2.3.0입니다. 2025-11-25 handshake는 비교 과정이며 현재 stateless core와 섞지 않습니다. [버전 계약](../ai-agents/mcp/compatibility.md)과 [실험 검증 범위](../ai-agents/mcp/labs/validation.md)를 확인합니다.
 
+## 주제별로 골라 읽는 AI 교재
+
+[GeekNews의 AI 기술 서적 토론](https://news.hada.io/topic?id=38849)에서 소개된 자료 다섯 가지입니다. 지금 실습에서 막힌 부분에 맞춰 골라 보세요.
+
+| 궁금한 점 | 교재와 실습 코드 | 먼저 해 볼 일 |
+| --- | --- | --- |
+| 수식이 어떻게 코드가 될까요? | [Alice’s Adventures in a Differentiable Wonderland](https://www.sscardapane.it/alice-book/) | 6장에서 손으로 구한 기울기와 자동미분 결과를 비교해 보세요. |
+| 신경망의 출력은 어떻게 달라질까요? | [Understanding Deep Learning](https://udlbook.github.io/udlbook/) | 3장 노트북에서 활성화 함수를 바꾸고 그래프가 어떻게 달라지는지 살펴보세요. |
+| 학습 도구가 대신 해 주는 일은 무엇일까요? | [Dive into Deep Learning](https://d2l.ai/) | 선형 회귀를 직접 구현한 코드와 라이브러리로 작성한 코드를 나란히 읽어 보세요. |
+| 언어 모델은 문장을 어떻게 읽을까요? | [Build a Large Language Model (From Scratch)](https://github.com/rasbt/LLMs-from-scratch) | 2장 코드로 문장을 토큰으로 나눠 보세요. PyTorch가 낯설다면 부록 A부터 읽어도 좋습니다. |
+| 문맥이 길어지면 메모리가 얼마나 더 필요할까요? | [How To Scale Your Model](https://jax-ml.github.io/scaling-book/) | 7장의 추론 예제에서 입력 토큰 수를 두 배로 늘려 KV 캐시 크기를 계산해 보세요. |
+
 ## 기존 기술과 연결할 질문
 
 **[vLLM](../ai-inference/vllm/README.md) · [llm-d](../ai-inference/llm-d/README.md)**는 각각 **8회·약 20시간 기본 실습**입니다. vLLM은 설치·실제 completion/streaming·scheduler/KV·성능·오류/복구, llm-d는 전용 kind·실제 router+공식 simulator·pool/replica·prefix/load 선택·진단을 배웁니다. **[GPT-2 연결 6회](../ai-inference/vllm/gpt2/README.md)**에는 직접 causal attention 모델의 CPU 학습, HF weight 변환·logits parity, vLLM 서빙과 [llm-d 실모델 배포](../ai-inference/llm-d/gpt2.md)를 제공합니다. [공통 경로](../ai-inference/common/README.md)에서 GPU가 필요한 단계와 simulator/CPU 단계를 구분하고 [실제 검증](../ai-inference/common/validation.md)을 확인합니다.
