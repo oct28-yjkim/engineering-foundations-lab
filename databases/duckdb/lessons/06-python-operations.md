@@ -294,7 +294,7 @@ duckdb shop.duckdb -c "CREATE TABLE customers AS FROM read_parquet('backup_today
 
 ### LAB 6-7. 사건 6 — "날짜 조회가 느려요" (정렬, 선택)
 
-날짜를 기준으로 정렬한 복사본에서 읽는 행 그룹 수가 줄어드는지 확인합니다. 실행 계획에서 `Row Groups Scanned`를 비교하세요.
+날짜를 기준으로 정렬한 사본에서 읽는 행 그룹 수가 줄어드는지 확인합니다. 실행 계획에서 `Row Groups Scanned`를 비교하세요.
 
 같은 `shop.duckdb`에서 실행합니다. 정렬 비용과 조회 비용을 섞지 않도록 테이블을 만든 뒤 두 조회만 비교합니다.
 

@@ -18,6 +18,8 @@
 | 설정 | DB parameter group |
 | 운영 기록 | RDS events, pending maintenance actions |
 
+## 2. 구조와 실습 비용 {#2-실습-비용}
+
 **그림 4-1. 물리 구조: RDS 인스턴스와 보이지 않는 백업 저장소**
 
 ```mermaid
@@ -40,7 +42,7 @@ flowchart LR
     DB -->|"직접"| SNAP["수동 스냅샷"]
 ```
 
-## 2. 실습 비용
+### 실습 비용
 
 | 리소스 | 요금(us-east-1) | 무료 혜택 | 공식 요금 |
 | --- | --- | --- | --- |
@@ -52,7 +54,29 @@ flowchart LR
 
 원본 1개 + 복원 1개를 1시간씩 쓰면 약 **$0.05**입니다. 생성·복원 대기 시간(각 10분 안팎)도 과금 시간에 들어갑니다.
 
-## 3. 준비
+## 3. 장애 전환 흐름과 준비 {#3-준비}
+
+비용 없이 연습하려면 [관리형 DB 전환 기록](../../../databases/shared/db-practice/managed.md)을 사용합니다. 아래 시간은 합성 기록의 값입니다. 이 경로에서는 이후의 클라우드 생성 명령을 실행하지 않습니다.
+
+**그림 4-3. 동작 흐름: 연결 복구와 주문 확인 시점**
+
+```mermaid
+sequenceDiagram
+    participant A as 주문 앱
+    participant B as RDS 작성자 주소
+    participant C as 승격된 DB
+    Note over A,B: 시점 0, 기존 세션 단절
+    A->>B: 작성자 주소에 다시 연결
+    B-->>A: 시점 2, 연결 성공
+    A->>C: 새 세션으로 쓰기 역할과 요청 키 9 확인
+    C-->>A: 시점 5, 주문 한 건과 금액 700 확인
+```
+
+Multi-AZ DB 인스턴스 구성에서는 대기 서버로 평상시 읽기 부하를 보낼 수 없습니다. 읽을 수 있는 대기 서버가 둘인 Multi-AZ DB 클러스터라면 전환 뒤 작성자 주소와 읽기 주소가 가리키는 대상을 따로 확인합니다.
+
+연결 복구만 측정하면 업무가 복구되기까지의 3단위가 빠집니다. 주문 9번의 응답을 받지 못했다면 같은 키와 금액으로 원장을 먼저 대조하세요. 아래 유료 실습의 인스턴스 재시작·시점 복구와 이 기록의 장애 전환을 별도로 평가합니다.
+
+### 클라우드 실습 준비
 
 <!-- lab: paid tier=cloud -->
 ```bash
@@ -217,7 +241,3 @@ aws rds describe-db-instances --query 'DBInstances[].DBInstanceIdentifier'   # �
 
 1. 복원본에서 `max(created_at)`이 `T_GOOD`보다 늦은 행이 있을 수 있나요? 왜 그런가요?
 2. `--backup-retention-period 0`으로 만든 인스턴스에서 같은 사고가 나면 무엇으로 복구하나요?
-
-## 장애 전환 기록 판독
-
-클라우드 계정 없이 [관리형 DB 전환 연습](../../../databases/shared/db-practice/managed.md)에서 접속 복구와 첫 주문 성공 시간을 각각 계산하고 읽기 주소를 점검합니다.
