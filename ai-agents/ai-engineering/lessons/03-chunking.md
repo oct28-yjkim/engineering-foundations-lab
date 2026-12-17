@@ -1,5 +1,7 @@
 # 03. 반품 기한이 왜 제목과 다른 조각에 들어갔을까요?
 
+**서점 챗봇으로 배우는 RAG · 08편**　[← 07편](../../rag/lessons/07-pdf.md) · [RAG 60편 목차](../../rag/README.md) · [09편 →](../../rag/lessons/09-parent.md)
+
 [← 02강](02-context.md) · [과정 안내](../README.md) · [04강 →](04-reranking.md)
 
 “행사 상품”이라는 글자는 두 번째 조각에 있고 “3일”은 세 번째에 있습니다. 검색기가 두 번째 조각을 정확히 골랐습니다. **그 조각만 보고 반품 기한을 말할 수 있을까요?**
@@ -149,3 +151,6 @@ python3 -B ai-agents/ai-engineering/labs/shop.py clause
 ---
 
 [← 02강](02-context.md) · [과정 안내](../README.md) · [04강 →](04-reranking.md)
+
+
+**서점 챗봇으로 배우는 RAG · 08편**　[← 07편](../../rag/lessons/07-pdf.md) · [RAG 60편 목차](../../rag/README.md) · [09편 →](../../rag/lessons/09-parent.md)

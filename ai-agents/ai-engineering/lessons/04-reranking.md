@@ -1,5 +1,7 @@
 # 04. 정답이 검색됐는데 왜 두 번째 줄에 있을까요?
 
+**서점 챗봇으로 배우는 RAG · 23편**　[← 22편](../../rag/lessons/22-hyde.md) · [RAG 60편 목차](../../rag/README.md) · [24편 →](../../rag/lessons/24-cross.md)
+
 [← 03강](03-chunking.md) · [과정 안내](../README.md) · [05강 →](05-evaluation.md)
 
 ‘행사 상품 반품 신청 기한’으로 검색했더니 일반 상품 7일이 먼저 나왔습니다. 행사 상품 3일도 바로 아래에 있습니다. 두 조항이 **질문과 몇 단어씩 겹치는지** 손으로 세어 보세요.
@@ -150,3 +152,6 @@ after P1
 ---
 
 [← 03강](03-chunking.md) · [과정 안내](../README.md) · [05강 →](05-evaluation.md)
+
+
+**서점 챗봇으로 배우는 RAG · 23편**　[← 22편](../../rag/lessons/22-hyde.md) · [RAG 60편 목차](../../rag/README.md) · [24편 →](../../rag/lessons/24-cross.md)

@@ -1,5 +1,7 @@
 # RAG 01. 행사 도서의 반품 기한이 왜 다시 7일로 나올까요?
 
+**서점 챗봇으로 배우는 RAG · 10편**　[← 09편](../../rag/lessons/09-parent.md) · [RAG 60편 목차](../../rag/README.md) · [11편 →](../../rag/lessons/11-korean.md)
+
 [← RAG 00](00-retrieval-and-answer.md) · [과정 안내](../README.md) · [검색 순위 →](../../ai-engineering/lessons/04-reranking.md)
 
 행사 도서를 산 고객이 반품 기한을 물었습니다. 검색 결과 첫 줄에는 분명히 ‘행사 도서, 7일’이라고 적혀 있습니다. 이번 주문에는 3일 규정이 적용됩니다. **상품은 맞는데 무엇을 더 확인해야 할까요?**
@@ -151,3 +153,6 @@ pool=3 hits=- decision=review
 [AWS 20강](../../../managed-cloud/aws/lessons/20-bedrock-sagemaker.md)과 연결할 때는 검색 결과 ID와 최종 인용 ID를 따로 기록하세요.
 
 [실습 검증 기록](../labs/validation.md) · [← RAG 00](00-retrieval-and-answer.md) · [과정 안내](../README.md) · [검색 순위 →](../../ai-engineering/lessons/04-reranking.md)
+
+
+**서점 챗봇으로 배우는 RAG · 10편**　[← 09편](../../rag/lessons/09-parent.md) · [RAG 60편 목차](../../rag/README.md) · [11편 →](../../rag/lessons/11-korean.md)

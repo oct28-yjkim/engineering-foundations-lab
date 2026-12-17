@@ -1,0 +1,98 @@
+# RAG 49. 삭제한 상담 기록은 검색 인덱스와 로그에서도 사라질까요?
+
+[← 48편](48-updates.md) · [RAG 60편 목차](../README.md) · [50편 →](50-cache.md)
+
+상담 기록을 삭제했습니다. 검색에는 보이지 않는데 한 주 전 백업을 복원하자 요약문에 다시 나타납니다. 삭제가 도달해야 할 곳을 어디서 확인할 수 있을까요?
+
+**10부 · 접근 권한과 데이터 관리　|　삭제 전파**
+
+## 1. 원문에서 만들어진 자료를 따라갑니다 { #1-쉬운-말로-먼저 }
+
+원본 ID로 조각, 벡터, 요약과 캐시를 추적할 수 있게 생성 관계를 남깁니다. 여러 문서가 한 요약에 기여했다면 그중 하나만 지워도 기존 요약을 그대로 제공할 수 없습니다. 접근을 중단하고 남은 자료로 다시 만드는 절차가 필요합니다.
+
+## 2. 구조
+
+**그림 49-1. 물리 구조: 서비스에서 각 역할을 맡는 구성 요소**
+
+```mermaid
+flowchart TB
+    subgraph SYS["서비스 구성 예시"]
+    X["원문 보관소"] --- Y["파생 관계 저장소"]
+    Y --- Z["검색과 캐시 서버"]
+    end
+```
+
+**그림 49-2. 논리 구조: 무효화할 대상**
+
+```mermaid
+flowchart LR
+    A["원본 D1 삭제"] --> B["직접 만든 조각과 벡터"]
+    A --> C["공유 요약과 캐시"]
+    B --> D["무효화할 대상"]
+    C --> D
+```
+
+## 3. 동작 흐름
+
+조각에서 벡터로, 요약에서 답변 캐시로 이어지는 간선을 따라갑니다. 방문한 대상을 다시 처리하지 않도록 집합에 넣습니다. 이 실습은 영향을 받는 항목만 계산합니다.
+
+**그림 49-3. 동작 흐름: 무효화와 재생성 범위 기록**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 입력
+    participant B as 삭제 전파
+    participant C as 결과
+    A->>B: 삭제 대상 원본 확인
+    B->>B: 하위 참조 순회
+    B->>C: 무효화와 재생성 범위 기록
+```
+
+## 4. LAB
+
+D2도 요약에 사용됐습니다. 원본 D2 자체가 삭제 대상에 들어가는지 보세요.
+
+[실행 방법](../README.md#run) · Python 3.9 이상
+
+```bash
+python3 - <<'PY'
+children = {"D1": ["C1"], "D2": ["C2"], "C1": ["V1", "S"],
+            "C2": ["S"], "S": ["cache"]}
+pending, stale = ["D1"], set()
+while pending:
+    key = pending.pop()
+    if key not in stale:
+        stale.add(key)
+        pending.extend(children.get(key, []))
+print(sorted(stale))
+PY
+```
+
+**실행 결과**
+
+<!-- lab: expect match=exact -->
+```text
+['C1', 'D1', 'S', 'V1', 'cache']
+```
+
+공유 요약 S와 캐시는 다시 만들어야 하지만 C2와 D2는 여기에 없습니다. 복원할 때도 복원 시점 이후의 삭제 기록을 재적용한 뒤 제공을 재개해야 합니다.
+
+## 5. 제약과 점검 방법
+
+이 목록에 연결되지 않은 로그나 내보내기 파일은 빠집니다. 원문을 로그에 남길 필요가 있는지 먼저 검토하고 보존 기간과 접근 정책을 별도로 관리합니다. 목록 계산만으로 물리적 삭제가 검증되지는 않습니다.
+
+## 확인 문제
+
+<details>
+<summary>삭제한 문서가 검색 결과에서 안 보이면 충분할까요?</summary>
+<p>직접 조회, 요약, 캐시와 복원본도 점검해야 합니다. 결과가 순위 밖으로 밀렸을 가능성도 있습니다.</p>
+</details>
+
+## 더 읽기
+
+[문서 분할 실습](../../ai-engineering/lessons/03-chunking.md) · [검색 품질과 복구 프로젝트](../../../capstones/search-quality-recovery.md) · [OWASP 벡터와 임베딩 위험](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/) · [OWASP 로그 관리](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+
+---
+
+[← 48편](48-updates.md) · [RAG 60편 목차](../README.md) · [50편 →](50-cache.md)

@@ -1,0 +1,102 @@
+# RAG 56. 사내 위키 챗봇은 부서 이동을 어떻게 반영할까요?
+
+[← 55편](55-rollout.md) · [RAG 60편 목차](../README.md) · [57편 →](57-incidents.md)
+
+월요일까지 물류팀에서 일한 지원이 화요일 고객지원팀으로 이동했습니다. 어제 열었던 위키 문서가 추천 검색어에 아직 남아 있습니다. 어느 경로가 이전 부서 권한을 쓰고 있는지 찾아봅시다.
+
+**12부 · 분야별 프로젝트　|　사내 위키**
+
+## 1. 한 사람을 시간에 따라 검사합니다 { #1-쉬운-말로-먼저 }
+
+프로젝트의 입력은 문서별 허용 부서, 사용자별 소속 변경 기록, 변경 전 캐시입니다. 기대값은 테스트 담당자가 별도로 적습니다. 부서 이동으로 읽을 수 없게 된 문서뿐 아니라 새로 보여야 하는 문서도 확인해야 합니다.
+
+## 2. 구조
+
+**그림 56-1. 물리 구조: 서비스에서 각 역할을 맡는 구성 요소**
+
+```mermaid
+flowchart TB
+    subgraph SYS["서비스 구성 예시"]
+    X["인사 정보 서비스"] --- Y["위키 검색 API"]
+    Y --- Z["부서별 결과 캐시"]
+    end
+```
+
+**그림 56-2. 논리 구조: 노출과 누락 확인**
+
+```mermaid
+flowchart LR
+    A["사용자 한 명의 부서 이동"] --> B["이전 검색 캐시"]
+    A --> C["현재 허용 문서 목록"]
+    B --> D["노출과 누락 확인"]
+    C --> D
+```
+
+## 3. 동작 흐름
+
+공통 규정 H는 양쪽 모두 볼 수 있습니다. 물류 문서 L과 상담 문서 C는 해당 부서에만 허용합니다. 이동 전 캐시가 남아 있다고 가정하고 현재 권한으로 한 번 거른 결과와 새로 검색한 결과를 비교합니다.
+
+**그림 56-3. 동작 흐름: 현재 범위로 다시 검색**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 입력
+    participant B as 사내 위키
+    participant C as 결과
+    A->>B: 소속 변경 확인
+    B->>B: 이전 후보의 노출 검사
+    B->>C: 현재 범위로 다시 검색
+```
+
+## 4. LAB
+
+캐시에서 금지된 문서를 지우기만 하면 새 부서의 문서가 나타날까요?
+
+[실행 방법](../README.md#run) · Python 3.9 이상
+
+```bash
+python3 - <<'PY'
+acl = {"H": {"물류", "상담"}, "L": {"물류"}, "C": {"상담"}}
+def visible(team):
+    return {doc for doc, teams in acl.items() if team in teams}
+
+cached = visible("물류")
+current = visible("상담")
+expected = {"H", "C"}
+print("노출 위험", sorted(cached - expected))
+print("필터만 적용", sorted(cached & current))
+print("재검색", sorted(current))
+assert current == expected
+PY
+```
+
+**실행 결과**
+
+<!-- lab: expect match=exact -->
+```text
+노출 위험 ['L']
+필터만 적용 ['H']
+재검색 ['C', 'H']
+```
+
+L을 제거해도 H만 남습니다. 캐시를 폐기하고 현재 범위에서 다시 검색해야 C를 찾을 수 있습니다. 누출이 사라졌다는 사실만으로 새 권한의 검색 품질까지 확인되지는 않습니다.
+
+## 5. 제약과 점검 방법
+
+완성할 산출물은 변경 전후의 검색 ID, 제목, 추천어, 인용과 원문 접근 결과를 적은 권한표입니다. 부서 겸임과 퇴사도 추가합니다. 이 집합 실험은 실제 인증 시스템에서 권한이 전파되는 시간을 측정하지 않습니다.
+
+## 확인 문제
+
+<details>
+<summary>부서 정보가 아직 갱신되지 않은 서버가 있다면?</summary>
+<p>권한 버전을 확인하지 못하는 동안 민감한 조회를 멈추고 재검증합니다. 변경 시각부터 모든 경로에 반영될 때까지 따로 측정합니다.</p>
+</details>
+
+## 더 읽기
+
+[검색 품질과 복구 프로젝트](../../../capstones/search-quality-recovery.md) · [OWASP 벡터와 임베딩 위험](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/) · [OWASP 접근 권한 확인](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+
+---
+
+[← 55편](55-rollout.md) · [RAG 60편 목차](../README.md) · [57편 →](57-incidents.md)

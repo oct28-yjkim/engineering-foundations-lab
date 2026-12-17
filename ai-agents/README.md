@@ -6,6 +6,8 @@
 
 ## 지금 하려는 일부터 시작하기
 
+[서점 챗봇으로 배우는 RAG](rag/README.md)에서 문서 세 줄로 [첫 검색기](rag/lessons/03-python.md)를 만들고, [답변이 틀린 이유](rag/README.md#debug)를 단계별로 찾아보세요.
+
 한 사례로 검색과 도구 실행을 함께 배우려면 [AI 엔지니어링 실습 9강](ai-engineering/README.md)을 읽어 보세요. [AI Engineering from Scratch 학습 지도](ai-engineering/roadmap.md)와 [원문 542편의 한국어 목차](ai-engineering/catalog.md)도 함께 볼 수 있습니다.
 
 | 하려는 일 | 먼저 열 문서 | 확인할 결과 |
@@ -22,6 +24,7 @@
 | [MCP](mcp/README.md) | [입문 1강과 기본 7강](mcp/learning-path.md) · 심화 14모듈, 28주 | [Python 3.10 이상, Bash, curl, jq](mcp/environment.md) |
 | [MCP Gateway & Registry](mcp-gateway-registry/README.md) | 로컬 실습 1강, 약 15분 · 별도 온보딩 안내 | 실습은 Python 3.9 이상, 실제 등록은 테스트 환경과 권한 필요 |
 | [온톨로지](ontology/README.md) | [고객·주문·상품의 관계](ontology/learning-path.md) · 8강, 약 20시간 | [Python, Fuseki 실습은 Docker](ontology/labs/README.md) |
+| [서점 챗봇으로 배우는 RAG](rag/README.md) | [첫 질문](rag/lessons/01-first.md)부터 [검색과 인용 검증](rag/lessons/60-finale.md)까지 60편 | Python 3.9 이상, 기본 예제는 API 호출 없음 |
 | [RAG 평가](rag-evaluation/README.md) | [반품 규정과 답변 비교](rag-evaluation/lessons/00-retrieval-and-answer.md) → [규정 버전 선택](rag-evaluation/lessons/01-metadata.md) · 2강 | Python 3.9 이상, 모델 호출 없음 |
 | [AI 엔지니어링 실습](ai-engineering/README.md) | [반품 요청 검증](ai-engineering/lessons/01-structured-output.md)부터 [영수증 금액 검산](ai-engineering/lessons/09-receipt.md)까지 9강 | Python 3.9 이상과 SQLite |
 

@@ -1,0 +1,97 @@
+# RAG 09. 한 문장으로 찾고 한 절을 통째로 읽히면 어떨까요?
+
+[← 08편](../../ai-engineering/lessons/03-chunking.md) · [RAG 60편 목차](../README.md) · [10편 →](../../rag-evaluation/lessons/01-metadata.md)
+
+“행사 상품은 3일 안에 반품할 수 있습니다.” 바로 다음 줄에 “단, 개봉한 음반은 제외합니다.”가 있습니다. 첫 문장만 정확히 찾은 챗봇이 개봉한 음반도 받겠다고 하면 어디를 고쳐야 할까요?
+
+**2부 · 문서 수집과 분할　|　부모와 자식 조각**
+
+## 1. 검색 단위와 읽기 단위 { #1-쉬운-말로-먼저 }
+
+청크는 검색할 수 있게 나눈 문서 조각입니다. 짧은 문장은 주제가 뚜렷하지만 앞뒤 조건을 잃기 쉽습니다. 긴 절은 조건이 풍부하지만 여러 주제가 섞입니다. 자식 문장에 부모 절의 ID를 달아 두면 문장은 작게 찾고 모델에는 해당 절을 넓게 보여 줄 수 있습니다.
+
+## 2. 구조
+
+**그림 09-1. 물리 구조: 서비스에서 각 역할을 맡는 구성 요소**
+
+```mermaid
+flowchart TB
+    subgraph SYS["서비스 구성 예시"]
+    X["검색 API"] --- Y["문장 인덱스"]
+    Y --- Z["절 단위 원문 저장소"]
+    end
+```
+
+**그림 09-2. 논리 구조: 예외 포함 여부**
+
+```mermaid
+flowchart LR
+    A["반품 기한 질문"] --> B["일치한 문장만 읽기"]
+    A --> C["부모 절까지 확장"]
+    B --> D["예외 포함 여부"]
+    C --> D
+```
+
+## 3. 동작 흐름
+
+고정 길이로 자를 때 길이가 4이고 겹침이 1이면 시작점은 3씩 이동합니다. 경계 근처 낱말은 두 번 들어갑니다. 반면 부모 절 확장은 검색을 마친 뒤에 일어나므로 같은 부모에 속한 두 문장이 뽑혔을 때 부모를 한 번만 가져올 수 있습니다.
+
+**그림 09-3. 동작 흐름: 예외와 길이 비교**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 입력
+    participant B as 부모와 자식 조각
+    participant C as 결과
+    A->>B: 작은 문장 검색
+    B->>B: 같은 버전의 부모 절 확인
+    B->>C: 예외와 길이 비교
+```
+
+## 4. LAB
+
+예외를 포함하기 위해 추가로 읽는 어절 수를 확인해 보세요.
+
+[실행 방법](../README.md#run) · Python 3.9 이상
+
+```bash
+python3 - <<'PY'
+sections = {"반품": ["행사 상품 반품 3일", "단 개봉한 음반 제외"],
+            "배송": ["택배 배송 2일"]}
+hits = [(p, sentence) for p, lines in sections.items()
+        for sentence in lines if "3일" in sentence]
+for parent, child in hits:
+    for text in (child, " ".join(sections[parent])):
+        print(len(text.split()), "제외" in text, text)
+PY
+```
+
+**실행 결과**
+
+<!-- lab: expect match=exact -->
+```text
+4 False 행사 상품 반품 3일
+8 True 행사 상품 반품 3일 단 개봉한 음반 제외
+```
+
+입력은 네 어절에서 여덟 어절로 늘어납니다. 더 중요한 변화는 ‘제외’가 들어왔다는 점입니다. 확대할 조각을 고를 때 평균 길이와 함께 예외 조건을 잃은 질문 수도 기록합니다.
+
+## 5. 제약과 점검 방법
+
+부모가 약관 전체라면 입력 예산을 금세 소진합니다. 소제목 단위로 한도를 두고 필요한 이웃만 더하세요. 다른 버전이나 공개 범위의 부모를 붙이지 않도록 부모 조회 시점에도 확인합니다.
+
+## 확인 문제
+
+<details>
+<summary>겹침을 계속 늘리면 충분할까요?</summary>
+<p>한 조항 길이보다 멀리 떨어진 예외는 여전히 놓칠 수 있고 같은 문장이 여러 검색 자리를 차지합니다. 참조 조항을 직접 연결하는 방법도 비교하세요.</p>
+</details>
+
+## 더 읽기
+
+[문서 분할 실습](../../ai-engineering/lessons/03-chunking.md) · [버전별 규정 검색](../../rag-evaluation/lessons/01-metadata.md)
+
+---
+
+[← 08편](../../ai-engineering/lessons/03-chunking.md) · [RAG 60편 목차](../README.md) · [10편 →](../../rag-evaluation/lessons/01-metadata.md)

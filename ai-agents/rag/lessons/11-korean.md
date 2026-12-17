@@ -1,0 +1,100 @@
+# RAG 11. ‘반품기한’과 ‘반품 기한’은 같은 단어일까요?
+
+[← 10편](../../rag-evaluation/lessons/01-metadata.md) · [RAG 60편 목차](../README.md) · [12편 →](12-bm25.md)
+
+‘반품기한’을 복사해서 찾으면 0건인데 ‘반품 기한’에는 결과가 있습니다. 고객이 글자를 틀린 것도 아닌데 검색기가 못 찾은 단어는 무엇일까요?
+
+**3부 · 한국어 검색과 임베딩　|　한국어 분석과 역인덱스**
+
+## 1. 문서에서 단어로, 단어에서 문서로 { #1-쉬운-말로-먼저 }
+
+문서별 단어 목록을 뒤집어 단어마다 등장한 문서 번호를 적으면 역인덱스가 됩니다. 검색할 때도 질문을 단어로 바꿉니다. 양쪽 분석 규칙이 다르면 질문의 ‘반품기한’이 저장된 ‘반품’, ‘기한’과 만나지 못합니다.
+
+## 2. 구조
+
+**그림 11-1. 물리 구조: 서비스에서 각 역할을 맡는 구성 요소**
+
+```mermaid
+flowchart TB
+    subgraph SYS["서비스 구성 예시"]
+    X["문서 수집기"] --- Y["한국어 분석기"]
+    Y --- Z["검색 인덱스"]
+    end
+```
+
+**그림 11-2. 논리 구조: 일치한 문서 번호**
+
+```mermaid
+flowchart LR
+    A["반품기한은"] --> B["공백만 구분"]
+    A --> C["조사와 복합어 분석"]
+    B --> D["일치한 문서 번호"]
+    C --> D
+```
+
+## 3. 동작 흐름
+
+한국어 분석기에서는 조사 분리와 복합 명사 분해가 순위에 영향을 줍니다. 아래 작은 사전은 이 한 단어의 분석 결과를 흉내 냅니다. 글자를 무조건 쪼개기 전에 상품 코드 BK-031처럼 통째로 찾을 문자열은 별도 필드로 보존합니다.
+
+**그림 11-3. 동작 흐름: 질문 단어들의 공통 ID 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 입력
+    participant B as 한국어 분석과 역인덱스
+    participant C as 결과
+    A->>B: 문서에서 단어 추출
+    B->>B: 단어별 문서 목록 생성
+    B->>C: 질문 단어들의 공통 ID 확인
+```
+
+## 4. LAB
+
+질문에만 사전을 적용할 때 원문 두 개 중 어느 쪽이 빠지는지 보세요.
+
+[실행 방법](../README.md#run) · Python 3.9 이상
+
+```bash
+python3 - <<'PY'
+docs = {"P1": "반품 기한", "P2": "반품기한"}
+def terms(s):
+    return s.removesuffix("은").replace("반품기한", "반품 기한").split()
+
+for parse in (str.split, terms):
+    index = {}
+    for key, doc in docs.items():
+        for t in parse(doc):
+            index.setdefault(t, set()).add(key)
+    print(sorted(set.intersection(*(index[t] for t in terms("반품기한은")))))
+PY
+```
+
+**실행 결과**
+
+<!-- lab: expect match=exact -->
+```text
+['P1']
+['P1', 'P2']
+```
+
+처음에는 P2의 긴 단어를 가리키는 목록에 접근하지 않습니다. 두 번째에는 문서도 같은 규칙을 거쳐 두 목록의 교집합이 커집니다.
+
+## 5. 제약과 점검 방법
+
+이 한 줄짜리 사전은 일반 형태소 분석기가 아닙니다. 실제 분석기의 토큰과 위치를 출력해 복합어 원형과 분해형 중 무엇이 남는지 확인하세요. 규칙을 바꿔도 과거 문서의 인덱스는 그대로일 수 있습니다.
+
+## 확인 문제
+
+<details>
+<summary>검색어만 바꾸면 이미 저장한 P2도 찾을 수 있을까요?</summary>
+<p>분해한 말과 원형을 함께 검색하면 가능합니다. 같은 근거를 두 번 세지 않도록 중복과 점수 변화를 확인합니다.</p>
+</details>
+
+## 더 읽기
+
+[한국어 분석기 Nori](https://www.elastic.co/guide/en/elasticsearch/plugins/current/analysis-nori.html) · [OpenSearch 분석과 매핑](../../../search/opensearch/lessons/01-analysis-mapping.md)
+
+---
+
+[← 10편](../../rag-evaluation/lessons/01-metadata.md) · [RAG 60편 목차](../README.md) · [12편 →](12-bm25.md)

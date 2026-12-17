@@ -22,6 +22,8 @@
 
 ## 새로 올라온 글
 
+- [서점 챗봇으로 배우는 RAG 60편](ai-agents/rag/README.md) · [첫 질문과 근거](ai-agents/rag/lessons/01-first.md) · [Python으로 첫 RAG](ai-agents/rag/lessons/03-python.md) · [검색은 맞는데 답이 틀릴 때](ai-agents/rag/README.md#debug)
+
 - [LeetCode Top 100 Liked](job-interview/coding-test/leetcode-top-100/README.md) · 17개 유형별 Python 풀이와 반례 · [첫 문제 풀기](job-interview/coding-test/leetcode-top-100/01-hash/001-two-sum.md)
 
 - AWS Samples로 배우는 주문 처리 · [마지막 한 권](managed-cloud/aws-reliability/lessons/29-stock.md) → [결제 거절과 재고 복구](managed-cloud/aws-reliability/lessons/30-saga.md) → [배송 수량 검증](managed-cloud/aws-reliability/lessons/31-contract.md) → [배포 전 큐 설정 검사](managed-cloud/aws-reliability/lessons/32-cdk.md)

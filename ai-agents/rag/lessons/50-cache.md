@@ -1,0 +1,98 @@
+# RAG 50. 질문이 같으면 이전 고객의 답을 재사용해도 될까요?
+
+[← 49편](49-deletion.md) · [RAG 60편 목차](../README.md) · [51편 →](51-deploy.md)
+
+두 고객이 모두 “며칠 안에 반품할 수 있나요?”라고 물었습니다. 첫 고객은 일반 도서, 두 번째는 행사 도서입니다. 질문 문장을 키로 저장했다면 어떤 답이 돌아올까요?
+
+**10부 · 접근 권한과 데이터 관리　|　캐시 격리**
+
+## 1. 무엇을 재사용하는지부터 구분합니다 { #1-쉬운-말로-먼저 }
+
+질문 임베딩은 모델 버전과 입력에, 검색 후보는 권한과 필터 및 인덱스 버전에, 완성 답변은 주문 조건과 실제 근거까지 의존합니다. 질문이 같다는 이유만으로 세 단계를 한 캐시에 합칠 수 없습니다.
+
+## 2. 구조
+
+**그림 50-1. 물리 구조: 서비스에서 각 역할을 맡는 구성 요소**
+
+```mermaid
+flowchart TB
+    subgraph SYS["서비스 구성 예시"]
+    X["질문 API"] --- Y["권한 확인 서버"]
+    X --- Z["범위별 캐시"]
+    end
+```
+
+**그림 50-2. 논리 구조: 두 번째 요청의 값**
+
+```mermaid
+flowchart LR
+    A["같은 질문 문자열"] --> B["질문만 캐시 키로 사용"]
+    A --> C["주문과 버전별로 분리"]
+    B --> D["두 번째 요청의 값"]
+    C --> D
+```
+
+## 3. 동작 흐름
+
+공유 가능한 공개 규정이라도 주문별 답변은 따로 저장합니다. 아래는 사용자, 주문, 규정 버전, 권한 변경 번호를 포함한 키와 질문만 있는 키를 비교합니다. 마지막에는 같은 고객의 권한 번호를 하나 올립니다.
+
+**그림 50-3. 동작 흐름: 기존 값의 재사용 여부 확인**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 입력
+    participant B as 캐시 격리
+    participant C as 결과
+    A->>B: 현재 권한 판정
+    B->>B: 요청 조건으로 키 구성
+    B->>C: 기존 값의 재사용 여부 확인
+```
+
+## 4. LAB
+
+두 번째 고객에게 첫 답이 잘못 재사용되는 지점을 찾습니다.
+
+[실행 방법](../README.md#run) · Python 3.9 이상
+
+```bash
+python3 - <<'PY'
+q = "며칠 안에 반품할 수 있나요?"
+simple, scoped = {}, {}
+for user, order, rev, auth, days in [("A", 1, 2, 1, 7), ("B", 2, 2, 1, 3),
+                                    ("B", 2, 2, 2, 3)]:
+    key = (q, user, order, rev, auth)
+    print(simple.get(q), scoped.get(key))
+    simple[q] = scoped[key] = days
+PY
+```
+
+**실행 결과**
+
+<!-- lab: expect match=exact -->
+```text
+None None
+7 None
+3 None
+```
+
+질문 키에서는 두 번째 요청에 7이 나옵니다. 범위를 나눈 키에서는 권한 변경 뒤에도 이전 값이 적중하지 않습니다. 캐시를 놓친 상태가 이 상황에서는 올바른 동작입니다.
+
+## 5. 제약과 점검 방법
+
+예제 키가 모든 서비스에 충분하다는 뜻은 아닙니다. 조직과 모델 버전, 접근 취소 시점도 고려합니다. 사용자 원문이 키나 로그에 드러나지 않게 하고, 민감한 요청은 저장하지 않는 선택도 있습니다.
+
+## 확인 문제
+
+<details>
+<summary>만료 시간을 1분으로 줄이면 권한 관리가 끝날까요?</summary>
+<p>취소 뒤 그 1분 동안 노출될 수 있습니다. 현재 권한 재검사와 즉시 무효화 경로가 필요합니다.</p>
+</details>
+
+## 더 읽기
+
+[버전별 규정 검색](../../rag-evaluation/lessons/01-metadata.md) · [OWASP 벡터와 임베딩 위험](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/) · [OWASP 접근 권한 확인](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+
+---
+
+[← 49편](49-deletion.md) · [RAG 60편 목차](../README.md) · [51편 →](51-deploy.md)
