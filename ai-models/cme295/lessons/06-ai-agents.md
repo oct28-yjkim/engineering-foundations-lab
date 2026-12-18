@@ -125,6 +125,8 @@ LLM에게 보이는 것은 함수 이름·설명·입출력 스키마뿐이고 �
 
 ## 5. LAB (복사해 실행)
 
+코딩 에이전트가 직접 파일을 수정하는 과정을 보려면 [무료 배송 버그 고치기](../../../ai-agents/llm-agent-engineering/lessons/01-first-fix.md)에서 시작하세요. [로컬 LLM 연결 실습](../../../ai-agents/llm-agent-engineering/lessons/07-local-llm.md)에서는 같은 도구를 실제 모델에 제공합니다.
+
 ```bash
 source ai-models/cme295/labs/env.sh
 ```

@@ -6,6 +6,8 @@
 
 ## 지금 하려는 일부터 시작하기
 
+코드를 고치는 에이전트를 만들려면 [LLM Agent Engineering 10강](llm-agent-engineering/README.md)에서 시작하세요. [배송비 버그](llm-agent-engineering/lessons/01-first-fix.md)를 재현하고, 비교식 한 줄을 바꾼 뒤 이전에 되던 주문까지 검사합니다.
+
 [서점 챗봇으로 배우는 RAG](rag/README.md)에서 문서 세 줄로 [첫 검색기](rag/lessons/03-python.md)를 만들고, [답변이 틀린 이유](rag/README.md#debug)를 단계별로 찾아보세요.
 
 한 사례로 검색과 도구 실행을 함께 배우려면 [AI 엔지니어링 실습 9강](ai-engineering/README.md)을 읽어 보세요. [AI Engineering from Scratch 학습 지도](ai-engineering/roadmap.md)와 [원문 542편의 한국어 목차](ai-engineering/catalog.md)도 함께 볼 수 있습니다.
@@ -27,6 +29,7 @@
 | [서점 챗봇으로 배우는 RAG](rag/README.md) | [첫 질문](rag/lessons/01-first.md)부터 [검색과 인용 검증](rag/lessons/60-finale.md)까지 60편 | Python 3.9 이상, 기본 예제는 API 호출 없음 |
 | [RAG 평가](rag-evaluation/README.md) | [반품 규정과 답변 비교](rag-evaluation/lessons/00-retrieval-and-answer.md) → [규정 버전 선택](rag-evaluation/lessons/01-metadata.md) · 2강 | Python 3.9 이상, 모델 호출 없음 |
 | [AI 엔지니어링 실습](ai-engineering/README.md) | [반품 요청 검증](ai-engineering/lessons/01-structured-output.md)부터 [영수증 금액 검산](ai-engineering/lessons/09-receipt.md)까지 9강 | Python 3.9 이상과 SQLite |
+| [LLM Agent Engineering](llm-agent-engineering/README.md) | 코드 검색과 수정, [로컬 LLM 연결](llm-agent-engineering/lessons/07-local-llm.md), [검토](llm-agent-engineering/lessons/08-review.md), [평가](llm-agent-engineering/lessons/09-evaluation.md) 등 10강 | Python 3.10 이상, 선택 실습에 vLLM |
 
 ## 다른 카테고리와의 연결
 

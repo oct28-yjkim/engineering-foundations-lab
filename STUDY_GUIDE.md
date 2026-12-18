@@ -219,6 +219,7 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | [서점 챗봇으로 배우는 RAG](ai-agents/rag/README.md) | [챗봇은 우리 서점의 반품 규정을 어떻게 알까요?](ai-agents/rag/lessons/01-first.md) | 60편 · Python 3.9 이상, 로컬 모델 연결은 선택 |
 | [RAG 평가](ai-agents/rag-evaluation/README.md) | [반품 규정을 찾았는데 챗봇은 왜 기한을 틀릴까요?](ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) | 2강 · Python, 모델과 API 없이 실행 |
 | [AI 엔지니어링 실습](ai-agents/ai-engineering/README.md) | [JSON 형식은 맞는데 왜 반품 접수가 거절될까요?](ai-agents/ai-engineering/lessons/01-structured-output.md) | 9강 · Python과 SQLite, 모델 호출 없이 실행 |
+| [LLM Agent Engineering](ai-agents/llm-agent-engineering/README.md) | [3만 원인데 왜 배송비가 붙을까요?](ai-agents/llm-agent-engineering/lessons/01-first-fix.md) | 코딩 에이전트 10강 · Python 3.10 이상, 로컬 LLM 선택 |
 
 ## 면접 준비
 

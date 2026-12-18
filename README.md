@@ -22,6 +22,8 @@
 
 ## 새로 올라온 글
 
+- [LLM Agent Engineering 10강](ai-agents/llm-agent-engineering/README.md) · [무료 배송 버그 고치기](ai-agents/llm-agent-engineering/lessons/01-first-fix.md) → [로컬 LLM 연결하기](ai-agents/llm-agent-engineering/lessons/07-local-llm.md) → [코딩 에이전트 직접 만들기](ai-agents/llm-agent-engineering/lessons/10-capstone.md)
+
 - [서점 챗봇으로 배우는 RAG 60편](ai-agents/rag/README.md) · [첫 질문과 근거](ai-agents/rag/lessons/01-first.md) · [Python으로 첫 RAG](ai-agents/rag/lessons/03-python.md) · [검색은 맞는데 답이 틀릴 때](ai-agents/rag/README.md#debug)
 
 - [LeetCode Top 100 Liked](job-interview/coding-test/leetcode-top-100/README.md) · 17개 유형별 Python 풀이와 반례 · [첫 문제 풀기](job-interview/coding-test/leetcode-top-100/01-hash/001-two-sum.md)

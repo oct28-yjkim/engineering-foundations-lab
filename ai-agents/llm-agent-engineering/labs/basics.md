@@ -1,0 +1,218 @@
+# 한 가지 조건만 바꿔 보는 코딩 에이전트 예제
+
+- **목적** · 전체 실행기를 열기 전에 결과를 손으로 예측합니다.
+- **관련 강의** · [코딩 에이전트 10강](../README.md)
+- **구조** · Bash에서 표준 입력으로 Python을 한 번씩 실행합니다. [파일 실습의 구조](../lessons/01-first-fix.md#2-구조)도 참고하세요.
+- **제약** · 메모리에서 예시 값을 비교합니다. 실제 파일과 HTTP 요청은 본 실습과 테스트에서 확인합니다.
+
+<a id="local-01"></a>
+
+## 01. 경계 양옆에 주문 한 건씩 놓기
+
+왜 3만 원만 틀릴까요? [강의로 이동](../lessons/01-first-fix.md)
+
+```bash
+python3 - <<'PY'
+for x in (29999, 30000, 30001):
+    print(x, x > 30000, x >= 30000)
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+29999 False False
+30000 False True
+30001 True True
+```
+
+<a id="local-02"></a>
+
+## 02. 필드 이름을 집합으로 비교하기
+
+추가 인자 하나가 요청을 바꿉니다. [강의로 이동](../lessons/02-function-calling.md)
+
+```bash
+python3 - <<'PY'
+for args in [{"path": "a.py"}, {"path": "a.py", "extra": 1}]:
+    print(set(args) == {"path"})
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+True
+False
+```
+
+<a id="local-03"></a>
+
+## 03. 대화의 최근 두 건 꺼내기
+
+실패가 잘려 나가는 상황을 확인합니다. [강의로 이동](../lessons/03-context.md)
+
+```bash
+python3 - <<'PY'
+events = ["failure", "search", "read", "patch"]
+print(events[-2:])
+print([events[0], *events[-2:]])
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+['read', 'patch']
+['failure', 'read', 'patch']
+```
+
+<a id="local-04"></a>
+
+## 04. 단계 한도 정하기
+
+마지막 단계가 무엇인지 봅니다. [강의로 이동](../lessons/04-loop.md)
+
+```bash
+python3 - <<'PY'
+steps = ["test", "search", "read", "patch", "test"]
+for n in (4, 5):
+    print(n, steps[:n][-1])
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+4 patch
+5 test
+```
+
+<a id="local-05"></a>
+
+## 05. 경로 이름 확인하기
+
+두 경로에서 파일 이름은 같습니다. 전체 문자열로 비교해 보세요. [강의로 이동](../lessons/05-permissions.md)
+
+```bash
+python3 - <<'PY'
+for path in ("a.py", "../a.py"):
+    print(path, path in {"a.py", "b.py"})
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+a.py True
+../a.py False
+```
+
+<a id="local-06"></a>
+
+## 06. 회귀를 만든 주문 찾기
+
+등호만 쓰면 놓치는 금액을 찾습니다. [강의로 이동](../lessons/06-repair.md)
+
+```bash
+python3 - <<'PY'
+print([x for x in (29999, 30000, 30001) if (x == 30000) != (x >= 30000)])
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+[30001]
+```
+
+<a id="local-07"></a>
+
+## 07. 문자열 안에서 도구 인자 읽기
+
+파이썬에서 JSON 문자열을 해석합니다. [강의로 이동](../lessons/07-local-llm.md)
+
+```bash
+python3 - <<'PY'
+import json
+args = '{"query":"can_return"}'
+print(type(args).__name__, json.loads(args)["query"])
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+str can_return
+```
+
+<a id="local-08"></a>
+
+## 08. 두 가지 승인 조건 결합하기
+
+검증과 동의 두 값이 모두 참이어야 합니다. [강의로 이동](../lessons/08-review.md)
+
+```bash
+python3 - <<'PY'
+for verified, decision in [(False, "accept"), (True, "return"), (True, "accept")]:
+    print(verified and decision == "accept")
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+False
+False
+True
+```
+
+<a id="local-09"></a>
+
+## 09. 거절도 포함해 비율 계산하기
+
+해결된 한 건을 전체 과제 수로 나눕니다. [강의로 이동](../lessons/09-evaluation.md)
+
+```bash
+python3 - <<'PY'
+results = ["verified", "regression", "refused"]
+print(f"{results.count('verified') / len(results):.1%}")
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+33.3%
+```
+
+<a id="local-10"></a>
+
+## 10. 비교 방향 보존하기
+
+경계가 포함되는지에 따라 연산자를 결정합니다. [강의로 이동](../lessons/10-capstone.md)
+
+```bash
+python3 - <<'PY'
+for old, include in [(">", True), ("<", True), (">=", False)]:
+    print(old.rstrip("=") + ("=" if include else ""))
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+>=
+<=
+>
+```
