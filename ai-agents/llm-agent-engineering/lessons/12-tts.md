@@ -185,6 +185,9 @@ python3 -B ai-agents/llm-agent-engineering/labs/speech.py stt --input talk-test.
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>두 속도의 음성과 인식 결과</summary>
+
 **같은 답변을 보통 속도와 빠른 속도로 들어 보세요.** 두 파일의 원문은 “배송비 테스트 세 건을 모두 통과했습니다.”입니다. ‘세 건’이 또렷하게 들리는지 먼저 확인합니다.
 
 **① 보통 속도 · 1.00 · 3.622초**
@@ -215,6 +218,8 @@ talk-test.wav speed=1.00 seconds=3.622
 python3 -B ai-agents/llm-agent-engineering/labs/speech.py check-tts
 python3 -B ai-agents/llm-agent-engineering/labs/speech.py check-echo
 ```
+
+</details>
 
 [실행 명령으로 돌아가기](#5-lab) · [입력 음성 듣기](11-stt.md#실습-설명과-실행-결과) · [검증 기록](../labs/validation.md)
 

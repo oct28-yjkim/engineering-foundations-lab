@@ -151,6 +151,9 @@ events=4 messages=8 kept=run_tests,read_file,patch
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>검색 결과와 대화 기록</summary>
+
 서점 파일 네 개에서 함수를 찾은 다음, 같은 실행 기록 네 건 중 최근 한 쌍 또는 두 쌍을 남겨 모델에 보낼 내용을 비교했습니다.
 
 **다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
@@ -177,6 +180,8 @@ events=4 messages=8 kept=run_tests,read_file,patch
 **함수 이름을 지정하자 후보가 4개에서 1개로 줄었습니다.** `keep=2`에서는 수정 직전의 `read_file`도 남습니다. 요청과 응답 한 쌍이 추가되어 메시지는 6개에서 8개가 됩니다. 두 경우 모두 최초 실패인 `run_tests`를 보존했습니다.
 
 [단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
+
+</details>
 
 다음에는 이 기록을 읽는 주체가 같은 수정 작업을 언제 멈춰야 할지 살펴봅니다.
 

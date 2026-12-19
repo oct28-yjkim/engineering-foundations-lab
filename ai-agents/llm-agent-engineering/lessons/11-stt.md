@@ -167,6 +167,9 @@ python3 -B ai-agents/llm-agent-engineering/labs/speech.py stt
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>질문 음성과 인식 결과</summary>
+
 **먼저 질문을 듣고 ‘알려 주세요’ 부분을 비교해 보세요.** 아래 음성은 모델이 실제로 받아쓴 입력입니다.
 
 <audio controls preload="none" style="width:100%;max-width:32rem" aria-label="배송비 테스트 결과를 묻는 합성 음성" src="../../labs/audio/request.wav"></audio>
@@ -192,6 +195,8 @@ reply=배송비 테스트 세 건을 모두 통과했습니다.
 python3 -B ai-agents/llm-agent-engineering/labs/speech.py check-stt
 python3 -B ai-agents/llm-agent-engineering/labs/speech.py report
 ```
+
+</details>
 
 [12강](12-tts.md)에서는 마지막 줄을 두 가지 속도로 읽고, 그 소리를 다시 글로 옮겨 봅니다.
 

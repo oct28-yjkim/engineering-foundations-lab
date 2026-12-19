@@ -168,6 +168,9 @@ python3 -B ai-agents/llm-agent-engineering/labs/lab.py local --approve-demo --di
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>검토 의견과 최종 판정</summary>
+
 검토자가 잘못된 패치에 동의하는 경우, 올바른 패치를 반려하는 경우, 두 조건이 모두 맞는 경우를 재현했습니다. 검토 의견은 직접 지정했습니다.
 
 **다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
@@ -194,6 +197,8 @@ reviewer=accept gate=ready
 **세 번째 실행만 다음 단계로 넘어갔습니다.** 첫 실행은 검토자가 동의해도 검사 한 건이 실패했습니다. 두 번째는 검사가 모두 맞아도 반려됐습니다. `ready`는 검토 조건을 충족한 상태이며 코드 병합은 일어나지 않습니다.
 
 [단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
+
+</details>
 
 한 건을 검토하는 기준이 생겼습니다. 다음에는 여러 과제에서 해결률을 집계할 때 거절된 요청을 어떻게 셀지 알아봅니다.
 

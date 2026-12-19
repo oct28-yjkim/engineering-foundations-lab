@@ -185,6 +185,9 @@ python3 -B ai-agents/llm-agent-engineering/labs/lab.py local --issue returns --m
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>반품 기한 테스트 결과</summary>
+
 반품 기한이 7일째를 포함하는 경우를 대본으로 실행했습니다. 먼저 고정 응답에서 함수 이름을 읽고, 반품 조건을 바꾼 뒤 6일·7일·8일을 대조했습니다.
 
 **다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
@@ -210,6 +213,8 @@ status=verified steps=5
 **7일째는 허용되고 8일째는 거절됩니다.** `calls=1`일 때만 `can_return.py`를 찾았고, 미리 지정한 `<=`가 세 건을 통과했습니다. 이 값은 **고정 응답으로 확인한 비교 기준**입니다. 실제 vLLM의 선택은 위 선택 실습에서 같은 입력으로 별도 측정합니다.
 
 [단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
+
+</details>
 
 다음에는 수정 담당의 대화 내역을 그대로 복제하지 않고 검토 담당에게 필요한 자료만 건넵니다.
 
