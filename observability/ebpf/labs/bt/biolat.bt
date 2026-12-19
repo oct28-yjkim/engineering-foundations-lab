@@ -1,0 +1,24 @@
+#!/usr/bin/env bpftrace
+// 블록 I/O(디스크) 요청이 장치에 들어가서 끝날 때까지의 시간 분포(마이크로초).
+// BCC biolatency와 같은 원리를 bpftrace로 직접 작성한 버전입니다.
+
+tracepoint:block:block_rq_issue
+{
+  @start[args.dev, args.sector] = nsecs;
+}
+
+tracepoint:block:block_rq_complete
+/@start[args.dev, args.sector]/
+{
+  @usecs = hist((nsecs - @start[args.dev, args.sector]) / 1000);
+  delete(@start[args.dev, args.sector]);
+}
+
+interval:s:5
+{
+  time("%H:%M:%S  블록 I/O 지연(us)\n");
+  print(@usecs);
+  clear(@usecs);
+}
+
+END { clear(@start); }

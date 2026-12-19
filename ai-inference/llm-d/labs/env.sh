@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# llm-d LAB 환경(로컬 CPU simulator 경로). 저장소 루트에서: source ai-inference/llm-d/labs/env.sh
+# Ubuntu·Amazon Linux 공용. Docker, kind v0.33.0, kubectl 1.37.0, Helm 3.19.0 필요(environment.md 1절). GPU 불필요.
+LLMD_LAB="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export LLMD_LAB
+export KUBECONFIG="$LLMD_LAB/runs/kubeconfig"
+export LAB_KUBE_CONTEXT="${LAB_KUBE_CONTEXT:-kind-llmd-lab}"
+k() { kubectl --context "$LAB_KUBE_CONTEXT" "$@"; }
+h() { helm --kube-context "$LAB_KUBE_CONTEXT" "$@"; }
+
+# LAB 표준 함수(foundations/lab-standard.md)
+# lab_up: kind 클러스터(없을 때만) → simulator·EPP 설치 → port-forward(8001, 9091)를 백그라운드로 유지
+lab_up() {
+  mkdir -p "$LLMD_LAB/runs"
+  if ! kind get clusters 2>/dev/null | grep -qx llmd-lab; then
+    bash "$LLMD_LAB/scripts/00-cluster.sh" >/dev/null || { echo "FAIL: kind 클러스터 생성 실패"; return 1; }
+  fi
+  bash "$LLMD_LAB/scripts/01-install.sh" >"$LLMD_LAB/runs/install.log" 2>&1 || { echo "FAIL: 설치 실패(runs/install.log)"; return 1; }
+  if ! curl -s --noproxy '*' -o /dev/null "http://127.0.0.1:8001/v1/models"; then
+    nohup bash "$LLMD_LAB/scripts/03-port-forward.sh" >"$LLMD_LAB/runs/port-forward.log" 2>&1 &
+    echo $! > "$LLMD_LAB/runs/port-forward.pid"
+  fi
+  local i
+  for i in $(seq 60); do curl -sf --noproxy '*' -o /dev/null "http://127.0.0.1:8001/v1/models" && { echo "llm-d 준비됨: http://127.0.0.1:8001"; return 0; }; sleep 2; done
+  echo "FAIL: 120초 안에 127.0.0.1:8001이 응답하지 않음(runs/port-forward.log)"; return 1
+}
+# lab_down: port-forward 종료 + kind 클러스터 삭제(CRD 포함 전부)
+lab_down() {
+  [ -f "$LLMD_LAB/runs/port-forward.pid" ] && kill "$(cat "$LLMD_LAB/runs/port-forward.pid")" 2>/dev/null
+  rm -f "$LLMD_LAB/runs/port-forward.pid"
+  kind delete cluster --name llmd-lab >/dev/null 2>&1
+  if kind get clusters 2>/dev/null | grep -qx llmd-lab; then echo "FAIL: kind 클러스터 llmd-lab이 남아 있음"; return 1; fi
+  echo "정리 완료: kind 클러스터 llmd-lab·port-forward 없음 (runs/ 증거 파일은 남김)"
+}
+# lab_check: InferencePool·simulator Pod 2개·EPP 경유 요청 1건
+lab_check() {
+  k -n llmd-lab get inferencepool llmd-lab >/dev/null 2>&1 || { echo "FAIL: InferencePool llmd-lab 없음"; return 1; }
+  local ready
+  ready=$(k -n llmd-lab get deployment llmd-sim -o jsonpath='{.status.readyReplicas}' 2>/dev/null)
+  [ "${ready:-0}" -ge 1 ] || { echo "FAIL: llmd-sim Ready replica 0"; return 1; }
+  python3 "$LLMD_LAB/../common/client.py" --url http://127.0.0.1:8001 --prompt 'lab check' \
+    --out "$LLMD_LAB/runs/lab-check.json" >/dev/null 2>&1 || { echo "FAIL: EPP 경유 요청 실패"; return 1; }
+  echo "OK: InferencePool, llmd-sim Ready ${ready}, EPP 경유 요청"
+}

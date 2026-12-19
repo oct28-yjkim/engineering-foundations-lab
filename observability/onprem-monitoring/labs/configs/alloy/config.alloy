@@ -1,0 +1,98 @@
+// Grafana Alloy: 로그 수집 에이전트(실서버라면 서버마다 설치). 이 LAB에서는 한 대가 모든 서버의 로그 디렉터리를 읽고
+// 네트워크 장비 syslog 수신기 역할도 합니다. UI: http://localhost:12345
+
+// ── 1) 서버의 앱 로그 파일 (/var/log/app/app.log 를 서버별로 마운트) ─────────────
+local.file_match "app" {
+  path_targets = [{"__path__" = "/hostlogs/*/app.log"}]
+}
+
+discovery.relabel "app" {
+  targets = local.file_match.app.targets
+  rule {
+    source_labels = ["__path__"]
+    regex         = "/hostlogs/([^/]+)/.*"
+    target_label  = "host"
+  }
+  rule {
+    target_label = "source"
+    replacement  = "app"
+  }
+}
+
+loki.source.file "app" {
+  targets    = discovery.relabel.app.output
+  forward_to = [loki.process.app.receiver]
+}
+
+loki.process "app" {
+  stage.json {
+    expressions = {level = "", service = "", trace_id = "", ts = ""}
+  }
+  stage.timestamp {
+    source = "ts"
+    format = "2006-01-02T15:04:05"
+  }
+  // 값 종류가 적은 것만 라벨(색인)로. trace_id처럼 매번 다른 값은 structured metadata로 둡니다.
+  stage.labels {
+    values = {level = "", service = ""}
+  }
+  stage.structured_metadata {
+    values = {trace_id = ""}
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+// ── 2) syslog 수신: 네트워크 장비(RFC3164/UDP 514), 리눅스 서버(RFC5424/TCP 1514) ──────
+loki.source.syslog "devices" {
+  listener {
+    address       = "0.0.0.0:514"
+    protocol      = "udp"
+    syslog_format = "rfc3164"
+    labels        = {source = "syslog", transport = "udp"}
+  }
+  listener {
+    address       = "0.0.0.0:1514"
+    protocol      = "tcp"
+    syslog_format = "rfc5424"
+    labels        = {source = "syslog", transport = "tcp"}
+  }
+  relabel_rules = loki.relabel.syslog.rules
+  forward_to    = [loki.write.default.receiver]
+}
+
+loki.relabel "syslog" {
+  forward_to = []
+  rule {
+    source_labels = ["__syslog_message_hostname"]
+    target_label  = "host"
+  }
+  rule {
+    source_labels = ["__syslog_message_app_name"]
+    target_label  = "app"
+  }
+  rule {
+    source_labels = ["__syslog_message_severity"]
+    target_label  = "severity"
+  }
+}
+
+// ── 3) journald (실제 리눅스 서버용, 이 LAB 컨테이너에는 systemd가 없어 꺼 둠) ─────────
+// loki.source.journal "system" {
+//   max_age       = "12h"
+//   labels        = {source = "journal", host = constants.hostname}
+//   relabel_rules = loki.relabel.journal.rules
+//   forward_to    = [loki.write.default.receiver]
+// }
+// loki.relabel "journal" {
+//   forward_to = []
+//   rule {
+//     source_labels = ["__journal__systemd_unit"]
+//     target_label  = "unit"
+//   }
+// }
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

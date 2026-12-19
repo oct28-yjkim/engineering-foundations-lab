@@ -1,0 +1,26 @@
+# 07강: 자체 vLLM(로컬 모델) 과 상용 API 를 한 Proxy 뒤에 묶기
+#   VLLM_API_BASE 기본값 = 가짜 vLLM(http://vllm-mock:8000/v1)
+#   진짜 vLLM: VLLM_API_BASE=http://host.docker.internal:8000/v1 ll_up 07-backends.yaml
+model_list:
+  - model_name: local                    # 자체 GPU 의 vLLM. 문맥 128 토큰짜리 작은 모델
+    litellm_params:
+      model: hosted_vllm/lab-model       # hosted_vllm/<vLLM 의 --served-model-name>
+      api_base: os.environ/VLLM_API_BASE
+      timeout: 30
+    model_info:
+      max_input_tokens: 128              # Proxy 가 미리 알고 있도록 문맥 길이를 적어 둠
+      input_cost_per_token: 0            # 자체 GPU 라 토큰 단가 0 (GPU 비용은 따로 계산)
+      output_cost_per_token: 0
+  - model_name: claude                   # 상용 API (선택, 유료). ANTHROPIC_API_KEY 가 있을 때만 동작
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      max_tokens: 200
+
+router_settings:
+  num_retries: 1
+  context_window_fallbacks: [{"local": ["claude"]}]   # 긴 입력은 문맥이 큰 상용 모델로
+  fallbacks: [{"local": ["claude"]}]                  # vLLM 이 죽어도 상용 모델로
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

@@ -1,0 +1,35 @@
+groups:
+- name: network.records
+  rules:
+  - record: ifname:if_in_bits:rate1m
+    expr: rate(ifHCInOctets{job="snmp"}[1m]) * 8
+  - record: ifname:if_out_bits:rate1m
+    expr: rate(ifHCOutOctets{job="snmp"}[1m]) * 8
+  - record: ifname:if_in_utilisation:ratio1m
+    expr: ifname:if_in_bits:rate1m / (ifHighSpeed{job="snmp"} * 1e6)
+- name: network.alerts
+  rules:
+  - alert: SwitchDown
+    expr: up{job="snmp"} == 0
+    for: 30s
+    labels: {severity: critical}
+    annotations:
+      summary: '스위치 {{ $labels.instance }} SNMP 응답 없음 (rack {{ $labels.rack }})'
+  - alert: InterfaceDown
+    expr: ifOperStatus{job="snmp"} == 2 and on (instance, ifIndex) ifAdminStatus{job="snmp"} == 1
+    for: 1m
+    labels: {severity: critical}
+    annotations:
+      summary: '{{ $labels.instance }} {{ $labels.ifName }} ({{ $labels.ifAlias }}) 링크 다운'
+  - alert: InterfaceErrors
+    expr: rate(ifInErrors{job="snmp"}[2m]) > 1
+    for: 1m
+    labels: {severity: warning}
+    annotations:
+      summary: '{{ $labels.instance }} {{ $labels.ifName }} 입력 오류 초당 {{ $value | printf "%.0f" }}개 (케이블·SFP 점검)'
+  - alert: UplinkSaturated
+    expr: ifname:if_in_utilisation:ratio1m{ifAlias=~"uplink.*"} > 0.8
+    for: 5m
+    labels: {severity: warning}
+    annotations:
+      summary: '{{ $labels.instance }} 업링크 {{ $labels.ifName }} 사용률 {{ $value | humanizePercentage }}'
