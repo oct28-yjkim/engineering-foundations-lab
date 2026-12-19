@@ -24,3 +24,8 @@
 | 해결률 | resolution rate | 모든 과제 중 정해진 검증을 통과한 과제의 비율 | [09강](lessons/09-evaluation.md) |
 | 평가 실행기 | evaluation harness | 과제마다 같은 환경을 준비하고 채점하는 프로그램 | [09강](lessons/09-evaluation.md) |
 | 행동 정책 | policy | 현재까지의 기록을 다음 행동으로 바꾸는 규칙 | [10강](lessons/10-capstone.md) |
+| 음성 인식 | speech-to-text, STT | 녹음에서 말한 내용을 추정해 글로 옮기는 일 | [11강](lessons/11-stt.md) |
+| 전사문 | transcript | 음성에서 옮겨 적은 문장 | [11강](lessons/11-stt.md) |
+| 문자 오류율 | character error rate, CER | 삽입·삭제·치환의 최소 횟수를 기준 문장의 문자 수로 나눈 값 | [11강](lessons/11-stt.md) |
+| 음성 합성 | text-to-speech, TTS | 주어진 문장을 읽는 음성을 만드는 일 | [12강](lessons/12-tts.md) |
+| 샘플링 주파수 | sample rate | 채널 하나에서 1초 동안 기록한 소리 표본 수 | [12강](lessons/12-tts.md) |

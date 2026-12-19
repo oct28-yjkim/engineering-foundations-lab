@@ -1,6 +1,6 @@
 # 10. 마지막 다섯 권도 주문할 수 있게 고쳐 보세요
 
-[← 09강](09-evaluation.md) · [과정 안내](../README.md) · [검증 기록 →](../labs/validation.md)
+[← 09강](09-evaluation.md) · [과정 안내](../README.md) · [11강 →](11-stt.md)
 
 서점에 다섯 권이 남았고 고객도 정확히 다섯 권을 주문했습니다. 그런데 주문 버튼이 비활성화됩니다. “다섯 권 **이상**이면 주문 가능”이라는 규정을 정말로 구현했는지 확인해 보세요.
 
@@ -91,6 +91,8 @@ def propose(source, failure):
 | `x == 5` | 참 | 방향을 알 수 없어 보류 |
 
 ## 5. LAB
+
+[맨 아래에서 실습 설명과 실행 결과 보기](#실습-설명과-실행-결과)
 
 [실습 준비](../README.md#실습-준비) · [짧은 예제](../labs/basics.md#local-10) · [challenge.py](../labs/challenge.py) · [test_agent.py](../labs/test_agent.py)
 
@@ -212,8 +214,41 @@ status=verified steps=8
 <p>신뢰할 수 없는 코드를 실행할 격리 환경과 수정 권한을 정하고 기존 테스트 명령과 검토 기준을 확인합니다.</p>
 </details>
 
+## 실습 설명과 실행 결과
+
+재고가 정확히 다섯 권 남은 주문을 재현했습니다. 실패를 보고 연산자를 고르는 정책과, 먼저 `==`를 시도한 뒤 다시 고치는 대본을 비교했습니다.
+
+**다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
+
+```text
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py reproduce --issue stock
+python3 -B ai-agents/llm-agent-engineering/labs/challenge.py
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py demo --issue stock --edit '==' '>=' --diff
+```
+
+**실제 출력에서 확인할 줄**
+
+```text
+before=2/3 {'x': 5, 'expected': True, 'actual': False}
+
+4 patch > to >=
+5 run_tests boundary=1/1 suite=3/3
+status=verified steps=5
+stock verified
+
+5 run_tests boundary=1/1 suite=2/3 missed=6
+8 run_tests boundary=1/1 suite=3/3
+status=verified steps=8
+```
+
+**두 실행의 최종 조건은 `x >= 5`로 같습니다.** 직접 만든 정책은 5단계에 끝났습니다. 대본은 처음에 6권도 거절해 읽기·수정·재검사 세 단계가 더 필요했습니다. 두 방법 모두 재고 4권은 거절하고 5권과 6권은 허용했습니다.
+
+[단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
+
 [09강의 평가표](09-evaluation.md)에 이 정책의 결과를 추가해 보세요. 처음 세 과제와 새 재고 과제는 분리해 기록하고, 모델의 결과는 [07강](07-local-llm.md)의 실행 기록과 비교하세요.
+
+다음 강의에서는 “배송비 테스트 결과를 알려 주세요”라는 음성 요청을 받아씁니다.
 
 ---
 
-[← 09강](09-evaluation.md) · [과정 안내](../README.md) · [검증 기록 →](../labs/validation.md)
+[← 09강](09-evaluation.md) · [과정 안내](../README.md) · [11강 →](11-stt.md)

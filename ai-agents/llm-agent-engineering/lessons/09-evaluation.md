@@ -79,6 +79,8 @@ sequenceDiagram
 
 ## 5. LAB
 
+[맨 아래에서 실습 설명과 실행 결과 보기](#실습-설명과-실행-결과)
+
 [실습 준비](../README.md#실습-준비) · [짧은 예제](../labs/basics.md#local-09) · [lab.py](../labs/lab.py) · [test_agent.py](../labs/test_agent.py)
 
 ### LAB 9-1. 거절도 한 과제로 세기
@@ -164,7 +166,33 @@ per-rule boundary=3/3 resolved=3/3 rejected=0 steps=15
 <p>세 개의 자체 예제에 미리 정한 연산자를 넣은 결과입니다. 공식 과제와 평가 환경은 따로 있습니다.</p>
 </details>
 
-마지막 강의에서는 표에 넣지 않은 재고 문제를 풀고, 미리 정한 후보가 없어도 동작하는 선택기를 작성합니다.
+## 실습 설명과 실행 결과
+
+배송·반품·쿠폰 세 과제에 같은 다섯 단계 한도를 주었습니다. 경계 입력을 한 번 맞힌 수와 모든 검사를 통과한 수를 따로 셌습니다.
+
+**다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
+
+```text
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py demo --issue coupon --edit '>='
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py evaluate
+```
+
+**실제 출력에서 확인할 줄**
+
+```text
+3 read_file return x >= 10000
+status=comparison steps=3
+
+equal boundary=2/3 resolved=0/3 rejected=0 steps=15
+inclusive boundary=2/3 resolved=1/3 rejected=1 steps=13
+per-rule boundary=3/3 resolved=3/3 rejected=0 steps=15
+```
+
+**같은 2/3도 최종 해결 수는 0건과 1건으로 갈렸습니다.** `inclusive`에서 쿠폰 제안은 원래 코드와 같아서 거절됐고, 세 단계만 기록됐습니다. 13단계를 쓴 이유입니다. `per-rule`은 사람이 정한 후보로 얻은 비교 기준이며 공식 SWE-bench 성적과 구분합니다.
+
+[단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
+
+다음 강의에서는 표에 넣지 않은 재고 문제를 풀고, 미리 정한 후보가 없어도 동작하는 선택기를 작성합니다.
 
 ---
 

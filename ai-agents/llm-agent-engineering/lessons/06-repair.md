@@ -81,6 +81,8 @@ sequenceDiagram
 
 ## 5. LAB
 
+[맨 아래에서 실습 설명과 실행 결과 보기](#실습-설명과-실행-결과)
+
 [실습 준비](../README.md#실습-준비) · [짧은 예제](../labs/basics.md#local-06) · [agent.py](../labs/agent.py) · [workshop.py](../labs/workshop.py)
 
 ### LAB 6-1. 신고된 한 건만 맞히는 후보
@@ -160,6 +162,31 @@ status=verified steps=8
 <summary>반례가 남은 채 한도가 끝나면요?</summary>
 <p>해결하지 못한 과제로 기록합니다. 패치가 있다는 사실만으로 성공 처리하지 않습니다.</p>
 </details>
+
+## 실습 설명과 실행 결과
+
+첫 수정안으로 `==`를 넣고, 실패한 주문을 확인한 뒤 두 번째 후보 `>=`로 다시 고쳤습니다. 아래에는 첫 수정부터 마지막 재검사까지를 담았습니다.
+
+**다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
+
+```text
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py demo --edit '==' '>='
+```
+
+**실제 출력에서 확인할 줄**
+
+```text
+4 patch > to ==
+5 run_tests boundary=1/1 suite=2/3 missed=30001
+6 read_file return x == 30000
+7 patch == to >=
+8 run_tests boundary=1/1 suite=3/3
+status=verified steps=8
+```
+
+**30,001원이 두 후보를 구별합니다.** 30,000원만 검사하면 두 후보가 모두 맞습니다. `missed=30001`을 보고 현재 파일을 다시 읽은 뒤 `==`를 `>=`로 교체하자 전체 검사도 2/3에서 3/3으로 바뀌었습니다.
+
+[단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
 
 다음에는 대본이 고르던 행동을 로컬 모델의 도구 호출로 받아 봅니다.
 

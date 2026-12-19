@@ -77,6 +77,8 @@ sequenceDiagram
 
 ## 5. LAB
 
+[맨 아래에서 실습 설명과 실행 결과 보기](#실습-설명과-실행-결과)
+
 [실습 준비](../README.md#실습-준비) · [짧은 예제](../labs/basics.md#local-02) · [agent.py](../labs/agent.py) · [local_model.py](../labs/local_model.py)
 
 ### LAB 2-1. 요청 세 개 비교하기
@@ -148,6 +150,33 @@ calls=2 refused=invalid-call
 <summary>호출이 비어 있으면 버그가 해결됐나요?</summary>
 <p>이 실습에서는 검증 결과가 있어야 해결됩니다. 빈 호출은 중단 사유입니다.</p>
 </details>
+
+## 실습 설명과 실행 결과
+
+실행기가 잘못된 도구를 걸러 내는지 확인했습니다. 정상 검색 뒤에 불필요한 인자를 붙인 읽기 요청과 미등록 셸 요청을 보냈습니다. 이어서 응답 한 번에 든 호출 수를 바꿨습니다.
+
+**다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
+
+```text
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py contract
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py wire
+```
+
+**실제 출력에서 확인할 줄**
+
+```text
+search allowed edits=0
+read_file refused=fields edits=0
+shell refused=tool edits=0
+
+calls=1 id=c1 hits=['free_shipping.py']
+calls=0 refused=invalid-call
+calls=2 refused=invalid-call
+```
+
+**파일 변경은 0건이었습니다.** `fields`는 인자 이름, `tool`은 함수 이름 검사에서 멈춘 경우입니다. 호출이 하나일 때만 접수 번호 `c1`과 검색 결과가 연결됐습니다. 이 실행기는 한 차례에 하나씩만 처리하므로 0개와 2개는 모두 거절했습니다.
+
+[단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
 
 다음에는 도구가 정상적으로 반환한 파일 네 개 중 무엇을 모델에 남길지 결정합니다.
 

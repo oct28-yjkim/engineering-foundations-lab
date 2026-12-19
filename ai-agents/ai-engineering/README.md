@@ -8,7 +8,7 @@
 
 ## 어떤 문제부터 풀까요?
 
-서점의 배송 코드를 직접 고치는 실습은 [LLM Agent Engineering 10강](../llm-agent-engineering/README.md)에서 이어집니다. 06강의 행동 목록을 [실행 기록으로 다음 도구를 고르는 루프](../llm-agent-engineering/lessons/04-loop.md)로 바꿔 보세요.
+서점의 배송 코드를 직접 고치는 실습은 [LLM Agent Engineering 12강](../llm-agent-engineering/README.md)에서 이어집니다. 06강의 행동 목록을 [실행 기록으로 다음 도구를 고르는 루프](../llm-agent-engineering/lessons/04-loop.md)로 바꿔 보세요.
 
 | 순서 | 질문 | 확인할 결과 |
 | --- | --- | --- |

@@ -1,7 +1,7 @@
 # 한 가지 조건만 바꿔 보는 코딩 에이전트 예제
 
 - **목적** · 전체 실행기를 열기 전에 결과를 손으로 예측합니다.
-- **관련 강의** · [코딩 에이전트 10강](../README.md)
+- **관련 강의** · [코딩 에이전트와 음성 실습 12강](../README.md)
 - **구조** · Bash에서 표준 입력으로 Python을 한 번씩 실행합니다. [파일 실습의 구조](../lessons/01-first-fix.md#2-구조)도 참고하세요.
 - **제약** · 메모리에서 예시 값을 비교합니다. 실제 파일과 HTTP 요청은 본 실습과 테스트에서 확인합니다.
 
@@ -215,4 +215,47 @@ PY
 >=
 <=
 >
+```
+
+<a id="local-11"></a>
+
+## 11. 띄어쓰기를 채점에 포함할까요?
+
+STT 전사문과 원문에서 공백 하나가 다르면 어떤 결과가 나오는지 확인합니다. [강의로 이동](../lessons/11-stt.md)
+
+```bash
+python3 - <<'PY'
+reference, transcript = "알려 주세요", "알려주세요"
+print(reference == transcript)
+print(reference.replace(" ", "") == transcript.replace(" ", ""))
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+False
+True
+```
+
+<a id="local-12"></a>
+
+## 12. 음성 파일의 길이를 초로 바꾸기
+
+두 TTS 파일에서 프레임 수를 읽었습니다. 초당 44,100프레임이면 각각 몇 초일까요? [강의로 이동](../lessons/12-tts.md)
+
+```bash
+python3 - <<'PY'
+for frames in (159744, 132096):
+    print(f"{frames / 44100:.3f}")
+PY
+```
+
+**예상 출력**
+
+<!-- lab: expect match=exact -->
+```text
+3.622
+2.995
 ```

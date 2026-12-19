@@ -78,6 +78,8 @@ sequenceDiagram
 
 ## 5. LAB
 
+[맨 아래에서 실습 설명과 실행 결과 보기](#실습-설명과-실행-결과)
+
 [실습 준비](../README.md#실습-준비) · [짧은 예제](../labs/basics.md#local-01) · [lab.py](../labs/lab.py) · [workshop.py](../labs/workshop.py)
 
 ### LAB 1-1. 원본으로 재현하기
@@ -156,6 +158,31 @@ status=verified steps=5
 <summary>수정된 파일을 다음 명령에서 찾을 수 있나요?</summary>
 <p>각 실행이 끝날 때 임시 폴더를 정리합니다. 변경분은 출력에서 확인할 수 있습니다.</p>
 </details>
+
+## 실습 설명과 실행 결과
+
+배송비가 잘못 붙은 30,000원 주문을 재현하고, 한 줄을 고친 뒤 29,999원과 30,001원도 함께 검사했습니다.
+
+**다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
+
+```text
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py reproduce
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py demo --diff
+```
+
+**실제 출력에서 확인할 줄**
+
+```text
+before=2/3 {'x': 30000, 'expected': True, 'actual': False}
+
+4 patch > to >=
+5 run_tests boundary=1/1 suite=3/3
+status=verified steps=5
+```
+
+**30,000원 주문만 유료에서 무료로 바뀌었습니다.** `before=2/3`에서 틀린 한 건이 `x=30000`입니다. `boundary=1/1`은 이 주문을 고쳤다는 뜻이고 `suite=3/3`은 양옆 두 주문도 그대로라는 뜻입니다. 마지막 숫자 5는 도구를 실행한 횟수입니다.
+
+[단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
 
 다음 강의에서는 파일을 읽는 요청에 모델이 인자를 하나 더 넣으면 어떤 일이 생기는지 살펴봅니다.
 

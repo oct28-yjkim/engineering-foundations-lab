@@ -80,6 +80,8 @@ sequenceDiagram
 
 ## 5. LAB
 
+[맨 아래에서 실습 설명과 실행 결과 보기](#실습-설명과-실행-결과)
+
 [실습 준비](../README.md#실습-준비) · [짧은 예제](../labs/basics.md#local-08) · [review.py](../labs/review.py) · [lab.py](../labs/lab.py)
 
 ### LAB 8-1. 틀린 코드에 동의하기
@@ -163,6 +165,35 @@ python3 -B ai-agents/llm-agent-engineering/labs/lab.py local --approve-demo --di
 <summary>실제 모드와 team 모드는 어떻게 다른가요?</summary>
 <p>team은 검토 의견을 지정해 오류 상황도 실험합니다. 실제 모드는 검사 통과 뒤 별도 모델 호출을 보냅니다.</p>
 </details>
+
+## 실습 설명과 실행 결과
+
+검토자가 잘못된 패치에 동의하는 경우, 올바른 패치를 반려하는 경우, 두 조건이 모두 맞는 경우를 재현했습니다. 검토 의견은 직접 지정했습니다.
+
+**다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
+
+```text
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py team --edit '=='
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py team --vote return
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py team --vote accept
+```
+
+**실제 출력에서 확인할 줄**
+
+```text
+handoff=rule,diff,tests suite=2/3
+reviewer=accept gate=hold
+
+handoff=rule,diff,tests suite=3/3
+reviewer=return gate=hold
+
+handoff=rule,diff,tests suite=3/3
+reviewer=accept gate=ready
+```
+
+**세 번째 실행만 다음 단계로 넘어갔습니다.** 첫 실행은 검토자가 동의해도 검사 한 건이 실패했습니다. 두 번째는 검사가 모두 맞아도 반려됐습니다. `ready`는 검토 조건을 충족한 상태이며 코드 병합은 일어나지 않습니다.
+
+[단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
 
 한 건을 검토하는 기준이 생겼습니다. 다음에는 여러 과제에서 해결률을 집계할 때 거절된 요청을 어떻게 셀지 알아봅니다.
 

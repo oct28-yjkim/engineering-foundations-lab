@@ -22,7 +22,7 @@
 
 ## 새로 올라온 글
 
-- [LLM Agent Engineering 10강](ai-agents/llm-agent-engineering/README.md) · [무료 배송 버그 고치기](ai-agents/llm-agent-engineering/lessons/01-first-fix.md) → [로컬 LLM 연결하기](ai-agents/llm-agent-engineering/lessons/07-local-llm.md) → [코딩 에이전트 직접 만들기](ai-agents/llm-agent-engineering/lessons/10-capstone.md)
+- [LLM Agent Engineering 12강](ai-agents/llm-agent-engineering/README.md) · [무료 배송 버그 고치기](ai-agents/llm-agent-engineering/lessons/01-first-fix.md) → [로컬 LLM 연결하기](ai-agents/llm-agent-engineering/lessons/07-local-llm.md) → [코딩 에이전트 직접 만들기](ai-agents/llm-agent-engineering/lessons/10-capstone.md) → [STT로 질문 받아쓰기](ai-agents/llm-agent-engineering/lessons/11-stt.md#실습-설명과-실행-결과) → [TTS로 답변 듣기](ai-agents/llm-agent-engineering/lessons/12-tts.md#실습-설명과-실행-결과)
 
 - [서점 챗봇으로 배우는 RAG 60편](ai-agents/rag/README.md) · [첫 질문과 근거](ai-agents/rag/lessons/01-first.md) · [Python으로 첫 RAG](ai-agents/rag/lessons/03-python.md) · [검색은 맞는데 답이 틀릴 때](ai-agents/rag/README.md#debug)
 

@@ -75,6 +75,8 @@ sequenceDiagram
 
 ## 5. LAB
 
+[맨 아래에서 실습 설명과 실행 결과 보기](#실습-설명과-실행-결과)
+
 [실습 준비](../README.md#실습-준비) · [짧은 예제](../labs/basics.md#local-05) · [workshop.py](../labs/workshop.py) · [test_agent.py](../labs/test_agent.py)
 
 ### LAB 5-1. 승인 없이 요청하기
@@ -149,6 +151,31 @@ patch allowed edits=1
 <summary>두 번째 수정 전에 다시 읽는 이유는요?</summary>
 <p>첫 수정 뒤에 사라진 원문을 근거로 다시 쓰지 않도록 합니다.</p>
 </details>
+
+## 실습 설명과 실행 결과
+
+상위 폴더 읽기와 배송 함수 편집을 차례로 요청했습니다. 두 번째 실행에서만 임시 예제의 비교식 편집을 허용했습니다.
+
+**다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
+
+```text
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py guard
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py guard --approve-demo
+```
+
+**실제 출력에서 확인할 줄**
+
+```text
+read_file refused=path edits=0
+patch refused=approval edits=0
+
+read_file refused=path edits=0
+patch allowed edits=1
+```
+
+**승인 뒤에도 상위 폴더는 열리지 않았습니다.** 두 번 모두 `refused=path`가 남습니다. 허용한 변경은 배송 함수 한 줄뿐이며 두 번째 실행에서 `edits`가 0에서 1로 바뀝니다. 이 단계에서는 변경 권한만 확인했습니다.
+
+[단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
 
 수정 범위를 좁혀도 잘못된 연산자는 여전히 선택할 수 있습니다. 다음 강의에서 그 오류를 잡아 봅니다.
 

@@ -88,6 +88,8 @@ return events, "step-limit"
 
 ## 5. LAB
 
+[맨 아래에서 실습 설명과 실행 결과 보기](#실습-설명과-실행-결과)
+
 [실습 준비](../README.md#실습-준비) · [짧은 예제](../labs/basics.md#local-04) · [agent.py](../labs/agent.py)
 
 ### LAB 4-1. 한 단계를 아끼면
@@ -163,6 +165,32 @@ status=verified steps=5
 <summary>모델에게 검증 완료를 선언하는 함수를 주면요?</summary>
 <p>선언은 의견으로만 다뤄야 합니다. 이 실습에서는 테스트 결과를 독립적으로 확인합니다.</p>
 </details>
+
+## 실습 설명과 실행 결과
+
+동일한 패치를 적용하되 실행 한도만 네 단계에서 다섯 단계로 늘렸습니다. 파일을 고쳤다는 기록과 새 코드를 실행했다는 기록을 구분해 보세요.
+
+**다시 실행하기** · 저장소 최상위 폴더에서 실행하세요.
+
+```text
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py demo --limit 4
+python3 -B ai-agents/llm-agent-engineering/labs/lab.py demo --limit 5
+```
+
+**실제 출력에서 확인할 줄**
+
+```text
+4 patch > to >=
+status=step-limit steps=4
+
+4 patch > to >=
+5 run_tests boundary=1/1 suite=3/3
+status=verified steps=5
+```
+
+**네 번째 단계에서는 검증할 기회가 없었습니다.** 두 실행 모두 같은 비교식을 썼지만 첫 실행은 `step-limit`에서 멈췄습니다. 두 번째 실행에서만 다섯 번째 도구가 변경된 함수를 실행해 `suite=3/3`을 확인했습니다.
+
+[단계별 실습으로 돌아가기](#5-lab) · [검증 환경](../labs/validation.md)
 
 다음에는 다음 행동을 정확히 고른 경우에도 실행기가 수정을 거부해야 하는 상황을 봅니다.
 
