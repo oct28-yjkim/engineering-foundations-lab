@@ -129,3 +129,15 @@ match
 ```
 
 과거 행사 규정은 버전을, 일반 규정은 상품 종류를 바로잡아야 합니다. 결과가 똑같이 틀려도 처음 잘못된 단계가 다릅니다.
+
+## 실습 설명과 실행 결과
+
+다섯 예제에서 확인한 값을 한 표에 모았습니다. 편 번호를 누르면 해당 글의 실습 해설로 이동합니다.
+
+| 예제 | 실행 결과 | 해설 |
+| --- | --- | --- |
+| [01 · 인용](../lessons/01-first.md#rag-results) | `correct True`, `supported False` | 3일은 맞혔지만 출처가 배송 안내입니다. |
+| [15 · 순위 결합](../lessons/15-rrf.md#rag-results) | `P2` | 두 목록의 2위를 합친 점수가 한 목록의 1위보다 높습니다. |
+| [17 · 재현율](../lessons/17-recall.md#rag-results) | `True 0.5` | 검색한 필수 조항은 두 개 중 하나입니다. |
+| [29 · 보류](../lessons/29-abstain.md#rag-results) | `answer`, `review`, `review` | 기한이 같을 때만 답하고, 충돌하거나 자료가 없으면 검토합니다. |
+| [60 · 원인 구분](../lessons/60-finale.md#rag-results) | `version`, `item`, `match` | 버전 오류와 상품 오류를 구별한 뒤 두 조건이 모두 맞는지 봅니다. |

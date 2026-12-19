@@ -1,6 +1,6 @@
 # RAG 01. 행사 도서의 반품 기한이 왜 다시 7일로 나올까요?
 
-**서점 챗봇으로 배우는 RAG · 10편**　[← 09편](../../rag/lessons/09-parent.md) · [RAG 60편 목차](../../rag/README.md) · [11편 →](../../rag/lessons/11-korean.md)
+**서점 챗봇으로 배우는 RAG · 10편**　[← 09편](../../rag/lessons/09-parent.md) · [RAG 60편 목차](../../rag/README.md) · [11편 →](../../rag/lessons/11-korean.md) · [실습 결과 바로 보기](#rag-results)
 
 [← RAG 00](00-retrieval-and-answer.md) · [과정 안내](../README.md) · [검색 순위 →](../../ai-engineering/lessons/04-reranking.md)
 
@@ -152,7 +152,22 @@ pool=3 hits=- decision=review
 
 [AWS 20강](../../../managed-cloud/aws/lessons/20-bedrock-sagemaker.md)과 연결할 때는 검색 결과 ID와 최종 인용 ID를 따로 기록하세요.
 
-[실습 검증 기록](../labs/validation.md) · [← RAG 00](00-retrieval-and-answer.md) · [과정 안내](../README.md) · [검색 순위 →](../../ai-engineering/lessons/04-reranking.md)
+<a id="rag-results"></a>
 
+## 실습 설명과 실행 결과
+
+문서 세 건에서 행사 상품 조항을 고른 뒤 주문서에 적힌 버전까지 적용했습니다. hits는 남은 문서, decision은 기한을 안내할지에 대한 판단입니다.
+
+| 실행 조건 | 실행 결과 | 해설 |
+| --- | --- | --- |
+| 상품 종류만 확인 | `pool=3 hits=P2-v1,P2-v2 decision=review` | 과거 7일과 현행 3일이 모두 남아 결정을 보류합니다. |
+| 버전 2 지정 | `pool=3 hits=P2-v2 decision=3d` | 이 주문에 맞는 P2-v2 한 건이 남습니다. 3d는 3일입니다. |
+| 버전 3 지정 | `pool=3 hits=- decision=review` | 일치한 문서가 없습니다. 앞에서 본 3일로 대신 답하지 않습니다. |
+
+버전을 1로 바꿔 실행하면 과거 규정 P2-v1과 7일을 확인할 수 있습니다.
+
+[실습 코드로 돌아가기](#5-lab)
+
+[실습 검증 기록](../labs/validation.md) · [← RAG 00](00-retrieval-and-answer.md) · [과정 안내](../README.md) · [검색 순위 →](../../ai-engineering/lessons/04-reranking.md)
 
 **서점 챗봇으로 배우는 RAG · 10편**　[← 09편](../../rag/lessons/09-parent.md) · [RAG 60편 목차](../../rag/README.md) · [11편 →](../../rag/lessons/11-korean.md)

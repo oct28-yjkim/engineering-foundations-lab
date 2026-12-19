@@ -1,6 +1,6 @@
 # 04. 정답이 검색됐는데 왜 두 번째 줄에 있을까요?
 
-**서점 챗봇으로 배우는 RAG · 23편**　[← 22편](../../rag/lessons/22-hyde.md) · [RAG 60편 목차](../../rag/README.md) · [24편 →](../../rag/lessons/24-cross.md)
+**서점 챗봇으로 배우는 RAG · 23편**　[← 22편](../../rag/lessons/22-hyde.md) · [RAG 60편 목차](../../rag/README.md) · [24편 →](../../rag/lessons/24-cross.md) · [실습 결과 바로 보기](#rag-results)
 
 [← 03강](03-chunking.md) · [과정 안내](../README.md) · [05강 →](05-evaluation.md)
 
@@ -149,9 +149,23 @@ after P1
 
 [Qdrant Query API](../../../search/qdrant/lessons/05-query-api.md)로 확장해 볼 수 있습니다. 다음 강의에서는 이 두 목록을 숫자로 비교합니다.
 
+<a id="rag-results"></a>
+
+## 실습 설명과 실행 결과
+
+일반 상품 P1과 행사 상품 P2가 처음에는 동점입니다. 검색기가 후보를 몇 건 넘기는지에 따라 상품 조건을 적용한 뒤의 순서가 어떻게 달라지는지 비교합니다.
+
+| 실행 조건 | 실행 결과 | 해설 |
+| --- | --- | --- |
+| 두 건을 넘김 | `before P1 P2`<br>`after P2 P1` | P2가 후보에 남아 있어 두 번째 검토에서 1위가 됩니다. |
+| 한 건만 넘김 | `before P1`<br>`after P1` | P1만 남습니다. 순서를 다시 매겨도 목록에 없던 P2는 돌아오지 않습니다. |
+
+실행 결과의 before부터 보세요. P2가 없으면 검색 범위를, 있는데도 1위가 아니면 재순위 기준을 확인합니다.
+
+[실습 코드로 돌아가기](#5-lab)
+
 ---
 
 [← 03강](03-chunking.md) · [과정 안내](../README.md) · [05강 →](05-evaluation.md)
-
 
 **서점 챗봇으로 배우는 RAG · 23편**　[← 22편](../../rag/lessons/22-hyde.md) · [RAG 60편 목차](../../rag/README.md) · [24편 →](../../rag/lessons/24-cross.md)

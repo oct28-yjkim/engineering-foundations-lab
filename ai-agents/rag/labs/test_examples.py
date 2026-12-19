@@ -13,6 +13,25 @@ EXAMPLE = re.compile(
     r"<!-- lab: expect match=exact -->\n```text\n(.*?)\n```",
     re.S,
 )
+OUTPUT = re.compile(r"<!-- lab: expect match=exact -->\n```text\n(.*?)\n```", re.S)
+
+
+def result_cells(number, outputs):
+    """The two longer exercises report counts instead of repeating the log."""
+    lines = "\n".join(outputs).splitlines()
+    if number == 4:
+        # Four versions of the same four answers.
+        fields = (("근거", "evidence"), ("인용", "supported"), ("정답", "correct"))
+        return [
+            " · ".join(
+                f"{name} {sum(field + '=1' in row for row in lines[start:start+4])}/4"
+                for name, field in fields
+            )
+            for start in range(0, len(lines), 4)
+        ]
+    if number == 8:
+        return [f'{s.count("evidence=1")}/{len(s.splitlines())}개 조각' for s in outputs]
+    return lines
 
 
 class SeriesTest(unittest.TestCase):
@@ -27,6 +46,22 @@ class SeriesTest(unittest.TestCase):
             self.assertTrue(target.is_file(), dest)
             self.assertEqual(target.parent != COURSE / "lessons", int(i) in SHARED)
             self.assertIn("RAG 60편 목차", target.read_text(encoding="utf-8"))
+
+    def test_result_tables(self):
+        toc = (COURSE / "README.md").read_text(encoding="utf-8")
+        for num, dest in re.findall(r"^\| (\d\d) \| \[.*?\]\((.*?)\)", toc, re.M):
+            with self.subTest(lesson=num):
+                text = (COURSE / dest).read_text(encoding="utf-8")
+                body, footer = text.split('## 실습 설명과 실행 결과\n')
+                self.assertIn('[실습 결과 바로 보기](#rag-results)', body)
+                self.assertIn('<a id="rag-results"></a>', body)
+                self.assertNotIn('\n## ', footer)
+                self.assertIn('[실습 코드로 돌아가기]', footer)
+                expected = result_cells(int(num), OUTPUT.findall(body))
+                self.assertTrue(expected)
+                rows = re.findall(r'^\| [^|]+ \| (`.*?`) \| [^|]+ \|$', footer, re.M)
+                actual = [line for cell in rows for line in re.findall(r'`([^`]+)`', cell)]
+                self.assertEqual(actual, expected)
 
     def test_transcripts(self):
         for page in PAGES:

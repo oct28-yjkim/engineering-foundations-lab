@@ -4,7 +4,7 @@
 
 상담 기록을 삭제했습니다. 검색에는 보이지 않는데 한 주 전 백업을 복원하자 요약문에 다시 나타납니다. 삭제가 도달해야 할 곳을 어디서 확인할 수 있을까요?
 
-**10부 · 접근 권한과 데이터 관리　|　삭제 전파**
+**10부 · 접근 권한과 데이터 관리　|　삭제 전파** · [실습 결과 바로 보기](#rag-results)
 
 ## 1. 원문에서 만들어진 자료를 따라갑니다 { #1-쉬운-말로-먼저 }
 
@@ -92,6 +92,20 @@ PY
 ## 더 읽기
 
 [문서 분할 실습](../../ai-engineering/lessons/03-chunking.md) · [검색 품질과 복구 프로젝트](../../../capstones/search-quality-recovery.md) · [OWASP 벡터와 임베딩 위험](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/) · [OWASP 로그 관리](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+
+<a id="rag-results"></a>
+
+## 실습 설명과 실행 결과
+
+D1에서 만든 조각 C1을 출발점으로 벡터와 공유 요약, 답변 캐시까지 연결을 따라갔습니다. 출력은 삭제나 무효화가 필요한 대상의 목록입니다.
+
+| 확인 항목 | 실행 결과 | 해설 |
+| --- | --- | --- |
+| D1의 영향 범위 | `['C1', 'D1', 'S', 'V1', 'cache']` | C1과 벡터 V1 외에 공유 요약 S와 캐시도 포함됩니다. 다른 문서 D2와 그 조각 C2는 남습니다. |
+
+S의 다른 원본인 D2를 출발점으로 삼아 보세요. S와 캐시는 다시 등장하지만 D1과 V1은 포함되지 않습니다.
+
+[실습 코드로 돌아가기](#4-lab)
 
 ---
 

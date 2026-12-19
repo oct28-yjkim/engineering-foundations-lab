@@ -4,7 +4,7 @@
 
 한 검색 서버는 8ms, 다른 서버는 14ms라고 적혀 있습니다. 첫 번째는 가까운 이웃을 절반만 찾았습니다. 이 두 숫자만으로 어떤 서버를 선택할 수 있을까요?
 
-**7부 · 벡터 검색의 내부 구조　|　벤치마크 설계**
+**7부 · 벡터 검색의 내부 구조　|　벤치마크 설계** · [실습 결과 바로 보기](#rag-results)
 
 ## 1. 먼저 목표 품질을 맞춥니다 { #1-쉬운-말로-먼저 }
 
@@ -107,6 +107,21 @@ B 1.0 14 True
 ## 더 읽기
 
 [OpenSearch 하이브리드 검색](../../../search/opensearch/lessons/06-vector-hybrid.md) · [검색 평가 지표 정의](https://ir-measur.es/en/latest/measures.html) · [OpenSearch 필터 적용 시점](https://docs.opensearch.org/latest/vector-search/filter-search-knn/index/) · [Qdrant 인덱스 구성](https://qdrant.tech/documentation/manage-data/indexing/) · [검색 품질과 복구 프로젝트](../../../capstones/search-quality-recovery.md)
+
+<a id="rag-results"></a>
+
+## 실습 설명과 실행 결과
+
+같은 질문 두 개로 만든 가상 기록입니다. 실행 이름 뒤에 평균 이웃 재현율, p95 응답 시간(ms), 목표 재현율 0.9 이상인지가 차례로 나옵니다.
+
+| 실행 조건 | 실행 결과 | 해설 |
+| --- | --- | --- |
+| 실행 A | `A 0.5 8 False` | 응답은 8ms로 짧지만 질문마다 필요한 이웃 둘 중 하나만 찾았습니다. |
+| 실행 B | `B 1.0 14 True` | 14ms가 걸렸고 두 질문 모두 기준 이웃을 전부 찾았습니다. |
+
+두 실행은 계산 예제입니다. 실제 검색 엔진을 비교할 때는 A도 목표 재현율에 도달하도록 조정한 다음 응답 시간을 다시 재세요.
+
+[실습 코드로 돌아가기](#4-lab)
 
 ---
 
