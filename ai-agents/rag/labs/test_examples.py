@@ -14,6 +14,10 @@ EXAMPLE = re.compile(
     re.S,
 )
 OUTPUT = re.compile(r"<!-- lab: expect match=exact -->\n```text\n(.*?)\n```", re.S)
+FOLDED = re.compile(
+    r'<details class="lab-result" markdown="1">\n'
+    r'<summary>[^<\n]+</summary>\n\n(.*?)\n\n</details>', re.S,
+)
 
 
 def result_cells(number, outputs):
@@ -56,10 +60,15 @@ class SeriesTest(unittest.TestCase):
                 self.assertIn('[실습 결과 바로 보기](#rag-results)', body)
                 self.assertIn('<a id="rag-results"></a>', body)
                 self.assertNotIn('\n## ', footer)
-                self.assertIn('[실습 코드로 돌아가기]', footer)
-                expected = result_cells(int(num), OUTPUT.findall(body))
+                outputs = OUTPUT.findall(body)
+                self.assertEqual([OUTPUT.findall(block) for block in FOLDED.findall(body)],
+                                 [[out] for out in outputs])
+                [results] = FOLDED.findall(footer)
+                self.assertIn('[실습 코드로 돌아가기]', results)
+                self.assertNotIn('목차]', results)
+                expected = result_cells(int(num), outputs)
                 self.assertTrue(expected)
-                rows = re.findall(r'^\| [^|]+ \| (`.*?`) \| [^|]+ \|$', footer, re.M)
+                rows = re.findall(r'^\| [^|]+ \| (`.*?`) \| [^|]+ \|$', results, re.M)
                 actual = [line for cell in rows for line in re.findall(r'`([^`]+)`', cell)]
                 self.assertEqual(actual, expected)
 

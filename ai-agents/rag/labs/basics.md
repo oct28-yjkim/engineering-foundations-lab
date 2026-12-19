@@ -21,7 +21,8 @@ print("supported", cited == "P2" and days[cited] == answer)
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -30,6 +31,8 @@ supported False
 ```
 
 인용 문서만 P2로 바꾸면 두 값이 모두 참입니다.
+
+</details>
 
 <a id="local-15"></a>
 
@@ -44,7 +47,8 @@ print(max(scores, key=scores.get))
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -52,6 +56,8 @@ P2
 ```
 
 각 검색기에서 1위만 가져오면 P2가 계산 대상에서 빠집니다.
+
+</details>
 
 <a id="local-17"></a>
 
@@ -68,7 +74,8 @@ print(bool(found), len(found) / len(required))
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -76,6 +83,8 @@ True 0.5
 ```
 
 정답이 하나 이상 있다는 사실과 모든 근거가 있다는 사실은 다릅니다.
+
+</details>
 
 <a id="local-29"></a>
 
@@ -90,7 +99,8 @@ for values in ([3, 3], [7, 3], []):
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -100,6 +110,8 @@ review
 ```
 
 숫자가 같더라도 실제 답변 전에는 기간을 세는 기준일과 예외를 다시 확인합니다.
+
+</details>
 
 <a id="local-60"></a>
 
@@ -119,7 +131,8 @@ for item, version in [("sale", 1), ("general", 2), ("sale", 2)]:
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -130,7 +143,12 @@ match
 
 과거 행사 규정은 버전을, 일반 규정은 상품 종류를 바로잡아야 합니다. 결과가 똑같이 틀려도 처음 잘못된 단계가 다릅니다.
 
+</details>
+
 ## 실습 설명과 실행 결과
+
+<details class="lab-result" markdown="1">
+<summary>다섯 가지 예제의 출력과 해설</summary>
 
 다섯 예제에서 확인한 값을 한 표에 모았습니다. 편 번호를 누르면 해당 글의 실습 해설로 이동합니다.
 
@@ -141,3 +159,5 @@ match
 | [17 · 재현율](../lessons/17-recall.md#rag-results) | `True 0.5` | 검색한 필수 조항은 두 개 중 하나입니다. |
 | [29 · 보류](../lessons/29-abstain.md#rag-results) | `answer`, `review`, `review` | 기한이 같을 때만 답하고, 충돌하거나 자료가 없으면 검토합니다. |
 | [60 · 원인 구분](../lessons/60-finale.md#rag-results) | `version`, `item`, `match` | 버전 오류와 상품 오류를 구별한 뒤 두 조건이 모두 맞는지 봅니다. |
+
+</details>

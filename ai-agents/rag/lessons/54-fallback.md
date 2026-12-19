@@ -72,7 +72,8 @@ for args in [(True, None, False), (True, [], False),
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -83,6 +84,8 @@ PY
 ```
 
 첫 두 행은 사용자에게 안내할 내용도 운영 지표도 다릅니다. 세 번째는 읽기 기능만 유지합니다. 마지막은 후보가 있어도 접근이 중단됩니다.
+
+</details>
 
 ## 5. 제약과 점검 방법
 
@@ -103,6 +106,9 @@ PY
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>실패한 단계별로 고객에게 보여 줄 안내</summary>
+
 권한 확인, 검색 응답, 재순위 처리 중 어디에서 멈췄는지에 따라 고객에게 보여 줄 메시지를 선택합니다.
 
 | 실행 조건 | 실행 결과 | 해설 |
@@ -115,6 +121,8 @@ PY
 두 번째 입력의 빈 목록을 None으로 바꿔 보세요. ‘근거 없음’이 ‘조회 불가’로 달라져야 합니다.
 
 [실습 코드로 돌아가기](#4-lab)
+
+</details>
 
 ---
 

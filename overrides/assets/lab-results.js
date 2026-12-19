@@ -18,7 +18,10 @@
     } catch {
       return;
     }
-    const heading = document.getElementById(id);
+    const target = document.getElementById(id);
+    // Markdown wraps a standalone bookmark such as #rag-results in a paragraph.
+    const heading = target?.matches("p > a:only-child:empty")
+      ? target.parentElement.nextElementSibling : target;
     const panel = heading?.nextElementSibling;
     if (!panel?.matches("details.lab-result") || panel.open) return;
     panel.open = true;

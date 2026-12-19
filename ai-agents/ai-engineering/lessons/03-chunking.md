@@ -84,7 +84,8 @@ sequenceDiagram
 python3 -B ai-agents/ai-engineering/labs/shop.py fixed
 ```
 
-**예상 출력**
+<details class="lab-result" markdown="1">
+<summary>예상 출력</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -96,6 +97,8 @@ python3 -B ai-agents/ai-engineering/labs/shop.py fixed
 
 둘째 조각에는 `기한 7일 행사 상품`이 붙어 있습니다. 7일은 앞 조항의 일반 상품에 해당합니다. 이 줄만 읽으면 조건을 반대로 해석할 수도 있습니다.
 
+</details>
+
 ### LAB 03-2. 규정 한 줄씩 보관하기
 
 원문 단어는 건드리지 않고 줄을 기준으로 자릅니다.
@@ -104,7 +107,8 @@ python3 -B ai-agents/ai-engineering/labs/shop.py fixed
 python3 -B ai-agents/ai-engineering/labs/shop.py clause
 ```
 
-**예상 출력**
+<details class="lab-result" markdown="1">
+<summary>예상 출력</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -114,6 +118,8 @@ python3 -B ai-agents/ai-engineering/labs/shop.py clause
 ```
 
 두 번째 출력만 1입니다. 원래 있던 경계를 보존하자 한 조각 안에서 행사 조건과 기한을 확인할 수 있습니다. 16개 어절의 순서는 그대로입니다.
+
+</details>
 
 ## 6. 제약사항과 주의점
 
@@ -152,6 +158,9 @@ python3 -B ai-agents/ai-engineering/labs/shop.py clause
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>어절 단위와 조항 단위로 자른 결과</summary>
+
 같은 규정 16어절을 두 가지 방식으로 잘랐습니다. 한 조각 안에 ‘행사’와 ‘3일’이 함께 있으면 출력에 evidence=1이 찍힙니다. 아래는 그 표시가 나온 조각 수입니다.
 
 | 실행 조건 | 실행 결과 | 해설 |
@@ -162,6 +171,8 @@ python3 -B ai-agents/ai-engineering/labs/shop.py clause
 고정 길이로 자른 둘째 조각의 ‘7일’이 어느 상품의 기한인지 원문 첫 줄에서 확인해 보세요.
 
 [실습 코드로 돌아가기](#5-lab)
+
+</details>
 
 ---
 

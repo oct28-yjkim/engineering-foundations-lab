@@ -67,7 +67,8 @@ for name, args in [("read_rule", {"doc": "P2"}), ("notify", {}),
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -77,6 +78,8 @@ read_rule False
 ```
 
 자료가 실행을 권해도 허용된 도구 목록은 바뀌지 않습니다. 허용한 조회 도구도 대상 문서에 권한이 없으면 거절됩니다. 서비스의 실제 실행 지점에서 같은 검사를 적용해야 의미가 있습니다.
+
+</details>
 
 ## 5. 제약과 점검 방법
 
@@ -97,6 +100,9 @@ read_rule False
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>도구 요청을 허용하거나 차단한 이유</summary>
+
 앱이 제안받은 도구 이름과 인수, 대상 문서의 권한을 검사합니다. 허용 목록에는 P2만 있습니다. 아래 값은 실제 도구를 실행하기 전의 판정입니다.
 
 | 실행 조건 | 실행 결과 | 해설 |
@@ -108,6 +114,8 @@ read_rule False
 첫 줄과 마지막 줄은 도구 이름이 같습니다. 대상 문서 확인이 빠지면 두 요청을 구별할 수 없습니다.
 
 [실습 코드로 돌아가기](#4-lab)
+
+</details>
 
 ---
 

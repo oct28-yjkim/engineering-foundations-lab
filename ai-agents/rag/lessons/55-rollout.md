@@ -65,7 +65,8 @@ print(("model-B", "index-B") if ok else ("model-A", "index-A"))
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -74,6 +75,8 @@ PY
 ```
 
 전체는 80에서 87로 늘었지만 기존 묶음을 유지합니다. 다음 조사는 코드의 분석 결과, 키워드 경로와 모델별 후보 목록을 비교하는 일입니다.
+
+</details>
 
 ## 5. 제약과 점검 방법
 
@@ -94,6 +97,9 @@ PY
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>전체 점수와 상품 코드 점수로 내린 배포 결정</summary>
+
 같은 100문항에서 기존 버전과 새 버전의 통과 건수를 비교합니다. 이 실습에서는 전체와 상품 코드 유형 중 하나라도 나빠지면 새 묶음으로 전환하지 않습니다.
 
 | 확인 항목 | 실행 결과 | 해설 |
@@ -104,6 +110,8 @@ PY
 새 버전의 상품 코드 통과 수를 10으로 바꾸면 두 조건을 모두 충족하므로 B 묶음이 선택됩니다.
 
 [실습 코드로 돌아가기](#4-lab)
+
+</details>
 
 ---
 

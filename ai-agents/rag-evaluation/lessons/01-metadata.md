@@ -78,7 +78,8 @@ sequenceDiagram
 python3 -B ai-agents/rag-evaluation/labs/policy_filter.py
 ```
 
-**예상 출력**
+<details class="lab-result" markdown="1">
+<summary>예상 출력</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -86,6 +87,8 @@ pool=3 hits=P2-v1,P2-v2 decision=review
 ```
 
 두 문서의 반품 기한이 다릅니다. 첫 번째를 고르면 7일이 되므로 이 예제는 결정을 보류합니다.
+
+</details>
 
 ### LAB 01-2. 버전이 있거나 존재하지 않을 때
 
@@ -96,7 +99,8 @@ python3 -B ai-agents/rag-evaluation/labs/policy_filter.py --version 2
 python3 -B ai-agents/rag-evaluation/labs/policy_filter.py --version 3
 ```
 
-**예상 출력**
+<details class="lab-result" markdown="1">
+<summary>예상 출력</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -105,6 +109,8 @@ pool=3 hits=- decision=review
 ```
 
 버전 2에서는 P2-v2 한 건과 3일이 남습니다. 버전 3의 `hits=-`는 근거가 없다는 표시입니다. 필터를 풀고 다른 기한을 대신 안내하지 않습니다.
+
+</details>
 
 ### 검색 요청에서 확인할 부분
 
@@ -156,6 +162,9 @@ pool=3 hits=- decision=review
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>주문서의 규정 버전에 따른 검색 결과</summary>
+
 문서 세 건에서 행사 상품 조항을 고른 뒤 주문서에 적힌 버전까지 적용했습니다. hits는 남은 문서, decision은 기한을 안내할지에 대한 판단입니다.
 
 | 실행 조건 | 실행 결과 | 해설 |
@@ -167,6 +176,8 @@ pool=3 hits=- decision=review
 버전을 1로 바꿔 실행하면 과거 규정 P2-v1과 7일을 확인할 수 있습니다.
 
 [실습 코드로 돌아가기](#5-lab)
+
+</details>
 
 [실습 검증 기록](../labs/validation.md) · [← RAG 00](00-retrieval-and-answer.md) · [과정 안내](../README.md) · [검색 순위 →](../../ai-engineering/lessons/04-reranking.md)
 

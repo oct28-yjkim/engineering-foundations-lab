@@ -92,7 +92,8 @@ sequenceDiagram
 python3 ai-agents/rag-evaluation/labs/evaluate.py
 ```
 
-**예상 출력**
+<details class="lab-result" markdown="1">
+<summary>예상 출력</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -104,6 +105,8 @@ grounded evidence=1 supported=1 correct=1
 
 `correct`만 보면 두 사례가 통과합니다. 세 항목이 모두 1인 것은 `grounded`뿐입니다. `ignored`에는 이미 P2가 있어 검색 개수부터 늘릴 이유가 약합니다.
 
+</details>
+
 ### LAB 00-2. 어느 쪽을 고치면 결과가 달라질까요?
 
 첫 실행은 문장만, 두 번째는 답변과 인용만 바꿉니다. 세 번째에는 두 가지를 함께 바꿉니다.
@@ -114,7 +117,8 @@ python3 ai-agents/rag-evaluation/labs/evaluate.py --fix answer
 python3 ai-agents/rag-evaluation/labs/evaluate.py --fix both
 ```
 
-**예상 출력**
+<details class="lab-result" markdown="1">
+<summary>예상 출력</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -133,6 +137,8 @@ grounded evidence=1 supported=1 correct=1
 ```
 
 검색만 고쳐도 이미 기록된 답은 달라지지 않습니다. 답만 고치면 전부 3일이 되지만 검색되지 않은 P2를 인용한 `missing`과 `lucky`는 `supported=0`입니다. 마지막에는 네 사례가 모두 통과합니다. 입력을 직접 바꾼 결과이며 새 모델의 성능 향상을 뜻하지 않습니다.
+
+</details>
 
 ## 6. 제약사항과 주의점
 
@@ -175,6 +181,9 @@ grounded evidence=1 supported=1 correct=1
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>검색과 인용을 따로 고친 네 가지 결과</summary>
+
 고정된 답변 네 개에서 검색 기록과 답변을 따로 고쳤습니다. 출력 한 줄의 세 항목은 순서대로 근거 검색, 인용 일치, 정답 여부입니다. 아래는 각 실행에서 네 사례 중 몇 개가 통과했는지 센 결과입니다.
 
 | 실행 조건 | 실행 결과 | 해설 |
@@ -187,6 +196,8 @@ grounded evidence=1 supported=1 correct=1
 원본 출력에서 lucky 행을 따라가 보세요. 숫자가 맞더라도 인용한 P2가 검색되지 않으면 근거 검사를 통과할 수 없습니다.
 
 [실습 코드로 돌아가기](#5-lab)
+
+</details>
 
 [← RAG 평가](../README.md) · [과정 안내](../README.md) · [01강 →](01-metadata.md)
 

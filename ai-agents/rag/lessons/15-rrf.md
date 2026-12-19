@@ -69,7 +69,8 @@ for depth in (1, 2):
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -78,6 +79,8 @@ PY
 ```
 
 한 개씩만 가져오면 P2는 계산에 참여하지 못합니다. 두 개씩 가져오면 P2가 선두입니다. 첫 줄의 동점은 ID순으로 정리했습니다.
+
+</details>
 
 ## 5. 제약과 점검 방법
 
@@ -98,6 +101,9 @@ PY
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>두 검색 순위를 합친 뒤의 1위</summary>
+
 키워드 검색은 P1, 벡터 검색은 P3를 1위로 뽑았습니다. P2는 양쪽 모두 2위입니다. 첫 숫자는 검색기마다 가져온 후보 수입니다.
 
 | 실행 조건 | 실행 결과 | 해설 |
@@ -108,6 +114,8 @@ PY
 P2가 한쪽 목록에만 남도록 바꿔 보세요. 둘 다 2위일 때의 이점이 사라집니다.
 
 [실습 코드로 돌아가기](#4-lab)
+
+</details>
 
 ---
 

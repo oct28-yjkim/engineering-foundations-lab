@@ -21,6 +21,9 @@ python3 -B -m unittest discover -s ai-agents/rag/labs -p 'test_*.py'
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>기본 실습 64개와 하단 결과표 검증 내역</summary>
+
 글 끝의 표를 만들 때 60편에 실린 기본 실습의 Python 코드를 다시 실행했습니다. 56편은 출력이 한 묶음씩이고 04·08·10·23편은 두 묶음씩입니다. 각 실행에서 출력된 문자열을 코드 아래의 기록과 대조했습니다.
 
 | 검사 대상 | 결과 | 확인한 내용 |
@@ -29,3 +32,5 @@ python3 -B -m unittest discover -s ai-agents/rag/labs -p 'test_*.py'
 | 페이지 하단 | 60편 모두 확인 | 04편은 네 사례의 항목별 통과 수, 08편은 근거가 온전히 남은 조각 수를 집계했습니다. 나머지는 출력 순서대로 해설을 달았습니다. |
 
 위 테스트 명령은 56편의 Python 코드를 실행하고 60편 모두의 하단 표를 본문 기록과 대조합니다. 연결된 4편의 원본 명령은 각 글의 실습 절에서 따로 실행할 수 있습니다.
+
+</details>

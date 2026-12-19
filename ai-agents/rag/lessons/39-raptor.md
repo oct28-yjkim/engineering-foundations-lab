@@ -67,7 +67,8 @@ print([k for k, text in nodes.items() if word in text])
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -76,6 +77,8 @@ PY
 ```
 
 첫 방식은 부모에서 멈추고 두 번째는 P2를 찾습니다. 요약 노드는 넓은 질문에 유용하지만 상세 조건을 전부 보존한다는 보장은 없습니다.
+
+</details>
 
 ## 5. 제약과 점검 방법
 
@@ -96,6 +99,9 @@ PY
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>상위 요약을 거칠 때 놓치는 예외 조항</summary>
+
 요약에는 ‘상품 반품 원칙’, 하위 조항 P2에는 ‘봉인 개봉 음반 제외’가 있습니다. ‘음반’을 찾을 때 어느 층까지 검색하는지 바꿨습니다.
 
 | 실행 조건 | 실행 결과 | 해설 |
@@ -106,6 +112,8 @@ PY
 부모 요약에도 ‘음반’을 넣으면 첫 번째 방식으로도 P2까지 갈 수 있습니다. 요약에서 지운 단서가 경로를 막은 사례입니다.
 
 [실습 코드로 돌아가기](#4-lab)
+
+</details>
 
 ---
 

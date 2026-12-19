@@ -64,7 +64,8 @@ for row in [(4, "서울", "기본료", 3000), (3, "부산", "기본료", 5000), 
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -74,6 +75,8 @@ page True cell True full True
 ```
 
 첫 행은 페이지를 찾았지만 서울을 읽었습니다. 두 번째는 금액이 같아도 페이지가 달라 검증에 실패합니다. 이 코드는 두 검색 모델을 실행하는 대신 결과를 판정합니다.
+
+</details>
 
 ## 5. 제약과 점검 방법
 
@@ -94,6 +97,9 @@ page True cell True full True
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>요금표의 페이지·셀·금액을 따로 검증한 결과</summary>
+
 정답은 4쪽 부산 행의 기본료 5,000원입니다. 저장한 판독 결과를 대상으로 페이지, 셀 위치, 금액까지 모두 일치하는지 차례로 검사했습니다.
 
 | 실행 조건 | 실행 결과 | 해설 |
@@ -105,6 +111,8 @@ page True cell True full True
 마지막 행의 금액만 3,000원으로 바꾸면 page와 cell은 참이고 full만 거짓이 됩니다.
 
 [실습 코드로 돌아가기](#4-lab)
+
+</details>
 
 ---
 

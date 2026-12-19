@@ -71,7 +71,8 @@ print({url: bodies[h] for url, h in sources.items()})
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -83,6 +84,8 @@ web 2 행사 3일
 ```
 
 두 번째 입력에서는 출처만 하나 늘어납니다. 웹 문구가 바뀌면 본문은 두 개가 됩니다. 마지막 이벤트를 재처리해도 본문 수가 늘지 않습니다. 이 성질을 멱등성이라고 합니다.
+
+</details>
 
 ## 5. 제약과 점검 방법
 
@@ -103,6 +106,9 @@ web 2 행사 3일
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>같은 공지를 두 번 읽은 뒤의 문서 수</summary>
+
 웹 공지와 PDF에서 공백을 정리하고, 본문이 같으면 한 번만 저장합니다. 각 줄의 숫자는 지금까지 보관한 서로 다른 본문 수입니다.
 
 | 확인 항목 | 실행 결과 | 해설 |
@@ -116,6 +122,8 @@ web 2 행사 3일
 PDF까지 3일로 바꿔 보세요. 현재 두 출처의 값이 같아져도 저장소에 보관된 이전 본문은 자동으로 사라지지 않습니다.
 
 [실습 코드로 돌아가기](#4-lab)
+
+</details>
 
 ---
 

@@ -88,7 +88,8 @@ sequenceDiagram
 python3 -B ai-agents/ai-engineering/labs/shop.py rank
 ```
 
-**예상 출력**
+<details class="lab-result" markdown="1">
+<summary>예상 출력</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -98,6 +99,8 @@ after P2 P1
 
 P1과 P2는 모두 남았고 P2가 맨 앞으로 옮겨졌습니다. 한 문서만 답변에 쓴다면 이 순서가 결과를 바꿉니다.
 
+</details>
+
 ### LAB 04-2. 후보를 하나로 줄이기
 
 두 번째 단계가 P2를 새로 찾아올 수 있을까요?
@@ -106,7 +109,8 @@ P1과 P2는 모두 남았고 P2가 맨 앞으로 옮겨졌습니다. 한 문서�
 python3 -B ai-agents/ai-engineering/labs/shop.py narrow
 ```
 
-**예상 출력**
+<details class="lab-result" markdown="1">
+<summary>예상 출력</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -115,6 +119,8 @@ after P1
 ```
 
 첫 검색이 넘긴 목록에는 P1만 남았습니다. 이 경우에는 재순위보다 후보 생성 방식을 먼저 점검합니다.
+
+</details>
 
 ## 6. 제약사항과 주의점
 
@@ -153,6 +159,9 @@ after P1
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>후보가 한 건일 때와 두 건일 때의 재순위</summary>
+
 일반 상품 P1과 행사 상품 P2가 처음에는 동점입니다. 검색기가 후보를 몇 건 넘기는지에 따라 상품 조건을 적용한 뒤의 순서가 어떻게 달라지는지 비교합니다.
 
 | 실행 조건 | 실행 결과 | 해설 |
@@ -163,6 +172,8 @@ after P1
 실행 결과의 before부터 보세요. P2가 없으면 검색 범위를, 있는데도 1위가 아니면 재순위 기준을 확인합니다.
 
 [실습 코드로 돌아가기](#5-lab)
+
+</details>
 
 ---
 

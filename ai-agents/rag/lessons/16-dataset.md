@@ -59,7 +59,8 @@ print(len(dev), len(test), len(groups(dev) & groups(test)))
 PY
 ```
 
-**실행 결과**
+<details class="lab-result" markdown="1">
+<summary>실행 결과</summary>
 
 <!-- lab: expect match=exact -->
 ```text
@@ -67,6 +68,8 @@ PY
 ```
 
 20개로 설정을 고르고 남긴 10개로 마지막 비교를 합니다. 예를 들어 ‘버전 2 행사 도서’는 P2-v2와 3일이 필요하지만 상품 종류가 빠진 ‘책을 반품할래요’는 종류를 되묻는 행동이 정답입니다.
+
+</details>
 
 ## 5. 제약과 점검 방법
 
@@ -87,6 +90,9 @@ PY
 
 ## 실습 설명과 실행 결과
 
+<details class="lab-result" markdown="1">
+<summary>질문 30개를 나눈 기준과 중복 검사</summary>
+
 질문 유형 5개에 상황 3개씩을 두고, 각 상황을 두 가지 말투로 적었습니다. 같은 상황의 질문 두 개가 서로 다른 시험지에 섞였는지 확인합니다.
 
 | 확인 항목 | 실행 결과 | 해설 |
@@ -96,6 +102,8 @@ PY
 나누는 기준을 상황 번호에서 말투로 바꿔 보세요. 표현은 달라도 같은 상황 15개가 양쪽에 모두 들어갑니다.
 
 [실습 코드로 돌아가기](#4-lab)
+
+</details>
 
 ---
 
