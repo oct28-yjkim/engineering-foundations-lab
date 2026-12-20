@@ -6,6 +6,8 @@
 
 ## 지금 하려는 일부터 시작하기
 
+주문 API가 없고 화면에서만 정보를 볼 수 있다면 [AgentCore Browser 8강](agentcore-browser/README.md)으로 시작하세요. [가상 서점](agentcore-browser/labs/bookshop.html)에서 주문 번호를 바꿔 보고, [Live View와 승인](agentcore-browser/lessons/05-live-view.md)에서 금액이 달라졌을 때의 처리를 확인합니다.
+
 코드를 고치는 에이전트를 만들려면 [LLM Agent Engineering 12강](llm-agent-engineering/README.md)에서 시작하세요. [배송비 버그](llm-agent-engineering/lessons/01-first-fix.md)를 재현하고, 비교식 한 줄을 바꾼 뒤 이전에 되던 주문까지 검사합니다.
 
 [서점 챗봇으로 배우는 RAG](rag/README.md)에서 문서 세 줄로 [첫 검색기](rag/lessons/03-python.md)를 만들고, [답변이 틀린 이유](rag/README.md#debug)를 단계별로 찾아보세요.
@@ -24,6 +26,7 @@
 | 과정 | 학습 범위 | 준비물 |
 | --- | --- | --- |
 | [MCP](mcp/README.md) | [입문 1강과 기본 7강](mcp/learning-path.md) · 심화 14모듈, 28주 | [Python 3.10 이상, Bash, curl, jq](mcp/environment.md) |
+| [AgentCore Browser](agentcore-browser/README.md) | [주문 조회](agentcore-browser/lessons/01-first-lookup.md)부터 [반품 초안 검증](agentcore-browser/lessons/08-return-draft.md)까지 8강 · [Bedrock 전체 지도](../managed-cloud/bedrock/README.md) | [로컬 Playwright, AWS 연결은 유료 선택](agentcore-browser/environment.md) |
 | [MCP Gateway & Registry](mcp-gateway-registry/README.md) | 로컬 실습 1강, 약 15분 · 별도 온보딩 안내 | 실습은 Python 3.9 이상, 실제 등록은 테스트 환경과 권한 필요 |
 | [온톨로지](ontology/README.md) | [고객·주문·상품의 관계](ontology/learning-path.md) · 8강, 약 20시간 | [Python, Fuseki 실습은 Docker](ontology/labs/README.md) |
 | [서점 챗봇으로 배우는 RAG](rag/README.md) | [첫 질문](rag/lessons/01-first.md)부터 [검색과 인용 검증](rag/lessons/60-finale.md)까지 60편 | Python 3.9 이상, 기본 예제는 API 호출 없음 |

@@ -162,6 +162,7 @@
 | --- | --- | --- |
 | [AWS](managed-cloud/aws/environment.md) | [연습용 계정에서 비용이 늘면 어떻게 알 수 있을까요?](managed-cloud/aws/lessons/00-account-guardrails.md) | AWS 계정, 과금 가능 |
 | [AWS 운영 심화](managed-cloud/aws-reliability/README.md) | [캐시 적중률은 99%인데 DB 조회는 왜 100번과 1번일까요?](managed-cloud/aws-reliability/lessons/23-cache.md) | 로컬 Python과 SQLite, AWS 계정 없이 0원 |
+| [Amazon Bedrock](managed-cloud/bedrock/README.md) | [주문 조회, 규정 검색, 답변 검증에는 어떤 기능이 필요할까요?](managed-cloud/bedrock/reference.md) | 7개 분야의 학습 지도 · AWS 호출은 과금 가능 |
 | [GCP](managed-cloud/gcp/environment.md) | [연습용 자원과 비용을 어떤 프로젝트에 모을까요?](managed-cloud/gcp/lessons/00-project-guardrails.md) | GCP 계정, 과금 가능 |
 | [GCP 운영 심화](managed-cloud/gcp-reliability/README.md) | [배포할 때만 주문 조회가 한 번 실패하는 이유는 무엇일까요?](managed-cloud/gcp-reliability/lessons/08-rollout.md) | 로컬 Python, 계정 없이 0원 |
 | [Azure](managed-cloud/azure/environment.md) | [실습이 끝나면 어떤 자원을 함께 지워야 할까요?](managed-cloud/azure/lessons/00-subscription-guardrails.md) | Azure 구독, 과금 가능 |
@@ -214,6 +215,7 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | 과정 | 처음 풀어 볼 질문 | 실습 준비 |
 | --- | --- | --- |
 | [MCP](ai-agents/mcp/learning-path.md) | [챗봇이 쓸 수 있는 재고 조회 도구는 어떻게 찾을까요?](ai-agents/mcp/lessons/00-overview-first-call.md) | Python, 모델 없이 시작 |
+| [AgentCore Browser](ai-agents/agentcore-browser/README.md) | [주문 조회 버튼을 누르면 어디에서 브라우저가 열릴까요?](ai-agents/agentcore-browser/lessons/01-first-lookup.md) | 8강 · 브라우저로 체험, Python 3.10 이상과 Playwright로 자동화, AWS는 유료 선택 |
 | [MCP Gateway & Registry](ai-agents/mcp-gateway-registry/README.md) | [이름이 같은 재고 조회 도구 두 개를 어떻게 구별할까요?](ai-agents/mcp-gateway-registry/lessons/00-virtual-tools.md) | Python 3.9 이상으로 로컬 실습 · [백엔드 온보딩 초안](ai-agents/mcp-gateway-registry/backend-onboarding.md) |
 | [온톨로지](ai-agents/ontology/learning-path.md) | [같은 주문 번호가 두 줄이면 주문도 두 건일까요?](ai-agents/ontology/lessons/00-overview-first-graph.md) | Python, 일부 실습에 Docker |
 | [서점 챗봇으로 배우는 RAG](ai-agents/rag/README.md) | [챗봇은 우리 서점의 반품 규정을 어떻게 알까요?](ai-agents/rag/lessons/01-first.md) | 60편 · Python 3.9 이상, 로컬 모델 연결은 선택 |

@@ -401,6 +401,8 @@ bash managed-cloud/aws/labs/cleanup-services.sh    # 호출 로깅 설정(이 �
 
 ## 11. 확인 문제
 
+[Bedrock 학습 지도](../../bedrock/README.md) · [AgentCore Browser로 주문 조회하기](../../../ai-agents/agentcore-browser/lessons/01-first-lookup.md) · [원격 브라우저 세션 연결](../../../ai-agents/agentcore-browser/lessons/02-remote-session.md)
+
 1. 하루 10만 건의 짧은 분류 요청이 있을 때 Bedrock Haiku 호출과 SageMaker 실시간 엔드포인트(ml.c5.large 2대)의 월 비용을 비교해 보세요.
 2. 추론 프로필 `us.`와 `global.`을 고를 때 어떤 규정·지연 요건을 확인해야 하나요?
 3. 모델 호출 로그에 개인정보가 남지 않게 하려면 어떤 방법들이 있나요?
