@@ -1,19 +1,40 @@
 # Amazon Bedrock · 서점 상담으로 배우는 50개 주제
 
-[매니지드 클라우드 운영](../README.md) · [AWS 20강](../aws/lessons/20-bedrock-sagemaker.md) · [기능별 목록](reference.md) · [AgentCore Browser 집중 연재](../../ai-agents/agentcore-browser/README.md)
+[매니지드 클라우드 운영](../README.md) · [AWS 20강](../aws/lessons/20-bedrock-sagemaker.md) · [기능별 목록](reference.md) · [AgentCore Browser 집중 연재](../../ai-agents/agentcore-browser/README.md) · [서점 상담 실습 8강](#practice)
 
 “행사 도서는 며칠 안에 반품해야 하나요?” 질문 하나에 세 가지 정보가 필요합니다. **어떤 주문인지** 서점 화면에서 확인하고, **어떤 규정을 적용할지** 문서에서 찾고, **어디까지 처리할지** 승인 기록으로 판단합니다.
 
 | 지금 하고 싶은 일 | 시작할 글 | 확인할 결과 |
 | --- | --- | --- |
 | API가 없는 화면에서 주문 확인 | [AgentCore Browser 8강](../../ai-agents/agentcore-browser/README.md) · [바로 조작하기](../../ai-agents/agentcore-browser/labs/bookshop.html) | 16,000원을 승인한 뒤 금액을 바꾸면 저장이 잠긴다. |
-| 주문 당시의 규정 선택 | [RAG 10편](../../ai-agents/rag-evaluation/lessons/01-metadata.md) | 행사 도서 2판을 선택하면 3일이 남는다. |
+| 주문 당시의 규정 선택 | [Bedrock 09강](lessons/09-filter.md) · [RAG 10편](../../ai-agents/rag-evaluation/lessons/01-metadata.md) | 행사 도서 2판을 적용한 주문의 반품 기한은 수령 후 3일 이내다. |
 | 모델에 질문하고 비용 계산 | [AWS 20강](../../managed-cloud/aws/lessons/20-bedrock-sagemaker.md) | 입력·출력 토큰과 중단 사유가 보인다. |
-| 안내 문장의 근거 검토 | [RAG 04편](../../ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) | 기한이 맞아도 인용 문서가 틀릴 수 있다. |
+| 안내 문장의 근거 검토 | [Bedrock 11강](lessons/11-citations.md) · [RAG 04편](../../ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) | 기한이 맞아도 인용 문서가 틀릴 수 있다. |
+
+<a id="practice"></a>
+
+## 서점 상담 실습 8강
+
+주문 B-102에는 행사 도서 규정 2판이 적용됩니다. 구판은 7일, 이 주문의 정답은 **수령 후 3일 이내**입니다. 아래 번호는 50개 주제 지도와 같습니다. 처음부터 따라가도 되고 [Browser 02강](../../ai-agents/agentcore-browser/lessons/02-remote-session.md)을 마쳤다면 [37강](lessons/37-tools.md)으로 바로 넘어가도 됩니다.
+
+[실습 환경](environment.md) · [입문 문제 8개](labs/basics.md) · [실행 결과와 검증 범위](labs/validation.md) · [용어 사전](glossary.md)
+
+| 강의 | AWS API | 직접 확인할 결과 |
+| --- | --- | --- |
+| [05. JSON 형식은 맞는데 왜 7일로 안내했을까요?](lessons/05-schema.md) | `Converse` | 숫자 7은 규정과 다르고 문자열 ‘3’은 형식이 틀립니다. |
+| [09. 주문 당시의 규정만 고르려면 무엇을 걸러야 할까요?](lessons/09-filter.md) | `Retrieve` | 행사 도서 2판만 남기고 3판은 보류합니다. |
+| [10. 검색 결과를 두 건으로 늘리면 답을 찾을 수 있을까요?](lessons/10-retrieve.md) | `Retrieve` | 후보 수를 늘려도 정답이 없는 사례를 찾습니다. |
+| [11. 답은 3일인데 출처는 배송 안내라면요?](lessons/11-citations.md) | `RetrieveAndGenerate` | 3일이라고 답해도 배송 안내를 인용하면 보류합니다. |
+| [20. 상담 메모를 모델에 보내도 될까요?](lessons/20-apply.md) | `ApplyGuardrail` | 가드레일이 개입하거나 검사 결과가 없으면 멈춥니다. |
+| [21. 근거와 일치하는데 고객에게는 틀린 답일까요?](lessons/21-grounding.md) | `ApplyGuardrail` | 구판과 일치하는 7일 답변의 오류를 찾습니다. |
+| [25. 반복 질문이 몇 번 있어야 캐시 비용이 줄까요?](lessons/25-cache.md) | `CountTokens` | 읽기 횟수에 따른 가상 비용을 계산합니다. |
+| [37. 브라우저로 조회한 주문을 모델에 어디까지 돌려줄까요?](lessons/37-tools.md) | `Converse` | B-102의 기한만 확인하고 다른 주문과 환불은 거절합니다. |
+
+기본 실습은 Python으로 고정 예제를 검사하고 요청 JSON을 만듭니다. AWS 계정 없이 실행할 수 있습니다. [실습 환경](environment.md)에서 실제 모델을 호출하는 선택 단계에는 요금이 발생할 수 있습니다.
 
 ## 학습 순서
 
-아래 50개는 학습 주제입니다. **본문**은 바로 읽을 수 있는 강의, **연결**은 개념이나 일부 절차를 먼저 익힐 기존 글, **계획**은 앞으로 다룰 주제입니다. 번호는 전체 지도에서의 위치입니다. 38~45번은 독립 연재 01~08강으로 바로 시작할 수 있습니다. [기능별 목록](reference.md)에서 각 주제의 AWS 문서를 찾을 수 있습니다.
+아래 50개 주제 중 **본문 19개**는 해당 질문을 다룬 강의가 있고, **연결 18개**는 관련 개념을 익힐 기존 글이 있습니다. **계획 13개**는 아직 전용 강의가 없습니다. 38~45번은 독립 연재인 AgentCore Browser 01~08강입니다. 각 기능의 AWS 문서는 [기능별 목록](reference.md)에서 확인하세요.
 
 ### 1부 · 모델 호출과 프롬프트
 
@@ -23,7 +44,7 @@
 | 02 | 한 번의 답변은 몇 토큰일까? | Converse 응답·비용·중단 사유 | 본문 · [AWS 20-2](../../managed-cloud/aws/lessons/20-bedrock-sagemaker.md) |
 | 03 | 같은 질문을 다른 SDK로 보내면 무엇이 달라질까? | InvokeModel과 호환 API의 요청 비교 | 계획 |
 | 04 | 첫 문장이 도착할 때까지 얼마나 걸릴까? | 스트리밍과 추론 강도별 응답 시간 | 연결 · [RAG 52편](../../ai-agents/rag/lessons/52-trace.md) |
-| 05 | 반품 기한을 항상 같은 필드로 받을 수 있을까? | JSON Schema와 지시문 버전별 검증 | 연결 · [RAG 16편](../../ai-agents/rag/lessons/16-dataset.md) |
+| 05 | 반품 기한을 항상 같은 필드로 받을 수 있을까? | JSON Schema와 주문별 기한 대조 | 본문 · [Bedrock 05강](lessons/05-schema.md) |
 
 ### 2부 · Knowledge Bases와 검색
 
@@ -32,9 +53,9 @@
 | 06 | 첨부한 약관 한 장에서 답을 찾을까, 지식 기반을 만들까? | 단건 문서와 관리형·고객 관리형 구성 비교 | 계획 |
 | 07 | 규정 개정은 언제부터 검색에 보일까? | S3 동기화 전후의 문서 ID | 연결 · [RAG 48편](../../ai-agents/rag/lessons/48-updates.md) |
 | 08 | 예외 조항이 잘린 이유는 무엇일까? | 문서 분할과 저장소 선택 | 연결 · [RAG 08편](../../ai-agents/ai-engineering/lessons/03-chunking.md) |
-| 09 | 행사 도서 규정 2판만 남길 수 있을까? | 주문 버전과 검색 필터 | 연결 · [RAG 10편](../../ai-agents/rag-evaluation/lessons/01-metadata.md) |
-| 10 | 정답 문서가 후보에 들어왔을까? | Retrieve로 검색 결과 추적 | 연결 · [RAG 04편](../../ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) |
-| 11 | 3일이라는 답이 인용한 문장은 무엇일까? | RetrieveAndGenerate의 출처 대조 | 연결 · [RAG 30편](../../ai-agents/rag/lessons/30-citations.md) |
+| 09 | 행사 도서 규정 2판만 남길 수 있을까? | 주문 버전과 검색 필터 | 본문 · [Bedrock 09강](lessons/09-filter.md) |
+| 10 | 정답 문서가 후보에 들어왔을까? | Retrieve로 검색 결과 추적 | 본문 · [Bedrock 10강](lessons/10-retrieve.md) |
+| 11 | 3일이라는 답이 인용한 문장은 무엇일까? | RetrieveAndGenerate의 출처 대조 | 본문 · [Bedrock 11강](lessons/11-citations.md) |
 | 12 | 코드와 한국어 표현을 동시에 찾으려면? | 벡터와 키워드 결합 | 연결 · [RAG 15편](../../ai-agents/rag/lessons/15-rrf.md) |
 | 13 | 정답 후보가 왜 뒤에 있을까? | 재순위 전후 비교 | 연결 · [RAG 23편](../../ai-agents/ai-engineering/lessons/04-reranking.md) |
 | 14 | 직원 전용 안내가 고객에게도 검색될까? | 커넥터·문서 접근 권한·Kendra | 연결 · [RAG 46편](../../ai-agents/rag/lessons/46-access.md) |
@@ -48,8 +69,8 @@
 | --- | --- | --- | --- |
 | 18 | 검색과 생성 중 어디서 틀렸을까? | 검색 전용과 검색·생성 평가 | 연결 · [RAG 04편](../../ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) |
 | 19 | 사람과 심사 모델의 평가가 다르면? | 모델 비교와 채점 불일치 | 연결 · [RAG 20편](../../ai-agents/rag/lessons/20-judge.md) |
-| 20 | 고객 메모를 모델에 그대로 보내도 될까? | Guardrails 입력·출력 필터 | 연결 · [RAG 47편](../../ai-agents/rag/lessons/47-injection.md) |
-| 21 | 근거가 있는 답변도 잘못될 수 있을까? | 근거 일치와 최신 규정 구분 | 연결 · [RAG 10편](../../ai-agents/rag-evaluation/lessons/01-metadata.md) |
+| 20 | 고객 메모를 모델에 그대로 보내도 될까? | Guardrails 입력·출력 필터 | 본문 · [Bedrock 20강](lessons/20-apply.md) |
+| 21 | 근거가 있는 답변도 잘못될 수 있을까? | 근거 일치와 최신 규정 구분 | 본문 · [Bedrock 21강](lessons/21-grounding.md) |
 | 22 | 영문 반품 조건 사이에 모순이 있을까? | Automated Reasoning 논리 규칙 검사 | 계획 |
 | 23 | 여러 계정에 동일한 보호 규칙을 적용하려면? | 조직 단위 보호 정책 | 계획 |
 
@@ -58,7 +79,7 @@
 | 순서 | 질문 | 확인할 내용 | 읽을 자료 |
 | --- | --- | --- | --- |
 | 24 | 어떤 값을 로그로 남겨야 할까? | 호출 원문과 집계 지표 | 본문 · [AWS 20-3](../../managed-cloud/aws/lessons/20-bedrock-sagemaker.md) |
-| 25 | 같은 규정집을 매번 보내면 얼마일까? | 사전 토큰 계산과 입력 캐싱 | 연결 · [RAG 53편](../../ai-agents/rag/lessons/53-cost.md) |
+| 25 | 같은 규정집을 매번 보내면 얼마일까? | 사전 토큰 계산과 입력 캐싱 | 본문 · [Bedrock 25강](lessons/25-cache.md) |
 | 26 | 야간 요약과 실시간 상담을 어떻게 나눌까? | 배치 추론·비동기 호출·서비스 등급 | 계획 |
 | 27 | 요청이 몰릴 때 몇 건까지 처리할까? | 할당량과 처리량 확보, 지연 최적화 | 연결 · [AWS 20강](../../managed-cloud/aws/lessons/20-bedrock-sagemaker.md) |
 | 28 | 같은 모델 비용을 팀별로 나눌 수 있을까? | 애플리케이션 추론 프로필과 Projects | 계획 |
@@ -80,7 +101,7 @@
 | 순서 | 질문 | 확인할 내용 | 읽을 자료 |
 | --- | --- | --- | --- |
 | 36 | 미리 정한 순서와 에이전트 실행은 어떻게 다를까? | Flows·Harness·Runtime, 기존 Agents Classic의 이전 선택지 | 계획 |
-| 37 | 도구는 누구의 권한으로 실행할까? | 도구 호출·Gateway·Identity·Policy·Registry | 계획 |
+| 37 | 도구는 누구의 권한으로 실행할까? | 도구 호출 권한과 Browser 결과 전달 | 본문 · [Bedrock 37강](lessons/37-tools.md) |
 | 38 | 주문 조회 버튼을 누르면 어디에서 브라우저가 열릴까요? | 가상 서점에서 7일과 3일 구분하기 | 본문 · [Browser 01강](../../ai-agents/agentcore-browser/lessons/01-first-lookup.md) |
 | 39 | 내 PC의 Python이 AWS의 탭을 어떻게 움직일까요? | 세션 생성과 Playwright 연결, 종료 | 본문 · [Browser 02강](../../ai-agents/agentcore-browser/lessons/02-remote-session.md) |
 | 40 | 없는 주문을 찾았는데 왜 앞 고객의 금액이 보일까요? | 동적 화면에서 조회 완료와 실패 구분 | 본문 · [Browser 03강](../../ai-agents/agentcore-browser/lessons/03-stale-order.md) |

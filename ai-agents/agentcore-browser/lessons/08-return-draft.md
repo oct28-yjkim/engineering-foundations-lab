@@ -153,4 +153,4 @@ python3 -B ai-agents/agentcore-browser/labs/run.py 8 --aws --region us-west-2 --
 
 [도구 권한과 장애 복구 프로젝트](../../../capstones/mcp-tool-boundary-recovery.md)로 넘어가 같은 요청을 서버가 이미 처리한 경우까지 확인해 보세요.
 
-[실행 코드](../labs/run.py) · [검증 범위](../labs/validation.md) · [다음 학습 경로](../../../managed-cloud/bedrock/README.md)
+[실행 코드](../labs/run.py) · [검증 범위](../labs/validation.md) · [Bedrock 37강 · 모델에 어디까지 돌려줄까요?](../../../managed-cloud/bedrock/lessons/37-tools.md)
