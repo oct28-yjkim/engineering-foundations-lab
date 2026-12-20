@@ -25,6 +25,7 @@
 
 ## 어디서 시작할까요?
 
+- **브라우저 설치 전에** [Python 입문 실습 8개](labs/basics.md)로 세션 구분, 금액 변경, 중복 저장 조건을 확인할 수 있습니다.
 - **화면부터 보고 싶다면** [서점](labs/bookshop.html)에서 버튼을 누르고 [8강 결과](lessons/08-return-draft.md#result)와 비교하세요.
 - **AWS 연결이 목적이라면** [환경 준비](environment.md#aws) → [2강 원격 연결](lessons/02-remote-session.md) → [5강 Live View](lessons/05-live-view.md) → [7강 정리](lessons/07-cleanup.md) 순으로 읽으세요.
 - **브라우저가 꼭 필요한지 고민한다면** 주문 API가 있으면 [MCP 도구 호출](../mcp/lessons/00-overview-first-call.md), 문서에서 약관을 찾아야 하면 [RAG 검색](../rag/README.md), 화면 조작이 필요하면 여기서 시작하세요.
