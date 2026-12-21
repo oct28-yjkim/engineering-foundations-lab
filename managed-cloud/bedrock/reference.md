@@ -6,13 +6,13 @@
 
 | 구분 | 항목 수 | 읽는 방법 |
 | --- | ---: | --- |
-| 다룸 | 18 | 해당 기능의 요청, 설정, 결과 해석 또는 문제 해결을 설명한 본문으로 이동합니다. |
-| 일부 | 11 | 기능을 소개했거나 관련 개념과 설정 일부를 설명했습니다. |
-| 미작성 | 46 | 해당 Bedrock 기능의 사용법을 별도로 다루지 않았습니다. ‘확인할 내용’은 앞으로 다룰 실습 예시입니다. |
+| 다룸 | 27 | 해당 기능의 요청, 설정, 결과 해석 또는 문제 해결을 설명한 본문으로 이동합니다. |
+| 일부 | 7 | 기능을 소개했거나 관련 개념과 설정 일부를 설명했습니다. |
+| 미작성 | 41 | 해당 Bedrock 기능의 사용법을 별도로 다루지 않았습니다. ‘확인할 내용’은 앞으로 다룰 실습 예시입니다. |
 
-기능명을 누르면 AWS 공식 문서가 열립니다. 마지막 열은 블로그 글로 연결됩니다. [서점 실습 검증 기록](labs/validation.md)에서 로컬로 확인한 범위를 구분했습니다. 제품별 지원 여부는 [모델·리전 표](https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html)에서 확인하세요.
+여기서 다룸은 사용 절차와 사례를 설명한 범위입니다. 원격 실행 여부는 [검증 기록](labs/validation.md)에 따로 표시합니다. 기능명을 누르면 AWS 공식 문서가 열립니다. 마지막 열은 블로그 글로 연결됩니다. [서점 실습 검증 기록](labs/validation.md)에서 로컬로 확인한 범위를 구분했습니다. 제품별 지원 여부는 [모델·리전 표](https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html)에서 확인하세요.
 
-브라우저 조작은 [AgentCore Browser 집중 연재](../../ai-agents/agentcore-browser/README.md)에서 실습합니다. 격리된 환경에서 계산하는 [Code Interpreter](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-tool.html)는 48번 주제로 남겨 두었습니다. 새 에이전트를 만들 때는 [Agents Classic의 신규 가입 종료 안내](https://docs.aws.amazon.com/bedrock/latest/userguide/agents-classic-maintenance-mode.html)를 확인하세요.
+브라우저 조작은 [AgentCore Browser 집중 연재](../../ai-agents/agentcore-browser/README.md)에서 실습합니다. 격리된 환경에서 계산하는 [Code Interpreter](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-tool.html)는 [48강](lessons/48-code-interpreter.md)에서 검산합니다. 새 에이전트를 만들 때는 [Agents Classic의 신규 가입 종료 안내](https://docs.aws.amazon.com/bedrock/latest/userguide/agents-classic-maintenance-mode.html)를 확인하세요.
 
 ## 1부 · 모델 호출과 프롬프트
 
@@ -106,11 +106,11 @@
 | [Bedrock Flows](https://docs.aws.amazon.com/bedrock/latest/userguide/flows.html) | 규정 검색, 조건 분기, Lambda 호출을 연결한다. 규정이 한 건이면 답하고 없거나 여러 건이면 검토 단계로 보낸다. | 36 | 미작성 |
 | [Agents Classic · 기존 고객용](https://docs.aws.amazon.com/bedrock/latest/userguide/agents-classic-maintenance-mode.html) | 작업 그룹과 지식 기반을 연결하는 방식이다. 2026년 7월 30일 신규 고객 가입이 종료돼 기존 구성의 유지·이전 사례에 적합하다. | 36 | 미작성 |
 | [Claude Managed Agents for Amazon Bedrock · 미리보기](https://aws.amazon.com/about-aws/whats-new/2026/12/claude-managed-agents-amazon-bedrock-preview/) | 도구를 쓰는 장시간 작업을 세션으로 실행하고 권한과 실행 기록을 확인한다. | 36 | 미작성 |
-| [Harness와 Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | 모델·도구를 지정해 관리형 에이전트 실행을 맡기는 방법과 직접 만든 에이전트 코드를 격리된 세션에 배포하는 방법을 비교한다. | 36 | 미작성 |
-| [Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html) | 기존 주문 조회 API나 Lambda를 MCP 도구로 연결한다. 모델 호출을 관리하는 Bedrock Gateway와 명칭이 비슷하다. | 37 | 일부 · [Bedrock 37강](lessons/37-tools.md) |
-| [Identity와 Policy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html) | 누구의 권한으로 실행하는지 확인한 뒤 주문 조회는 허용하고 환불 실행은 차단하는 정책을 시험한다. | 37 | 일부 · [Bedrock 37강](lessons/37-tools.md) |
+| [Harness와 Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) | 모델·도구를 지정해 관리형 에이전트 실행을 맡기는 방법과 직접 만든 에이전트 코드를 격리된 세션에 배포하는 방법을 비교한다. | 36 | 다룸 · [Bedrock 36a강](lessons/36a-harness-runtime.md) |
+| [Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html) | 기존 주문 조회 API나 Lambda를 MCP 도구로 연결한다. 모델 호출을 관리하는 Bedrock Gateway와 명칭이 비슷하다. | 37 | 다룸 · [Bedrock 37b강](lessons/37b-gateway.md) |
+| [Identity와 Policy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html) | 누구의 권한으로 실행하는지 확인한 뒤 주문 조회는 허용하고 환불 실행은 차단하는 정책을 시험한다. | 37 | 다룸 · [Bedrock 37c강](lessons/37c-identity-policy.md) |
 | [AgentCore Browser](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/browser-tool.html) | [브라우저 집중 연재](../../ai-agents/agentcore-browser/README.md)에서 세션 연결, 사람의 검토, 실행 기록과 정리를 확인한다. | 38~45 | 다룸 · [Browser 8강](../../ai-agents/agentcore-browser/README.md) |
-| [Registry](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry.html) | 조직에서 사용을 승인한 에이전트·도구·MCP 서버를 등록하고 검색한다. | 37 | 일부 · [Bedrock 37강](lessons/37-tools.md) |
+| [Registry](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry.html) | 조직에서 사용을 승인한 에이전트·도구·MCP 서버를 등록하고 검색한다. | 37 | 다룸 · [Bedrock 37a강](lessons/37a-registry.md) |
 
 ## 7부 · 종합 프로젝트
 
@@ -118,8 +118,8 @@
 | --- | --- | --- | --- |
 | [웹 검색 도구](https://docs.aws.amazon.com/bedrock/latest/userguide/web-search.html) | 지원 모델이 외부 자료를 검색하고 인용하도록 한다. 공개 정보와 내부 규정의 출처를 따로 표시한다. | 47 | 미작성 |
 | [양방향 음성 스트리밍](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InvokeModelWithBidirectionalStream.html) | 지원 모델에 음성을 실시간 전송하고 사용자가 중간에 질문을 바꿀 때 응답 이벤트를 추적한다. | 47 | 미작성 |
-| [Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html) | 같은 대화에서 기억할 주문 정보와 다음 세션에도 유지할 선호를 구분하고 사용자별 격리를 검증한다. | 46 | 일부 · [Browser 04강](../../ai-agents/agentcore-browser/lessons/04-isolation.md) |
-| [Observability](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html) | 질문 하나를 모델 호출, 도구 실행, 오류와 지연 구간까지 추적한다. | 50 | 미작성 |
-| [Evaluations와 Optimization](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/optimization.html) | 실행 기록을 채점하고 시스템 지시문이나 도구 설명을 수정한 뒤 두 버전의 작업 성공률을 비교한다. | 50 | 미작성 |
-| [Payments](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/payments.html) | 에이전트가 유료 도구를 사용할 때의 결제 주체와 승인·기록 절차를 살펴본다. | 49 | 미작성 |
-| [Code Interpreter](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-tool.html) | 가상 주문표를 격리된 실행 환경에서 읽고 금액을 검산한다. | 48 | 미작성 |
+| [Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html) | 같은 대화에서 기억할 주문 정보와 다음 세션에도 유지할 선호를 구분하고 사용자별 격리를 검증한다. | 46 | 다룸 · [Bedrock 46강](lessons/46-memory.md) |
+| [Observability](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html) | 질문 하나를 모델 호출, 도구 실행, 오류와 지연 구간까지 추적한다. | 50 | 다룸 · [Bedrock 50a강](lessons/50a-observability.md) |
+| [Evaluations와 Optimization](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/optimization.html) | 실행 기록을 채점하고 시스템 지시문이나 도구 설명을 수정한 뒤 두 버전의 작업 성공률을 비교한다. | 50 | 다룸 · [Bedrock 50b강](lessons/50b-evaluations.md) |
+| [Payments](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/payments.html) | 에이전트가 유료 도구를 사용할 때의 결제 주체와 승인·기록 절차를 살펴본다. | 49 | 다룸 · [Bedrock 49강](lessons/49-payments.md) |
+| [Code Interpreter](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-tool.html) | 가상 주문표를 격리된 실행 환경에서 읽고 금액을 검산한다. | 48 | 다룸 · [Bedrock 48강](lessons/48-code-interpreter.md) |

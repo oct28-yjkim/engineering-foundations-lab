@@ -1,6 +1,6 @@
 # Amazon Bedrock · 서점 상담으로 배우는 50개 주제
 
-[매니지드 클라우드 운영](../README.md) · [AWS 20강](../aws/lessons/20-bedrock-sagemaker.md) · [기능별 목록](reference.md) · [AgentCore Browser 집중 연재](../../ai-agents/agentcore-browser/README.md) · [서점 상담 실습 8강](#practice)
+[매니지드 클라우드 운영](../README.md) · [AWS 20강](../aws/lessons/20-bedrock-sagemaker.md) · [기능별 목록](reference.md) · [AgentCore Browser 집중 연재](../../ai-agents/agentcore-browser/README.md) · [서점 상담 실습 8강](#practice) · [AgentCore 실전 9강](#agentcore)
 
 “행사 도서는 며칠 안에 반품해야 하나요?” 질문 하나에 세 가지 정보가 필요합니다. **어떤 주문인지** 서점 화면에서 확인하고, **어떤 규정을 적용할지** 문서에서 찾고, **어디까지 처리할지** 승인 기록으로 판단합니다.
 
@@ -32,9 +32,27 @@
 
 기본 실습은 Python으로 고정 예제를 검사하고 요청 JSON을 만듭니다. AWS 계정 없이 실행할 수 있습니다. [실습 환경](environment.md)에서 실제 모델을 호출하는 선택 단계에는 요금이 발생할 수 있습니다.
 
+<a id="agentcore"></a>
+
+## AgentCore 실전 9강
+
+[Browser 8강](../../ai-agents/agentcore-browser/README.md)에서 가상 주문을 조회한 뒤 실행 주체를 고르고 도구 접근과 상담 기록을 관리합니다. [37강](lessons/37-tools.md)의 도구 요청 예제와 이어집니다.
+
+| 강의 | 서점에서 확인할 질문 |
+| --- | --- |
+| [36a Harness와 Runtime](lessons/36a-harness-runtime.md) | 주문 상담을 누가 다음 단계로 넘길까요? |
+| [37a Registry](lessons/37a-registry.md) | 검색 결과에 같은 이름의 주문 도구가 두 개라면요? |
+| [37b Gateway](lessons/37b-gateway.md) | 기존 주문 API를 모델에 어떻게 보여 줄까요? |
+| [37c Identity와 Policy](lessons/37c-identity-policy.md) | 로그인한 직원이 환불까지 할 수 있나요? |
+| [46 Memory](lessons/46-memory.md) | 어제 주문 번호는 잊고 답변 언어만 기억하려면요? |
+| [48 Code Interpreter](lessons/48-code-interpreter.md) | 취소된 상품까지 합치면 왜 2만 원이 될까요? |
+| [49 Payments](lessons/49-payments.md) | 유료 배송 조회가 두 번 청구되지 않게 하려면요? |
+| [50a Observability](lessons/50a-observability.md) | 1초 걸린 상담의 구간 합계가 왜 1.4초일까요? |
+| [50b Evaluations와 Optimization](lessons/50b-evaluations.md) | 정답률이 올랐는데 배포를 멈춘 이유는 뭘까요? |
+
 ## 학습 순서
 
-아래 50개 주제 중 **본문 19개**는 해당 질문을 다룬 강의가 있고, **연결 18개**는 관련 개념을 익힐 기존 글이 있습니다. **계획 13개**는 아직 전용 강의가 없습니다. 38~45번은 독립 연재인 AgentCore Browser 01~08강입니다. 각 기능의 AWS 문서는 [기능별 목록](reference.md)에서 확인하세요.
+학습 주제 50개 중 본문 24개, 기존 글 연결 15개, 계획 11개입니다. 숫자 뒤 소문자는 기능별 실습입니다. 38~45번은 독립 연재인 AgentCore Browser 01~08강입니다.
 
 ### 1부 · 모델 호출과 프롬프트
 
@@ -100,8 +118,8 @@
 
 | 순서 | 질문 | 확인할 내용 | 읽을 자료 |
 | --- | --- | --- | --- |
-| 36 | 미리 정한 순서와 에이전트 실행은 어떻게 다를까? | Flows·Harness·Runtime, 기존 Agents Classic의 이전 선택지 | 계획 |
-| 37 | 도구는 누구의 권한으로 실행할까? | 도구 호출 권한과 Browser 결과 전달 | 본문 · [Bedrock 37강](lessons/37-tools.md) |
+| 36 | 미리 정한 순서와 에이전트 실행은 어떻게 다를까? | Flows·Harness·Runtime, 기존 Agents Classic의 이전 선택지 | 본문 · [36a강](lessons/36a-harness-runtime.md) |
+| 37 | 도구는 누구의 권한으로 실행할까? | 도구 호출 권한과 Browser 결과 전달 | 본문 · [Bedrock 37강](lessons/37-tools.md) · [37a강](lessons/37a-registry.md) · [37b강](lessons/37b-gateway.md) · [37c강](lessons/37c-identity-policy.md) |
 | 38 | 주문 조회 버튼을 누르면 어디에서 브라우저가 열릴까요? | 가상 서점에서 7일과 3일 구분하기 | 본문 · [Browser 01강](../../ai-agents/agentcore-browser/lessons/01-first-lookup.md) |
 | 39 | 내 PC의 Python이 AWS의 탭을 어떻게 움직일까요? | 세션 생성과 Playwright 연결, 종료 | 본문 · [Browser 02강](../../ai-agents/agentcore-browser/lessons/02-remote-session.md) |
 | 40 | 없는 주문을 찾았는데 왜 앞 고객의 금액이 보일까요? | 동적 화면에서 조회 완료와 실패 구분 | 본문 · [Browser 03강](../../ai-agents/agentcore-browser/lessons/03-stale-order.md) |
@@ -115,10 +133,10 @@
 
 | 순서 | 질문 | 확인할 내용 | 읽을 자료 |
 | --- | --- | --- | --- |
-| 46 | 지난 상담에서 무엇을 기억해야 할까? | Memory와 브라우저 상태의 수명 비교 | 연결 · [Browser 04강](../../ai-agents/agentcore-browser/lessons/04-isolation.md) |
+| 46 | 지난 상담에서 무엇을 기억해야 할까? | Memory와 브라우저 상태의 수명 비교 | 본문 · [46강](lessons/46-memory.md) · [Browser 04강](../../ai-agents/agentcore-browser/lessons/04-isolation.md) |
 | 47 | 음성으로 묻고 공개 정보와 사내 규정을 함께 확인하려면? | 음성 스트림·웹 검색·사내 출처 분리 | 계획 |
-| 48 | 반품 금액을 어떻게 재계산할까? | Code Interpreter로 모의 주문 검산 | 연결 · [RAG 59편](../../ai-agents/rag/lessons/59-receipt.md) |
-| 49 | 도구 이용료를 누가 승인해야 할까? | Payments의 권한과 결제 승인 설계 | 계획 |
-| 50 | 오류를 재현한 뒤 배포 여부를 어떻게 정할까? | 관측·평가·개선과 재발 검사 | 연결 · [Browser 08강](../../ai-agents/agentcore-browser/lessons/08-return-draft.md) |
+| 48 | 반품 금액을 어떻게 재계산할까? | Code Interpreter로 모의 주문 검산 | 본문 · [48강](lessons/48-code-interpreter.md) · [RAG 59편](../../ai-agents/rag/lessons/59-receipt.md) |
+| 49 | 도구 이용료를 누가 승인해야 할까? | Payments의 권한과 결제 승인 설계 | 본문 · [49강](lessons/49-payments.md) |
+| 50 | 오류를 재현한 뒤 배포 여부를 어떻게 정할까? | 관측·평가·개선과 재발 검사 | 본문 · [50a강](lessons/50a-observability.md) · [50b강](lessons/50b-evaluations.md) · [Browser 08강](../../ai-agents/agentcore-browser/lessons/08-return-draft.md) |
 
 [AWS 공식 개요](https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html) · [AgentCore 제품 구성](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html) · [Browser 첫 실습](../../ai-agents/agentcore-browser/lessons/01-first-lookup.md)

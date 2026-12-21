@@ -171,4 +171,4 @@ def next_turn(messages, response, observed):
 
 [Browser 08강](../../../ai-agents/agentcore-browser/lessons/08-return-draft.md)에서 조회 후 금액이 바뀌었을 때 사람의 승인을 다시 받는 이유를 확인하세요.
 
-[용어 사전](../glossary.md) · [실습 코드](../labs/shop.py) · [검증 범위](../labs/validation.md) · [AWS 공식 문서](https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use-client-side.html) · [전체 지도](../README.md)
+[용어 사전](../glossary.md) · [실습 코드](../labs/shop.py) · [검증 범위](../labs/validation.md) · [AWS 공식 문서](https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use-client-side.html) · [전체 지도](../README.md) · [AgentCore 도구 등록부터 권한까지](37a-registry.md)
