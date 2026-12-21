@@ -12,6 +12,7 @@
 | 주문 당시의 규정 선택 | [Bedrock 09강](lessons/09-filter.md) · [RAG 10편](../../ai-agents/rag-evaluation/lessons/01-metadata.md) | 행사 도서 2판을 적용한 주문의 반품 기한은 수령 후 3일 이내다. |
 | 모델에 질문하고 비용 계산 | [AWS 20강](../../managed-cloud/aws/lessons/20-bedrock-sagemaker.md) | 입력·출력 토큰과 중단 사유가 보인다. |
 | 안내 문장의 근거 검토 | [Bedrock 11강](lessons/11-citations.md) · [RAG 04편](../../ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md) | 기한이 맞아도 인용 문서가 틀릴 수 있다. |
+| 주문을 처리하는 서버에서도 원문 보호 | [Nitro Enclaves 12강 과정](../nitro-enclaves/README.md) · [도구 결과 대조](../nitro-enclaves/lessons/11-bedrock.md) | 모델용 응답에 금액과 메모가 남지 않는지 검사한다. |
 
 <a id="practice"></a>
 

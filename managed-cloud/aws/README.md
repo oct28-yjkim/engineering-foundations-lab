@@ -66,6 +66,8 @@ AWS CLI(`aws`)와 `eksctl`, `kubectl`만으로 **계정 가드레일 → IAM →
 
 20강의 모델 호출을 익혔다면 [Amazon Bedrock 전체 지도](../bedrock/README.md)에서 다음 주제를 고르세요. 웹 화면에만 있는 주문은 [AgentCore Browser 8강](../../ai-agents/agentcore-browser/README.md)에서 직접 조회해 봅니다.
 
+EC2 관리자에게도 원문을 숨겨야 한다면 [AWS Nitro Enclaves 12강](../nitro-enclaves/README.md)에서 실행 환경을 분리합니다. EKS를 이미 구성했다면 [07강 노드 배치](../nitro-enclaves/lessons/07-eks-node.md)부터 시작해도 됩니다.
+
 계정이나 클러스터가 없어도 [AWS 운영 심화 23~32강](../aws-reliability/README.md)을 시작할 수 있습니다. 주문 한 건의 저장과 전달을 연결하려면 [26강 아웃박스](../aws-reliability/lessons/26-outbox.md)를 먼저 열어 보세요.
 
 | 주제 | 이어지는 곳 |

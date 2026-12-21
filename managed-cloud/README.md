@@ -14,6 +14,7 @@
 | [AWS](aws/README.md) | IAM·VPC·EKS·RDS·CloudWatch·Cost Explorer LAB 00~07 + 업무 시나리오 LAB 08~13(멀티 계정 IAM·Transit Gateway·NLB→ALB·가중치 DNS·Flow Logs·CloudTrail) + 많이 쓰는 서비스 LAB 14~22(ECS·Glue·Athena·Resolver·StackSet·CodePipeline·이벤트·Bedrock·SageMaker·CloudFront·WAF·Control Tower) |
 | [AWS 운영 심화](aws-reliability/README.md) | 23~32강 · 캐시와 주문 적체부터 재고 충돌, 결제 거절, 이벤트 계약, 배포 전 설정 검사까지 로컬에서 재현합니다. |
 | [Amazon Bedrock](bedrock/README.md) | [75개 기능 목록](bedrock/reference.md) · [입문 8강](bedrock/README.md#practice) · [기능별 실습 57편](bedrock/labs/validation.md#cases) · [AgentCore 실전 9강](bedrock/README.md#agentcore) · [Browser 집중 연재 8강](../ai-agents/agentcore-browser/README.md) |
+| [AWS Nitro Enclaves](nitro-enclaves/README.md) | 12강 · 가상 주문 B-102로 실행 증명, EKS 노드와 파드 격리, Bedrock 도구 응답을 연습합니다. |
 | [GCP](gcp/README.md) | IAM·VPC·GKE·Cloud SQL·Cloud Monitoring/Logging·Recommender, `gcloud` LAB 8개 |
 | [GCP 운영 심화](gcp-reliability/README.md) | 08~21강 · 무중단 배포, 연결 한도, 스키마 변경, 트래픽 원복과 복구 판단을 로컬에서 연습합니다. |
 | [Azure](azure/README.md) | Entra ID/RBAC·VNet·AKS·PostgreSQL Flexible·Azure Monitor·Cost Management, `az` LAB 8개 |

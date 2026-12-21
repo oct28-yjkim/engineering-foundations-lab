@@ -31,6 +31,7 @@
 - AWS Samples로 배우는 주문 처리 · [마지막 한 권](managed-cloud/aws-reliability/lessons/29-stock.md) → [결제 거절과 재고 복구](managed-cloud/aws-reliability/lessons/30-saga.md) → [배송 수량 검증](managed-cloud/aws-reliability/lessons/31-contract.md) → [배포 전 큐 설정 검사](managed-cloud/aws-reliability/lessons/32-cdk.md)
 - AI로 반품 안내하기 · [주문에 맞는 규정 검색](ai-agents/rag-evaluation/lessons/01-metadata.md) · [영수증 금액 검산](ai-agents/ai-engineering/lessons/09-receipt.md)
 - [Amazon Bedrock 학습 지도](managed-cloud/bedrock/README.md) · [75개 기능 목록](managed-cloud/bedrock/reference.md) · [서점 상담 실습 8강](managed-cloud/bedrock/README.md#practice) · [AgentCore Browser 8강](ai-agents/agentcore-browser/README.md) · [가상 서점에서 주문 조회하기](ai-agents/agentcore-browser/labs/bookshop.html) · [AgentCore 실전 9강](managed-cloud/bedrock/README.md#agentcore)
+- [AWS Nitro Enclaves 12강](managed-cloud/nitro-enclaves/README.md) · [처음 보는 용어](managed-cloud/nitro-enclaves/glossary.md) · [EKS와 파드 격리](managed-cloud/nitro-enclaves/lessons/07-eks-node.md) · [Bedrock에 전달할 값](managed-cloud/nitro-enclaves/lessons/11-bedrock.md)
 - [같은 주문 두 건이 왜 다른 분에 집계될까요?](data-processing/flink/lessons/00-windows.md) · [Apache Flink와 시간 창](data-processing/flink/README.md)
 
 - [Job Interview](job-interview/README.md) · [코딩 테스트 12주 과정](job-interview/coding-test/cording-test/CURRICULUM.md) · [기존 풀이 17개](job-interview/coding-test/archive.md) · [부서별 급여 상위 3명](job-interview/sql-test/posts/01-top-three.md)
