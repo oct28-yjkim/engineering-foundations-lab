@@ -1,0 +1,83 @@
+name: engineering-foundations-kafka-cluster
+
+# 학습용 3노드 KRaft 클러스터. 각 노드가 broker와 controller를 함께 맡는다(combined mode).
+# 공식 예제(apache/kafka docker/examples/.../cluster/combined/plaintext)를 바탕으로
+# 내부 토픽 복제 계수를 3, min ISR을 2로 올려 복제·장애 실험을 할 수 있게 했다.
+# 사용: docker compose -f streaming/kafka/compose.cluster.yaml up -d --wait
+
+x-kafka-env: &kafka-env
+  CLUSTER_ID: "5L6g3nShT-eMCtK--X86sw"
+  KAFKA_PROCESS_ROLES: "broker,controller"
+  KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093"
+  KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT"
+  KAFKA_LISTENERS: "INTERNAL://:19092,EXTERNAL://:9092,CONTROLLER://:9093"
+  KAFKA_INTER_BROKER_LISTENER_NAME: "INTERNAL"
+  KAFKA_LOG_DIRS: "/var/lib/kafka/data/logs"
+  KAFKA_METADATA_LOG_DIR: "/var/lib/kafka/data/metadata"
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+  KAFKA_NUM_PARTITIONS: "3"
+  KAFKA_DEFAULT_REPLICATION_FACTOR: "3"
+  KAFKA_MIN_INSYNC_REPLICAS: "2"
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "3"
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "3"
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "2"
+  KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: "3"
+  KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: "2"
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+  KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+
+x-kafka-common: &kafka-common
+  image: apache/kafka:4.3.1
+  mem_limit: 1g
+  stop_grace_period: 30s
+  volumes:
+    - ./labs:/lab:ro
+  healthcheck:
+    test: ["CMD-SHELL", "KAFKA_HEAP_OPTS='-Xms32m -Xmx128m' /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 >/dev/null 2>&1"]
+    start_period: 30s
+    interval: 15s
+    timeout: 10s
+    retries: 10
+
+services:
+  kafka-1:
+    <<: *kafka-common
+    hostname: kafka-1
+    ports: ["127.0.0.1:29092:9092"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: "1"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka-1:19092,EXTERNAL://localhost:29092"
+    volumes:
+      - ./labs:/lab:ro
+      - kafka-1-data:/var/lib/kafka/data
+
+  kafka-2:
+    <<: *kafka-common
+    hostname: kafka-2
+    ports: ["127.0.0.1:39092:9092"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: "2"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka-2:19092,EXTERNAL://localhost:39092"
+    volumes:
+      - ./labs:/lab:ro
+      - kafka-2-data:/var/lib/kafka/data
+
+  kafka-3:
+    <<: *kafka-common
+    hostname: kafka-3
+    ports: ["127.0.0.1:49092:9092"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: "3"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka-3:19092,EXTERNAL://localhost:49092"
+    volumes:
+      - ./labs:/lab:ro
+      - kafka-3-data:/var/lib/kafka/data
+
+volumes:
+  kafka-1-data:
+  kafka-2-data:
+  kafka-3-data:

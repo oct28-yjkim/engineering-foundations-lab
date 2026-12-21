@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+spec:
+  replicas: 2
+  progressDeadlineSeconds: 100
+  strategy:
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: orders}
+  template:
+    metadata:
+      labels: {app: orders}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 15
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: orders}
+      containers:
+        - name: api
+          image: python:3.12.10-alpine
+          env:
+            - {name: VERSION, value: v1}
+          command: ["python", "-u", "-c"]
+          args:
+            - |
+              import os, time
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+              ready = time.monotonic() + 6
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      ok = time.monotonic() >= ready
+                      self.send_response(200 if ok else 503)
+                      self.end_headers()
+                      self.wfile.write((os.environ['VERSION'] + (':42' if ok else ':starting')).encode())
+              ThreadingHTTPServer(('0.0.0.0', 8080), Handler).serve_forever()
+          ports: [{containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /ready, port: 8080}
+            periodSeconds: 1
+            failureThreshold: 1
+          lifecycle:
+            preStop:
+              exec: {command: ["sleep", "4"]}
+          resources:
+            requests: {cpu: 30m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 96Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+spec:
+  type: ClusterIP
+  selector: {app: orders}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: orders
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: orders}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: observer
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  containers:
+    - name: observer
+      image: python:3.12.10-alpine
+      command: ["sleep", "1200"]
+      resources:
+        requests: {cpu: 20m, memory: 32Mi}
+        limits: {cpu: 150m, memory: 96Mi}

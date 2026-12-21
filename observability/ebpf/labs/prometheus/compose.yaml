@@ -1,0 +1,29 @@
+# eBPF 지표 상시 수집: ebpf_exporter(커널 지표) + Prometheus(저장·조회)
+# 실행(저장소 루트에서): docker compose -f observability/ebpf/labs/prometheus/compose.yaml up -d
+# 두 서비스 모두 host 네트워크를 사용합니다: ebpf_exporter :9435, Prometheus :9090
+name: ebpf-lab
+
+services:
+  ebpf-exporter:
+    # 공식 이미지에는 미리 컴파일된 예제(examples/*.bpf.o + *.yaml)가 들어 있습니다.
+    image: ghcr.io/cloudflare/ebpf_exporter:v2.5.1
+    # eBPF 로드에는 CAP_BPF·CAP_PERFMON 등이 필요해 학습용으로 privileged를 씁니다.
+    privileged: true
+    network_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro      # cgroup 이름 decoder용
+    command:
+      - --config.dir=examples
+      - --config.names=biolatency,timers
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    network_mode: host
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=1d
+    restart: unless-stopped

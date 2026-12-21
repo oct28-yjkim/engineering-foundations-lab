@@ -1,0 +1,41 @@
+# OpenTelemetry Collector: 앱이 보낸 trace를 받아 Tempo로 넘기고, trace에서 RED 지표(spanmetrics)를 만듭니다.
+receivers:
+  otlp:
+    protocols:
+      grpc: {endpoint: 0.0.0.0:4317}
+      http: {endpoint: 0.0.0.0:4318}
+
+processors:
+  memory_limiter: {check_interval: 1s, limit_mib: 200}   # 수집기가 메모리를 다 먹기 전에 받기를 늦춤
+  resource:
+    attributes: [{key: dc, value: dc1, action: upsert}]
+  batch: {}
+
+connectors:
+  spanmetrics:
+    histogram:
+      explicit: {buckets: [10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s]}
+    dimensions: [{name: http.response.status_code}]
+    exemplars: {enabled: true}
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls: {insecure: true}
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    enable_open_metrics: true      # exemplar(trace_id)를 같이 내보내려면 OpenMetrics 형식이 필요
+
+service:
+  telemetry:
+    metrics:
+      readers:
+      - pull: {exporter: {prometheus: {host: 0.0.0.0, port: 8888}}}
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, batch]
+      exporters: [otlp/tempo, spanmetrics]
+    metrics/spanmetrics:
+      receivers: [spanmetrics]
+      exporters: [prometheus]

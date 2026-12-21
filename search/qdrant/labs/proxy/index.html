@@ -1,0 +1,3184 @@
+
+<!doctype html>
+<html lang="ko" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴보는 기술 블로그">
+      
+      
+      
+        <link rel="canonical" href="https://oct28-yjkim.github.io/engineering-foundations-lab/search/qdrant/labs/proxy/">
+      
+      
+        <link rel="prev" href="../cluster/">
+      
+      
+        <link rel="next" href="../validation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>LAB 7-6. Qdrant 앞에 읽기·쓰기 프록시를 따로 둘까? - Engineering Foundations Lab</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/labs.css?v=a5e195a">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <link rel="stylesheet" href="../../../../assets/reading.css?v=9">
+  
+  
+  
+  
+    <link rel="stylesheet" href="../../../../assets/diagrams.css?v=1">
+    <script defer src="../../../../assets/reading-figures.js?v=3"></script>
+  
+  
+  <script defer src="../../../../assets/reading-menu.js?v=3"></script>
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#lab-7-6-qdrant-앞에-읽기쓰기-프록시를-따로-둘까" class="md-skip">
+          콘텐츠로 이동
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="상단/헤더">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-header__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Engineering Foundations Lab
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              LAB 7-6. Qdrant 앞에 읽기·쓰기 프록시를 따로 둘까?
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="다크 모드로 전환"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="다크 모드로 전환" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="라이트 모드로 전환"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="라이트 모드로 전환" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="검색" placeholder="검색" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="검색">
+        
+        <button type="reset" class="md-search__icon md-icon" title="지우기" aria-label="지우기" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            검색 초기화
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+  <div class="reading-cover">
+    <a href="../../../..">Engineering Foundations Lab</a>
+    <span>검색 · Qdrant</span>
+  </div>
+
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="네비게이션" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Engineering Foundations Lab" class="md-nav__button md-logo" aria-label="Engineering Foundations Lab" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Engineering Foundations Lab
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/oct28-yjkim/engineering-foundations-lab" title="저장소로 이동" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    oct28-yjkim/engineering-foundations-lab
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    홈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../STUDY_GUIDE/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    전체 학습 지도
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../foundations/operating-systems/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    운영체제
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../databases/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터베이스
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../distributed-storage/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    분산 스토리지
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../streaming/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    이벤트 스트리밍
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    검색
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    검색
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../opensearch/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenSearch
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Qdrant
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning-path/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant — 순서대로 읽고 실습하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../environment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 실습 환경
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../lessons/00-overview-first-search/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    강의
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    실습
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_3_5" id="__nav_7_3_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_3_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    실습
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../advanced/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 기능 탐구 LAB (강의로 옮김)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 실습
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 벤치마크 재현 LAB — recall과 QPS의 교환 곡선
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cluster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 3노드 복제와 가용성 LAB (강의 07로 옮김)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 7-6. Qdrant 앞에 읽기·쓰기 프록시를 따로 둘까?
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LAB 7-6. Qdrant 앞에 읽기·쓰기 프록시를 따로 둘까?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-준비와-실행" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 준비와 실행
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-네-가지-경로" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 네 가지 경로
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-경로를-정하는-규칙" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 경로를 정하는 규칙
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 경로를 정하는 규칙">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#첫-번째-멈춤에서-직접-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        첫 번째 멈춤에서 직접 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#두-번째-멈춤에서-직접-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        두 번째 멈춤에서 직접 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기대-결과와-해석" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기대 결과와 해석
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-어느-계층의-장애인가" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 어느 계층의 장애인가?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-운영-구성-선택과-완료-기준" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 운영 구성 선택과 완료 기준
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant LAB 검증 기록
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 용어 사전
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../curriculum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant — 14모듈 심화 커리큘럼과 연구 과제
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../assessment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 평가 — 구현 범위와 운영 증거를 함께 평가하기
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 정상 관측과 문제 진단
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../source-reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 고정 소스·공식 문서·논문 읽기 지도
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature-map/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qdrant 기능 지도 — 언제 쓰고 언제 쓰지 않나
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../data-processing/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    데이터 처리·Lakehouse
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../platforms/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    앱 백엔드 플랫폼
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../identity/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ID·접근 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../secrets-management/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    비밀 관리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../observability/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    관측
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../product-analytics/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    제품 분석
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../service-network/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    서비스 네트워킹
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../provisioning/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    프로비저닝
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../managed-cloud/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    매니지드 클라우드 운영
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-models/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 모델 원리
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-mlops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MLOps
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-inference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 추론
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../ai-agents/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI 에이전트
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../job-interview/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Job Interview
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../references/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    외부 참고 자료
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../learning-links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    외부 학습링크
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="목차">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      목차
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-준비와-실행" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 준비와 실행
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-네-가지-경로" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 네 가지 경로
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-경로를-정하는-규칙" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 경로를 정하는 규칙
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 경로를 정하는 규칙">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#첫-번째-멈춤에서-직접-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        첫 번째 멈춤에서 직접 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#두-번째-멈춤에서-직접-확인" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        두 번째 멈춤에서 직접 확인
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-기대-결과와-해석" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 기대 결과와 해석
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-어느-계층의-장애인가" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 어느 계층의 장애인가?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-운영-구성-선택과-완료-기준" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 운영 구성 선택과 완료 기준
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+  
+  
+  
+  <aside class="reading-index" aria-label="학습 메뉴">
+    <button type="button" class="reading-toggle" aria-controls="reading-menu" aria-expanded="false" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></svg>
+      Qdrant
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div id="reading-menu">
+      <nav class="reading-shortcuts" aria-label="바로가기">
+        
+          
+          <a href="../../../..">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>
+            홈
+            
+          </a>
+        
+          
+          <a href="../../../../STUDY_GUIDE/?at=search/qdrant/labs#study-map">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg>
+            전체 학습 지도
+            
+              <span class="reading-locator" style="--map-x:40.23%;--map-y:19.24%" aria-hidden="true">
+                <img src="../../../../assets/study-mini.webp" width="384" height="256" alt="" loading="lazy">
+              </span>
+            
+          </a>
+        
+          
+          <a href="../../../../foundations/catalog/">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v16M8 4v16m4-16v16m3-15 5 14"/></svg>
+            학습자료 목록
+            
+          </a>
+        
+          
+          <a href="../../../../labs/">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>
+            실습 환경
+            
+          </a>
+        
+      </nav>
+      <details class="reading-categories">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+          전체 카테고리
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <nav aria-label="전체 카테고리">
+          
+            
+            
+              <a href="../../../../knowledge/">전체 학습 지도</a>
+            
+          
+            
+            
+              <a href="../../../../foundations/operating-systems/">운영체제</a>
+            
+          
+            
+            
+              <a href="../../../../databases/">데이터베이스</a>
+            
+          
+            
+            
+              <a href="../../../../distributed-storage/">분산 스토리지</a>
+            
+          
+            
+            
+              <a href="../../../../streaming/">이벤트 스트리밍</a>
+            
+          
+            
+            
+              <a href="../../../" aria-current="location">검색</a>
+            
+          
+            
+            
+              <a href="../../../../data-processing/">데이터 처리·Lakehouse</a>
+            
+          
+            
+            
+              <a href="../../../../platforms/">앱 백엔드 플랫폼</a>
+            
+          
+            
+            
+              <a href="../../../../identity/">ID·접근 관리</a>
+            
+          
+            
+            
+              <a href="../../../../secrets-management/">비밀 관리</a>
+            
+          
+            
+            
+              <a href="../../../../observability/">관측</a>
+            
+          
+            
+            
+              <a href="../../../../product-analytics/">제품 분석</a>
+            
+          
+            
+            
+              <a href="../../../../service-network/">서비스 네트워킹</a>
+            
+          
+            
+            
+              <a href="../../../../provisioning/">프로비저닝</a>
+            
+          
+            
+            
+              <a href="../../../../managed-cloud/">매니지드 클라우드 운영</a>
+            
+          
+            
+            
+              <a href="../../../../ai-models/">AI 모델 원리</a>
+            
+          
+            
+            
+              <a href="../../../../ai-mlops/">MLOps</a>
+            
+          
+            
+            
+              <a href="../../../../ai-inference/">AI 추론</a>
+            
+          
+            
+            
+              <a href="../../../../ai-agents/">AI 에이전트</a>
+            
+          
+            
+            
+              <a href="../../../../job-interview/">Job Interview</a>
+            
+          
+        </nav>
+      </details>
+      
+        <a class="reading-course" href="../../learning-path/">
+          Qdrant
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        </a>
+      
+      
+        <nav class="reading-toc" aria-label="이 글의 목차">
+          
+            <a href="#1-준비와-실행">1. 준비와 실행</a>
+          
+            <a href="#2-네-가지-경로">2. 네 가지 경로</a>
+          
+            <a href="#3-경로를-정하는-규칙">3. 경로를 정하는 규칙</a>
+          
+            <a href="#4-기대-결과와-해석">4. 기대 결과와 해석</a>
+          
+            <a href="#5-어느-계층의-장애인가">5. 어느 계층의 장애인가?</a>
+          
+            <a href="#6-운영-구성-선택과-완료-기준">6. 운영 구성 선택과 완료 기준</a>
+          
+        </nav>
+      
+      <nav class="reading-resources" aria-label="참고 자료">
+        <a href="../../../../references/">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.75 1.75M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.75-1.75"/></svg>
+          외부 참고 자료
+        </a>
+        <a href="../../../../learning-links/">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4-7 4Z"/></svg>
+          외부 학습링크
+        </a>
+      </nav>
+    </div>
+  </aside>
+  
+                  
+
+
+  
+    <a href="https://github.com/oct28-yjkim/engineering-foundations-lab/edit/main/search/qdrant/labs/proxy.md" title="이 페이지를 편집" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="lab-7-6-qdrant-앞에-읽기쓰기-프록시를-따로-둘까">LAB 7-6. Qdrant 앞에 읽기·쓰기 프록시를 따로 둘까?<a class="headerlink" href="#lab-7-6-qdrant-앞에-읽기쓰기-프록시를-따로-둘까" title="Permanent link">&para;</a></h1>
+<p><a href="../../lessons/07-distributed/">07강 분산</a> · <a href="../">LAB 목록</a> · <a href="run.py">실행 코드</a> · <a href="compose.yaml">Compose 설정</a></p>
+<p>검색 서비스는 읽기만 하고 수집기는 벡터를 갱신한다. 두 서비스가 동일한 Qdrant 클러스터를 쓸 때 어디에서 요청을 나눌까? 먼저 같은 요청을 네 경로로 보내고, 그다음 데이터 노드와 프록시를 차례로 멈춰 본다.</p>
+<p><strong>출발점은 공용 로드 밸런서(LB) 한 개다.</strong> 일반 Qdrant 피어는 읽기와 쓰기를 모두 받아 담당 샤드로 전달한다. 운영에서 공용 진입점을 이중화하면 특정 피어 하나에 접속이 묶이는 문제를 줄일 수 있다. 읽기와 쓰기에 서로 다른 권한, 요청량 한도, 대기열, 배포 주기가 필요하면 프록시를 분리할 이유가 생긴다. 관리형 Qdrant Cloud는 클러스터 엔드포인트에 이미 LB가 있다. <a href="https://qdrant.tech/documentation/scaling/distributed_deployment/#deploy-behind-a-load-balancer">공식 배포 가이드</a> · <a href="https://qdrant.tech/documentation/scaling/horizontal-scaling/">복제본 동작</a></p>
+<h2 id="1-준비와-실행">준비와 실행<a class="headerlink" href="#1-준비와-실행" title="Permanent link">&para;</a></h2>
+<p>리포 루트에서 Docker Compose v2와 Python 3.9 이상을 사용한다. WSL2 Ubuntu에서는 같은 배포판 안에서 Docker와 Python을 실행한다. 표준 라이브러리만 쓴다. 첫 이미지 다운로드 시간은 별도이며 실습용 컨테이너 6개의 메모리 한도 합계는 3.375 GiB다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python3<span class="w"> </span>search/qdrant/labs/proxy/run.py
+</code></pre></div>
+<p>이 명령 하나로 기동, 정상 비교, 장애, 복구, 검산, 정리를 진행한다. 직접 요청을 보내려면 대신 아래 명령으로 시작한다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>search/qdrant/labs/proxy/run.py<span class="w"> </span>--pause
+</code></pre></div>
+<ul>
+<li>07강의 <a href="../../compose.cluster.yaml">3노드 Compose</a>를 읽어 매번 새 프로젝트와 볼륨을 만든다. 기존 07강이 16343~16345 포트를 쓰고 있다면 그 실습을 먼저 정상 종료한다. 16343~16350 중 하나라도 사용할 수 없으면 시작 전에 멈춘다.</li>
+<li><code>--pause</code>는 정상 상태와 피어 한 대가 정지한 상태에서 각각 기다린다. 다른 터미널에서 아래 명령을 실행한 뒤 원래 터미널에서 Enter를 누른다. 실습용 데이터가 바뀌지 않게 예제와 같은 ID와 값을 사용한다.</li>
+<li>완료하거나 Ctrl+C로 종료하면 이번 프로젝트의 컨테이너, 네트워크, 볼륨을 정리한다. 기존 07강의 <code>lab_down</code>을 호출할 필요가 없다. 강제 종료 시에는 출력 첫 줄의 <code>efl-qd-proxy-…</code> 프로젝트 이름을 확인한 후 해당 리소스만 정리한다.</li>
+</ul>
+<h2 id="2-네-가지-경로">네 가지 경로<a class="headerlink" href="#2-네-가지-경로" title="Permanent link">&para;</a></h2>
+<div class="diagram-view"><div class="dv-frame"><div class="dv-controls" role="group" aria-label="그림 탐색" hidden><button type="button" aria-label="이전 그림">‹</button><span aria-live="polite" aria-atomic="true">1 / 4</span><button type="button" aria-label="다음 그림">›</button></div><div class="dv-title">직접 접속과 공용·전용 프록시, API 라우터</div><div class="dv-kind">논리 구조</div><div class="dv-part"><div class="dv-fork"><div class="dv-box dv-focus"><b>클라이언트</b></div><div class="dv-leaves"><div class="dv-branches"><div class="dv-branch"><div class="dv-link dv-right"><span>직접 접속</span><i aria-label="다음으로" role="img"></i></div><div class="dv-box"><b>Qdrant 피어 1 · 2 · 3</b></div></div><div class="dv-branch"><div class="dv-link dv-right"><span>16346</span><i aria-label="다음으로" role="img"></i></div><div class="dv-box"><b>공용 LB</b></div></div><div class="dv-branch"><div class="dv-link dv-right"><span>16347</span><i aria-label="다음으로" role="img"></i></div><div class="dv-box"><b>READ 프록시</b></div></div></div></div></div></div><div class="dv-part"><div class="dv-fork dv-in"><div class="dv-box dv-focus"><b>Qdrant 피어 1 · 2 · 3</b></div><div class="dv-leaves"><div class="dv-branches"><div class="dv-branch"><div class="dv-link dv-right dv-short"><span></span><i aria-label="다음으로" role="img"></i></div><div class="dv-box"><b>공용 LB</b></div></div><div class="dv-branch"><div class="dv-link dv-right dv-short"><span></span><i aria-label="다음으로" role="img"></i></div><div class="dv-box"><b>READ 프록시</b></div></div><div class="dv-branch"><div class="dv-link dv-right dv-short"><span></span><i aria-label="다음으로" role="img"></i></div><div class="dv-box"><b>WRITE 프록시</b></div></div></div></div></div></div><div class="dv-part"><div class="dv-fork"><div class="dv-box dv-focus"><b>클라이언트</b></div><div class="dv-leaves"><div class="dv-branches"><div class="dv-branch"><div class="dv-link dv-right"><span>16348</span><i aria-label="다음으로" role="img"></i></div><div class="dv-box"><b>WRITE 프록시</b></div></div><div class="dv-branch"><div class="dv-link dv-right"><span>16350</span><i aria-label="다음으로" role="img"></i></div><div class="dv-box"><b>API 라우터</b></div></div></div></div></div></div><div class="dv-part"><div class="dv-fork"><div class="dv-box dv-focus"><b>API 라우터</b></div><div class="dv-leaves"><div class="dv-branches"><div class="dv-branch"><div class="dv-link dv-right"><span>조회 · 검색</span><i aria-label="다음으로" role="img"></i></div><div class="dv-box"><b>READ 프록시</b></div></div><div class="dv-branch"><div class="dv-link dv-right"><span>등록 · 삭제</span><i aria-label="다음으로" role="img"></i></div><div class="dv-box"><b>WRITE 프록시</b></div></div></div></div></div></div></div><details class="dv-original"><summary>Mermaid 원본 <span class="dv-open">보기</span><span class="dv-close">접기</span></summary><div class="dv-reference">그림 7-6 · 논리 구조</div><div class="reading-figure"><pre class="mermaid"><code>%%{init: {"flowchart":{"useMaxWidth":false}}}%%
+flowchart LR
+    C["클라이언트"]
+    C --&gt;|"직접 접속"| Q["Qdrant 피어 1 · 2 · 3"]
+    C --&gt;|"16346"| LB["공용 LB"]
+    LB --&gt; Q
+    C --&gt;|"16347"| R["READ 프록시"]
+    C --&gt;|"16348"| W["WRITE 프록시"]
+    C --&gt;|"16350"| E["API 라우터"]
+    E --&gt;|"조회 · 검색"| R
+    E --&gt;|"등록 · 삭제"| W
+    R --&gt; Q
+    W --&gt; Q</code></pre></div></details></div>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>클라이언트가 선택하는 주소</th>
+<th>요청을 나누는 위치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>직접 접속</td>
+<td>16343, 16344, 16345 중 한 곳</td>
+<td>고정한 피어가 모든 요청을 접수</td>
+</tr>
+<tr>
+<td>공용 LB</td>
+<td>16346</td>
+<td>하나의 풀에서 정상 피어에 순환 배분</td>
+</tr>
+<tr>
+<td>두 주소</td>
+<td>읽기 16347, 쓰기 16348</td>
+<td>앱이 프록시를 고르고 각 프록시가 피어를 선택</td>
+</tr>
+<tr>
+<td>한 주소와 API 라우팅</td>
+<td>16350</td>
+<td>앞단이 메서드와 경로로 프록시를 선택하고 해당 프록시가 피어를 선택</td>
+</tr>
+</tbody>
+</table>
+<p>그림의 공용 LB와 API 라우터는 <code>edge</code> 컨테이너의 서로 다른 포트다. <code>reader</code>와 <code>writer</code>는 각각 독립 컨테이너다. 세 프록시 모두 같은 Qdrant 피어 세 대를 사용한다. 16349는 관측 전용이다. 호스트에서는 모두 <code>127.0.0.1</code>로 접근한다.</p>
+<table>
+<thead>
+<tr>
+<th>컬렉션</th>
+<th style="text-align: right;">샤드 수</th>
+<th style="text-align: right;">RF</th>
+<th style="text-align: right;">쓰기 성공에 필요한 사본 수(WCF)</th>
+<th>실습 목적</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lab_a</code></td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1</td>
+<td>전체 검색과 진입 피어의 분산 관찰</td>
+</tr>
+<tr>
+<td><code>lab_b</code></td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td>사본이 없는 피어를 통한 요청과 쓰기 조건 미달 확인</td>
+</tr>
+</tbody>
+</table>
+<p>각 노드에 B 사본이 있는지 먼저 예측한다. 러너는 세 피어의 <code>local_shards</code>를 모아 B 사본이 없는 한 곳을 찾는다. 그곳으로 ID 7을 쓰고 검색한다. 성공하면 요청을 받은 피어와 데이터를 보관한 피어가 다를 수 있다는 증거다. 배치 번호는 매번 달라진다.</p>
+<h2 id="3-경로를-정하는-규칙">경로를 정하는 규칙<a class="headerlink" href="#3-경로를-정하는-규칙" title="Permanent link">&para;</a></h2>
+<p>실습에서 허용한 경로만 표에 적었다. <code>C</code>는 <code>lab_a</code> 또는 <code>lab_b</code>다.</p>
+<table>
+<thead>
+<tr>
+<th>요청</th>
+<th>선택한 프록시</th>
+<th>동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /collections/C/points/query</code></td>
+<td>reader</td>
+<td>벡터 검색</td>
+</tr>
+<tr>
+<td><code>POST /collections/C/points</code></td>
+<td>reader</td>
+<td>ID로 포인트 조회</td>
+</tr>
+<tr>
+<td><code>PUT /collections/C/points?wait=true</code></td>
+<td>writer</td>
+<td>포인트 등록·갱신</td>
+</tr>
+<tr>
+<td><code>POST /collections/C/points/delete?wait=true</code></td>
+<td>writer</td>
+<td>포인트 삭제</td>
+</tr>
+<tr>
+<td>그 밖의 데이터·관리 API</td>
+<td>차단</td>
+<td>HTTP 403</td>
+</tr>
+</tbody>
+</table>
+<p><code>POST</code>만 보고 분류하면 검색과 삭제를 구분할 수 없다. <a href="edge.cfg">edge.cfg</a>의 <code>use_backend</code>가 메서드와 정확한 경로를 함께 검사한다. <a href="read.cfg">read.cfg</a>와 <a href="write.cfg">write.cfg</a>도 각자 허용하는 API를 다시 확인한다. 쿼리 문자열은 경로 매칭에서 분리되어 Qdrant로 전달된다.</p>
+<p><a href="haproxy.cfg">공통 HAProxy 설정</a>은 Qdrant의 <code>GET /readyz</code>가 HTTP 200인지 확인한다. 연속 두 번 실패하면 제외하고 두 번 성공하면 복귀시킨다. 게이트웨이는 각 프록시의 <code>/_lab/ready</code>도 확인한다. <code>retries 0</code>으로 프록시의 자동 재전송을 끈다. <a href="https://docs.haproxy.org/3.2/configuration.html">HAProxy 3.2 설정 문서</a></p>
+<h3 id="첫-번째-멈춤에서-직접-확인">첫 번째 멈춤에서 직접 확인<a class="headerlink" href="#첫-번째-멈춤에서-직접-확인" title="Permanent link">&para;</a></h3>
+<p>두 번째 터미널에서 다음 명령을 실행한다. 합성 포인트의 벡터는 <code>[ID, 1]</code>이고 쿼리는 <code>[1, 0]</code>이다. 내적 점수가 ID와 같으므로 정상 상태의 상위 세 개는 3, 2, 1이다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">base</span><span class="o">=</span>http://127.0.0.1
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">path</span><span class="o">=</span>/collections/lab_a/points
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nv">query</span><span class="o">=</span><span class="s1">'{"query":[1,0],"limit":3,"params":{"exact":true}}'</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">for</span><span class="w"> </span>port<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">16346</span><span class="w"> </span><span class="m">16347</span><span class="w"> </span><span class="m">16348</span><span class="w"> </span><span class="m">16350</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"port </span><span class="nv">$port</span><span class="s2">"</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span>curl<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span>-siS<span class="w"> </span><span class="s2">"</span><span class="nv">$base</span><span class="s2">:</span><span class="nv">$port$path</span><span class="s2">/query"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$query</span><span class="s2">"</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="nb">echo</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="k">done</span>
+</code></pre></div>
+<p>16346, 16347, 16350은 200이고 쓰기 전용인 16348은 403이다. <code>X-Lab-Peer</code>는 요청을 처음 받은 Qdrant 피어다. <code>X-Lab-Route</code>는 reader 또는 writer를 거쳤을 때만 붙는다. 분산 검색에 참여한 전체 피어 목록은 이 헤더에 나오지 않는다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">body</span><span class="o">=</span><span class="s1">'{"points":[{"id":1,"vector":[1,1],"payload":{"seq":1}}]}'</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">for</span><span class="w"> </span>port<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">16347</span><span class="w"> </span><span class="m">16348</span><span class="w"> </span><span class="m">16350</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"port </span><span class="nv">$port</span><span class="s2">"</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>curl<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span>-siS<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span><span class="s2">"</span><span class="nv">$base</span><span class="s2">:</span><span class="nv">$port$path</span><span class="s2">?wait=true"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$body</span><span class="s2">"</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="nb">echo</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">done</span>
+</code></pre></div>
+<p>이번에는 16347만 403이다. 자동 실험에서는 ID 55를 추가하고, 라우터를 통해 <code>POST</code> 검색으로 확인한 뒤 <code>POST</code> 삭제와 <code>POST</code> 재조회까지 검증한다. 읽기 전용 포트로 같은 삭제 요청을 보내면 403이 나와야 한다.</p>
+<h3 id="두-번째-멈춤에서-직접-확인">두 번째 멈춤에서 직접 확인<a class="headerlink" href="#두-번째-멈춤에서-직접-확인" title="Permanent link">&para;</a></h3>
+<p>첫 터미널에서 Enter를 한 번 누른 뒤 두 번째 안내가 나올 때까지 기다린다. 둘째 터미널에서 다시 조회한다.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>curl<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span>-sS<span class="w"> </span><span class="s1">'http://127.0.0.1:16349/stats;csv'</span><span class="w"> </span><span class="p">|</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span>awk<span class="w"> </span>-F,<span class="w"> </span><span class="s1">'$1=="peers" &amp;&amp; $2 ~ /^qdrant/ {print $2, $18}'</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>curl<span class="w"> </span>--noproxy<span class="w"> </span><span class="s1">'*'</span><span class="w"> </span>-siS<span class="w"> </span><span class="s1">'http://127.0.0.1:16350/collections/lab_a/points/query'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"query":[1,0],"limit":3,"params":{"exact":true}}'</span>
+</code></pre></div>
+<p>피어 둘은 UP이고 하나는 DOWN이다. 검색은 새 ID 99를 포함해 99, 3, 2를 반환한다. Enter를 누르면 복구 후 reader와 writer를 차례로 정지하고 다시 시작한다.</p>
+<h2 id="4-기대-결과와-해석">기대 결과와 해석<a class="headerlink" href="#4-기대-결과와-해석" title="Permanent link">&para;</a></h2>
+<p>러너는 경로마다 쓰기 12건과 검색 12건을 순서대로 보낸다. 매번 새 HTTP 연결을 사용하며 같은 ID 1을 같은 값으로 갱신한다. 아래는 한 번의 관측 예다. 피어 순서는 달라질 수 있다.</p>
+<table>
+<thead>
+<tr>
+<th>실험</th>
+<th>피어별 읽기 접수</th>
+<th>피어별 쓰기 접수</th>
+<th>해석</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>직접 접속</td>
+<td>0 / 12 / 0</td>
+<td>0 / 12 / 0</td>
+<td>요청 조정 작업이 한 곳에 집중</td>
+</tr>
+<tr>
+<td>공용 LB</td>
+<td>4 / 4 / 4</td>
+<td>4 / 4 / 4</td>
+<td>공용 주소로도 진입 요청 분산</td>
+</tr>
+<tr>
+<td>READ·WRITE 분리</td>
+<td>4 / 4 / 4</td>
+<td>4 / 4 / 4</td>
+<td>주소별 허용 API를 다르게 운영</td>
+</tr>
+<tr>
+<td>API 라우팅</td>
+<td>4 / 4 / 4</td>
+<td>4 / 4 / 4</td>
+<td>앱은 한 주소만 사용</td>
+</tr>
+<tr>
+<td>두 번째 피어 정지 후 분리 경로</td>
+<td>6 / 0 / 6</td>
+<td>6 / 0 / 6</td>
+<td>헬스 체크 반영 후 정상 피어만 선택</td>
+</tr>
+</tbody>
+</table>
+<p>같은 ID로 쓰면 12개의 요청이 서로 다른 진입 피어를 거쳐도 같은 샤드의 복제본으로 모인다. <strong>접수 건수가 균등해도 실제 디스크 쓰기와 CPU 사용량은 다를 수 있다.</strong> 검색 대상 샤드의 수, 실제 사본 배치, 로컬 사본 우선 선택, 인덱싱 작업을 따로 관측해야 한다. <a href="https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/lib/collection/src/shards/replica_set/execute_read_operation.rs#L155-L298">읽기 복제본 선택</a> · <a href="https://github.com/qdrant/qdrant/blob/6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de/lib/collection/src/shards/replica_set/update.rs#L345-L491">쓰기 전달과 성공 조건</a></p>
+<h2 id="5-어느-계층의-장애인가">어느 계층의 장애인가?<a class="headerlink" href="#5-어느-계층의-장애인가" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>멈춘 대상</th>
+<th>확인할 결과</th>
+<th>복구 검산</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B 사본을 가진 피어 한 대</td>
+<td>해당 주소 직접 연결 실패. B의 기존 ID 7 검색 성공. A의 ID 99 쓰기 성공. B는 WCF 2를 채울 수 없어 정상 피어가 쓰기 오류 반환</td>
+<td>기존 사본 A 6개와 B 2개가 Active인지 확인한다. 같은 ID 9와 같은 값을 B에 다시 전송하고 <code>consistency=all</code>로 벡터와 페이로드를 검산한다.</td>
+</tr>
+<tr>
+<td>READ 프록시</td>
+<td>16350 검색은 503. 같은 주소로 ID 101 쓰기는 200. 공용 16346으로 검색 성공</td>
+<td>reader 복귀 후 16350에서 101, 99, 3 확인</td>
+</tr>
+<tr>
+<td>WRITE 프록시</td>
+<td>16350 쓰기는 503. 같은 주소로 검색은 200. ID 102가 조회되지 않음을 확인</td>
+<td>writer 복귀 후 ID 102를 쓰고 102, 101, 99 확인</td>
+</tr>
+</tbody>
+</table>
+<p>403은 실습 정책이 거부한 요청이다. 503은 이 실험에서 앞단이 해당 역할의 정상 프록시를 찾지 못한 경우다. Qdrant에서 받은 쓰기 오류에는 피어 헤더와 JSON 오류가 있다. 504는 프록시의 응답 대기 한도를 먼저 넘긴 경우일 수 있다. <strong>쓰기 실패나 시간 초과가 발생하면 적용 여부를 미확정으로 기록한다.</strong> 이 실습은 다른 갱신자가 없을 때 같은 ID와 값을 명시적으로 재전송한다. 운영에서 재시도할 때는 업무 버전과 중복·역전 가능성을 확인한다.</p>
+<h2 id="6-운영-구성-선택과-완료-기준">운영 구성 선택과 완료 기준<a class="headerlink" href="#6-운영-구성-선택과-완료-기준" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>공용 LB</strong>로 시작한다. 이미 정상 피어 탐색과 장애 제외를 제공하는 게이트웨이가 있으면 그 기능을 활용한다. 공용 LB 자체도 한 대에 의존하지 않도록 구성한다.</li>
+<li><strong>전용 프록시</strong>는 검색 서비스와 수집기의 권한, 요청량, 대기 시간 또는 배포를 독립적으로 제어할 때 선택한다. 이 LAB에서는 경로 제한과 장애 범위를 확인했다. 서버 CPU·디스크는 계속 공유한다.</li>
+<li><strong>단일 주소 라우팅</strong>은 클라이언트가 주소를 하나만 사용해야 할 때 선택한다. 운영에서는 하나의 게이트웨이에서도 경로별 정책을 적용할 수 있다. 여기서는 장애 범위를 분명히 보이도록 프로세스를 분리했다.</li>
+<li>이 실험은 단일 호스트의 평문 REST용이다. 직접 접속 포트와 진단 포트는 관찰용이므로 운영에 공개하지 않는다. 운영에서는 원본 포트 접근 제한, TLS, Qdrant 읽기 전용 키나 역할별 권한을 함께 적용한다. <a href="../../lessons/06-operations-features/">06강 권한 실습</a>도 참고한다. <a href="../../lessons/08-placement-and-transfer/">08강</a>에서 동일 HTTP 연결과 gRPC 상태 확인 채널의 접수 편중을 비교한다. 실제 서비스 처리량과 가용 영역 장애는 별도 실험이다.</li>
+</ul>
+<p>완료하려면 <code>PASS: proxy lab and cleanup</code>을 확인한 뒤 한 문장씩 답한다. <strong>같은 POST를 둘로 나눈 기준은 무엇인가? 프록시가 정상인데 B에 쓰지 못한 이유는 무엇인가? 4 / 4 / 4가 나와도 한 샤드가 바쁠 수 있는 이유는 무엇인가?</strong></p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+  
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  맨위로
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="하단/푸터" >
+        
+          
+          <a href="../cluster/" class="md-footer__link md-footer__link--prev" aria-label="이전: Qdrant 3노드 복제와 가용성 LAB (강의 07로 옮김)">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                이전
+              </span>
+              <div class="md-ellipsis">
+                Qdrant 3노드 복제와 가용성 LAB (강의 07로 옮김)
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../validation/" class="md-footer__link md-footer__link--next" aria-label="다음: Qdrant LAB 검증 기록">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                다음
+              </span>
+              <div class="md-ellipsis">
+                Qdrant LAB 검증 기록
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.indexes", "navigation.prune", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\ud074\ub9bd\ubcf4\ub4dc\uc5d0 \ubcf5\uc0ac\ub428", "clipboard.copy": "\ud074\ub9bd\ubcf4\ub4dc\ub85c \ubcf5\uc0ac", "search.result.more.one": "\uc774 \ubb38\uc11c\uc5d0\uc11c 1\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.more.other": "\uc774 \ubb38\uc11c\uc5d0\uc11c #\uac1c\uc758 \uac80\uc0c9 \uacb0\uacfc \ub354 \ubcf4\uae30", "search.result.none": "\uac80\uc0c9\uc5b4\uc640 \uc77c\uce58\ud558\ub294 \ubb38\uc11c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4", "search.result.one": "1\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.other": "#\uac1c\uc758 \uc77c\uce58\ud558\ub294 \ubb38\uc11c", "search.result.placeholder": "\uac80\uc0c9\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694", "search.result.term.missing": "\ud3ec\ud568\ub418\uc9c0 \uc54a\uc740 \uac80\uc0c9\uc5b4", "select.version": "\ubc84\uc804 \uc120\ud0dd"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
