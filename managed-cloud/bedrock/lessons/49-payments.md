@@ -94,6 +94,8 @@ ship-2 hold
 
 ### LAB 49-2. 요청과 설정 읽기
 
+관리자 리소스를 조회하는 ID와 개별 결제 세션을 조회하는 ARN 및 세션 ID를 분리합니다.
+
 저장소 최상위에서 실행하면 [예제 파일](../labs/requests.json)의 해당 항목을 출력합니다. `input`이 SDK 입력이고 `service`가 `example`이면 별도 프로토콜이나 앱 설정 예시입니다. 식별자는 실습용입니다.
 
 ```bash
@@ -103,7 +105,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 49
 <details markdown="1">
 <summary>예시 펼치기 · GetPaymentManager, GetPaymentSession</summary>
 
-**bedrock-agentcore-control · GetPaymentManager**
+**1. bedrock-agentcore-control · GetPaymentManager**
 
 ```json
 {
@@ -111,12 +113,12 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 49
 }
 ```
 
-**bedrock-agentcore · GetPaymentSession**
+**2. bedrock-agentcore · GetPaymentSession**
 
 ```json
 {
   "paymentManagerArn": "arn:aws:bedrock-agentcore:us-west-2:123456789012:payment-manager/shop-0123456789",
-  "paymentSessionId": "11111111-2222-4333-8444-555555555555"
+  "paymentSessionId": "payment-session-0123456789ABCDE"
 }
 ```
 

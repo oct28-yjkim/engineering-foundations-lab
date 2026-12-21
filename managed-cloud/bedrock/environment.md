@@ -13,6 +13,23 @@ python3 -B managed-cloud/bedrock/labs/shop.py 05 --request
 
 첫 명령은 가상 주문 B-102의 기한을 3일, 7일, 문자열 ‘3’으로 바꿔 보며 각각 안내·검토·형식 오류로 분류합니다. 두 번째는 SDK에 전달할 JSON을 출력합니다. `--request`는 전송 기능이 없습니다.
 
+### 기능별 실습 57편 실행하기
+
+[AgentCore 실전 9강](README.md#agentcore)부터 읽는다면 아래 두 요청을 비교하세요. 첫 번째는 도구 검색, 두 번째는 대상 목록과 호출에 쓰이는 데이터입니다.
+
+```bash
+python3 -B managed-cloud/bedrock/labs/inspect_request.py 37a
+python3 -B managed-cloud/bedrock/labs/inspect_request.py 37b
+```
+
+각 글의 첫 실습은 Bash에서 Python 예제를 바로 실행합니다. PowerShell에서는 `python3 - <<'PY'`와 마지막 `PY` 사이의 Python 본문만 복사해 파일로 저장한 뒤 `py -3 파일명.py`로 실행할 수 있습니다. 두 번째 실습은 위 명령의 마지막 강의 번호를 바꿔 실행하세요.
+
+- `service`가 `example`인 항목은 앱 설정, 분석용 표, SDK 외부의 프로토콜 예시입니다.
+- 나머지 항목은 SDK 클라이언트·작업 이름·입력 필드를 보여 줍니다. 프로그램은 파일만 읽으며 API로 전송하지 않습니다.
+- 리소스 식별자와 ARN은 가상의 값입니다. 실제 사용 전 모델과 리전, 매개변수 제한, 권한과 비용을 확인하세요. `Create`와 `Start`로 시작하는 요청은 실제로 전송하면 리소스를 만들거나 작업을 시작할 수 있습니다.
+
+[기능별 실습과 결과 목록](labs/validation.md#cases)에서 비교할 판정과 출력 예시를 찾을 수 있습니다.
+
 ## 2. 검색 요청 바꾸기
 
 ```bash
@@ -75,4 +92,4 @@ PY
 python3 -B -m unittest discover -s managed-cloud/bedrock/labs -p 'test_*.py'
 ```
 
-Botocore가 없으면 SDK 형식 검사 한 건을 건너뜁니다. 검증에 사용한 버전은 [실행 기록](labs/validation.md)에서 확인할 수 있습니다.
+Botocore가 없으면 SDK 형식 검사 두 건을 건너뜁니다. 검증에 사용한 버전은 [실행 기록](labs/validation.md)에서 확인할 수 있습니다.

@@ -91,6 +91,8 @@ lookup prod True
 
 ### LAB 37a-2. 요청과 설정 읽기
 
+registryIds로 검색 범위를 제한하고 searchQuery로 용도를 설명합니다. 처음 나온 레코드를 자동 실행하지 않습니다.
+
 저장소 최상위에서 실행하면 [예제 파일](../labs/requests.json)의 해당 항목을 출력합니다. `input`이 SDK 입력이고 `service`가 `example`이면 별도 프로토콜이나 앱 설정 예시입니다. 식별자는 실습용입니다.
 
 ```bash
@@ -100,12 +102,12 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 37a
 <details markdown="1">
 <summary>예시 펼치기 · SearchRegistryRecords</summary>
 
-**bedrock-agentcore · SearchRegistryRecords**
+**1. bedrock-agentcore · SearchRegistryRecords**
 
 ```json
 {
   "registryIds": [
-    "shopregistry-0123456789"
+    "shop0123456789"
   ],
   "searchQuery": "read-only order lookup",
   "maxResults": 5

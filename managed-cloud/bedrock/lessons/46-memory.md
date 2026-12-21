@@ -92,6 +92,8 @@ B s1 - -
 
 ### LAB 46-2. 요청과 설정 읽기
 
+첫 요청은 actorId와 sessionId를 함께 사용합니다. 두 번째는 사용자별 namespace에서 선호를 검색합니다.
+
 저장소 최상위에서 실행하면 [예제 파일](../labs/requests.json)의 해당 항목을 출력합니다. `input`이 SDK 입력이고 `service`가 `example`이면 별도 프로토콜이나 앱 설정 예시입니다. 식별자는 실습용입니다.
 
 ```bash
@@ -101,7 +103,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 46
 <details markdown="1">
 <summary>예시 펼치기 · ListEvents, RetrieveMemoryRecords</summary>
 
-**bedrock-agentcore · ListEvents**
+**1. bedrock-agentcore · ListEvents**
 
 ```json
 {
@@ -113,7 +115,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 46
 }
 ```
 
-**bedrock-agentcore · RetrieveMemoryRecords**
+**2. bedrock-agentcore · RetrieveMemoryRecords**
 
 ```json
 {

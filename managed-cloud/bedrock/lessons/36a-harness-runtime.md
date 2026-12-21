@@ -95,6 +95,8 @@ refund hold
 
 ### LAB 36a-2. 요청과 설정 읽기
 
+두 요청은 같은 예제 세션 문자열을 쓰지만 실제로는 서로 다른 실행 방식입니다. 비교 시 별도 세션을 사용하세요.
+
 저장소 최상위에서 실행하면 [예제 파일](../labs/requests.json)의 해당 항목을 출력합니다. `input`이 SDK 입력이고 `service`가 `example`이면 별도 프로토콜이나 앱 설정 예시입니다. 식별자는 실습용입니다.
 
 ```bash
@@ -104,7 +106,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 36a
 <details markdown="1">
 <summary>예시 펼치기 · InvokeHarness, InvokeAgentRuntime</summary>
 
-**bedrock-agentcore · InvokeHarness**
+**1. bedrock-agentcore · InvokeHarness**
 
 ```json
 {
@@ -124,7 +126,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 36a
 }
 ```
 
-**bedrock-agentcore · InvokeAgentRuntime**
+**2. bedrock-agentcore · InvokeAgentRuntime**
 
 ```json
 {

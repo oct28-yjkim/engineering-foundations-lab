@@ -1,9 +1,32 @@
 """Keep each teaching request, its published copy and the SDK model in sync."""
 import json
+import re
 from pathlib import Path
 import unittest
 
 from inspect_request import examples
+
+
+def check_fields(test, shape, value):
+    """Botocore's basic type validation omits enums and string patterns."""
+    if getattr(shape, "is_document_type", False):
+        return
+    if shape.type_name == "structure":
+        for name, member in value.items():
+            check_fields(test, shape.members[name], member)
+    elif shape.type_name == "list":
+        for item in value:
+            check_fields(test, shape.member, item)
+    elif shape.type_name == "string":
+        if shape.enum:
+            test.assertIn(value, shape.enum)
+        pattern = shape.metadata.get("pattern")
+        if pattern:
+            try:
+                match = re.fullmatch(pattern, value)
+            except re.error:
+                return  # Some AWS model patterns use syntax outside Python re.
+            test.assertIsNotNone(match, (shape.name, value))
 
 
 class ExamplesTest(unittest.TestCase):
@@ -36,3 +59,4 @@ class ExamplesTest(unittest.TestCase):
                     service = sdk.get_service_model(row["service"])
                     schema = service.operation_model(row["operation"]).input_shape
                     validate_parameters(row["input"], schema)
+                    check_fields(self, schema, row["input"])

@@ -90,6 +90,8 @@ work 1400 elapsed 1000 overlap 400
 
 ### LAB 50a-2. 요청과 설정 읽기
 
+실제 계측 시 traceParent의 추적 식별자는 같은 요청에서 이어지고 상위 구간 식별자는 호출 위치에 맞게 달라집니다.
+
 저장소 최상위에서 실행하면 [예제 파일](../labs/requests.json)의 해당 항목을 출력합니다. `input`이 SDK 입력이고 `service`가 `example`이면 별도 프로토콜이나 앱 설정 예시입니다. 식별자는 실습용입니다.
 
 ```bash
@@ -99,7 +101,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 50a
 <details markdown="1">
 <summary>예시 펼치기 · InvokeAgentRuntime</summary>
 
-**bedrock-agentcore · InvokeAgentRuntime**
+**1. bedrock-agentcore · InvokeAgentRuntime**
 
 ```json
 {

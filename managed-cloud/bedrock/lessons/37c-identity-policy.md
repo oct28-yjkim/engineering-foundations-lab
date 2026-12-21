@@ -94,6 +94,8 @@ guest lookup B-102 False
 
 ### LAB 37c-2. 요청과 설정 읽기
 
+워크로드 이름, 정책 엔진 ID와 정책 ID를 비교하세요. 고객 주문 번호는 이 두 관리 요청에 필요하지 않습니다.
+
 저장소 최상위에서 실행하면 [예제 파일](../labs/requests.json)의 해당 항목을 출력합니다. `input`이 SDK 입력이고 `service`가 `example`이면 별도 프로토콜이나 앱 설정 예시입니다. 식별자는 실습용입니다.
 
 ```bash
@@ -103,7 +105,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 37c
 <details markdown="1">
 <summary>예시 펼치기 · GetWorkloadIdentity, GetPolicy</summary>
 
-**bedrock-agentcore-control · GetWorkloadIdentity**
+**1. bedrock-agentcore-control · GetWorkloadIdentity**
 
 ```json
 {
@@ -111,7 +113,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 37c
 }
 ```
 
-**bedrock-agentcore-control · GetPolicy**
+**2. bedrock-agentcore-control · GetPolicy**
 
 ```json
 {

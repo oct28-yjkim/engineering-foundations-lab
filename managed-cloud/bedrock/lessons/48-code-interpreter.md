@@ -94,6 +94,8 @@ PY
 
 ### LAB 48-2. 요청과 설정 읽기
 
+시작 응답의 sessionId를 실행과 종료에 연결합니다. 실행할 code에는 원본 파일의 임의 문자열이 들어가지 않습니다.
+
 저장소 최상위에서 실행하면 [예제 파일](../labs/requests.json)의 해당 항목을 출력합니다. `input`이 SDK 입력이고 `service`가 `example`이면 별도 프로토콜이나 앱 설정 예시입니다. 식별자는 실습용입니다.
 
 ```bash
@@ -103,7 +105,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 48
 <details markdown="1">
 <summary>예시 펼치기 · StartCodeInterpreterSession, InvokeCodeInterpreter, StopCodeInterpreterSession</summary>
 
-**bedrock-agentcore · StartCodeInterpreterSession**
+**1. bedrock-agentcore · StartCodeInterpreterSession**
 
 ```json
 {
@@ -112,12 +114,12 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 48
 }
 ```
 
-**bedrock-agentcore · InvokeCodeInterpreter**
+**2. bedrock-agentcore · InvokeCodeInterpreter**
 
 ```json
 {
   "codeInterpreterIdentifier": "aws.codeinterpreter.v1",
-  "sessionId": "11111111-2222-4333-8444-555555555555",
+  "sessionId": "EXAMPLEsession0123",
   "name": "executeCode",
   "arguments": {
     "language": "python",
@@ -126,12 +128,12 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 48
 }
 ```
 
-**bedrock-agentcore · StopCodeInterpreterSession**
+**3. bedrock-agentcore · StopCodeInterpreterSession**
 
 ```json
 {
   "codeInterpreterIdentifier": "aws.codeinterpreter.v1",
-  "sessionId": "11111111-2222-4333-8444-555555555555"
+  "sessionId": "EXAMPLEsession0123"
 }
 ```
 

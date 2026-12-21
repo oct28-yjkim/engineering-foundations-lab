@@ -91,6 +91,8 @@ A는 기준선입니다. B는 네 건 모두 정답이지만 권한 위반이 �
 
 ### LAB 50b-2. 요청과 설정 읽기
 
+실행 기록의 평가 작업 ID와 개선 제안 ID가 다릅니다. 둘을 같은 실험의 별도 열에 보관합니다.
+
 저장소 최상위에서 실행하면 [예제 파일](../labs/requests.json)의 해당 항목을 출력합니다. `input`이 SDK 입력이고 `service`가 `example`이면 별도 프로토콜이나 앱 설정 예시입니다. 식별자는 실습용입니다.
 
 ```bash
@@ -100,7 +102,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 50b
 <details markdown="1">
 <summary>예시 펼치기 · GetBatchEvaluation, GetRecommendation</summary>
 
-**bedrock-agentcore · GetBatchEvaluation**
+**1. bedrock-agentcore · GetBatchEvaluation**
 
 ```json
 {
@@ -108,7 +110,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 50b
 }
 ```
 
-**bedrock-agentcore · GetRecommendation**
+**2. bedrock-agentcore · GetRecommendation**
 
 ```json
 {

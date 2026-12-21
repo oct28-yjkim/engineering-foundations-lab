@@ -50,7 +50,7 @@ sequenceDiagram
 
 | 확인할 항목 | 확인할 값 |
 | --- | --- |
-| 요청 예시 | `GetGateway` · `ListGatewayTargets` · `example/MCP` |
+| 요청 예시 | `GetGateway` · `ListGatewayTargets` · `MCP` |
 | 판단 기준 | 명세와 인자가 일치하나? |
 | 조건을 충족하면 | 주문 한 건 조회 |
 | 조건을 충족하지 않으면 | 호출 전 거절 |
@@ -93,6 +93,8 @@ orders___lookup False
 
 ### LAB 37b-2. 요청과 설정 읽기
 
+관리 API에서 얻는 대상 목록과 MCP 클라이언트가 실제로 호출하는 도구 이름을 나란히 놓고 확인합니다.
+
 저장소 최상위에서 실행하면 [예제 파일](../labs/requests.json)의 해당 항목을 출력합니다. `input`이 SDK 입력이고 `service`가 `example`이면 별도 프로토콜이나 앱 설정 예시입니다. 식별자는 실습용입니다.
 
 ```bash
@@ -100,9 +102,9 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 37b
 ```
 
 <details markdown="1">
-<summary>예시 펼치기 · GetGateway, ListGatewayTargets, example/MCP</summary>
+<summary>예시 펼치기 · GetGateway, ListGatewayTargets, MCP</summary>
 
-**bedrock-agentcore-control · GetGateway**
+**1. bedrock-agentcore-control · GetGateway**
 
 ```json
 {
@@ -110,7 +112,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 37b
 }
 ```
 
-**bedrock-agentcore-control · ListGatewayTargets**
+**2. bedrock-agentcore-control · ListGatewayTargets**
 
 ```json
 {
@@ -119,7 +121,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 37b
 }
 ```
 
-**example · example/MCP**
+**3. 예시 · MCP**
 
 ```json
 {
@@ -143,7 +145,7 @@ python3 -B managed-cloud/bedrock/labs/inspect_request.py 37b
 
 ## 7. 문제 해결
 
-**함수를 등록했지만 도구 호출이 실패합니다.** 도구 이름과 입력을 먼저 맞춥니다. 뒤이어 Gateway 실행 역할의 Lambda 호출 권한과 함수 로그를 대조합니다.
+**함수를 등록했지만 도구 호출이 실패합니다.** 도구 이름과 입력을 먼저 맞춥니다. 이어 Gateway 실행 역할의 Lambda 호출 권한과 함수 로그를 대조합니다.
 
 ## 확인 문제
 
