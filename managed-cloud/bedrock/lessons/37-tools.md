@@ -171,6 +171,8 @@ def next_turn(messages, response, observed):
 
 [Browser 08강](../../../ai-agents/agentcore-browser/lessons/08-return-draft.md)에서 조회 후 금액이 바뀌었을 때 사람의 승인을 다시 받는 이유를 확인하세요.
 
+[Amazon Connect 03강](../../connect/lessons/03-lookup.md)에서는 같은 B-102를 전화로 물어본 고객에게 언제 기한을 안내하고 언제 상담원에게 넘길지 정합니다.
+
 [Enclaves 11강](../../nitro-enclaves/lessons/11-bedrock.md)에서는 주문을 처리하는 부모 EC2에도 원문을 숨기는 설계를 살펴보고 이 강의의 도구 결과와 대조합니다.
 
 [용어 사전](../glossary.md) · [실습 코드](../labs/shop.py) · [검증 범위](../labs/validation.md) · [AWS 공식 문서](https://docs.aws.amazon.com/bedrock/latest/userguide/tool-use-client-side.html) · [전체 지도](../README.md) · [AgentCore 도구 등록부터 권한까지](37a-registry.md)

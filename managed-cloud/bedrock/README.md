@@ -8,6 +8,7 @@
 
 | 지금 하고 싶은 일 | 시작할 글 | 확인할 결과 |
 | --- | --- | --- |
+| 서점에 들어온 문의를 사람에게 연결 | [Amazon Connect 입문](../connect/README.md) · [주문 조회와 상담원 연결](../connect/lessons/03-lookup.md) | 주문 조회가 늦어졌을 때 고객에게 어떤 안내가 나가는지 확인한다. |
 | API가 없는 화면에서 주문 확인 | [AgentCore Browser 8강](../../ai-agents/agentcore-browser/README.md) · [바로 조작하기](../../ai-agents/agentcore-browser/labs/bookshop.html) | 16,000원을 승인한 뒤 금액을 바꾸면 저장이 잠긴다. |
 | 주문 당시의 규정 선택 | [Bedrock 09강](lessons/09-filter.md) · [RAG 10편](../../ai-agents/rag-evaluation/lessons/01-metadata.md) | 행사 도서 2판을 적용한 주문의 반품 기한은 수령 후 3일 이내다. |
 | 모델에 질문하고 비용 계산 | [AWS 20강](../../managed-cloud/aws/lessons/20-bedrock-sagemaker.md) | 입력·출력 토큰과 중단 사유가 보인다. |

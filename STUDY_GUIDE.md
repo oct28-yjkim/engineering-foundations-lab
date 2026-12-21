@@ -163,6 +163,7 @@
 | [AWS](managed-cloud/aws/environment.md) | [연습용 계정에서 비용이 늘면 어떻게 알 수 있을까요?](managed-cloud/aws/lessons/00-account-guardrails.md) | AWS 계정, 과금 가능 |
 | [AWS 운영 심화](managed-cloud/aws-reliability/README.md) | [캐시 적중률은 99%인데 DB 조회는 왜 100번과 1번일까요?](managed-cloud/aws-reliability/lessons/23-cache.md) | 로컬 Python과 SQLite, AWS 계정 없이 0원 |
 | [Amazon Bedrock](managed-cloud/bedrock/README.md) | [JSON 형식은 맞는데 왜 7일로 안내했을까요?](managed-cloud/bedrock/lessons/05-schema.md) | 7개 분야 · 입문 8강과 기능별 실습 57편 · Python 3.10 이상 |
+| [Amazon Connect](managed-cloud/connect/README.md) | [반품 1번을 누르면 어디로 갈까요?](managed-cloud/connect/lessons/01-call.md) | 4강 · 브라우저만으로 실습 가능 · AWS 계정 없이 0원 |
 | [AWS Nitro Enclaves](managed-cloud/nitro-enclaves/README.md) | [관리자가 고객 메모를 볼 수 있는 순간은 언제일까요?](managed-cloud/nitro-enclaves/lessons/01-boundary.md) | 12강 · 로컬 Python 3.10 이상 · EC2·KMS·EKS는 유료 선택 |
 | [GCP](managed-cloud/gcp/environment.md) | [연습용 자원과 비용을 어떤 프로젝트에 모을까요?](managed-cloud/gcp/lessons/00-project-guardrails.md) | GCP 계정, 과금 가능 |
 | [GCP 운영 심화](managed-cloud/gcp-reliability/README.md) | [배포할 때만 주문 조회가 한 번 실패하는 이유는 무엇일까요?](managed-cloud/gcp-reliability/lessons/08-rollout.md) | 로컬 Python, 계정 없이 0원 |

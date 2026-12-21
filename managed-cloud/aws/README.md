@@ -64,6 +64,8 @@ AWS CLI(`aws`)와 `eksctl`, `kubectl`만으로 **계정 가드레일 → IAM →
 
 ## 다른 코스와의 연결
 
+전화가 어떤 상담원에게 가는지 궁금하다면 [Amazon Connect 입문](../connect/README.md)에서 [가상 서점의 반품 1번](../connect/labs/bookshop.html)을 눌러 보세요. 계정 없이 대기열과 상담원 배정을 연습할 수 있습니다.
+
 20강의 모델 호출을 익혔다면 [Amazon Bedrock 전체 지도](../bedrock/README.md)에서 다음 주제를 고르세요. 웹 화면에만 있는 주문은 [AgentCore Browser 8강](../../ai-agents/agentcore-browser/README.md)에서 직접 조회해 봅니다.
 
 EC2 관리자에게도 원문을 숨겨야 한다면 [AWS Nitro Enclaves 12강](../nitro-enclaves/README.md)에서 실행 환경을 분리합니다. EKS를 이미 구성했다면 [07강 노드 배치](../nitro-enclaves/lessons/07-eks-node.md)부터 시작해도 됩니다.
