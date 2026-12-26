@@ -148,6 +148,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　프록시 주입 전후의 파드 → 버전별 실제 응답 수
+
+1. **Skydive에 요청** “이 실습에서 ‘프록시 주입 전후의 파드’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 클러스터의 현재 컨텍스트를 확인하세요. 변경 전 상태를 기록하고 아래 절차를 한 묶음씩 진행하세요. 첫 실습은 ‘LAB 1-0. 도구 설치와 클러스터’입니다.
+3. **결과 확인** **버전별 실제 응답 수**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+
+**마무리 질문** namespace에 istio-injection=enabled를 붙였는데 kubectl get pods가 계속 1/1입니다. 이유와 해결책은?
+
+실행기 계획 · 실행 후 직접 확인 11 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 준비물: Docker가 동작하는 Linux(Ubuntu·Amazon Linux, Windows는 WSL2 Ubuntu), 4 CPU·8GiB, `curl`, `jq`. 아래는 kind 단일 노드 클러스터를 씁니다.
 
 ### LAB 1-0. 도구 설치와 클러스터

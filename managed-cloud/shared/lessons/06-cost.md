@@ -117,6 +117,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　서버 종료 후 남은 자원 → 계속 과금되는 항목과 소유자
+
+1. **Skydive에 요청** “이 실습에서 ‘서버 종료 후 남은 자원’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문의 세 환경에서 같은 역할을 하는 항목을 한 줄씩 짝지어 보세요. 계정에 접속할 필요는 없습니다.
+3. **결과 확인** ‘계속 과금되는 항목과 소유자’에 해당하는 근거를 각 환경의 설명에서 찾아 표로 정리하세요. 실측이 필요한 칸은 비워 두세요.
+
+**마무리 질문** 03 LAB의 EKS 클러스터를 2시간 켜 두면 대략 얼마일까요? GKE 존 클러스터(무료 크레딧 적용)는?
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 | 클라우드 | LAB | 비용 |
 | --- | --- | --- |
 | AWS | [AWS 06 — Cost Explorer·태그 활성화·고아 리소스·요금 CSV 조회](../../aws/lessons/06-cost.md) | Cost Explorer API 요청당 $0.01 (LAB 전체 약 $0.05) |

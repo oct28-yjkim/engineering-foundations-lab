@@ -1,5 +1,18 @@
 # ClickHouse 벤치마크 재현 LAB — SSB 13쿼리와 ClickBench식 측정
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 데이터 규모와 쿼리 유형 → 쿼리별 읽은 양과 실행 시간
+
+1. **Skydive에 요청** “이 문서에서 ‘데이터 규모와 쿼리 유형’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 작은 데이터로 정답을 먼저 확인하세요. 같은 환경에서 조건 하나만 바꿔 여러 번 측정하고 단위와 반복 범위를 적으세요.
+3. **결과 확인** **쿼리별 읽은 양과 실행 시간**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [ClickHouse 코스](../README.md) · [벤치마크 지도](../../benchmarks/README.md) · [결과 읽는 법과 함정](../../benchmarks/reading-results.md) · [공식 SSB 예제](https://clickhouse.com/docs/getting-started/example-datasets/star-schema) · [ClickBench](https://github.com/ClickHouse/ClickBench)
 
 **한 줄 요약:** 분석 DB의 대표 공개 벤치마크는 ClickBench(평탄 테이블 43쿼리)와 SSB(별 스키마 13쿼리)입니다. 이 LAB은 ClickHouse 공식 문서의 **SSB `lineorder_flat` 테이블과 13개 쿼리**를 그대로 쓰고, ClickBench 규칙(쿼리마다 3회, 1회차 cold, 2·3회차 hot)으로 잽니다. 그다음 스케일 팩터와 스레드 수를 바꿔 **읽은 행 수**와 시간의 관계를 봅니다.

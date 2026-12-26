@@ -78,6 +78,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　커널 빌드 설정과 부팅 대상 → 현재 실행 버전과 활성 기능
+
+1. **Skydive에 요청** “이 실습에서 ‘커널 빌드 설정과 부팅 대상’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 아래 절차에서 필요한 도구와 터미널을 확인하세요. 전용 실습 환경에서 한 단계씩 직접 수행하고 단계별 상태를 적으세요. 첫 실습은 ‘LAB 1-1. 빌드 재료 확인하기’입니다.
+3. **결과 확인** **현재 실행 버전과 활성 기능**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 실행하지 않은 항목은 미확인으로 남기세요.
+
+**마무리 질문** 빌드가 끝난 직후 빌드 VM에서 uname -r이 그대로인 이유는 무엇일까요?
+
+실행기 계획 · 기본 제외 3 · [Skydive 사용법](../../preparation.md#skydive)
+
+</details>
+
 ### LAB 1-1. 빌드 재료 확인하기
 
 [지난 주](00-hardware.md)의 전용 VM에서 실행합니다. 여기서는 재현용으로 [Linux 6.12.30 소스](https://cdn.kernel.org/pub/linux/kernel/v6.x/)를 고정했습니다. Ubuntu가 배포하는 패치와 기본 설정을 유지해야 할 때는 [Canonical의 Ubuntu 커널 패키지 빌드 절차](https://ubuntu.com/kernel/docs/how-to/develop-customise/build-kernel/)를 사용하세요.

@@ -1,5 +1,18 @@
 # MySQL 벤치마크 재현 LAB — sysbench
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 동시 접속 수 → 초당 트랜잭션과 지연 분위수
+
+1. **Skydive에 요청** “이 문서에서 ‘동시 접속 수’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 작은 데이터로 정답을 먼저 확인하세요. 같은 환경에서 조건 하나만 바꿔 여러 번 측정하고 단위와 반복 범위를 적으세요.
+3. **결과 확인** **초당 트랜잭션과 지연 분위수**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [MySQL 코스](../README.md) · [벤치마크 지도](../../benchmarks/README.md) · [결과 읽는 법과 함정](../../benchmarks/reading-results.md) · [sysbench](https://github.com/akopytov/sysbench) · [sysbench-tpcc](https://github.com/Percona-Lab/sysbench-tpcc)
 
 **한 줄 요약:** MySQL 생태계의 사실상 표준 부하 도구는 `sysbench`입니다. `oltp_read_write`는 한 트랜잭션에 쿼리 20개(점 조회 10, 범위 조회 4, UPDATE 2, DELETE 1, INSERT 1, BEGIN/COMMIT)를 보냅니다. 이 LAB은 스레드 수를 늘려 포화점을 찾고, **내구성 설정을 풀어도 빨라지지 않는 경우**를 CPU 사용률로 설명합니다.

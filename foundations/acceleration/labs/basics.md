@@ -8,6 +8,19 @@
 
 ## 커널 설정에서 모듈과 내장 구분하기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 커널 설정에서 모듈과 내장 구분하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 3줄과 순서대로 대조하세요. 첫 줄 `CONFIG_NET built-in`부터 마지막 줄 `CONFIG_TUN off`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../preparation.md#skydive)
+
+</details>
+
 설정 파일 형식의 세 줄에서 빌드 방법을 읽습니다.
 
 ```bash
@@ -33,6 +46,19 @@ DUMMY를 y로 바꾸면 별도 모듈을 찾는 검사가 적절한지 생각해
 <a id="local-02"></a>
 
 ## 물리 코어를 중복 선택하지 않기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 물리 코어를 중복 선택하지 않기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `[0, 2, 3]`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../preparation.md#skydive)
+
+</details>
 
 소켓 번호와 코어 번호의 쌍을 키로 논리 CPU를 한 개씩 고릅니다.
 

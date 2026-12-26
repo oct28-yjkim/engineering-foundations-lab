@@ -155,6 +155,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　이벤트를 생성하고 전송한 시점 → 수신 기록에 남은 이벤트 ID
+
+1. **Skydive에 요청** “이 실습에서 ‘이벤트를 생성하고 전송한 시점’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 아래 준비 절차를 확인하고 첫 명령 묶음만 직접 실행하세요. 다음 단계의 조건을 적용하기 전에 기준값을 적어 두세요. 첫 실습은 ‘LAB 0-1. 작업 폴더 준비’입니다.
+3. **결과 확인** **수신 기록에 남은 이벤트 ID**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** captureException이 event&#95;id를 돌려줬다면 서버에 저장된 것인가요?
+
+실행기 계획 · 출력 대조 4 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 모든 LAB은 저장소 루트의 bash(Ubuntu·Amazon Linux·WSL2)에서 실행합니다. Node.js 20.19 이상과 npm이 필요하고, Sentry 계정·DSN·서버는 쓰지 않습니다. 비용은 0원이며 npm 패키지 다운로드(약 30MB)만 일어납니다.
 
 ### LAB 0-1. 작업 폴더 준비

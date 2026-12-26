@@ -1,5 +1,18 @@
 # Terragrunt: 두 unit과 서로 다른 두 state
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 반복되는 인프라 설정을 공유할 때 환경별 상태와 의존 관계가 어떻게 분리되는지 봅니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 같은 공통 설정으로 만든 두 유닛의 입력, 상태 경로, 실행 순서를 확인합니다. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
 [환경 준비](../../shared/environment.md) · [CPU 모형](../../shared/labs/README.md) · [검증 기록](../../shared/validation.md)

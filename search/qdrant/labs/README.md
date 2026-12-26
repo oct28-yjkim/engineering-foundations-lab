@@ -1,5 +1,18 @@
 # Qdrant LAB 안내
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 벡터 유사도가 높아도 필터 조건에 따라 후보와 순위가 달라지는 이유를 이해합니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 같은 벡터로 검색한 뒤 팀 조건을 추가합니다. 결과 ID와 점수, 허용되지 않은 팀의 혼입 여부를 확인하세요. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
 [과정](../README.md) · [환경](../environment.md) · [운영 신호](../operations.md) · [기능 지도](../feature-map.md) · [검증 기록](validation.md)

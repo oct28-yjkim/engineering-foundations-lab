@@ -116,6 +116,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　지연이 발생한 요청 → 대기 원인과 조치 뒤 같은 쿼리의 결과
+
+1. **Skydive에 요청** “이 실습에서 ‘지연이 발생한 요청’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 7-1. 가장 시간을 많이 쓴 쿼리 찾기’입니다.
+3. **결과 확인** **대기 원인과 조치 뒤 같은 쿼리의 결과**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 의도한 실패는 오류 이유까지 일치하는지 확인하세요.
+
+**마무리 질문** LAB 7-4에서 api-&#42; 중 일부의 blocked&#95;by에 forgot-commit이 직접 보이지 않습니다. 왜 그런가요?
+
+실행기 계획 · 출력 대조 4 / 실행 후 직접 확인 4 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ```bash
 source databases/postgresql/labs/env.sh   # 저장소 루트에서
 lab_up                                   # 기동 + Healthy 대기 + 실험 스키마 dd

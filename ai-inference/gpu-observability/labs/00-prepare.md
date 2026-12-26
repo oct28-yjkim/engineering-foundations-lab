@@ -1,5 +1,20 @@
 # 00. 실행 환경과 재현 원장 준비
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** GPU와 도구 버전 → 다음 실행과 대조할 환경 기록
+
+1. **Skydive에 요청** “이 문서에서 ‘GPU와 도구 버전’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** GPU와 관측 도구의 지원 여부 및 비용을 먼저 확인하세요. 실습 단계 하나를 골라 시작·종료 시각과 출력 원본을 함께 남기세요.
+3. **결과 확인** **다음 실행과 대조할 환경 기록**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+**마무리 질문** 다음 실행과 비교하려면 모델과 GPU의 어떤 버전 및 설정을 남겨야 할까요?
+
+실행기 계획 · 기본 제외 3 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [이전: 실습 순서](README.md) · [다음: 유휴 기준선](01-baseline.md)
 
 GPU 사용량을 비교하려면 같은 장치에서 어떤 작업을 실행했는지 알아야 합니다. 먼저 GPU와 드라이버 버전, 실행 환경을 기록합니다. 이 경로의 명령은 WSL2 Ubuntu 또는 native Linux의 **Bash**에서 실행합니다. Windows PowerShell에 그대로 붙여 넣지 않습니다. Windows native, Ubuntu, Amazon Linux의 차이는 [플랫폼 표](../platforms.md)에서 먼저 선택합니다.

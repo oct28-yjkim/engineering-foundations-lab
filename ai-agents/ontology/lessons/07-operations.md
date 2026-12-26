@@ -125,6 +125,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　규칙과 데이터 변경 순서 → 회복 뒤 다시 통과한 검사
+
+1. **Skydive에 요청** “이 실습에서 ‘규칙과 데이터 변경 순서’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 7-1. TDB2: 재시작해도 남는가’입니다.
+3. **결과 확인** **회복 뒤 다시 통과한 검사**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 의도한 실패는 오류 이유까지 일치하는지 확인하세요.
+
+**마무리 질문** 스키마와 추론 결과를 다른 named graph에 두면 무엇이 쉬워지나요?
+
+실행기 계획 · 출력 대조 2 / 실행 후 직접 확인 6 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ```bash
 source ai-agents/ontology/labs/env.sh
 mkdir -p "$ONT_STATE"

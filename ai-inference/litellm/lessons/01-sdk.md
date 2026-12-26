@@ -106,6 +106,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　공급자가 다른 요청 → SDK가 돌려준 공통 응답 필드
+
+1. **Skydive에 요청** “이 실습에서 ‘공급자가 다른 요청’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 1-1. 공급자 접두어와 응답 객체’입니다.
+3. **결과 확인** **SDK가 돌려준 공통 응답 필드**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** hosted&#95;vllm/lab-model에서 lab-model은 어디서 정해지는 이름인가요?
+
+실행기 계획 · 출력 대조 5 / 실행 후 직접 확인 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 SDK만 쓰더라도 공급자(가짜 서버)가 필요하므로 00강과 같은 스택을 띄웁니다. 파이썬은 Proxy 컨테이너 안의 것을 `llpy`로 빌려 씁니다. 내 PC에서 직접 하려면 `python3 -m venv ~/.venvs/litellm && ~/.venvs/litellm/bin/pip install litellm==1.112.2` 후 주소를 `http://127.0.0.1:8001/v1`로 바꾸면 됩니다.
 
 ```bash

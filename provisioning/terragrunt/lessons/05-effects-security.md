@@ -147,6 +147,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　명령 실행 시점과 오류 조건 → Hook 호출 순서와 재시도 여부
+
+1. **Skydive에 요청** “이 실습에서 ‘명령 실행 시점과 오류 조건’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 디렉터리와 상태 파일 위치를 확인하고 첫 명령 묶음을 실행하세요. 변경 대상과 범위를 설명한 뒤 다음 단계로 가세요. 첫 실습은 ‘LAB 5-1. hook 세 종류의 실행 순서와 작업 폴더’입니다.
+3. **결과 확인** **Hook 호출 순서와 재시도 여부**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** locals에 run&#95;cmd("./notify-slack.sh")를 넣으면 terragrunt render만 해도 알림이 갈까요?
+
+실행기 계획 · 출력 대조 8 / 실행 후 직접 확인 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [환경 준비](../../shared/environment.md)에서 만든 터미널(`$IAC_RUN`, `$TERRAFORM`, `$TERRAGRUNT`)에서 이어서 실행합니다. 모든 hook과 `run_cmd`는 실습 사본 안에 기록 파일을 쓰는 `echo`/`date`만 합니다. 명령을 짧게 쓰려고 함수 하나를 만듭니다.
 
 ```bash

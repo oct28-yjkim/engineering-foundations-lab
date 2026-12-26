@@ -1,5 +1,18 @@
 # 과정별 실습 점검표
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 과정별 확인할 동작 → 증거가 있는 항목과 추가 실습이 필요한 항목
+
+1. **Skydive에 요청** “이 문서에서 ‘과정별 확인할 동작’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 첫 사례의 조건과 결과를 종이에 나눠 적으세요. 다음 사례에서 조건 하나가 달라졌을 때의 결과를 예상하고 본문과 대조하세요.
+3. **결과 확인** **증거가 있는 항목과 추가 실습이 필요한 항목**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [실행 안내](README.md) · [비교 과제](workbook.md) · [실행 기록](validation.md)
 
 기준 리비전 [a9cd365](https://github.com/oct28-yjkim/engineering-foundations-lab/tree/a9cd365f5c611a85393286d9ab12852cabdb35b1)과 당시 작업 중인 Qdrant 7-6을 함께 검토했습니다. 분산 운영 90건, 객체 51건, 특화 과정 29건, 문서 수정 9건, 연계 주제 17건입니다. 같은 실험이 여러 질문의 근거가 될 수 있습니다.

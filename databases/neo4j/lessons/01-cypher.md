@@ -76,6 +76,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　관계의 방향과 패턴 → 찾은 노드와 누락된 관계
+
+1. **Skydive에 요청** “이 실습에서 ‘관계의 방향과 패턴’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 1-1. 기본 조회와 집계’입니다.
+3. **결과 확인** **찾은 노드와 누락된 관계**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+
+**마무리 질문** "user42를 팔로우하는데 user42는 그 사람을 팔로우하지 않는" 사람을 찾는 Cypher는?
+
+실행기 계획 · 실행 후 직접 확인 9 / 기본 제외 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 <!-- lab: skip reason="대화형 셸" -->
 ```bash
 docker exec -it neo4j-lab cypher-shell -u neo4j -p neo4jlab-password

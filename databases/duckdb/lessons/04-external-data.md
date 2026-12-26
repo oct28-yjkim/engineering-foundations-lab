@@ -108,6 +108,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　외부 파일 형식과 필터 → 읽은 파일 수와 최종 행 수
+
+1. **Skydive에 요청** “이 실습에서 ‘외부 파일 형식과 필터’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** Bash에서 실습 파일을 준비한 뒤 DuckDB 입력창에서 쿼리를 하나씩 실행하세요. 입력 조건과 결과를 한 쌍씩 기록하세요. 첫 실습은 ‘LAB 4-1. CSV 추측 결과 확인’입니다.
+3. **결과 확인** **읽은 파일 수와 최종 행 수**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+
+**마무리 질문** 매일 같은 형식으로 오는 CSV를 적재하는데 어느 날 갑자기 amount가 문자열로 읽혔습니다. 원인과 예방법은?
+
+실행기 계획 · 실행 후 직접 확인 13 / 기본 제외 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 <!-- lab: skip reason="대화형 CLI" -->
 ```bash
 cd "$DUCKDB_LAB" && duckdb shop.duckdb

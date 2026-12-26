@@ -134,6 +134,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　서비스 안팎에서 보낸 요청 → 게이트웨이와 라우트의 수락 상태
+
+1. **Skydive에 요청** “이 실습에서 ‘서비스 안팎에서 보낸 요청’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 클러스터의 현재 컨텍스트를 확인하세요. 변경 전 상태를 기록하고 아래 절차를 한 묶음씩 진행하세요. 첫 실습은 ‘LAB 1-1. 도구와 클러스터’입니다.
+3. **결과 확인** **게이트웨이와 라우트의 수락 상태**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+
+**마무리 질문** HTTPRoute의 Accepted와 ResolvedRefs가 둘 다 True인데 503이 납니다. 무엇을 확인하나요?
+
+실행기 계획 · 실행 후 직접 확인 9 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 준비물: Docker, 4 CPU·8GiB, `curl`, `jq`. Windows는 WSL2 Ubuntu에서 실행합니다.
 
 ### LAB 1-1. 도구와 클러스터

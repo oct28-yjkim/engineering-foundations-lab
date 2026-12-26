@@ -164,6 +164,21 @@ stateDiagram-v2
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　확인 응답을 보낸 시점 → 같은 메시지의 재전달 횟수
+
+1. **Skydive에 요청** “이 실습에서 ‘확인 응답을 보낸 시점’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 4-1. 소비자 상태 읽기와 ack&#95;floor’입니다.
+3. **결과 확인** **같은 메시지의 재전달 횟수**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** LAB 4-1에서 3번을 ACK했는데 ack&#95;floor가 1인 이유는?
+
+실행기 계획 · 출력 대조 11 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ```bash
 source streaming/nats/labs/env.sh
 lab_up > /dev/null

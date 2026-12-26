@@ -64,6 +64,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　배포 전 큐의 시간 설정 → 검사에서 지목한 설정과 허용 조건
+
+1. **Skydive에 요청** “이 실습에서 ‘배포 전 큐의 시간 설정’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 아래 로컬 예제를 실행하고 같은 요청의 조건별 결과를 적으세요. 실제 클라우드의 동작은 별도 측정이 필요합니다. 첫 실습은 ‘LAB 32-1. 9초와 30초의 차이’입니다.
+3. **결과 확인** 첫 블록의 예상 출력은 2줄입니다. 첫 줄이 `visibility=9 target=61 mapping_time_ok=False retry_budget_ok=False`인지 확인하세요. “**검사에서 지목한 설정과 허용 조건**에 주목해서 실제 출력과 예상 출력을 줄마다 대조해 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** 함수가 10초일 때 10초로 연결할 수 있나요?
+
+실행기 계획 · 출력 대조 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [실습 파일](../labs/queue_check.py)이 든 [저장소를 내려받아](../../../foundations/preparation.md#강의에-나온-파일은-어디에-있나요) 최상위 폴더에서 Python 3.9 이상으로 실행합니다. 기본 실습에는 AWS 계정이 필요 없습니다. Windows에서는 `python3` 대신 `py -3`을 쓸 수 있습니다.
 
 ### LAB 32-1. 9초와 30초의 차이

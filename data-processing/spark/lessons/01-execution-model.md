@@ -157,6 +157,21 @@ Spark는 **결과 파티션**이 정확하도록 재계산을 보장할 뿐, 태
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　변환 코드와 결과를 요구하는 코드 → 실제로 작업이 시작된 시점
+
+1. **Skydive에 요청** “이 실습에서 ‘변환 코드와 결과를 요구하는 코드’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 1-1. action 전후 작업 수와 스테이지·태스크’입니다.
+3. **결과 확인** **실제로 작업이 시작된 시점**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** df.filter(...).select(...)만 실행했는데 실행기 CPU가 움직이지 않습니다. 정상인가요?
+
+실행기 계획 · 출력 대조 6 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [00 강의 LAB 0-1](00-overview-first-job.md#lab-0-1-환경-준비)처럼 `source data-processing/spark/labs/env.sh`와 `lab_up`을 실행한 터미널에서 시작합니다. 이 강의는 숫자를 읽기 쉽게 AQE를 끄고(`spark.sql.adaptive.enabled=false`) 셔플 파티션을 3개로 고정합니다. AQE는 [03 강의](03-shuffle-joins.md)에서 켭니다.
 
 ### LAB 1-1. action 전후 작업 수와 스테이지·태스크

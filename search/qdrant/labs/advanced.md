@@ -1,5 +1,18 @@
 # Qdrant 기능 탐구 LAB (강의로 옮김)
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 탐구할 고급 기능 → 새 강의의 관련 LAB과 해당 결과
+
+1. **Skydive에 요청** “이 문서에서 ‘탐구할 고급 기능’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 아래 표의 링크로 이동해 해당 강의의 실습 안내를 여세요. 이동한 곳에서 준비 단계를 먼저 확인하세요.
+3. **결과 확인** **새 강의의 관련 LAB과 해당 결과**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [← LAB 안내](README.md)
 
 | 칸 | 내용 |

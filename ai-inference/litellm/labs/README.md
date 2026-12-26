@@ -1,5 +1,18 @@
 # LiteLLM LAB 환경 준비 (Ubuntu · Amazon Linux)
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 앱이 요청하는 모델 이름이 실제 모델과 어떻게 연결되는지 알아봅니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 같은 별칭으로 요청하고 선택된 백엔드, 응답과 오류 기록을 비교합니다. 기본은 모의 서버입니다. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [코스 개요](../README.md) · [학습 순서](../learning-path.md)
 
 모든 LAB은 **bash**에서, **저장소 루트**에서 실행합니다. LiteLLM Proxy와 부가 서비스는 Docker Compose로 띄우고, 공급자 자리에는 API 키가 필요 없는 **가짜 공급자 3개**(`mockllm.py`)를 둡니다. 그래서 07강의 선택 LAB 하나를 빼면 모두 무료이고 인터넷 API를 부르지 않습니다.

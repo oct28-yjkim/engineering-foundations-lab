@@ -1,5 +1,18 @@
 # 장애 전환 기록에서 복구 시간 읽기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 장애 전환 시각과 요청 기록 → 마지막 실패와 첫 성공으로 계산한 복구 시간
+
+1. **Skydive에 요청** “이 문서에서 ‘장애 전환 시각과 요청 기록’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 첫 사례의 조건과 결과를 종이에 나눠 적으세요. 다음 사례에서 조건 하나가 달라졌을 때의 결과를 예상하고 본문과 대조하세요.
+3. **결과 확인** **마지막 실패와 첫 성공으로 계산한 복구 시간**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [실습 안내](README.md) · [관리형 DB 공통 04](../../../managed-cloud/shared/lessons/04-database.md)
 
 여기서는 `python3 databases/shared/db-practice/run.py model`이 출력하는 합성 기록을 읽습니다. 숫자는 학습용 시간 단위입니다. 공급자의 목표 시간이나 운영 수치로 인용하지 마세요. 계정, 콘솔, 인스턴스, 공인 IP가 필요하지 않습니다.

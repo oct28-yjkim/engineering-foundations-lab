@@ -9,6 +9,19 @@
 
 ## 05. 형식과 정답 비교
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 형식과 정답 비교
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 3줄과 순서대로 대조하세요. 첫 줄 `3 True True`부터 마지막 줄 `'3' False False`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 정수만 허용하면 문자열은 거를 수 있습니다. 숫자 7은 여전히 통과합니다. [05강으로 이동](../lessons/05-schema.md)
 
 ```bash
@@ -30,6 +43,19 @@ PY
 <a id="local-09"></a>
 
 ## 09. 상품 종류와 버전
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 상품 종류와 버전
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `2`부터 마지막 줄 `1`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 버전 2만 선택하면 일반 도서도 남습니다. [09강으로 이동](../lessons/09-filter.md)
 
@@ -53,6 +79,19 @@ PY
 
 ## 10. 후보 수
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 후보 수
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `[False, True]`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 정답 문서가 두 번째인 상황입니다. [10강으로 이동](../lessons/10-retrieve.md)
 
 ```bash
@@ -72,6 +111,19 @@ PY
 <a id="local-11"></a>
 
 ## 11. 답과 출처
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 답과 출처
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `P3 False`부터 마지막 줄 `P2-v2 True`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 기한을 맞혀도 근거 문서를 놓칠 수 있습니다. [11강으로 이동](../lessons/11-citations.md)
 
@@ -93,6 +145,19 @@ P2-v2 True
 <a id="local-20"></a>
 
 ## 20. 정책 판정 누락
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 정책 판정 누락
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 3줄과 순서대로 대조하세요. 첫 줄 `continue`부터 마지막 줄 `hold`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 응답이 오지 않은 경우까지 비교합니다. [20강으로 이동](../lessons/20-apply.md)
 
@@ -116,6 +181,19 @@ hold
 
 ## 21. 문서와 주문
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 문서와 주문
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `supports True`부터 마지막 줄 `applies False`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 옛 문서에는 맞는 7일이 현재 주문에는 맞지 않습니다. [21강으로 이동](../lessons/21-grounding.md)
 
 ```bash
@@ -138,6 +216,19 @@ applies False
 
 ## 25. 입력 단위 비용
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 입력 단위 비용
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `saved -5`부터 마지막 줄 `saved 3`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 1,000토큰을 쓸 때 일반 10점, 캐시 쓰기 15점, 캐시 읽기 2점을 가정합니다. [25강으로 이동](../lessons/25-cache.md)
 
 ```bash
@@ -158,6 +249,19 @@ saved 3
 <a id="local-37"></a>
 
 ## 37. 허용된 조합
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 허용된 조합
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 3줄과 순서대로 대조하세요. 첫 줄 `True`부터 마지막 줄 `False`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 도구 이름과 주문 번호를 함께 대조합니다. [37강으로 이동](../lessons/37-tools.md)
 

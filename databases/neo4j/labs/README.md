@@ -1,5 +1,18 @@
 # Neo4j LAB 환경 준비 (Ubuntu · Amazon Linux)
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 친구의 친구를 찾을 때 관계를 따라가는 경로 수와 사람 수가 어떻게 달라지는지 이해합니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 두 단계 경로의 끝을 적고 중복 제거 전후 인원 수를 대조합니다. 확장 플러그인은 따로 점검합니다. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [코스 개요](../README.md) · [학습 순서](../learning-path.md)
 
 모든 LAB은 **bash**에서 실행합니다. Neo4j는 Java 서버라서, Ubuntu와 Amazon Linux에서 똑같이 동작하는 **Docker 컨테이너**로 띄웁니다. 버전은 **Neo4j 2026.10.2 Community Edition**(2026-11 기준 최신)입니다.

@@ -130,6 +130,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　관측 조건과 집계 키 → 조건에 해당하는 이벤트 수
+
+1. **Skydive에 요청** “이 실습에서 ‘관측 조건과 집계 키’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습용 호스트와 필요한 권한을 확인하세요. 첫 측정값을 기록한 뒤 본문에서 지정한 조건만 바꾸어 비교하세요. 첫 실습은 ‘LAB 1-1. probe 찾기와 인자 확인’입니다.
+3. **결과 확인** **조건에 해당하는 이벤트 수**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** LAB 1-6에서 delete(@start&#91;tid&#93;)를 빼면 어떤 문제가 생길까요?
+
+실행기 계획 · 출력 대조 1 / 실행 후 직접 확인 11 / 기본 제외 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ```bash
 source observability/ebpf/labs/env.sh   # 저장소 루트에서
 ```

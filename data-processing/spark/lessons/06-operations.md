@@ -198,6 +198,21 @@ stateDiagram-v2
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　작업을 실행한 환경과 자원 → 실행기별 작업 수와 실패 기록
+
+1. **Skydive에 요청** “이 실습에서 ‘작업을 실행한 환경과 자원’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 6-1. master 1 + worker 2 클러스터 띄우기’입니다.
+3. **결과 확인** **실행기별 작업 수와 실패 기록**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** client 배포 모드와 Spark Connect는 각각 무엇을 정하는 선택인가요?
+
+실행기 계획 · 출력 대조 6 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [00 강의 LAB 0-1](00-overview-first-job.md#lab-0-1-환경-준비)의 터미널에서 시작합니다. 이 강의는 별도 프로세스를 띄우므로 끝에서 반드시 `cluster_down`, `history_down`, `connect_down`을 실행합니다(`lab_down`도 모두 멈춥니다). 포트 7077·8080~8082·6066·15002·18080을 씁니다.
 
 ### LAB 6-1. master 1 + worker 2 클러스터 띄우기

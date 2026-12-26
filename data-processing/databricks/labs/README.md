@@ -1,5 +1,18 @@
 # Databricks LAB 환경 — 내 PC의 작은 레이크하우스
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 테이블의 특정 버전을 읽을 때 어떤 파일이 포함되는지 트랜잭션 로그로 설명합니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 파일 목록과 버전별 조회 결과를 비교합니다. 로컬 Delta 결과와 관리형 워크스페이스 기능은 구분합니다. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [← 학습 순서](../learning-path.md) · [코스 개요](../README.md) · [검증 기록](validation.md)
 
 강의 00~07의 LAB은 Databricks 계정 없이 내 PC에서 돌아갑니다(비용 $0). 실제 Databricks의 세 층을 각각 오픈 소스 구성 요소로 바꿔 띄웁니다.

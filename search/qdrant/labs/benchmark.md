@@ -1,5 +1,18 @@
 # Qdrant 벤치마크 재현 LAB — recall과 QPS의 교환 곡선
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 탐색 범위 → 같은 정답 집합에서의 재현율과 초당 질의 수
+
+1. **Skydive에 요청** “이 문서에서 ‘탐색 범위’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 작은 데이터로 정답을 먼저 확인하세요. 같은 환경에서 조건 하나만 바꿔 여러 번 측정하고 단위와 반복 범위를 적으세요.
+3. **결과 확인** **같은 정답 집합에서의 재현율과 초당 질의 수**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [Qdrant 코스](../README.md) · [벤치마크 지도](../../../databases/benchmarks/README.md) · [결과 읽는 법과 함정](../../../databases/benchmarks/reading-results.md) · [ANN-Benchmarks](https://ann-benchmarks.com/) · [VectorDBBench](https://github.com/zilliztech/VectorDBBench)
 
 | 칸 | 내용 |

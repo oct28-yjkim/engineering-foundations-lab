@@ -8,6 +8,19 @@
 
 ## 책임 범위에 빠진 작업 찾기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 책임 범위에 빠진 작업 찾기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `['restore-test']`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 운영할 작업 세 가지와 이미 담당자를 정한 업무를 대조합니다.
 
 ```bash
@@ -31,6 +44,19 @@ PY
 
 ## 역할별 허용 작업 합치기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 역할별 허용 작업 합치기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `['update']`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 두 역할이 주는 권한을 합친 뒤 업무에 필요하지 않은 항목을 찾습니다.
 
 ```bash
@@ -53,6 +79,19 @@ editor를 제외해 다시 확인합니다. 조건부 정책이나 명시적 거
 <a id="local-02"></a>
 
 ## 네트워크 주소 중복 확인하기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 네트워크 주소 중복 확인하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `10.0.1.0/24 True`부터 마지막 줄 `10.1.0.0/24 False`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 기존 대역과 두 후보 대역의 교집합을 검사합니다.
 
@@ -79,6 +118,19 @@ PY
 
 ## 노드 한 대를 비울 여유 계산하기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 노드 한 대를 비울 여유 계산하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `3 True`부터 마지막 줄 `5 True`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 노드별로 이미 요청된 CPU를 제외하고 첫 노드의 파드를 옮길 공간이 있는지 봅니다.
 
 ```bash
@@ -104,6 +156,19 @@ PY
 
 ## 복구 지점과 복구 시간을 따로 계산하기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 복구 지점과 복구 시간을 따로 계산하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `loss window 8 downtime 13`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 분 단위의 백업·장애·재개 시각으로 유실 가능 구간과 중단 구간을 나눕니다.
 
 ```bash
@@ -125,6 +190,19 @@ loss window 8 downtime 13
 <a id="local-05"></a>
 
 ## 전체 오류 비율 올바르게 구하기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 전체 오류 비율 올바르게 구하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `1.0%`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 요청 수가 크게 다른 두 인스턴스의 성공·실패를 합칩니다.
 
@@ -148,6 +226,19 @@ PY
 <a id="local-06"></a>
 
 ## 예산을 넘기는 첫날 계산하기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 예산을 넘기는 첫날 계산하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `4 65`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 샘플 비용의 누적액을 계산하고 예산에 도달하는 날을 찾습니다.
 
@@ -173,6 +264,19 @@ PY
 <a id="local-07"></a>
 
 ## 장애 전후 타임라인 구성하기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 장애 전후 타임라인 구성하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `['deploy', 'error', 'recovered'] 11`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 서로 다른 기록을 같은 시간 단위로 정렬해 첫 이상 징후와 복구 사이를 계산합니다.
 

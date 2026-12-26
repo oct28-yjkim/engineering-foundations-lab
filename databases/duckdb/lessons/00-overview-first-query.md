@@ -129,6 +129,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 같은 도시의 주문을 묶으면 결과 한 줄의 단위가 주문 한 건에서 도시 하나로 바뀝니다.
+
+1. **Skydive에 요청** “주문 100만 행이 네 줄로 줄어든 이유는 무엇일까요? 우선 비교할 두 조건만 화면에서 짚고 내 예측을 기다려 줘.”
+2. **직접 실습** 아래 준비 절차를 마치고 첫 결과를 확인하세요. LAB 0-2에서 도시별 건수와 합계를 확인하세요. LAB 0-3에서 부산 1,000건을 CSV에 저장해 다시 셉니다. LAB 0-5에서 GROUP BY를 뺐다가 복구합니다.
+3. **결과 확인** 도시 4개에 각각 250,000건으로 합계 100만 건입니다. 부산 CSV는 1,000건입니다. 잘못된 쿼리에서 Binder 오류가 발생하고 그룹을 지정하면 4행으로 회복됩니다. Skydive에 판단의 근거가 된 줄을 짚어 달라고 하세요.
+
+**마무리 질문** 실행마다 매출액이 달라져도 데이터가 빠지지 않았는지 어떻게 검증할 수 있을까요?
+
+실행기 계획 · 출력 대조 3 / 실행 후 직접 확인 5 / 기본 제외 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 모든 LAB은 Ubuntu 또는 Amazon Linux의 bash에서 실행합니다. 설치가 아직이면 [LAB 환경 준비](../labs/README.md)를 먼저 끝냅니다.
 
 <!-- lab: skip reason="러너는 env.sh와 lab_up을 미리 실행" -->

@@ -1,5 +1,20 @@
 # IaC 선택 원리 부록 — 그래프·정책·state·변경 영향 범위
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 원하는 상태, 실행 순서, 변경 기록 사이의 차이를 작은 모형으로 이해합니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 의존 관계와 실제 변경 대상을 구분하고 이전 버전으로 쓴 변경이 거절되는지 봅니다. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+**마무리 질문** 자원 A의 변경이 실패했을 때 어떤 작업이 막히고 어떤 작업이 계속될 수 있나요?
+
+실행기 계획 · 출력 대조 5 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [Terraform 과정](../../terraform/README.md) · [Terragrunt 과정](../../terragrunt/README.md) · [저장소](../../../README.md)
 
 기본 실습은 [실제 Terraform](../../terraform/labs/README.md)·[실제 Terragrunt](../../terragrunt/labs/README.md) → [Terraform 진단](../../terraform/operations.md)·[Terragrunt 진단](../../terragrunt/operations.md)입니다. 이 모형은 이해를 위한 선택 보조자료이며 먼저 통과할 필요가 없고, 완료 점수를 운영 실습으로 대체하지 않습니다.

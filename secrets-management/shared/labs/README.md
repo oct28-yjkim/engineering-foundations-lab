@@ -1,5 +1,18 @@
 # LAB 도구 모음 — Vault·OpenBao 공통
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 비밀을 직접 설정에 넣지 않고 필요한 주체가 허용된 경로에서 읽는 원리를 배웁니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 허용된 경로와 거절된 경로의 상태 코드, 임대 만료 후 동작을 확인합니다. 키와 비밀값은 기록하지 않습니다. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [코스 홈](../../README.md) · [00 개요](../lessons/00-overview-first-secret.md) · [제품 비교](../comparison.md) · [검증 기록](validation.md)
 
 모든 강의 LAB은 이 폴더의 [env.sh](env.sh)를 씁니다. 저장소 루트에서 실행합니다.

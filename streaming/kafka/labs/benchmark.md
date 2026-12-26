@@ -1,5 +1,18 @@
 # Kafka 벤치마크 재현 LAB — 처리량-지연 곡선과 OpenMessaging Benchmark
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 메시지 크기와 제공 부하 → 처리량이 늘 때의 지연 시간
+
+1. **Skydive에 요청** “이 문서에서 ‘메시지 크기와 제공 부하’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 작은 데이터로 정답을 먼저 확인하세요. 같은 환경에서 조건 하나만 바꿔 여러 번 측정하고 단위와 반복 범위를 적으세요.
+3. **결과 확인** **처리량이 늘 때의 지연 시간**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [Kafka 코스](../README.md) · [벤치마크 지도](../../../databases/benchmarks/README.md) · [결과 읽는 법과 함정](../../../databases/benchmarks/reading-results.md) · [OpenMessaging Benchmark](https://openmessaging.cloud/docs/benchmarks/)
 
 **한 줄 요약:** 메시징 시스템 비교의 표준 프레임워크는 **OpenMessaging Benchmark(OMB)**입니다. 정해진 속도로 메시지를 보내면서 발행 지연과 종단 간 지연의 분위수를 기록합니다. OMB는 클라우드에 워커 서버를 따로 띄우는 구조라, 이 LAB은 Kafka에 들어 있는 `kafka-producer-perf-test`·`kafka-consumer-perf-test`로 **같은 개념(목표 속도별 지연 곡선, 포화점, acks의 비용)**을 3노드 로컬 클러스터에서 잽니다.

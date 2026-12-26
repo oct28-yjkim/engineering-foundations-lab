@@ -1,5 +1,20 @@
 # OpenSearch 기본 실습: 정상 동작을 이해하고 흔한 문제를 해결하기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 색인과 조회의 조건 → 복구 전후 같은 질의에 포함된 문서 ID
+
+1. **Skydive에 요청** “이 문서에서 ‘색인과 조회의 조건’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 준비 조건을 확인하고 아래 절차에서 한 단계만 선택하세요. 시작 상태를 기록하고 실습 환경에서 그 단계만 직접 수행하세요.
+3. **결과 확인** **복구 전후 같은 질의에 포함된 문서 ID**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+**마무리 질문** 같은 검색에서 빠진 문서가 복구됐음을 어떻게 확인하겠습니까?
+
+실행기 계획 · 출력 대조 4 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
 [실습 입구](README.md) · [관측 실습](observation.md) · [확장 문제 실습](scaling-incidents.md) · [운영 runbook](../operations.md)

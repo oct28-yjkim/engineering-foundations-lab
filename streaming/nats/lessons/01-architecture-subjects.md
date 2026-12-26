@@ -130,6 +130,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　클라이언트의 구독 명령과 발행 순서 → 서버가 전달한 메시지와 응답
+
+1. **Skydive에 요청** “이 실습에서 ‘클라이언트의 구독 명령과 발행 순서’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 1-1. bash로 프로토콜 직접 말하기’입니다.
+3. **결과 확인** **서버가 전달한 메시지와 응답**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** orders.&#42;.created와 orders.&gt; 중 orders.eu.created, orders.eu.created.v2를 각각 받는 것은?
+
+실행기 계획 · 출력 대조 4 / 실행 후 직접 확인 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 새 터미널이면 환경을 불러오고 빈 서버로 시작합니다.
 
 ```bash

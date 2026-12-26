@@ -1,5 +1,18 @@
 # NATS 검증 기록
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 검증 기록 읽기</summary>
+
+**읽기 목표** 과거에 검증한 범위와 현재 환경에서 다시 확인할 범위를 구분합니다.
+
+1. **Skydive에 요청** “이 기록에서 실행 환경과 확인한 결과가 함께 적힌 부분을 짚어 줘.”
+2. **기록 대조** 기록 한 건을 골라 버전, 입력, 관찰값을 적고 내 실습 조건과 나란히 놓으세요.
+3. **결과 확인** 같은 조건에서 직접 재현한 항목에만 오늘의 관찰값을 적으세요. 기록이 없는 항목은 미확인으로 두세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ## 2026-12-06 강의 표준 재작성 후 실측 (Ubuntu 24.04)
 
 `python3 scripts/lab_run.py streaming/nats`로 `lab_up` → 강의 00~07([첫 강의](../lessons/00-overview-first-message.md)부터)의 bash 블록 60개 → `lab_check` → `lab_down`을 실행해 **통과**했습니다(Python 3.13, x86_64, nats-server 2.15.0, nats-py 2.16.0). 05강(3노드 클러스터)은 리더 선출·재연결 타이밍이 흔들리기 쉬워 따로 4회 연속 실행해 모두 통과했습니다.

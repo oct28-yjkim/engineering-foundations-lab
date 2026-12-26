@@ -10,6 +10,19 @@
 
 ## 01. 기한은 맞고 출처는 틀린 답
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 기한은 맞고 출처는 틀린 답
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `correct True`부터 마지막 줄 `supported False`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [첫 질문과 근거](../lessons/01-first.md)에서 답변에 적힌 3일과 P3에 적힌 숫자를 비교해 보세요.
 
 ```bash
@@ -38,6 +51,19 @@ supported False
 
 ## 15. 두 목록에 함께 나타난 후보
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 두 목록에 함께 나타난 후보
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `P2`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [순위 합치기](../lessons/15-rrf.md)에서 P1은 한 목록에서 1위, P2는 두 목록에서 모두 2위입니다. 순위에 더할 상수를 10으로 놓습니다.
 
 ```bash
@@ -62,6 +88,19 @@ P2
 <a id="local-17"></a>
 
 ## 17. 적중과 재현율
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 적중과 재현율
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `True 0.5`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 [필수 조항 둘 중 하나만 찾은 경우](../lessons/17-recall.md)입니다. 배송비 조항 P4가 추가됐습니다.
 
@@ -90,6 +129,19 @@ True 0.5
 
 ## 29. 사본과 충돌 구분하기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 사본과 충돌 구분하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 3줄과 순서대로 대조하세요. 첫 줄 `answer`부터 마지막 줄 `review`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [답변을 보류해야 하는 경우](../lessons/29-abstain.md)에서 같은 조건의 조항 두 개를 비교합니다.
 
 ```bash
@@ -116,6 +168,19 @@ review
 <a id="local-60"></a>
 
 ## 60. 정답 숫자로는 구별할 수 없는 두 실패
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 정답 숫자로는 구별할 수 없는 두 실패
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 3줄과 순서대로 대조하세요. 첫 줄 `version`부터 마지막 줄 `match`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 [마지막 실험](../lessons/60-finale.md)에서 7일이라는 오답이 어디에서 왔는지 확인합니다.
 

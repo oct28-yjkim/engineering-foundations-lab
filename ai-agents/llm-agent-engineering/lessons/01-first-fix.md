@@ -78,6 +78,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　무료 배송 경계 금액 → 예상 배송비와 구현 결과
+
+1. **Skydive에 요청** “이 실습에서 ‘무료 배송 경계 금액’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 1-1. 원본으로 재현하기’입니다.
+3. **결과 확인** 첫 블록의 예상 출력은 2줄입니다. 첫 줄이 `Free shipping at 30000 won or more.`인지 확인하세요. “**예상 배송비와 구현 결과**에 주목해서 실제 출력과 예상 출력을 줄마다 대조해 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** 29,999원과 30,001원만 검사하면요?
+
+실행기 계획 · 출력 대조 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [맨 아래에서 실습 설명과 실행 결과 보기](#실습-설명과-실행-결과)
 
 [실습 준비](../README.md#실습-준비) · [짧은 예제](../labs/basics.md#local-01) · [lab.py](../labs/lab.py) · [workshop.py](../labs/workshop.py)

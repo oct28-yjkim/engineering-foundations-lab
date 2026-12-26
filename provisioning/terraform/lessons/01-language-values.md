@@ -178,6 +178,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　입력 변수와 타입 → 검증 결과와 계획에서 아직 모르는 값
+
+1. **Skydive에 요청** “이 실습에서 ‘입력 변수와 타입’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 디렉터리와 상태 파일 위치를 확인하고 첫 명령 묶음을 실행하세요. 변경 대상과 범위를 설명한 뒤 다음 단계로 가세요. 첫 실습은 ‘LAB 1-1. 첫 주문서 만들기’입니다.
+3. **결과 확인** **검증 결과와 계획에서 아직 모르는 값**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** terraform validate가 성공했는데 apply에서 권한 오류가 났습니다. 이상한 일인가요?
+
+실행기 계획 · 출력 대조 7 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [환경 준비](../../shared/environment.md)의 "새 실습 사본 만들기"를 마친 bash 터미널에서 진행합니다(`$IAC_RUN`, `$TERRAFORM` 사용). built-in `terraform_data`만 쓰므로 인터넷·클라우드 계정이 필요 없습니다.
 
 ### LAB 1-1. 첫 주문서 만들기

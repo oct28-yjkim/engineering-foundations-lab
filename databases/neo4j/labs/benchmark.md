@@ -1,5 +1,18 @@
 # Neo4j 벤치마크 재현 LAB — LDBC SNB 모양 그래프의 지연 분위수
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 그래프 탐색 질의 → 결과의 일관성과 지연 분위수
+
+1. **Skydive에 요청** “이 문서에서 ‘그래프 탐색 질의’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 작은 데이터로 정답을 먼저 확인하세요. 같은 환경에서 조건 하나만 바꿔 여러 번 측정하고 단위와 반복 범위를 적으세요.
+3. **결과 확인** **결과의 일관성과 지연 분위수**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [Neo4j 코스](../README.md) · [벤치마크 지도](../../benchmarks/README.md) · [결과 읽는 법과 함정](../../benchmarks/reading-results.md) · [LDBC SNB](https://ldbcouncil.org/benchmarks/snb/)
 
 **한 줄 요약:** 그래프 DB의 공식 벤치마크는 LDBC(Linked Data Benchmark Council)의 **SNB(Social Network Benchmark)**입니다. 소셜 네트워크(사람·친구 관계·게시글) 위에서 짧은 조회(IS)와 복합 순회(IC)를 섞어 보내고, 감사를 거친 결과만 게시합니다. 이 LAB은 SNB 스키마를 줄인 그래프를 Cypher로 만들고, 공식 IS1·IC2·IC9·IC13을 줄인 쿼리 4개의 **p50/p95/p99 지연**을 잽니다. 그다음 인덱스를 지워 계획이 어떻게 바뀌는지 `PROFILE`로 봅니다.

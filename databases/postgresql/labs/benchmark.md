@@ -1,5 +1,18 @@
 # PostgreSQL 벤치마크 재현 LAB — pgbench
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 동시 클라이언트 수 → pgbench의 처리량과 지연 시간
+
+1. **Skydive에 요청** “이 문서에서 ‘동시 클라이언트 수’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 작은 데이터로 정답을 먼저 확인하세요. 같은 환경에서 조건 하나만 바꿔 여러 번 측정하고 단위와 반복 범위를 적으세요.
+3. **결과 확인** **pgbench의 처리량과 지연 시간**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [PostgreSQL 코스](../README.md) · [벤치마크 지도](../../benchmarks/README.md) · [결과 읽는 법과 함정](../../benchmarks/reading-results.md) · [공식 문서: pgbench](https://www.postgresql.org/docs/18/pgbench.html)
 
 **한 줄 요약:** `pgbench`는 PostgreSQL에 들어 있는 공식 부하 도구입니다. 기본 스크립트는 TPC-B를 흉내 낸 은행 송금 트랜잭션이고, 스케일 팩터 1 = 계좌 10만 행입니다. 이 LAB은 **클라이언트 수 → 내구성 설정 → 데이터 크기** 순으로 하나씩 바꿔 TPS와 지연 분위수가 왜 그렇게 변하는지 대기 이벤트로 확인합니다.

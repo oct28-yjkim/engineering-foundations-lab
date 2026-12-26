@@ -1,5 +1,18 @@
 # DuckDB 벤치마크 재현 LAB — db-benchmark groupby와 SSB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 그룹 수와 입력 크기 → 집계 결과와 쿼리별 시간
+
+1. **Skydive에 요청** “이 문서에서 ‘그룹 수와 입력 크기’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 작은 데이터로 정답을 먼저 확인하세요. 같은 환경에서 조건 하나만 바꿔 여러 번 측정하고 단위와 반복 범위를 적으세요.
+3. **결과 확인** **집계 결과와 쿼리별 시간**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [DuckDB 코스](../README.md) · [벤치마크 지도](../../benchmarks/README.md) · [결과 읽는 법과 함정](../../benchmarks/reading-results.md) · [db-benchmark](https://duckdblabs.github.io/db-benchmark/) · [공식 문서: tpch 확장](https://duckdb.org/docs/2.0/core_extensions/tpch.html)
 
 **한 줄 요약:** DuckDB가 자주 인용되는 공개 벤치마크는 DuckDB Labs가 운영하는 **db-benchmark**(데이터프레임 도구들과 groupby·join 비교)와 TPC-H(`tpch` 확장에 데이터 생성기와 22개 쿼리가 들어 있음)입니다. 이 LAB은 db-benchmark groupby 10문항을 같은 데이터 규칙으로 재현하고, [ClickHouse LAB](../../clickhouse/labs/benchmark.md)과 **같은 SSB 데이터**로 13쿼리를 돌려 저장 방식(Parquet·메모리 DB·파일 DB)에 따른 차이를 잽니다.

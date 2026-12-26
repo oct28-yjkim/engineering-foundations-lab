@@ -1,5 +1,18 @@
 # Hadoop 실습 환경
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 파일을 나누어 저장하고 부분 결과를 합치는 과정을 연결해 이해합니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 입력의 단어 수와 최종 빈도 합계를 대조합니다. 복제본 수와 실제 처리 건수를 구분하세요. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [코스 개요](../README.md) · [학습 순서](../learning-path.md) · [검증 기록](validation.md)
 
 한 PC의 Docker로 Hadoop 3.5.0 클러스터를 띄웁니다. 비용 $0, 외부 계정 불필요. 모든 명령은 **저장소 루트**에서 실행합니다.

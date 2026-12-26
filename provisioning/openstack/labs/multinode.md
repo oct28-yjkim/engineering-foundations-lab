@@ -1,5 +1,18 @@
 # 추가 환경 LAB — Compute 확장·이동·가용성
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 연산 노드의 추가와 인스턴스 이동 → 서버 위치와 서비스 가용성
+
+1. **Skydive에 요청** “이 문서에서 ‘연산 노드의 추가와 인스턴스 이동’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 준비 조건을 확인하고 아래 절차에서 한 단계만 선택하세요. 시작 상태를 기록하고 실습 환경에서 그 단계만 직접 수행하세요.
+3. **결과 확인** **서버 위치와 서비스 가용성**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
 [OS11](../advanced/02-multinode-automation.md#os11) · [환경](../environment.md)

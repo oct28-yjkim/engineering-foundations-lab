@@ -129,6 +129,21 @@ stateDiagram-v2
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　로그인 시점과 사용자 식별자 → 사용자 수와 세션 경계
+
+1. **Skydive에 요청** “이 실습에서 ‘로그인 시점과 사용자 식별자’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 3-1. 사용자 ID만 비우면 다음 사람이 A로 세어진다’입니다.
+3. **결과 확인** **사용자 수와 세션 경계**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** A가 로그인했다가 setUserId(undefined)만 하고 떠난 뒤 B가 같은 브라우저로 상품을 보면, 그 이벤트는 누구 것으로 세나?
+
+실행기 계획 · 출력 대조 5 / 실행 후 직접 확인 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ```bash
 source product-analytics/amplitude/labs/env.sh
 lab_up >/dev/null

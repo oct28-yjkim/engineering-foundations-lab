@@ -121,6 +121,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　stack에 포함한 unit → 실행 큐에 들어간 대상
+
+1. **Skydive에 요청** “이 실습에서 ‘stack에 포함한 unit’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 디렉터리와 상태 파일 위치를 확인하고 첫 명령 묶음을 실행하세요. 변경 대상과 범위를 설명한 뒤 다음 단계로 가세요. 첫 실습은 ‘LAB 4-1. unit 틀, 환경 stack 틀, 최상위 stack 파일’입니다.
+3. **결과 확인** **실행 큐에 들어간 대상**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** .terragrunt-stack/prod/.terragrunt-stack/api/terragrunt.hcl을 직접 고쳤습니다. 다음 stack run에서 어떻게 되나요?
+
+실행기 계획 · 출력 대조 7 / 실행 후 직접 확인 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [환경 준비](../../shared/environment.md)의 새 실습 사본 터미널에서 진행합니다. built-in `terraform_data`만 쓰며 state는 `live/state/`에 둡니다.
 
 ### LAB 4-1. unit 틀, 환경 stack 틀, 최상위 stack 파일

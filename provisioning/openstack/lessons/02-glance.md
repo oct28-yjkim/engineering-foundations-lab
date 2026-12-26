@@ -133,6 +133,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　이미지 형식과 등록 상태 → 인스턴스에 쓸 수 있는 이미지
+
+1. **Skydive에 요청** “이 실습에서 ‘이미지 형식과 등록 상태’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습용 호스트와 필요한 권한을 확인하세요. 첫 측정값을 기록한 뒤 본문에서 지정한 조건만 바꾸어 비교하세요. 첫 실습은 ‘LAB 2-1. 이미지 정보 읽기’입니다.
+3. **결과 확인** **인스턴스에 쓸 수 있는 이미지**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+
+**마무리 질문** 같은 이미지로 VM 10대를 같은 노드에 만들면 노드 디스크는 이미지 크기의 10배가 필요할까요?
+
+실행기 계획 · 실행 후 직접 확인 9 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ```bash
 source ~/devstack/openrc admin admin
 sudo apt install -y qemu-utils   # qemu-img (대부분 이미 설치되어 있음)

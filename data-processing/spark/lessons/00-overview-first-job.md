@@ -150,6 +150,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　고객별 주문 묶음 → 입력 건수와 집계 결과의 행 수
+
+1. **Skydive에 요청** “이 실습에서 ‘고객별 주문 묶음’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 0-1. 환경 준비’입니다.
+3. **결과 확인** **입력 건수와 집계 결과의 행 수**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** local&#91;2&#93;에서 드라이버와 실행기는 각각 어떤 프로세스에 있나요?
+
+실행기 계획 · 출력 대조 4 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 모든 명령은 저장소 루트에서 실행합니다. `spy`는 `labs/env.sh`가 만드는 함수로, 표준 입력의 PySpark 코드를 venv 파이썬으로 실행합니다. 코드 첫 줄의 `from lab_session import session`은 [labs/lab_session.py](../labs/lab_session.py)의 도우미를 가져옵니다(`session()`, 정렬 출력 `show()`, 계획 요약 `plan()`).
 
 ### LAB 0-1. 환경 준비

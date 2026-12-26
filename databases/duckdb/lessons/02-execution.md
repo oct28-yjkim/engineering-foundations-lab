@@ -122,6 +122,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　같은 조회의 추정치와 실측치 → 각 연산을 통과한 행 수
+
+1. **Skydive에 요청** “이 실습에서 ‘같은 조회의 추정치와 실측치’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** Bash에서 실습 파일을 준비한 뒤 DuckDB 입력창에서 쿼리를 하나씩 실행하세요. 입력 조건과 결과를 한 쌍씩 기록하세요. 첫 실습은 ‘LAB 2-1. 실행 계획을 아래에서 위로 읽기’입니다.
+3. **결과 확인** **각 연산을 통과한 행 수**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+
+**마무리 질문** EXPLAIN의 ~334 rows와 EXPLAIN ANALYZE의 334 rows는 무엇이 다른가요?
+
+실행기 계획 · 실행 후 직접 확인 8 / 기본 제외 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 <!-- lab: skip reason="대화형 CLI" -->
 ```bash
 cd "$DUCKDB_LAB" && duckdb shop.duckdb

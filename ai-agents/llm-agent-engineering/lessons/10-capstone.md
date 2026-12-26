@@ -92,6 +92,21 @@ def propose(source, failure):
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　주문량과 남은 재고 → 마지막 수량과 초과 주문의 처리 차이
+
+1. **Skydive에 요청** “이 실습에서 ‘주문량과 남은 재고’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 10-1. 새 이슈의 기준선 확인’입니다.
+3. **결과 확인** 첫 블록의 예상 출력은 2줄입니다. 첫 줄이 `Fill an order of 5 if at least 5 units remain.`인지 확인하세요. “**마지막 수량과 초과 주문의 처리 차이**에 주목해서 실제 출력과 예상 출력을 줄마다 대조해 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** 30,000이라는 상수를 풀이에 쓰면 안 되는 이유는요?
+
+실행기 계획 · 출력 대조 3 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [맨 아래에서 실습 설명과 실행 결과 보기](#실습-설명과-실행-결과)
 
 [실습 준비](../README.md#실습-준비) · [짧은 예제](../labs/basics.md#local-10) · [challenge.py](../labs/challenge.py) · [test_agent.py](../labs/test_agent.py)

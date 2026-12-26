@@ -154,6 +154,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　검색어 표기와 색인 시점 → 검색된 문서 ID와 점수
+
+1. **Skydive에 요청** “이 실습에서 ‘검색어 표기와 색인 시점’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 0-1. 단일 노드 띄우기’입니다.
+3. **결과 확인** **검색된 문서 ID와 점수**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** LAB 0-3에서 term으로 Search를 찾으면 0건, match로 Search를 찾으면 결과가 나오는 이유는 무엇인가요?
+
+실행기 계획 · 출력 대조 8 / 기본 제외 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 모든 명령은 저장소 루트에서 실행합니다. 준비물은 Docker Engine과 Compose v2, `curl`, `jq`, `python3`입니다. Windows는 WSL2 Ubuntu 안에서 실행합니다.
 
 ### LAB 0-1. 단일 노드 띄우기

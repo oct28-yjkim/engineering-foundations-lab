@@ -121,6 +121,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　장애 발생과 설정 변경 시각 → 지표·로그·감사 기록에 남는 단서
+
+1. **Skydive에 요청** “이 실습에서 ‘장애 발생과 설정 변경 시각’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문의 세 환경에서 같은 역할을 하는 항목을 한 줄씩 짝지어 보세요. 계정에 접속할 필요는 없습니다.
+3. **결과 확인** ‘지표·로그·감사 기록에 남는 단서’에 해당하는 근거를 각 환경의 설명에서 찾아 표로 정리하세요. 실측이 필요한 칸은 비워 두세요.
+
+**마무리 질문** "누가 DB를 지웠나"는 지표·로그·감사 로그 중 어디서 찾나요? 세 클라우드에서 각각 서비스 이름은?
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 | 클라우드 | LAB | 비용 |
 | --- | --- | --- |
 | AWS | [AWS 05 — CloudWatch 경보·Logs Insights·CloudTrail](../../aws/lessons/05-cloudwatch.md) | 경보 $0.10/월(비례), 로그 수집 $0.50/GB, 실습량이면 수 센트 |

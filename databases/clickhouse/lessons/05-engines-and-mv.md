@@ -124,6 +124,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　같은 키의 여러 버전 → 병합 전후 보이는 행과 집계
+
+1. **Skydive에 요청** “이 실습에서 ‘같은 키의 여러 버전’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 5-1. ReplacingMergeTree에 버전이 다른 행 넣기’입니다.
+3. **결과 확인** **병합 전후 보이는 행과 집계**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** ReplacingMergeTree 테이블에서 SELECT count()가 실제 사용자 수보다 큰 이유는? 정확한 수를 얻는 방법 두 가지는?
+
+실행기 계획 · 출력 대조 6 / 실행 후 직접 확인 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 저장소 루트에서 시작합니다. 서버는 [00 강의](00-overview-first-query.md)의 Compose로 떠 있어야 합니다. 이 강의는 `l05` 데이터베이스만 만들고 `lab.events`는 읽기만 합니다. 아래 예상 출력은 실측값입니다(실측: ClickHouse 26.8.56.12, 4 vCPU). `ms`·`memory`는 매번 조금씩 다릅니다.
 
 ```bash

@@ -122,6 +122,21 @@ srun -N2 --ntasks-per-node=8 --cpus-per-task=24 --gres=gpu:8 --mpi=pmix \
 
 ## 5. LAB — ring all-reduce와 straggler (로컬 Docker, $0)
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　메시지 크기와 장치 수 → 정확성 검사와 실효 대역폭
+
+1. **Skydive에 요청** “이 실습에서 ‘메시지 크기와 장치 수’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 계산 가능한 값부터 손으로 구하세요. 실제 장비가 필요한 측정은 환경과 비용을 확인하고 추정값과 따로 기록하세요. 첫 실습은 ‘5-2. rank 수를 바꿔 측정’입니다.
+3. **결과 확인** **정확성 검사와 실효 대역폭**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** rank 8개 all-reduce에서 algbw가 100 GB/s면 busbw는 얼마인가요?
+
+실행기 계획 · 출력 대조 2 / 실행 후 직접 확인 1 / 기본 제외 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [01 강의](01-slurm.md)의 클러스터를 씁니다. 꺼져 있으면 `docker compose up -d`로 켭니다.
 
 ### 5-1. 코드 읽기

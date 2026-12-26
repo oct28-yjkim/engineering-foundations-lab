@@ -1,5 +1,18 @@
 # NATS CPU 실험: 라우팅, 중복, 재전달, 보존 경계
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 구독·보존·중복 조건 → 전달 횟수와 남은 메시지
+
+1. **Skydive에 요청** “이 문서에서 ‘구독·보존·중복 조건’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 첫 사례의 조건과 결과를 종이에 나눠 적으세요. 다음 사례에서 조건 하나가 달라졌을 때의 결과를 예상하고 본문과 대조하세요.
+3. **결과 확인** **전달 횟수와 남은 메시지**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [실습 시작점](README.md) · [트랙](../README.md) · [코드](offline_lab.py) · [테스트](test_offline_lab.py)
 
 | 칸 | 내용 |

@@ -68,6 +68,21 @@ flowchart TB
 
 ## 3. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　오류가 난 시각과 호출 주체 → 지표와 감사 이벤트의 시간 관계
+
+1. **Skydive에 요청** “이 실습에서 ‘오류가 난 시각과 호출 주체’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 먼저 본문의 명령에서 대상과 예상 변화를 표시하세요. 실제 실행은 비용과 정리 범위를 확인한 전용 실습 환경에서 한 단계씩 직접 진행하세요. 첫 실습은 ‘LAB 5-1. 지표 보기’입니다.
+3. **결과 확인** **지표와 감사 이벤트의 시간 관계**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 실행하지 않은 항목은 미확인으로 남기세요.
+
+**마무리 질문** --treat-missing-data notBreaching을 breaching으로 바꾸면 DB를 껐을 때 어떤 일이 생기나요?
+
+실행기 계획 · 기본 제외 8 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 <!-- lab: paid tier=cloud -->
 ```bash
 source managed-cloud/aws/labs/env.sh

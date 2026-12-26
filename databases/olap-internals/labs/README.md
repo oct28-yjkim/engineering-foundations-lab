@@ -1,5 +1,18 @@
 # 15-721 OLAP 내부 구조 LAB 환경 준비 (Ubuntu · Amazon Linux)
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 파일 형식과 실행 엔진을 분리하면 분석 방식이 달라져도 같은 데이터를 쓸 수 있는지 봅니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 같은 파일의 행 수와 집계를 비교하고 실제 읽은 열과 실행 계획을 확인합니다. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [코스 개요](../README.md) · [학습 순서](../learning-path.md)
 
 모든 LAB은 **저장소 루트에서 bash**로 실행합니다. 두 엔진을 씁니다.

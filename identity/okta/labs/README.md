@@ -1,5 +1,18 @@
 # Okta 실습 안내
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 로그인이 확인됐을 때 앱이 사용자와 권한을 어떤 정보로 구분하는지 배웁니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 발급 대상과 허용 범위, 요청 결과를 비교합니다. 기본 실험은 로컬 Keycloak이며 실제 Okta 정책은 따로 확인합니다. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
 | 칸 | 내용 |

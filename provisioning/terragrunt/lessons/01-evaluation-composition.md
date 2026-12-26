@@ -136,6 +136,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　상위 설정과 unit별 입력 → 최종 모듈에 전달되는 값
+
+1. **Skydive에 요청** “이 실습에서 ‘상위 설정과 unit별 입력’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 디렉터리와 상태 파일 위치를 확인하고 첫 명령 묶음을 실행하세요. 변경 대상과 범위를 설명한 뒤 다음 단계로 가세요. 첫 실습은 ‘LAB 1-1. 공통 설정과 unit 설정 만들기’입니다.
+3. **결과 확인** **최종 모듈에 전달되는 값**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** 부모 inputs = { tags = { team = "a", env = "dev" } }, 자식 inputs = { tags = { env = "prod" } }일 때 기본 설정에서 최종 tags는?
+
+실행기 계획 · 출력 대조 6 / 실행 후 직접 확인 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [환경 준비](../../shared/environment.md)의 "새 실습 사본 만들기"를 끝낸 터미널에서 진행합니다. `$IAC_RUN`, `$TERRAFORM`, `$TERRAGRUNT`가 설정되어 있어야 합니다. 리소스는 built-in `terraform_data`뿐이라 외부 다운로드가 없습니다.
 
 ```bash

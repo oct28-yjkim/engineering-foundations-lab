@@ -1,5 +1,20 @@
 # vLLM 실행 LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 학습한 모델을 내보낸 뒤 서버가 같은 입력을 일관되게 처리하는지 확인합니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 토큰과 출력, 첫 토큰 시간과 생성 속도를 대조합니다. CPU에서의 내보내기와 실제 GPU 서빙은 따로 확인합니다. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+**마무리 질문** 동시에 처리하는 요청이 늘면 첫 토큰까지의 시간과 전체 처리량이 각각 어떻게 달라질까요?
+
+실행기 계획 · 기본 제외 7 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [← 이 코스의 학습 순서·다음 단계](../learning-path.md)
 
 [설치](../environment.md)를 마치고 저장소 루트에서 실행합니다. 서버 기동·확인·정리는 `source ai-inference/vllm/labs/env.sh` 후 `lab_up`(백그라운드 serve.sh, prefix cache off)·`lab_check`·`lab_down`으로도 할 수 있고, GPU 호스트에서는 `python3 scripts/lab_run.py ai-inference/vllm --include-paid`가 아래 블록을 차례로 실행합니다([LAB 표준](../../../foundations/lab-standard.md)). 아래 model 이름은 `lab-model`, port는 8000입니다. 결과 파일 이름은 매번 새로 정합니다.

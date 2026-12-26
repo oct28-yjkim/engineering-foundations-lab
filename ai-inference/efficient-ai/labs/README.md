@@ -1,5 +1,18 @@
 # 효율적 AI LAB 안내
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 한 번에 처리하는 요청 수가 처리량과 개별 응답 시간에 주는 영향을 구분합니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 같은 입력으로 배치 크기를 바꿔 초당 처리 건수와 요청당 지연을 각각 기록하세요. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [코스 개요](../README.md) · [학습 순서](../learning-path.md)
 
 모든 LAB은 [eff.py](eff.py) 한 파일로 돌아갑니다. 85만 파라미터 바이트 단위 GPT(4층·폭 128·4헤드·RoPE·문맥 256)를 이 저장소의 마크다운으로 CPU에서 학습한 뒤, 같은 모델에 프루닝·양자화·KV 캐시·StreamingLLM·증류·LoRA를 직접 걸어 품질(bpb)과 속도를 잽니다. GPU·API 키가 필요 없고 **비용은 0원**입니다.

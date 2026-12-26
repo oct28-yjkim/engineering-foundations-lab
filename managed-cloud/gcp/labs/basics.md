@@ -8,6 +8,19 @@
 
 ## 프로젝트 선택과 결제 연결 구분하기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 프로젝트 선택과 결제 연결 구분하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 3줄과 순서대로 대조하세요. 첫 줄 `prod False`부터 마지막 줄 `lab-b True`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 예시 프로젝트의 선택 상태와 결제 계정 연결 여부를 함께 확인합니다.
 
 ```bash
@@ -33,6 +46,19 @@ lab-b True
 
 ## 역할 바인딩에서 서비스 계정만 추출하기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 역할 바인딩에서 서비스 계정만 추출하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `['worker@example.test']`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 연습용 멤버 목록에서 사용자와 서비스 계정 항목을 구분합니다.
 
 ```bash
@@ -54,6 +80,19 @@ PY
 <a id="local-02"></a>
 
 ## 보조 IP 대역 분할하기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 보조 IP 대역 분할하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `8 10.8.0.0/24 10.8.7.0/24`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 예시 파드 주소 풀을 같은 크기의 여덟 부분으로 나눕니다.
 
@@ -78,6 +117,19 @@ PY
 
 ## 존별 노드 수와 전체 수 구분하기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 존별 노드 수와 전체 수 구분하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `2 0`부터 마지막 줄 `6 4`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 각 존에 노드를 두 개씩 두는 구성에서 한 존을 제외한 뒤 남는 노드 수를 구합니다.
 
 ```bash
@@ -101,6 +153,19 @@ PY
 <a id="local-04"></a>
 
 ## 애플리케이션 복제 수와 DB 연결 한도
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 애플리케이션 복제 수와 DB 연결 한도
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `90 True`부터 마지막 줄 `110 False`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 인스턴스별 연결 풀의 최댓값에 별도 관리 연결을 더합니다.
 
@@ -127,6 +192,19 @@ PY
 
 ## 로그에서 실패한 요청 ID만 찾기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 로그에서 실패한 요청 ID만 찾기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `[1]`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 JSON 로그를 읽고 같은 요청에 남은 여러 오류를 한 건으로 묶습니다.
 
 ```bash
@@ -150,6 +228,19 @@ PY
 
 ## 미연결 디스크 중 비용 확인 대상을 고르기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 미연결 디스크 중 비용 확인 대상을 고르기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `[('a', 20)]`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 연결 목록이 비어 있고 보존 표시가 없는 디스크를 분리합니다.
 
 ```bash
@@ -171,6 +262,19 @@ PY
 <a id="local-07"></a>
 
 ## 장애 구간의 요청 성공률 비교하기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 장애 구간의 요청 성공률 비교하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 3줄과 순서대로 대조하세요. 첫 줄 `before 1.0 True`부터 마지막 줄 `after 1.0 False`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 정상·장애·복구 구간에서 성공 건수를 전체 요청 수로 나눕니다.
 

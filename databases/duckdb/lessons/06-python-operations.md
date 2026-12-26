@@ -106,6 +106,21 @@ DataFrame을 DB로 "가져오는" 단계가 없습니다. 열 배열을 그대�
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　Python에서 결과를 가져오는 방식 → 반환 형식과 소비한 행 수
+
+1. **Skydive에 요청** “이 실습에서 ‘Python에서 결과를 가져오는 방식’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** Bash에서 실습 파일을 준비한 뒤 DuckDB 입력창에서 쿼리를 하나씩 실행하세요. 입력 조건과 결과를 한 쌍씩 기록하세요. 첫 실습은 ‘LAB 6-1. pandas·Arrow와 주고받기’입니다.
+3. **결과 확인** **반환 형식과 소비한 행 수**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 의도한 실패는 오류 이유까지 일치하는지 확인하세요.
+
+**마무리 질문** con.sql("SELECT ...")를 변수에 담아 두고 .df()를 두 번 호출하면 쿼리는 몇 번 실행될까요?
+
+실행기 계획 · 출력 대조 2 / 실행 후 직접 확인 14 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ```bash
 cd "$DUCKDB_LAB" && ls pandas_arrow.py    # lab_up이 복사해 둔 스크립트
 ```

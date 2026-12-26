@@ -2,6 +2,8 @@
 
 운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴봅니다.
 
+[ChatGPT Skydive와 실습하기](foundations/preparation.md#skydive) · [가상 서점에서 첫 전화 받아 보기](managed-cloud/connect/lessons/01-call.md)
+
 <a id="이제-무엇이-궁금한가요"></a>
 
 ## 주제별 첫 강의

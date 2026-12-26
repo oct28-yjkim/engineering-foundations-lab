@@ -193,6 +193,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　작은 입력 파일과 분할 방식 → 부분 집계와 최종 단어 수
+
+1. **Skydive에 요청** “이 실습에서 ‘작은 입력 파일과 분할 방식’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 0-1. 클러스터 띄우기’입니다.
+3. **결과 확인** **부분 집계와 최종 단어 수**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** 이 LAB에서 블록을 실제로 디스크에 저장하는 프로세스는 무엇이고 어느 노드에 있나요?
+
+실행기 계획 · 출력 대조 5 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 모든 명령은 저장소 루트에서 실행합니다. `hx 명령`은 게이트웨이 노드(`client` 컨테이너)에서, `hon 노드 명령`은 지정한 노드에서 명령을 실행하는 [labs/env.sh](../labs/env.sh)의 함수입니다. 파이프(`|`)나 `*`가 컨테이너 안에서 해석돼야 하면 `hx bash -c '...'`로 감쌉니다. 이 코스의 설정 파일은 [labs/conf 폴더](https://github.com/oct28-yjkim/engineering-foundations-lab/tree/main/data-processing/hadoop/labs/conf)에 있고 모든 노드가 같은 파일을 읽습니다.
 
 ### LAB 0-1. 클러스터 띄우기

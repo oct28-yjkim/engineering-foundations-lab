@@ -119,6 +119,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　경로 조건과 서비스 연결 → 요청이 도달한 백엔드
+
+1. **Skydive에 요청** “이 실습에서 ‘경로 조건과 서비스 연결’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 클러스터의 현재 컨텍스트를 확인하세요. 변경 전 상태를 기록하고 아래 절차를 한 묶음씩 진행하세요.
+3. **결과 확인** **요청이 도달한 백엔드**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+
+**마무리 질문** /headers 규칙을 / 규칙보다 아래에 써도 /headers 요청이 httpbin으로 가는 이유는?
+
+실행기 계획 · 실행 후 직접 확인 9 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 C-01의 `cilium-lab` 클러스터(Gateway `web-gw`, Service `echo-v1`)를 이어서 씁니다.
 
 ```bash

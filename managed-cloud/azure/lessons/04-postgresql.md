@@ -89,6 +89,21 @@ az postgres flexible-server list-skus --location "$LOCATION" \
 
 ## 4. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　DB 방화벽과 인증 조건 → 연결 여부와 쿼리 결과
+
+1. **Skydive에 요청** “이 실습에서 ‘DB 방화벽과 인증 조건’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 먼저 본문의 명령에서 대상과 예상 변화를 표시하세요. 실제 실행은 비용과 정리 범위를 확인한 전용 실습 환경에서 한 단계씩 직접 진행하세요. 첫 실습은 ‘LAB 4-1. 서버 만들기’입니다.
+3. **결과 확인** **연결 여부와 쿼리 결과**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 실행하지 않은 항목은 미확인으로 남기세요.
+
+**마무리 질문** 복원본과 원본을 한 달 내내 같이 켜 두면 무료 750시간으로 충분한가요?
+
+실행기 계획 · 기본 제외 8 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ### LAB 4-1. 서버 만들기
 
 <!-- lab: paid tier=cloud -->

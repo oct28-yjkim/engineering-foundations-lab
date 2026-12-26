@@ -64,6 +64,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　타임아웃과 재시도 횟수 → 원래 요청 수와 실제 시도 횟수
+
+1. **Skydive에 요청** “이 실습에서 ‘타임아웃과 재시도 횟수’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 11-1. 재시도 상한과 실제 허용 횟수’입니다.
+3. **결과 확인** 첫 블록의 예상 출력은 4줄입니다. 첫 줄이 `layers=1 max_leaf_calls=3`인지 확인하세요. “**원래 요청 수와 실제 시도 횟수**에 주목해서 실제 출력과 예상 출력을 줄마다 대조해 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** 두 번 재시도하면 총 몇 번인가요?
+
+실행기 계획 · 출력 대조 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [실습 준비](../README.md#실습-준비)를 마친 터미널에서 실행합니다. 새로 열었다면 저장소 루트에서 `source observability/distributed-performance/labs/env.sh`를 먼저 실행하세요.
 
 ### LAB 11-1. 재시도 상한과 실제 허용 횟수

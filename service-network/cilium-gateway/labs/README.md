@@ -1,5 +1,18 @@
 # Cilium Gateway API 심화 과제
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 클러스터 내부 접근과 외부에 공개한 경로가 어떤 조건에서 연결되는지 봅니다.
+
+1. **Skydive에 요청** “이 과정에서 첫 실습의 준비물과 실행 위치를 화면에서 짚어 줘. 내가 확인하면 한 단계씩 진행해 줘.”
+2. **직접 실습** 아래에서 실습 하나를 고르고 환경과 권한을 확인하세요. 첫 단계만 진행한 뒤 결과 한 줄을 남기세요.
+3. **결과 확인** 내부 서비스 응답과 게이트웨이 주소의 응답을 비교합니다. Gateway와 Route의 수락 상태도 확인하세요. Skydive에 관찰값과 예측이 갈린 지점을 찾아 달라고 하세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [시작](../README.md) · [주차 계획](../curriculum.md) · [운영 진단](../../project/operations.md)
 
 강의 LAB을 따라 한 뒤, 이번에는 **설정을 직접 바꾸고 결과를 예측한 다음 확인**합니다. 모든 과제는 [C-01](../lessons/01-gateway-api-first-route.md#5-lab)~[C-03](../lessons/03-policy-hubble-troubleshooting.md#5-lab) LAB이 끝난 클러스터(`cilium-lab`, namespace `netlab`, Gateway `web-gw`)에서 시작합니다.

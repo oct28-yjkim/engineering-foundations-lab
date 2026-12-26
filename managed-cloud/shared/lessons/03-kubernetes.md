@@ -143,6 +143,21 @@ sequenceDiagram
 
 ## 6. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　제어 영역과 작업 노드의 역할 → 버전 변경 시 운영자가 확인할 항목
+
+1. **Skydive에 요청** “이 실습에서 ‘제어 영역과 작업 노드의 역할’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문의 세 환경에서 같은 역할을 하는 항목을 한 줄씩 짝지어 보세요. 계정에 접속할 필요는 없습니다.
+3. **결과 확인** ‘버전 변경 시 운영자가 확인할 항목’에 해당하는 근거를 각 환경의 설명에서 찾아 표로 정리하세요. 실측이 필요한 칸은 비워 두세요.
+
+**마무리 질문** EKS에서 노드 그룹을 0대로 줄이면 비용이 0인가요? AKS는 어떤 명령으로 control plane 과금까지 멈출 수 있나요?
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 | 클라우드 | LAB | 실습 1시간 예상 비용(us 리전) |
 | --- | --- | --- |
 | AWS | [AWS 03 — eksctl로 EKS 만들고 노드 교체·Pod Identity](../../aws/lessons/03-eks.md) | 약 $0.27 (control plane $0.10 + t3.medium 2대 $0.083 + NAT $0.045 + 공인 IPv4·EBS) |

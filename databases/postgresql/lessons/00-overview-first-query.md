@@ -152,6 +152,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 필터는 주문을 고르고 집계는 그 주문들을 묶습니다. 실행 계획에서 각 작업이 처리한 행 수를 따로 확인할 수 있습니다.
+
+1. **Skydive에 요청** “결과는 네 줄인데 DB는 몇 행을 읽었을까요? 우선 비교할 두 조건만 화면에서 짚고 내 예측을 기다려 줘.”
+2. **직접 실습** 아래 준비 절차를 마치고 첫 결과를 확인하세요. LAB 0-3의 첫 조회와 EXPLAIN 결과만 대조합니다. 상태별 건수 4개를 합하고 Seq Scan의 actual rows, Rows Removed by Filter를 찾아보세요. 재시작과 볼륨 정리는 제외하세요.
+3. **결과 확인** 4,811 + 4,825 + 4,937 + 5,017 = 19,590건입니다. 제외한 80,410건을 더하면 100,000건입니다. 집계 후에는 네 상태만 남습니다. Skydive에 판단의 근거가 된 줄을 짚어 달라고 하세요.
+
+**마무리 질문** 결과가 네 줄이라는 사실만으로 네 행만 읽었다고 말할 수 없는 이유를 설명해 보세요.
+
+실행기 계획 · 출력 대조 4 / 실행 후 직접 확인 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 준비물: Docker Engine(또는 Docker Desktop + WSL2), 이 저장소. 모든 명령은 **저장소 루트**에서 실행합니다.
 
 ```bash

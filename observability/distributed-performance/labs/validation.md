@@ -1,5 +1,18 @@
 # 분산 시스템 성능 분석 검증 기록
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 검증 기록 읽기</summary>
+
+**읽기 목표** 과거에 검증한 범위와 현재 환경에서 다시 확인할 범위를 구분합니다.
+
+1. **Skydive에 요청** “이 기록에서 실행 환경과 확인한 결과가 함께 적힌 부분을 짚어 줘.”
+2. **기록 대조** 기록 한 건을 골라 버전, 입력, 관찰값을 적고 내 실습 조건과 나란히 놓으세요.
+3. **결과 확인** 같은 조건에서 직접 재현한 항목에만 오늘의 관찰값을 적으세요. 기록이 없는 항목은 미확인으로 두세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [과정](../README.md) · [기본 실습](basics.md) · [Docker 실행 방법](stack.md) · [장애 분석 과제](../lessons/15-incident.md)
 
 2026-12-13에 Ubuntu 24.04.2 LTS, WSL2 Linux 5.15.167.4, Python 3.12.3, Docker 28.0.1, Compose 2.33.1을 사용했습니다. 한 컴퓨터의 교육 환경에서 나온 예입니다. 시간 단위는 ms입니다.

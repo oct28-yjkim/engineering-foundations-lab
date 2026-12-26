@@ -112,6 +112,21 @@ S = (r_max − r_min) / (q_max − q_min), Z = round(q_min − r_min / S).
 
 ## 5. LAB (복사해 실행)
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　표현 비트 수와 범위 → 복원 오차와 저장량
+
+1. **Skydive에 요청** “이 실습에서 ‘표현 비트 수와 범위’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 가장 작은 입력 한 건을 손으로 계산한 뒤 아래 예제를 한 블록씩 실행하세요. 계산에 사용한 단위와 반올림 자리를 맞추세요. 첫 실습은 ‘LAB 2-1. 비트·세분도별 품질’입니다.
+3. **결과 확인** **복원 오차와 저장량**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** FP16 비트열 1 10001 1100000000은 십진수로 얼마인가요?
+
+실행기 계획 · 출력 대조 3 / 실행 후 직접 확인 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ```bash
 source ai-inference/efficient-ai/labs/env.sh
 ```

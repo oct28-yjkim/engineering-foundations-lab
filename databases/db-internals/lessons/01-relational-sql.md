@@ -96,6 +96,21 @@ SQL 역사 요약: IBM System R의 SEQUEL → 상표 분쟁으로 SQL. ANSI 1986
 
 ## 5. LAB (복사해 실행)
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 가수와 앨범의 ID가 일치하는 행끼리 연결합니다. 한 명에게 앨범이 두 장 있으면 두 쌍이 만들어집니다.
+
+1. **Skydive에 요청** “가수를 한 번만 등록했는데 왜 결과에는 두 번 나올까요? 우선 비교할 두 조건만 화면에서 짚고 내 예측을 기다려 줘.”
+2. **직접 실습** 가수 목록과 조인 결과를 나란히 두세요. Wu-Tang Clan이 몇 번 나오는지 세고 앨범이 없는 가수가 어디에 표시되는지 찾습니다. 아래 Python 예제를 실행하세요.
+3. **결과 확인** Wu-Tang Clan은 앨범 두 장에 각각 표시됩니다. Ice Cube는 내부 조인에서 사라지고 차집합에서 보입니다. Skydive에 판단의 근거가 된 줄을 짚어 달라고 하세요.
+
+**마무리 질문** 앨범이 없는 가수까지 포함해 가수별로 세려면 기준 표와 조인을 어떻게 바꾸겠습니까?
+
+실행기 계획 · 출력 대조 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 저장소 루트에서 실행합니다. python3 표준 라이브러리의 sqlite3만 쓰므로 설치가 필요 없습니다(비용 0원).
 
 ```bash

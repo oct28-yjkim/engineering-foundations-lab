@@ -1,5 +1,18 @@
 # Qdrant LAB 검증 기록
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 검증 기록 읽기</summary>
+
+**읽기 목표** 과거에 검증한 범위와 현재 환경에서 다시 확인할 범위를 구분합니다.
+
+1. **Skydive에 요청** “이 기록에서 실행 환경과 확인한 결과가 함께 적힌 부분을 짚어 줘.”
+2. **기록 대조** 기록 한 건을 골라 버전, 입력, 관찰값을 적고 내 실습 조건과 나란히 놓으세요.
+3. **결과 확인** 같은 조건에서 직접 재현한 항목에만 오늘의 관찰값을 적으세요. 기록이 없는 항목은 미확인으로 두세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ## 2026-12-14 선택 LAB 7-6 실측
 
 [읽기·쓰기 프록시 실험](proxy.md)을 WSL2 Ubuntu 24.04.2, Python 3.12.3, Docker Engine 28.0.1, Compose 2.33.1에서 실행했다. Qdrant 1.19.1 피어 세 개와 HAProxy 3.2.28 컨테이너 세 개를 사용했다. `python3 search/qdrant/labs/proxy/run.py --pause`에서 두 번의 입력을 즉시 진행한 실행은 이미지 준비 후 약 43초 걸렸다.

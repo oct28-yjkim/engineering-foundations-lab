@@ -1,5 +1,18 @@
 # HTTP 수집·분석 진단 보조 LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 전송한 이벤트와 사용자 ID → HTTP 수신 기록과 분석 결과의 차이
+
+1. **Skydive에 요청** “이 문서에서 ‘전송한 이벤트와 사용자 ID’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 준비 조건을 확인하고 아래 절차에서 한 단계만 선택하세요. 시작 상태를 기록하고 실습 환경에서 그 단계만 직접 수행하세요.
+3. **결과 확인** **HTTP 수신 기록과 분석 결과의 차이**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [← 학습 순서](../learning-path.md) · [기본 LAB](README.md) · [runner](http_lab.py) · [합성 입력](fixture.json)
 
 | 칸 | 내용 |

@@ -101,6 +101,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　정렬 순서와 조회 범위 → 건너뛸 수 있는 행 그룹
+
+1. **Skydive에 요청** “이 실습에서 ‘정렬 순서와 조회 범위’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** Bash에서 실습 파일을 준비한 뒤 DuckDB 입력창에서 쿼리를 하나씩 실행하세요. 입력 조건과 결과를 한 쌍씩 기록하세요. 첫 실습은 ‘LAB 1-1. 파일 크기와 블록’입니다.
+3. **결과 확인** **건너뛸 수 있는 행 그룹**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** 250,000행 테이블은 row group 몇 개로 저장될까요?
+
+실행기 계획 · 출력 대조 1 / 실행 후 직접 확인 9 / 기본 제외 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 <!-- lab: skip reason="대화형 CLI" -->
 ```bash
 cd "$DUCKDB_LAB" && duckdb shop.duckdb

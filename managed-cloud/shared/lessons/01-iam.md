@@ -132,6 +132,21 @@ sequenceDiagram
 
 ## 6. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　사용자와 서비스의 역할 → 각 주체가 조작할 수 있는 자원 범위
+
+1. **Skydive에 요청** “이 실습에서 ‘사용자와 서비스의 역할’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문의 세 환경에서 같은 역할을 하는 항목을 한 줄씩 짝지어 보세요. 계정에 접속할 필요는 없습니다.
+3. **결과 확인** ‘각 주체가 조작할 수 있는 자원 범위’에 해당하는 근거를 각 환경의 설명에서 찾아 표로 정리하세요. 실측이 필요한 칸은 비워 두세요.
+
+**마무리 질문** GCP 프로젝트에 roles/viewer를 준 사용자가 같은 Folder의 다른 프로젝트도 볼 수 있나요? Folder에 줬다면?
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 | 클라우드 | LAB | 비용 |
 | --- | --- | --- |
 | AWS | [AWS 01 — 역할 위임과 거부 원인 찾기](../../aws/lessons/01-iam.md) | 0원 (IAM·STS 무료) |

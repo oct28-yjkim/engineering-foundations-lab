@@ -107,6 +107,21 @@ sequenceDiagram
 
 ## 5. LAB (복사해 실행)
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　판정자 간 일치와 성공한 표본 수 → 우연을 보정한 일치도와 pass@k 추정값
+
+1. **Skydive에 요청** “이 실습에서 ‘판정자 간 일치와 성공한 표본 수’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 가장 작은 입력 한 건을 손으로 계산한 뒤 아래 예제를 한 블록씩 실행하세요. 계산에 사용한 단위와 반올림 자리를 맞추세요. 첫 실습은 ‘LAB 7-1. 단순 일치율 vs kappa’입니다.
+3. **결과 확인** **우연을 보정한 일치도와 pass@k 추정값**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** 두 평가자가 각자 50% 확률로 무작위 pass/fail을 주면 기대 일치율과 kappa는?
+
+실행기 계획 · 출력 대조 2 / 실행 후 직접 확인 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ```bash
 source ai-models/cme295/labs/env.sh
 ```

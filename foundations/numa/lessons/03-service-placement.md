@@ -56,6 +56,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　서비스와 메모리의 배치 정책 → 적용한 범위와 원복 뒤 성능
+
+1. **Skydive에 요청** “이 실습에서 ‘서비스와 메모리의 배치 정책’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 아래 절차에서 필요한 도구와 터미널을 확인하세요. 전용 실습 환경에서 한 단계씩 직접 수행하고 단계별 상태를 적으세요.
+3. **결과 확인** **적용한 범위와 원복 뒤 성능**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 실행하지 않은 항목은 미확인으로 남기세요.
+
+**마무리 질문** Mems&#95;allowed&#95;list와 numa&#95;maps는 같은 정보를 보여 주는가?
+
+실행기 계획 · 기본 제외 2 · [Skydive 사용법](../../preparation.md#skydive)
+
+</details>
+
 [노드 변수](../environment.md#도구-설치와-확인)를 설정한 전용 Ubuntu Server에서 실행합니다. `findmnt`의 결과가 `cgroup2`이고 CPU·메모리 노드 제약을 지원해야 합니다. `sudo`는 임시 서비스를 만드는 데 사용하며, 예제는 일반 사용자로 실행됩니다.
 
 <!-- lab: skip reason="다중 NUMA 노드, cgroup v2 cpuset, 시스템 서비스 생성 권한 필요" -->

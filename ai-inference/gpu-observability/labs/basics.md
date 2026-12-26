@@ -8,6 +8,19 @@
 
 ## 실험 조건의 차이 찾기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 실험 조건의 차이 찾기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `['batch', 'driver']`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 두 실행 원장에서 바뀐 변수를 골라냅니다.
 
 ```bash
@@ -31,6 +44,19 @@ PY
 
 ## 종료 후에도 남는 메모리 계산
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 종료 후에도 남는 메모리 계산
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `peak 2000 remaining 0`부터 마지막 줄 `peak 2000 remaining 400`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 순서대로 유휴, 할당 직후, 작업 중, 종료 후에 읽은 MiB 표본을 사용합니다.
 
 ```bash
@@ -53,6 +79,19 @@ peak 2000 remaining 400
 <a id="local-02"></a>
 
 ## 복사와 연산의 중첩 시간 구하기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 복사와 연산의 중첩 시간 구하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `overlap_ms 0 finish_ms 30`부터 마지막 줄 `overlap_ms 6 finish_ms 24`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 작업 시작·종료 시각으로 두 구간이 겹친 시간을 계산합니다.
 
@@ -79,6 +118,19 @@ overlap_ms 6 finish_ms 24
 
 ## 길이에 따른 패딩 비용 재기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 길이에 따른 패딩 비용 재기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `248 padding 104`부터 마지막 줄 `152 padding 8`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 문장 4개를 두 개씩 묶고 각 묶음에서 가장 긴 길이로 맞춥니다.
 
 ```bash
@@ -104,6 +156,19 @@ PY
 
 ## 실패한 요청을 분리해 처리량 구하기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 실패한 요청을 분리해 처리량 구하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `requests/s 0.6 tokens/s 24.0 errors 1`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 관측 구간 5초 동안 HTTP 상태와 생성 토큰 수를 모았습니다.
 
 ```bash
@@ -126,6 +191,19 @@ requests/s 0.6 tokens/s 24.0 errors 1
 <a id="local-05"></a>
 
 ## 관측 중단과 실제 0을 구분하기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 관측 중단과 실제 0을 구분하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `missing [30]`부터 마지막 줄 `mean 40.0`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 15초 간격으로 수집한 GPU 사용률에서 빠진 시각을 찾습니다.
 
@@ -151,6 +229,19 @@ mean 40.0
 
 ## 공유 GPU의 물리 메모리 중복 합산 찾기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 공유 GPU의 물리 메모리 중복 합산 찾기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `72 48`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 두 작업이 같은 GPU의 전체 용량을 각각 보고했습니다. 물리 장치 식별자로 한 번씩만 합산합니다.
 
 ```bash
@@ -172,6 +263,19 @@ PY
 <a id="local-07"></a>
 
 ## 프로파일러의 반복 호출 합산하기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 프로파일러의 반복 호출 합산하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `('copy', 8) ('gemm', 10)`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 한 번의 호출 시간과 누적 시간으로 정렬했을 때 최적화 우선순위를 비교합니다.
 
@@ -198,6 +302,19 @@ PY
 <a id="local-08"></a>
 
 ## 복구 조건을 연속 표본에 적용하기
+
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 복구 조건을 연속 표본에 적용하기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상값 `recovered 5`과 대조하세요. 이 값을 만든 연산이나 분기를 코드에서 찾아보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
 
 오류가 없고 지연이 110ms 이내인 표본이 연속 두 번 나올 때만 복구로 판단합니다.
 

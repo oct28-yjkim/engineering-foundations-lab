@@ -157,6 +157,21 @@ stateDiagram-v2
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　포인트를 쓰고 읽는 시점 → 저장된 ID와 세그먼트 상태
+
+1. **Skydive에 요청** “이 실습에서 ‘포인트를 쓰고 읽는 시점’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 3-1. wait=false와 wait=true’입니다.
+3. **결과 확인** **저장된 ID와 세그먼트 상태**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** wait=true로 completed를 받았습니다. 이 포인트가 HNSW 그래프에 들어갔다고 말할 수 있습니까?
+
+실행기 계획 · 출력 대조 6 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 서버가 떠 있는 터미널에서 진행합니다(처음이면 `source search/qdrant/labs/env.sh && lab_up`). LAB 3-5는 컨테이너를 강제 종료했다가 다시 띄웁니다. 다른 실습이 같은 서버를 쓰고 있지 않을 때 실행합니다.
 
 ### LAB 3-1. wait=false와 wait=true

@@ -8,6 +8,19 @@
 
 ## 플레이버를 수용할 컴퓨트 호스트 찾기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 이 예제 실습하기</summary>
+
+**실습 목표** 플레이버를 수용할 컴퓨트 호스트 찾기
+
+1. **Skydive에 요청** “이 예제에서 결과를 결정하는 입력과 조건을 하나씩 짚어 줘. 출력은 내가 먼저 예상할게.”
+2. **직접 실습** 아래 Bash 블록을 `python3`부터 마지막 `PY`까지 한 번에 실행하세요. 입력별로 예측과 실제 값을 나란히 적으세요.
+3. **결과 확인** 예상 출력 2줄과 순서대로 대조하세요. 첫 줄 `['node3']`부터 마지막 줄 `[]`까지 달라진 이유를 설명해 보세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 호스트별 잔여 vCPU와 메모리 GiB가 두 조건을 모두 만족하는지 검사합니다.
 
 ```bash

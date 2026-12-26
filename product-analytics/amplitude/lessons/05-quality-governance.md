@@ -134,6 +134,21 @@ stateDiagram-v2
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　동의 전후의 수집 조건 → 남아 있는 이벤트와 누락된 속성
+
+1. **Skydive에 요청** “이 실습에서 ‘동의 전후의 수집 조건’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 5-1. opt-out은 새 이벤트를 code 0으로 버린다’입니다.
+3. **결과 확인** **남아 있는 이벤트와 누락된 속성**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+
+**마무리 질문** Observe 화면에 위반이 없으면 이벤트 누락도 없다고 할 수 있나?
+
+실행기 계획 · 출력 대조 4 / 실행 후 직접 확인 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ```bash
 source product-analytics/amplitude/labs/env.sh
 lab_up >/dev/null

@@ -1,5 +1,20 @@
 # 검증 기록 — 제공물과 미검증 경계
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 검증 기록 읽기</summary>
+
+**읽기 목표** 과거에 검증한 범위와 현재 환경에서 다시 확인할 범위를 구분합니다.
+
+1. **Skydive에 요청** “이 기록에서 실행 환경과 확인한 결과가 함께 적힌 부분을 짚어 줘.”
+2. **기록 대조** 기록 한 건을 골라 버전, 입력, 관찰값을 적고 내 실습 조건과 나란히 놓으세요.
+3. **결과 확인** 같은 조건에서 직접 재현한 항목에만 오늘의 관찰값을 적으세요. 기록이 없는 항목은 미확인으로 두세요.
+
+**마무리 질문** 제공된 검증 기록과 오늘 실행할 환경의 버전이나 노드 구성이 어디에서 다른가요?
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 ## 2026-12-06 공통 러너 실측
 
 `python3 scripts/lab_run.py search/opensearch`로 labs 페이지의 블록을 실제 OpenSearch 3.9.0에 실행했습니다.

@@ -109,6 +109,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　호출 주체와 연결 정책 → 연결 거절과 권한 거절의 차이
+
+1. **Skydive에 요청** “이 실습에서 ‘호출 주체와 연결 정책’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 클러스터의 현재 컨텍스트를 확인하세요. 변경 전 상태를 기록하고 아래 절차를 한 묶음씩 진행하세요. 첫 실습은 ‘LAB 3-1. 내 인증서 꺼내 보기’입니다.
+3. **결과 확인** **연결 거절과 권한 거절의 차이**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+
+**마무리 질문** STRICT 뒤 mesh 밖 파드의 요청은 403이 아니라 연결 reset이 됩니다. 왜일까요?
+
+실행기 계획 · 실행 후 직접 확인 10 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 I-01·I-02의 `netlab`(curl, httpbin, helloworld, nomesh)을 이어서 씁니다.
 
 ```bash

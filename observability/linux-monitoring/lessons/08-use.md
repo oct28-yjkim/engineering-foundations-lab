@@ -68,6 +68,21 @@ Brendan Gregg가 제안한 **USE**는 Utilization, Saturation, Errors의 머리�
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　측정할 자원과 관측 구간 → 사용률·포화·오류 중 이상이 보인 신호
+
+1. **Skydive에 요청** “이 실습에서 ‘측정할 자원과 관측 구간’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 본문에서 지정한 작업 폴더와 입력을 확인하세요. 첫 예제를 실행하고 다음 사례에서 달라진 입력만 표시하세요. 첫 실습은 ‘LAB 8-1. 두 분모로 같은 CPU 사용량 계산하기’입니다.
+3. **결과 확인** 첫 블록의 예상 출력은 2줄입니다. 첫 줄이 `cpu=0.5 cores used=80% limited_periods=30% cpu_some=5.0%`인지 확인하세요. “**사용률·포화·오류 중 이상이 보인 신호**에 주목해서 실제 출력과 예상 출력을 줄마다 대조해 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** 10%와 80% 중 어느 수치가 잘못됐나요?
+
+실행기 계획 · 출력 대조 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 [실습 준비](../README.md#실습-준비)를 마친 터미널에서 실행합니다. 새로 열었다면 저장소 루트에서 `source observability/linux-monitoring/labs/env.sh`를 먼저 실행하세요.
 
 ### LAB 8-1. 두 분모로 같은 CPU 사용량 계산하기

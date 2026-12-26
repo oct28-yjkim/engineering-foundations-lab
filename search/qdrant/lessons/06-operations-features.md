@@ -153,6 +153,21 @@ sequenceDiagram
 
 ## 5. LAB
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표**　복구 기준 시점과 대상 컬렉션 → 복원된 포인트 수와 대표 질의 결과
+
+1. **Skydive에 요청** “이 실습에서 ‘복구 기준 시점과 대상 컬렉션’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 6-1. strict mode — 거부를 읽고, 끄지 말고 고친다’입니다.
+3. **결과 확인** **복원된 포인트 수와 대표 질의 결과**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+
+**마무리 질문** strict mode에서 Index required but not found가 났습니다. 제한을 끄는 것보다 나은 대처는?
+
+실행기 계획 · 출력 대조 6 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 서버가 떠 있는 터미널에서 진행합니다(처음이면 `source search/qdrant/labs/env.sh && lab_up`). LAB 6-4는 인증용 컨테이너를 하나 더 띄웠다가 지웁니다.
 
 ### LAB 6-1. strict mode — 거부를 읽고, 끄지 말고 고친다

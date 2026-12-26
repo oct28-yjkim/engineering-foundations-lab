@@ -1,5 +1,18 @@
 # CPU 모델: 권한·버전·만료·quorum의 경계를 반례로 이해하기
 
+<details class="skydive" markdown="1">
+<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+
+**실습 목표** 권한·유효 시간·사본 수 → 허용과 거절을 가르는 조건
+
+1. **Skydive에 요청** “이 문서에서 ‘권한·유효 시간·사본 수’에 해당하는 부분을 짚어 줘. 결과는 내가 예상한 뒤 한 단계씩 확인해 줘.”
+2. **직접 실습** 첫 사례의 조건과 결과를 종이에 나눠 적으세요. 다음 사례에서 조건 하나가 달라졌을 때의 결과를 예상하고 본문과 대조하세요.
+3. **결과 확인** **허용과 거절을 가르는 조건**에 주목하세요. “내 기록에서 판단의 근거를 짚어 줘.” 예상과 다르면 처음 어긋난 단계로 돌아가세요.
+
+[Skydive 사용법](../../../foundations/preparation.md#skydive)
+
+</details>
+
 이 문서는 **선택 원리 부록**입니다. 기본 학습은 [공통 강의](../lessons/00-overview-first-secret.md)의 상태·지표·감사·비밀 사용 앱 관측과 회복 검증이며, 아래 모형 PASS는 운영 gate를 대체하지 않습니다. 코드와 과거 검증 기록은 원리 연구를 위해 보존합니다.
 
 [공통 실습](README.md) · [OpenBao](../../openbao/README.md) · [Vault](../../vault/README.md) · [구현](offline_lab.py) · [테스트](test_offline_lab.py)
