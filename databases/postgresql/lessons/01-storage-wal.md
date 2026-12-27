@@ -137,7 +137,7 @@ sequenceDiagram
 
 ### 결과를 모를 때 주문을 다시 보내도 될까?
 
-앱이 주문 등록 전에 요청 번호 `B`를 만들어 보관했다고 합시다. `COMMIT` 응답을 잃었다면 새 연결로 **주 서버**에서 `B`를 찾습니다. [읽기 복제본](09-routing-and-replay.md)은 반영이 늦을 수 있습니다.
+앱이 주문 등록 전에 요청 번호 `B`를 만들어 보관했다고 합시다. `COMMIT` 응답을 잃었다면 새 연결로 **주 서버**에서 고객 번호와 `B`를 함께 조회합니다. [읽기 복제본](09-routing-and-replay.md)은 반영이 늦을 수 있습니다.
 
 1. 이미 있으면 주문자와 상품, 수량이 원래 요청과 같은지 확인하고 저장된 결과를 돌려줍니다. 같은 번호에 내용이 다르면 충돌로 처리합니다.
 2. 아직 보이지 않으면 첫 요청이 끝나지 않았을 수도 있습니다. 새 번호를 발급하지 말고 같은 번호로만 재시도합니다. 기본 키나 고유 제약이 중복 생성을 막습니다.
@@ -164,11 +164,11 @@ sequenceDiagram
 
 **실습 목표**　주문을 넣은 세션의 출력과 새 연결에서 조회한 주문을 대조합니다.
 
-1. **Skydive에 요청** “이 실습에서 ‘행을 쓰기 전후의 파일과 로그’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
+1. **Skydive에 요청** “주문 A와 B가 언제 갈라지는지 물어봐 줘. 커밋 전에 본 값과 새 연결에서 볼 값을 먼저 예측해 볼게.”
 2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 1-1. 테이블 파일과 ctid’입니다.
 3. **결과 확인** 체크포인트 전후 통계와 WAL 재생 순서, 복구한 행을 확인하세요. Skydive에 “내 결과와 아래 재검증 기록을 비교하고, 차이가 있으면 처음 달라진 단계에서 멈춰 줘.”라고 요청하세요.
 
-**마무리 질문** 두 세션 모두 `INSERT 0 1`까지만 보였다면 어느 주문이 남았는지 어떻게 확인할까요?
+**마무리 질문** 두 세션 모두 `created`까지만 보였다면 어느 주문이 남았는지 어떻게 확인할까요?
 
 실행기 계획 · 출력 대조 6 / 실행 후 직접 확인 3 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
 
@@ -366,65 +366,42 @@ recovered id=1
 
 <a id="lab-client-ack"></a>
 
-### LAB 1-6. 똑같이 `INSERT 0 1`까지만 보인 두 주문
+<a id="lab-1-6-똑같이-insert-0-1까지만-보인-두-주문"></a>
 
-두 고객이 각각 책 한 권을 주문했습니다. 두 세션 모두 화면에는 `BEGIN`과 `INSERT 0 1`까지만 보입니다. **같은 요청 번호로 재시도하면 어느 주문만 새로 들어갈까요?**
+### LAB 1-6. 두 요청 모두 성공처럼 보였는데 주문은 왜 한 건일까?
 
-- A는 `COMMIT`을 보내기 전에 `\q`로 접속을 끝냅니다. PostgreSQL이 열린 트랜잭션을 취소합니다.
-- B는 [psql의 `\o`](https://www.postgresql.org/docs/18/app-psql.html)로 출력을 돌린 뒤 커밋해 그 결과만 화면에서 숨깁니다. 실제로는 psql까지 응답이 도착합니다. 이 부분은 응답 유실을 모의하며 실제 통신 장애를 일으키지 않습니다.
+고객 7번이 700원짜리 책 `BOOK`을 한 권씩 두 번 주문합니다. 처음 재고는 두 권이고 **A와 B는 서로 다른 주문**입니다. 고객이 B의 응답을 못 보고 다시 누르면 앱은 처음 사용한 B를 그대로 보냅니다.
 
-위에서 `lab_up`을 실행한 전용 환경에서 진행하세요. 첫 두 세션이 끝난 뒤 세 번째 세션이 주 서버를 조회하고 같은 두 요청을 다시 보냅니다.
+주문 함수는 한 트랜잭션 안에서 주문을 등록하고 재고를 차감한 뒤 결제할 내역을 `outbox`에 남깁니다. 이 표는 결제 요청을 전달하기 위한 대기 목록입니다. [M14](../advanced/07-production-and-capstone.md#order-payments)에서 이 목록을 별도 모의 결제 원장과 대조합니다.
+
+| 요청 | 앱에 보이는 결과 | 서버에서 일어난 일 |
+| --- | --- | --- |
+| A | `BEGIN/created` | 주문 함수가 끝난 직후, 커밋 전 세션을 닫음 |
+| B | `BEGIN/created` | 커밋한 뒤 그 응답만 화면에 표시하지 않음 |
+
+`created`는 이 실습 함수의 반환값입니다. 앞에서 본 `INSERT 0 1`과 마찬가지로 아직 커밋 성공을 보장하지 않습니다. A는 `\q`로 세션을 닫고 B는 [psql의 `\o`](https://www.postgresql.org/docs/18/app-psql.html)로 커밋 결과를 숨깁니다. B의 응답은 psql까지 도착하며 실제 네트워크를 끊지는 않습니다.
+
+**먼저 예측하세요.** 새 연결에서 어떤 주문이 보일까요? A와 B를 각각 다시 보내면 재고는 몇 권 줄어들까요? [공통 준비](../learning-path.md#order-lab) 후 실행합니다.
 
 ```bash
-(
-set -e
-pg -v ON_ERROR_STOP=1 -c 'CREATE TABLE dd.ack_orders (request_id text PRIMARY KEY, qty int NOT NULL)'
-trap 'pg -q -v ON_ERROR_STOP=1 -c "DROP TABLE dd.ack_orders"' EXIT
-
-pg -v ON_ERROR_STOP=1 <<'SQL'
-BEGIN;
-INSERT INTO dd.ack_orders VALUES ('A', 1);
-\q
-SQL
-
-pg -v ON_ERROR_STOP=1 <<'SQL'
-BEGIN;
-INSERT INTO dd.ack_orders VALUES ('B', 1);
-\o /dev/null
-COMMIT;
-SQL
-
-pg -At -v ON_ERROR_STOP=1 <<'SQL'
-SELECT 'before', request_id, qty FROM dd.ack_orders ORDER BY request_id;
-BEGIN;
-INSERT INTO dd.ack_orders VALUES ('A', 1), ('B', 1)
-ON CONFLICT (request_id) DO NOTHING
-RETURNING 'created', request_id;
-COMMIT;
-SELECT 'after', request_id, qty FROM dd.ack_orders ORDER BY request_id;
-SQL
-)
+pg_orders ack
 ```
 
 <!-- lab: expect match=exact -->
 ```text
-CREATE TABLE
-BEGIN
-INSERT 0 1
-BEGIN
-INSERT 0 1
-before|B|1
-BEGIN
-created|A
-INSERT 0 1
-COMMIT
-after|A|1
-after|B|1
+A=BEGIN/created B=BEGIN/created
+before=B stock=1
+A=created
+B=replay
+B(qty=2)=payload_mismatch
+after=A,B stock=0 outbox=2
 ```
 
-`before`에는 B만 있습니다. 재시도에서 `RETURNING`이 내놓은 `created` 행은 A뿐입니다. 마지막에는 두 주문이 각각 한 행씩 남습니다. B의 응답을 못 봤다는 이유로 새 번호 C를 발급했다면 같은 주문이 두 건 생겼을 것입니다.
+`before`에서 B만 남고 재고는 한 권입니다. 재시도할 때 A만 새로 저장합니다. B는 이미 처리한 요청이어서 `replay`를 돌려주며 재고를 다시 차감하지 않습니다. 같은 B에 수량을 2로 바꿔 보내면 `payload_mismatch`로 거절합니다. 서로 다른 주문 두 건에 결제할 내역도 두 건입니다. [단계별 실측 결과](../labs/validation.md#order-benchmark)
 
-**조건 하나 바꾸기**　재시도할 때만 B의 수량을 2로 바꿔 보세요. 마지막 B의 수량은 여전히 1입니다. `DO NOTHING`은 중복 저장을 막지만 요청 내용이 같은지는 검사하지 않습니다.
+[주문 함수](../sql/orders/schema.sql)는 `UNIQUE (customer_id, request_id)`로 중복 저장을 막습니다. 삽입된 행이 없으면 기존 수량까지 대조합니다. 이 예제는 단일 상품과 고정 가격만 다룹니다. 상품과 가격도 입력받는 서비스라면 비교 범위에 넣어야 합니다.
+
+**다음 실험**　[02강에서 고유 제약을 제거하고 격리 수준만 바꿔](02-mvcc-isolation.md#order-isolation) 같은 고객의 B 두 건을 동시에 보내세요. 두 번 모두 저장되는지 확인합니다.
 
 ### 정리
 

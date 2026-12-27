@@ -15,6 +15,12 @@ pgsh() {
   docker compose -f "$PG_COMPOSE_FILE" exec -T postgres bash -c "$*"
 }
 
+# 01~03강과 M14의 공통 주문 실습. 컨테이너에 포함된 psql과 pgbench를 사용합니다.
+pg_orders() {
+  docker compose -f "$PG_COMPOSE_FILE" exec -T --user postgres postgres \
+    bash /lab/sql/orders/run.sh "$@"
+}
+
 # 06강 복제본 컨테이너의 psql
 pgr() {
   docker exec -i pg-replica psql -X -U lab -d lab "$@"

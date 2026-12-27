@@ -6,6 +6,8 @@
 
 PostgreSQL을 **구성 요소 하나씩** 열어 봅니다. 프로세스 구조, 페이지와 WAL, MVCC, 잠금, 플래너와 인덱스, VACUUM, 백업과 복제, 운영을 차례로 다룹니다. 각 강의는 "쉬운 용어 → 구조 → 동작 흐름 → 기능 → 복사해서 실행하는 LAB → 제약사항 → 문제 해결 → 확인 문제" 순서이고, 모든 LAB은 **bash + Docker Compose**로 Ubuntu·Amazon Linux 2023·WSL2에서 같은 명령으로 실행합니다. LAB의 예상 출력은 PostgreSQL 18.7 컨테이너에서 실제로 실행한 값입니다.
 
+[주문 실습 한 번에 실행하기](learning-path.md#order-lab)에서 응답 유실, 중복 주문, 마지막 한 권의 재고 경쟁, 복원 후 재청구를 비교합니다.
+
 ## 시작하기
 
 | 순서 | 문서 | 내용 |
@@ -31,8 +33,8 @@ lab_down               # 끝나면 컨테이너·볼륨 삭제
 | --- | --- | --- |
 | [00](lessons/00-overview-first-query.md) | 전체 구조 + 첫 쿼리 | 접속마다 프로세스 하나, SQL 한 줄이 결과가 되는 경로 |
 | [01](lessons/01-storage-wal.md) | 페이지·버퍼·WAL | 행의 물리 위치, 강제 종료 후 복구, [커밋 응답이 끊긴 주문 확인](lessons/01-storage-wal.md#client-outcomes) |
-| [02](lessons/02-mvcc-isolation.md) | MVCC·격리 수준 | 세션마다 다른 버전을 보는 원리, write skew와 SERIALIZABLE |
-| [03](lessons/03-locks.md) | 잠금·교착 | 대기 원인 찾기, deadlock, ALTER TABLE 잠금 줄서기 |
+| [02](lessons/02-mvcc-isolation.md) | MVCC·격리 수준 | 스냅샷, write skew, [격리 수준별 중복 주문](lessons/02-mvcc-isolation.md#order-isolation) |
+| [03](lessons/03-locks.md) | 잠금·교착 | 잠금 대기, deadlock, [마지막 한 권을 두고 경쟁하는 고객 10명](lessons/03-locks.md#order-stock) |
 | [04](lessons/04-planner-indexes.md) | 플래너·인덱스 | 추정 행 수와 계획 선택, 커버링 인덱스, PG18 skip scan |
 | [05](lessons/05-vacuum-hot.md) | VACUUM·HOT | 옛 버전 청소, 긴 트랜잭션의 방해, fillfactor와 HOT update |
 | [06](lessons/06-backup-replication.md) | 백업·복제 | pg_dump 복원 검증, 스트리밍 복제본, 슬롯, promote |
@@ -50,7 +52,7 @@ lab_down               # 끝나면 컨테이너·볼륨 삭제
 | [심화 04](advanced/04-planner-and-indexes.md) | M07–08 | 추정 오차가 왜 잘못된 접근 경로로 이어지는가? |
 | [심화 05](advanced/05-executor-and-maintenance.md) | M09–10 | 병렬성과 메모리가 왜 오히려 느려지게 만들며, 버전은 언제 회수되는가? |
 | [심화 06](advanced/06-recovery-and-replication.md) | M11–12 | 백업을 실제로 살릴 수 있고, 장애조치 후 무엇을 잃을 수 있는가? |
-| [심화 07](advanced/07-production-and-capstone.md) | M13–14 | 관측에서 원인을 구별하고 근거 있는 변경을 제안할 수 있는가? |
+| [심화 07](advanced/07-production-and-capstone.md) | M13–14 | [주문을 복원하고 결제를 재시도하면 두 번 청구될까?](advanced/07-production-and-capstone.md#order-payments) |
 
 ## 자료 모음
 

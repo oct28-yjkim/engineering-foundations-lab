@@ -6,6 +6,8 @@
 
 두 연결이 같은 주문을 동시에 고치려 하면 한쪽은 잠금이 풀릴 때까지 기다립니다. `pg_stat_activity`에서 무엇을 기다리는지 보고 `pg_blocking_pids()`로 어떤 연결이 막고 있는지 찾습니다. 서로 기다리는 **교착 상태**도 재현합니다.
 
+[02강](02-mvcc-isolation.md#order-isolation)에서 고객별로 주문 중복을 막았습니다. 이제 서로 다른 고객 열 명이 책 한 권을 사려고 합니다. [LAB 3-6](#order-stock)에서 재고가 음수가 되지 않아도 초과 판매가 일어나는 이유를 살펴보세요.
+
 이 강의를 마치면:
 
 - 대기 중인 세션과 그 원인 세션을 SQL 두 줄로 찾습니다.
@@ -117,9 +119,9 @@ sequenceDiagram
 2. **직접 실습** 실습 DB에서 본문이 지정한 세션을 분리하세요. A가 잠금을 유지할 때 B의 대기를 확인하고, 관측 세션에서 차단한 PID를 찾아 잠금 해제 전후를 비교하세요. 첫 실습은 ‘LAB 3-1. 행 잠금 대기와 원인 찾기’입니다.
 3. **결과 확인** **차단한 세션과 기다리는 세션**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
 
-**마무리 질문** LAB 3-4에서 D의 SELECT는 A와 충돌하지 않는데 왜 기다렸나요?
+**마무리 질문** 재고가 0이라는 사실만으로 초과 판매가 없었다고 결론을 내릴 수 있을까요?
 
-실행기 계획 · 출력 대조 5 / 실행 후 직접 확인 4 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+실행기 계획 · 출력 대조 6 / 실행 후 직접 확인 4 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
 
 </details>
 
@@ -290,6 +292,58 @@ worker. 가져감: .,.
 ```
 
 세 워커가 서로 기다리지 않고 **겹치지 않는** 작업을 가져갑니다. `SKIP LOCKED`는 잠긴 행을 건너뛰므로 "전체 데이터를 정확히 세는" 용도로는 쓰지 않습니다.
+
+<a id="order-stock"></a>
+
+### LAB 3-6. 마지막 한 권을 열 명이 샀는데 재고는 왜 0일까?
+
+고객 7번부터 16번까지 각자 요청 번호 B로 `BOOK` 한 권을 주문합니다. 고객이 다르므로 모두 유효한 요청입니다. `READ COMMITTED`에서 매번 재고를 한 권으로 되돌린 뒤 세 가지 방식으로 같은 경쟁을 만듭니다.
+
+| 방식 | 두 번째 구매자가 잠금 대기를 마치면 |
+| --- | --- |
+| `stale` · 미리 읽은 값으로 덮어쓰기 | 열 명 모두 재고 1을 미리 읽었습니다. 이미 계산한 `1 - 1`을 다시 기록합니다. |
+| `conditional` · 조건부 갱신 | 갱신된 행에서 `available >= 1`을 다시 확인합니다. 해당 행이 없으면 주문을 취소합니다. |
+| `locked` · 먼저 행 잠그기 | `FOR UPDATE`로 잠금을 얻은 뒤 최신 재고를 읽어 차감할지 결정합니다. |
+
+[주문 함수](../sql/orders/schema.sql)의 PL/pgSQL 코드에서 수량을 한 권으로 고정한 부분입니다. 두 방식 모두 주문 등록과 재고 차감, 결제 대기 기록을 한 트랜잭션 안에서 처리합니다.
+
+```sql
+-- conditional
+UPDATE stock SET available = available - 1
+WHERE sku = 'BOOK' AND available >= 1;
+
+-- locked · 주문 함수 안에서 잠근 뒤 읽은 수량을 사용
+SELECT available INTO STRICT remaining FROM stock WHERE sku = 'BOOK' FOR UPDATE;
+UPDATE stock SET available = remaining - 1
+WHERE sku = 'BOOK' AND remaining >= 1;
+```
+
+[공통 준비](../learning-path.md#order-lab) 후 실행합니다. [구매자별 SQL](../sql/orders/buyers.sql)에서 읽기와 갱신의 순서를 바꿔 볼 수 있습니다. `stale`은 잘못된 동작을 관찰하기 위해 모든 연결이 재고를 읽을 때까지 기다렸다가 동시에 갱신을 시작합니다.
+
+```bash
+pg_orders stock
+```
+
+<!-- lab: expect -->
+```text
+stale | created=10 sold_out=0 stock=0 excess=9
+conditional | created=1 sold_out=9 stock=0 excess=0
+locked | created=1 sold_out=9 stock=0 excess=0
+conditional | clients=10 committed=200
+locked | clients=10 committed=200
+```
+
+세 방식 모두 마지막 재고가 0입니다. 첫 줄은 주문이 10건이고 초과 판매가 9권입니다. `CHECK (available >= 0)`도 위반하지 않았습니다. **초기 재고 = 승인한 수량 합계 + 남은 재고**를 검산해야 이 오류를 찾을 수 있습니다.
+
+**조건 하나 바꾸기**　`pg_orders stock 10 3`으로 재고만 세 권으로 늘리세요. 잘못된 방식은 열 건을 승인하고 재고가 두 권이라고 표시합니다. 나머지 두 방식은 세 건만 승인하고 일곱 건은 품절 처리합니다. 인자는 구매자 수와 재고 수이며 각각 1~30, 1~구매자 수입니다.
+
+#### 속도를 비교할 때는 품절을 제외합니다
+
+출력의 마지막 두 줄은 별도 측정입니다. 같은 상품에 충분한 재고를 넣고 연결 열 개가 각 20건을 처리합니다. `tps`는 초당 완료 트랜잭션 수, `p50_ms`와 `p95_ms`는 처리 시간의 중앙값과 95백분위수입니다. [실측표와 측정 조건](../labs/validation.md#order-benchmark)에서 동시 연결 수에 따라 결과가 어떻게 달라지는지 비교하세요.
+
+한 행의 수량만 검사한다면 조건부 갱신 한 문장으로 판단할 수 있습니다. 잠근 행을 읽고 추가 결정을 내려야 한다면 먼저 잠그는 방식도 검토하세요. 이 실험은 두 방식 모두 서버 안의 함수로 실행하므로 앱과 DB 사이에 요청을 한 번 더 보내는 비용은 포함하지 않습니다.
+
+[다음 실험 · M14](../advanced/07-production-and-capstone.md#order-payments)에서는 재고 10권과 요청 30건을 사용합니다. 주문 재시도가 안전해도 결제 응답이 사라지면 어떤 문제가 남을까요?
 
 ### 정리
 

@@ -25,7 +25,7 @@ PostgreSQL은 SQL 요청을 계획하고 실행하며, 여러 세션의 변경�
 | 04 | planner·index: 추정한 행 수가 접근 경로 선택에 영향을 준다 | [설명 4](04-planner-and-indexes.md) |상관 데이터·통계·복합 인덱스를 바꾸고 EXPLAIN 비교 — [실습으로 이동](04-planner-and-indexes.md) | estimated/actual rows, buffer와 쓰기 비용 | 수동 절차 |
 | 05 | 실행·유지보수: sort·HOT·vacuum은 자원과 가시성의 영향을 받는다 | [설명 5](05-executor-and-maintenance.md) |sort spill과 긴 snapshot 실험을 하나씩 수행 — [실습으로 이동](05-executor-and-maintenance.md) | temp I/O, HOT 조건, 정리 전후 상태 | 수동 절차 |
 | 06 | 복원·복제: 백업 파일과 읽을 수 있는 복구본은 다르다 | [설명 6](06-recovery-and-replication.md) |먼저 별도 DB 논리 복원; 이후 별도 토폴로지의 PITR·복제 명세 수행 — [실습으로 이동](06-recovery-and-replication.md) | 원본/복구본 정답 일치, 복제 위치·손실 구간 | 수동 절차 + 별도 환경 |
-| 07 | 운영·소스 연구: 증상에서 원인 가설로 좁힌다 | [설명 7](07-production-and-capstone.md) |읽기 전용 조사 → 최소 권한 실험 → 한 현상의 소스 추적 — [실습으로 이동](07-production-and-capstone.md) | 관측·반례·변경 전후 결과와 미니 캡스톤 | 수동 절차 + 직접 구현 |
+| 07 | 운영·소스 연구: 증상에서 원인 가설로 좁힌다 | [설명 7](07-production-and-capstone.md) |읽기 전용 조사 → 최소 권한 실험 → 한 현상의 소스 추적 — [실습으로 이동](07-production-and-capstone.md) | 관측·반례와 [주문·재고·결제 검산](07-production-and-capstone.md#order-payments) | 실행 예제 + 직접 확장 |
 
 ## 4. 어디까지 제공되는가
 
