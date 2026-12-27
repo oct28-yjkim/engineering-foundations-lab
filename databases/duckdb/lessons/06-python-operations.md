@@ -1,6 +1,6 @@
 # 06. Python 연동과 운영·장애 훈련 — 실제로 쓰다 막히는 지점들
 
-[← 05 메모리·대용량](05-memory.md) · [학습 순서](../learning-path.md) · [코스 개요](../README.md)
+[← 05 메모리·대용량](05-memory.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [코스 개요](../README.md) · [다음 07 파일 세대 →](07-objects-and-files.md)
 
 [용어 사전](../glossary.md) · [공식 문서: Python API](https://duckdb.org/docs/2.0/clients/python/overview) · [Python 2.0 마이그레이션](https://duckdb.org/docs/2.0/clients/python/migration)
 
@@ -85,12 +85,29 @@ sequenceDiagram
     P->>D: con.sql("... JOIN targets ...").df()
     D->>D: Binder: targets라는 테이블이 DB에 없음
     D->>V: 호출한 곳의 변수 중 targets 찾기
-    V-->>D: pandas DataFrame (열 배열 그대로)
+    V-->>D: pandas DataFrame의 열
     D->>D: DataFrame 열을 vector로 직접 읽어 조인·집계
     D-->>P: 결과를 새 DataFrame으로
 ```
 
-DataFrame을 DB로 "가져오는" 단계가 없습니다. 열 배열을 그대로 읽기 때문에 수백만 행 DataFrame도 즉시 SQL을 걸 수 있습니다.
+DataFrame을 미리 테이블로 복사하지 않고 SQL에서 참조합니다. 열의 타입과 물리적 표현에 따라 읽는 중 값 변환이 필요할 수 있습니다.
+
+### Python에서 읽고 쓰는 경계 찾기
+
+LAB 6-1의 `targets`는 도시별 목표액 네 건을 담은 pandas 객체입니다. `orders` 100만 건과 어디서 만나고, 어떤 결과가 Python에 돌아오는지 따라가 보세요.
+
+| 단계 | 어떤 일이 일어나나요? | 확인 방법 |
+| --- | --- | --- |
+| 입력 연결 | replacement scan은 SQL에서 찾지 못한 이름을 Python 변수에서 찾습니다. `con.register('goals', targets)`로 이름을 명시할 수도 있습니다. | `con.unregister('goals')`로 등록을 해제하면 그 이름으로 조회할 수 있는지 확인합니다. |
+| 엔진 안에서 처리 | DuckDB가 주문과 목표액을 도시로 조인하고 집계합니다. pandas·Arrow의 데이터 형식에 따라 버퍼를 공유하거나 변환합니다. | 조인 전 목표액이 도시별 한 건인지 확인하세요. 중복 키가 있으면 매출도 중복될 수 있습니다. |
+| 결과 받기 | `.df()`와 `.to_arrow_table()`은 전체 결과를 받습니다. `.to_arrow_reader()`로 배치별 소비도 가능합니다. | 매출표는 네 행이고 별도 gold 고객 조회는 333행입니다. 입력 100만 행을 Python으로 옮길 필요가 없습니다. |
+| 결과 보존 | `CREATE TABLE saved_goals AS SELECT * FROM goals`를 등록 해제 전에 실행하면 현재 DB에 값이 복사됩니다. | 파일 DB에서 연결을 닫고 다시 연 뒤 `saved_goals`를 조회합니다. |
+
+**여러 행을 쓸 때**는 이미 표 형태인 입력을 `INSERT INTO … SELECT`로 한 번에 넘길 수 있습니다. 앱에서 한 행씩 도착하면 Appender가 모아서 보냅니다. 버퍼를 비우는 `flush`와 명시적 트랜잭션을 확정하는 `COMMIT`은 역할이 다릅니다. 다른 연결의 관측 시점은 [03강](03-transactions.md)과 같습니다.
+
+**어디로 연결할까요?** Python·JDBC·ODBC는 응용 프로그램이 DuckDB를 호출하는 방법입니다. DuckDB가 다른 DB의 데이터를 읽게 하려면 [08강의 SQLite 연결과 분리](08-connectors.md)를 실습하세요. `unregister`와 `DETACH` 후에도 어떤 사본이 남는지 같은 원리로 설명할 수 있습니다.
+
+[Python의 SQL 입력과 출력](https://duckdb.org/docs/2.0/clients/python/overview) · [Appender](https://duckdb.org/docs/current/data/appender)
 
 ## 4. 기능 한눈에
 
@@ -148,9 +165,11 @@ arrow rows: 333 schema: ['customer_id', 'name', 'grade']
 execute().fetchone(): (1000000,)
 relation.fetchone(): Relations no longer have fetchone()
 events: [(1, 'signup'), (2, 'login'), (3, 'purchase')]
+after unregister: ['saved_goals']
+saved goals: (4, 49500000000)
 ```
 
-[pandas_arrow.py](../labs/pandas_arrow.py)에서 `targets`는 DB 테이블이 아니라 Python 변수인데 SQL에서 그대로 조인된 것을 확인합니다.
+[pandas_arrow.py](../labs/pandas_arrow.py)에서 `targets`는 Python 변수로 조인됩니다. 마지막 실험은 별도 임시 DB에 `goals`를 등록한 뒤 `saved_goals`로 복사합니다. 등록을 해제하면 `SHOW TABLES`에 사본만 남습니다. 파일을 닫고 읽기 전용으로 다시 열어 네 도시의 목표액 합계 49,500,000,000을 검산합니다.
 
 ### 장애 훈련
 
@@ -219,7 +238,7 @@ SELECT line, column_name, csv_line FROM reject_errors;
 
 <!-- lab: expect-fail -->
 ```sql
--- 증상 재현: 메모리 DB 상황(임시 폴더 없음) + 작은 한도
+-- 증상 재현: 임시 저장을 명시적으로 끔 + 작은 한도
 SET temp_directory = '';
 SET memory_limit = '100MB';
 SELECT k, sum(amount) AS s FROM (SELECT order_id + i * 1000000 AS k, amount FROM orders, range(10) r(i))
@@ -367,6 +386,6 @@ DROP TABLE lab67_sorted;
 
 ---
 
-[← 05 메모리·대용량](05-memory.md) · [학습 순서](../learning-path.md) · [코스 개요](../README.md)
+[← 05 메모리·대용량](05-memory.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [코스 개요](../README.md) · [다음 07 파일 세대 →](07-objects-and-files.md)
 
 다음 강의는 [파일을 하나 더 썼더니 매출이 왜 늘었을까?](07-objects-and-files.md)입니다.

@@ -1,6 +1,6 @@
 # 04. 외부 파일 딥다이브 — CSV·Parquet·JSON을 가져오지 않고 바로 쿼리
 
-[← 03 트랜잭션·동시성](03-transactions.md) · [학습 순서](../learning-path.md) · [다음: 05 메모리·대용량 →](05-memory.md)
+[← 03 트랜잭션·동시성](03-transactions.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음: 05 메모리·대용량 →](05-memory.md)
 
 [용어 사전](../glossary.md) · [공식 문서: Data Import](https://duckdb.org/docs/2.0/data/overview) · [Parquet](https://duckdb.org/docs/2.0/data/parquet/overview)
 
@@ -91,6 +91,23 @@ sequenceDiagram
 
 - 3단계: **파일을 열지도 않고** 폴더 이름만으로 4개 중 3개를 제외합니다.
 - 5~6단계: 01강의 zonemap과 같은 원리가 Parquet 파일 안에서도 적용됩니다.
+
+### 같은 조회인데 왜 읽는 양이 달라질까요?
+
+| 입력 | 데이터를 찾고 해석하는 순서 | LAB에서 확인할 근거 |
+| --- | --- | --- |
+| CSV | 표본으로 구분자·따옴표·헤더·열 타입을 추정하고, 텍스트에서 행과 필드 경계를 찾아 값을 변환합니다. | `sniff_csv` 결과를 실제 파일과 대조합니다. 앞부분의 숫자 뒤에 문자가 오면 명시할 타입과 오류 행 처리 방식을 정합니다. |
+| JSON | 객체의 키와 값으로 구조를 추론합니다. 중첩 객체와 배열은 STRUCT와 LIST로 읽을 수 있습니다. | 객체 한 건을 읽은 뒤 배열을 `unnest`하면 행 수가 어떻게 변하는지 확인합니다. |
+| Parquet | 파일 끝의 메타데이터에서 열별 위치와 통계를 읽습니다. 필요한 열 조각만 요청하고 조건과 겹치지 않는 row group은 생략할 수 있습니다. | `parquet_metadata`의 범위와 실제 필터를 대조합니다. 통계가 없거나 범위가 겹치면 추가로 읽어야 합니다. |
+| Hive 디렉터리 | 경로의 `key=value`를 열로 해석합니다. 해당 열의 조건으로 파일 후보부터 좁힙니다. | `Scanning Files: 1/4`는 파일 선택 결과입니다. 그 한 파일 안에서 다시 행 그룹을 거를 수도 있습니다. |
+
+원격 Parquet도 리더와 전송 계층을 구분하세요. `httpfs`가 HTTP 범위 요청으로 필요한 바이트만 받을 수 있는지는 서버의 지원에 달려 있습니다. 브라우저에서 다른 출처의 URL을 읽을 때는 CORS 허용도 필요합니다. 원격 DB의 필터 처리 여부는 [08강의 커넥터별 실행 위치](08-connectors.md)에서 따로 확인합니다.
+
+### 어떤 명령이 값을 복사할까요?
+
+파일을 참조하는 뷰는 조회할 때 파일이 필요합니다. CTAS는 그 순간의 결과를 새 표에 담습니다. `COPY … FROM`은 기존 표로 적재하고 `COPY … TO`는 별도 파일을 생성합니다. [브라우저에서 내보내는 시점 바꾸기](https://oct28-yjkim.github.io/engineering-foundations-lab/databases/duckdb/labs/engine.html#files)로 파일을 먼저 썼을 때와 표를 수정한 후 썼을 때를 비교하세요. 원본 CSV는 두 경우 모두 680입니다. 여섯 행을 그대로 유지해도 Parquet 합계는 680 또는 730입니다.
+
+[Parquet 읽기와 필터 적용](https://duckdb.org/docs/2.0/data/parquet/overview) · [CSV 형식 추론](https://duckdb.org/docs/2.0/data/csv/auto_detection)
 
 ## 4. 기능 한눈에
 
@@ -299,4 +316,4 @@ SELECT count(*) FROM 'https://blobs.duckdb.org/data/taxi_2019_04.parquet';
 
 ---
 
-[← 03 트랜잭션·동시성](03-transactions.md) · [학습 순서](../learning-path.md) · [다음: 05 메모리·대용량 →](05-memory.md)
+[← 03 트랜잭션·동시성](03-transactions.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음: 05 메모리·대용량 →](05-memory.md)

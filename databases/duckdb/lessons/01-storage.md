@@ -1,6 +1,6 @@
 # 01. 저장 구조 딥다이브 — 파일 하나 안의 블록·row group·열 세그먼트
 
-[← 00 전체 구조](00-overview-first-query.md) · [학습 순서](../learning-path.md) · [다음: 02 실행 엔진 →](02-execution.md)
+[← 00 전체 구조](00-overview-first-query.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음: 02 실행 엔진 →](02-execution.md)
 
 [용어 사전](../glossary.md) · [공식 문서: Storage](https://duckdb.org/docs/2.0/internals/storage)
 
@@ -89,6 +89,22 @@ sequenceDiagram
 
 **zonemap은 데이터가 정렬돼 있을 때만 효과가 큽니다.** 날짜가 row group마다 뒤섞여 있으면 모든 row group의 min/max가 전 기간을 덮어서 하나도 건너뛰지 못합니다. LAB 1-4에서 직접 비교합니다.
 
+### 읽지 않아도 되는 데이터는 어떻게 판단할까요?
+
+LAB 1-4의 `SELECT sum(amount) … WHERE order_date >= DATE '2025-06-01'`을 예로 들어 봅니다.
+
+1. **열 선택**. 출력에 쓰는 `amount`와 조건을 판정할 `order_date`가 필요합니다. 고객 이름처럼 둘 다에 쓰지 않는 열은 스캔에서 뺄 수 있습니다.
+2. **범위로 제외**. 통계의 최댓값이 5월 31일이면 그 구간에는 통과할 행이 없습니다. 최댓값이 6월 1일이면 경계값을 포함하므로 제외할 수 없습니다. 최솟값이 6월 1일 이상인 구간도 NULL과 현재 트랜잭션에서 보이는 행을 고려합니다.
+3. **남은 행 검사**. 필요한 열을 실행 단위로 읽고 조건에 맞는 위치를 골라 합계에 넘깁니다. 저장 단위인 row group의 기본 크기 122,880행과 연산 단위인 벡터의 최대 2,048행을 구분하세요. 한 그룹의 마지막 벡터에는 몇 행만 들어갈 수도 있습니다.
+
+[여섯 주문에서 금액 조건 바꾸기](https://oct28-yjkim.github.io/engineering-foundations-lab/databases/duckdb/labs/engine.html#read)에서 100 이상인 행의 **0부터 센 위치**는 `[0, 2, 4]`입니다. 선택 벡터(selection vector)는 이런 위치 목록으로 다음 연산이 참조할 값을 가리킬 수 있습니다. 150 이상으로 바꾸면 3번과 5번 주문만 남고 합계가 470에서 350으로 바뀝니다. 화면은 필터를 통과한 주문을 표시합니다. 실제로 생략한 저장 구간 수는 아래 LAB의 `Row Groups Scanned`에서 확인하세요.
+
+### 언제 인덱스로 찾을까요?
+
+날짜 범위를 넓게 읽을 때는 열 스캔과 zonemap이 유리합니다. 반면 `WHERE id = 42`처럼 찾을 행이 극히 적고 해당 열에 단일 열 ART(Adaptive Radix Tree) 인덱스가 있으면 키를 따라 행 위치를 찾는 인덱스 스캔도 후보입니다. DuckDB의 기본 기준은 `max(2048, 0.001 × 테이블 행 수)`입니다. 100만 행에서는 2,048행입니다. 이 기준만으로 사용을 확정할 수는 없습니다. 조건 형태(동등 비교·`IN`), 인덱스 구성과 실제 계획의 스캔 종류를 함께 보세요.
+
+[공식 인덱스 선택 기준](https://duckdb.org/docs/2.0/guides/performance/indexing) · [벡터와 선택 위치](https://duckdb.org/docs/current/internals/vector)
+
 ## 4. 기능 한눈에
 
 | 기능 | 명령 |
@@ -112,7 +128,7 @@ sequenceDiagram
 
 **마무리 질문** 250,000행 테이블은 row group 몇 개로 저장될까요?
 
-실행기 계획 · 출력 대조 1 / 실행 후 직접 확인 9 / 기본 제외 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+실행기 계획 · 출력 대조 2 / 실행 후 직접 확인 9 / 기본 제외 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
 
 </details>
 
@@ -224,7 +240,27 @@ SELECT sum(amount) FROM orders_sorted WHERE order_date >= DATE '2025-06-01';
 | orders | `Row Groups Scanned: 9 / 9` (하나도 못 건너뜀) |
 | orders_sorted | `Row Groups Scanned: 4 / 9` (앞쪽 5개 건너뜀) |
 
-**DuckDB에는 분석용 B-tree 인덱스를 따로 만들 필요가 거의 없습니다.** 자주 거르는 열(날짜 등) 순서로 넣는 것이 인덱스 역할을 합니다.
+정렬로 행 그룹의 범위가 좁아지면 별도의 인덱스를 생성하지 않아도 더 많이 건너뛸 수 있습니다.
+
+### LAB 1-4 추가 실험. 같은 인덱스로 한 건과 절반 찾기
+
+0부터 999,999까지 정렬된 임시 표에 ART 인덱스를 만듭니다. 한 행을 찾을 때와 50만 행을 찾을 때 각각 어떤 스캔이 나올지 예상하세요.
+
+```sql
+CREATE TEMP TABLE scan_keys AS SELECT i AS id FROM range(1000000) AS r(i);
+CREATE INDEX scan_keys_idx ON scan_keys(id);
+EXPLAIN ANALYZE SELECT sum(id) FROM scan_keys WHERE id = 42;
+EXPLAIN ANALYZE SELECT sum(id) FROM scan_keys WHERE id >= 500000;
+DROP TABLE scan_keys;
+```
+
+<!-- lab: expect -->
+```text
+Type: Index Scan
+Type: Sequential Scan
+```
+
+첫 쿼리는 인덱스로 위치를 찾았습니다. 둘째는 같은 인덱스가 있어도 행 그룹 통계로 앞쪽을 건너뛰고 나머지를 순차로 읽었습니다. 이 비교에서는 조건의 모양과 일치하는 행 수가 함께 변합니다. 2.0.1에서 두 번째 계획의 `Row Groups Scanned`는 `5 / 9`였습니다.
 
 ### LAB 1-5. 지워도 파일이 안 줄어든다
 
@@ -264,7 +300,7 @@ CHECKPOINT;
 | zonemap은 정렬에 의존 | 뒤섞인 데이터는 건너뛰기 효과 없음 | 적재 시 `ORDER BY 날짜` 등 자주 거르는 열로 정렬 |
 | 압축은 체크포인트 때 결정 | 방금 넣은 데이터는 아직 WAL·메모리에 비압축 | 대량 적재 뒤 `CHECKPOINT` |
 | 블록 크기는 파일 생성 때 고정 | 이후 변경 불가 | 기본값(256KB) 사용 |
-| ART 인덱스는 메모리를 많이 씀 | `PRIMARY KEY`·`UNIQUE`가 있으면 적재가 느려지고 메모리 사용 증가 | 분석 테이블은 제약 없이, 중복 검사는 쿼리로 |
+| ART 인덱스는 메모리를 많이 씀 | `PRIMARY KEY`·`UNIQUE`가 있으면 적재가 느려지고 메모리 사용 증가 | 키의 무결성 요구와 적재 비용을 함께 검토 |
 
 ## 7. 문제 해결
 
@@ -296,4 +332,4 @@ CHECKPOINT;
 
 ---
 
-[← 00 전체 구조](00-overview-first-query.md) · [학습 순서](../learning-path.md) · [다음: 02 실행 엔진 →](02-execution.md)
+[← 00 전체 구조](00-overview-first-query.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음: 02 실행 엔진 →](02-execution.md)

@@ -1,6 +1,6 @@
 # 03. 트랜잭션·WAL·동시성 딥다이브 — 누가 언제 쓸 수 있나
 
-[← 02 실행 엔진](02-execution.md) · [학습 순서](../learning-path.md) · [다음: 04 외부 파일 →](04-external-data.md)
+[← 02 실행 엔진](02-execution.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음: 04 외부 파일 →](04-external-data.md)
 
 [용어 사전](../glossary.md) · [공식 문서: Concurrency](https://duckdb.org/docs/2.0/connect/concurrency) · [Transactions](https://duckdb.org/docs/2.0/sql/statements/transactions)
 
@@ -91,13 +91,13 @@ sequenceDiagram
     TM->>TM: 충돌 검사 통과
     TM->>W: 변경 내용 추가 기록 + fsync
     TM-->>A: 커밋 완료
-    Note over W: WAL이 16MB를 넘거나<br/>CHECKPOINT 또는 정상 종료 시
+    Note over W: 설정한 WAL 기준에 도달하거나<br/>CHECKPOINT 또는 정상 종료 시
     TM->>F: 변경된 row group을 새 블록에 쓰기
     TM->>W: WAL 비우기 (파일 삭제)
 ```
 
-- **커밋이 끝났다 = WAL에 기록됐다**입니다. 본 파일 반영은 나중입니다.
-- 프로세스가 체크포인트 전에 죽으면, 다음에 파일을 열 때 WAL을 처음부터 다시 적용(replay)합니다.
+- 그림은 파일 DB에서 소량의 UPDATE를 WAL로 보호하는 경우입니다. 커밋과 체크포인트는 서로 다른 단계입니다.
+- 프로세스가 체크포인트 전에 죽으면, 다음에 파일을 열 때 남아 있는 WAL에서 커밋된 변경을 다시 적용(replay)합니다.
 
 ### 쓰기 충돌
 
@@ -118,6 +118,23 @@ sequenceDiagram
 ```
 
 DuckDB는 잠금을 걸고 **기다리지 않습니다.** 충돌을 발견하면 바로 실패시키고(낙관적), 재시도는 프로그램이 합니다. PostgreSQL·MySQL처럼 행 잠금 대기·교착 상태(deadlock)가 생기지 않는 대신, 같은 행을 자주 동시에 고치는 OLTP 업무에는 맞지 않습니다.
+
+### 쓰기 경로를 작업별로 따라가기
+
+| 요청 | 엔진 안에서 바뀌는 것 | 확인할 것 |
+| --- | --- | --- |
+| `INSERT … VALUES` | 대상 열에 맞춰 타입과 제약 조건을 검사하고 새 행을 현재 트랜잭션의 변경분에 추가합니다. | 커밋 전 다른 연결에서 행 수가 늘었나요? |
+| `COPY … FROM`, `INSERT … SELECT`, `CREATE TABLE … AS` | 리더나 SELECT가 만드는 행 묶음을 테이블 저장 형식으로 적재합니다. 대량 추가에서는 완성한 row group을 압축해 디스크 블록에 미리 쓸 수 있습니다. | 새 표가 필요한지, 기존 표에 추가할지 먼저 결정합니다. |
+| `UPDATE` | 조건을 통과한 행의 열 값을 변경합니다. 일반적인 값 수정은 이전 버전을 복원할 정보를 남깁니다. 인덱스가 걸린 열 등의 갱신은 기존 행 삭제와 새 행 삽입으로 처리될 수 있습니다. | 같은 행을 두 연결이 갱신하면 어떤 요청이 실패하나요? |
+| `DELETE` | 삭제 정보를 표시합니다. 이전 스냅샷이 필요로 하는 값은 즉시 없애지 않습니다. | 조회 행 수와 DB 파일 크기가 같이 줄었나요? |
+
+**읽는 쪽의 판단**. MVCC는 현재 트랜잭션의 변경과 스냅샷에서 볼 수 있는 커밋을 기준으로 값을 돌려줍니다. [두 연결로 쓰기 실험](https://oct28-yjkim.github.io/engineering-foundations-lab/databases/duckdb/labs/engine.html#write)에서 A가 120을 170으로 바꾸면 같은 순간 A는 170을, B는 120을 봅니다. A가 롤백하면 B의 다음 조회는 120, 커밋하면 170입니다. 여기서는 B의 각 SELECT가 새 트랜잭션입니다. B가 이미 읽은 명시적 트랜잭션을 유지하면 기존 스냅샷을 계속 봅니다.
+
+**쓰는 쪽의 판단**. 같은 행에 양립할 수 없는 변경이 있으면 낙관적 동시성 제어가 충돌을 알립니다. 실패한 트랜잭션을 롤백한 뒤, 새로 읽은 값으로 계산부터 다시 해야 합니다. 예전 잔액에서 계산한 최종값만 덮어쓰면 다른 변경을 잃을 수 있습니다.
+
+**파일에 남기는 시점**. 파일 DB는 복구에 필요한 변경을 WAL에 남깁니다. 대량 적재로 이미 쓴 블록은 참조 정보를 기록할 수 있어 WAL 크기가 입력 CSV 크기와 일치할 필요가 없습니다. 체크포인트는 커밋된 상태를 본 파일에 정리하고 불필요해진 로그를 줄입니다. 롤백은 진행 중인 변경을 취소합니다. 브라우저 실습은 값이 보이는 시점을 검증합니다. 디스크 복구는 아래 `crash.py` 실험과 [08강 재개방 검사](08-connectors.md)로 따로 확인하세요.
+
+[DuckDB의 버전 관리와 대량 쓰기](https://duckdb.org/2024/10/30/analytics-optimized-concurrent-transactions) · [Appender의 버퍼와 트랜잭션](https://duckdb.org/docs/current/data/appender)
 
 ## 4. 기능 한눈에
 
@@ -259,7 +276,7 @@ ls -l shop.duckdb*                   # CLI가 정상 종료하며 체크포인�
 | 시점 | 예상 |
 | --- | --- |
 | crash.py 직후 | `shop.duckdb.wal`이 수 KB로 남음 |
-| 다시 열어 조회 | `1001 | 424242` — 커밋된 데이터가 WAL replay로 살아남 |
+| 다시 열어 조회 | `1001 \| 424242` — 커밋된 데이터가 WAL replay로 살아남 |
 | CLI 종료 후 | `.wal` 파일 없음 |
 
 **절대 하지 말 것:** `.wal` 파일만 지우거나 `.duckdb` 파일만 복사하기. 커밋된 변경을 잃습니다. 백업은 프로세스를 닫은 뒤(또는 `CHECKPOINT` 뒤) 하거나 `EXPORT DATABASE`를 씁니다.
@@ -299,7 +316,7 @@ duckdb -connect
 | 쓰기 프로세스는 하나 | 웹 서버 워커 여러 개가 각자 파일을 열면 잠금 오류 | 프로세스 하나가 소유하고 나머지는 그 프로세스에 요청, 또는 Quack 서버 |
 | 충돌은 기다리지 않고 실패 | 같은 행 동시 수정이 잦으면 실패·재시도가 반복 | 쓰기를 한 곳으로 모으기, 재시도 로직 |
 | 오류 난 트랜잭션은 사용 불가 | 이후 모든 문장이 `Current transaction is aborted` | `ROLLBACK` 후 재실행 |
-| 커밋 = WAL 기록 | `.wal`만 따로 잃으면 최근 커밋 손실 | `.duckdb`와 `.wal`을 같이 다루기, 백업 전 `CHECKPOINT` |
+| 체크포인트 전 WAL 보존 | `.wal`만 따로 잃으면 최근 커밋 손실 | `.duckdb`와 `.wal`을 같이 다루기, 백업 전 `CHECKPOINT` |
 | NFS·네트워크 드라이브 | OS 파일 잠금이 제대로 안 돼 손상 위험 | 로컬 디스크에 두기 |
 | 긴 읽기 트랜잭션 | 옛 버전을 오래 보관해 메모리 증가, 체크포인트 지연 | 분석 쿼리는 자동 커밋으로, 트랜잭션은 짧게 |
 
@@ -329,4 +346,4 @@ duckdb -connect
 
 ---
 
-[← 02 실행 엔진](02-execution.md) · [학습 순서](../learning-path.md) · [다음: 04 외부 파일 →](04-external-data.md)
+[← 02 실행 엔진](02-execution.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음: 04 외부 파일 →](04-external-data.md)

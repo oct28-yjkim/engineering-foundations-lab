@@ -15,14 +15,16 @@
 
 [코스 개요](../README.md) · [학습 순서](../learning-path.md)
 
-모든 LAB은 **bash**에서 실행합니다. Ubuntu 22.04/24.04, Amazon Linux 2023에서 같은 명령을 씁니다. 서버·Docker·계정 설정은 필요 없습니다.
+[브라우저 실습](https://oct28-yjkim.github.io/engineering-foundations-lab/databases/duckdb/labs/engine.html)은 별도 설치 없이 바로 시작합니다. 첫 실행 때 jsDelivr에서 DuckDB-Wasm을 내려받습니다. 인터넷 연결과 WebAssembly를 지원하는 브라우저가 필요합니다. 입력은 페이지가 준비하는 예제 여섯 건입니다. 새로고침하면 변경이 사라집니다.
+
+로컬 LAB은 **bash**에서 시작합니다. Ubuntu 22.04/24.04, Amazon Linux 2023에서 같은 명령을 씁니다. 서버·Docker·계정 설정은 필요 없습니다.
 
 | 준비물 | 최소 | 권장 |
 | --- | --- | --- |
 | CPU | 2코어 | 4코어 이상 (병렬 실습 비교) |
 | 메모리 | 2GB | 4GB 이상 |
 | 디스크 | 2GB 여유 | 05강 spill 실습용 5GB 여유 |
-| 인터넷 | 설치 때만 | 04강 원격 파일·03강 서버 모드(선택) |
+| 인터넷 | 설치 때만 | 04강 원격 파일·03강 서버 모드·08강 SQLite 확장 설치(선택) |
 
 EC2라면 `t3.medium`(2 vCPU, 4GB)으로 충분합니다. 온디맨드 서울 리전 기준 시간당 약 0.05달러 수준이며 실습 후 중지하면 EBS 요금만 남습니다. 정확한 금액은 [EC2 요금](https://aws.amazon.com/ec2/pricing/on-demand/)에서 확인합니다.
 
@@ -46,7 +48,7 @@ pip로 받아도 같은 CLI입니다: `pip install duckdb-cli==2.0.1`(저장소 
 
 ## 2. Python 패키지 (선택)
 
-03강 LAB 3-3·3-4, 06강 LAB 6-1에서 씁니다. DuckDB 2.0 Python 패키지는 **Python 3.11 이상**이 필요합니다.
+03강 LAB 3-3·3-4, 06강 LAB 6-1, 07·08강 로컬 실습에서 씁니다. DuckDB 2.0 Python 패키지는 **Python 3.11 이상**이 필요합니다.
 
 ```bash
 # Ubuntu 24.04 (python3 = 3.12)
@@ -88,12 +90,14 @@ lab_down && lab_up     # 작업 폴더를 지우고 처음 상태로
 | [conflict.py](conflict.py) | 03강 LAB 3-3: 스냅샷과 쓰기 충돌 |
 | [crash.py](crash.py) | 03강 LAB 3-4: 강제 종료 후 WAL 복구 |
 | [pandas_arrow.py](pandas_arrow.py) | 06강 LAB 6-1: pandas·Arrow 연동, 2.0 API 변경 |
+| [브라우저 실습](https://oct28-yjkim.github.io/engineering-foundations-lab/databases/duckdb/labs/engine.html) | DuckDB-Wasm으로 여섯 주문의 읽기·집계·조인·정렬·쓰기·파일 처리 비교 |
+| [connectors.py](connectors.py) | 08강의 `plans`, `writes`, `files`, `sqlite` 검사 |
 | [env.sh](env.sh) | `lab_up`·`lab_check`·`lab_down`, 작업 폴더 변수 `DUCKDB_LAB` |
 | [lab.yaml](lab.yaml) | LAB 메타데이터(버전·검증 상태·CI) |
 
 ## 5. 검증 범위
 
-저장소 루트에서 공통 러너로 강의의 모든 `sql`·`bash` 블록을 실행하고 **예상 출력** 블록과 비교합니다. 강의마다 새 임시 폴더를 `DUCKDB_LAB`으로 잡고 `lab_up`부터 다시 하므로 학습자의 `~/duckdb-lab`은 건드리지 않습니다. 규격은 [LAB 표준](../../../foundations/lab-standard.md)입니다.
+저장소 루트에서 공통 러너로 강의의 실행 대상 `sql`·`bash` 블록을 실행합니다. **예상 출력** 표시가 있는 블록은 출력까지 비교합니다. 강의마다 새 임시 폴더를 `DUCKDB_LAB`으로 잡고 `lab_up`부터 다시 하므로 학습자의 `~/duckdb-lab`은 건드리지 않습니다. 규격은 [LAB 표준](../../../foundations/lab-standard.md)입니다.
 
 ```bash
 python3 scripts/lab_run.py databases/duckdb            # 전체 강의
@@ -101,10 +105,11 @@ python3 scripts/lab_run.py databases/duckdb 03         # 03 강의만
 python3 scripts/lab_run.py databases/duckdb --list     # 실행 계획(건너뛰는 블록과 사유)
 ```
 
-| 항목 | 결과 (2026-12-06, DuckDB 2.0.1 CLI, Linux x86_64) |
+| 항목 | 결과 (2026-12-27, DuckDB 2.0.1, WSL2) |
 | --- | --- |
-| 00~06강 SQL·bash 블록 | 러너로 전체 통과(conflict.py·crash.py·pandas_arrow.py, 06강 잠금·백업 사건 포함) |
-| 대화형 CLI 진입, 03강 터미널 두 개 잠금, Quack 서버, 04강 원격 파일 | `skip` 마커(사유는 `--list`로 확인) |
+| 00~06강과 08강 실행 대상 블록 | 74개 통과, 실패·출력 불일치 0개 |
+| 대화형 CLI 진입, 03강 터미널 두 개 잠금, Quack 서버, 04강 원격 파일 등 | `skip` 사유는 `--list`로 확인 |
+| 07강 파일 세대와 08강 SQLite 연결 | 러너와 별도로 실행해 통과. [브라우저 12조건과 로컬 실측 기록](validation.md) |
 
 시간·크기 숫자(실행 시간, spill 양)는 CPU·디스크에 따라 달라집니다. 강의의 값은 4코어 환경의 예시입니다.
 
@@ -113,5 +118,6 @@ python3 scripts/lab_run.py databases/duckdb --list     # 실행 계획(건너뛰
 기본 과정 뒤에 진행합니다. 실행 전 예상한 값과 관측값을 나란히 적고, 두 값이 다르면 어느 단계에서 갈렸는지 설명하세요.
 
 - [07. 파일을 하나 더 썼더니 매출이 왜 늘었을까?](../lessons/07-objects-and-files.md)
+- [08. 커넥터를 쓰면 데이터는 어디에 남을까?](../lessons/08-connectors.md)
 
 [실습 준비와 실행](../../shared/db-practice/README.md) · [비교 과제](../../shared/db-practice/workbook.md) · [실측 기록](../../shared/db-practice/validation.md)

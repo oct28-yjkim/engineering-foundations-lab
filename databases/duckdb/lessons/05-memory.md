@@ -1,6 +1,6 @@
 # 05. 메모리·대용량 딥다이브 — 메모리보다 큰 데이터를 처리하는 법
 
-[← 04 외부 파일](04-external-data.md) · [학습 순서](../learning-path.md) · [다음: 06 Python·운영 →](06-python-operations.md)
+[← 04 외부 파일](04-external-data.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음: 06 Python·운영 →](06-python-operations.md)
 
 [용어 사전](../glossary.md) · [공식 문서: Memory Management](https://duckdb.org/docs/2.0/guides/performance/how_to_tune_workloads) · [Configuration](https://duckdb.org/docs/2.0/configuration/overview)
 
@@ -19,7 +19,7 @@
 | memory_limit | 책상 크기 | DuckDB가 데이터 블록 등을 관리하는 데 쓰는 메모리의 한도. 기본값은 물리 RAM의 80%입니다. |
 | Buffer Manager | 책상 정리 담당 | 블록을 메모리에 올리고, 자리가 없으면 안 쓰는 블록부터 내림 |
 | Spill (넘기기) | 책상이 꽉 차면 바닥 상자에 잠시 두기 | 중간 결과를 임시 파일에 쓰고 필요할 때 다시 읽음 |
-| temp_directory | 바닥 상자 위치 | 파일 DB는 기본 `<DB파일>.tmp/`, 메모리 DB는 기본 없음 |
+| temp_directory | 바닥 상자 위치 | 파일 DB는 기본 `<DB파일>.tmp/`, 메모리 DB는 기본 `.tmp` (2.0.1 CLI) |
 | 파이프라인 블로킹 연산 | 다 모아야 끝나는 작업 | 해시 집계, 해시 조인 build, 정렬, 윈도 함수 — 메모리를 많이 씀 |
 | Streaming 연산 | 흘려보내기만 하는 작업 | 필터, projection — 메모리를 거의 안 씀 |
 
@@ -65,9 +65,9 @@ flowchart LR
 | 삽입 순서 보존 | 스레드별로 결과를 순서대로 모아 둠 | `preserve_insertion_order = false`로 줄이기 |
 | 테이블 블록 캐시 | 최근 읽은 블록 | 버리고 필요하면 다시 읽음 (spill 아님) |
 
-## 3. 동작 흐름: 그룹 500만 개 집계를 100MB로
+## 3. 동작 흐름: 그룹 1,000만 개 집계를 100MB로
 
-**그림 5-3. 동작 흐름: 그룹 500만 개 집계를 100MB로**
+**그림 5-3. 동작 흐름: 그룹 1,000만 개 집계를 100MB로**
 
 ```mermaid
 sequenceDiagram
@@ -94,7 +94,19 @@ sequenceDiagram
     Note over T: 쿼리가 끝나면 임시 파일 삭제
 ```
 
-핵심은 **파티션 단위로 나눠서 한 번에 일부만 메모리에 두는 것**입니다. 그래서 전체 해시 테이블이 메모리보다 커도 끝까지 갑니다. 대신 디스크 쓰기·읽기만큼 느려집니다.
+핵심은 **파티션 단위로 나눠서 한 번에 일부만 메모리에 두는 것**입니다. 그래서 전체 해시 테이블이 메모리보다 커도 처리할 수 있습니다. 대신 디스크 쓰기·읽기만큼 느려집니다.
+
+### 같은 1,000만 행을 읽으면 필요한 메모리도 같을까요?
+
+도시 네 개의 매출만 구한다면 스캔한 묶음을 버려도 도시별 누적합을 유지할 수 있습니다. LAB 5-2에서는 `order_id`에 반복 번호마다 100만을 곱한 값을 더합니다. 모든 주문이 다른 키가 되어 **유지할 합계도 1,000만 개**입니다. 마지막 `LIMIT 3`은 돌려줄 결과 수를 줄입니다. 상위 세 그룹을 결정하려면 그 전에 각 그룹의 합계를 알아야 합니다.
+
+1. 스레드별 해시 테이블에 부분 결과를 모읍니다. 해시 값의 일부 비트를 사용해 같은 키가 같은 파티션으로 가도록 나눕니다(radix partitioning).
+2. 메모리가 부족해지면 버퍼 관리자가 당장 쓰지 않는 임시 블록을 디스크로 내릴 수 있습니다. 이후 파티션별로 읽어 같은 키의 부분 합계를 합칩니다. 사용할 디스크와 작업 중 유지할 최소 메모리가 필요합니다.
+3. `spill.json`에서 `total_bytes_spilled`(누적 쓰기량)와 `peak_temp_dir_size`(동시에 차지한 최대 공간)를 비교합니다. 같은 공간을 재사용할 수 있어 두 값은 다릅니다. 100MB는 버퍼 관리에 적용되는 설정이고 프로세스 전체의 최대 점유량은 별도로 관찰해야 합니다.
+
+**디스크 쓰기를 구분하세요.** 임시 블록은 현재 계산을 이어가기 위한 공간입니다. WAL은 커밋된 변경의 복구에 쓰이고, `COPY … TO`로 생성한 파일은 사용자가 정한 결과물입니다. 큰 SELECT만 실행해도 임시 파일이 생길 수 있는 이유입니다.
+
+[DuckDB의 외부 해시 집계](https://duckdb.org/2024/03/29/external-aggregation)
 
 ## 4. 기능 한눈에
 
@@ -139,7 +151,7 @@ WHERE name IN ('memory_limit', 'threads', 'temp_directory',
 ```
 
 ```bash
-free -h      # 물리 메모리와 물리 메모리와 memory_limit(약 80%) 비교
+free -h      # 물리 메모리와 memory_limit(약 80%) 비교
 ```
 
 ### LAB 5-2. 메모리를 100MB로 줄이고 큰 집계
@@ -215,7 +227,7 @@ Possible solutions:
 See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
 ```
 
-**오류 메시지가 해결책 목록을 직접 알려 줍니다.** 메모리 DB(`duckdb`만 실행)는 기본 임시 폴더가 없어서 이 상황이 기본값입니다. 메모리 DB로 큰 작업을 할 때는 `SET temp_directory = '/tmp/duckdb_tmp';`를 먼저 실행합니다.
+이 실험은 `SET temp_directory = '';`로 임시 저장을 직접 껐습니다. DuckDB 2.0.1 CLI의 메모리 DB에서 `SELECT current_setting('temp_directory');`로 확인한 기본 경로는 `.tmp`입니다. 메모리 DB도 임시 파일을 쓸 수 있습니다. 경로의 쓰기 권한과 여유 공간을 확인하세요.
 
 ### LAB 5-4. 스레드 수와 메모리
 
@@ -274,7 +286,7 @@ RESET memory_limit;
 | 제약 | 무슨 일이 생기나 | 어떻게 대비하나 |
 | --- | --- | --- |
 | memory_limit은 DuckDB 버퍼만 셈 | Python pandas 결과·OS 캐시는 별도라 프로세스 전체는 더 클 수 있음 | 컨테이너·EC2에서는 한도를 RAM의 50~60%로 |
-| 메모리 DB는 기본 spill 불가 | 큰 작업에서 바로 OOM | `temp_directory` 지정 |
+| 임시 저장을 끈 경우 | 큰 작업에서 바로 OOM | `temp_directory` 지정 |
 | 임시 폴더 위치 | 루트 디스크가 작으면 꽉 참 | 넉넉한 디스크(EC2 인스턴스 스토어·EBS)로 지정 |
 | 일부 연산은 spill이 제한적 | 아주 큰 `list()`·`string_agg()` 집계, 거대한 단일 그룹은 OOM 가능 | 쿼리 재작성, 단계별로 나누기 |
 | spill은 느림 | 디스크 속도만큼 느려짐 | 메모리를 늘리거나, 미리 줄여서(필터·집계) 처리 |
@@ -298,11 +310,11 @@ RESET memory_limit;
 <details><summary>답 보기</summary>
 
 1. 약 6.4GB(80%)입니다. pandas DataFrame은 DuckDB 한도 밖의 메모리를 쓰므로 둘을 합치면 RAM을 넘어 OS가 프로세스를 죽일 수 있습니다. 한도를 낮추거나 결과를 줄여서 받습니다.
-2. `SET temp_directory = '/tmp/duckdb_tmp';`로 spill할 곳을 지정합니다(메모리 DB는 기본값이 없음).
+2. `current_setting('temp_directory')`와 해당 경로의 쓰기 권한·여유 공간을 확인합니다. 경로가 비어 있으면 연결을 새로 열어 쓰기 가능한 경로를 지정합니다.
 3. 정렬·순서 보존 같은 작업은 스레드마다 별도 버퍼를 써서, 스레드가 많을수록 동시에 필요한 메모리가 커지기 때문입니다. (해시 집계처럼 파티션 spill이 잘 되는 연산은 차이가 작을 수 있습니다.)
 
 </details>
 
 ---
 
-[← 04 외부 파일](04-external-data.md) · [학습 순서](../learning-path.md) · [다음: 06 Python·운영 →](06-python-operations.md)
+[← 04 외부 파일](04-external-data.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음: 06 Python·운영 →](06-python-operations.md)

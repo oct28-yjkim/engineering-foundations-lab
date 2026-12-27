@@ -1,6 +1,6 @@
 # 07. 파일을 하나 더 썼더니 매출이 왜 늘었을까?
 
-[← 06강](06-python-operations.md) · [학습 순서](../learning-path.md) · [다음 비교 과제 →](../../shared/db-practice/workbook.md)
+[← 06강](06-python-operations.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음 08 커넥터 →](08-connectors.md) · [비교 과제](../../shared/db-practice/workbook.md)
 
 [용어 사전](../glossary.md) · [참고 문서](https://duckdb.org/docs/current/connect/concurrency)
 
@@ -58,6 +58,22 @@ sequenceDiagram
 ```
 
 sales의 ID 기본값에 nextval을 연결합니다. 뷰에서 매크로를 호출하고 두 행 시점에 DB를 내보냅니다. 새 주문을 추가한 뒤 폴더 전체와 마지막 파일만 고른 경우를 비교합니다. 쓰기 연결을 닫은 뒤 두 프로세스에서 읽기 전용으로 엽니다.
+
+### 파일을 읽기 전에 어느 세대를 고를까요?
+
+먼저 파일 한 개의 의미를 확인합니다. 이 실습의 두 번째 파일에는 첫 주문 두 건이 다시 들어 있습니다. 경로의 와일드카드는 파일을 모아 읽을 뿐 어느 주문이 최신인지 정하지 않습니다.
+
+| 파일을 쓰는 규칙 | 읽는 쪽의 선택 방법 | 잘못 선택했을 때 |
+| --- | --- | --- |
+| 매번 전체 상태를 기록 | 쓰기가 끝난 세대 하나의 파일 목록을 고정합니다. 여러 조각이면 그 세대의 조각을 모두 읽습니다. | 이전 세대까지 읽으면 2,300을 두 번 더합니다. |
+| 새 주문만 추가 | 처리한 파일이나 배치 번호를 기록하고 그 이후분만 한 번씩 반영합니다. | 마지막 파일만 읽으면 과거 주문이 빠집니다. |
+| 수정·삭제 이벤트도 포함 | 주문별 변경 순번과 동점 해소 키로 최신 이벤트를 고른 뒤 삭제 표시가 있는 주문을 제외합니다. | 삭제부터 걸러내면 예전 주문이 되살아날 수 있습니다. |
+
+변경 이력의 예라면 `row_number() over (partition by id order by seq desc, event_id desc)`로 각 주문의 첫 행을 고를 수 있습니다. 순번과 동점 해소 규칙이 있다는 가정입니다. 이 LAB의 **전체 스냅샷**에는 완료된 v2를 고르면 충분합니다.
+
+**검산**. 두 파일 합계 5,600에서 v2 합계 3,300을 빼면 v1 전체인 2,300이 남습니다. `count(*)`와 `count(DISTINCT id)`도 5와 3으로 다릅니다. 같은 금액의 서로 다른 주문이 있을 수 있으므로 `sum(DISTINCT total)`로 고치면 안 됩니다.
+
+운영에서는 새 경로에 파일을 쓴 뒤 행 수와 합계를 검사하고 완료된 목록을 공개합니다. DB의 트랜잭션 커밋만으로 여러 외부 파일이 한꺼번에 공개된다고 가정하지 마세요. [08강](08-connectors.md)에서는 파일을 만든 순간과 외부 DB를 분리한 순간을 비교합니다.
 
 ## 4. 기능 한눈에
 
@@ -152,4 +168,4 @@ wildcard=5/3/5600 pinned=3/3/3300
 
 </details>
 
-[← 06강](06-python-operations.md) · [학습 순서](../learning-path.md) · [다음 비교 과제 →](../../shared/db-practice/workbook.md)
+[← 06강](06-python-operations.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음 08 커넥터 →](08-connectors.md) · [비교 과제](../../shared/db-practice/workbook.md)

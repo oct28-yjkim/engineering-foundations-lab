@@ -1,6 +1,6 @@
 # 02. 실행 엔진 딥다이브 — vector·파이프라인·병렬 처리와 실행 계획 읽기
 
-[← 01 저장 구조](01-storage.md) · [학습 순서](../learning-path.md) · [다음: 03 트랜잭션·동시성 →](03-transactions.md)
+[← 01 저장 구조](01-storage.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음: 03 트랜잭션·동시성 →](03-transactions.md)
 
 [용어 사전](../glossary.md) · [공식 문서: Execution Format](https://duckdb.org/docs/2.0/internals/vector) · [Profiling](https://duckdb.org/docs/2.0/dev/profiling)
 
@@ -99,6 +99,26 @@ sequenceDiagram
 ```
 
 **한 번에 2,048행씩 처리하는 이유:** 함수 호출·분기 같은 고정 비용을 2,048행에 나눠 내고, 같은 타입 값이 붙어 있어 CPU 캐시와 SIMD 명령을 잘 씁니다. 행 하나씩 처리하는 전통적 방식(Volcano)보다 분석 쿼리에서 훨씬 빠른 핵심 이유입니다.
+
+### 옵티마이저는 어떤 근거로 알고리즘을 고를까요?
+
+먼저 **답을 바꾸지 않는 변환**을 합니다. 예를 들어 내부 조인 뒤에 적용할 `p.grade = 'gold'`를 고객 스캔으로 내리면 조인에 넘길 고객이 줄어듭니다. 다음으로 열 통계와 필터를 바탕으로 중간 결과의 행 수를 추정해 조인 순서와 양쪽의 역할을 정합니다. 마지막에는 비교식, 키 타입과 범위, 정렬·개수 제한 등 실제로 쓸 수 있는 연산자의 조건을 따집니다.
+
+| 질문 | 알고리즘이 하는 일 | 이 실습에서 찾을 단서 |
+| --- | --- | --- |
+| 전체 합계 하나인가요? | 그룹 키 없이 합계 상태를 갱신합니다. | `Ungrouped Aggregate`, 결과 한 행 |
+| 도시 이름으로 묶나요? | 키의 해시로 후보 칸을 찾고 실제 키를 비교합니다. 같은 키면 누적합을 더하고 다른 키면 별도 칸을 찾습니다. | [도시별 집계](https://oct28-yjkim.github.io/engineering-foundations-lab/databases/duckdb/labs/engine.html#group)의 `Hash Group By`, 서울 410 |
+| 작은 연속 정수로 묶나요? | 최솟값과 최댓값을 알고 가능한 키 범위가 작으면 키를 배열 위치로 직접 바꿔 그룹 상태를 찾을 수 있습니다. | 고객 1~3의 `Perfect Hash Group By`, 합계 320·230·130 |
+| 같은 고객 번호로 연결하나요? | 한쪽의 키와 필요한 값을 해시 테이블에 넣고(build), 반대쪽 키로 후보를 찾아 실제 동등 조건을 검사합니다(probe). | [등급별 조인](https://oct28-yjkim.github.io/engineering-foundations-lab/databases/duckdb/labs/engine.html#join)의 `Hash Join`, gold 네 건 450 |
+| 상위 두 건만 원하나요? | `ORDER BY`에 작은 `LIMIT`이 붙으면 상위 후보를 유지하며 나머지를 버릴 수 있습니다. | [정렬 비교](https://oct28-yjkim.github.io/engineering-foundations-lab/databases/duckdb/labs/engine.html#sort)의 `Order By`와 `Top N`, 3번 200과 5번 150 |
+
+**그룹 수가 같아도 계획은 달라집니다.** 이 예제의 두 집계는 모두 세 행이고 총액도 680입니다. 완전 해시 집계에 필요한 공간은 가능한 키 범위에 따라 커집니다. 1, 2, 3을 1, 2, 10억으로 바꾸면 세 값만 있어도 직접 주소를 부여하는 방식은 낭비가 큽니다. 여러 키라면 조합도 고려합니다. `perfect_ht_threshold`는 판단에 쓰이는 비트 수 한도입니다. 로컬 2.0.1의 `current_setting('perfect_ht_threshold')` 값은 12였습니다.
+
+**동등 조건이 사라지면** 동일한 키를 찾는 방식으로 범위 전체를 처리하기 어렵습니다. 한쪽이 아주 작으면 중첩 루프로 후보 쌍을 비교할 수 있습니다. 부등식이 있으면 정렬을 이용하는 구간별 병합 조인(Piecewise Merge Join), 두 부등식으로 구간 겹침을 찾을 때는 두 정렬 순서를 활용하는 IEJoin도 후보입니다. SQL 모양만 보고 연산자를 단정하지 마세요.
+
+**계획 읽는 순서**는 아래 스캔에서 위 결과까지입니다. `EXPLAIN`에서 예상 행 수를 적고 같은 조회에 `EXPLAIN ANALYZE`를 붙여 실제 통과 행 수와 비교합니다. 처음 크게 어긋난 단계의 필터와 키 분포를 확인하세요. 뒤쪽 조인과 집계의 비용 추정에도 그 차이가 이어집니다. `ANALYZE`가 붙은 문장은 실제로 실행되므로 변경 쿼리에 쓸 때는 주의하세요.
+
+[옵티마이저 규칙](https://duckdb.org/2024/11/14/optimizers) · [조인 계획](https://duckdb.org/docs/current/guides/performance/join_operations) · [병렬 해시 집계](https://duckdb.org/2022/03/07/aggregate-hashtable)
 
 ## 4. 기능 한눈에
 
@@ -267,11 +287,11 @@ RESET disabled_optimizers;
 <details><summary>답 보기</summary>
 
 1. 물결표(~)는 통계로 계산한 추정치, `EXPLAIN ANALYZE`의 숫자는 실제로 흘러간 행 수입니다.
-2. 고객(작은 쪽)입니다. 해시 테이블은 메모리에 다 올려야 하므로 작게 만들고, 큰 쪽은 흘려보내며 대조만 합니다.
+2. 고객(작은 쪽)입니다. 여기서는 고객 쪽으로 해시 테이블을 만들면 저장할 키와 값이 적습니다. 메모리가 부족하면 파티션을 임시 저장소로 내릴 수 있으며 그만큼 입출력 비용이 듭니다.
 3. 해야 할 계산의 총량은 같고 4개 코어가 나눠 했기 때문입니다. user는 모든 코어의 CPU 시간 합, real은 실제로 기다린 시간입니다.
 
 </details>
 
 ---
 
-[← 01 저장 구조](01-storage.md) · [학습 순서](../learning-path.md) · [다음: 03 트랜잭션·동시성 →](03-transactions.md)
+[← 01 저장 구조](01-storage.md) · [학습 순서](../learning-path.md) · [검증 기록](../labs/validation.md) · [다음: 03 트랜잭션·동시성 →](03-transactions.md)

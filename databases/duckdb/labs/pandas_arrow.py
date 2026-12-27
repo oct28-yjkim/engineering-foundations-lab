@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""06강 LAB 6-1: pandas·Arrow 데이터를 복사 없이 SQL로 조회하고 결과를 다시 받습니다. 실행: cd ~/duckdb-lab && python3 pandas_arrow.py"""
+"""06강 LAB 6-1: pandas·Arrow 데이터를 SQL로 조회하고 결과를 다시 받습니다. 실행: cd ~/duckdb-lab && python3 pandas_arrow.py"""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
 import duckdb
 import pandas as pd
 
@@ -37,3 +40,20 @@ with con.appender("events") as app:
     app.append_row(1, "signup")
     app.append_rows([(2, "login"), (3, "purchase")])
 print("events:", con.execute("SELECT * FROM events ORDER BY id").fetchall())
+
+# 6) 등록한 이름과 저장한 사본의 수명을 따로 확인합니다.
+with TemporaryDirectory() as folder:
+    path = str(Path(folder) / "goals.duckdb")
+    with duckdb.connect(path) as dest:
+        dest.register("goals", targets)
+        dest.execute("CREATE TABLE saved_goals AS SELECT * FROM goals")
+        dest.unregister("goals")
+        names = [row[0] for row in dest.execute("SHOW TABLES").fetchall()]
+        if names != ["saved_goals"]:
+            raise ValueError(names)
+        print("after unregister:", names)
+    with duckdb.connect(path, read_only=True) as reopened:
+        result = reopened.execute("SELECT count(*), sum(target) FROM saved_goals").fetchone()
+        if result != (4, 49500000000):
+            raise ValueError(result)
+        print("saved goals:", result)
