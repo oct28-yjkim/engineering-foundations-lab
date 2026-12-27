@@ -284,7 +284,11 @@ curl -s --noproxy '*' localhost:8000/sd/node | jq -r '.[].targets[0]'
 sleep 40
 dc --profile scale stop web-03 2>&1 | tail -1
 targets '^node$'
-alerts | grep -c InstanceDown
+# 정상이라면 대상은 네 개이며 InstanceDown은 0건입니다. API 오류는 실패로 처리합니다.
+curl -fsS --noproxy '*' localhost:9090/api/v1/alerts |
+  jq -e 'select(.status == "success" and (.data.alerts | type == "array"))
+         | [.data.alerts[] | select(.labels.alertname == "InstanceDown")] | length
+         | if . == 0 then . else error("InstanceDown \(.)건") end'
 ```
 
 ```text

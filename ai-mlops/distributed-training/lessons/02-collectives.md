@@ -189,9 +189,19 @@ world=6 ring: r0@172.19.0.2 -> r1@172.19.0.2 -> r2@172.19.0.3 -> r3@172.19.0.3 -
 ### 5-3. 느린 노드 하나 만들기
 
 ```bash
-docker compose exec node3 tc qdisc add dev eth0 root tbf rate 50mbit burst 32kbit latency 400ms
-docker compose exec node1 bash -c 'cd /shared/jobs; srun -N3 --ntasks-per-node=1 bash -c "MASTER_ADDR=node1 MASTER_PORT=29531 python3 ring_allreduce.py --sizes 64K,4M,16M --iters 2"'
-docker compose exec node3 tc qdisc del dev eth0 root
+(
+  set -e
+  slow=()
+  if docker compose exec -T node3 tc qdisc add dev eth0 root tbf rate 50mbit burst 32kbit latency 400ms; then
+    trap 'docker compose exec -T node3 tc qdisc del dev eth0 root' EXIT
+    echo "node3 커널 TBF 사용"
+  else
+    echo "TBF 설치 실패. rank 2 전송 지연 모사 사용"
+    slow=(--slow-rank 2 --mbps 50)
+  fi
+  n1 srun -N3 --ntasks-per-node=1 env MASTER_ADDR=node1 MASTER_PORT=29531 \
+    python3 ring_allreduce.py --sizes 64K,4M,16M --iters 2 "${slow[@]}"
+)
 ```
 
 예상 출력:
@@ -205,7 +215,7 @@ world=3 ring: r0@172.19.0.2 -> r1@172.19.0.3 -> r2@172.19.0.4 -> r0
   16777216    3827.56          4.4          5.8     OK
 ```
 
-node3 하나만 50 Mbit/s(약 6 MB/s)로 묶었는데 **전체 busbw가 약 6 MB/s로 떨어집니다.** ring은 가장 느린 링크 속도로 돈다는 뜻입니다. 튜토리얼의 판정 지침 "노드를 늘렸을 때 값이 크게 떨어지면 노드를 절반씩 나눠 다시 측정해 문제 노드를 좁힌다"가 이 때문입니다.
+위 표는 node3에 커널 TBF로 50 Mbit/s를 적용한 예입니다. **전체 busbw가 약 6 MB/s로 떨어집니다.** WSL 등에서 TBF를 만들 수 없으면 rank 2가 조각을 보내기 전에 `조각 바이트 × 8 / 50,000,000`초를 기다립니다. 이 경우 계산과 실제 전송 시간도 더해지므로 커널 제한과 수치가 다릅니다. 첫 줄에서 방식을 확인하고, 세 크기가 전부 `OK`인지와 큰 메시지의 대역폭을 5-2와 비교합니다. ring은 가장 느린 링크 속도로 돈다는 뜻입니다. 튜토리얼의 판정 지침 "노드를 늘렸을 때 값이 크게 떨어지면 노드를 절반씩 나눠 다시 측정해 문제 노드를 좁힌다"가 이 때문입니다.
 
 ### 5-4. (선택, 유료) GPU에서 nccl-tests
 

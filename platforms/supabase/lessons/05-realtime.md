@@ -168,15 +168,23 @@ TOKEN=$ALICE sbrt listen room --table tasks --seconds 60 --max 1 > /tmp/sb-rt-a.
 PA=$!
 TOKEN=$BOB sbrt listen room --table tasks --seconds 60 > /tmp/sb-rt-b.log 2>&1 &
 PB=$!
-sb_rt_wait; sleep 1      # Realtime이 복제 슬롯을 만들고 폴링을 시작할 때까지
-TOKEN=$ALICE sbapi POST /rest/v1/tasks -H 'Content-Type: application/json' -d '{"title":"alice 할 일"}' -o /dev/null
+# 슬롯 활성화와 두 채널의 구독 완료를 따로 확인합니다.
+sb_rt_wait &&
+for i in {1..100}; do
+  grep -qx ready /tmp/sb-rt-a.log && grep -qx ready /tmp/sb-rt-b.log && break
+  sleep 0.2
+done &&
+grep -qx ready /tmp/sb-rt-a.log && grep -qx ready /tmp/sb-rt-b.log &&
+TOKEN=$ALICE sbapi POST /rest/v1/tasks -H 'Content-Type: application/json' -d '{"title":"alice 할 일"}' -o /dev/null -w 'INSERT HTTP %{http_code}\n'
 wait $PA; sleep 2; kill $PB; wait $PB 2>/dev/null || true
 echo "--- alice"; cat /tmp/sb-rt-a.log
 echo "--- bob"; cat /tmp/sb-rt-b.log
+awk '/^change / {n++} END {print "bob changes", n+0}' /tmp/sb-rt-b.log
 ```
 
 <!-- lab: expect -->
 ```text
+INSERT HTTP 201
 --- alice
 joined room public
 system ok Subscribed to PostgreSQL
@@ -186,6 +194,7 @@ change INSERT tasks {"id":1,"done":false,"title":"alice 할 일","owner_id":"c22
 joined room public
 system ok Subscribed to PostgreSQL
 ready
+bob changes 0
 ```
 
 같은 채널, 같은 테이블 구독인데 bob은 아무것도 받지 않았습니다. Realtime이 변경 하나마다 구독자의 claims로 `tasks`의 SELECT 정책을 평가했기 때문입니다.

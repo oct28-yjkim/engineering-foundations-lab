@@ -77,7 +77,8 @@ sb_rt_wait() {
     [ "$(sbq -At -c "select count(*) from pg_replication_slots where slot_name = 'supabase_realtime_replication_slot_' and active")" = 1 ] && return 0
     sleep 1
   done
-  echo "WARN: Postgres Changes 슬롯이 60초 안에 활성화되지 않음(sblogs realtime 확인)"
+  echo "FAIL: Postgres Changes 슬롯이 60초 안에 활성화되지 않음(sblogs realtime 확인)"
+  return 1
 }
 
 # lab_up: 7개 컨테이너 기동 → 전부 healthy까지 대기. 두 번 불러도 안전

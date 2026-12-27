@@ -81,17 +81,23 @@ def build_ring(rank, world, listener, table):
     return out, inc
 
 
-def exchange(out, inc, payload: bytes) -> bytes:
+def exchange(out, inc, payload: bytes, mbps=0) -> bytes:
     """오른쪽으로 보내면서 동시에 왼쪽에서 받는다.
     둘 다 먼저 보내기만 하면 소켓 버퍼가 차서 서로 기다리다 멈추기 때문에(교착) 보내기를 스레드로 뺀다."""
-    t = threading.Thread(target=send_msg, args=(out, payload))
+    def send_chunk():
+        # TBF가 없는 커널에서 한 rank의 전송 시간을 모사합니다. 커널 큐는 바꾸지 않습니다.
+        if mbps:
+            time.sleep(len(payload) * 8 / (mbps * 1_000_000))
+        send_msg(out, payload)
+
+    t = threading.Thread(target=send_chunk)
     t.start()
     got = recv_msg(inc)
     t.join()
     return got
 
 
-def ring_allreduce(data, rank, world, out, inc):
+def ring_allreduce(data, rank, world, out, inc, mbps=0):
     n = len(data)
     bounds = [(i * n // world, (i + 1) * n // world) for i in range(world)]
     # 1) reduce-scatter: N-1단계 후 rank r은 조각 (r+1)%N의 합계를 가진다
@@ -100,7 +106,7 @@ def ring_allreduce(data, rank, world, out, inc):
         r_idx = (rank - step - 1) % world
         lo, hi = bounds[s_idx]
         got = array.array("d")
-        got.frombytes(exchange(out, inc, data[lo:hi].tobytes()))
+        got.frombytes(exchange(out, inc, data[lo:hi].tobytes(), mbps))
         lo, hi = bounds[r_idx]
         for i, v in enumerate(got):
             data[lo + i] += v
@@ -110,7 +116,7 @@ def ring_allreduce(data, rank, world, out, inc):
         r_idx = (rank - step) % world
         lo, hi = bounds[s_idx]
         got = array.array("d")
-        got.frombytes(exchange(out, inc, data[lo:hi].tobytes()))
+        got.frombytes(exchange(out, inc, data[lo:hi].tobytes(), mbps))
         lo, hi = bounds[r_idx]
         data[lo:hi] = got
 
@@ -120,6 +126,8 @@ def main():
     p.add_argument("--sizes", default="8K,64K,512K,4M", help="메시지 크기 목록 (바이트, K/M 단위)")
     p.add_argument("--iters", type=int, default=5)
     p.add_argument("--port", type=int, default=int(os.environ.get("MASTER_PORT", 29500)))
+    p.add_argument("--slow-rank", type=int, help="전송 지연을 모사할 rank (기본 꺼짐)")
+    p.add_argument("--mbps", type=int, default=50, help="모사할 링크의 Mbit/s")
     a = p.parse_args()
 
     rank = int(os.environ.get("SLURM_PROCID", 0))
@@ -128,6 +136,12 @@ def main():
     host = socket.gethostname()
     if world < 2:
         sys.exit("ring all-reduce는 rank가 2개 이상 필요합니다 (srun -N2 이상)")
+
+    if a.slow_rank is not None and not 0 <= a.slow_rank < world:
+        p.error("--slow-rank must be in the ring")
+    if a.mbps <= 0:
+        p.error("--mbps must be positive")
+    rate = a.mbps if rank == a.slow_rank else 0
 
     listener, table = rendezvous(rank, world, master, a.port)
     out, inc = build_ring(rank, world, listener, table)
@@ -143,7 +157,7 @@ def main():
         for _ in range(a.iters):
             data = array.array("d", [float(rank + 1)] * count)
             t0 = time.perf_counter()
-            ring_allreduce(data, rank, world, out, inc)
+            ring_allreduce(data, rank, world, out, inc, rate)
             dt = time.perf_counter() - t0
             best = dt if best is None else min(best, dt)
         expect = world * (world + 1) / 2  # 1+2+...+N

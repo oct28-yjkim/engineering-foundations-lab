@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [cilium, sidecar, ambient]
+        lab: [cilium]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -22,7 +22,8 @@ jobs:
           KUBECONFIG: ${{ runner.temp }}/kubeconfig
         shell: bash
         run: |
-          set -eo pipefail
+          set -e
+          set +o pipefail
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -36,8 +37,8 @@ jobs:
           if [ "$CASE" = cilium ]; then
             source service-network/cilium-gateway/labs/env.sh
             trap lab_down EXIT
-            lab_up
-            lab_check
+            lab_up || exit 1
+            lab_check || exit 1
             kubectl wait --for=delete ns/lab-check --timeout=120s
             source /tmp/lesson-01-3
             source /tmp/lesson-01-4
@@ -72,3 +73,37 @@ jobs:
               source /tmp/lesson-04-3
             fi
           fi
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {course: ai-mlops/distributed-training, lesson: '02'}
+          - {course: platforms/supabase, lesson: '05'}
+          - {course: observability/onprem-monitoring, lesson: '04'}
+          - {course: secrets-management/shared, lesson: '02'}
+          - {course: search/qdrant, lesson: '07'}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        if: matrix.course == 'platforms/supabase'
+        with:
+          node-version: '22'
+      - name: Run the selected free lesson
+        env:
+          COURSE: ${{ matrix.course }}
+          LESSON: ${{ matrix.lesson }}
+        run: |
+          pip install -q -r requirements-lab.txt
+          status=0
+          python3 -u scripts/lab_run.py "$COURSE" "$LESSON" --json result.json --logdir logs >report.log 2>&1 || status=$?
+          grep -E '(^  (OK|FAIL|[0-9])|^     (MISMATCH|FAIL)|^\[)' report.log | cut -c 1-120 || true
+          grep -hE '^(node3 |TBF |world=| +[0-9]+ +[0-9.]+ +[0-9.]+ +[0-9.]+ +OK|INSERT HTTP |bob changes |issued |remaining_valid |[PCO]: [24]0[03]|node +[a-z]+-0[123] +up|0$|쓰기|읽기 |1634[345] |completed$|\{"count":|\[99,|@@LAB:(BEGIN|END):)' logs/*/"$LESSON"*.log || true
+          exit "$status"

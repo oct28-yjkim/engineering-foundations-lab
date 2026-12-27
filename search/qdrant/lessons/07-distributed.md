@@ -275,7 +275,7 @@ completed
 
 ### LAB 7-3. 노드 하나 정지 — 엄격한 쓰기와 세 가지 읽기
 
-qdrant3만 정지합니다. 볼륨과 컬렉션은 그대로 둡니다.
+qdrant3만 정지합니다. 볼륨과 컬렉션은 그대로 둡니다. 이 Compose 환경에서는 피어 이름을 Docker 내부에서만 조회합니다. 응답 코드 `000`이나 빈 출력은 복제본의 거부를 확인한 결과가 아닙니다. 그때는 노드를 복구하고 네트워크와 DNS부터 확인합니다.
 
 ```bash
 $QDCC stop qdrant3 > /dev/null 2>&1 && echo 'qdrant3 정지'
@@ -284,7 +284,7 @@ code=$(curl -sS --noproxy '*' -m 15 -o /tmp/qc-canary.json -w '%{http_code}' -X 
   "http://127.0.0.1:16343/collections/$QC/points?wait=true&timeout=3" \
   -H 'Content-Type: application/json' -d "$QC_CANARY")
 echo "쓰기(wcf=3): HTTP $code"
-jq -r '.status.error' /tmp/qc-canary.json | grep -qiE 'unavailable|dns|connect|transport' && echo '  원인: qdrant3 연결 실패'
+[ "$code" = 500 ] && jq -r '.status.error' /tmp/qc-canary.json | grep -qiE 'unavailable|dns|connect|transport' && echo '  원인: qdrant3 연결 실패'
 rd() { jq -r 'if (.status | type) == "object" then (.status.error | split("\n")[0] | .[0:52]) else "성공" end'; }
 echo "읽기 all     : $(qc POST "/collections/$QC/points?consistency=all" '{"ids":[1]}' | rd)"
 echo "읽기 majority: $(qc POST "/collections/$QC/points?consistency=majority" '{"ids":[1]}' | rd)"

@@ -323,7 +323,9 @@ C=$(CLI_TOKEN=$P cli token create -policy=team-a-read -ttl=10m -format=json | jq
 O=$(cli token create -policy=team-a-read -orphan -format=json | jq -r .auth.client_token)
 
 CLI_TOKEN=$P cli token create -policy=admin -ttl=1h 2>&1 | tail -1     # 부모보다 넓은 정책 요청
-CLI_TOKEN=$C cli token lookup | grep -E '^(orphan|policies|ttl) '
+CLI_TOKEN=$C cli token lookup -format=json | jq -er '
+  .data | "orphan \(.orphan)", "policies \(.policies | sort | join(" "))",
+  "issued \(.creation_ttl)s", "remaining_valid \(.ttl > 0 and .ttl <= .creation_ttl)"'
 ```
 
 예상 출력:
@@ -332,12 +334,13 @@ CLI_TOKEN=$C cli token lookup | grep -E '^(orphan|policies|ttl) '
 ```text
 Success! Uploaded policy: token-maker
 * child policies must be subset of parent
-orphan              false
-policies            [default team-a-read]
-ttl                 9m59s
+orphan false
+policies default team-a-read
+issued 600s
+remaining_valid true
 ```
 
-이제 부모를 폐기하고 세 토큰의 상태를 봅니다.
+발급 TTL은 600초입니다. 조회하는 동안 시간이 지나므로 남은 TTL은 0초보다 크고 발급 TTL 이하인지 확인합니다. 이제 부모를 폐기하고 세 토큰의 상태를 봅니다.
 
 ```bash
 cli token revoke "$P"
