@@ -51,7 +51,11 @@ sequenceDiagram
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 
-“신규 버전 오류가 0건이어도 왜 배포를 보류할까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 49건 모두 성공하면요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+**실습 목표** 진행·보류·중단
+
+1. **Skydive에 요청** “신규 버전 오류가 0건이어도 왜 배포를 보류할까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 49건 모두 성공하면요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+2. **직접 실습** `canary 0` 조건으로 시작한 뒤 `canary 100` 조건으로 다시 실행합니다.
+3. **결과 확인** 두 결과에서 달라진 값을 짚어 보고 [준비 예제](../labs/basics.md#local-03)와 비교해 판단의 근거를 설명합니다.
 
 [Skydive 사용법](../../../foundations/preparation.md#skydive)
 

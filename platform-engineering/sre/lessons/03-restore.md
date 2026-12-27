@@ -51,7 +51,11 @@ sequenceDiagram
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 
-“5분 만에 응답이 돌아왔는데 왜 주문 접수를 미룰까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 첫 성공을 복구 시각으로 잡으면요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+**실습 목표** 접수 재개 판단
+
+1. **Skydive에 요청** “5분 만에 응답이 돌아왔는데 왜 주문 접수를 미룰까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 첫 성공을 복구 시각으로 잡으면요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+2. **직접 실습** `restore 4` 조건으로 시작한 뒤 `restore 2` 조건으로 다시 실행합니다.
+3. **결과 확인** 두 결과에서 달라진 값을 짚어 보고 [준비 예제](../labs/basics.md#local-03)와 비교해 판단의 근거를 설명합니다.
 
 [Skydive 사용법](../../../foundations/preparation.md#skydive)
 

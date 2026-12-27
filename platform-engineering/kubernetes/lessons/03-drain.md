@@ -51,7 +51,11 @@ sequenceDiagram
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 
-“한 번은 퇴거됐는데 두 번째 파드는 왜 기다릴까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 최소 준비 수를 4로 높이면요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+**실습 목표** 대체 파드 준비
+
+1. **Skydive에 요청** “한 번은 퇴거됐는데 두 번째 파드는 왜 기다릴까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 최소 준비 수를 4로 높이면요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+2. **직접 실습** `drain 1` 조건으로 시작한 뒤 `drain 2` 조건으로 다시 실행합니다.
+3. **결과 확인** 두 결과에서 달라진 값을 짚어 보고 [준비 예제](../labs/basics.md#local-03)와 비교해 판단의 근거를 설명합니다.
 
 [Skydive 사용법](../../../foundations/preparation.md#skydive)
 

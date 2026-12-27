@@ -51,7 +51,11 @@ sequenceDiagram
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 
-“CPU가 1,800m 남았는데 800m 파드는 왜 대기할까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 구역 제약만 없애면 800m가 배치될까요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+**실습 목표** 배치 후보
+
+1. **Skydive에 요청** “CPU가 1,800m 남았는데 800m 파드는 왜 대기할까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 구역 제약만 없애면 800m가 배치될까요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+2. **직접 실습** `fit 800` 조건으로 시작한 뒤 `fit 600` 조건으로 다시 실행합니다.
+3. **결과 확인** 두 결과에서 달라진 값을 짚어 보고 [준비 예제](../labs/basics.md#local-01)와 비교해 판단의 근거를 설명합니다.
 
 [Skydive 사용법](../../../foundations/preparation.md#skydive)
 

@@ -51,7 +51,11 @@ sequenceDiagram
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 
-“같은 저장소에서 시작한 배포인데 왜 역할을 받지 못할까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 저장소 이름만 맞으면 되나요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+**실습 목표** 역할 발급 판단
+
+1. **Skydive에 요청** “같은 저장소에서 시작한 배포인데 왜 역할을 받지 못할까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 저장소 이름만 맞으면 되나요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+2. **직접 실습** `subject staging` 조건으로 시작한 뒤 `subject production` 조건으로 다시 실행합니다.
+3. **결과 확인** 두 결과에서 달라진 값을 짚어 보고 [준비 예제](../labs/basics.md#local-01)와 비교해 판단의 근거를 설명합니다.
 
 [Skydive 사용법](../../../foundations/preparation.md#skydive)
 

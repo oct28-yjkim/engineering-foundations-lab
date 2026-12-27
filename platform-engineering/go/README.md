@@ -24,4 +24,4 @@ go -C platform-engineering/go/labs run . -mode plan -target 3
 
 첫 실행 결과에 `add=1 remove=0`가 보이면 [첫 실습](lessons/01-plan.md)에서 조건을 바꿔 보세요.
 
-[전체 24단계 연습](curriculum.md) · [실습 코드](labs/main.go) · [검증 기록](labs/validation.md) · [설계 결정 기록 양식](../../foundations/templates/design-review.md)
+[전체 24단계 연습](curriculum.md) · [짧은 준비 예제](labs/basics.md) · [실습 코드](labs/main.go) · [검증 기록](labs/validation.md) · [설계 결정 기록 양식](../../foundations/templates/design-review.md)

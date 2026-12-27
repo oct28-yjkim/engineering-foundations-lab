@@ -24,4 +24,4 @@ python3 platform-engineering/self-service/labs/self_service_lab.py template smal
 
 첫 실행 결과에 `name=books-catalog replicas=1`가 보이면 [첫 실습](lessons/01-template.md)에서 조건을 바꿔 보세요.
 
-[전체 20단계 연습](curriculum.md) · [실습 코드](labs/self_service_lab.py) · [검증 기록](labs/validation.md) · [설계 결정 기록 양식](../../foundations/templates/design-review.md)
+[전체 20단계 연습](curriculum.md) · [짧은 준비 예제](labs/basics.md) · [실습 코드](labs/self_service_lab.py) · [검증 기록](labs/validation.md) · [설계 결정 기록 양식](../../foundations/templates/design-review.md)

@@ -23,9 +23,9 @@
 - **[로그인과 접근 권한 이해하기](#로그인과-접근-권한-이해하기)** · 앱 백엔드 플랫폼 / ID·접근 관리 / 비밀 관리
 - **[오류와 사용자 행동 살펴보기](#오류와-사용자-행동-살펴보기)** · 관측 / 제품 분석
 - **[서버와 네트워크 이해하기](#서버와-네트워크-이해하기)** · 서비스 네트워킹 / 프로비저닝 / 매니지드 클라우드 운영
-- **[플랫폼 엔지니어링](#플랫폼-엔지니어링)** · Kubernetes / GitOps / 셀프서비스 / SRE / Go
 - **[AI를 배우고 앱에 연결하기](#ai를-배우고-앱에-연결하기)** · AI 모델 원리 / MLOps / AI 추론 / AI 에이전트
 - **[면접 준비](#job-interview)** · 코딩 / SQL / 시스템 설계 / 기술 면접 / 복기
+- **[플랫폼 엔지니어링](#플랫폼-엔지니어링)** · Kubernetes / GitOps / 셀프서비스 / SRE / Go
 
 ### [운영체제](foundations/operating-systems/README.md)
 
@@ -173,18 +173,6 @@
 | [GCP 운영 심화](managed-cloud/gcp-reliability/README.md) | [배포할 때만 주문 조회가 한 번 실패하는 이유는 무엇일까요?](managed-cloud/gcp-reliability/lessons/08-rollout.md) | 로컬 Python, 계정 없이 0원 |
 | [Azure](managed-cloud/azure/environment.md) | [실습이 끝나면 어떤 자원을 함께 지워야 할까요?](managed-cloud/azure/lessons/00-subscription-guardrails.md) | Azure 구독, 과금 가능 |
 
-### [플랫폼 엔지니어링](platform-engineering/README.md)
-
-가상 서점의 신규 서비스 신청부터 배포, 장애 대응까지 이어서 실습합니다. [접근 회수](identity/workload-identity/README.md), [공용 AI 운영](ai-inference/ai-platform/README.md), [설계 면접](job-interview/system-design/README.md)도 함께 볼 수 있습니다.
-
-| 과정 | 처음 풀어 볼 질문 | 실습 준비 |
-| --- | --- | --- |
-| [Kubernetes 운영 심화](platform-engineering/kubernetes/README.md) | [CPU가 1,800m 남았는데 800m 파드는 왜 대기할까요?](platform-engineering/kubernetes/lessons/01-placement.md) | Python 3.9 이상 |
-| [GitOps와 지속적 배포](platform-engineering/gitops/README.md) | [같은 v2 태그를 달았는데 왜 운영 배포가 멈췄을까요?](platform-engineering/gitops/lessons/01-promotion.md) | Python 3.9 이상 |
-| [개발자 셀프서비스](platform-engineering/self-service/README.md) | [서비스 신청서에 노드 종류까지 물어봐야 할까요?](platform-engineering/self-service/lessons/01-template.md) | Python 3.9 이상 |
-| [서비스 신뢰성 엔지니어링](platform-engineering/sre/README.md) | [한 시간 오류율이 높아도 지금 당직자를 깨워야 할까요?](platform-engineering/sre/lessons/01-burn.md) | Python 3.9 이상 |
-| [Go 인프라 프로그래밍](platform-engineering/go/README.md) | [서버를 두 대에서 세 대로 바꿀 때 CLI는 무엇을 보여 줄까요?](platform-engineering/go/lessons/01-plan.md) | Go 1.22 이상 |
-
 ## AI를 배우고 앱에 연결하기
 
 챗봇에 재고 조회 기능을 붙이는 일이 목표라면 맨 아래 MCP부터 읽어도 됩니다. 모델이 답을 만드는 원리가 궁금하면 [수학 진단](ai-models/math/diagnostic.md)에서 막히는 부분만 먼저 보충하고, 머신러닝(ML)과 딥러닝(DL)을 거쳐 언어 모델(LLM)로 넘어가세요. [AI 전체 지도](ai-models/ai-overview.md)에는 학습과 서비스 운영을 이어 보는 방법도 있습니다.
@@ -253,6 +241,20 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | [System Design](job-interview/system-design/README.md) | [주문 알림을 재시도하면 같은 문자가 두 번 갈까요?](job-interview/system-design/posts/01-notifications.md) | 종이와 펜 |
 | [기술 면접](job-interview/technical/README.md) | [인덱스가 있는데도 왜 전체 행을 읽을까요?](job-interview/technical/posts/01-index.md) | SQLite |
 | [실전 면접 복기](job-interview/review/README.md) | [틀린 풀이를 다음 면접에서 어떻게 고칠까요?](job-interview/review/posts/01-counterexample.md) | 예시와 복기 양식 |
+
+## 서비스 배포와 운영 자동화
+
+### [플랫폼 엔지니어링](platform-engineering/README.md)
+
+가상 서점의 신규 서비스 신청부터 배포, 장애 대응까지 이어서 실습합니다. [접근 회수](identity/workload-identity/README.md), [공용 AI 운영](ai-inference/ai-platform/README.md), [설계 면접](job-interview/system-design/README.md)도 함께 볼 수 있습니다.
+
+| 과정 | 처음 풀어 볼 질문 | 실습 준비 |
+| --- | --- | --- |
+| [Kubernetes 운영 심화](platform-engineering/kubernetes/README.md) | [CPU가 1,800m 남았는데 800m 파드는 왜 대기할까요?](platform-engineering/kubernetes/lessons/01-placement.md) | Python 3.9 이상 |
+| [GitOps와 지속적 배포](platform-engineering/gitops/README.md) | [같은 v2 태그를 달았는데 왜 운영 배포가 멈췄을까요?](platform-engineering/gitops/lessons/01-promotion.md) | Python 3.9 이상 |
+| [개발자 셀프서비스](platform-engineering/self-service/README.md) | [서비스 신청서에 노드 종류까지 물어봐야 할까요?](platform-engineering/self-service/lessons/01-template.md) | Python 3.9 이상 |
+| [서비스 신뢰성 엔지니어링](platform-engineering/sre/README.md) | [한 시간 오류율이 높아도 지금 당직자를 깨워야 할까요?](platform-engineering/sre/lessons/01-burn.md) | Python 3.9 이상 |
+| [Go 인프라 프로그래밍](platform-engineering/go/README.md) | [서버를 두 대에서 세 대로 바꿀 때 CLI는 무엇을 보여 줄까요?](platform-engineering/go/lessons/01-plan.md) | Go 1.22 이상 |
 
 <a id="실습-뒤에-할-일"></a>
 <a id="운영-지도"></a>

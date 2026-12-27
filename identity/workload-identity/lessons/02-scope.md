@@ -51,7 +51,11 @@ sequenceDiagram
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 
-“클라우드 역할을 받은 배포 작업이 왜 다른 팀의 앱을 바꾸지 못할까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. get은 목록 조회까지 포함하나요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+**실습 목표** 조회와 변경 판정
+
+1. **Skydive에 요청** “클라우드 역할을 받은 배포 작업이 왜 다른 팀의 앱을 바꾸지 못할까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. get은 목록 조회까지 포함하나요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+2. **직접 실습** `scope books` 조건으로 시작한 뒤 `scope orders` 조건으로 다시 실행합니다.
+3. **결과 확인** 두 결과에서 달라진 값을 짚어 보고 [준비 예제](../labs/basics.md#local-02)와 비교해 판단의 근거를 설명합니다.
 
 [Skydive 사용법](../../../foundations/preparation.md#skydive)
 

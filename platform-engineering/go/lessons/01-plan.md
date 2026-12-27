@@ -51,7 +51,11 @@ sequenceDiagram
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 
-“서버를 두 대에서 세 대로 바꿀 때 CLI는 무엇을 보여 줄까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 몰래 기본값으로 바꾸지 않는 이유는? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+**실습 목표** 추가·제거 개수
+
+1. **Skydive에 요청** “서버를 두 대에서 세 대로 바꿀 때 CLI는 무엇을 보여 줄까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 몰래 기본값으로 바꾸지 않는 이유는? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+2. **직접 실습** `-mode plan -target 3` 조건으로 시작한 뒤 `-mode plan -target 1` 조건으로 다시 실행합니다.
+3. **결과 확인** 두 결과에서 달라진 값을 짚어 보고 [준비 예제](../labs/basics.md#local-01)와 비교해 판단의 근거를 설명합니다.
 
 [Skydive 사용법](../../../foundations/preparation.md#skydive)
 

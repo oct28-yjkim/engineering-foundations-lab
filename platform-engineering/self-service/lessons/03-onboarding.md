@@ -51,7 +51,11 @@ sequenceDiagram
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 
-“첫 배포 시간이 30분에서 10분으로 줄었는데 왜 불만이 늘었을까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 미완료를 0분으로 넣으면요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+**실습 목표** 완료율과 중앙값
+
+1. **Skydive에 요청** “첫 배포 시간이 30분에서 10분으로 줄었는데 왜 불만이 늘었을까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 미완료를 0분으로 넣으면요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+2. **직접 실습** `latency before` 조건으로 시작한 뒤 `latency after` 조건으로 다시 실행합니다.
+3. **결과 확인** 두 결과에서 달라진 값을 짚어 보고 [준비 예제](../labs/basics.md#local-03)와 비교해 판단의 근거를 설명합니다.
 
 [Skydive 사용법](../../../foundations/preparation.md#skydive)
 

@@ -51,7 +51,11 @@ sequenceDiagram
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 
-“그룹에서 빼고도 기존 세션이 잠시 동작하면 무엇을 확인할까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 15분에 다시 시도하면요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+**실습 목표** 마지막 허용 시점
+
+1. **Skydive에 요청** “그룹에서 빼고도 기존 세션이 잠시 동작하면 무엇을 확인할까요? 두 조건의 차이를 내가 먼저 예측하게 해 줘. 15분에 다시 시도하면요? 답을 말하기 전에 내 실행 결과에서 근거를 찾아 줘.”
+2. **직접 실습** `revoke 7` 조건으로 시작한 뒤 `revoke 7 --block-at 7` 조건으로 다시 실행합니다.
+3. **결과 확인** 두 결과에서 달라진 값을 짚어 보고 [준비 예제](../labs/basics.md#local-03)와 비교해 판단의 근거를 설명합니다.
 
 [Skydive 사용법](../../../foundations/preparation.md#skydive)
 
