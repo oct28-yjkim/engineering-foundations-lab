@@ -13,6 +13,21 @@
 
 </details>
 
+<a id="client-ack"></a>
+
+## 2026-12-27 · [01강 커밋 응답과 재시도](../lessons/01-storage-wal.md#lab-client-ack)
+
+WSL2의 전용 Docker Compose 프로젝트에서 PostgreSQL 18.7을 사용했습니다. `fsync`와 `synchronous_commit`은 모두 `on`이었습니다. 호스트 포트를 열지 않고 `python3 -B scripts/lab_run.py databases/postgresql 01 --no-down`으로 실행했습니다. 9개 블록이 모두 통과했고 출력 불일치와 건너뛴 블록은 없었습니다. 추가 대조 후 이 프로젝트의 컨테이너와 볼륨을 정리했습니다.
+
+| 조건 | 클라이언트에서 본 내용 | 새 연결에서 대조한 결과 |
+| --- | --- | --- |
+| A는 커밋 전 세션 종료, B는 커밋 결과 출력만 숨김 | 양쪽 모두 `BEGIN`, `INSERT 0 1` | 최초 조회는 B만, 재시도에서 생성된 행은 A만 보임 |
+| 재시도할 때만 B의 수량을 2로 변경 | `created` 결과는 여전히 A만 반환 | A와 B가 한 건씩 있고 두 수량 모두 1 |
+
+별도 세션에서 고유 제약을 `DEFERRABLE INITIALLY DEFERRED`로 지정한 임시 테이블도 확인했습니다. B를 저장한 뒤 새 트랜잭션에서 같은 B를 넣으면 `INSERT 0 1`이 나왔지만 `COMMIT`은 SQLSTATE `23505`로 실패했습니다. 같은 세션에서 다시 센 행은 원래 한 건이었습니다.
+
+LAB 1-5에서는 컨테이너를 강제 종료했습니다. LAB 1-6의 B는 psql이 받은 응답의 출력을 숨겼습니다. 실제 정전이나 네트워크 패킷 손실은 이번 검증에 포함되지 않습니다.
+
 ## 2026-12-27 · [01강 WAL과 강제 종료 복구](../lessons/01-storage-wal.md)
 
 GitHub Actions의 Ubuntu에서 `python3 scripts/lab_run.py databases/postgresql 01`를 실행했습니다. 기본 실행 대상 8개와 준비·과정 검사·정리가 모두 통과했습니다. [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639592)

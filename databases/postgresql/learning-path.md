@@ -90,7 +90,7 @@ Amazon Linux 2023에서 Docker 설치: `sudo dnf install -y docker && sudo syste
 | 강의 | 구성 요소 | 핵심 질문 | 대표 LAB | 예상 시간 |
 | --- | --- | --- | --- | --- |
 | [00](lessons/00-overview-first-query.md) | 전체 구조 + 첫 쿼리 | SQL 한 줄은 어떤 프로세스를 거쳐 결과가 되나? | 프로세스 보기, 접속마다 fork 확인, 첫 EXPLAIN | 3시간 |
-| [01](lessons/01-storage-wal.md) | 페이지·버퍼·WAL | 행은 어디에 저장되고, commit은 언제 안전해지나? | ctid·pageinspect, WAL 양 측정, SIGKILL 후 복구 | 5시간 |
+| [01](lessons/01-storage-wal.md) | 페이지·버퍼·WAL | [커밋 응답을 못 받은 주문은 저장됐을까?](lessons/01-storage-wal.md#client-outcomes) | 행의 위치와 WAL 양, 강제 종료 후 복구, [중복 없는 재시도](lessons/01-storage-wal.md#lab-client-ack) | 5시간 |
 | [02](lessons/02-mvcc-isolation.md) | MVCC·격리 수준 | 각 세션은 어떤 버전을 보나? | RC vs RR, write skew와 SERIALIZABLE, 재시도 루프 | 5시간 |
 | [03](lessons/03-locks.md) | 잠금·교착 | 누가 누구를 기다리나? | 대기 원인 찾기, deadlock, ALTER 잠금 줄서기, SKIP LOCKED | 5시간 |
 | [04](lessons/04-planner-indexes.md) | 플래너·인덱스 | 왜 이 계획을 골랐나? | 인덱스 전후, 같은 인덱스 다른 선택, Index Only Scan, skip scan, 확장 통계 | 6시간 |

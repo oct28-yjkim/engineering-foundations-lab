@@ -30,7 +30,7 @@ lab_down               # 끝나면 컨테이너·볼륨 삭제
 | 강의 | 구성 요소 | 한 줄 설명 |
 | --- | --- | --- |
 | [00](lessons/00-overview-first-query.md) | 전체 구조 + 첫 쿼리 | 접속마다 프로세스 하나, SQL 한 줄이 결과가 되는 경로 |
-| [01](lessons/01-storage-wal.md) | 페이지·버퍼·WAL | 행의 물리 위치, commit이 안전해지는 순간, 강제 종료 후 복구 |
+| [01](lessons/01-storage-wal.md) | 페이지·버퍼·WAL | 행의 물리 위치, 강제 종료 후 복구, [커밋 응답이 끊긴 주문 확인](lessons/01-storage-wal.md#client-outcomes) |
 | [02](lessons/02-mvcc-isolation.md) | MVCC·격리 수준 | 세션마다 다른 버전을 보는 원리, write skew와 SERIALIZABLE |
 | [03](lessons/03-locks.md) | 잠금·교착 | 대기 원인 찾기, deadlock, ALTER TABLE 잠금 줄서기 |
 | [04](lessons/04-planner-indexes.md) | 플래너·인덱스 | 추정 행 수와 계획 선택, 커버링 인덱스, PG18 skip scan |

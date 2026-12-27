@@ -4,13 +4,11 @@
 
 [용어 사전](../glossary.md) · [공식 문서: 페이지 구조](https://www.postgresql.org/docs/18/storage-page-layout.html) · [WAL 소개](https://www.postgresql.org/docs/18/wal-intro.html) · [WAL 설정](https://www.postgresql.org/docs/18/wal-configuration.html)
 
-주문을 저장하고 성공 응답을 받았는데 데이터 파일에는 아직 안 보일 수 있습니다. PostgreSQL은 기본 설정에서 변경 기록인 **WAL**부터 디스크에 남깁니다. 서버가 멈추면 이 기록을 읽어 8KB짜리 페이지에 변경을 다시 적용할 수 있습니다.
+주문을 등록한 앱에 `INSERT 0 1`이 찍혔습니다. 이어서 `COMMIT`을 보냈는데 연결이 끊겼습니다. 고객이 다시 주문 버튼을 누르면 주문은 한 건일까요, 두 건일까요?
 
-이 강의를 마치면:
+두 시점을 구분해야 합니다. PostgreSQL이 주문을 **복구할 수 있게 된 순간**과 앱이 **성공을 확인한 순간** 사이에는 간격이 있습니다. 이 사이에 응답을 잃으면 주문은 남아 있는데 앱은 결과를 모릅니다.
 
-- 테이블 파일 경로와 페이지 수, 행의 물리 위치(ctid)를 직접 확인합니다.
-- UPDATE가 행을 "고치는" 것이 아니라 **새 버전을 추가**한다는 것을 페이지 안에서 봅니다.
-- 서버를 강제 종료(SIGKILL)한 뒤 WAL 재적용으로 commit된 행이 살아나는 것을 봅니다.
+먼저 행의 위치(`ctid`)와 갱신 전후의 버전을 살펴봅니다. 이어서 [장애 시점별 응답](#client-outcomes)을 비교하고 선행 기록 로그(WAL, Write-Ahead Log)로 커밋한 행을 복구합니다. [두 주문을 대조하는 실습](#lab-client-ack)에서는 주문 번호로 결과를 확인하고 중복 없이 재시도합니다.
 
 ## 1. 쉬운 말로 먼저
 
@@ -23,8 +21,8 @@
 | line pointer | 목차 | 페이지 앞쪽의 칸 목록. 실제 tuple 위치를 가리킴 |
 | LSN | 영수증 일련번호 | WAL 안의 위치(바이트 오프셋). `0/8648740` 형태 |
 | dirty page | 고쳤지만 아직 원본에 안 옮긴 장 | 메모리에서는 바뀌었지만 데이터 파일엔 아직 옛 내용 |
-| checkpoint | "여기까지 원본 반영" 도장 | dirty page를 모두 내려쓰고, 복구 시작점을 기록 |
-| crash recovery | 영수증 보고 장부 다시 맞추기 | 마지막 checkpoint 이후 WAL을 다시 적용 |
+| checkpoint | 복구를 시작할 책갈피 | 기준 시점까지 필요한 변경을 데이터 파일에 반영하고 복구 시작점을 기록 |
+| crash recovery | 영수증 보고 장부 다시 맞추기 | 마지막으로 완료된 체크포인트가 가리키는 지점부터 필요한 WAL을 다시 적용 |
 | TOAST | 별책 부록 | 약 2KB가 넘는 큰 값은 압축하거나 별도 테이블로 분리 |
 
 ## 2. 구조
@@ -81,32 +79,71 @@ flowchart LR
 
 ## 3. 동작 흐름: UPDATE 한 번과 commit
 
-**그림 1-3. 동작 흐름: UPDATE 한 번과 commit**
+**그림 1-3. 동작 흐름: 명시적 트랜잭션에서 주문 한 건을 바꾸고 결과를 받는 순서**
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant B as backend
-    participant SB as shared buffers
-    participant WB as WAL buffers
-    participant WAL as pg_wal (디스크)
-    participant CP as checkpointer
-    participant D as 데이터 파일
-    B->>SB: 대상 페이지 찾기 (없으면 디스크에서 읽기)
-    B->>SB: 옛 tuple의 xmax 표시 + 새 tuple 추가 (페이지 dirty)
-    B->>WB: "page 0에 이런 변경" WAL 레코드 기록
-    B->>WB: COMMIT 레코드
-    B->>WAL: WAL을 COMMIT 레코드까지 fsync
-    B-->>B: 클라이언트에 COMMIT 응답
-    Note over SB,D: 데이터 파일은 아직 옛 내용
-    CP->>SB: (주기적으로) dirty page 수집
-    CP->>D: 내려쓰기 + fsync
-    CP->>WAL: checkpoint 레코드, 이전 WAL 재활용 가능
+    participant C as 주문 앱
+    participant B as PostgreSQL
+    participant M as 공유 버퍼와 WAL 버퍼
+    participant W as WAL 파일
+    participant D as 테이블 파일
+    C->>B: BEGIN 후 UPDATE
+    B->>M: 행의 새 버전과 변경 로그 기록
+    B-->>C: UPDATE 1
+    C->>B: COMMIT
+    B->>M: 커밋 레코드 추가
+    B->>W: 커밋 레코드까지 영구 저장 요청
+    W-->>B: 동기화 완료
+    Note over B,W: 여기부터 장애 후에도 복구 가능
+    alt 응답 도착
+        B-->>C: COMMIT 성공
+    else 응답 유실
+        B--xC: 연결 단절
+        Note over C: 앱은 결과를 모름
+    end
+    Note over M,D: 이 예에서는 데이터 페이지를 나중에 기록
+    B->>D: 변경된 페이지 쓰기
 ```
 
-**WAL 먼저 규칙(Write-Ahead):** 데이터 페이지를 디스크에 쓰기 전에, 그 페이지를 바꾼 WAL이 먼저 디스크에 있어야 합니다. 그래서 commit은 WAL 순차 쓰기 한 번이면 끝나고, 무작위 위치의 데이터 파일 쓰기는 나중에 모아서 합니다.
+주문을 새로 넣는 `INSERT`도 같은 순서로 확정됩니다. 그림의 `UPDATE 1` 자리에 `INSERT 0 1`이 옵니다. 마지막 숫자 1은 처리한 행 수입니다.
 
-checkpoint 직후 페이지를 처음 바꿀 때는 페이지 전체를 WAL에 한 번 통째로 적습니다(full page image). 쓰기 도중 정전으로 페이지가 반쯤 쓰인 경우를 복구하기 위해서입니다. 그래서 checkpoint가 잦으면 WAL 양이 늘어납니다.
+**선행 기록 규칙**에 따라 데이터 페이지를 디스크에 쓰려면 그 변경을 복구할 WAL이 먼저 안전하게 기록돼야 합니다. 데이터 페이지 자체는 커밋 전에도, 커밋 후에도 기록될 수 있습니다. 메모리의 변경, 운영체제 캐시로의 쓰기(write), 영구 저장 장치까지의 동기화(flush)를 구분하세요.
+
+체크포인트는 장애 후 다시 읽을 로그의 범위를 줄입니다. 커밋마다 체크포인트를 기다리지는 않습니다. 기본 설정에서는 체크포인트 뒤 처음 변경하는 페이지의 전체 이미지도 WAL에 기록해, 쓰기 도중 정전으로 일부만 기록된 페이지를 복구할 수 있습니다.
+
+<a id="client-outcomes"></a>
+
+### 주문 등록 중 연결이 끊기면 앱에는 무엇이 보일까?
+
+일반 테이블을 쓰는 단일 주 서버에서 `fsync=on`, `synchronous_commit=on`을 가정합니다. 저장 장치는 동기화 요청을 지키고, 장애 후에도 같은 디스크를 사용할 수 있습니다. 여기서 클라이언트는 PostgreSQL에 직접 연결한 앱입니다.
+
+| 장애가 난 순간 | 앱이 확인한 마지막 결과 | 같은 서버를 복구한 뒤 |
+| --- | --- | --- |
+| `BEGIN` 안에서 한 행을 넣고 `COMMIT`을 보내기 전에 세션 종료 | `INSERT 0 1`이나 `RETURNING`으로 주문 번호까지 받았을 수 있음 | 미커밋 주문은 남지 않음 |
+| `COMMIT`을 보냈지만 커밋 레코드가 메모리에만 있을 때 정전 | 성공 응답 없이 연결 종료 또는 시간 초과 | 주문이 남지 않음 |
+| 운영체제에 쓰기를 넘겼고 동기화 완료를 확인하기 전에 정전 | 역시 성공 응답 없음 | 유효한 커밋 기록이 실제로 남았는지에 따라 달라짐 |
+| 커밋 기록의 동기화가 끝난 뒤 응답이 도착하기 전에 연결 단절 | 역시 성공 응답 없음 | 주문이 남음 |
+| `COMMIT` 성공을 받은 직후, 테이블 페이지를 쓰기 전에 정전 | 커밋 성공 | WAL을 재생해 주문을 복구 |
+
+**같은 시간 초과라도 결과는 다릅니다.** 앱은 오류 메시지만으로 커밋 기록이 메모리에 있었는지, 이미 디스크에 저장됐는지 알 수 없습니다. 실제로는 서버가 계속 처리하는 동안 앱의 대기 시간만 끝날 수도 있습니다. 드라이버에 따라 연결 종료, 소켓 읽기 오류, 시간 초과 등으로 보이며 PostgreSQL 오류 코드가 오지 않을 수도 있습니다.
+
+**거절 응답이 도착한 경우**는 구별할 수 있습니다. 예를 들어 고유 제약을 `DEFERRABLE INITIALLY DEFERRED`로 정의하면 중복 검사를 커밋 때까지 미룹니다. `INSERT 0 1`을 받았더라도 `COMMIT`에서 서버가 `23505`(고유 키 중복)를 반환하면 이번 트랜잭션은 실패했습니다. 일반 기본 키는 보통 `INSERT` 단계에서 중복을 거절합니다. [커밋 거절과 재시도 검증 기록](../labs/validation.md#client-ack)
+
+- **자동 커밋**에서 단일 `INSERT`를 실행하면 성공 시 암묵적으로 커밋합니다. 앱이 명령 전체의 성공을 확인하면 별도 `COMMIT` 응답은 없습니다. 실행 중 연결이 끊겼다면 이 경우도 결과가 불확실합니다.
+- **비동기 커밋**(`synchronous_commit=off`)은 WAL 동기화 전에 성공을 알릴 수 있습니다. 그 사이에 서버가 멈추면 성공으로 확인한 주문도 사라질 수 있습니다.
+- **웹 요청**에서는 데이터베이스와 주문 API, 주문 API와 고객 사이에 각각 응답이 오갑니다. 앱이 커밋 성공을 확인한 뒤에도 고객 화면에는 시간 초과가 뜰 수 있습니다. 데이터베이스 장애 시점만으로 HTTP 상태 코드를 정할 수는 없습니다.
+
+### 결과를 모를 때 주문을 다시 보내도 될까?
+
+앱이 주문 등록 전에 요청 번호 `B`를 만들어 보관했다고 합시다. `COMMIT` 응답을 잃었다면 새 연결로 **주 서버**에서 `B`를 찾습니다. [읽기 복제본](09-routing-and-replay.md)은 반영이 늦을 수 있습니다.
+
+1. 이미 있으면 주문자와 상품, 수량이 원래 요청과 같은지 확인하고 저장된 결과를 돌려줍니다. 같은 번호에 내용이 다르면 충돌로 처리합니다.
+2. 아직 보이지 않으면 첫 요청이 끝나지 않았을 수도 있습니다. 새 번호를 발급하지 말고 같은 번호로만 재시도합니다. 기본 키나 고유 제약이 중복 생성을 막습니다.
+3. `ON CONFLICT DO NOTHING`으로 추가된 행이 없다면 새 쿼리로 기존 주문을 읽고 내용을 대조합니다. 주문 테이블의 고유 키가 외부 결제까지 보호하지는 않으므로 결제 요청에도 중복 방지 수단이 필요합니다.
+
+[공식 문서 · 연결 종료](https://www.postgresql.org/docs/18/protocol-flow.html) · [트랜잭션](https://www.postgresql.org/docs/18/tutorial-transactions.html) · [비동기 커밋](https://www.postgresql.org/docs/18/wal-async-commit.html) · [중복 처리](https://www.postgresql.org/docs/18/sql-insert.html)
 
 ## 4. 기능 한눈에
 
@@ -125,15 +162,15 @@ checkpoint 직후 페이지를 처음 바꿀 때는 페이지 전체를 WAL에 �
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 
-**실습 목표**　행을 쓰기 전후의 파일과 로그 → 관계 크기와 WAL 위치의 변화
+**실습 목표**　주문을 넣은 세션의 출력과 새 연결에서 조회한 주문을 대조합니다.
 
 1. **Skydive에 요청** “이 실습에서 ‘행을 쓰기 전후의 파일과 로그’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
 2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 1-1. 테이블 파일과 ctid’입니다.
 3. **결과 확인** 체크포인트 전후 통계와 WAL 재생 순서, 복구한 행을 확인하세요. Skydive에 “내 결과와 아래 재검증 기록을 비교하고, 차이가 있으면 처음 달라진 단계에서 멈춰 줘.”라고 요청하세요.
 
-**마무리 질문** UPDATE t SET x = x + 1을 1만 행에 실행하면 테이블 tuple 수는 어떻게 되나요?
+**마무리 질문** 두 세션 모두 `INSERT 0 1`까지만 보였다면 어느 주문이 남았는지 어떻게 확인할까요?
 
-실행기 계획 · 출력 대조 5 / 실행 후 직접 확인 3 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+실행기 계획 · 출력 대조 6 / 실행 후 직접 확인 3 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
 
 </details>
 
@@ -297,7 +334,7 @@ new_requests | pages_written | flushed
 
 > **재검증 통과 · 2026-12-27**　이번 재시작 로그에서 비정상 종료, WAL 재생 시작·완료, 접속 준비를 순서대로 확인했습니다. 복구된 행은 `id=1`이었습니다. [Ubuntu 실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639592)
 
-commit 직후 서버를 `SIGKILL`로 죽입니다. 정상 종료가 아니므로 checkpoint 없이 끝납니다.
+`INSERT`가 자동 커밋된 뒤 전용 컨테이너를 `SIGKILL`로 종료합니다. 정상 종료 때 수행하는 체크포인트를 거치지 않습니다. 운영체제 캐시는 살아 있으므로 실제 정전과는 조건이 다릅니다.
 
 ```bash
 pg -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS dd.crash (id int, at timestamptz DEFAULT now())" \
@@ -327,6 +364,68 @@ recovered id=1
 
 `redo starts at`은 WAL 재생을 시작한 위치이고 `redo done at`은 마지막으로 재생한 레코드의 위치입니다. 두 로그가 순서대로 나온 뒤 접속 준비 메시지와 커밋한 행까지 확인해야 복구를 검증할 수 있습니다. 이 실험은 `dd.crash`의 이전 데이터를 지우므로 전용 실습 DB에서만 실행합니다.
 
+<a id="lab-client-ack"></a>
+
+### LAB 1-6. 똑같이 `INSERT 0 1`까지만 보인 두 주문
+
+두 고객이 각각 책 한 권을 주문했습니다. 두 세션 모두 화면에는 `BEGIN`과 `INSERT 0 1`까지만 보입니다. **같은 요청 번호로 재시도하면 어느 주문만 새로 들어갈까요?**
+
+- A는 `COMMIT`을 보내기 전에 `\q`로 접속을 끝냅니다. PostgreSQL이 열린 트랜잭션을 취소합니다.
+- B는 [psql의 `\o`](https://www.postgresql.org/docs/18/app-psql.html)로 출력을 돌린 뒤 커밋해 그 결과만 화면에서 숨깁니다. 실제로는 psql까지 응답이 도착합니다. 이 부분은 응답 유실을 모의하며 실제 통신 장애를 일으키지 않습니다.
+
+위에서 `lab_up`을 실행한 전용 환경에서 진행하세요. 첫 두 세션이 끝난 뒤 세 번째 세션이 주 서버를 조회하고 같은 두 요청을 다시 보냅니다.
+
+```bash
+(
+set -e
+pg -v ON_ERROR_STOP=1 -c 'CREATE TABLE dd.ack_orders (request_id text PRIMARY KEY, qty int NOT NULL)'
+trap 'pg -q -v ON_ERROR_STOP=1 -c "DROP TABLE dd.ack_orders"' EXIT
+
+pg -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+INSERT INTO dd.ack_orders VALUES ('A', 1);
+\q
+SQL
+
+pg -v ON_ERROR_STOP=1 <<'SQL'
+BEGIN;
+INSERT INTO dd.ack_orders VALUES ('B', 1);
+\o /dev/null
+COMMIT;
+SQL
+
+pg -At -v ON_ERROR_STOP=1 <<'SQL'
+SELECT 'before', request_id, qty FROM dd.ack_orders ORDER BY request_id;
+BEGIN;
+INSERT INTO dd.ack_orders VALUES ('A', 1), ('B', 1)
+ON CONFLICT (request_id) DO NOTHING
+RETURNING 'created', request_id;
+COMMIT;
+SELECT 'after', request_id, qty FROM dd.ack_orders ORDER BY request_id;
+SQL
+)
+```
+
+<!-- lab: expect match=exact -->
+```text
+CREATE TABLE
+BEGIN
+INSERT 0 1
+BEGIN
+INSERT 0 1
+before|B|1
+BEGIN
+created|A
+INSERT 0 1
+COMMIT
+after|A|1
+after|B|1
+```
+
+`before`에는 B만 있습니다. 재시도에서 `RETURNING`이 내놓은 `created` 행은 A뿐입니다. 마지막에는 두 주문이 각각 한 행씩 남습니다. B의 응답을 못 봤다는 이유로 새 번호 C를 발급했다면 같은 주문이 두 건 생겼을 것입니다.
+
+**조건 하나 바꾸기**　재시도할 때만 B의 수량을 2로 바꿔 보세요. 마지막 B의 수량은 여전히 1입니다. `DO NOTHING`은 중복 저장을 막지만 요청 내용이 같은지는 검사하지 않습니다.
+
 ### 정리
 
 ```bash
@@ -342,7 +441,7 @@ pg -c "DROP TABLE IF EXISTS dd.s01, dd.s01b"
 | UPDATE = 새 버전 추가 | 자주 바뀌는 테이블이 부풀고 인덱스도 커짐 | autovacuum 관찰, HOT update 유도([05강](05-vacuum-hot.md)) |
 | 페이지 크기 8KB 고정 | 한 행은 페이지 하나를 넘을 수 없음 | 큰 값은 TOAST가 자동 분리. 바꾸려면 소스 빌드 옵션 |
 | 열 최대 1,600개 | 넓은 테이블 생성 실패 | 정규화 또는 `jsonb` |
-| commit 때마다 WAL fsync | 작은 트랜잭션을 많이 하면 디스크 fsync가 병목 | 여러 행을 한 트랜잭션으로 묶기. 잃어도 되는 데이터만 `synchronous_commit=off` |
+| 동기 커밋의 WAL 대기 | 작은 트랜잭션을 많이 하면 디스크 fsync가 병목 | 여러 행을 한 트랜잭션으로 묶기. 잃어도 되는 데이터만 `synchronous_commit=off` |
 | `fsync=off`는 위험 | 정전 시 데이터 파일이 깨져 복구 불가 | 학습 컨테이너에서도 쓰지 않음 |
 | checkpoint가 잦으면 | full page image로 WAL이 급증, I/O 몰림 | 로그의 `checkpoints are occurring too frequently` 경고 확인 후 `max_wal_size` 상향 |
 | `pg_wal` 디스크가 가득 차면 | 서버가 PANIC으로 멈춤 | 원인(복제 슬롯·archive 실패·긴 checkpoint) 제거. WAL 파일을 손으로 지우지 않음 |
@@ -360,14 +459,17 @@ pg -c "DROP TABLE IF EXISTS dd.s01, dd.s01b"
 ## 확인 문제
 
 1. `UPDATE t SET x = x + 1`을 1만 행에 실행하면 테이블 tuple 수는 어떻게 되나요?
-2. commit 응답을 받은 직후 정전이 났습니다. 데이터 파일에는 아직 변경이 없습니다. 데이터는 사라지나요?
-3. checkpoint를 1분마다 하면 장애 복구는 빨라지는데, 무엇이 나빠지나요?
+2. 기본 동기 커밋에서 성공 응답을 받은 직후 정전이 났습니다. 데이터 파일에는 아직 변경이 없습니다. 데이터는 사라지나요?
+3. 체크포인트를 더 자주 수행하면 어떤 쓰기 비용이 늘어나나요?
+4. `COMMIT`을 보낸 직후 연결이 끊겼습니다. 주문 실패로 처리하고 새 주문 번호를 발급해도 될까요?
 
-<details><summary>답 보기</summary>
+<details markdown="1">
+<summary>답 보기</summary>
 
 1. 옛 버전 1만 개가 남은 채 새 버전 1만 개가 추가되어 2만 개가 됩니다. VACUUM 전까지 옛 버전이 공간을 차지합니다.
-2. 사라지지 않습니다. commit 전에 WAL이 디스크에 fsync됐으므로, 재기동 시 crash recovery가 WAL을 다시 적용합니다.
+2. 복구됩니다. 성공을 응답하기 전에 커밋 레코드까지 WAL을 영구 저장했기 때문입니다.
 3. checkpoint 직후 첫 변경마다 full page image를 WAL에 쓰므로 WAL 양과 I/O가 늘어납니다. dirty page를 자주 내려쓰는 비용도 커집니다.
+4. 응답을 받지 못해도 주문이 남을 수 있습니다. 원래 요청 번호로 주 서버를 조회하고, 재시도할 때도 같은 번호를 사용합니다.
 
 </details>
 
