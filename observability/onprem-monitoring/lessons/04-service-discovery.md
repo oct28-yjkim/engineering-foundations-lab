@@ -281,14 +281,27 @@ HTTP SD가 실패해도 Prometheus는 **마지막으로 성공한 목록을 유�
 cp /tmp/inventory.backup.json "$INV"
 sed -i 's/"status": "planned"/"status": "retired"/' "$INV"
 curl -s --noproxy '*' localhost:8000/sd/node | jq -r '.[].targets[0]'
-sleep 40
-dc --profile scale stop web-03 2>&1 | tail -1
-targets '^node$'
-# 정상이라면 대상은 네 개이며 InstanceDown은 0건입니다. API 오류는 실패로 처리합니다.
-curl -fsS --noproxy '*' localhost:9090/api/v1/alerts |
-  jq -e 'select(.status == "success" and (.data.alerts | type == "array"))
-         | [.data.alerts[] | select(.labels.alertname == "InstanceDown")] | length
-         | if . == 0 then . else error("InstanceDown \(.)건") end'
+(
+  set -e -o pipefail
+  # 실제 수집 대상에서 web-03이 사라지고 나머지 네 대가 모두 정상일 때까지 기다립니다.
+  ready=no
+  for attempt in {1..24}; do
+    active=$(targets '^node$')
+    if [ "$(awk '{print $2, $3}' <<< "$active" | LC_ALL=C sort)" = \
+         "$(printf '%s up\n' api-01 db-01 web-01 web-02)" ]; then
+      ready=yes
+      break
+    fi
+    sleep 5
+  done
+  [ "$ready" = yes ] || { echo "수집 대상 확인 실패"; echo "$active"; exit 1; }
+  dc --profile scale stop web-03 2>&1 | tail -1
+  echo "$active"
+  curl -fsS --noproxy '*' localhost:9090/api/v1/alerts |
+    jq -e 'select(.status == "success" and (.data.alerts | type == "array"))
+           | [.data.alerts[] | select(.labels.alertname == "InstanceDown")] | length
+           | if . == 0 then . else error("InstanceDown \(.)건") end'
+)
 ```
 
 ```text

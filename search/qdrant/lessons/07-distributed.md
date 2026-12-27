@@ -285,7 +285,11 @@ code=$(curl -sS --noproxy '*' -m 15 -o /tmp/qc-canary.json -w '%{http_code}' -X 
   -H 'Content-Type: application/json' -d "$QC_CANARY")
 echo "쓰기(wcf=3): HTTP $code"
 [ "$code" = 500 ] && jq -r '.status.error' /tmp/qc-canary.json | grep -qiE 'unavailable|dns|connect|transport' && echo '  원인: qdrant3 연결 실패'
-rd() { jq -r 'if (.status | type) == "object" then (.status.error | split("\n")[0] | .[0:52]) else "성공" end'; }
+rd() {
+  jq -er 'if .status == "ok" and [.result[].id] == [1] then "성공"
+          elif (.status.error // "" | contains("1 of 3 read operations failed")) then "3개 중 1개 읽기 실패"
+          else error("읽기 응답을 확인하세요") end'
+}
 echo "읽기 all     : $(qc POST "/collections/$QC/points?consistency=all" '{"ids":[1]}' | rd)"
 echo "읽기 majority: $(qc POST "/collections/$QC/points?consistency=majority" '{"ids":[1]}' | rd)"
 echo "읽기 quorum  : $(qc POST "/collections/$QC/points?consistency=quorum" '{"ids":[1]}' | rd)"
@@ -299,8 +303,8 @@ qc_states "$QC"
 qdrant3 정지
 쓰기(wcf=3): HTTP 500
   원인: qdrant3 연결 실패
-읽기 all     : Service internal error: 1 of 3 read operations faile
-읽기 majority: Service internal error: 1 of 3 read operations faile
+읽기 all     : 3개 중 1개 읽기 실패
+읽기 majority: 3개 중 1개 읽기 실패
 읽기 quorum  : 성공
 16343 Active=9
 16344 Active=9

@@ -263,92 +263,63 @@ INSERT 0 10000
 ```bash
 pg -qc "CREATE EXTENSION IF NOT EXISTS pg_buffercache"
 pg -qc "UPDATE dd.s01 SET note = 'z' WHERE id <= 5000"
-pg -c "SELECT count(*) FILTER (WHERE isdirty) AS dirty FROM pg_buffercache" \
-   -c "SELECT num_timed, num_requested, buffers_written FROM pg_stat_checkpointer" \
-   -c "CHECKPOINT" \
-   -c "SELECT count(*) FILTER (WHERE isdirty) AS dirty FROM pg_buffercache" \
-   -c "SELECT num_timed, num_requested, buffers_written FROM pg_stat_checkpointer"
+pg -v ON_ERROR_STOP=1 <<'SQL'
+SELECT count(*) FILTER (WHERE isdirty) AS dirty_before FROM pg_buffercache;
+SELECT num_requested AS requests, buffers_written AS written
+  FROM pg_stat_checkpointer \gset
+CHECKPOINT;
+SELECT count(*) FILTER (WHERE isdirty) AS dirty_after FROM pg_buffercache;
+SELECT num_requested - :requests AS new_requests,
+       buffers_written - :written AS pages_written,
+       num_requested > :requests AND buffers_written > :written AS flushed
+  FROM pg_stat_checkpointer;
+SQL
 ```
 
-예상 출력(숫자는 실행 시점마다 다름):
+예상 출력에서 `dirty_before`와 `dirty_after`는 관찰값입니다. 실행기는 요청 수와 기록한 버퍼 수가 모두 늘었는지 확인합니다.
 
 <!-- lab: expect -->
 ```text
- dirty
--------
-   369
-(1 row)
-
- num_timed | num_requested | buffers_written
------------+---------------+-----------------
-         0 |             2 |            7572
-(1 row)
-
+dirty_before
 CHECKPOINT
- dirty
--------
-     0
-(1 row)
-
- num_timed | num_requested | buffers_written
------------+---------------+-----------------
-         0 |             3 |            7941
-(1 row)
+dirty_after
+new_requests | pages_written | flushed
+| t
 ```
 
-UPDATE 직후 메모리에 dirty page 292개가 있었고, `CHECKPOINT`가 이를 모두 내려써서 0이 됐습니다. `buffers_written`이 정확히 292만큼 늘었습니다. 평소에는 `checkpoint_timeout`(기본 5분) 또는 WAL이 `max_wal_size`(기본 1GB)만큼 쌓이면 자동으로 일어납니다.
+`UPDATE`가 메모리에서 바꾼 페이지를 체크포인트가 디스크에 기록합니다. 다른 세션과 백그라운드 기록 작업도 이 통계에 포함되므로 두 시점의 dirty page 차이와 `pages_written`이 정확히 일치할 필요는 없습니다. 평소에는 `checkpoint_timeout` 또는 WAL 누적량에 따라 자동으로 실행됩니다.
 
 ### LAB 1-5. 강제 종료 후 복구 (crash recovery)
 
 commit 직후 서버를 `SIGKILL`로 죽입니다. 정상 종료가 아니므로 checkpoint 없이 끝납니다.
 
 ```bash
-pg -c "CREATE TABLE IF NOT EXISTS dd.crash (id int, at timestamptz DEFAULT now())" \
-   -c "INSERT INTO dd.crash(id) VALUES (1)" \
+pg -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS dd.crash (id int, at timestamptz DEFAULT now())" \
+   -c "TRUNCATE dd.crash" -c "INSERT INTO dd.crash(id) VALUES (1)" \
    -c "SELECT pg_current_wal_lsn()"
 docker compose -f "$PG_COMPOSE_FILE" kill -s SIGKILL postgres
 docker compose -f "$PG_COMPOSE_FILE" up -d --wait postgres
-docker compose -f "$PG_COMPOSE_FILE" logs --since 30s postgres | grep -E 'interrupted|not properly|redo|ready'
-pg -c "SELECT id FROM dd.crash"
+# 이번 재시작부터의 서버 로그만 가져옵니다.
+cid=$(docker compose -f "$PG_COMPOSE_FILE" ps -q postgres)
+started=$(docker inspect -f '{{.State.StartedAt}}' "$cid")
+docker logs --since "$started" "$cid" 2>&1 | grep -E 'interrupted|automatic recovery|redo (starts|done)|ready to accept'
+pg -Atc "SELECT 'recovered id=' || id FROM dd.crash"
 ```
 
-예상 출력:
+예상 출력에서 로그의 시각, PID, LSN은 매번 달라집니다.
 
 <!-- lab: expect -->
 ```text
-CREATE TABLE
 INSERT 0 1
- pg_current_wal_lsn
---------------------
- 0/8747F08
-(1 row)
-
- Container engineering-foundations-postgresql-lab-postgres-1 Killing
- Container engineering-foundations-postgresql-lab-postgres-1 Killed
- Container engineering-foundations-postgresql-lab-postgres-1 Starting
- Container engineering-foundations-postgresql-lab-postgres-1 Started
- Container engineering-foundations-postgresql-lab-postgres-1 Waiting
- Container engineering-foundations-postgresql-lab-postgres-1 Healthy
-postgres-1  | 2026-12-06 08:22:01.891 UTC [55] LOG:  database system is ready to accept connections
-postgres-1  | 2026-12-06 08:22:10.418 UTC [59] LOG:  checkpoint complete: wrote 6595 buffers (40.3%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 6 recycled; write=0.058 s, sync=0.059 s, total=0.121 s; sync files=327, longest=0.039 s, average=0.001 s; distance=102389 kB, estimate=102389 kB; lsn=0/7B71410, redo lsn=0/7B71410
-postgres-1  | PostgreSQL init process complete; ready for start up.
-postgres-1  | 2026-12-06 08:22:10.529 UTC [1] LOG:  database system is ready to accept connections
-postgres-1  | 2026-12-06 08:22:14.533 UTC [85] LOG:  checkpoint complete: wrote 977 buffers (6.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 1 removed, 0 recycled; write=0.006 s, sync=0.008 s, total=0.023 s; sync files=15, longest=0.006 s, average=0.001 s; distance=7810 kB, estimate=7810 kB; lsn=0/8311EA8, redo lsn=0/8311EA8
-postgres-1  | 2026-12-06 08:22:14.937 UTC [1] LOG:  database system is ready to accept connections
-postgres-1  | 2026-12-06 08:22:22.056 UTC [30] LOG:  checkpoint complete: wrote 369 buffers (2.3%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.005 s, sync=0.009 s, total=0.016 s; sync files=55, longest=0.003 s, average=0.001 s; distance=4216 kB, estimate=4216 kB; lsn=0/8730248, redo lsn=0/87301F0
-postgres-1  | 2026-12-06 08:22:22.895 UTC [32] LOG:  database system was interrupted; last known up at 2026-12-06 08:22:22 UTC
-postgres-1  | 2026-12-06 08:22:22.962 UTC [32] LOG:  database system was not properly shut down; automatic recovery in progress
-postgres-1  | 2026-12-06 08:22:22.963 UTC [32] LOG:  redo starts at 0/87301F0
-postgres-1  | 2026-12-06 08:22:22.964 UTC [32] LOG:  redo done at 0/8747EE0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
-postgres-1  | 2026-12-06 08:22:22.973 UTC [30] LOG:  checkpoint complete: wrote 20 buffers (0.1%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.004 s, total=0.007 s; sync files=20, longest=0.001 s, average=0.001 s; distance=95 kB, estimate=95 kB; lsn=0/8747F08, redo lsn=0/8747F08
-postgres-1  | 2026-12-06 08:22:22.975 UTC [1] LOG:  database system is ready to accept connections
- id
-----
-  1
-(1 row)
+database system was interrupted
+automatic recovery in progress
+redo starts at
+redo done at
+database system is ready to accept connections
+recovered id=1
 ```
 
-`redo starts at 0/8931A58`는 마지막 checkpoint의 위치이고, `redo done at 0/8949798`은 INSERT 직후 LSN(`0/89497C0`) 바로 앞입니다. 그 사이의 WAL(약 95KB)만 다시 적용해서 commit된 행이 살아났습니다.
+`redo starts at`은 WAL 재생을 시작한 위치이고 `redo done at`은 마지막으로 재생한 레코드의 위치입니다. 두 로그가 순서대로 나온 뒤 접속 준비 메시지와 커밋한 행까지 확인해야 복구를 검증할 수 있습니다. 이 실험은 `dd.crash`의 이전 데이터를 지우므로 전용 실습 DB에서만 실행합니다.
 
 ### 정리
 

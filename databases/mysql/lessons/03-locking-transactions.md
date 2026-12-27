@@ -397,14 +397,14 @@ ERROR 1205 (HY000) at line 4: Lock wait timeout exceeded; try restarting transac
 
 ### LAB 3-4. 교착 1213
 
-그림 3-3을 그대로 실행합니다. 어느 쪽이 희생될지는 매번 다를 수 있지만, 살아남은 쪽이 두 행을 모두 고치므로 최종 값은 항상 (1, 1)입니다.
+그림 3-3을 그대로 실행합니다. 어느 쪽이 희생될지는 매번 다를 수 있지만, 살아남은 쪽이 두 행을 모두 고치므로 최종 값은 항상 (1, 1)입니다. 일부 Compose 버전이 실패한 세션에 덧붙이는 `exit status 1` 한 줄만 제외합니다. MySQL 오류 1213, 커밋 한 건, 두 행과 잠금 기록을 모두 비교합니다.
 
 ```bash
 myl <<< "CREATE TABLE dl (id INT PRIMARY KEY, n INT NOT NULL) ENGINE=InnoDB; INSERT INTO dl VALUES (1,0),(2,0);"
 my -N efl_lab -e "START TRANSACTION; UPDATE dl SET n = n + 1 WHERE id = 1; DO SLEEP(1);
-  UPDATE dl SET n = n + 1 WHERE id = 2; COMMIT; SELECT '커밋 성공';" 2>&1 &
+  UPDATE dl SET n = n + 1 WHERE id = 2; COMMIT; SELECT '커밋 성공';" 2>&1 | sed '/^exit status 1$/d' &
 my -N efl_lab -e "START TRANSACTION; UPDATE dl SET n = n + 1 WHERE id = 2; DO SLEEP(1);
-  UPDATE dl SET n = n + 1 WHERE id = 1; COMMIT; SELECT '커밋 성공';" 2>&1 &
+  UPDATE dl SET n = n + 1 WHERE id = 1; COMMIT; SELECT '커밋 성공';" 2>&1 | sed '/^exit status 1$/d' &
 wait
 myl <<< "SELECT * FROM dl ORDER BY id;"
 my -e "SHOW ENGINE INNODB STATUS\G" | sed -n '/LATEST DETECTED DEADLOCK/,/WE ROLL BACK/p' \

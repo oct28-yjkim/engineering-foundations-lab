@@ -169,14 +169,21 @@ PA=$!
 TOKEN=$BOB sbrt listen room --table tasks --seconds 60 > /tmp/sb-rt-b.log 2>&1 &
 PB=$!
 # 슬롯 활성화와 두 채널의 구독 완료를 따로 확인합니다.
-sb_rt_wait &&
-for i in {1..100}; do
-  grep -qx ready /tmp/sb-rt-a.log && grep -qx ready /tmp/sb-rt-b.log && break
-  sleep 0.2
-done &&
-grep -qx ready /tmp/sb-rt-a.log && grep -qx ready /tmp/sb-rt-b.log &&
-TOKEN=$ALICE sbapi POST /rest/v1/tasks -H 'Content-Type: application/json' -d '{"title":"alice 할 일"}' -o /dev/null -w 'INSERT HTTP %{http_code}\n'
-wait $PA; sleep 2; kill $PB; wait $PB 2>/dev/null || true
+both_ready() {
+  grep -qx ready /tmp/sb-rt-a.log && grep -qx ready /tmp/sb-rt-b.log
+}
+if sb_rt_wait; then
+  for i in {1..100}; do both_ready && break; sleep 0.2; done
+  if both_ready && kill -0 "$PA" "$PB"; then
+    TOKEN=$ALICE sbapi POST /rest/v1/tasks -H 'Content-Type: application/json' \
+      -d '{"title":"alice 할 일"}' -o /dev/null -w 'INSERT HTTP %{http_code}\n'
+    wait "$PA"
+    sleep 2
+    kill -0 "$PB" && echo "bob connected"
+  fi
+fi
+kill "$PA" "$PB" 2>/dev/null || true
+wait "$PA" "$PB" 2>/dev/null || true
 echo "--- alice"; cat /tmp/sb-rt-a.log
 echo "--- bob"; cat /tmp/sb-rt-b.log
 awk '/^change / {n++} END {print "bob changes", n+0}' /tmp/sb-rt-b.log
@@ -185,6 +192,7 @@ awk '/^change / {n++} END {print "bob changes", n+0}' /tmp/sb-rt-b.log
 <!-- lab: expect -->
 ```text
 INSERT HTTP 201
+bob connected
 --- alice
 joined room public
 system ok Subscribed to PostgreSQL

@@ -5,77 +5,19 @@ on:
 permissions:
   contents: read
 jobs:
-  replay:
+  container:
     runs-on: ubuntu-latest
-    timeout-minutes: 24
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        lab: [sidecar]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Replay the lesson commands
-        env:
-          CASE: ${{ matrix.lab }}
-          KUBECONFIG: ${{ runner.temp }}/kubeconfig
-        shell: bash
-        run: |
-          set -e
-          set +o pipefail
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-          for folder, num, start, end in [('cilium-gateway','01',3,4),('cilium-gateway','02',1,3),('istio','03',1,9),('istio','04',1,3)]:
-              md=next(Path('service-network',folder,'lessons').glob(num+'-*.md')).read_text()
-              blocks=re.findall(r'^```bash\n(.*?)^```',md.split('## 5. LAB',1)[1],re.M|re.S)
-              assert len(blocks)>=end
-              for j in range(start,end+1):
-                  Path(f'/tmp/lesson-{num}-{j}').write_text(blocks[j-1])
-          PY
-          if [ "$CASE" = cilium ]; then
-            source service-network/cilium-gateway/labs/env.sh
-            trap lab_down EXIT
-            lab_up || exit 1
-            lab_check || exit 1
-            kubectl wait --for=delete ns/lab-check --timeout=120s
-            source /tmp/lesson-01-3
-            source /tmp/lesson-01-4
-            source /tmp/lesson-02-1
-            source /tmp/lesson-02-2
-            source /tmp/lesson-02-3
-          else
-            source service-network/istio/labs/env.sh
-            trap lab_down EXIT
-            if [ "$CASE" = sidecar ]; then
-              sidecar_up
-              kubectl create ns netlab
-              kubectl label ns netlab istio-injection=enabled
-              for app in curl httpbin; do
-                kubectl -n netlab apply -f "$HOME/netlab/istio-$ISTIO_VERSION/samples/$app/$app.yaml"
-                kubectl -n netlab rollout status deploy/$app --timeout=240s
-              done
-              kubectl -n netlab run nomesh --image=curlimages/curl:8.23.0 --labels=sidecar.istio.io/inject=false --restart=Never --command -- sleep 3600
-              kubectl -n netlab wait --for=condition=Ready pod/nomesh --timeout=120s
-              for step in {1..9}; do
-                set +e
-                source /tmp/lesson-03-$step
-                rc=$?
-                set -e
-                echo "I-03 step $step rc=$rc"
-                test "$rc" = 0
-              done
-            else
-              tools_install
-              source /tmp/lesson-04-1
-              source /tmp/lesson-04-2
-              source /tmp/lesson-04-3
-            fi
-          fi
-  llmd:
-    runs-on: ubuntu-latest
-    timeout-minutes: 18
+        include:
+          - {course: databases/postgresql, lesson: '01'}
+          - {course: databases/mysql, lesson: '03'}
+          - {course: databases/clickhouse, lesson: '03'}
+          - {course: platforms/supabase, lesson: '05'}
+          - {course: observability/onprem-monitoring, lesson: '04'}
+          - {course: search/qdrant, lesson: '07'}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -83,14 +25,19 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - name: Check the standalone router on CPU
+      - uses: actions/setup-node@v6
+        if: matrix.course == 'platforms/supabase'
+        with:
+          node-version: '22'
+      - name: Run the selected free lesson
+        env:
+          COURSE: ${{ matrix.course }}
+          LESSON: ${{ matrix.lesson }}
         run: |
           pip install -q -r requirements-lab.txt
-          awk '/^```bash/{p=1;next} /^```/&&p{exit} p{print}' ai-inference/llm-d/environment.md > /tmp/tools.sh
-          source /tmp/tools.sh
           status=0
-          python3 -u scripts/lab_run.py ai-inference/llm-d --json result.json --logdir logs || status=$?
-          grep -hE '^(selector-|no-backend|router |backend-recovery|@@LAB:|OK: |llm-d 준비|deployment |.*"successes":|.*"errors":|.*failed|.*[Ee]rror)' logs/*/*.log || true
-          if [ -f ai-inference/llm-d/runs/install.log ]; then tail -12 ai-inference/llm-d/runs/install.log; fi
-          if [ -f ai-inference/llm-d/runs/port-forward.log ]; then tail -6 ai-inference/llm-d/runs/port-forward.log; fi
+          python3 -u scripts/lab_run.py "$COURSE" "$LESSON" --json result.json --logdir logs >report.log 2>&1 || status=$?
+          grep -E '(^  (OK|FAIL|[0-9])|^     (MISMATCH|FAIL)|^\[)' report.log | cut -c 1-120 || true
+          grep -hE '^(node3 |TBF |world=|bob connected|change INSERT tasks|^ERROR 1213|커밋 성공|\*\*\* WE ROLL BACK|recovered id=|.*redo (starts|done) at |.*flushed|.*\| t$|Code: 241|같은 결과|외부 집계|\{"spill_parts"|수집 대상 확인 실패| +[0-9]+ +[0-9.]+ +[0-9.]+ +[0-9.]+ +OK|INSERT HTTP |bob changes |issued |remaining_valid |[PCO]: [24]0[03]|node +[a-z]+-0[123] +up|0$|쓰기|읽기 |1634[345] |completed$|\{"count":|\[99,|@@LAB:(BEGIN|END):)' logs/*/"$LESSON"*.log || true
+          if [ "$status" != 0 ]; then tail -25 report.log; fi
           exit "$status"
