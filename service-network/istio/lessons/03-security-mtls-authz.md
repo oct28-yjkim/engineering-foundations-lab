@@ -276,15 +276,24 @@ spec:
         paths:
         - /status/418
 EOF
-sleep 5
-k curl -s -o /dev/null -w '/status/200 %{http_code}\n' httpbin:8000/status/200
-k curl -s -o /dev/null -w '/status/418 %{http_code}\n' httpbin:8000/status/418
+# 정책을 저장한 뒤 각 프록시에 전파되기까지 기다립니다.
+wait_http() {
+  local path=$1 expected=$2 actual attempt
+  for attempt in {1..30}; do
+    actual=$(k curl -sS -o /dev/null -w '%{http_code}' "httpbin:8000$path")
+    [ "$actual" = "$expected" ] && break
+    sleep 1
+  done
+  echo "$path $actual"
+  [ "$actual" = "$expected" ]
+}
+wait_http /status/418 403 && wait_http /status/200 200
 ```
 
 출력 예시:
 ```text
-/status/200 200
 /status/418 403
+/status/200 200
 ```
 
 `/status/418`은 ALLOW의 `/status/*`에도 맞지만 DENY가 먼저 평가되어 거부됩니다. (418을 앱이 낸 것이면 418이 보였을 것입니다.)
@@ -300,15 +309,14 @@ Warning [IST0133] (AuthorizationPolicy netlab/httpbin-deny-admin) Schema validat
 ```bash
 kubectl -n netlab patch authorizationpolicy httpbin-allow-curl-get --type=json \
   -p='[{"op":"replace","path":"/spec/rules/0/from/0/source/principals/0","value":"cluster.local/ns/netlab/sa/curll"}]'
-sleep 5
-k curl -s -o /dev/null -w 'curl GET /headers %{http_code}\n' httpbin:8000/headers
 HB=$(kubectl -n netlab get pod -l app=httpbin -o jsonpath='{.items[0].metadata.name}')
+wait_http /headers 403 &&
 istioctl x authz check "$HB.netlab" | head -8
 ```
 
 출력 예시:
 ```text
-curl GET /headers 403
+/headers 403
 ACTION   AuthorizationPolicy                RULES
 ALLOW    httpbin-allow-curl-get.netlab      1
 DENY     httpbin-deny-admin.netlab          1
@@ -348,13 +356,7 @@ cluster.local/ns/netlab/sa/curll
 ```bash
 kubectl -n netlab patch authorizationpolicy httpbin-allow-curl-get --type=json \
   -p='[{"op":"replace","path":"/spec/rules/0/from/0/source/principals/0","value":"cluster.local/ns/netlab/sa/curl"}]'
-for i in {1..20}; do
-  code=$(k curl -sS -o /dev/null -w '%{http_code}' httpbin:8000/headers)
-  [ "$code" = 200 ] && break
-  sleep 1
-done
-echo "원복 HTTP $code"
-[ "$code" = 200 ]
+wait_http /headers 200
 ```
 
 ### 정리

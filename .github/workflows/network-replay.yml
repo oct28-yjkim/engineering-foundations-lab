@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lab: [cilium]
+        lab: [sidecar]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,12 +58,12 @@ jobs:
               done
               kubectl -n netlab run nomesh --image=curlimages/curl:8.23.0 --labels=sidecar.istio.io/inject=false --restart=Never --command -- sleep 3600
               kubectl -n netlab wait --for=condition=Ready pod/nomesh --timeout=120s
-              for i in {1..9}; do
+              for step in {1..9}; do
                 set +e
-                source /tmp/lesson-03-$i
+                source /tmp/lesson-03-$step
                 rc=$?
                 set -e
-                echo "I-03 step $i rc=$rc"
+                echo "I-03 step $step rc=$rc"
                 test "$rc" = 0
               done
             else
@@ -73,18 +73,9 @@ jobs:
               source /tmp/lesson-04-3
             fi
           fi
-  container:
+  llmd:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {course: ai-mlops/distributed-training, lesson: '02'}
-          - {course: platforms/supabase, lesson: '05'}
-          - {course: observability/onprem-monitoring, lesson: '04'}
-          - {course: secrets-management/shared, lesson: '02'}
-          - {course: search/qdrant, lesson: '07'}
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v7
         with:
@@ -92,18 +83,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - uses: actions/setup-node@v6
-        if: matrix.course == 'platforms/supabase'
-        with:
-          node-version: '22'
-      - name: Run the selected free lesson
-        env:
-          COURSE: ${{ matrix.course }}
-          LESSON: ${{ matrix.lesson }}
+      - name: Check the standalone router on CPU
         run: |
           pip install -q -r requirements-lab.txt
+          awk '/^```bash/{p=1;next} /^```/&&p{exit} p{print}' ai-inference/llm-d/environment.md > /tmp/tools.sh
+          source /tmp/tools.sh
           status=0
-          python3 -u scripts/lab_run.py "$COURSE" "$LESSON" --json result.json --logdir logs >report.log 2>&1 || status=$?
-          grep -E '(^  (OK|FAIL|[0-9])|^     (MISMATCH|FAIL)|^\[)' report.log | cut -c 1-120 || true
-          grep -hE '^(node3 |TBF |world=| +[0-9]+ +[0-9.]+ +[0-9.]+ +[0-9.]+ +OK|INSERT HTTP |bob changes |issued |remaining_valid |[PCO]: [24]0[03]|node +[a-z]+-0[123] +up|0$|쓰기|읽기 |1634[345] |completed$|\{"count":|\[99,|@@LAB:(BEGIN|END):)' logs/*/"$LESSON"*.log || true
+          python3 -u scripts/lab_run.py ai-inference/llm-d --json result.json --logdir logs || status=$?
+          grep -hE '^(selector-|no-backend|router |backend-recovery|@@LAB:|OK: |llm-d 준비|deployment |.*"successes":|.*"errors":|.*failed|.*[Ee]rror)' logs/*/*.log || true
+          if [ -f ai-inference/llm-d/runs/install.log ]; then tail -12 ai-inference/llm-d/runs/install.log; fi
+          if [ -f ai-inference/llm-d/runs/port-forward.log ]; then tail -6 ai-inference/llm-d/runs/port-forward.log; fi
           exit "$status"
