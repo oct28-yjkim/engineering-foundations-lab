@@ -232,12 +232,25 @@ spec:
     - {name: echo-v1, port: 8080, weight: 90}
     - {name: echo-v2, port: 8080, weight: 10}
 EOF
-sleep 3
-echo "--- /v2";        curl -s localhost:8080/v2
-echo "--- header";     curl -s -H 'x-version: v2' localhost:8080/
-echo "--- 가중치 200건"; for i in $(seq 1 200); do curl -s localhost:8080/; done | sort | uniq -c
-echo "--- header 추가"; curl -s localhost:8080/headers | jq -r '.headers["X-Gateway"][0]'
-echo "--- rewrite";    curl -s localhost:8080/api/users | jq -r '.url'
+# Programmed 이후에도 Envoy가 새 규칙을 적용할 때까지 걸립니다.
+(
+  set -e -o pipefail
+  get() { curl -fsS --noproxy '*' --max-time 4 "$@"; }
+  for i in {1..30}; do
+    if [ "$(get localhost:8080/v2)" = echo-v2 ] &&
+       [ "$(get localhost:8080/headers | jq -r '.headers["X-Gateway"][0]')" = cilium ]; then break; fi
+    sleep 1
+  done
+  echo "--- /v2"; get localhost:8080/v2 | grep -x echo-v2
+  echo "--- header"; get -H 'x-version: v2' localhost:8080/ | grep -x echo-v2
+  echo "--- 가중치 200건"
+  for i in {1..200}; do get localhost:8080/ || exit 1; done |
+    sort | uniq -c | awk '{print; count[$2]+=$1}
+      END {exit !(count["echo-v1"] > 0 && count["echo-v2"] > 0 &&
+                  count["echo-v1"] + count["echo-v2"] == 200)}'
+  echo "--- header 추가"; get localhost:8080/headers | jq -er '.headers["X-Gateway"][0] | select(. == "cilium")'
+  echo "--- rewrite"; get localhost:8080/api/users | jq -er '.url | select(endswith("/anything/users"))'
+)
 ```
 
 출력 예시:
@@ -257,7 +270,7 @@ http://localhost:8080/anything/users
 
 - 한 규칙 안의 `matches` 여러 개는 **OR**입니다(`/v2` 또는 header). 한 match 안의 path와 headers는 AND입니다.
 - `/headers`가 `/` 규칙보다 먼저 선택된 이유는 **더 긴 PathPrefix가 우선**이기 때문입니다. YAML 순서가 아닙니다.
-- 가중치는 요청마다 확률로 고릅니다. 200건이면 180:20 근처에서 몇 건 차이가 납니다.
+- 가중치는 요청마다 확률로 고릅니다. 두 버전이 모두 관측되며 합이 200이어야 합니다. 180:20은 평균적인 예상치입니다. 두 버전의 비율도 직접 비교하세요. 연결이 만료되면 `kubectl -n kube-system logs ds/cilium -c cilium-agent`에서 `--transparent` 오류를 확인하세요. `xt_socket`·`TPROXY` 지원이 빠진 WSL 커널에서는 일반 Linux 실습 VM으로 옮깁니다.
 
 ### LAB 2-3. TLS 실패 종류부터 손으로 확인 (클러스터 없이)
 

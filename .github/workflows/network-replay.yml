@@ -1,0 +1,74 @@
+name: Network lab replay
+on:
+  push:
+    branches: [codex/verify-lab-repairs-cf43a7e]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [cilium, sidecar, ambient]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Replay the lesson commands
+        env:
+          CASE: ${{ matrix.lab }}
+          KUBECONFIG: ${{ runner.temp }}/kubeconfig
+        shell: bash
+        run: |
+          set -eo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for folder, num, start, end in [('cilium-gateway','01',3,4),('cilium-gateway','02',1,3),('istio','03',1,9),('istio','04',1,3)]:
+              md=next(Path('service-network',folder,'lessons').glob(num+'-*.md')).read_text()
+              blocks=re.findall(r'^```bash\n(.*?)^```',md.split('## 5. LAB',1)[1],re.M|re.S)
+              assert len(blocks)>=end
+              for j in range(start,end+1):
+                  Path(f'/tmp/lesson-{num}-{j}').write_text(blocks[j-1])
+          PY
+          if [ "$CASE" = cilium ]; then
+            source service-network/cilium-gateway/labs/env.sh
+            trap lab_down EXIT
+            lab_up
+            lab_check
+            kubectl wait --for=delete ns/lab-check --timeout=120s
+            source /tmp/lesson-01-3
+            source /tmp/lesson-01-4
+            source /tmp/lesson-02-1
+            source /tmp/lesson-02-2
+            source /tmp/lesson-02-3
+          else
+            source service-network/istio/labs/env.sh
+            trap lab_down EXIT
+            if [ "$CASE" = sidecar ]; then
+              sidecar_up
+              kubectl create ns netlab
+              kubectl label ns netlab istio-injection=enabled
+              for app in curl httpbin; do
+                kubectl -n netlab apply -f "$HOME/netlab/istio-$ISTIO_VERSION/samples/$app/$app.yaml"
+                kubectl -n netlab rollout status deploy/$app --timeout=240s
+              done
+              kubectl -n netlab run nomesh --image=curlimages/curl:8.23.0 --labels=sidecar.istio.io/inject=false --restart=Never --command -- sleep 3600
+              kubectl -n netlab wait --for=condition=Ready pod/nomesh --timeout=120s
+              for i in {1..9}; do
+                set +e
+                source /tmp/lesson-03-$i
+                rc=$?
+                set -e
+                echo "I-03 step $i rc=$rc"
+                test "$rc" = 0
+              done
+            else
+              tools_install
+              source /tmp/lesson-04-1
+              source /tmp/lesson-04-2
+              source /tmp/lesson-04-3
+            fi
+          fi

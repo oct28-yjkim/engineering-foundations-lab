@@ -154,6 +154,8 @@ kubectl get crd gateways.gateway.networking.k8s.io >/dev/null 2>&1 || \
   kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.1/standard-install.yaml
 istioctl install --set profile=ambient --skip-confirmation
 kubectl -n istio-system get ds,deploy
+kubectl -n istio-system rollout status ds/istio-cni-node --timeout=180s &&
+kubectl -n istio-system rollout status ds/ztunnel --timeout=180s
 ```
 
 출력 예시:
@@ -180,9 +182,20 @@ kubectl -n ambient-lab apply -f istio-1.32.1/samples/httpbin/httpbin.yaml
 kubectl -n ambient-lab apply -f istio-1.32.1/samples/curl/curl.yaml
 kubectl -n ambient-lab wait --for=condition=Ready pod --all --timeout=180s
 
+pod_ids() { kubectl -n ambient-lab get pods -o custom-columns=UID:.metadata.uid --no-headers | sort; }
+before=$(pod_ids)
 kubectl label ns ambient-lab istio.io/dataplane-mode=ambient
 kubectl -n ambient-lab get pods
-istioctl ztunnel-config workloads | grep -E 'NAMESPACE|ambient-lab'
+for i in {1..30}; do
+  mesh=$(istioctl ztunnel-config workloads)
+  if grep -Eq '^ambient-lab +curl-.*HBONE' <<< "$mesh" &&
+     grep -Eq '^ambient-lab +httpbin-.*HBONE' <<< "$mesh"; then break; fi
+  sleep 2
+done
+grep -E 'NAMESPACE|ambient-lab' <<< "$mesh"
+[ -n "$before" ] && [ "$before" = "$(pod_ids)" ] &&
+grep -Eq '^ambient-lab +curl-.*HBONE' <<< "$mesh" &&
+grep -Eq '^ambient-lab +httpbin-.*HBONE' <<< "$mesh"
 ```
 
 출력 예시:
@@ -201,9 +214,17 @@ RESTARTS 0, READY 1/1인데 PROTOCOL이 **HBONE**입니다. 이미 mTLS로 통�
 ```bash
 CURL=$(kubectl -n ambient-lab get pod -l app=curl -o jsonpath='{.items[0].metadata.name}')
 k() { kubectl -n ambient-lab exec "$CURL" -- "$@"; }
-k curl -s -o /dev/null -w '%{http_code}\n' httpbin:8000/get
-kubectl -n istio-system logs ds/ztunnel --all-containers --since=1m 2>/dev/null \
-  | grep -m1 'httpbin' | tr ' ' '\n' | grep -E 'src.identity|dst.identity|direction'
+(
+  set -e -o pipefail
+  k curl -sS -o /dev/null -w '%{http_code}\n' httpbin:8000/get | grep -x 200
+  for i in {1..20}; do
+    logs=$(kubectl -n istio-system logs -l app=ztunnel --all-containers --since=1m --tail=-1)
+    pair=$(grep 'src.identity=.*ambient-lab/sa/curl' <<< "$logs" |
+           grep 'dst.identity=.*ambient-lab/sa/httpbin' | tail -1) && break
+    sleep 1
+  done
+  tr ' ' '\n' <<< "$pair" | grep -E 'src.identity|dst.identity|direction'
+)
 ```
 
 ```text
@@ -213,7 +234,7 @@ src.identity="spiffe://cluster.local/ns/ambient-lab/sa/curl"
 dst.identity="spiffe://cluster.local/ns/ambient-lab/sa/httpbin"
 ```
 
-앱은 그대로인데 ztunnel 로그에 양쪽 SPIFFE 신원이 찍힙니다.
+두 파드 UID가 그대로이고 둘 다 HBONE으로 바뀌었는지 확인합니다. 요청을 처리한 노드의 ztunnel 로그 한 줄에서 양쪽 SPIFFE 신원을 함께 찾아야 합니다. WSL에서 CNI 로그에 `--set-xmark` 오류가 뜨면 해당 커널에서 실습을 중단하고 일반 Linux 실습 VM에서 다시 시도합니다.
 
 ### LAB 4-3. L4 정책 (ztunnel이 집행)
 

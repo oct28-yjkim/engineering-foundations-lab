@@ -317,22 +317,44 @@ DENY     httpbin-deny-admin.netlab          1
 오타 하나로 정상 클라이언트까지 막혔습니다. Kubernetes는 존재하지 않는 SA 이름을 거절하지 않습니다. 디버깅은 httpbin sidecar의 RBAC 로그로 합니다.
 
 ```bash
-istioctl proxy-config log "$HB.netlab" --level rbac:debug >/dev/null
-k curl -s -o /dev/null httpbin:8000/headers
-kubectl -n netlab logs "$HB" -c istio-proxy --tail=20 | grep -m2 -E 'enforced denied|principal'
+(
+  set -e -o pipefail
+  istioctl proxy-config log "$HB.netlab" --level rbac:debug >/dev/null
+  trap 'istioctl proxy-config log "$HB.netlab" --level rbac:warning >/dev/null' EXIT
+  kubectl -n netlab get authorizationpolicy httpbin-allow-curl-get \
+    -o jsonpath='{.spec.rules[0].from[0].source.principals[0]}{"\n"}' | grep '/sa/curll$'
+  for i in {1..20}; do
+    code=$(k curl -sS -o /dev/null -w '%{http_code}' httpbin:8000/headers)
+    if [ "$code" = 403 ]; then
+      logs=$(kubectl -n netlab logs "$HB" -c istio-proxy --since=30s)
+      if grep -qiE 'enforced denied|rbac.*denied' <<< "$logs"; then break; fi
+    fi
+    sleep 1
+  done
+  echo "오타 적용 HTTP $code"
+  [ "$code" = 403 ]
+  grep -iE 'enforced denied|rbac.*denied' <<< "$logs" | tail -1
+)
 ```
 
 ```text
-... rbac_filter.cc ... checking request: ... sourcePrincipal: spiffe://cluster.local/ns/netlab/sa/curl ...
-... rbac_filter.cc ... enforced denied, matched policy none
+cluster.local/ns/netlab/sa/curll
+오타 적용 HTTP 403
+... enforced denied, matched policy none
 ```
 
-로그의 실제 principal(`sa/curl`)과 정책 값(`sa/curll`)을 비교하면 원인이 바로 보입니다. 원복:
+3-1에서 확인한 인증서의 `sa/curl`과 정책의 `sa/curll`을 비교하세요. 최근 로그에서 실제 거부를 찾고 정책을 원복한 뒤 같은 경로로 200을 확인합니다.
 
 ```bash
 kubectl -n netlab patch authorizationpolicy httpbin-allow-curl-get --type=json \
   -p='[{"op":"replace","path":"/spec/rules/0/from/0/source/principals/0","value":"cluster.local/ns/netlab/sa/curl"}]'
-istioctl proxy-config log "$HB.netlab" --level rbac:warning >/dev/null
+for i in {1..20}; do
+  code=$(k curl -sS -o /dev/null -w '%{http_code}' httpbin:8000/headers)
+  [ "$code" = 200 ] && break
+  sleep 1
+done
+echo "원복 HTTP $code"
+[ "$code" = 200 ]
 ```
 
 ### 정리
