@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -258,6 +259,19 @@ def add_leetcode_previews(root):
         page.write_text(body.replace("<!-- lc:checks -->", check), encoding="utf-8")
 
 
+def write_bookstore_assets(out):
+    """Embed real CLI outcomes in a static script. No Python runtime on Pages."""
+    examples = subprocess.check_output(
+        [sys.executable, "-B", os.path.join(ROOT, "capstones", "flow.py"), "examples"],
+        encoding="utf-8",
+    )
+    template = Path(ROOT) / "scripts" / "site"
+    source = (template / "bookstore-flow.js").read_text(encoding="utf-8")
+    (out / "assets" / "bookstore-flow.js").write_text(
+        source.replace("/*RESULTS*/[]", examples.strip()), encoding="utf-8")
+    shutil.copy2(template / "bookstore-flow.css", out / "assets" / "bookstore-flow.css")
+
+
 def main():
     copy_tree()
     cats, courses = navigation()
@@ -270,6 +284,7 @@ def main():
     from lab.site import write_labs_page  # PyYAML 필요(mkdocs와 함께 설치됨)
     totals = write_labs_page(out, cats, courses)
     os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
+    write_bookstore_assets(out)
     shutil.copy2(os.path.join(ROOT, "scripts", "site", "labs.css"), os.path.join(OUT, "assets", "labs.css"))
     from lab.catalog import write_catalog
     from knowledge.build import publish

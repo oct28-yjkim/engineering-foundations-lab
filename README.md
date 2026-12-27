@@ -24,6 +24,8 @@
 
 ## 새로 올라온 글
 
+- [서점 통합 실습에서 배포 실패 재현하기](https://oct28-yjkim.github.io/engineering-foundations-lab/capstones/multi-cluster-gitops/?case=retry-medium-2-fail-normal#bookstore-flow) · [서비스 신청](capstones/developer-platform.md) → [멀티 클러스터 배포](capstones/multi-cluster-gitops.md) → [AI 호출과 정산](capstones/enterprise-ai-gateway.md)
+
 - [플랫폼 엔지니어링 실습 21편](platform-engineering/README.md) · [CPU가 남아도 대기하는 파드](platform-engineering/kubernetes/lessons/01-placement.md) · [GitOps 배포 중단 기준](platform-engineering/gitops/lessons/03-gate.md) · [Go로 만드는 조정 루프](platform-engineering/go/lessons/03-reconcile.md) · [시스템 설계 면접 20문제](job-interview/system-design/README.md)
 
 - [Amazon Connect 입문 4강](managed-cloud/connect/README.md) · [가상 서점에서 전화 걸기](managed-cloud/connect/labs/bookshop.html) · [상담원이 있는데 왜 채팅이 안 올까요?](managed-cloud/connect/lessons/02-routing.md)
