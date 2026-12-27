@@ -51,6 +51,10 @@
     pin.setAttribute("aria-controls", panel.id);
     pin.setAttribute("aria-expanded", "false");
     pin.append(make("span", "", title.slice(0, 2)));
+    // The original artwork has 19 printed names. Keep its numbering intact.
+    if (key === "platform-engineering") {
+      pin.append(make("b", "atlas-caption", title));
+    }
     pin.style.setProperty("--x", x / 1536 * 100 + "%");
     pin.style.setProperty("--y", y / 1024 * 100 + "%");
     pin.style.setProperty("--width", width / 1536 * 100 + "%");

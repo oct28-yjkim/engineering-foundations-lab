@@ -24,6 +24,8 @@
 
 ## 새로 올라온 글
 
+- [플랫폼 엔지니어링 실습 21편](platform-engineering/README.md) · [CPU가 남아도 대기하는 파드](platform-engineering/kubernetes/lessons/01-placement.md) · [GitOps 배포 중단 기준](platform-engineering/gitops/lessons/03-gate.md) · [Go로 만드는 조정 루프](platform-engineering/go/lessons/03-reconcile.md) · [시스템 설계 면접 20문제](job-interview/system-design/README.md)
+
 - [Amazon Connect 입문 4강](managed-cloud/connect/README.md) · [가상 서점에서 전화 걸기](managed-cloud/connect/labs/bookshop.html) · [상담원이 있는데 왜 채팅이 안 올까요?](managed-cloud/connect/lessons/02-routing.md)
 
 - [LLM Agent Engineering 12강](ai-agents/llm-agent-engineering/README.md) · [무료 배송 버그 고치기](ai-agents/llm-agent-engineering/lessons/01-first-fix.md) → [로컬 LLM 연결하기](ai-agents/llm-agent-engineering/lessons/07-local-llm.md) → [코딩 에이전트 직접 만들기](ai-agents/llm-agent-engineering/lessons/10-capstone.md) → [STT로 질문 받아쓰기](ai-agents/llm-agent-engineering/lessons/11-stt.md#실습-설명과-실행-결과) → [TTS로 답변 듣기](ai-agents/llm-agent-engineering/lessons/12-tts.md#실습-설명과-실행-결과)

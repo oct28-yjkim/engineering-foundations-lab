@@ -4,6 +4,8 @@
 
 ## 분야별 연습
 
+[플랫폼 시스템 설계 20문제](system-design/README.md)에서 여러 팀이 사용하는 인프라의 규모를 계산하고 영어 후속 질문에 답해 보세요.
+
 - **[Coding Test](coding-test/README.md)** · [LeetCode Top 100 Liked 풀이와 해설](coding-test/leetcode-top-100/README.md) · [같은 숫자 두 개로 목표 합 만들기](coding-test/posts/01-two-sum.md)
 - **[SQL Test](sql-test/README.md)** · [부서별 급여 상위 3명과 동점자 처리](sql-test/posts/01-top-three.md)
 - **[System Design](system-design/README.md)** · [주문 알림을 두 번 보내지 않는 방법](system-design/posts/01-notifications.md)

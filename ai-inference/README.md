@@ -2,6 +2,8 @@
 
 [전체 지도](../STUDY_GUIDE.md) › AI 추론
 
+[공용 AI 플랫폼 운영](ai-platform/README.md)에서 예비 모델 선택, 청구 이벤트 중복, 팀별 추적 기록을 검증합니다.
+
 챗봇을 열고 질문을 보냅니다. 한참 기다리다가 첫 글자가 뜨고 나면 나머지는 금세 따라옵니다. 이럴 때 전체 답변을 만드는 시간만 재면 처음의 긴 기다림을 놓치기 쉽습니다. 모델이 요청을 받고 답을 내놓는 과정을 나눠 볼 이유입니다.
 
 GPU가 없어도 [LiteLLM](litellm/learning-path.md)에서 모의 응답을 받아 보거나 [효율적 AI](efficient-ai/learning-path.md)에서 작은 모델에 질문을 하나씩 보낼 때와 여덟 개씩 보낼 때의 속도를 비교할 수 있습니다. 이미 모델을 실행 중이라면 [GPU 관측](gpu-observability/learning-path.md)에서 기다린 시간을 직접 재 보세요. [AI 전체 지도](../ai-models/ai-overview.md)

@@ -17,6 +17,9 @@
 | [비밀 관리·권한 회수](secrets-identity-recovery.md) | [OpenBao](../secrets-management/openbao/README.md) 또는 [Vault](../secrets-management/vault/README.md) | 권한을 회수한 뒤 기존 자격 증명으로 다시 접근할 수 있을까요? |
 | [MCP 도구 권한·복구](mcp-tool-boundary-recovery.md) | [MCP](../ai-agents/mcp/README.md) | 도구 호출을 취소하고 재시도하면 같은 작업이 두 번 실행될까요? |
 | [NATS 전달·복구](nats-delivery-recovery.md) | [NATS](../streaming/nats/README.md) | 같은 메시지가 두 번 도착해도 주문은 한 번만 처리될까요? |
+| [개발자 플랫폼](developer-platform.md) | [개발자 셀프서비스](../platform-engineering/self-service/README.md) · [워크로드 신원과 접근 회수](../identity/workload-identity/README.md) | 서비스 신청을 세 번 처리해도 배포 대상이 하나일까요? |
+| [멀티 클러스터 배포](multi-cluster-gitops.md) | [GitOps와 지속적 배포](../platform-engineering/gitops/README.md) · [Kubernetes 운영 심화](../platform-engineering/kubernetes/README.md) | 동쪽 후보가 실패할 때 서쪽 버전을 지킬 수 있을까요? |
+| [공용 AI 게이트웨이](enterprise-ai-gateway.md) | [공용 AI 플랫폼 운영](../ai-inference/ai-platform/README.md) · [워크로드 신원과 접근 회수](../identity/workload-identity/README.md) | 권한을 회수한 뒤 새 호출과 이전 청구를 어떻게 나눌까요? |
 
 서비스 네트워킹을 공부한다면 [Envoy·Cilium Gateway API·Istio 비교 프로젝트](../service-network/project/capstone.md)를 확인하세요. 28주 과정의 마지막 2주에 진행합니다.
 
