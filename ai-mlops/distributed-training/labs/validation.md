@@ -13,6 +13,12 @@
 
 </details>
 
+## 2026-12-27 · [02강 느린 노드와 집합 통신](../lessons/02-collectives.md)
+
+GitHub Actions의 Ubuntu에서 `python3 scripts/lab_run.py ai-mlops/distributed-training 02`를 실행했습니다. 기본 실행 대상 3개와 준비·과정 검사·정리가 모두 통과했습니다. [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043659479/job/160918039447)
+
+**LAB 5-3**　Ubuntu Slurm 3노드에서 50 Mbit/s 제한을 적용했습니다. 세 크기 모두 OK였고 16 MiB에서 busbw는 6.1 MB/s였습니다. 유료 GPU 단계는 제외했습니다.
+
 [코스 홈](../README.md)
 
 2026-12-06에 클라우드 컨테이너(Ubuntu 24.04, Docker 29.9, cgroup v1, 4 CPU)에서 확인한 범위입니다.

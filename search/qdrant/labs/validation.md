@@ -13,6 +13,12 @@
 
 </details>
 
+## 2026-12-27 · [07강 피어 장애와 복구](../lessons/07-distributed.md)
+
+GitHub Actions의 Ubuntu에서 `python3 scripts/lab_run.py search/qdrant 07`를 실행했습니다. 기본 실행 대상 7개와 준비·과정 검사·정리가 모두 통과했습니다. [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639601)
+
+**LAB 7-3·7-4**　피어 이름의 외부 DNS 조회를 차단했습니다. 쓰기 조건 3에서 거부되고 2에서 완료됐으며 노드 복귀 후 복제본 9개와 포인트 7개를 확인했습니다.
+
 ## 2026-12-14 선택 LAB 7-6 실측
 
 [읽기·쓰기 프록시 실험](proxy.md)을 WSL2 Ubuntu 24.04.2, Python 3.12.3, Docker Engine 28.0.1, Compose 2.33.1에서 실행했다. Qdrant 1.19.1 피어 세 개와 HAProxy 3.2.28 컨테이너 세 개를 사용했다. `python3 search/qdrant/labs/proxy/run.py --pause`에서 두 번의 입력을 즉시 진행한 실행은 이미지 준비 후 약 43초 걸렸다.

@@ -164,7 +164,7 @@ sequenceDiagram
 
 1. **Skydive에 요청** “이 실습에서 ‘인증 방식과 경로 정책’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
 2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 2-1. auth method 켜기’입니다.
-3. **결과 확인** **작업별 접근 허용 범위**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+3. **결과 확인** 발급 TTL과 남은 TTL을 구분하고 부모 폐기 후 세 토큰의 HTTP 상태를 대조하세요. Skydive에 “내 결과와 아래 재검증 기록을 비교하고, 차이가 있으면 처음 달라진 단계에서 멈춰 줘.”라고 요청하세요.
 
 **마무리 질문** 정책에 path "secret/data/app/&#42;" { capabilities = &#91;"read", "list"&#93; }만 있을 때 cli kv list secret/app이 403인 이유는?
 
@@ -308,7 +308,11 @@ unset API_TOKEN
 
 규칙이 없는 경로도 `deny`로 표시됩니다. 로그인 토큰은 `orphan: true`입니다. 부모 토큰이 없으므로 다른 토큰을 폐기해도 영향받지 않습니다.
 
+<a id="lab-recheck"></a>
+
 ### LAB 2-5. 토큰 트리와 연쇄 폐기
+
+> **재검증 통과 · 2026-12-27**　OpenBao에서 `creation_ttl=600`과 `0 < ttl ≤ 600`을 확인했습니다. 부모를 폐기하자 부모와 자식은 각각 403, 독립 토큰은 200을 반환했습니다. [Ubuntu 실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043659479/job/160918039431)
 
 자식 토큰을 만들려면 `auth/token/create` 권한이 필요합니다.
 
@@ -323,7 +327,9 @@ C=$(CLI_TOKEN=$P cli token create -policy=team-a-read -ttl=10m -format=json | jq
 O=$(cli token create -policy=team-a-read -orphan -format=json | jq -r .auth.client_token)
 
 CLI_TOKEN=$P cli token create -policy=admin -ttl=1h 2>&1 | tail -1     # 부모보다 넓은 정책 요청
-CLI_TOKEN=$C cli token lookup | grep -E '^(orphan|policies|ttl) '
+CLI_TOKEN=$C cli token lookup -format=json | jq -er '
+  .data | "orphan \(.orphan)", "policies \(.policies | sort | join(" "))",
+  "issued \(.creation_ttl)s", "remaining_valid \(.ttl > 0 and .ttl <= .creation_ttl)"'
 ```
 
 예상 출력:
@@ -332,12 +338,13 @@ CLI_TOKEN=$C cli token lookup | grep -E '^(orphan|policies|ttl) '
 ```text
 Success! Uploaded policy: token-maker
 * child policies must be subset of parent
-orphan              false
-policies            [default team-a-read]
-ttl                 9m59s
+orphan false
+policies default team-a-read
+issued 600s
+remaining_valid true
 ```
 
-이제 부모를 폐기하고 세 토큰의 상태를 봅니다.
+발급 TTL은 600초입니다. 조회하는 동안 시간이 지나므로 남은 TTL은 0초보다 크고 발급 TTL 이하인지 확인합니다. 이제 부모를 폐기하고 세 토큰의 상태를 봅니다.
 
 ```bash
 cli token revoke "$P"

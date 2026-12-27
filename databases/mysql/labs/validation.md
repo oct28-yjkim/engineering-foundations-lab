@@ -13,6 +13,12 @@
 
 </details>
 
+## 2026-12-27 · [03강 교착과 롤백](../lessons/03-locking-transactions.md)
+
+GitHub Actions의 Ubuntu에서 `python3 scripts/lab_run.py databases/mysql 03`를 실행했습니다. 기본 실행 대상 10개와 준비·과정 검사·정리가 모두 통과했습니다. [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639571)
+
+**LAB 3-4**　두 세션 중 한쪽이 1213으로 롤백되고 다른 쪽이 커밋됐습니다. 최종 두 행의 n은 모두 1이었습니다.
+
 확인일 **2026-10-04**. 실행 환경은 Windows·CPython **3.12.14**, Docker CLI 27.5.1·Compose 2.32.4-desktop.1입니다. 코드는 Python 3.10 이상을 대상으로 하지만 모든 Python minor/OS 조합에서 실행한 것은 아닙니다.
 
 ## 수행 결과

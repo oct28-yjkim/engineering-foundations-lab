@@ -98,7 +98,7 @@ sequenceDiagram
 
 1. **Skydive에 요청** “이 실습에서 ‘발견한 서비스와 라벨 조건’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
 2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 4-1. CMDB가 주는 것’입니다.
-3. **결과 확인** **최종 수집 대상 목록**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+3. **결과 확인** web-03이 수집 대상에서 빠진 다음 서버를 멈추고 남은 정상 대상과 경보 건수를 세세요. Skydive에 “내 결과와 아래 재검증 기록을 비교하고, 차이가 있으면 처음 달라진 단계에서 멈춰 줘.”라고 요청하세요.
 
 **마무리 질문** 서버 폐기 절차에서 "대장에서 제외"와 "전원 차단"의 순서를 바꾸면 무슨 일이 생기는가?
 
@@ -273,7 +273,11 @@ instance=localhost:9090 job=prometheus  =>  4
 
 HTTP SD가 실패해도 Prometheus는 **마지막으로 성공한 목록을 유지**하므로 수집은 계속됩니다. 대신 이 상태에서는 새 서버가 자동으로 추가되지 않으므로 `increase(prometheus_sd_http_failures_total[10m]) > 0`을 알림으로 걸어 둡니다.
 
+<a id="lab-recheck"></a>
+
 ### LAB 4-6. 서버 폐기
+
+> **재검증 통과 · 2026-12-27**　web-03을 수집 대상에서 뺀 뒤 중지했습니다. api-01·db-01·web-01·web-02가 모두 `up`이었고 `InstanceDown`은 0건이었습니다. [Ubuntu 실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639563)
 
 대장을 복구하고 web-03을 `retired`로 바꾼 뒤 컨테이너를 내립니다.
 
@@ -281,10 +285,27 @@ HTTP SD가 실패해도 Prometheus는 **마지막으로 성공한 목록을 유�
 cp /tmp/inventory.backup.json "$INV"
 sed -i 's/"status": "planned"/"status": "retired"/' "$INV"
 curl -s --noproxy '*' localhost:8000/sd/node | jq -r '.[].targets[0]'
-sleep 40
-dc --profile scale stop web-03 2>&1 | tail -1
-targets '^node$'
-alerts | grep -c InstanceDown
+(
+  set -e -o pipefail
+  # 실제 수집 대상에서 web-03이 사라지고 나머지 네 대가 모두 정상일 때까지 기다립니다.
+  ready=no
+  for attempt in {1..24}; do
+    active=$(targets '^node$')
+    if [ "$(awk '{print $2, $3}' <<< "$active" | LC_ALL=C sort)" = \
+         "$(printf '%s up\n' api-01 db-01 web-01 web-02)" ]; then
+      ready=yes
+      break
+    fi
+    sleep 5
+  done
+  [ "$ready" = yes ] || { echo "수집 대상 확인 실패"; echo "$active"; exit 1; }
+  dc --profile scale stop web-03 2>&1 | tail -1
+  echo "$active"
+  curl -fsS --noproxy '*' localhost:9090/api/v1/alerts |
+    jq -e 'select(.status == "success" and (.data.alerts | type == "array"))
+           | [.data.alerts[] | select(.labels.alertname == "InstanceDown")] | length
+           | if . == 0 then . else error("InstanceDown \(.)건") end'
+)
 ```
 
 ```text

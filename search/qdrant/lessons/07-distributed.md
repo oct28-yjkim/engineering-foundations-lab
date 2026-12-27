@@ -184,7 +184,7 @@ LAB 7-3처럼 쓰기가 아예 실패하면(조건 3을 못 채움) 확정된 �
 
 1. **Skydive에 요청** “이 실습에서 ‘샤드와 복제본의 위치’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
 2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 7-1. 3노드 띄우고 피어 확인’입니다.
-3. **결과 확인** **노드별 접근 가능 여부**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+3. **결과 확인** 쓰기 조건을 3에서 2로 바꿀 때 HTTP 응답과 ID 99의 값이 어떻게 달라지는지 비교하세요. Skydive에 “내 결과와 아래 재검증 기록을 비교하고, 차이가 있으면 처음 달라진 단계에서 멈춰 줘.”라고 요청하세요.
 
 **마무리 질문** 3노드, replication&#95;factor: 3, write&#95;consistency&#95;factor: 2에서 노드 하나가 꺼졌습니다. 쓰기는 성공합니까? 꺼진 노드의 복제본은 어떻게 됩니까?
 
@@ -273,9 +273,13 @@ completed
 
 벡터 `[n, 1]`과 쿼리 `[1, 0]`의 Dot은 n이므로 6,5,4,3,2,1 순서입니다. 어느 피어로 물어도 같습니다.
 
+<a id="lab-recheck"></a>
+
 ### LAB 7-3. 노드 하나 정지 — 엄격한 쓰기와 세 가지 읽기
 
-qdrant3만 정지합니다. 볼륨과 컬렉션은 그대로 둡니다.
+> **재검증 통과 · 2026-12-27**　qdrant3 정지 후 쓰기 조건 3에서 HTTP 500을 받았습니다. `all`·`majority`는 읽기 실패를 반환했고 `quorum`은 ID 1을 읽었습니다. [Ubuntu 실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639601)
+
+qdrant3만 정지합니다. 볼륨과 컬렉션은 그대로 둡니다. 이 Compose 환경에서는 피어 이름을 Docker 내부에서만 조회합니다. 응답 코드 `000`이나 빈 출력은 복제본의 거부를 확인한 결과가 아닙니다. 그때는 노드를 복구하고 네트워크와 DNS부터 확인합니다.
 
 ```bash
 $QDCC stop qdrant3 > /dev/null 2>&1 && echo 'qdrant3 정지'
@@ -284,8 +288,12 @@ code=$(curl -sS --noproxy '*' -m 15 -o /tmp/qc-canary.json -w '%{http_code}' -X 
   "http://127.0.0.1:16343/collections/$QC/points?wait=true&timeout=3" \
   -H 'Content-Type: application/json' -d "$QC_CANARY")
 echo "쓰기(wcf=3): HTTP $code"
-jq -r '.status.error' /tmp/qc-canary.json | grep -qiE 'unavailable|dns|connect|transport' && echo '  원인: qdrant3 연결 실패'
-rd() { jq -r 'if (.status | type) == "object" then (.status.error | split("\n")[0] | .[0:52]) else "성공" end'; }
+[ "$code" = 500 ] && jq -r '.status.error' /tmp/qc-canary.json | grep -qiE 'unavailable|dns|connect|transport' && echo '  원인: qdrant3 연결 실패'
+rd() {
+  jq -er 'if .status == "ok" and [.result[].id] == [1] then "성공"
+          elif (.status.error // "" | contains("1 of 3 read operations failed")) then "3개 중 1개 읽기 실패"
+          else error("읽기 응답을 확인하세요") end'
+}
 echo "읽기 all     : $(qc POST "/collections/$QC/points?consistency=all" '{"ids":[1]}' | rd)"
 echo "읽기 majority: $(qc POST "/collections/$QC/points?consistency=majority" '{"ids":[1]}' | rd)"
 echo "읽기 quorum  : $(qc POST "/collections/$QC/points?consistency=quorum" '{"ids":[1]}' | rd)"
@@ -299,8 +307,8 @@ qc_states "$QC"
 qdrant3 정지
 쓰기(wcf=3): HTTP 500
   원인: qdrant3 연결 실패
-읽기 all     : Service internal error: 1 of 3 read operations faile
-읽기 majority: Service internal error: 1 of 3 read operations faile
+읽기 all     : 3개 중 1개 읽기 실패
+읽기 majority: 3개 중 1개 읽기 실패
 읽기 quorum  : 성공
 16343 Active=9
 16344 Active=9
@@ -315,6 +323,8 @@ qdrant3 정지
 - 꺼진 qdrant3의 복제본이 여전히 `Active=9`로 보입니다. 쓰기가 아예 실패해 "이 복제본 없이 확정된 쓰기"가 없기 때문입니다(그림 7-4).
 
 ### LAB 7-4. 쓰기 조건을 낮추고 같은 ID로 다시 쓰기
+
+> **재검증 통과 · 2026-12-27**　쓰기 조건 2로 같은 ID를 다시 보내 `completed`를 받았습니다. `quorum`에서 ID 99의 벡터 `[9, 1]`을 읽었고 노드 복귀 후 복제본 9개, 포인트 7개를 확인했습니다. [Ubuntu 실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639601)
 
 학습용으로 일관성 조건을 낮춥니다. 운영에서 기본 대처로 쓰라는 뜻이 아닙니다. 설정 변경은 메타데이터라 Raft 과반(2/3)만 있으면 됩니다.
 

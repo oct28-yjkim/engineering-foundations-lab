@@ -116,7 +116,7 @@ sequenceDiagram
 
 1. **Skydive에 요청** “이 실습에서 ‘호출 주체와 연결 정책’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
 2. **직접 실습** 실습 클러스터의 현재 컨텍스트를 확인하세요. 변경 전 상태를 기록하고 아래 절차를 한 묶음씩 진행하세요. 첫 실습은 ‘LAB 3-1. 내 인증서 꺼내 보기’입니다.
-3. **결과 확인** **연결 거절과 권한 거절의 차이**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+3. **결과 확인** 호출자의 실제 신원과 정책을 대조하고, 같은 경로에서 거부 로그가 찍힌 403이 원복 후 200으로 바뀌는지 확인하세요. Skydive에 “내 결과와 아래 재검증 기록을 비교하고, 차이가 있으면 처음 달라진 단계에서 멈춰 줘.”라고 요청하세요.
 
 **마무리 질문** STRICT 뒤 mesh 밖 파드의 요청은 403이 아니라 연결 reset이 됩니다. 왜일까요?
 
@@ -124,7 +124,7 @@ sequenceDiagram
 
 </details>
 
-I-01·I-02의 `netlab`(curl, httpbin, helloworld, nomesh)을 이어서 씁니다.
+[I-01](01-sidecar-traffic.md)에서 클러스터를 삭제하지 않고 [I-02](02-traffic-policy.md)까지 마칩니다. `netlab`의 curl·httpbin·nomesh를 유지한 채 진행하세요. LAB 3-5는 3-4에서 만든 `wait_http` 함수를 같은 Bash에서 사용합니다.
 
 ```bash
 export PATH=$HOME/netlab/bin:$HOME/netlab/istio-1.32.1/bin:$PATH
@@ -276,15 +276,24 @@ spec:
         paths:
         - /status/418
 EOF
-sleep 5
-k curl -s -o /dev/null -w '/status/200 %{http_code}\n' httpbin:8000/status/200
-k curl -s -o /dev/null -w '/status/418 %{http_code}\n' httpbin:8000/status/418
+# 정책을 저장한 뒤 각 프록시에 전파되기까지 기다립니다.
+wait_http() {
+  local path=$1 expected=$2 actual attempt
+  for attempt in {1..30}; do
+    actual=$(k curl -sS -o /dev/null -w '%{http_code}' "httpbin:8000$path")
+    [ "$actual" = "$expected" ] && break
+    sleep 1
+  done
+  echo "$path $actual"
+  [ "$actual" = "$expected" ]
+}
+wait_http /status/418 403 && wait_http /status/200 200
 ```
 
 출력 예시:
 ```text
-/status/200 200
 /status/418 403
+/status/200 200
 ```
 
 `/status/418`은 ALLOW의 `/status/*`에도 맞지만 DENY가 먼저 평가되어 거부됩니다. (418을 앱이 낸 것이면 418이 보였을 것입니다.)
@@ -295,20 +304,23 @@ k curl -s -o /dev/null -w '/status/418 %{http_code}\n' httpbin:8000/status/418
 Warning [IST0133] (AuthorizationPolicy netlab/httpbin-deny-admin) Schema validation warning: configured AuthorizationPolicy will deny all traffic to TCP ports under its scope due to the use of only HTTP attributes in a DENY rule; it is recommended to explicitly specify the port
 ```
 
+<a id="lab-recheck"></a>
+
 ### LAB 3-5. 사건: principal 오타
+
+> **재검증 통과 · 2026-12-27**　정책에 `curll`을 넣자 `/headers`가 403을 반환하고 Envoy가 `enforced denied`를 기록했습니다. `curl`로 원복한 뒤 같은 요청은 200이었습니다. [Ubuntu 실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043919945/job/160918885815)
 
 ```bash
 kubectl -n netlab patch authorizationpolicy httpbin-allow-curl-get --type=json \
   -p='[{"op":"replace","path":"/spec/rules/0/from/0/source/principals/0","value":"cluster.local/ns/netlab/sa/curll"}]'
-sleep 5
-k curl -s -o /dev/null -w 'curl GET /headers %{http_code}\n' httpbin:8000/headers
 HB=$(kubectl -n netlab get pod -l app=httpbin -o jsonpath='{.items[0].metadata.name}')
+wait_http /headers 403 &&
 istioctl x authz check "$HB.netlab" | head -8
 ```
 
 출력 예시:
 ```text
-curl GET /headers 403
+/headers 403
 ACTION   AuthorizationPolicy                RULES
 ALLOW    httpbin-allow-curl-get.netlab      1
 DENY     httpbin-deny-admin.netlab          1
@@ -317,22 +329,38 @@ DENY     httpbin-deny-admin.netlab          1
 오타 하나로 정상 클라이언트까지 막혔습니다. Kubernetes는 존재하지 않는 SA 이름을 거절하지 않습니다. 디버깅은 httpbin sidecar의 RBAC 로그로 합니다.
 
 ```bash
-istioctl proxy-config log "$HB.netlab" --level rbac:debug >/dev/null
-k curl -s -o /dev/null httpbin:8000/headers
-kubectl -n netlab logs "$HB" -c istio-proxy --tail=20 | grep -m2 -E 'enforced denied|principal'
+(
+  set -e -o pipefail
+  istioctl proxy-config log "$HB.netlab" --level rbac:debug >/dev/null
+  trap 'istioctl proxy-config log "$HB.netlab" --level rbac:warning >/dev/null' EXIT
+  kubectl -n netlab get authorizationpolicy httpbin-allow-curl-get \
+    -o jsonpath='{.spec.rules[0].from[0].source.principals[0]}{"\n"}' | grep '/sa/curll$'
+  for i in {1..20}; do
+    code=$(k curl -sS -o /dev/null -w '%{http_code}' httpbin:8000/headers)
+    if [ "$code" = 403 ]; then
+      logs=$(kubectl -n netlab logs "$HB" -c istio-proxy --since=30s)
+      if grep -qiE 'enforced denied|rbac.*denied' <<< "$logs"; then break; fi
+    fi
+    sleep 1
+  done
+  echo "오타 적용 HTTP $code"
+  [ "$code" = 403 ]
+  grep -iE 'enforced denied|rbac.*denied' <<< "$logs" | tail -1
+)
 ```
 
 ```text
-... rbac_filter.cc ... checking request: ... sourcePrincipal: spiffe://cluster.local/ns/netlab/sa/curl ...
-... rbac_filter.cc ... enforced denied, matched policy none
+cluster.local/ns/netlab/sa/curll
+오타 적용 HTTP 403
+... enforced denied, matched policy none
 ```
 
-로그의 실제 principal(`sa/curl`)과 정책 값(`sa/curll`)을 비교하면 원인이 바로 보입니다. 원복:
+3-1에서 확인한 인증서의 `sa/curl`과 정책의 `sa/curll`을 비교하세요. 최근 로그에서 실제 거부를 찾고 정책을 원복한 뒤 같은 경로로 200을 확인합니다.
 
 ```bash
 kubectl -n netlab patch authorizationpolicy httpbin-allow-curl-get --type=json \
   -p='[{"op":"replace","path":"/spec/rules/0/from/0/source/principals/0","value":"cluster.local/ns/netlab/sa/curl"}]'
-istioctl proxy-config log "$HB.netlab" --level rbac:warning >/dev/null
+wait_http /headers 200
 ```
 
 ### 정리

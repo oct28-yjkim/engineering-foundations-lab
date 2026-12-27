@@ -1,6 +1,14 @@
 # 문서 점검과 실행 검증 기록
 
-기준일: **2026-12-06**.
+## 2026-12-27 · 네트워크 실습 재검증
+
+GitHub Actions의 표준 Ubuntu에서 전용 kind 클러스터를 사용했습니다. 아래 결과는 표시한 강의 구간에 한정됩니다. Cilium과 Ambient는 WSL 커널의 네트워크 기능 제약 때문에 Ubuntu에서 확인했습니다.
+
+| 실습 | 확인 범위와 관측 결과 | 근거 |
+| --- | --- | --- |
+| [C-02](../cilium-gateway/lessons/02-routing-tls.md) | C-01의 백엔드와 Gateway를 준비하고 C-02의 1~3번 블록을 실행했습니다. 요청 200건 중 v1은 179건, v2는 21건이었고 헤더와 경로 변경도 확인했습니다. | [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043659479/job/160918039176) |
+| [I-03](../istio/lessons/03-security-mtls-authz.md) | I-03의 실습용 파드와 서비스 계정을 준비하고 1~9번 블록을 실행했습니다. DENY 우선순위와 principal 오타로 인한 403, 원복 후 200을 확인했습니다. | [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043919945/job/160918885815) |
+| [I-04](../istio/lessons/04-ambient-ztunnel-waypoint.md) | I-04의 1~3번 블록에서 두 파드가 UID 변경 없이 HBONE으로 전환됐습니다. HTTP 200과 ztunnel의 송수신 신원을 한 요청에서 확인했습니다. | [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043369228/job/160917101707) |
 
 ## LAB 표준 러너 전환 (2026-12-06)
 

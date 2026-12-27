@@ -13,6 +13,12 @@
 
 </details>
 
+## 2026-12-27 · [01강 WAL과 강제 종료 복구](../lessons/01-storage-wal.md)
+
+GitHub Actions의 Ubuntu에서 `python3 scripts/lab_run.py databases/postgresql 01`를 실행했습니다. 기본 실행 대상 8개와 준비·과정 검사·정리가 모두 통과했습니다. [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639592)
+
+**LAB 1-4·1-5**　실험 전후의 차이를 검사해 초기 통계와 무관하게 체크포인트를 확인합니다. 강제 종료 후에는 새로 시작한 컨테이너의 로그만 대조합니다.
+
 2026-12-15 · WSL2 · `run.py pg`
 
 - [08. 주문 3번은 사라졌는데 다음 번호는 왜 4번일까?](../lessons/08-objects-and-ownership.md)

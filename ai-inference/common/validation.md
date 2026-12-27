@@ -1,8 +1,12 @@
 # vLLM·llm-d·GPT-2 검증 기록
 
-검증일: 2026-12-05. **교재 작성·코드 검사와 실제 제품 환경 실행을 구분합니다.**
+## 2026-12-27 · [llm-d 실행 LAB](../llm-d/labs/README.md)
 
-## 실제 수행
+GitHub Actions Ubuntu에서 `python3 scripts/lab_run.py ai-inference/llm-d`로 kind·Helm 설치부터 D01~D08의 명령 블록 8개와 최종 검사·정리까지 통과했습니다. [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043919945/job/160918885260)
+
+CPU simulator의 정상 요청 20건과 단일 복제본 요청 12건이 성공했습니다. 두 장애 모두 503이었고, 각각 정상화 후 4건과 스트리밍 12건이 모두 성공했습니다. 마지막 검사에서 Ready 2개와 라우터 응답을 확인하고 클러스터를 정리했습니다. GPU 성능과 실제 모델의 접두사 캐시 적중률은 측정하지 않았습니다.
+
+## 2026-12-05 · 실제 수행
 
 - Windows Python 3.12.14 전용 venv, torch 2.9.1+cpu·transformers 4.57.3·tokenizers 0.22.1.
 - 공통 client 검사 4개 통과: 실제 localhost HTTP/SSE, HTTP 오류, 잘린 stream, 빈 event, usage 누락 처리.
@@ -17,7 +21,6 @@
 ## 실행하지 않은 범위
 
 - WSL/Linux GPU의 CUDA tensor smoke, vLLM 0.34/0.30 실제 GPU 서버·성능·취소·cache.
-- kind cluster 생성, Kubernetes API server의 admission, llm-d EPP/Envoy/Simulator 실제 기동·장애/복구.
 - GPU Kubernetes의 공개/custom GPT-2 Deployment, registry push, 실제 route·rollout·rollback.
 - GPT-2 124M 장기 사전학습, 다중 GPU·P/D·KV events·autoscaling·외부 Gateway/인증.
 

@@ -151,7 +151,7 @@ sequenceDiagram
 
 1. **Skydive에 요청** “이 실습에서 ‘필터와 집계 순서’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
 2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 3-1. 실험용 큰 테이블 만들기’입니다.
-3. **결과 확인** **실행 단계별 처리량**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+3. **결과 확인** 메모리 오류 241을 확인한 뒤, 디스크 기록량과 기준 결과 세 행을 대조하세요. Skydive에 “내 결과와 아래 재검증 기록을 비교하고, 차이가 있으면 처음 달라진 단계에서 멈춰 줘.”라고 요청하세요.
 
 **마무리 질문** max&#95;threads를 1에서 4로 올렸더니 시간은 절반, 메모리는 4배가 됐습니다. 읽은 바이트는 왜 그대로일까요?
 
@@ -341,44 +341,60 @@ chj "SELECT type, query_duration_ms, read_rows,
 - `marks 8` = LAB 3-2 계획의 `Granules: 8`과 같습니다. 8 granule × 8,192행 = **65,536행**만 읽고 그중 20,091행이 조건에 맞았습니다.
 - 느린 쿼리를 볼 때 순서: `read_rows`가 결과에 비해 너무 큰가 → `marks`가 전체 granule 대비 큰가(정렬 키가 조건에 안 맞음) → `memory_usage`가 큰가(집계 키가 많음).
 
+<a id="lab-recheck"></a>
+
 ### LAB 3-5. 메모리 한도 오류 내고 외부 집계로 통과시키기
+
+> **재검증 통과 · 2026-12-27**　외부 집계를 끄면 오류 241이 발생했습니다. 켜면 35조각, 압축 후 153,267,628바이트를 디스크에 썼고 결과 세 행이 일치했습니다. 조각 수는 실행마다 달라질 수 있습니다. [Ubuntu 실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639266)
 
 키가 1,000만 개인 GROUP BY를 스레드 1개로 돌리면 약 640 MiB를 씁니다. 한도를 600 MB로 걸어 봅니다.
 
 ```bash
 Q="SELECT id % 10000000 AS k, sum(amount) AS s FROM l03.big GROUP BY k ORDER BY s DESC LIMIT 3"
 
-# (1) 한도 없음
-ID=$(newid); chq "$Q" query_id=$ID max_threads=1 | head -1; qlog $ID
+# (1) 기준 결과 세 행을 모두 보관합니다.
+ID=$(newid)
+baseline=$(chq "$Q" query_id="$ID" max_threads=1)
+echo "$baseline"
+qlog "$ID"
 
 # (2) 한도 600 MB, 디스크 사용 끔
 chq "$Q" max_threads=1 max_memory_usage=600000000 max_bytes_ratio_before_external_group_by=0
 
-# (3) 한도 600 MB, 집계표가 50 MB를 넘으면 디스크로
+# (3) 같은 한도에서 50 MB부터 외부 집계
 ID=$(newid)
-chq "$Q" query_id=$ID max_threads=1 max_memory_usage=600000000 \
-  max_bytes_before_external_group_by=50000000 | head -1
-chq "SYSTEM FLUSH LOGS"
-chj "SELECT ProfileEvents['ExternalAggregationWritePart'] AS spill_parts,
-            formatReadableSize(ProfileEvents['ExternalAggregationCompressedBytes']) AS spill_bytes,
-            formatReadableSize(memory_usage) AS memory, query_duration_ms AS ms
-     FROM system.query_log WHERE query_id = '$ID' AND type = 'QueryFinish'" | jq -c .
+spilled=$(chq "$Q" query_id="$ID" max_threads=1 max_memory_usage=600000000 \
+  max_bytes_before_external_group_by=50000000)
+[ "$(wc -l <<< "$baseline")" -eq 3 ] && [ "$baseline" = "$spilled" ] && echo "같은 결과 3행"
+
+# 결과를 받았어도 QueryFinish가 아직 없을 수 있습니다. 쿼리는 다시 보내지 않습니다.
+for i in {1..10}; do
+  chq "SYSTEM FLUSH LOGS" >/dev/null
+  stats=$(chj "SELECT ProfileEvents['ExternalAggregationWritePart'] AS spill_parts,
+                      ProfileEvents['ExternalAggregationCompressedBytes'] AS spill_bytes,
+                      memory_usage, query_duration_ms AS ms
+               FROM system.query_log WHERE query_id = '$ID' AND type = 'QueryFinish'")
+  [ -n "$stats" ] && break
+  sleep 1
+done
+jq -ec 'select((.spill_parts|tonumber) > 0 and (.spill_bytes|tonumber) > 0)' <<< "$stats" &&
+  echo "외부 집계 기록 확인"
 ```
 
-예상 출력:
+예상 출력의 핵심 줄입니다. `spill_parts`와 `spill_bytes`는 실제 측정값을 읽습니다.
 
 <!-- lab: expect -->
 ```text
 8700145	9998
 {"read_rows":20000000,"read_bytes":"228.88 MiB","result_rows":3,"ms":1461,"memory":"641.17 MiB"}
-Code: 241. DB::Exception: Query memory limit exceeded: would use 579.38 MiB (attempt to allocate chunk of 32.50 MiB), maximum: 572.20 MiB: While executing AggregatingTransform. (MEMORY_LIMIT_EXCEEDED) (version 26.8.56.12 (official build))
-8700145	9998
-{"spill_parts":35,"spill_bytes":"146.17 MiB","memory":"517.92 MiB","ms":3329}
+Code: 241. DB::Exception: Query memory limit exceeded
+같은 결과 3행
+외부 집계 기록 확인
 ```
 
-- (2)는 **집계 도중(`AggregatingTransform`)** 한도를 넘어 쿼리 전체가 실패합니다. 일부 결과만 돌려주지 않습니다.
-- (3)은 중간 결과 35조각(약 146 MiB)을 디스크에 쓰고 나중에 합쳐 **같은 답**을 냈습니다. 대신 시간은 약 1.4초 → 약 3.1초로 늘고, 최대 메모리는 약 640 → 약 520 MiB로 **조금만** 줄었습니다. 마지막에 조각을 합치는 단계도 메모리를 쓰기 때문입니다.
-- 외부 집계 기준을 한도의 몇 분의 일 수준(여기선 1/12)으로 낮게 잡아야 효과가 납니다. 한도와 기준이 비슷하면 디스크에 쓰기 전에 한도에 먼저 걸립니다.
+- (2)는 집계 도중 메모리 한도를 넘어 쿼리 전체가 실패합니다.
+- (3)은 디스크에 쓴 조각 수와 바이트 수가 모두 양수이고 세 행이 기준 결과와 같아야 통과합니다. 기록이 없으면 쿼리 ID와 `system.query_log` 설정을 확인합니다.
+- 마지막에 조각을 합치는 단계도 메모리를 쓰므로 외부 집계 기준을 한도보다 충분히 낮게 잡습니다. 여기서는 1/12입니다. `memory_usage`와 `ms`로 메모리 절감과 시간 비용을 비교하세요.
 
 ### LAB 3-6. 실행 중인 쿼리 보고 멈추기
 

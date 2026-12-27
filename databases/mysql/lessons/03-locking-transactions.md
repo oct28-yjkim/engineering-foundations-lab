@@ -246,7 +246,7 @@ stateDiagram-v2
 
 1. **Skydive에 요청** “이 실습에서 ‘두 트랜잭션의 조회 범위’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
 2. **직접 실습** 실습 컨테이너와 접속 대상을 확인하세요. 본문에 지정된 터미널이나 세션별로 명령을 한 묶음씩 실행하고 결과를 나눠 적으세요. 첫 실습은 ‘LAB 3-1. 조건마다 다른 잠금 범위’입니다.
-3. **결과 확인** **잠긴 레코드와 다른 세션의 대기**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 자동 대조가 없는 단계는 직접 관찰한 값을 따로 남기세요.
+3. **결과 확인** 1213 오류와 커밋이 한 번씩 나오는지 세고, 두 행의 최종 값과 잠금 기록을 대조하세요. Skydive에 “내 결과와 아래 재검증 기록을 비교하고, 차이가 있으면 처음 달라진 단계에서 멈춰 줘.”라고 요청하세요.
 
 **마무리 질문** 결과가 0행인 SELECT ... WHERE id &gt; 10 AND id &lt; 20 FOR UPDATE가 왜 다른 세션의 INSERT를 막나요?
 
@@ -395,16 +395,20 @@ ERROR 1205 (HY000) at line 4: Lock wait timeout exceeded; try restarting transac
 
 15는 실패했지만 5는 커밋됐습니다. 1205는 기본 설정에서 **실패한 문장 하나만** 되돌리기 때문입니다. "송금 차감은 됐는데 입금은 실패한 채 커밋" 같은 반쪽 트랜잭션이 이렇게 생깁니다. 1205를 받으면 반드시 `ROLLBACK`하고 처음부터 다시 실행합니다(`innodb_rollback_on_timeout=ON`은 재시작이 필요한 설정입니다).
 
+<a id="lab-recheck"></a>
+
 ### LAB 3-4. 교착 1213
 
-그림 3-3을 그대로 실행합니다. 어느 쪽이 희생될지는 매번 다를 수 있지만, 살아남은 쪽이 두 행을 모두 고치므로 최종 값은 항상 (1, 1)입니다.
+> **재검증 통과 · 2026-12-27**　1213 오류와 커밋이 한 건씩 나왔고, InnoDB는 트랜잭션 (2)를 롤백했습니다. 두 행 모두 `n=1`이었습니다. 희생되는 세션의 순서는 달라질 수 있습니다. [Ubuntu 실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639571)
+
+그림 3-3을 그대로 실행합니다. 어느 쪽이 희생될지는 매번 다를 수 있지만, 살아남은 쪽이 두 행을 모두 고치므로 최종 값은 항상 (1, 1)입니다. 일부 Compose 버전이 실패한 세션에 덧붙이는 `exit status 1` 한 줄만 제외합니다. MySQL 오류 1213, 커밋 한 건, 두 행과 잠금 기록을 모두 비교합니다.
 
 ```bash
 myl <<< "CREATE TABLE dl (id INT PRIMARY KEY, n INT NOT NULL) ENGINE=InnoDB; INSERT INTO dl VALUES (1,0),(2,0);"
 my -N efl_lab -e "START TRANSACTION; UPDATE dl SET n = n + 1 WHERE id = 1; DO SLEEP(1);
-  UPDATE dl SET n = n + 1 WHERE id = 2; COMMIT; SELECT '커밋 성공';" 2>&1 &
+  UPDATE dl SET n = n + 1 WHERE id = 2; COMMIT; SELECT '커밋 성공';" 2>&1 | sed '/^exit status 1$/d' &
 my -N efl_lab -e "START TRANSACTION; UPDATE dl SET n = n + 1 WHERE id = 2; DO SLEEP(1);
-  UPDATE dl SET n = n + 1 WHERE id = 1; COMMIT; SELECT '커밋 성공';" 2>&1 &
+  UPDATE dl SET n = n + 1 WHERE id = 1; COMMIT; SELECT '커밋 성공';" 2>&1 | sed '/^exit status 1$/d' &
 wait
 myl <<< "SELECT * FROM dl ORDER BY id;"
 my -e "SHOW ENGINE INNODB STATUS\G" | sed -n '/LATEST DETECTED DEADLOCK/,/WE ROLL BACK/p' \

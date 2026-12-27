@@ -125,7 +125,7 @@ sequenceDiagram
 
 1. **Skydive에 요청** “이 실습에서 ‘메시 참여 범위와 경유 지점’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
 2. **직접 실습** 실습 클러스터의 현재 컨텍스트를 확인하세요. 변경 전 상태를 기록하고 아래 절차를 한 묶음씩 진행하세요. 첫 실습은 ‘LAB 4-1. ambient 설치’입니다.
-3. **결과 확인** **요청 경로에서 적용된 정책**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+3. **결과 확인** 파드 UID를 편입 전후로 비교하고, 두 HBONE 표시와 실제 요청의 송수신 신원을 함께 확인하세요. Skydive에 “내 결과와 아래 재검증 기록을 비교하고, 차이가 있으면 처음 달라진 단계에서 멈춰 줘.”라고 요청하세요.
 
 **마무리 질문** 이미 실행 중인 파드가 있는 namespace에 ambient label을 붙였습니다. 파드를 재시작해야 하나요?
 
@@ -133,7 +133,7 @@ sequenceDiagram
 
 </details>
 
-I-01~03과 **다른 새 클러스터**에서 합니다(sidecar와 ambient를 한 namespace에 섞지 않음).
+처음이라면 [I-01의 도구 설치](01-sidecar-traffic.md)까지 진행해 `~/netlab`에 kind·kubectl과 Istio 샘플을 준비합니다. I-01~03과 **다른 새 클러스터**에서 합니다.
 
 ### LAB 4-1. ambient 설치
 
@@ -154,6 +154,8 @@ kubectl get crd gateways.gateway.networking.k8s.io >/dev/null 2>&1 || \
   kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.1/standard-install.yaml
 istioctl install --set profile=ambient --skip-confirmation
 kubectl -n istio-system get ds,deploy
+kubectl -n istio-system rollout status ds/istio-cni-node --timeout=180s &&
+kubectl -n istio-system rollout status ds/ztunnel --timeout=180s
 ```
 
 출력 예시:
@@ -172,7 +174,11 @@ deployment.apps/istiod   1/1     1            1
 
 노드 2개라 ztunnel·istio-cni가 2개씩입니다. ingress gateway는 ambient profile에 없습니다.
 
+<a id="lab-recheck"></a>
+
 ### LAB 4-2. 재시작 없이 mesh에 넣기
+
+> **재검증 통과 · 2026-12-27**　curl과 httpbin 파드의 UID가 유지됐고 두 파드 모두 HBONE으로 바뀌었습니다. HTTP 200 요청의 로그에 `sa/curl`과 `sa/httpbin`이 함께 찍혔습니다. [Ubuntu 실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043369228/job/160917101707)
 
 ```bash
 kubectl create ns ambient-lab
@@ -180,9 +186,20 @@ kubectl -n ambient-lab apply -f istio-1.32.1/samples/httpbin/httpbin.yaml
 kubectl -n ambient-lab apply -f istio-1.32.1/samples/curl/curl.yaml
 kubectl -n ambient-lab wait --for=condition=Ready pod --all --timeout=180s
 
+pod_ids() { kubectl -n ambient-lab get pods -o custom-columns=UID:.metadata.uid --no-headers | sort; }
+before=$(pod_ids)
 kubectl label ns ambient-lab istio.io/dataplane-mode=ambient
 kubectl -n ambient-lab get pods
-istioctl ztunnel-config workloads | grep -E 'NAMESPACE|ambient-lab'
+for i in {1..30}; do
+  mesh=$(istioctl ztunnel-config workloads)
+  if grep -Eq '^ambient-lab +curl-.*HBONE' <<< "$mesh" &&
+     grep -Eq '^ambient-lab +httpbin-.*HBONE' <<< "$mesh"; then break; fi
+  sleep 2
+done
+grep -E 'NAMESPACE|ambient-lab' <<< "$mesh"
+[ -n "$before" ] && [ "$before" = "$(pod_ids)" ] &&
+grep -Eq '^ambient-lab +curl-.*HBONE' <<< "$mesh" &&
+grep -Eq '^ambient-lab +httpbin-.*HBONE' <<< "$mesh"
 ```
 
 출력 예시:
@@ -201,9 +218,17 @@ RESTARTS 0, READY 1/1인데 PROTOCOL이 **HBONE**입니다. 이미 mTLS로 통�
 ```bash
 CURL=$(kubectl -n ambient-lab get pod -l app=curl -o jsonpath='{.items[0].metadata.name}')
 k() { kubectl -n ambient-lab exec "$CURL" -- "$@"; }
-k curl -s -o /dev/null -w '%{http_code}\n' httpbin:8000/get
-kubectl -n istio-system logs ds/ztunnel --all-containers --since=1m 2>/dev/null \
-  | grep -m1 'httpbin' | tr ' ' '\n' | grep -E 'src.identity|dst.identity|direction'
+(
+  set -e -o pipefail
+  k curl -sS -o /dev/null -w '%{http_code}\n' httpbin:8000/get | grep -x 200
+  for i in {1..20}; do
+    logs=$(kubectl -n istio-system logs -l app=ztunnel --all-containers --since=1m --tail=-1)
+    pair=$(grep 'src.identity=.*ambient-lab/sa/curl' <<< "$logs" |
+           grep 'dst.identity=.*ambient-lab/sa/httpbin' | tail -1) && break
+    sleep 1
+  done
+  tr ' ' '\n' <<< "$pair" | grep -E 'src.identity|dst.identity|direction'
+)
 ```
 
 ```text
@@ -213,7 +238,7 @@ src.identity="spiffe://cluster.local/ns/ambient-lab/sa/curl"
 dst.identity="spiffe://cluster.local/ns/ambient-lab/sa/httpbin"
 ```
 
-앱은 그대로인데 ztunnel 로그에 양쪽 SPIFFE 신원이 찍힙니다.
+두 파드 UID가 그대로이고 둘 다 HBONE으로 바뀌었는지 확인합니다. 요청을 처리한 노드의 ztunnel 로그 한 줄에서 양쪽 SPIFFE 신원을 함께 찾아야 합니다. WSL에서 CNI 로그에 `--set-xmark` 오류가 뜨면 해당 커널에서 실습을 중단하고 일반 Linux 실습 VM에서 다시 시도합니다.
 
 ### LAB 4-3. L4 정책 (ztunnel이 집행)
 

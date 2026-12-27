@@ -19,6 +19,8 @@
 5. **근거를 대조합니다.** “내 화면의 실제 출력에서 판단에 쓴 줄과 단위를 짚어 줘. 예상과 다르면 처음 달라진 단계만 알려 줘.”라고 요청하세요. 결과가 맞으면 조건 하나만 바꿔 다시 예측합니다. 장애 실습이라면 같은 요청을 정상일 때, 장애 중, 복구 후에 한 번씩 비교하세요.
 6. **내 말로 설명합니다.** 마무리 질문에 답하고 “내 설명 중 화면에서 확인할 수 없는 주장을 하나 골라 줘.”라고 요청하세요. 준비 절차를 되짚으며 이번에 만든 실습 자원만 정리하고 기록을 남기세요.
 
+[무료 실습 12강의 재검증 결과와 실행 로그](#free-lab-recheck)에서 내 실습과 같은 조건을 찾아 대조할 수 있습니다.
+
 ### 첫 실습에서 무엇을 보면 될까요?
 
 | 연습 | 바꿀 조건 | 화면에서 확인할 근거 | 설명할 수 있어야 하는 이유 |
@@ -49,6 +51,31 @@ python3 scripts/lab_run.py managed-cloud/connect 01-call.md --json connect-01.js
 | --- | --- | --- | --- |
 | Connect 01 · 마감 후 | 반품 팀에서 대기할 것 같다. | 03에 ‘진입 안 함’, 04에 ‘알림 없음’이 보였다. | 예상과 다르다. 영업시간 확인은 언제 일어날까? |
 | 내 실습 | 바꿀 조건과 예측 | 실제 출력 한 줄 또는 화면 상태 | 일치·불일치·미확인 중 하나와 이유 |
+
+<a id="free-lab-recheck"></a>
+
+### 무료 실습 재검증 기록 · 2026-12-27
+
+[이전 교재](https://github.com/oct28-yjkim/engineering-foundations-lab/tree/cf43a7e1d2ead2b68d8986f9dbe57049b6dada45)에서 실패하거나 출력이 달랐던 **11개 과정, 12개 강의의 16개 명령 블록**을 수정하고 다시 실행해 모두 통과했습니다. 강의 이름을 누르면 해당 실습으로 이동합니다. **통과**를 누르면 GitHub Actions에서 실제 실행 기록을 볼 수 있습니다.
+
+| 실습 | 수정 전 | 다시 확인한 결과 | 실행 로그 |
+| --- | --- | --- | --- |
+| [PostgreSQL 01](../databases/postgresql/lessons/01-storage-wal.md#lab-recheck) | 출력 불일치 2 | 체크포인트 요청 증가, WAL 재생 완료, `id=1` 복구 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639592) |
+| [MySQL 03](../databases/mysql/lessons/03-locking-transactions.md#lab-recheck) | 출력 불일치 1 | 교착 1213 한 건, 커밋 한 건, 최종 두 행의 값은 각각 1 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639571) |
+| [ClickHouse 03](../databases/clickhouse/lessons/03-query-execution.md#lab-recheck) | 출력 불일치 1 | 메모리 오류 241 이후 디스크에 35조각 기록, 결과 세 행 일치 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639266) |
+| [Qdrant 07](../search/qdrant/lessons/07-distributed.md#lab-recheck) | 출력 불일치 2 | 쓰기 조건 3에서 실패, 2에서 완료, 복귀 후 복제본 9개 정상 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639601) |
+| [Supabase 05](../platforms/supabase/lessons/05-realtime.md#lab-recheck) | 출력 불일치 1 | 두 명이 구독한 상태에서 Alice 1건, Bob 0건 수신 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639533) |
+| [OpenBao 02](../secrets-management/shared/lessons/02-auth-policy-token.md#lab-recheck) | 출력 불일치 1 | 발급 600초, 부모 폐기 후 부모·자식 403, 독립 토큰 200 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043659479/job/160918039431) |
+| [온프레미스 모니터링 04](../observability/onprem-monitoring/lessons/04-service-discovery.md#lab-recheck) | 실행 실패 1 | 서버 폐기 뒤 수집 대상 4대 정상, InstanceDown 0건 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639563) |
+| [Cilium C-02](../service-network/cilium-gateway/lessons/02-routing-tls.md#lab-recheck) | 실행 실패 1 | 200건 중 v1 179건, v2 21건, 헤더 추가와 경로 변경 확인 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043659479/job/160918039176) |
+| [Istio I-03](../service-network/istio/lessons/03-security-mtls-authz.md#lab-recheck) | 실행 실패 1 | 신원 오타로 403과 거부 로그 발생, 수정 후 200 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043919945/job/160918885815) |
+| [Istio I-04](../service-network/istio/lessons/04-ambient-ztunnel-waypoint.md#lab-recheck) | 실행 실패 1 | 파드 두 개의 UID 유지, HBONE 전환, HTTP 200과 양쪽 신원 확인 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043369228/job/160917101707) |
+| [분산 학습 02](../ai-mlops/distributed-training/lessons/02-collectives.md#lab-recheck) | 실행 실패 1 | 50 Mbit/s 제한에서 세 크기 모두 정답, 16 MiB의 busbw 6.1 MB/s | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043659479/job/160918039447) |
+| [llm-d D06~08](../ai-inference/llm-d/labs/README.md#lab-recheck) | 실행 실패 3 | 두 장애에서 각각 503, 복구 후 4/4건과 12/12건 성공, 최종 검사·정리 통과 | [통과](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043919945/job/160918885260) |
+
+GitHub Actions의 표준 Ubuntu 러너에서 확인했습니다. Cilium과 Istio는 전용 kind 클러스터에서 문제가 된 구간과 준비 단계를 실행했습니다. llm-d는 CPU 모의 서버를 사용했습니다. 이전에 환경 제약으로 실행하지 못한 138개 블록과 유료 단계는 이번 집계에서 제외했습니다.
+
+**Skydive와 비교하기**　“내 화면에서 이 실습의 성공을 보여 주는 줄을 찾아 줘. 매번 달라질 수 있는 숫자와 꼭 같아야 하는 조건을 구분해 줘.” 예를 들어 Cilium의 179건과 21건은 한 번의 관측값입니다. 실제 응답이 두 버전에 도달했는지, 총 200건인지, 설정 비율과 얼마나 차이가 나는지 확인하세요.
 
 ## 명령은 어디에 입력하나요?
 

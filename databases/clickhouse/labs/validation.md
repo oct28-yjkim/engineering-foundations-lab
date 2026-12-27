@@ -13,6 +13,12 @@
 
 </details>
 
+## 2026-12-27 · [03강 메모리 제한과 외부 집계](../lessons/03-query-execution.md)
+
+GitHub Actions의 Ubuntu에서 `python3 scripts/lab_run.py databases/clickhouse 03`를 실행했습니다. 기본 실행 대상 8개와 준비·과정 검사·정리가 모두 통과했습니다. [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639266)
+
+**LAB 3-5**　같은 600 MB 한도에서 디스크 사용을 끄면 241 오류가 발생했습니다. 외부 집계를 켜면 결과가 일치했고 디스크에 쓴 조각은 35개였습니다.
+
 2026-12-15 · WSL2 · `run.py ch`
 
 - [08. 접수 서버는 균등한데 왜 한 샤드만 바쁠까?](../lessons/08-cluster-operations.md)

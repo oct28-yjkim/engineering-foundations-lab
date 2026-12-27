@@ -13,6 +13,12 @@
 
 </details>
 
+## 2026-12-27 · [02강 토큰 수명과 연쇄 폐기](../lessons/02-auth-policy-token.md)
+
+GitHub Actions의 Ubuntu에서 `python3 scripts/lab_run.py secrets-management/shared 02`를 실행했습니다. 기본 실행 대상 14개와 준비·과정 검사·정리가 모두 통과했습니다. [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043659479/job/160918039431)
+
+**LAB 2-5**　OpenBao에서 발급 TTL 600초와 유효한 잔여 시간을 확인했습니다. 부모 폐기 후 부모와 자식은 각각 403, 독립 토큰은 200을 반환했습니다.
+
 [LAB 도구](README.md) · [코스 홈](../../README.md)
 
 ## 2026-12-06 LAB 표준 러너 전환

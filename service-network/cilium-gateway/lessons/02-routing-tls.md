@@ -126,7 +126,7 @@ sequenceDiagram
 
 1. **Skydive에 요청** “이 실습에서 ‘경로 조건과 서비스 연결’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
 2. **직접 실습** 실습 클러스터의 현재 컨텍스트를 확인하세요. 변경 전 상태를 기록하고 아래 절차를 한 묶음씩 진행하세요.
-3. **결과 확인** **요청이 도달한 백엔드**에 주목하세요. “화면에서 판단의 근거를 짚어 줘. 예상과 다르면 처음 갈라진 지점을 찾아 줘.” 종료 코드와 함께 본문이 요구한 상태나 수치를 직접 확인하세요.
+3. **결과 확인** 실제 응답 본문을 기준으로 v1·v2 건수의 합과 요청 헤더, 변경된 경로를 확인하세요. Skydive에 “내 결과와 아래 재검증 기록을 비교하고, 차이가 있으면 처음 달라진 단계에서 멈춰 줘.”라고 요청하세요.
 
 **마무리 질문** /headers 규칙을 / 규칙보다 아래에 써도 /headers 요청이 httpbin으로 가는 이유는?
 
@@ -134,7 +134,7 @@ sequenceDiagram
 
 </details>
 
-C-01의 `cilium-lab` 클러스터(Gateway `web-gw`, Service `echo-v1`)를 이어서 씁니다.
+[C-01](01-gateway-api-first-route.md)의 LAB 1-1~1-4를 마치고 정리 단계는 건너뜁니다. `cilium-lab`에 Gateway `web-gw`와 Service `echo-v1`을 남겨 둔 채 아래 명령을 같은 실습 환경에서 실행하세요.
 
 ```bash
 export PATH=$HOME/netlab/bin:$PATH
@@ -189,7 +189,11 @@ kubectl -n netlab rollout status deploy/echo-v2
 kubectl -n netlab rollout status deploy/httpbin
 ```
 
+<a id="lab-recheck"></a>
+
 ### LAB 2-2. 경로·header·가중치를 한 route에
+
+> **재검증 통과 · 2026-12-27**　경로와 헤더로 지정한 요청은 모두 v2에 도착했습니다. 가중치 요청은 v1 179건, v2 21건으로 합계 200건이었습니다. 헤더 `cilium`과 변경된 경로 `/anything/users`도 확인했습니다. [Ubuntu 실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52043659479/job/160918039176)
 
 ```bash
 cat <<'EOF' | kubectl apply -f -
@@ -232,12 +236,25 @@ spec:
     - {name: echo-v1, port: 8080, weight: 90}
     - {name: echo-v2, port: 8080, weight: 10}
 EOF
-sleep 3
-echo "--- /v2";        curl -s localhost:8080/v2
-echo "--- header";     curl -s -H 'x-version: v2' localhost:8080/
-echo "--- 가중치 200건"; for i in $(seq 1 200); do curl -s localhost:8080/; done | sort | uniq -c
-echo "--- header 추가"; curl -s localhost:8080/headers | jq -r '.headers["X-Gateway"][0]'
-echo "--- rewrite";    curl -s localhost:8080/api/users | jq -r '.url'
+# Programmed 이후에도 Envoy가 새 규칙을 적용할 때까지 걸립니다.
+(
+  set -e -o pipefail
+  get() { curl -fsS --noproxy '*' --max-time 4 "$@"; }
+  for i in {1..30}; do
+    if [ "$(get localhost:8080/v2)" = echo-v2 ] &&
+       [ "$(get localhost:8080/headers | jq -r '.headers["X-Gateway"][0]')" = cilium ]; then break; fi
+    sleep 1
+  done
+  echo "--- /v2"; get localhost:8080/v2 | grep -x echo-v2
+  echo "--- header"; get -H 'x-version: v2' localhost:8080/ | grep -x echo-v2
+  echo "--- 가중치 200건"
+  for i in {1..200}; do get localhost:8080/ || exit 1; done |
+    sort | uniq -c | awk '{print; count[$2]+=$1}
+      END {exit !(count["echo-v1"] > 0 && count["echo-v2"] > 0 &&
+                  count["echo-v1"] + count["echo-v2"] == 200)}'
+  echo "--- header 추가"; get localhost:8080/headers | jq -er '.headers["X-Gateway"][0] | select(. == "cilium")'
+  echo "--- rewrite"; get localhost:8080/api/users | jq -er '.url | select(endswith("/anything/users"))'
+)
 ```
 
 출력 예시:
@@ -257,7 +274,7 @@ http://localhost:8080/anything/users
 
 - 한 규칙 안의 `matches` 여러 개는 **OR**입니다(`/v2` 또는 header). 한 match 안의 path와 headers는 AND입니다.
 - `/headers`가 `/` 규칙보다 먼저 선택된 이유는 **더 긴 PathPrefix가 우선**이기 때문입니다. YAML 순서가 아닙니다.
-- 가중치는 요청마다 확률로 고릅니다. 200건이면 180:20 근처에서 몇 건 차이가 납니다.
+- 가중치는 요청마다 확률로 고릅니다. 두 버전이 모두 관측되며 합이 200이어야 합니다. 180:20은 평균적인 예상치입니다. 두 버전의 비율도 직접 비교하세요. 연결이 만료되면 `kubectl -n kube-system logs ds/cilium -c cilium-agent`에서 `--transparent` 오류를 확인하세요. `xt_socket`·`TPROXY` 지원이 빠진 WSL 커널에서는 일반 Linux 실습 VM으로 옮깁니다.
 
 ### LAB 2-3. TLS 실패 종류부터 손으로 확인 (클러스터 없이)
 

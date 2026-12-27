@@ -13,6 +13,12 @@
 
 </details>
 
+## 2026-12-27 · [04강 서버 폐기와 경보](../lessons/04-service-discovery.md)
+
+GitHub Actions의 Ubuntu에서 `python3 scripts/lab_run.py observability/onprem-monitoring 04`를 실행했습니다. 기본 실행 대상 9개와 준비·과정 검사·정리가 모두 통과했습니다. [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639563)
+
+**LAB 4-6**　수집 대상 네 개가 모두 정상인 것을 확인한 후 web-03을 중지했습니다. Prometheus가 반환한 InstanceDown 경보는 0건이었습니다.
+
 [코스 개요](../README.md) · [LAB 표준](../../../foundations/lab-standard.md)
 
 강의를 작성하면서 **실제로 실행한 것**과 **직접 확인해야 할 것**을 나눠 둡니다. 강의의 출력 칸은 모두 [run_lessons.py](run_lessons.py) `--fill`로 아래 환경에서 실행한 결과입니다.

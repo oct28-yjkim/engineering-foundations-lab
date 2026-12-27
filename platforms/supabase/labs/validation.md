@@ -13,6 +13,12 @@
 
 </details>
 
+## 2026-12-27 · [05강 Realtime 구독과 행 접근 정책](../lessons/05-realtime.md)
+
+GitHub Actions의 Ubuntu에서 `python3 scripts/lab_run.py platforms/supabase 05`를 실행했습니다. 기본 실행 대상 9개와 준비·과정 검사·정리가 모두 통과했습니다. [실행 로그](https://github.com/oct28-yjkim/engineering-foundations-lab/actions/runs/52044146569/job/160919639533)
+
+**LAB 5-1**　두 구독과 복제 슬롯이 준비된 뒤에 한 번만 썼습니다. INSERT는 HTTP 201이었고 Alice는 1건, 연결된 Bob은 0건을 받았습니다.
+
 2026-12-15 · WSL2 · `run.py su`
 
 - [09. 같은 API로 산 주문이 다른 주소에서 늦게 보이는 이유](../lessons/09-routing-and-visibility.md)
