@@ -85,7 +85,39 @@ python3 platform-engineering/gitops/labs/gitops_lab.py canary 100
 candidate=100 errors=5 decision=abort
 ```
 
-모형은 20건마다 1건을 실패시킵니다. 0건에서는 분모가 없어 보류합니다. 100건 중 5건이면 5%라 중단합니다. 오류가 3건인 경계는 통과하며 단위 테스트에서 확인합니다. 중단 후에는 안정 버전으로 보낸 요청과 중복 주문 여부를 다시 확인합니다.
+기존 명령은 실패 수를 요청 20건당 한 건으로 정합니다. 이제 실패 수를 직접 정해 보세요. 49건 중 0건이 실패한 경우와 50건 중 1건이 실패한 경우 중 어느 쪽을 승인하시겠습니까?
+
+The default command sets one failure per 20 requests. Override the failure count. Which run would you approve, zero failures out of 49 or one out of 50?
+
+### LAB 03-3. 표본과 오류를 분리하기 / Separate sample size from failures
+
+```bash
+python3 platform-engineering/gitops/labs/gitops_lab.py canary 49 --errors 0
+python3 platform-engineering/gitops/labs/gitops_lab.py canary 50 --errors 1
+python3 platform-engineering/gitops/labs/gitops_lab.py canary 100 --errors 3
+python3 platform-engineering/gitops/labs/gitops_lab.py canary 100 --errors 4
+```
+
+<!-- lab: expect match=exact -->
+```text
+candidate=49 errors=0 decision=pause
+candidate=50 errors=1 decision=advance
+candidate=100 errors=3 decision=advance
+candidate=100 errors=4 decision=abort
+```
+
+49건에서는 표본이 모자랍니다. 50건 중 1건은 2%로 통과합니다. 100건 중 3건은 기준을 충족하고 4건부터 중단합니다.
+
+The first run lacks enough samples. One failure in 50 is 2% and passes. At 100 requests, three failures pass and four stop the rollout.
+
+<details markdown="1">
+<summary>실패가 2건이면 몇 건부터 통과할까요? / With two failures, how many requests do we need?</summary>
+
+66건에서는 약 3.03%, 67건에서는 약 2.99%입니다. 반올림 전 비율을 기준으로 67건부터 통과합니다.
+
+At 66 requests the rate is about 3.03%. At 67 it is about 2.99%. Compare the unrounded rate to the threshold.
+
+</details>
 
 ## 6. 제약사항과 주의점
 

@@ -1,5 +1,37 @@
 # DuckDB — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 서버 없이 주문 파일을 바로 조회하면 무엇을 읽을까?
+
+**How much of an order file does a query read?**
+
+**해설 / Reading**　입문 / Intro
+
+도시별 매출에는 도시와 금액이 필요합니다. 열 단위로 저장한 Parquet 파일에서는 그 두 열만 읽을 수 있습니다. 긴 배송 메모까지 결과에 넣으면 읽는 양이 달라집니다.
+
+Sales by city needs just two columns. A Parquet reader can skip the delivery notes. Returning those notes changes the amount of data read.
+
+두 쿼리가 모두 열 줄을 돌려줘도 비용은 다를 수 있습니다. 결과 행 수와 파일에서 읽은 양을 따로 보세요.
+
+Two queries can both return ten rows and do very different work. Compare bytes read as well as rows returned.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　기초 / Basic
+
+열과 파일 필터를 바꿔 결과 합계와 읽은 범위를 비교한다.
+
+Change the projection and file filter. Check the total and the scan.
+
+[과제 자료 / Exercise material](lessons/04-external-data.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-query.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

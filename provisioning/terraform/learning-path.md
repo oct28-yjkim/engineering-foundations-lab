@@ -1,5 +1,37 @@
 # Terraform — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 설정을 바꾸지 않았는데 왜 변경 계획이 생길까?
+
+**Why does the plan change when the configuration stays the same?**
+
+**해설 / Reading**　입문 / Intro
+
+서버 설정을 관리 화면에서 직접 바꾸면 저장소의 선언과 실제 자원이 달라집니다. 이 차이를 드리프트라고 부릅니다.
+
+A manual change can leave a resource out of sync with its configuration. This is drift.
+
+계획을 승인하기 전에 어느 값이 의도한 상태인지 결정하세요. 긴급하게 늘린 용량을 원래대로 줄이는 계획도 문법상 맞을 수 있습니다.
+
+Decide which value reflects current intent. A valid plan could undo an emergency capacity increase.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+기록한 상태와 실제 상태를 분리하고 예상하지 않은 변경의 원인을 설명한다.
+
+Compare recorded and observed state, then explain the unexpected change.
+
+[과제 자료 / Exercise material](lessons/05-testing-drift.md) · [원리 더 읽기 / Further reading](lessons/03-state-plan.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 무엇을 배우는가

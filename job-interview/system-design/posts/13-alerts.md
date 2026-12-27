@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 언제 두 번째 호출을 보내겠습니까?
+>
 > When would you deliberately send a second page?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>담당자가 3분 안에 확인하지 않으면 대체 담당자에게 인계합니다. 동일 사건 ID를 유지해 중복 대응을 피합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>담당자가 제한 시간 안에 응답하지 않거나 영향 범위가 커지면 다시 호출합니다. 같은 증상이 반복되면 기존 장애 기록에 추가합니다.</p>
+<p lang="en">I’d page again if nobody acknowledges the incident in time or the impact grows. I’d attach repeated symptoms to the existing incident.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 공유 클러스터의 자원 격리](14-tenants.md)

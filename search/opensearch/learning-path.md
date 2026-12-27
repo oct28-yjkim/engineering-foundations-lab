@@ -1,5 +1,37 @@
 # OpenSearch — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 대문자와 소문자를 같게 찾는 일은 어디서 결정될까?
+
+**Where does a search become case insensitive?**
+
+**해설 / Reading**　입문 / Intro
+
+검색어 Book과 책 제목 BOOK을 모두 book으로 바꾸는 분석기라면 같은 토큰을 찾습니다. 제목을 원문 그대로 인덱스에 넣으면 소문자로 바꾼 검색어가 일치하지 않을 수 있습니다.
+
+An analyzer can turn both Book and BOOK into the token book. If a field stores the exact title, lowercasing only the query may miss it.
+
+결과가 없을 때는 원문과 검색어가 각각 어떤 토큰이 됐는지 먼저 대조합니다. 아직 검색에 보이지 않는 새 문서라면 다른 문제입니다.
+
+Compare the indexed tokens with the query tokens. A newly written document that is not yet searchable needs a different check.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+장애 이후 원본 문서와 검색에 보이는 문서의 차이를 확인한다.
+
+After a failure, compare source documents with what the index returns.
+
+[과제 자료 / Exercise material](lessons/07-incident-drills.md) · [원리 더 읽기 / Further reading](lessons/01-analysis-mapping.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

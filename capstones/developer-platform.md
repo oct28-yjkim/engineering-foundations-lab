@@ -1,78 +1,90 @@
-# 개발자 플랫폼 실전 프로젝트
+# 서점 서비스 신청부터 AI 정산까지 / Bookstore rollout and billing
 
-**1. 서비스 신청과 재시도** → [2. 동쪽 시험과 서쪽 배포](multi-cluster-gitops.md) → [3. AI 호출과 비용 정산](enterprise-ai-gateway.md)
+서점 상담 기능을 배포한 날, 비용 원장에는 0점이 찍혔습니다. 모델이 무료였을까요? 배포가 중단돼 상담 요청이 도착하지 않았을 수도 있고, 배포에 성공했지만 권한이나 잔액이 부족했을 수도 있습니다. **호출 수를 보기 전에 서쪽의 버전부터 확인하세요.**
 
-가상 서점이 상품 상담 기능을 추가하려고 합니다. 카탈로그를 만든 직후 작업자가 멈췄습니다. **신청서를 다시 보냈을 때 배포할 서비스가 정확히 하나만 생길까요?**
+The bookstore launched an AI assistant, but the ledger shows zero credits. Was the model free? A failed rollout, a revoked session, and a low balance can all produce the same bill. **Check the version in the west region first.**
 
-**신청 중단**을 눌러 보세요. 대장만 남으면 배포와 정산도 멈춥니다. **정상 흐름**을 누르면 같은 신청을 재시도한 결과와 마지막 추가 쓰기 횟수가 보입니다.
+**자리 부족**을 선택하고 서비스 크기만 중형에서 소형으로 바꾸세요. 세 카드에서 서쪽 버전과 실제 청구가 함께 바뀌는지 확인하세요.
 
-<div id="bookstore-flow" data-step="apply"><a href="https://oct28-yjkim.github.io/engineering-foundations-lab/capstones/developer-platform/#bookstore-flow">브라우저에서 서점 실습 열기</a> · 아래 표와 명령으로도 결과를 확인할 수 있습니다.</div>
+Choose **No capacity** and change only the service size from medium to small. Check the west version and the charge on the three cards.
 
-단계별 카드를 누르면 선택한 조건이 유지됩니다. 화면은 Python과 SQLite로 미리 실행한 216가지 결과를 보여 줍니다. **실행 기록과 전달된 JSON 보기**에서 같은 조건의 명령과 원본 데이터를 확인하세요. 클러스터와 AI 요청은 가상입니다.
+<div id="bookstore-flow" data-step="apply"><a href="https://oct28-yjkim.github.io/engineering-foundations-lab/capstones/developer-platform/#bookstore-flow">서점 실습 열기 / Open the simulation</a></div>
 
-## 왜 신청이 끝나야 배포를 시작할 수 있을까요?
+카드를 누르면 같은 실행의 상세 기록이 열립니다. 화면은 Python과 SQLite로 미리 실행한 216가지 모의 사례를 사용합니다. JSON에서 원본 기록과 재현 명령을 볼 수 있습니다.
 
-`books` 팀의 배포 역할에는 자기 팀의 애플리케이션을 변경할 권한만 있습니다. 신청이 허용되면 서비스 이름은 `books-catalog`로 정해집니다. 담당 그룹을 나타내는 카탈로그와, 몇 개를 실행할지 정하는 배포 명세는 별개로 저장됩니다.
+Select a card to inspect that stage of the same run. The interface uses 216 simulated cases recorded with Python and SQLite. Expand the JSON panel for the full trace and a command to reproduce it.
 
-| 시도 | 읽은 상태 | 새로 기록한 항목 | 배포 가능 여부 |
+<a id="apply"></a>
+
+## 신청서를 세 번 보내면 서비스가 몇 개 생길까요? / What does a retry create?
+
+`books` 팀은 자기 영역에만 신청할 수 있습니다. `orders`를 대상으로 요청하면 첫 쓰기 전에 거절됩니다. 올바른 신청이라도 대장을 만든 직후 작업이 끊기면 `books-catalog`라는 이름만 있고 배포할 명세는 없습니다.
+
+The books team can deploy only in its own namespace. A request for orders fails before the first write. If a valid request stops just after registration, the service has a name but no deployment specification.
+
+| 같은 키로 보낸 신청 / Same key | 새로 쓴 항목 / New write | 다음 단계 / Handoff |
+| --- | --- | --- |
+| 첫 시도 / First try | 서비스 대장 / `component` | 명세 없음 / No plan |
+| 재시도 / Retry | 배포 명세 / `deployment` | 계획과 승인 / Plan and approval |
+| 재확인 / Replay | 없음 / None | 같은 계획 / Same plan |
+
+마지막 시도의 추가 쓰기가 0건인 것이 멱등성(idempotency)의 증거입니다. JSON에서 `stages.apply.writes`를 찾아 보세요. 크기를 바꾸면 복제본 수와 승인 대상인 계획의 식별값도 달라집니다.
+
+The final replay makes zero writes. That is the evidence for idempotency. Inspect the write history in the apply stage. Changing the size also changes the replica count and the digest of the plan under review.
+
+<a id="deploy"></a>
+
+## 오류가 없어도 배포가 멈추는 이유 / Why zero errors may be inconclusive
+
+승인한 계획과 배포 후보가 일치해야 동쪽 시험을 시작합니다. 이 예제는 현재 CPU 사용률 90%를 목표 60%로 낮추기 위해 현재 복제본 수에 1.5를 곱하고 올림합니다. 중형은 3개에서 5개로 늘려야 합니다. 빈자리 하나로 충분한 쪽은 1개에서 2개로 늘리는 소형입니다.
+
+The candidate must match the approved plan. To bring CPU usage from 90% to 60%, this model multiplies the replica count by 1.5 and rounds up. Medium needs five replicas instead of three. A single free slot works for small, which grows from one to two.
+
+자리 두 개를 확보한 뒤 다음 표와 비교하세요. 동쪽의 시험 배포(canary)는 요청 50건 이상, 오류율 3% 이하일 때만 서쪽으로 확대됩니다.
+
+Restore two free slots. The east canary needs at least 50 requests and an error rate of at most 3% to advance west.
+
+| 동쪽 시험 / East canary | 판단 / Decision | 서쪽 / West | 배포 기록 / Release |
 | --- | --- | --- | --- |
-| 첫 신청 | 비어 있음 | 서비스 대장 `component` | 명세를 쓰기 전에 작업 중단 |
-| 같은 키로 재시도 | 이미 등록된 대장 | 배포 명세 `deployment` | 두 항목이 모여 계획 생성 |
-| 같은 키로 재확인 | 대장과 명세 | 없음 | 같은 계획 유지 |
+| 승인 불일치 / Plan mismatch | 시작 전 거절 / Reject before testing | v1 | 없음 / None |
+| 0 / 49 | 표본 부족 / Wait for data | v1 | 없음 / None |
+| 5 / 100 | 동쪽 원복 / Roll back east | v1 | 없음 / None |
+| 1 / 100 | 확대 / Promote | v2 | `artifacts.release` |
 
-이 실습에서는 작업 중단 지점을 코드로 재현합니다. 첫 시도에서 대장을 읽을 수 있어도 **배포 명세와 승인 기록이 모두 있어야** 다음 단계에서 v2를 검토할 수 있습니다. 실제 프로세스를 강제 종료하는 실험은 아닙니다.
+<a id="serve"></a>
 
-### 결과에서 찾아야 할 세 값
+## 권한을 회수했는데 왜 6점이 청구될까요? / Why does a charge arrive after revocation?
 
-1. **신청 처리**를 **권한 없는 팀**으로 바꾸면 대상이 `orders`가 됩니다. `artifacts`가 비어 있어야 합니다.
-2. **등록 직후 중단**을 선택하면 `component`만 남고 배포 계획은 없습니다. 이때 서쪽은 시험조차 시작할 수 없습니다.
-3. **중단 후 재시도**를 선택하고 서비스 크기를 바꿔 보세요. `deployment.replicas`가 3에서 1로 바뀌면 승인 대상인 `plan`의 식별값도 달라집니다.
+서쪽 v2의 주 모델이 고장 났습니다. 승인된 예비 모델은 6점이고 1점짜리 외부 모델은 허용 목록에 없습니다. 잔액이 5점이면 호출을 거절합니다. 잔액이 충분해도 7분부터는 기존 세션을 사용할 수 없습니다.
 
-### 다음 단계에 전달하는 값
+The primary model is down. The approved backup costs six credits. The one-credit external model is outside the allowlist. Five credits cannot fund the call. At minute seven even a funded session loses access.
 
-```json
-{
-  "service": {"namespace": "books", "name": "books-catalog", "replicas": 3},
-  "revision": "v2",
-  "models": ["primary", "backup"]
-}
-```
+정상 흐름에서는 4분에 예비 모델을 한 번 호출합니다. 5분에 새 세션 발급이 중지되고 7분에 기존 세션도 차단됩니다. 8분에 도착한 두 알림은 모두 **4분의 같은 시도**를 가리킵니다. SQLite의 `charges`는 실행·팀·요청·시도를 고유 키로 묶어 한 행에 6점만 기록합니다.
 
-위 내용이 `artifacts.plan`입니다. 이 계획을 정렬해 직렬화한 뒤 계산한 값이 `artifacts.approval.digest`에 기록됩니다. 뒤에서 계획과 후보를 비교할 수 있도록 만든 실습용 승인 기록입니다. 실제 이미지 서명이나 사람의 승인을 대신하지 않습니다.
+In a normal run, the backup handles one call at minute four. New sessions stop at minute five and existing sessions lose access at minute seven. Both notifications at minute eight refer to **the same attempt at minute four**. The ledger keys each charge by run, team, request, and attempt. Two notifications produce one six-credit row.
 
-**반례**　같은 신청 ID에 다른 크기를 넣으면 기존 신청을 조용히 바꾸지 않고 충돌로 처리합니다. 의도적인 변경은 새 실행 ID로 비교하세요.
+**확인 문제**　배포 실패, 권한 회수, 잔액 5점을 각각 재현하세요. 모두 청구는 0점입니다. 서쪽 버전이 v1인 경우는 배포 실패뿐입니다. 나머지 둘은 요청 시각과 잔액으로 구분할 수 있습니다.
 
-## 먼저 로컬에서 확인하기
+**Check your reasoning**　Reproduce a failed rollout, revocation, and a five-credit balance. All cost zero. Only the first leaves west on v1. Use the request time and remaining balance to distinguish the other two.
 
-[저장소를 내려받고](../foundations/preparation.md) 최상위 폴더에서 Python 3.9 이상으로 실행합니다. 신청 직후 중단과 정상 재시도를 각각 실행합니다. 두 번째 출력에서 `writes`의 마지막 배열이 비어 있는지 확인하세요.
+## 같은 실행을 파일로 추적하기 / Trace one run locally
 
-```bash
-python3 -B capstones/flow.py --access stop
-python3 -B capstones/flow.py --access retry
-```
+저장소 루트에서 새 실행 ID로 시작하세요. 각 명령은 같은 SQLite 파일에서 앞 단계가 남긴 값을 읽습니다. 마지막에 `artifacts`의 계획, 승인, 배포 기록과 영수증을 대조하세요.
 
-### 한 신청을 다음 단계로 넘기기
-
-아래 명령은 같은 SQLite 파일에서 실행 ID `books-42`의 기록을 이어 읽습니다. 앞 페이지에서 끝낸 단계는 건너뛰어도 됩니다. 같은 명령을 다시 실행하면 저장된 결과가 나옵니다.
+Start with a fresh run ID at the repository root. Each command reads the previous stage from the same SQLite file. Compare the plan, approval, release, and receipt under `artifacts`.
 
 ```bash
 python3 -B capstones/flow.py apply --db lab-workspaces/books.sqlite --run books-42
+python3 -B capstones/flow.py deploy --db lab-workspaces/books.sqlite --run books-42
+python3 -B capstones/flow.py serve --db lab-workspaces/books.sqlite --run books-42
 python3 -B capstones/flow.py show --db lab-workspaces/books.sqlite --run books-42
+python3 -B capstones/test_flow.py
 ```
 
-`artifacts`에서 서비스 대장과 명세를 찾고 승인 식별값을 복사하세요. [다음 단계](multi-cluster-gitops.md)에서 같은 파일로 `deploy`를 실행하면 후보와 비교할 수 있습니다.
+## 심화 과제 / Advanced project
 
-## 8주 동안 확장하기
+1~2주차에는 신청 중단과 재시도를, 3~4주차에는 승인 불일치와 표본 부족을 자동으로 검증하세요. 5~6주차에는 늦게 온 청구를 재전송하세요. 7~8주차에는 청구가 0점인 세 경우의 원인을 실행 기록만으로 구분하는 보고서를 작성하세요.
 
-| 기간 | 직접 해 볼 일 |
-| --- | --- |
-| 1~2주 | 서비스 대장만 기록된 시점과 완성된 명세를 비교하고, 재시도 때 대장이 중복되지 않았다는 증거를 적습니다. |
-| 3~4주 | 대장이 두 번 생성되면 실패하는 검사를 작성합니다. 다른 팀이 같은 이름을 요청하면 어느 키로 구분할지 결정하세요. |
-| 5~6주 | 두 작업자가 같은 신청서를 동시에 처리해도 배포 명세가 하나인지 검증합니다. |
-| 7~8주 | 정상·실패 두 경우의 JSON을 비교합니다. 다음 단계에 미친 영향과 복구 조건을 [설계 결정 기록](../foundations/templates/design-review.md)에 남깁니다. |
+In weeks 1–2, test interrupted requests and retries. In weeks 3–4, check plan mismatches and small samples. Replay late charges in weeks 5–6. In weeks 7–8, diagnose all three zero-cost outcomes using only the recorded evidence.
 
-## 발표 전에
-
-**같은 신청을 재시도할 때 어떤 기록이 있어야 중복 생성을 피할까요?** [검사 코드](test_flow.py)에서 해당 조건을 찾고 `python3 -B capstones/test_flow.py`로 확인하세요.
-
-[실전 프로젝트](README.md) · [셀프서비스 신청](../platform-engineering/self-service/lessons/02-resume.md) · [역할의 범위](../identity/workload-identity/lessons/02-scope.md) · [세 단계 실행 코드](flow.py)
+[신청 재개 / Resume](../platform-engineering/self-service/lessons/02-resume.md) · [배포 기준 / Rollout gate](../platform-engineering/gitops/lessons/03-gate.md) · [원장 / Ledger](../ai-inference/ai-platform/lessons/02-ledger.md) · [구현 / Source](flow.py) · [검사 / Tests](test_flow.py)

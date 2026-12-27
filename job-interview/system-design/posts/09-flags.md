@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 연결이 끊겨 기능 설정이 오래되면 어떻게 합니까?
+>
 > What should an isolated instance do with stale flags?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>연결이 끊긴 인스턴스에는 기능별 만료 동작을 정합니다. 결제 보호 기능과 화면 실험의 실패 기본값을 다르게 둡니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>화면 설정은 마지막 정상값을 유지하겠습니다. 접근 권한과 관련된 설정은 유효 기간이 지나면 보수적으로 차단합니다.</p>
+<p lang="en">I’d keep the last known layout settings. For an access flag, I’d deny access once the cached decision expires.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 공용 LLM 게이트웨이](10-gateway.md)

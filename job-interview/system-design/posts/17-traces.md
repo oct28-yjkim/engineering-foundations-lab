@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 실패한 요청을 보존해야 한다면 어디에서 표본을 고릅니까?
+>
 > Where do you sample if you must retain failed requests?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>10초 동안 전체 구간을 기다리면 원문만 약 120MB입니다. 늦게 온 구간과 초과 폐기량을 확인합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>추적 결과가 모이는 수집기에서 결정하겠습니다. 늦게 도착한 오류를 놓치는지 보기 위해 시간 초과와 버퍼 초과를 측정합니다.</p>
+<p lang="en">I’d sample at the collector once the outcome is known. I’d track timeouts and buffer overflows to see which late failures we might miss.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 여러 팀의 MCP 도구 등록소](18-mcp.md)

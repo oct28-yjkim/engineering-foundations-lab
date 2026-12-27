@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 대체 모델을 호출할 때 팀 예산을 어떻게 지킵니까?
+>
 > How do you keep provider failover within a tenant’s budget?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>주 공급자가 중단되면 신규 요청부터 예비 모델로 전환합니다. 이미 전송 중인 답변은 부분 응답으로 표시하고 도구 실행 결과부터 확인합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>처음 시도의 미확정 비용을 남겨 두고 대체 모델 비용까지 예약할 수 있는지 확인하겠습니다. 정산은 시도별로 한 번만 합니다.</p>
+<p lang="en">I’d keep the first attempt’s pending cost on hold and check whether we can reserve the fallback cost too. I’d settle each attempt once.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · GPU 클러스터 할당](11-gpus.md)

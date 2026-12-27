@@ -1,14 +1,16 @@
-# 학습자료 목록
+# 학습자료 목록 / Learning library
 
-분야를 고르거나 검색창에 기술 이름을 입력하세요. [개념별 학습 경로](../knowledge/index.md)에서는 멱등성처럼 여러 과정에 걸친 주제를 실습과 검증 기록까지 따라갈 수 있습니다.
+같은 주제에서 읽을 글과 직접 해 볼 과제를 고르세요. 난이도는 각 활동에 따로 표시합니다.
 
-과정별 순서는 [전체 학습 지도](../STUDY_GUIDE.md), 준비물은 [실습 환경과 비용](https://oct28-yjkim.github.io/engineering-foundations-lab/labs/)에서 확인할 수 있습니다.
+Choose a reading or an exercise on the same topic. Each activity has its own difficulty.
 
 <a id="routes"></a>
-<a id="labs"></a>
+<a id="practice"></a>
 <a id="lessons"></a>
-<div id="efl-catalog"></div>
+<a id="projects"></a>
+<a id="labs"></a>
+<div id="efl-catalog"><a href="https://oct28-yjkim.github.io/engineering-foundations-lab/foundations/catalog/">난이도별 목록 열기 / Open the library by difficulty</a></div>
 
 <!-- catalog-assets -->
 
-[기술 글쓰기](README.md)
+[전체 학습 지도 / Study guide](../STUDY_GUIDE.md) · [개념별 경로 / Concepts](../knowledge/index.md) · [글쓰기 / Writing](README.md)

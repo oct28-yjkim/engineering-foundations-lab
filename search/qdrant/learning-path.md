@@ -1,5 +1,37 @@
 # Qdrant — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 가장 가까운 문서가 우리 팀 검색에서는 왜 사라질까?
+
+**Why did the nearest document disappear?**
+
+**해설 / Reading**　기초 / Basic
+
+가장 가까운 문서 두 개가 다른 팀 자료입니다. 먼저 두 개를 뽑고 권한에 따라 제외하면 결과가 비어도 우리 팀에는 적합한 문서가 있을 수 있습니다.
+
+Suppose the two nearest documents belong to another team. Filtering a global top two afterward can produce an empty result even when your team has relevant documents.
+
+허용된 후보 안에서 가까운 두 개를 찾는 질문은 다릅니다. 같은 쿼리 벡터를 두고 허용 범위와 순위를 기록하면 누락 원인을 좁힐 수 있습니다.
+
+Searching for the nearest two within the allowed set asks a different question. Keep the query vector fixed and record candidate eligibility and rank.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+벡터를 고정하고 팀 필터만 바꿔 후보 집합과 순위를 기록한다.
+
+Change only the team filter. Compare eligible candidates and their ranks.
+
+[과제 자료 / Exercise material](lessons/02-payload-filter.md) · [원리 더 읽기 / Further reading](lessons/01-vectors-distance.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md) · [용어 사전](glossary.md)
 
 ## 1. 무엇을 배우는가

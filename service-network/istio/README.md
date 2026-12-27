@@ -1,5 +1,37 @@
 # Istio — 서비스 사이 통신에 신원·정책·관측을 붙이는 10주
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 앱을 바꾸지 않았는데 요청을 처리하는 경로가 바뀌는 이유는?
+
+**How can traffic change without a new app release?**
+
+**해설 / Reading**　기초 / Basic
+
+요청을 대신 전달하는 프록시가 새 목적지를 선택하면 앱을 다시 배포하지 않아도 트래픽이 바뀝니다.
+
+A proxy can choose a new destination without an app rollout.
+
+정책을 저장한 시각과 실제 요청 경로가 바뀐 시각을 비교해 보세요. 사이드카와 앰비언트 방식은 관찰할 프록시의 위치도 다릅니다.
+
+Compare policy submission with the first changed request. Sidecar and ambient modes put the proxy at different points in the path.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+같은 요청에서 사이드카와 ambient의 경로 및 정책 적용 지점을 비교한다.
+
+Trace one request in each mode and locate policy enforcement.
+
+[과제 자료 / Exercise material](lessons/04-ambient-ztunnel-waypoint.md) · [원리 더 읽기 / Further reading](lessons/01-sidecar-traffic.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Istio
 
 [통합 과정](../README.md) · [주차 계획](curriculum.md) · [심화 과제](labs/README.md) · [Istio in Action 연결](istio-in-action.md) · [운영 진단](../project/operations.md)

@@ -1,5 +1,37 @@
 # llm-d 실습 — 설치·라우팅·내부 동작·운영
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 같은 질문 스무 건이 서버에 균등하게 갈까?
+
+**Will two servers split twenty requests evenly?**
+
+**해설 / Reading**　응용 / Applied
+
+이전 질문의 앞부분을 이미 계산한 서버가 있습니다. 비슷한 질문을 그쪽으로 보내면 계산을 덜 할 수 있지만 대기열도 길어질 수 있습니다.
+
+One server already holds a shared prefix. Sending similar requests there can save computation while extending its queue.
+
+요청 수가 15대 5로 나뉘었다면 대기 시간과 재사용한 계산량도 보세요. 균등 분배만으로 좋은 경로를 정할 수 없습니다.
+
+For a 15–5 split, compare wait times and reused work. Even request counts alone do not identify the best route.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+라우팅 기준을 바꾸고 서버별 처리량과 복구 시점을 비교한다.
+
+Compare load distribution and recovery across routing policies.
+
+[과제 자료 / Exercise material](labs/README.md) · [원리 더 읽기 / Further reading](internals.md) · [관련 글 / Related · vLLM](../vllm/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [AI 추론](../README.md) › llm-d
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.

@@ -27,7 +27,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["image", "sync", "canary"])
     parser.add_argument("value", type=int)
+    parser.add_argument("--errors", type=int, help="canary 실패 건수 / failed candidate requests")
     args = parser.parse_args()
+    if args.errors is not None and (args.mode != "canary" or not 0 <= args.errors <= args.value):
+        parser.error("canary 실패 건수 범위 / use 0 <= --errors <= candidate count with canary")
     v = args.value
     if v < 0:
         parser.error("nonnegative value required")
@@ -41,7 +44,7 @@ def main():
         changes = preview(targets, observed, "v2")
         print(f"targets={len(targets)} change={','.join(changes) or '-'} test={observed['test']}")
     else:
-        errors = v // 20
+        errors = v // 20 if args.errors is None else args.errors
         print(f"candidate={v} errors={errors} decision={gate(v, errors)}")
 
 

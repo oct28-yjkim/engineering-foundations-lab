@@ -1,5 +1,37 @@
 # Azure — 매니지드 서비스 운영 LAB
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 구독과 리소스 그룹은 어떤 정리 단위가 될까?
+
+**What belongs in the cleanup list?**
+
+**해설 / Reading**　입문 / Intro
+
+하나의 구독 안에 공용 네트워크와 하루짜리 실험이 함께 있습니다. 사용 목적과 자원 그룹의 경계가 일치하는지부터 확인합니다.
+
+A subscription holds both a shared network and a one-day experiment. Check whether resource groups follow that boundary.
+
+다른 그룹에 저장된 기록은 실험 태그로만 발견할 수도 있습니다. 그룹과 태그 두 목록의 차이가 확인할 대상입니다.
+
+Logs in another group may surface only through a tag. Investigate the difference between the two lists.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+태그와 그룹 기준으로 비용을 대조하고 정리 대상에서 빠진 자원을 찾는다.
+
+Compare cost by tag and group and find unaccounted resources.
+
+[과제 자료 / Exercise material](lessons/06-cost.md) · [원리 더 읽기 / Further reading](lessons/00-subscription-guardrails.md) · [관련 글 / Related · AWS 운영 심화 / AWS reliability](../aws-reliability/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [매니지드 클라우드 운영](../README.md) › Azure
 
 > 개념은 [공통 강의](../shared/README.md)에서, 손은 여기서 움직입니다. 각 강의 위쪽의 "공통 강의" 링크로 개념 강의와 오갈 수 있습니다.

@@ -1,5 +1,37 @@
 # DB 내부 구조 — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 같은 행을 읽는 두 거래가 서로 다른 값을 보는 이유는?
+
+**Why can two readers see different values in the same row?**
+
+**해설 / Reading**　기초 / Basic
+
+재고가 5개일 때 첫 거래가 일관된 읽기 기준 시점인 스냅샷을 잡았습니다. 다른 거래가 재고를 4개로 바꾸고 확정해도 첫 거래가 같은 스냅샷을 쓰면 5개를 봅니다.
+
+A transaction takes a snapshot when stock is five. Another transaction commits a change to four. A reader using the original snapshot still sees five.
+
+문장마다 새 스냅샷을 받는 조건이라면 두 번째 조회는 4개를 볼 수 있습니다. 두 요청의 실행 순서와 읽기 기준 시점은 별도 정보입니다.
+
+With a fresh snapshot per statement, the second query can see four. Track when each read gets its snapshot, as well as when each write commits.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+동시 실행 순서를 바꾸고 보이는 버전과 충돌 지점을 예측한다.
+
+Reorder reads and writes. Predict visible versions and conflicts.
+
+[과제 자료 / Exercise material](lessons/13-occ-mvcc.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

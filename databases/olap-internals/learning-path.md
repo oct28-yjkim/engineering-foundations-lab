@@ -1,5 +1,37 @@
 # 15-721 OLAP 내부 구조 — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 워커를 늘려도 마지막 작업이 늦는 이유는?
+
+**Why does the last worker hold up the query?**
+
+**해설 / Reading**　기초 / Basic
+
+주문 열 건 중 여덟 건이 같은 고객의 것입니다. 고객별로 작업을 나누면 기계를 늘려도 그 고객의 작업은 한곳에 몰릴 수 있습니다.
+
+Eight of ten orders belong to one customer. Partitioning by customer can send all eight to a single worker even after you add workers.
+
+평균 시간을 보면 이 편향이 가려집니다. 부분 합계를 먼저 만든 뒤 합칠 수 있는 집계라면 가장 무거운 작업의 크기가 어떻게 바뀌는지 보세요.
+
+Averages can hide the skew. If partial aggregation is possible, check whether it reduces the largest task.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+키 분포를 바꾸고 가장 늦은 작업과 전체 소요 시간의 관계를 설명한다.
+
+Vary the key distribution and compare the slowest worker with total runtime.
+
+[과제 자료 / Exercise material](lessons/14-operators-and-skew.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md) · [용어 사전](glossary.md)
 
 ## 1. 이 코스의 위치

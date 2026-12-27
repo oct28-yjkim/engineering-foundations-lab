@@ -1,5 +1,37 @@
 # NUMA — CPU와 메모리의 위치로 성능 설명하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## CPU를 고정하면 메모리도 가까워질까?
+
+**Does pinning a thread also pin its memory?**
+
+**해설 / Reading**　기초 / Basic
+
+0번 노드에서 메모리를 할당한 뒤 스레드만 1번 노드로 옮겼습니다. CPU 고정은 실행 위치를 제한하지만 이미 사용 중인 메모리 페이지까지 자동으로 옮긴다는 보장은 없습니다.
+
+A thread allocates memory on node 0 and moves to node 1. CPU affinity restricts where it runs. Existing pages may stay behind.
+
+허용된 CPU 목록만 보면 두 배치가 같아 보입니다. 페이지가 놓인 노드도 비교해야 합니다. 노드가 하나인 가상 머신에서는 원격 접근 비용을 비교할 수 없습니다.
+
+Check page placement as well as the allowed CPU list. A single-node VM cannot show the cost of remote memory access.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+배치만 바꾼 두 측정에서 CPU 위치와 메모리 위치를 대조한다.
+
+Hold the workload constant and compare CPU and page placement.
+
+[과제 자료 / Exercise material](lessons/02-measurement.md) · [원리 더 읽기 / Further reading](lessons/00-topology.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [운영체제](../operating-systems/README.md) · [이전 과정 POSIX·Linux](../posix-linux/README.md) · [다음 과정 하드웨어 가속](../acceleration/README.md)
 
 이 과정에서는 **성능을 비교할 수 있도록 OS를 구성하고, CPU·메모리·NIC의 배치를 제어한 뒤, 실제 적용 결과를 읽는 것**을 익힙니다. 같은 작업이 어떻게 달라지는지 설명하려면 무엇을 빌드했고, 어디에서 실행했고, 페이지와 장치가 어디에 있었는지 함께 기록해야 합니다.

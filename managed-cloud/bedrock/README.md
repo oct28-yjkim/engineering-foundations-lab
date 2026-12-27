@@ -1,5 +1,37 @@
 # Amazon Bedrock · 서점 상담으로 배우는 50개 주제
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 형식이 맞는 답변이 왜 틀릴 수 있을까?
+
+**Why can a valid response still be wrong?**
+
+**해설 / Reading**　기초 / Basic
+
+반품 기한을 정수로 받도록 정했습니다. 7과 3은 모두 올바른 정수지만 행사 상품의 기한이 3일이면 7은 잘못된 답입니다.
+
+A return window must be an integer. Both 7 and 3 pass that check. Only 3 is correct for this promotion.
+
+응답 형식을 검사한 다음 상품과 적용 날짜에 맞는 근거를 찾습니다. 일반 상품 점수가 올라가도 행사 상품 오류가 늘면 따로 검토해야 합니다.
+
+After validating the schema, match the rule to the product and date. A higher overall score can hide more errors on sale items.
+
+<a id="exercise"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+점수가 좋아져도 출시할 수 없는 상담 사례를 골라 근거를 기록한다.
+
+Find a failing case that should block release despite a better score.
+
+[과제 자료 / Exercise material](lessons/50b-evaluations.md) · [원리 더 읽기 / Further reading](lessons/05-schema.md) · [관련 글 / Related · 서점 챗봇으로 배우는 RAG / Bookstore RAG](../../ai-agents/rag/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [매니지드 클라우드 운영](../README.md) · [AWS 20강](../aws/lessons/20-bedrock-sagemaker.md) · [기능별 목록](reference.md) · [AgentCore Browser 집중 연재](../../ai-agents/agentcore-browser/README.md) · [서점 상담 실습 8강](#practice) · [AgentCore 실전 9강](#agentcore)
 
 이 과정은 **입문 8강, 기능별 실습 57편, Browser 집중 연재 8강**으로 구성됩니다. 기능별 실습 중 9편은 [AgentCore 실전](#agentcore)에서 순서대로 읽을 수 있습니다. [실행 결과 모음](labs/validation.md)에서 각 실습의 판단 조건을 확인하세요.

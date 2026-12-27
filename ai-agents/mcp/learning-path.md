@@ -1,5 +1,37 @@
 # MCP — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 챗봇은 어떤 도구를 호출할 수 있는지 어떻게 알까?
+
+**How does an assistant discover a tool?**
+
+**해설 / Reading**　입문 / Intro
+
+재고를 조회하는 도구는 상품 번호를 받는데 앱이 책 제목을 보냈습니다. 도구 이름을 찾았어도 입력을 만드는 일은 남습니다.
+
+An inventory tool expects a product ID. The app sends a title. Discovering a name alone does not tell the app how to call it.
+
+도구 목록의 입력 명세에서 필수 항목과 자료형을 확인합니다. 목록을 오래 저장했다면 호출 시점의 명세와 다를 수 있습니다.
+
+Read the required fields and types in the input schema. A cached list may no longer describe the live tool.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+도구 목록과 입력 계약이 달라진 뒤 잘못된 호출을 찾아낸다.
+
+Find the first invalid call after a schema change.
+
+[과제 자료 / Exercise material](lessons/02-contracts-context-cache.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-call.md) · [관련 글 / Related · MCP Gateway & Registry](../mcp-gateway-registry/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 무엇을 배우는가

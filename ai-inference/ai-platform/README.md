@@ -1,12 +1,40 @@
 # 공용 AI 플랫폼 운영
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 저렴한 모델이 살아 있는데 왜 요청을 거절할까?
+
+**Why reject a request when a cheaper model is available?**
+
+**해설 / Reading**　기초 / Basic
+
+팀의 잔액은 5점이고 승인된 예비 모델은 6점입니다. 1점짜리 모델이 동작해도 고객 자료를 보낼 수 있는 목록에 없다면 후보가 아닙니다.
+
+The team has five credits. An approved backup costs six. A working one-credit model is outside the permitted set for this data.
+
+먼저 허용되는 모델을 정한 뒤 가용성과 비용을 비교합니다. 비용만 정렬하면 거절이 정답인 경우를 놓칩니다.
+
+Filter by permission before comparing availability and cost. Sorting by price alone hides cases where the correct action is to stop.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+팀과 시도 식별자를 바꿔 중복 청구와 별도 호출을 가려낸다.
+
+Vary team and attempt IDs to distinguish duplicate charges from new calls.
+
+[과제 자료 / Exercise material](lessons/02-ledger.md) · [원리 더 읽기 / Further reading](lessons/01-fallback.md) · [관련 글 / Related · LiteLLM](../litellm/learning-path.md#read)
+
+<!-- reading:end -->
+
+---
+
 [플랫폼 엔지니어 학습 순서](../../platform-engineering/README.md) · [전체 학습 지도](../../STUDY_GUIDE.md)
 
 공급자 전환과 도구 호출에 걸친 한 요청을 추적하고 팀별 사용량과 비용을 맞춥니다.
-
-## 먼저 손으로 풀어 보기
-
-서점 상담 팀은 주 모델과 예비 모델만 승인했습니다. 주 모델이 중단됐고 예비 모델의 예상 비용은 6점입니다. 별도 외부 모델은 1점에 동작합니다. 남은 예산이 5점이면 어디로 보낼까요?
 
 | 실행 실습 | 비교할 결과 | 이미 배운 내용 복습 |
 | --- | --- | --- |

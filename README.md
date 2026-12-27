@@ -2,6 +2,10 @@
 
 운영체제, 데이터베이스, 네트워크, AI의 동작 원리를 예제로 살펴봅니다.
 
+Explore systems, databases, networks and AI through worked examples.
+
+[해설 읽기 / Read](foundations/catalog.md#routes) · [실습 고르기 / Practice](foundations/catalog.md#practice) · [프로젝트 / Projects](foundations/catalog.md#projects)
+
 [ChatGPT Skydive와 실습하기](foundations/preparation.md#skydive) · [가상 서점에서 첫 전화 받아 보기](managed-cloud/connect/lessons/01-call.md)
 
 <a id="이제-무엇이-궁금한가요"></a>
@@ -24,7 +28,7 @@
 
 ## 새로 올라온 글
 
-- [서점 통합 실습에서 배포 실패 재현하기](https://oct28-yjkim.github.io/engineering-foundations-lab/capstones/multi-cluster-gitops/?case=retry-medium-2-fail-normal#bookstore-flow) · [서비스 신청](capstones/developer-platform.md) → [멀티 클러스터 배포](capstones/multi-cluster-gitops.md) → [AI 호출과 정산](capstones/enterprise-ai-gateway.md)
+- [주문 네 건의 평균 / Averaging four orders](databases/mysql/learning-path.md#read) · [오류 0건의 함정 / When zero errors mislead](platform-engineering/gitops/README.md#read) · [서점 통합 과제 / Bookstore rollout](capstones/developer-platform.md)
 
 - [플랫폼 엔지니어링 실습 21편](platform-engineering/README.md) · [CPU가 남아도 대기하는 파드](platform-engineering/kubernetes/lessons/01-placement.md) · [GitOps 배포 중단 기준](platform-engineering/gitops/lessons/03-gate.md) · [Go로 만드는 조정 루프](platform-engineering/go/lessons/03-reconcile.md) · [시스템 설계 면접 20문제](job-interview/system-design/README.md)
 

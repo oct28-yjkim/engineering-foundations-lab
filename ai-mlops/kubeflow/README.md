@@ -1,5 +1,37 @@
 # Kubeflow — WSL2 / Vagrant 로컬 MLOps 스터디 랩
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 작업 공간을 지워도 어제의 파일이 남을까?
+
+**Will yesterday’s files survive a workspace restart?**
+
+**해설 / Reading**　기초 / Basic
+
+작업 공간 안의 두 폴더가 비슷해 보여도 하나는 임시 파일 시스템, 다른 하나는 별도 저장 볼륨일 수 있습니다.
+
+Two workspace folders can look identical while one uses temporary storage and the other a persistent volume.
+
+프로그램 재시작과 작업 공간 재생성은 다른 실험입니다. 파일을 놓은 경로와 다시 연결한 볼륨의 식별자를 함께 확인하세요.
+
+Restarting a process is different from replacing a workspace. Check both the file path and the identity of the remounted volume.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+재시작 전후 파일 위치와 볼륨을 대조해 보존 여부를 확인한다.
+
+Compare the file and volume identities before and after replacement.
+
+[과제 자료 / Exercise material](labs/README.md) · [원리 더 읽기 / Further reading](learning-path.md) · [관련 글 / Related · GPT-2 × Kubeflow / GPT-2 on Kubeflow](llm/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [MLOps](../README.md) › Kubeflow
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.

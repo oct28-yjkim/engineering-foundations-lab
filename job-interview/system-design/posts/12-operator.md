@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 재시작 직후 상태 조정 요청이 몰리면 어떻게 합니까?
+>
 > How do you prevent a reconciliation storm after restart?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>재시작 직후 1,200개가 동시에 들어오면 30건/s에서도 읽기만 40초가 필요합니다. 준비 상태를 동기화 진행도와 구분합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>같은 자원의 중복 요청을 합치고 동시 실행 수를 제한하겠습니다. 실패한 작업의 재시도 시각은 분산합니다.</p>
+<p lang="en">I’d coalesce updates for the same resource and cap concurrency. I’d add jitter to retries so they don’t all fire together.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 야간 장애 알림 라우팅](13-alerts.md)

@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 신규 등록에서 팀이 직접 결정할 범위는 어디까지입니까?
+>
 > Which parts of onboarding should remain under the team’s control?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>완료 응답이 사라졌다면 원격 자원의 소유 키를 읽습니다. 이미 존재하면 같은 신청에 연결하고 충돌할 때는 운영 검토로 보냅니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>팀은 서비스 소유자와 허용된 크기를 고릅니다. 플랫폼은 권한 범위를 검사하고 실제 적용 전에 변경 계획을 보여 줍니다.</p>
+<p lang="en">I’d let teams choose the owner and a supported size. The platform checks permissions and shows the plan before applying it.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 기능 플래그 배포](09-flags.md)

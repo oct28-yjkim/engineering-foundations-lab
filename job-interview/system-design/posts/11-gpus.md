@@ -25,11 +25,16 @@ GPU 32개 중 추론에 12개를 예약했습니다. 학습 작업 한 건은 GP
 
 ## 조건이 바뀌면
 
+> 큰 훈련 작업이 계속 밀리지 않게 하려면 어떻게 합니까?
+>
 > How do you avoid starving large training jobs?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>추론 예약이 20개로 늘면 학습 한 건만 가능합니다. 체크포인트 저장 시간과 중단 비용을 보고 재배치할 작업을 고릅니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>큰 작업에 필요한 GPU 묶음의 시작 시각을 예약하겠습니다. 그전에 끝낼 수 있는 작은 작업만 빈자리에 배치합니다.</p>
+<p lang="en">I’d reserve a start time for the large job’s GPU group. I’d backfill only with jobs that can finish before then.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 여러 팀이 함께 쓰는 오퍼레이터](12-operator.md)

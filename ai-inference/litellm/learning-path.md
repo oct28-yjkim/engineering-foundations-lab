@@ -1,5 +1,37 @@
 # LiteLLM — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 모델을 교체해도 앱의 이름을 그대로 쓰는 이유는?
+
+**Why keep the same model name in the app?**
+
+**해설 / Reading**　입문 / Intro
+
+앱이 ‘상담’이라는 별칭을 요청하면 게이트웨이가 실제 모델을 선택할 수 있습니다. 공급자를 바꿔도 앱의 요청 이름은 그대로입니다.
+
+An app can request a support alias and let the gateway choose the backing model. The name stays stable when the provider changes.
+
+같은 이름으로 호출해도 비용과 허용 기능이 같다는 보장은 없습니다. 요청 기록에는 별칭과 실제 선택한 모델을 함께 남기세요.
+
+A stable alias does not guarantee the same cost or features. Log the alias and the resolved model.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+키 제한과 팀 예산이 만드는 거절 기록을 구별하고 사용액과 대조한다.
+
+Distinguish a key restriction from a team budget limit using spend records.
+
+[과제 자료 / Exercise material](lessons/04-virtual-keys-budgets.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-request.md) · [관련 글 / Related · 공용 AI 플랫폼 운영 / AI gateway operations](../ai-platform/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

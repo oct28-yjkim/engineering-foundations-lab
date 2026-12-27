@@ -1,5 +1,37 @@
 # Coding Test
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 두 수가 같아도 서로 다른 위치를 어떻게 보장할까?
+
+**How do you keep two equal values at different positions?**
+
+**해설 / Reading**　입문 / Intro
+
+합이 6인 두 수를 찾습니다. 첫 3을 읽자마자 저장하고 찾으면 자기 자신을 한 번 더 쓸 수 있습니다. 먼저 이전 위치에서 짝을 찾고 현재 값을 저장합니다.
+
+For a target of six, inserting the first three before lookup can let it match itself. Look for a previous match before inserting the current value.
+
+면접 답변 예시　현재 위치보다 앞에 나온 값만 저장하므로 같은 원소를 두 번 고르지 않습니다.
+
+Interview answer — I store only earlier positions, so I can’t use the same element twice.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　기초 / Basic
+
+같은 값이 두 번 올 때와 답이 없을 때를 다른 계약으로 테스트한다.
+
+Test repeated values and a missing answer under both contracts.
+
+[과제 자료 / Exercise material](leetcode-top-100/01-hash/001-two-sum.md) · [원리 더 읽기 / Further reading](posts/01-two-sum.md) · [관련 글 / Related · 실전 면접 복기 / Interview review](../review/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 처음이라면 **Two Sum**부터 풀어 보세요. 숫자 두 개의 합을 찾는 문제로, 반복 횟수를 줄이는 방법과 같은 원소를 두 번 쓰는 실수를 함께 다룹니다.
 
 ## LeetCode Top 100 Liked
@@ -12,7 +44,7 @@
 
 ## 문제별 해설
 
-- [Two Sum](posts/01-two-sum.md) · 필요한 짝을 한 번에 찾는 해시 테이블
+- [Two Sum](leetcode-top-100/01-hash/001-two-sum.md) · 필요한 짝을 한 번에 찾는 해시 테이블
 - [Balanced Brackets](posts/02-brackets.md) · 가장 최근에 연 괄호부터 닫는 스택
 - [LRU Cache](posts/03-lru.md) · 오래 쓰지 않은 항목을 먼저 내보내는 캐시
 - [BFS와 DFS](posts/04-graph.md) · 최단 경로와 도달 가능성의 차이

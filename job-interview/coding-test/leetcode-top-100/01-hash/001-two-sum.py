@@ -16,4 +16,6 @@ if __name__ == "__main__":
     assert s([5, 1, 5], 10) == [0, 2]
     assert s([-4, 6, 9], 5) == [0, 2]
     assert s([3, 3], 6) == [0, 1]
+    assert s([3], 6) == []
+    assert s([], 6) == []
     print("OK 1")

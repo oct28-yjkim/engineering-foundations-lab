@@ -1,5 +1,37 @@
 # ClickHouse — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 집계에 열 하나를 더하면 무엇이 비싸질까?
+
+**What makes one more column expensive?**
+
+**해설 / Reading**　기초 / Basic
+
+판매 수량 합계만 구할 때는 긴 상품 설명을 읽을 이유가 없습니다. 설명으로 묶어 집계하면 그 열까지 읽고 그룹 키도 보관해야 합니다.
+
+Summing quantities can skip long descriptions. Grouping by description reads that column and keeps group keys in memory.
+
+정렬 키를 이용해 일부 구간을 건너뛰면 읽은 행 수도 줄어듭니다. 열을 줄인 효과와 구간을 건너뛴 효과는 각각 읽은 바이트와 행 수로 구분해 보세요.
+
+A sort key can also let the engine skip ranges. Compare rows and bytes read to separate skipping ranges from reading fewer columns.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+같은 결과를 내는 필터에서 읽은 데이터 범위와 정렬 키의 관계를 확인한다.
+
+Compare scan ranges for two filters that return the same rows.
+
+[과제 자료 / Exercise material](lessons/02-mergetree-parts-index.md) · [원리 더 읽기 / Further reading](lessons/01-columns-and-types.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

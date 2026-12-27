@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 네트워크가 분리되면 사용량 초과를 어떻게 제한합니까?
+>
 > How do you bound overshoot during a partition?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>중앙과 연결이 끊겼을 때는 이미 받은 몫 안에서만 처리하고 만료 뒤의 정책을 기능별로 정합니다. 복구 후 중복 배정을 검산합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>리전별로 이미 배정받은 몫 안에서만 처리하겠습니다. 남은 몫을 다른 리전에 다시 배정하기 전에 기존 배정이 만료됐는지 확인합니다.</p>
+<p lang="en">I’d let each region spend only its assigned tokens. Before reallocating unused tokens, I’d verify that the original grant has expired.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [프로젝트 선택](../../../capstones/README.md)

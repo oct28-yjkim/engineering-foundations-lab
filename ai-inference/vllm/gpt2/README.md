@@ -1,5 +1,37 @@
 # GPT-2: 직접 구현한 모델을 vLLM·llm-d로 서빙하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 형식을 바꾼 모델이 같은 답을 냈다고 충분할까?
+
+**Is matching the next word enough to verify a conversion?**
+
+**해설 / Reading**　기초 / Basic
+
+두 모델이 모두 ‘책’을 골라도 두 번째 후보와의 점수 차이는 크게 다를 수 있습니다. 다음 토큰 하나만 맞으면 이런 변화를 놓칩니다.
+
+Two models can both pick “book” while disagreeing on the runner-up. Matching the top token can hide that change.
+
+같은 입력 토큰에 대해 확률 변환 전의 점수인 로짓을 비교합니다. 허용 오차 안에 들어온 결과는 시험한 입력 범위에서만 해석하세요.
+
+Compare logits, the scores before normalization, for identical input tokens. The conclusion applies to the inputs tested.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+동일 입력의 변환 전후 로짓과 허용 오차를 대조한다.
+
+Compare logits before and after conversion against a stated tolerance.
+
+[과제 자료 / Exercise material](#conversion) · [원리 더 읽기 / Further reading](learning-path.md) · [관련 글 / Related · llm-d](../../llm-d/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../../STUDY_GUIDE.md) › [AI 추론](../../README.md) › [vLLM](../README.md) › GPT-2 구현 → 추론 → 배포
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.
@@ -30,6 +62,8 @@ python3 ai-inference/vllm/gpt2/train.py --steps 200 --out ai-inference/vllm/runs
 [`data.txt`](data.txt)는 이 LAB을 위해 작성한 합성 영어 문장입니다. 마지막 4줄은 validation으로 분리하고 tokenizer는 train split만 봅니다. 기본은 2 layer·2 head·128 hidden·128 context, 학습 sequence 32·batch 4입니다. 출력은 `checkpoint.pt`, `tokenizer.json`, `training.json`이며 seed·token 수·corpus hash·train/val loss가 기록됩니다. 작은 고정 validation batch의 loss이며 대규모 언어 이해/일반화 성능 척도가 아닙니다.
 
 완료 기준: 미래 token을 바꿔도 과거 logits가 같음, 한 token shift target 확인, fixed-batch overfit, finite gradient, 저장/복원 logits 일치. loss가 줄었다는 이유만으로 다음 단계를 생략하지 않습니다. `train.py`의 checkpoint에는 optimizer/RNG도 저장하지만 **resume CLI는 제공하지 않습니다**. 재개는 기존 GPT Lab 07/10의 구현 과제로 연결합니다.
+
+<a id="conversion"></a>
 
 ## G03: checkpoint → HF GPT-2 형식·3h
 

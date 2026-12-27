@@ -1,5 +1,37 @@
 # Sentry — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 오류 번호를 받은 뒤에도 사건이 화면에 없을 수 있을까?
+
+**Why can an error ID exist without a visible issue?**
+
+**해설 / Reading**　입문 / Intro
+
+앱이 오류에 번호를 붙이고 전송을 기다리는 사이 종료됐습니다. 번호가 있다는 사실만으로 서버가 받았다고 말할 수 없습니다.
+
+An app assigns an event ID and exits before sending the event. The ID alone cannot prove receipt.
+
+수집 확인이 있다면 기존 이슈에 묶였는지 확인하세요. 이벤트가 세 건 늘어도 새 이슈가 하나도 생기지 않을 수 있습니다.
+
+If ingestion succeeded, check grouping. Three events can arrive without creating a new issue.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+릴리스와 그룹 기준을 바꾸고 이벤트 수와 이슈 수를 구분한다.
+
+Compare event and issue counts under different releases and grouping rules.
+
+[과제 자료 / Exercise material](lessons/04-grouping-sourcemaps-releases.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-event.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

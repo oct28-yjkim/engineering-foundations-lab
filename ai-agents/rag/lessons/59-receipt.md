@@ -2,135 +2,133 @@
 
 [← 58편](58-code.md) · [RAG 60편 목차](../README.md) · [60편 →](60-finale.md)
 
-책 두 권의 단가는 각 12,000원인데 영수증 OCR 결과의 합계는 2,400원입니다. 규정은 환불 가능이라고 나왔습니다. 이 숫자를 고객에게 바로 안내해도 될까요?
+주문 B17의 환불을 묻자 검색기가 다른 주문 B71의 영수증을 가져왔습니다. 두 주문 모두 같은 책이고 금액도 맞습니다. 어디에서 멈춰야 할까요?
 
-**12부 · 분야별 프로젝트　|　영수증과 규정 결합** · [실습 결과 바로 보기](#rag-results)
+A customer asks about order B17. Retrieval returns a valid receipt for B71. Both orders contain the same book and amount. Where should the answer stop?
 
-## 1. 문서에서 읽은 값과 계산한 값을 나눕니다 { #1-쉬운-말로-먼저 }
+**12부 · 영수증과 규정 결합 / Linking receipts to policy** · [실습 결과 바로 보기](#rag-results) · [Results](#rag-results)
 
-영수증은 수량과 단가, 할인액의 근거입니다. 약관은 환불 대상과 조건의 근거입니다. 합계 계산은 검증 가능한 코드에 맡깁니다. 두 문서가 같은 주문을 가리키는지 확인한 다음에야 금액을 합칠 수 있습니다.
+## 1. 검산과 근거 연결 / Arithmetic and attribution { #1-쉬운-말로-먼저 }
 
-## 2. 구조
+[AI 엔지니어링 09강](../../ai-engineering/lessons/09-receipt.md)에서 영수증의 수량과 단가를 검산합니다. 여기서는 검산을 마친 영수증만 입력으로 받습니다. 반품 가능 여부를 뒷받침하는 규정과 환불액을 뒷받침하는 주문을 구분합니다.
 
-**그림 59-1. 물리 구조: 서비스에서 각 역할을 맡는 구성 요소**
+[AI Engineering 09](../../ai-engineering/lessons/09-receipt.md) covers receipt arithmetic. Here, each receipt has already passed that check. The policy supports eligibility. The order supports the amount.
 
-```mermaid
-flowchart TB
-    subgraph SYS["서비스 구성 예시"]
-    X["영수증 판독기"] --- Y["규정 조회 API"]
-    Y --- Z["금액 검산기"]
-    end
-```
+## 2. 구조 / Evidence
 
-**그림 59-2. 논리 구조: 검산된 금액 또는 보류**
+**그림 59-1. 물리 구조: 대조에 필요한 입력 / Components**
 
 ```mermaid
 flowchart LR
-    A["주문에 연결된 자료"] --> B["영수증 행과 할인"]
-    A --> C["환불 조건과 조항 ID"]
-    B --> D["검산된 금액 또는 보류"]
-    C --> D
+    A["주문 / Order"] --> B["대조 / Match"]
+    C["영수증 / Receipt"] --> B
+    D["규정 / Policy"] --> B
 ```
 
-## 3. 동작 흐름
+**그림 59-2. 논리 구조: 주문과 조항의 일치 여부 / Decision**
 
-전액 환불 대상이고 별도 배송비가 없는 가상 사례를 사용합니다. 전체 할인액을 단가와 수량의 곱에서 한 번만 뺍니다. 할인액이 누락된 상태와 명시적으로 0원인 상태를 구분합니다.
+```mermaid
+flowchart LR
+    A["같은 주문? / Same ID?"] -->|Yes| B["조항 적용? / Eligible?"]
+    A -->|No| C["보류 / Hold"]
+    B -->|No| C
+    B -->|Yes| D["금액과 조항 / Amount and clause"]
+```
 
-**그림 59-3. 동작 흐름: 재계산한 합계와 비교**
+## 3. 동작 흐름 / Flow
+
+이 예제의 가상 조항 R7은 구매 후 7일까지 전액 환불을 허용합니다. 날짜는 주문 기록에서 읽습니다. 주문이 다르면 조항을 평가하기 전에 멈춥니다.
+
+The fictional R7 clause allows a full refund through day seven. The order provides its age. A mismatched receipt stops the check before any policy decision.
+
+**그림 59-3. 동작 흐름: 근거가 없는 경우 보류 / Request sequence**
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    participant A as 입력
-    participant B as 영수증과 규정 결합
-    participant C as 결과
-    A->>B: 같은 주문인지 확인
-    B->>B: 수량과 할인 및 규정 검토
-    B->>C: 재계산한 합계와 비교
+    participant A as 상담 / Agent
+    participant B as 확인 / Check
+    A->>B: 주문과 영수증 / Order and receipt
+    B->>B: 주문 번호와 기한 / ID and age
+    B->>A: 근거 또는 보류 사유 / Evidence or reason
 ```
 
 ## 4. LAB
 
 <details class="skydive" markdown="1">
-<summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
+<summary>ChatGPT Skydive와 실습하기 / Guided exercise</summary>
 
-**실습 목표**　영수증 금액과 반품 조건 → 계산 검산 결과와 보류 사유
+**실습 목표**　어느 근거가 빠졌는지 설명합니다.
 
-1. **Skydive에 요청** “이 실습에서 ‘영수증 금액과 반품 조건’에 해당하는 부분을 짚어 줘. 내가 결과를 예상한 뒤 한 단계씩 안내해 줘.”
-2. **직접 실습** 아래 Python 블록을 Bash에서 끝까지 실행하세요. 각 출력 옆에 사용한 입력을 적고 달라진 조건에 밑줄을 그으세요.
-3. **결과 확인** 첫 블록의 예상 출력은 3줄입니다. 첫 줄이 `합계 불일치`인지 확인하세요. “**계산 검산 결과와 보류 사유**에 주목해서 실제 출력과 예상 출력을 줄마다 대조해 줘.” 일치했다면 해당 값을 만든 입력이나 코드 한 줄을 직접 설명하세요.
+**Goal**　Identify the missing evidence.
 
-**마무리 질문** 합계가 맞아도 금액이 틀릴 수 있을까요?
+1. **Skydive에 요청** “두 주문의 합계가 같을 때 확인할 필드를 물어봐 줘.”<br>**Ask Skydive** “Which field should I check if the totals match?”
+2. **직접 실습** 첫 입력의 주문 번호만 바꾸세요.<br>**Try it** Change only the receipt ID in the first example.
+3. **결과 확인** 8일째인 주문은 왜 그대로 보류되는지 설명하세요.<br>**Check** Explain why the eight-day-old order still fails the check.
 
-실행기 계획 · 출력 대조 1 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+[Skydive 사용법 / Guide](../../../foundations/preparation.md#skydive)
 
 </details>
 
-세 가지 영수증 입력을 비교합니다. 어느 경우에만 금액을 말할 수 있을까요?
-
-[실행 방법](../README.md#run) · Python 3.9 이상
+[실행 방법 / Run](../README.md#run) · Python 3.9+
 
 ```bash
 python3 - <<'PY'
-def check(qty, price, discount, total):
-    if None in (qty, price, discount, total):
-        return "원본 확인"
-    computed = qty * price - discount
-    if computed < 0 or computed != total:
-        return "합계 불일치"
-    return f"{computed:,}원"
+def explain(order_id, age_days, receipt, policy):
+    receipt_order, verified_amount = receipt
+    if order_id != receipt_order:
+        return "hold/order"
+    if not policy or not 0 <= age_days <= policy["days"]:
+        return "hold/policy"
+    return f"{order_id} {verified_amount:,} KRW ({policy['id']})"
 
-for row in [(2, 12000, 0, 2400), (2, 12000, None, 22000),
-            (2, 12000, 2000, 22000)]:
-    print(check(*row))
+rule = {"id": "R7", "days": 7}
+for age, receipt_id in [(7, "B71"), (8, "B17"), (7, "B17")]:
+    print(explain("B17", age, (receipt_id, 24000), rule))
+assert explain("B17", 7, ("B17", 24000), None) == "hold/policy"
 PY
 ```
 
 <details class="lab-result" markdown="1">
-<summary>실행 결과</summary>
+<summary>실행 결과 / Output</summary>
 
 <!-- lab: expect match=exact -->
 ```text
-합계 불일치
-원본 확인
-22,000원
+hold/order
+hold/policy
+B17 24,000 KRW (R7)
 ```
 
-첫 행은 0 하나를 놓쳤을 가능성이 있어도 임의로 보정하지 않습니다. 두 번째는 할인 원본을 확인합니다. 마지막만 22,000원으로 검산됩니다. 고객에게는 영수증 위치와 적용 조항을 함께 제시합니다.
-
 </details>
 
-## 5. 제약과 점검 방법
+## 5. 제약과 점검 방법 / Limits
 
-실제 부분 환불에는 쿠폰 배분, 포인트와 반품 비용 등 추가 조건이 있습니다. 프로젝트에서는 숫자가 흐린 셀의 원본 이미지와 적용 규정 버전을 기록합니다. 금액 설명과 결제 취소 실행도 분리합니다.
+전액 환불 설명만 다룹니다. 부분 환불이나 쿠폰 배분은 별도 근거가 필요합니다. 이 코드는 결제를 취소하지 않습니다.
 
-## 확인 문제
+This exercise explains a full refund. Partial returns and coupons require more evidence. The code issues no payment.
 
-<details>
-<summary>합계가 맞아도 금액이 틀릴 수 있을까요?</summary>
-<p>수량과 단가가 동시에 잘못 읽혔거나 다른 주문의 영수증일 수 있습니다. 상품과 주문 일치 여부를 별도로 검사합니다.</p>
+## 확인 문제 / Check
+
+<details markdown="1">
+<summary>R7을 찾지 못하면 0원을 안내해도 될까요? / Does a missing rule mean zero?</summary>
+
+근거를 찾지 못했다는 사실만 확인했습니다. 다른 조항이 적용되는지 확인할 때까지 금액 안내를 보류합니다.
+
+We only know that the rule is missing. Hold the amount until you can check for another applicable clause.
+
 </details>
-
-## 더 읽기
-
-[영수증 숫자 검산](../../ai-engineering/lessons/09-receipt.md) · [도구 실행 전 승인](../../ai-engineering/lessons/07-approval.md)
 
 <a id="rag-results"></a>
 
 ## 실습 설명과 실행 결과
 
 <details class="lab-result" markdown="1">
-<summary>영수증 합계와 할인액을 대조한 결과</summary>
+<summary>세 답변의 근거 / Evidence for each response</summary>
 
-권당 12,000원인 책 두 권에서 전체 할인액을 한 번 빼고 영수증 합계와 비교합니다. 전액 환불 대상이고 추가 배송비는 없는 예시입니다.
-
-| 실행 조건 | 실행 결과 | 해설 |
+| 조건 / Case | 결과 / Output | 근거 / Evidence |
 | --- | --- | --- |
-| 할인 0원, 합계 2,400원 | `합계 불일치` | 계산값 24,000원과 일치하지 않습니다. 입력을 임의로 고치지 않습니다. |
-| 할인액 누락, 합계 22,000원 | `원본 확인` | 할인이 0원인지 값이 빠진 것인지 알 수 없어 원본을 요청합니다. |
-| 할인 2,000원, 합계 22,000원 | `22,000원` | 24,000원에서 2,000원을 뺀 값과 영수증 합계가 일치합니다. |
-
-첫 번째 합계만 24,000원으로 바꿔 보세요. 두 번째 행의 할인 누락은 여전히 확인이 필요합니다.
+| B71 | `hold/order` | 다른 주문 / Wrong order |
+| B17 · 8일 / Day 8 | `hold/policy` | R7 기한 경과 / Outside R7 |
+| B17 · 7일 / Day 7 | `B17 24,000 KRW (R7)` | 같은 주문과 유효한 조항 / Matching order and valid rule |
 
 [실습 코드로 돌아가기](#4-lab)
 

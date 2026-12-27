@@ -1,5 +1,37 @@
 # NATS — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 한 번 보낸 메시지가 왜 두 번 처리될까?
+
+**Why did one message trigger two deliveries?**
+
+**해설 / Reading**　입문 / Intro
+
+소비자는 주문을 저장했지만 처리 확인 응답인 ACK가 도착하지 않았습니다. 서버가 보는 것은 확인되지 않은 메시지 한 건입니다. 시간이 지나면 같은 메시지를 다시 보낼 수 있습니다.
+
+A consumer saves an order, but the acknowledgement never arrives. The server sees one unacknowledged message and may redeliver it.
+
+재전달을 막으려고 저장 전에 확인하면 이번에는 저장 실패를 놓칠 수 있습니다. 주문 번호로 실제 저장 결과를 확인해야 두 상황이 구별됩니다.
+
+Acknowledging before saving creates a different risk if the write fails. Check the order ID in the database to see what actually happened.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+응답 시점을 바꿔 재전달 횟수와 소비자 확인 위치를 비교한다.
+
+Change the acknowledgement timing and inspect redelivery and the acknowledgement floor.
+
+[과제 자료 / Exercise material](lessons/04-consumers-ack.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-message.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

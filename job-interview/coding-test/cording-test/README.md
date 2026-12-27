@@ -64,3 +64,9 @@
 - 시간 복잡도를 모든 풀이에 기록
 - 120분 모의 테스트 3회 진행
 - 마지막 두 번의 모의 테스트에서 각각 2문제 이상 해결
+
+## 풀이와 복기 / Solutions and review
+
+`solutions/baekjoon/` 또는 `solutions/leetcode/`에 `<번호>_<이름>.py`로 저장하세요. 문제 링크, 핵심 아이디어, 시간·공간 복잡도를 적습니다. [복기 양식](templates/review.md)을 `notes/`에 복사해 가장 작은 실패 입력과 수정 결과를 남기세요.
+
+Save each solution as `<number>_<name>.py` in the platform folder. Record the problem URL, approach, and time and space costs. Copy the [review template](templates/review.md) into `notes/` and record the smallest failing input and the fix.

@@ -1,5 +1,37 @@
 # 수학 기초 — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 벡터를 이용하면 정답 수를 어떻게 점수 하나로 바꿀까?
+
+**How does a vector turn quiz answers into a score?**
+
+**해설 / Reading**　입문 / Intro
+
+정답 여부를 1, 0, 1로 적고 배점을 2, 5, 3으로 둡니다. 같은 위치끼리 곱해 더하는 내적은 2+0+3, 즉 5점입니다.
+
+Represent correct answers as 1, 0, 1 and weights as 2, 5, 3. The dot product multiplies matching entries and sums them to five.
+
+맞힌 개수가 같아도 두 번째와 세 번째를 맞히면 8점입니다. 벡터의 각 위치가 같은 문제를 가리켜야 합니다.
+
+Getting the last two right gives eight points. The positions in both vectors must refer to the same questions.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　기초 / Basic
+
+간단한 합성함수의 기울기를 손으로 구하고 계산값과 대조한다.
+
+Differentiate a simple composition by hand and check the result in code.
+
+[과제 자료 / Exercise material](lessons/02-derivatives-chain-rule.md) · [원리 더 읽기 / Further reading](lessons/01-vectors-matrices.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md) · [용어 사전](glossary.md)
 
 ## 1. 무엇을 배우는가

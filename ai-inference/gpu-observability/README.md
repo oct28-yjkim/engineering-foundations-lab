@@ -1,5 +1,41 @@
 # GPU 관측 LAB — 모델 서빙·임베딩의 성능과 장애를 증거로 설명하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## GPU 사용률만으로 응답 지연을 설명할 수 있을까?
+
+**Can GPU utilization explain a slow response?**
+
+**해설 / Reading**　기초 / Basic
+
+한 분간 GPU 사용률이 90%였습니다. 그동안 요청이 몰려 줄이 길어진 경우와 긴 요청 하나가 장치를 쓴 경우는 같은 평균을 만들 수 있습니다.
+
+A one-minute sample shows 90% GPU utilization. A burst of waiting requests and one long-running job can produce the same average.
+
+도착량과 대기열이 지연보다 먼저 증가했는지 같은 시간축에서 확인합니다. 장비에서 측정한 기록과 공통 자동 검사의 범위도 구분하세요.
+
+Align arrivals, queue depth and latency on one timeline. Distinguish a hardware measurement from what the automated runner tested.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+요청 도착량·대기열·지연이 함께 커진 시각을 표시하고 반대 사례를 찾는다.
+
+Find when the queue and latency rose together, then find a counterexample.
+
+[과제 자료 / Exercise material](labs/04-serving.md) · [원리 더 읽기 / Further reading](learning-path.md)
+
+<!-- reading:end -->
+
+[RTX 3050 개별 실행 기록](validation.md)은 해당 장비와 입력에서 확인한 결과입니다. 공통 실행기의 검증 상태와 구분하고 다른 GPU의 처리량은 별도로 측정하세요.
+
+[The RTX 3050 run](validation.md) covers that device and workload. Check the shared runner separately and measure throughput again on other hardware.
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [AI 추론](../README.md) › GPU 관측
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.

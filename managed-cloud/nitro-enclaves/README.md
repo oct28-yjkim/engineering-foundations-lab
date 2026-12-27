@@ -1,5 +1,37 @@
 # AWS Nitro Enclaves · 서점 주문을 누가 읽을 수 있을까요?
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 보호된 메모가 읽히는 경계는 어디일까?
+
+**Where can a protected note become readable?**
+
+**해설 / Reading**　기초 / Basic
+
+보호된 실행 공간 안에서만 메모를 열어도 응답에 원문을 담아 돌려주면 바깥에서도 보입니다. 입력을 연 위치만으로 보호 범위가 정해지지 않습니다.
+
+A note can be opened inside an enclave and still leave in the response. Where it was opened tells only part of the story.
+
+밖으로 필요한 값이 승인 여부뿐이라면 응답과 로그에 어떤 값이 남는지도 확인하세요. 로컬 모형은 실제 장비의 격리를 입증하지 않습니다.
+
+If callers only need a decision, inspect the response and logs for extra data. A local model cannot establish hardware isolation.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+버전 전환 기록을 보고 구버전 허용과 차단의 순서를 설명한다.
+
+Explain the order of version rollout and withdrawal using the release record.
+
+[과제 자료 / Exercise material](lessons/12-release.md) · [원리 더 읽기 / Further reading](lessons/01-boundary.md)
+
+<!-- reading:end -->
+
+---
+
 [매니지드 클라우드 운영](../README.md) · [실습 환경](environment.md) · [용어 사전](glossary.md) · [최종 과제](assessment.md) · [검증 기록](labs/validation.md)
 
 **고객이 묻는 것은 반품 기한인데 왜 서버에 결제액과 메모까지 보일까요?** 가상 서점 주문 B-102 한 건을 따라갑니다. 서버 관리자가 원문을 볼 수 없게 처리하고, 모델에는 주문 번호·규정·기한만 전달하는 설계를 연습합니다.

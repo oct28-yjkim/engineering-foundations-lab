@@ -1,5 +1,37 @@
 # Apache Kafka — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 배송 프로그램을 재시작하면 어디부터 다시 읽을까?
+
+**Where does a restarted consumer resume?**
+
+**해설 / Reading**　기초 / Basic
+
+배송 작업이 42번 기록을 처리한 직후 멈췄습니다. 같은 소비자 그룹이 다음에 읽을 위치로 42를 저장해 뒀다면 42번을 다시 읽을 수 있습니다.
+
+A shipping worker stops just after processing offset 42. If its group committed 42 as the next offset, it may process that record again.
+
+다음 위치를 43으로 먼저 확정하면 실제 배송 기록이 남기 전에 멈출 위험이 있습니다. 파티션의 확인 위치와 업무 저장 시각을 함께 보세요.
+
+Committing 43 too early can skip unfinished work. Compare the committed offset for that partition with the time of the business write.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+같은 그룹을 재시작해 읽은 위치와 확정한 위치를 비교한다.
+
+Restart the group and compare its read position with the committed offset.
+
+[과제 자료 / Exercise material](lessons/04-consumer-group.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-message.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

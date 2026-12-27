@@ -1,5 +1,37 @@
 # Terragrunt — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 공통 설정 한 줄은 몇 개 환경을 바꿀까?
+
+**How many environments can one shared setting affect?**
+
+**해설 / Reading**　기초 / Basic
+
+세 환경이 같은 설정을 읽어도 하나가 값을 다시 지정했다면 공통값의 변경은 두 곳에만 반영될 수 있습니다.
+
+Three environments read one file. If one overrides a value, a shared edit may affect only two.
+
+파일을 참조하는 곳과 최종값이 달라지는 곳을 구분합니다. 실행 순서는 그다음에 의존 관계로 정합니다.
+
+Separate references from actual value changes. Use dependencies to order the affected units.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+환경 의존 관계를 그린 뒤 영향받는 스택과 실행 순서를 대조한다.
+
+Map dependencies and compare the affected stacks with the execution order.
+
+[과제 자료 / Exercise material](lessons/04-stacks-blast-radius.md) · [원리 더 읽기 / Further reading](lessons/01-evaluation-composition.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 무엇을 배우는가

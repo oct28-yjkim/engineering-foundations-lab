@@ -115,3 +115,17 @@ done=0 canceled=true
 </details>
 
 [검증 기록](../labs/validation.md) · [다음 질문 · 쓰기는 성공했는데 응답이 사라지면 다시 만들어야 할까요?](03-reconcile.md)
+
+## 실행 중 취소 / Cancellation during work
+
+작업자 한 명이 동쪽 작업을 시작한 직후 취소합니다. 서쪽 작업이 시작되지 않았는지와 동쪽 작업이 종료됐는지를 따로 검사합니다. 저장소 루트에서 실행하세요.
+
+Cancel as soon as the only worker starts the east job. Check both that the west job never started and that the east job exited. Run from the repository root.
+
+```bash
+go -C platform-engineering/go/labs test -run '^TestCancelDuringWork$' -count=10 ./...
+```
+
+[검사 코드 / Test](../labs/main_test.go) · 성공 조건은 시작 1건, 종료 1건, 완료 0건입니다.
+
+The test expects one start, one exit and zero completed jobs.

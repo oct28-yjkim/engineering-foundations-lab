@@ -25,11 +25,16 @@ PR과 개정별로 소유자를 기록하고 종료 이벤트와 정기 만료 �
 
 ## 조건이 바뀌면
 
+> 정리 이벤트가 사라지면 어떻게 합니까?
+>
 > What happens if the cleanup event is lost?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>종료 이벤트가 누락되면 만료 후보를 다시 읽고 연장 여부를 확인합니다. 다른 PR의 환경은 삭제 범위에서 제외합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>미리 보기 환경에 만료 시각과 소유자를 기록하겠습니다. 주기적으로 만료된 자원을 찾아 삭제하고 다시 조회해 확인합니다.</p>
+<p lang="en">I’d tag each preview with an owner and an expiry time. A periodic sweep removes expired resources and checks that they’re gone.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 여러 리전의 API 사용량 제한](21-edge.md)

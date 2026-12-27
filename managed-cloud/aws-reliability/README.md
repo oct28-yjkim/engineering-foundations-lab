@@ -1,5 +1,37 @@
 # AWS 운영 심화 · 주문 한 건으로 살펴보는 장애와 복구
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 주문이 저장됐는데 배송 요청만 사라지는 이유는?
+
+**How can a saved order lose its shipping request?**
+
+**해설 / Reading**　기초 / Basic
+
+주문 저장이 끝난 직후 프로그램이 멈추면 배송 요청을 보낼 기회를 잃습니다. 주문과 발송할 사건을 같은 거래로 저장하면 재시작 뒤 보낼 목록이 남습니다.
+
+A crash after the order commit can lose the shipping request. A transactional outbox records both the order and the pending event in one transaction.
+
+전송 직후 멈추면 같은 사건이 두 번 갈 수도 있습니다. 배송 쪽에서 같은 사건 번호를 다시 받는 경우도 확인하세요.
+
+A crash after sending can still cause redelivery. Check how the shipping service handles the same event ID twice.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+결제가 거절된 뒤 주문과 재고 기록이 모두 맞는지 검산한다.
+
+Reconcile inventory with the order after a declined payment.
+
+[과제 자료 / Exercise material](lessons/30-saga.md) · [원리 더 읽기 / Further reading](lessons/26-outbox.md) · [관련 글 / Related · GCP 운영 심화 / GCP reliability](../gcp-reliability/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [매니지드 클라우드 운영](../README.md) · [AWS 00~22강](../aws/README.md)
 
 주문 접수는 성공했는데 배송팀에 주문이 도착하지 않았습니다. 어떤 날은 같은 주문이 두 번 들어옵니다. 원인을 어디서부터 찾아야 할까요?

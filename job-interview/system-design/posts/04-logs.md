@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 로그가 세 배로 늘면 어떤 기록을 계속 검색할 수 있게 하겠습니까?
+>
 > What do you keep searchable when ingestion triples?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>처리량 200MB/s에서 350MB/s가 10분간 오면 약 90GB가 밀립니다. 큐 여유와 가장 오래된 미처리 시각으로 손실 위험을 판단합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>오류와 요청 ID부터 인덱스에 넣고 반복되는 정상 로그는 표본만 남기겠습니다. 누락량을 집계해 조사 범위를 알리겠습니다.</p>
+<p lang="en">I’d index errors and request IDs first and sample repetitive success logs. I’d count dropped events so responders know what’s missing.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 여러 AWS 계정의 통합 로그인](05-accounts.md)

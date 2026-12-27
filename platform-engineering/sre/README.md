@@ -1,12 +1,40 @@
 # 서비스 신뢰성 엔지니어링
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 오류율이 한 시간 높았어도 지금 호출해야 할까?
+
+**Should a bad hour still wake the on-call engineer?**
+
+**해설 / Reading**　기초 / Basic
+
+한 시간 중 앞 5분에만 오류가 몰렸다면 한 시간 평균은 복구 뒤에도 높을 수 있습니다. 반대로 방금 시작된 장애는 긴 평균에 묻힙니다.
+
+A spike in the first five minutes can keep the hourly average high after recovery. A new outage can disappear in that same average.
+
+긴 구간으로 허용된 오류 예산의 소진을 보고 짧은 구간으로 현재 진행 여부를 확인합니다. 요청이 없을 때는 회복을 입증할 새 관측이 필요합니다.
+
+Use a long window for error-budget consumption and a short one for ongoing impact. With no traffic, get fresh evidence before declaring recovery.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+관측한 복구 시간과 데이터 손실을 목표와 비교해 서비스 재개 여부를 정한다.
+
+Compare recovery time and data loss with the targets before reopening.
+
+[과제 자료 / Exercise material](lessons/03-restore.md) · [원리 더 읽기 / Further reading](lessons/01-burn.md) · [관련 글 / Related · 분산 시스템 성능 분석 / Distributed performance](../../observability/distributed-performance/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [플랫폼 엔지니어 학습 순서](../../platform-engineering/README.md) · [전체 학습 지도](../../STUDY_GUIDE.md)
 
 새벽에 누구를 깨울지 판단하고, 장애가 멈춘 뒤 실제로 주문을 복구했는지 대조합니다.
-
-## 먼저 손으로 풀어 보기
-
-30일 기준 요청 성공률 목표가 99.9%입니다. 앞선 55분에 11,000건 중 180건이 실패했습니다. 마지막 5분은 1,000건입니다. 최근에도 문제가 진행 중인지 두 구간으로 판단해 봅니다.
 
 | 실행 실습 | 비교할 결과 | 이미 배운 내용 복습 |
 | --- | --- | --- |

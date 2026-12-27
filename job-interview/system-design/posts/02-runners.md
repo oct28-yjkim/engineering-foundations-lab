@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 빌드가 몰릴 때 긴급 배포를 어떻게 보호하겠습니까?
+>
 > How would you protect urgent releases during a build surge?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>오전 한 시간에 절반이 몰리면 500 × 6 ÷ 60 ÷ 0.75를 올려 67개입니다. 새 러너 기동 시간과 대기열 길이로 증설 시점을 정합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>긴급 배포용 실행기를 따로 확보하겠습니다. 평균 부하에는 17개면 되지만 한 시간에 500건이 오면 같은 점유율로 67개가 필요합니다.</p>
+<p lang="en">I’d reserve runners for urgent releases. Seventeen cover the average load, but 500 builds in one hour would need 67 at the same utilization.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 클러스터 100곳의 공통 변경](03-clusters.md)

@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 트래픽을 유지하면서 자격 증명을 어떻게 교체합니까?
+>
 > How do you rotate credentials without losing active traffic?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>앱 하나만 이전 버전을 쓴다면 새 연결과 오래된 연결 풀을 구분합니다. 전환 확인이 없는 소비자는 예외로 기록하고 담당자를 호출합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>두 자격 증명이 유효한 구간에 새 연결부터 전환하겠습니다. 이전 자격 증명으로 연결하는 클라이언트가 남았는지 확인한 뒤 회수합니다.</p>
+<p lang="en">I’d move new connections to the new credential during a short overlap. I’d revoke the old one once clients stop using it.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 개발자 셀프서비스 포털](08-portal.md)

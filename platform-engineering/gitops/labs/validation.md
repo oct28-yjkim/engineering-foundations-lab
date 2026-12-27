@@ -10,6 +10,10 @@
 | [변경할 클러스터](../lessons/02-fleet.md) | `targets=1 change=- test=v1` | `targets=2 change=west test=v1` |
 | [진행·보류·중단](../lessons/03-gate.md) | `candidate=0 errors=0 decision=pause` | `candidate=100 errors=5 decision=abort` |
 
+03강은 실패 수를 직접 지정해 보류·승인·중단과 잘못된 입력 거절을 추가로 검사합니다.
+
+Lesson 03 also checks pause, approval, abort and invalid input using explicit failure counts.
+
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 실행 결과 확인하기</summary>
 
@@ -23,7 +27,7 @@
 
 </details>
 
-저장소 루트에서 아래 명령으로 다시 검사합니다. 첫 명령은 단위 테스트, 마지막 명령은 저장소의 [공통 실행기](../../../foundations/lab-standard.md)로 본문 여섯 실행의 출력을 검사합니다.
+저장소 루트에서 아래 명령으로 다시 검사합니다. 첫 명령은 단위 테스트, 마지막 명령은 저장소의 [공통 실행기](../../../foundations/lab-standard.md)로 본문의 출력을 검사합니다.
 
 ```bash
 python3 -B -m unittest discover -s platform-engineering/gitops/labs -p 'test_*.py'

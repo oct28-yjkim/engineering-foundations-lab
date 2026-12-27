@@ -199,7 +199,8 @@ def write_order_files(cats, courses):
             # 같은 폴더의 공통 문서는 mkdocs.yml에서 별도로 구성합니다.
             entries = ["operating-systems", *courses[rel], "..."]
         elif rel == "capstones":
-            if set(entries) != {"README.md", *projects}:
+            aliases = {"multi-cluster-gitops.md", "enterprise-ai-gateway.md"}
+            if set(entries) != {"README.md", *projects, *aliases}:
                 sys.exit("실전 프로젝트 목록과 capstones 폴더의 문서를 확인하세요.")
             entries = ["README.md", *projects]
         elif rel in courses:
@@ -211,6 +212,12 @@ def write_order_files(cats, courses):
         if not entries:
             continue
         lines = []
+        if rel in {"job-interview/coding-test/cording-test/notes",
+                   "job-interview/coding-test/cording-test/solutions"}:
+            lines.append("hide: true")
+            stub = Path(dirpath) / "README.md"
+            stub.write_text("---\nsearch:\n  exclude: true\n---\n\n" + stub.read_text(encoding="utf-8"),
+                            encoding="utf-8")
         if rel == "foundations/operating-systems":
             # 소개 페이지를 상위 메뉴에 연결해 운영체제가 두 번 표시되지 않게 합니다.
             lines.append("collapse: true")

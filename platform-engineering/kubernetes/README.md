@@ -1,12 +1,40 @@
 # Kubernetes 운영 심화
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 총 CPU가 남는데도 파드를 못 올리는 이유는?
+
+**Why can a pod wait when the cluster has spare CPU?**
+
+**해설 / Reading**　기초 / Basic
+
+세 노드에 각각 600밀리코어가 남았습니다. 합계는 1,800이지만 800밀리코어를 요청한 파드 하나가 들어갈 곳은 없습니다.
+
+Three nodes each have 600 millicores free. The cluster has 1,800 in total, but no single node fits an 800-millicore pod.
+
+여기서 여유는 실제 사용률이 아니라 할당 가능한 양에서 예약된 요청량을 뺀 값입니다. 한 노드에 자리가 나도 배치 조건을 확인해야 합니다.
+
+Headroom here means allocatable CPU minus existing requests. Even when one node has room, placement constraints still apply.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+노드별 빈자리와 목표 복제본을 따로 계산하고 배치 실패 이유를 찾는다.
+
+Compare per-node headroom with the replica target and explain any shortfall.
+
+[과제 자료 / Exercise material](lessons/02-scaling.md) · [원리 더 읽기 / Further reading](lessons/01-placement.md) · [관련 글 / Related · GitOps와 지속적 배포 / GitOps delivery](../gitops/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [플랫폼 엔지니어 학습 순서](../../platform-engineering/README.md) · [전체 학습 지도](../../STUDY_GUIDE.md)
 
 requests와 배치 제약으로 파드가 멈춘 위치를 찾고, 증설과 노드 교체 순서를 결정합니다.
-
-## 먼저 손으로 풀어 보기
-
-서점 검색 파드는 동쪽 구역에서 실행해야 합니다. 동쪽 노드 a에는 600m와 1,024MiB, 서쪽 노드 b에는 1,200m와 512MiB가 남았습니다. 새 파드는 메모리 768MiB를 요청합니다. 둘을 더한 표와 노드별 표 중 어디에서 배치 가능성을 읽을까요?
 
 | 실행 실습 | 비교할 결과 | 이미 배운 내용 복습 |
 | --- | --- | --- |

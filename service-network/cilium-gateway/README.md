@@ -1,5 +1,37 @@
 # Cilium Gateway API — Kubernetes 클러스터의 정문 8주
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 클러스터 안에서 열리는 앱이 밖에서는 왜 막힐까?
+
+**Why can an app work inside the cluster but fail outside?**
+
+**해설 / Reading**　기초 / Basic
+
+내부 요청이 성공해도 외부 주소의 경로가 그 서비스에 연결됐다는 증거는 없습니다. 요청이 어느 게이트웨이에 도착했는지부터 확인합니다.
+
+An internal request can succeed even if the public route is missing. First identify which gateway received the request.
+
+경로가 수락된 뒤에도 네트워크 정책이 통신을 막을 수 있습니다. 경로 상태와 Hubble의 전달 기록이 서로 다른 단서를 줍니다.
+
+A network policy can still block an accepted route. Check route status and Hubble flow records together.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+경로 설정과 Hubble 기록을 대조해 라우팅 누락과 정책 거절을 구분한다.
+
+Distinguish a missing route from a policy denial.
+
+[과제 자료 / Exercise material](lessons/03-policy-hubble-troubleshooting.md) · [원리 더 읽기 / Further reading](lessons/01-gateway-api-first-route.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Cilium Gateway API
 
 [통합 과정](../README.md) · [주차 계획](curriculum.md) · [심화 과제](labs/README.md) · [운영 진단](../project/operations.md)

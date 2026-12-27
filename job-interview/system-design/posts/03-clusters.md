@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 배포 실패와 보고 누락은 어떻게 구분합니까?
+>
 > How do you distinguish a failed rollout from a missing report?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>세 번째 묶음에서 한 곳의 응답이 끊기면 새 작업을 멈춥니다. 해당 클러스터의 실제 버전을 읽고 완료된 곳은 중복 실행하지 않습니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>마지막 보고 시각과 적용 버전을 함께 보겠습니다. 보고가 오래되면 상태를 미확인으로 표시하고 다음 배포를 보류합니다.</p>
+<p lang="en">I’d check the last heartbeat and the applied version together. If the heartbeat is stale, I’d mark the cluster as unknown and pause the next wave.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 하루 10TB의 로그 수집](04-logs.md)

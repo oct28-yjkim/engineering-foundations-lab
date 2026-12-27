@@ -1,5 +1,37 @@
 # Neo4j — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 친구의 친구 수와 경로 수는 왜 다를까?
+
+**Why are there more paths than people?**
+
+**해설 / Reading**　입문 / Intro
+
+민지가 두 친구를 통해 같은 사람을 소개받았습니다. 두 단계짜리 경로는 두 개지만 새로 만난 사람은 한 명입니다.
+
+Minji reaches the same person through two friends. There are two paths of length two and one distinct destination.
+
+추천 인원이라면 도착점의 중복을 제거합니다. 소개 경로를 분석한다면 두 경로가 모두 증거입니다. 먼저 무엇을 한 건으로 셀지 정하세요.
+
+Count unique endpoints for recommendations. Keep both paths when studying referrals. Define what one result represents before counting.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+순환 관계를 넣고 경로 수와 중복 제거한 도착점 수를 비교한다.
+
+Add a cycle and compare path counts with distinct destinations.
+
+[과제 자료 / Exercise material](lessons/04-paths.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-graph.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

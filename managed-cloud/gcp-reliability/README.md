@@ -1,5 +1,37 @@
 # GCP 운영 심화 실습 08~21
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 배포 직후 몇 초의 실패가 왜 중요할까?
+
+**Why do a few seconds of rollout errors matter?**
+
+**해설 / Reading**　기초 / Basic
+
+옛 버전이 9,900건을 모두 처리하고 새 버전은 100건 중 5건을 실패했습니다. 전체 오류율은 0.05%지만 새 버전은 5%입니다.
+
+The old version serves 9,900 requests successfully. The new version fails five of 100. Overall errors are 0.05%, while the new version is at 5%.
+
+후보에 보내는 비중이 작을수록 전체 평균이 문제를 가립니다. 확대하기 전에 후보에 실제로 들어간 요청의 종류도 확인하세요.
+
+A small rollout can hide failures in the average. Check which requests reached the candidate before shifting more traffic.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+카나리 후보만 따로 집계하고 트래픽 전환과 복구 조건을 제시한다.
+
+Measure the candidate separately and choose a rollback condition.
+
+[과제 자료 / Exercise material](lessons/17-canary.md) · [원리 더 읽기 / Further reading](lessons/08-rollout.md) · [관련 글 / Related · AWS](../aws/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) · [GCP 기초 00~07](../gcp/README.md) · [개념부터 이해하기](concepts.md) · [운영 기록지](runbook.md)
 
 세 번 조회한 주문 42가 배포 도중 한 번 사라졌습니다. 잠시 뒤 조회는 회복됐지만 금액이 두 배라면 배포를 재개해도 될까요? 요청이 실패한 위치와 저장된 데이터를 함께 확인해 봅니다.

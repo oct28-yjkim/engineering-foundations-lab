@@ -2,6 +2,8 @@
 
 <a id="학습-가이드"></a>
 
+[해설 읽기 / Read](foundations/catalog.md#routes) · [실습 고르기 / Practice](foundations/catalog.md#practice) · [프로젝트 / Projects](foundations/catalog.md#projects)
+
 <div id="study-map" markdown="1">
 
 ![전체 학습 지도. 가운데 시계탑은 운영체제, 북서쪽 항구는 데이터, 북동쪽 천문대는 AI입니다. 서쪽 성곽은 접근 관리, 동쪽 다리는 서버와 네트워크, 남서쪽 등대는 관측과 제품 분석, 남동쪽 학교는 면접 준비입니다.](scripts/site/study-map.webp)

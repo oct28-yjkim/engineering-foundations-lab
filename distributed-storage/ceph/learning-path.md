@@ -1,5 +1,37 @@
 # Ceph 학습 순서 — 저장한 사진을 다시 꺼낼 때까지
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 복제본 세 개가 모두 동시에 사라질 수 있을까?
+
+**Can three replicas fail together?**
+
+**해설 / Reading**　입문 / Intro
+
+서로 다른 디스크 세 개에 쓴 영수증도 모두 같은 서버에 있다면 전원을 내리는 순간 함께 읽을 수 없게 됩니다.
+
+Three copies on separate disks can all become unavailable when their shared host loses power.
+
+서버 단위 장애를 견디려면 사본이 어느 서버에 놓였는지 봐야 합니다. 디스크 개수와 독립적으로 실패할 수 있는 단위인 장애 영역의 수를 나눠 세세요.
+
+To survive a host failure, inspect where the replicas landed. Count independent failure domains as well as disks.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+장애 전후 배치와 복구 기록에서 같은 장애 영역에 놓인 사본을 찾는다.
+
+Compare placement before and after recovery and identify shared failure domains.
+
+[과제 자료 / Exercise material](lessons/11-recovery.md) · [원리 더 읽기 / Further reading](lessons/00-why-ceph.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [Ceph 소개](README.md) · [실습 준비](labs/README.md) · [용어 사전](glossary.md)
 
 **[00강의 서버 a를 먼저 꺼 보세요.](lessons/00-why-ceph.md)** 똑같이 사본을 세 개 두었는데 한쪽에서는 한 개도 읽지 못하고 다른 쪽에서는 여전히 두 개를 읽을 수 있습니다. 왜 이런 차이가 생길까요? 컴퓨터가 한 대뿐이어도 아래 모든 강의의 기본 예제를 따라갈 수 있습니다.

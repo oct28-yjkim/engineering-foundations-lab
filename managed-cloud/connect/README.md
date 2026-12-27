@@ -1,5 +1,37 @@
 # Amazon Connect 입문 · 서점에 걸려 온 전화 한 통
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 상담원이 있는데도 전화가 연결되지 않는 이유는?
+
+**Why is a caller still waiting when an agent is free?**
+
+**해설 / Reading**　입문 / Intro
+
+반품 전화는 반품 대기열에 들어갔습니다. 비어 있는 상담원이 배송 대기열만 맡는다면 두 조건은 동시에 참입니다.
+
+The call enters the returns queue. A free agent handles shipping only. Both facts can be true at once.
+
+같은 전화에서 연결 가능한 대기열만 바꿔 보세요. 인원 부족과 배정 규칙의 차이가 드러납니다.
+
+Change just the eligible queue. This separates staffing shortages from a routing mismatch.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　기초 / Basic
+
+같은 전화를 대기열과 상담원 상태만 바꿔 추적한다.
+
+Route the same call with different queues and agent states.
+
+[과제 자료 / Exercise material](lessons/02-routing.md) · [원리 더 읽기 / Further reading](lessons/01-call.md)
+
+<!-- reading:end -->
+
+---
+
 “반품은 1번, 배송은 2번을 눌러 주세요.” 1번을 누르면 음악이 나오고, 잠시 뒤 반품 담당자가 전화를 받습니다. **Amazon Connect Customer는 이런 고객센터를 AWS에서 운영할 수 있게 해 주는 서비스입니다.** 전화와 웹 채팅을 한곳에서 받고, 문의 내용에 따라 담당자에게 연결할 수 있습니다.
 
 [가상 서점에서 전화 걸어 보기](labs/bookshop.html) · [첫 강의](lessons/01-call.md) · [용어 사전](glossary.md) · [전체 학습 지도](../../STUDY_GUIDE.md)

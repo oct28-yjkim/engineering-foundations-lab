@@ -1,5 +1,37 @@
 # OpenStack — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## VM이 켜졌는데 왜 접속이 안 될까?
+
+**Why can a running VM still be unreachable?**
+
+**해설 / Reading**　기초 / Basic
+
+가상 머신의 전원 상태가 정상이어도 네트워크 주소와 경로가 준비됐다는 뜻은 아닙니다. 생성 완료와 접속 성공은 따로 기록합니다.
+
+A running VM may still lack a working network path. Record creation and connectivity as separate milestones.
+
+같은 요청 번호로 컴퓨트 기록과 네트워크 포트 기록을 나란히 놓으면 어느 경계부터 증거가 빠지는지 보입니다.
+
+Line up compute and network-port records by request ID. Look for the first missing handoff.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+요청 한 건을 서비스 로그 사이에서 추적해 끊긴 경계를 찾는다.
+
+Follow one request across service logs and identify the break.
+
+[과제 자료 / Exercise material](lessons/07-operations.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-vm.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

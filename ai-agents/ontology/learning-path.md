@@ -1,5 +1,37 @@
 # 온톨로지 — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 같은 주문 번호가 두 줄이면 주문도 두 건일까?
+
+**Do two rows with one order number mean two orders?**
+
+**해설 / Reading**　입문 / Intro
+
+서로 다른 판매자가 각각 주문 42를 발급했습니다. 번호가 판매자 안에서만 고유하면 두 줄을 합치는 순간 주문 하나가 사라집니다.
+
+Two merchants each issue order 42. Merging on a merchant-local number loses an order.
+
+판매자와 번호의 조합으로 대상을 구분한 뒤 필요한 속성을 검증하세요. 같은 대상을 가리킨다는 판단과 빠진 값을 찾는 검사는 별개입니다.
+
+Identify an order by merchant and number, then validate its properties. Identity resolution and missing-field checks answer different questions.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+규칙 하나를 바꿔 새로 추론한 관계와 검증 위반을 구별한다.
+
+Change one rule and separate inferred facts from validation failures.
+
+[과제 자료 / Exercise material](lessons/04-shacl-validation.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-graph.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

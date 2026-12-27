@@ -1,5 +1,37 @@
 # System Design
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 주문 알림을 재시도하면 문자가 두 번 갈까?
+
+**Can a retried notification arrive twice?**
+
+**해설 / Reading**　기초 / Basic
+
+알림을 보낸 직후 응답을 잃으면 발신자는 성공 여부를 모릅니다. 새 번호로 다시 보내면 수신 측은 별도 요청으로 볼 수 있습니다.
+
+A lost acknowledgement leaves the sender unsure whether a notification went out. A new ID can make the retry look like a separate request.
+
+면접 답변 예시　같은 알림에는 같은 요청 키를 쓰고, 수신 측이 처리 결과를 얼마나 오래 보존하는지 확인하겠습니다.
+
+Interview answer — I’d reuse the same request key and check how long the receiver remembers completed work.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+동시에 처리할 수 있는 수가 달라질 때 복구 시간을 계산하고 대안을 설명한다.
+
+Compute recovery time at different levels of parallelism and defend an alternative.
+
+[과제 자료 / Exercise material](posts/15-restore.md) · [원리 더 읽기 / Further reading](posts/01-notifications.md)
+
+<!-- reading:end -->
+
+---
+
 설계 면접에서는 요청 한 건을 따라가며 어디에서 실패할 수 있는지 설명해 보세요. 주문이 저장된 직후와 발송 응답이 사라진 직후를 따로 살펴봅니다.
 
 [주문 알림을 안전하게 재시도하기](posts/01-notifications.md)

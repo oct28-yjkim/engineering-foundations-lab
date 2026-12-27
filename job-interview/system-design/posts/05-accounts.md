@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 접근 권한 회수를 어떻게 입증하겠습니까?
+>
 > How do you demonstrate that access was removed?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>퇴사 이벤트 전달이 15분 늦어지면 새 발급과 이미 발급된 세션을 별도로 확인합니다. 마지막 성공과 첫 거부 시각을 남깁니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>새 로그인과 이미 열린 세션을 따로 시험하겠습니다. 각 계정에서 마지막 성공 시각과 첫 거절 시각을 남기겠습니다.</p>
+<p lang="en">I’d test a fresh login and an existing session separately. For each account, I’d record the last success and the first denial.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 두 리전의 주문 접수](06-regions.md)

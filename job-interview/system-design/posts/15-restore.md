@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 복구한 시스템을 사용할 수 있음을 무엇으로 증명하겠습니까?
+>
 > What evidence proves that a restore is usable?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>배치 하나가 실패해도 성공한 증거는 보존합니다. 재실행 대상을 분리하고 데이터 시점이 목표에 못 미치면 실패로 기록합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>복구본에서 기준 주문을 읽고 격리된 쓰기를 시험하겠습니다. 데이터 시점과 실제 소요 시간도 각각 목표와 비교합니다.</p>
+<p lang="en">I’d read a known order and test a write in isolation. Then I’d compare the restored data’s age and the elapsed recovery time with their targets.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 빌드 캐시 설계](16-buildcache.md)

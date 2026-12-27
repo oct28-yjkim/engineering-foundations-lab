@@ -1,5 +1,37 @@
 # Supabase — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 같은 주소에서 내 메모만 보이는 이유는?
+
+**How can the same URL show only my notes?**
+
+**해설 / Reading**　입문 / Intro
+
+두 사용자가 같은 메모 목록을 요청합니다. 데이터베이스의 행 수준 보안 정책이 소유자와 현재 사용자를 비교하면 각자 다른 행을 봅니다.
+
+Two users request the same list. A row-level security policy can compare each owner with the current user and return different rows.
+
+화면에서 다른 메모를 숨기는 것만으로는 응답에 무엇이 들었는지 알 수 없습니다. 각 사용자에게 돌아간 행 번호를 대조해 보세요.
+
+Hiding notes in the interface tells you little about the response. Compare the row IDs returned to each user.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+서로 다른 두 계정으로 같은 쿼리를 실행해 정책 적용 전후의 행을 대조한다.
+
+Run the same query as two users before and after applying the policy.
+
+[과제 자료 / Exercise material](lessons/03-rls.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-request.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

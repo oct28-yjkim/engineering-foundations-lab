@@ -48,8 +48,16 @@ sequenceDiagram
 
 ## 면접에서 한 걸음 더
 
-발송 업체가 중복 요청을 구분하지 못하면 어떻게 할까요?
+업체가 중복을 구별하지 못한다면 어떻게 하겠습니까?
+
+What would you do if the provider can’t deduplicate requests?
 
 응답이 없을 때 다시 보내면 중복될 수 있고, 보내지 않으면 누락될 수 있습니다. 업체의 발송 이력을 조회할 수 있으면 먼저 대조합니다. 확인할 수 없는 건은 별도로 남기고, 어떤 위험을 우선 줄일지 합의합니다.
+
+**답변 예시 / Sample answer**
+
+먼저 업체의 발송 이력에서 같은 요청을 찾겠습니다. 상태가 여전히 불명확하면 자동 재발송을 멈추고 대조 대상으로 남깁니다.
+
+I’d check the provider’s delivery history first. If I still can’t confirm the outcome, I’d flag the request for reconciliation before retrying.
 
 [Kafka에서 다시 읽기](../../../streaming/kafka/lessons/00-overview-first-message.md) · [System Design](../README.md)

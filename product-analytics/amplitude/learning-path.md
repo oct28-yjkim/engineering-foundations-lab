@@ -1,5 +1,37 @@
 # Amplitude — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 클릭은 세 번인데 구매 전환은 왜 한 번일까?
+
+**Why can three clicks count as one conversion?**
+
+**해설 / Reading**　입문 / Intro
+
+한 사람이 두 세션에서 결제 버튼을 세 번 눌렀습니다. 클릭 수는 세 번, 방문은 두 번, 누른 사람은 한 명입니다.
+
+One person clicks checkout three times across two sessions. That gives you three clicks, two visits and one user.
+
+결제 완료를 한 번 기록했다면 어느 분모를 쓰느냐에 따라 해석이 달라집니다. 전환율 옆에 집계 단위를 적어 두세요.
+
+One completed purchase means different things against each denominator. Label the unit alongside the conversion rate.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+동일 이벤트에서 사용자 기준과 세션 기준의 분모를 비교한다.
+
+Recalculate the same funnel by user and by session.
+
+[과제 자료 / Exercise material](lessons/04-analysis-semantics.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-event.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md) · [용어 사전](glossary.md)
 
 ## 1. 무엇을 배우는가

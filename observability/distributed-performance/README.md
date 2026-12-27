@@ -1,5 +1,37 @@
 # 분산 시스템 성능 분석
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 재고 조회가 네 배 빨라져도 주문 시간이 같은 이유는?
+
+**Why did a fourfold speedup leave checkout unchanged?**
+
+**해설 / Reading**　기초 / Basic
+
+재고 확인 80밀리초와 결제 200밀리초를 동시에 시작하고 둘 다 끝나야 응답합니다. 재고 확인이 20밀리초로 줄어도 전체는 여전히 200밀리초입니다.
+
+Stock lookup takes 80 ms and payment takes 200 ms. Both start together. Cutting lookup to 20 ms leaves checkout at 200 ms.
+
+둘을 순서대로 실행했다면 280밀리초에서 220밀리초로 줄었습니다. 완료를 결정하는 가장 긴 의존 경로가 성능 개선의 출발점입니다.
+
+In sequence, the same change cuts 280 ms to 220 ms. Find the critical path that determines completion.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+추적 기록에서 가장 긴 의존 경로를 그려 개선 효과를 예상한다.
+
+Draw the critical path from a trace and predict the end-to-end gain.
+
+[과제 자료 / Exercise material](lessons/06-critical-path.md) · [원리 더 읽기 / Further reading](lessons/00-orders.md) · [관련 글 / Related · 서비스 신뢰성 엔지니어링 / Site reliability](../../platform-engineering/sre/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) › [관측](../README.md) › 분산 시스템 성능 분석
 
 주문 한 건을 처리하려면 재고 수량과 결제 예정 금액이 모두 필요합니다. 두 서비스를 동시에 호출하고 재고 조회를 40ms에서 10ms로 줄였습니다. 그런데 주문은 여전히 120ms가 걸립니다. **어느 작업을 기다리느라 주문이 끝나지 않았을까요?**

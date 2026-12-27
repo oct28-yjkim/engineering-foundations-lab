@@ -1,5 +1,37 @@
 # CS25 — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 서로 다른 모델 구조는 어느 가정에서 유리할까?
+
+**Which assumptions make one model architecture a better fit?**
+
+**해설 / Reading**　응용 / Applied
+
+짧은 입력에서 한 번에 많은 문장을 처리하는 실험과 긴 문장에서 한 토큰씩 생성하는 실험은 병목이 다릅니다.
+
+Batching short inputs and generating a long sequence one token at a time stress different parts of a system.
+
+강연에서 ‘더 빠르다’는 말을 들으면 입력 길이와 비교 기준을 적으세요. 두 조건 중 하나를 바꿔도 결론이 유지되는지가 다음 질문입니다.
+
+When a talk claims a speedup, write down the sequence length and baseline. Ask whether it survives a change in either one.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+강연의 주장 한 가지를 골라 출처와 관찰 가능한 반례를 짝짓는다.
+
+Pair a claim from the talk with its source and a test that could disprove it.
+
+[과제 자료 / Exercise material](lessons/08-native-multimodal.md) · [원리 더 읽기 / Further reading](lessons/03-ssm-vs-transformers.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

@@ -1,5 +1,37 @@
 # CME295 — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 문장 속 단어가 어떤 정보에 주목할까?
+
+**Which context can a word use?**
+
+**해설 / Reading**　기초 / Basic
+
+‘은행에 돈을 맡겼다’와 ‘은행 열매를 주웠다’에서 같은 단어의 뜻은 주변 표현이 결정합니다. 모델은 주의 집중 기법으로 여러 위치의 정보를 섞습니다.
+
+In English, a river bank and a savings bank share a word. Korean has a similar ambiguity with a bank and a ginkgo. Attention mixes information from different positions.
+
+다음 단어를 예측하는 시점에는 뒤에 올 단서를 아직 볼 수 없습니다. 어떤 위치가 가려졌는지도 해석의 일부입니다.
+
+A next-token predictor cannot use later clues at that position. Check which positions the attention mask hides.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+평가 단위와 입력 예를 고정해 모델 비교가 가능한 조건을 정한다.
+
+Fix the input set and scoring unit before comparing models.
+
+[과제 자료 / Exercise material](lessons/07-llm-evaluation.md) · [원리 더 읽기 / Further reading](lessons/01-transformers.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

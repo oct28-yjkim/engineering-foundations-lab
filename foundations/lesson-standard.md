@@ -1,4 +1,27 @@
-# 강의 표준 — 5요소와 딥다이브 순서
+# 해설과 실습 작성 기준 / Writing readings and labs
+
+**해설 글**은 기존 과정 첫 화면에서 실제 질문 하나에 답합니다. 짧은 사례로 시작해 판단을 바꾸는 조건을 보여 주세요. 설치 없이 결론을 이해할 수 있어야 합니다.
+
+**A reading** answers one question on the existing course page. Start with a case and show which condition changes the conclusion. Readers should understand it without installing anything.
+
+**실습**은 조건 하나를 바꾸고 관찰할 값과 판정 기준을 제시합니다. 같은 실습을 여러 과정에서 쓰면 실행 코드와 예상 결과는 한 곳에서 관리합니다. **프로젝트**는 앞 단계의 결과를 다음 단계의 입력으로 사용하고, 실패가 어디까지 영향을 미치는지 보여 줍니다.
+
+**A lab** changes one condition and identifies the observation that decides the outcome. Keep shared code and expected results in one place. **A project** passes a result to the next stage and shows where a failure stops propagating.
+
+## 난이도 기준 / Difficulty
+
+| 난이도 / Level | 학습자가 할 일 / Learner outcome |
+| --- | --- |
+| 입문 / Intro | 사례를 자신의 말로 설명합니다.<br>Explain a case in your own words. |
+| 기초 / Basic | 한 조건을 바꾸고 결과를 예측합니다.<br>Change one input and predict the result. |
+| 응용 / Applied | 둘 이상의 관찰값으로 원인을 구별합니다.<br>Use multiple observations to distinguish causes. |
+| 심화 / Advanced | 실패 조건에서 대안을 비교하고 결정의 근거를 제시합니다.<br>Defend a trade-off under failure. |
+
+해설과 선택 과제는 각각 난이도를 표시합니다. GPU 필요 여부, 비용, 실행 검증 상태는 환경 정보에 기록합니다. [목록](catalog.md)의 과정과 자료를 바꿀 때 `scripts/site/library.yml`도 갱신하세요.
+
+Grade each reading and exercise separately. Record hardware, cost, and verification in setup notes. Update `scripts/site/library.yml` when changing the [library](catalog.md).
+
+## 번호가 있는 실습 강의 / Numbered lab lessons
 
 [전체 지도](../STUDY_GUIDE.md) › [기술 글쓰기](README.md) › 강의 표준
 

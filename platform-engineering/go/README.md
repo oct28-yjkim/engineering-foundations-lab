@@ -1,12 +1,40 @@
 # Go 인프라 프로그래밍
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 취소한 작업은 언제까지 대기열에 남을까?
+
+**What happens to queued work after cancellation?**
+
+**해설 / Reading**　기초 / Basic
+
+작업자 둘이 세 구역을 배포합니다. 처음 두 작업을 보낸 뒤 요청을 취소하면 대기 중인 세 번째 작업과 이미 시작한 작업은 서로 다른 상태입니다.
+
+Two workers deploy to three regions. If cancellation arrives after two jobs start, the third is still queued while the others are active.
+
+취소 신호만 보낸 뒤 함수를 끝내면 진행 중인 작업이 남을 수 있습니다. 대기 작업의 시작 여부와 실행 중인 작업의 종료를 따로 확인하세요.
+
+Returning as soon as cancellation is signaled can leave work running. Check whether queued work started and whether active workers exited.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+작업 시작 전과 실행 도중 취소를 비교하고 끝나지 않은 작업 수를 센다.
+
+Compare cancellation before dispatch and during work. Count outstanding workers.
+
+[과제 자료 / Exercise material](lessons/02-pool.md) · [원리 더 읽기 / Further reading](lessons/01-plan.md) · [관련 글 / Related · 개발자 셀프서비스 / Developer self-service](../self-service/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [플랫폼 엔지니어 학습 순서](../../platform-engineering/README.md) · [전체 학습 지도](../../STUDY_GUIDE.md)
 
 주문 서비스의 목표 상태를 Go로 읽고 작업을 나눠 실행합니다. 응답이 사라진 뒤에도 리소스 수를 맞춥니다.
-
-## 먼저 손으로 풀어 보기
-
-복제본 수를 바꾸기 전에 몇 개가 추가되고 제거될지 먼저 보여 주는 Go 명령을 작성합니다. 현재는 두 개입니다. 목표를 3과 1로 바꿔 쓰기 전에 확인할 내용을 비교해 보세요.
 
 | 실행 실습 | 비교할 결과 | 이미 배운 내용 복습 |
 | --- | --- | --- |

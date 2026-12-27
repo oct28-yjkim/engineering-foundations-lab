@@ -1,5 +1,37 @@
 # vLLM 실습 — 설치부터 추론 엔진·운영까지
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 첫 토큰을 받기 전에는 어떤 일이 일어날까?
+
+**What happens before the first token arrives?**
+
+**해설 / Reading**　기초 / Basic
+
+모델이 첫 토큰을 계산하는 데 80밀리초가 걸려도 대기열에서 2초를 보냈다면 사용자는 2초 넘게 기다립니다.
+
+An 80 ms computation still feels slow after two seconds in a queue.
+
+요청 도착, 처리 시작, 첫 토큰 전송 시각을 나눠 기록합니다. 대기 시간이 길다면 생성 속도만 높여서는 원인을 확인하기 어렵습니다.
+
+Record arrival, processing start and first token separately. Generation speed alone cannot explain queue time.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+요청 대기와 생성 구간을 나눠 첫 응답 지연의 근거를 찾는다.
+
+Separate queuing from processing in a request timeline.
+
+[과제 자료 / Exercise material](labs/README.md) · [원리 더 읽기 / Further reading](internals.md) · [관련 글 / Related · GPT-2 구현 → 추론 → 배포 / GPT-2 serving](gpt2/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [AI 추론](../README.md) › vLLM
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.

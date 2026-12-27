@@ -1,5 +1,37 @@
 # HashiCorp Vault — 제품별 안내
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 비밀값을 읽을 권한과 사용 기간은 어떻게 다를까?
+
+**Does permission to read a secret set its lifetime?**
+
+**해설 / Reading**　입문 / Intro
+
+금고에서 받은 데이터베이스 계정은 발급 당시 10분간 유효하다고 합시다. 5분 후 새 계정 발급을 금지해도 이미 열린 연결의 상태까지 알 수는 없습니다.
+
+Suppose Vault issues a database credential for ten minutes. Blocking new issuance after five minutes tells you little about an open connection.
+
+발급 권한, 발급된 자격 증명의 임대 기간, 데이터베이스 세션의 수명은 서로 다른 시계입니다. 각각의 마지막 성공 시각을 기록하세요.
+
+Issuance rights, credential leases and database sessions have separate lifetimes. Record the last success for each.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+공통 실습의 같은 요청에 Vault를 적용해 정책과 회수 근거를 찾는다.
+
+Run the shared exercise with Vault. Find the policy and lease evidence.
+
+[과제 자료 / Exercise material](operations.md) · [원리 더 읽기 / Further reading](../shared/lessons/00-overview-first-secret.md) · [관련 글 / Related · OpenBao](../openbao/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [비밀 관리](../README.md) › HashiCorp Vault
 
 **한 줄 요약:** Vault는 HashiCorp(현재 IBM)가 만드는 비밀 관리 서버로, 이 분야의 사실상 표준입니다. 무료인 **Community**와 유료인 **Enterprise·HCP(관리형)**로 나뉘고, 2023년부터 BSL 1.1 라이선스입니다. 이 코스의 LAB은 모두 Community로 진행합니다.

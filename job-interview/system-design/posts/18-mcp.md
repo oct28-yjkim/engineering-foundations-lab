@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 클라이언트가 도구 목록을 저장해 두면 어떻게 권한을 회수합니까?
+>
 > How do you revoke a tool when clients cache the catalog?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>소유 팀이 바뀌면 기존 승인을 재검토하고 이전 경로로 호출이 중단되는지 확인합니다. 목록 캐시도 함께 검사합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>실행 시점에 게이트웨이가 현재 정책을 다시 확인합니다. 오래된 목록에서 호출해도 백엔드에 요청이 도착하지 않는지 시험합니다.</p>
+<p lang="en">I’d recheck policy at the gateway on every invocation. I’d use a stale catalog to verify that a revoked call never reaches the backend.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 비용을 팀별로 정산하는 원장](19-cost.md)

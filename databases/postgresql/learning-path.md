@@ -1,5 +1,37 @@
 # PostgreSQL — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 인덱스가 있어도 왜 전체를 읽을까?
+
+**Why scan the table when an index exists?**
+
+**해설 / Reading**　기초 / Basic
+
+주문 1만 건 중 9천 건이 배송 완료라면 인덱스에서 위치를 찾아 원본 행을 다시 읽는 일이 많습니다. 페이지를 순서대로 훑는 쪽이 더 저렴할 수 있습니다.
+
+If 9,000 of 10,000 orders have shipped, an index may lead back to most table pages. A sequential scan can cost less.
+
+같은 열에서 보류된 주문 세 건만 찾으면 선택도와 실행 계획이 달라질 수 있습니다. 예상 행 수와 실제 행 수가 벌어지면 통계부터 확인하세요.
+
+Looking up three pending orders changes selectivity. Compare estimated and actual rows before blaming the index.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+두 세션에서 대기한 문장과 잠금을 쥔 문장을 짝짓는다.
+
+Match a waiting statement to the transaction holding its lock.
+
+[과제 자료 / Exercise material](lessons/03-locks.md) · [원리 더 읽기 / Further reading](lessons/04-planner-indexes.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

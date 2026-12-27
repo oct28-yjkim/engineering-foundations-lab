@@ -1,6 +1,36 @@
 # 서점 챗봇으로 배우는 RAG · 입문부터 운영까지 60편
 
-“행사 도서는 3일 안에 반품할 수 있습니다.” 정답입니다. 그런데 출처를 누르면 **배송에는 보통 2일이 걸립니다**라는 문장이 나옵니다. 이 답을 그대로 고객에게 보여 줘도 될까요?
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 반품 규정을 찾아도 환불액이 틀릴 수 있는 이유는?
+
+**Why can the right return policy lead to the wrong refund?**
+
+**해설 / Reading**　입문 / Intro
+
+상담원이 주문 B17의 반품을 처리합니다. 검색된 영수증 합계 24,000원은 정확합니다. 그런데 영수증의 주문 번호가 B71입니다. 같은 책을 산 다른 고객의 금액까지 답변에 섞일 수 있습니다.
+
+An agent is handling a return for order B17. The retrieved receipt adds up to ₩24,000, but its order ID is B71. Another customer bought the same book. Their receipt could slip into the answer.
+
+규정은 반품 가능 여부에, 같은 주문의 검산 기록은 금액에 연결합니다. 불일치가 남으면 확인된 부분까지만 답합니다.
+
+Cite the policy for eligibility and the verified order for the amount. If they cannot be reconciled, state only what you can support.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+영수증의 합계와 규정을 따로 검증한 뒤 답변을 보류할 근거를 고른다.
+
+Separate the evidence for eligibility from the evidence for the amount.
+
+[과제 자료 / Exercise material](lessons/59-receipt.md) · [원리 더 읽기 / Further reading](lessons/01-first.md) · [관련 글 / Related · RAG 평가 / RAG evaluation](../rag-evaluation/README.md#read)
+
+<!-- reading:end -->
+
+---
 
 검색 증강 생성(RAG)은 질문에 맞는 자료를 찾아 언어 모델이 그 자료를 읽고 답하도록 만드는 방식입니다. 가상 서점의 규정 세 줄로 시작해 검색이 놓친 문장, 모델에 전달되지 않은 문장, 잘못 인용한 문장을 각각 찾아봅니다.
 

@@ -1,5 +1,37 @@
 # ML Systems Design LAB
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 열두 문제 중 열한 개를 맞힌 모델을 배포해도 될까?
+
+**Would you ship a model that got eleven out of twelve right?**
+
+**해설 / Reading**　기초 / Basic
+
+틀린 한 건이 책 제목의 띄어쓰기라면 수정 비용이 작습니다. 같은 한 건이 잘못된 이중 환불이면 출시 판단이 달라집니다.
+
+A spacing mistake in a book title costs little. A duplicate refund can change a release decision, even with the same score.
+
+전체 점수 옆에 되돌릴 수 없는 동작의 실패 건수를 따로 남기세요. 자동 처리 범위를 좁히면 같은 모델로도 위험이 달라집니다.
+
+Track failures on irreversible actions separately. Narrowing the automation boundary can change risk without changing the model.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+오류의 종류별 비용을 반영해 출시 조건을 설계 검토서에 쓴다.
+
+Write a release decision that accounts for the cost of each error.
+
+[과제 자료 / Exercise material](templates/design-review.md) · [원리 더 읽기 / Further reading](learning-path.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [MLOps](../README.md) › ML 시스템 설계
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.

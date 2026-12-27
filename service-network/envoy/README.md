@@ -1,5 +1,37 @@
 # Envoy — 요청을 받아 규칙대로 넘겨 주는 프록시
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 응답만 보고 프록시를 통과했는지 알 수 있을까?
+
+**Can the response prove a request went through the proxy?**
+
+**해설 / Reading**　입문 / Intro
+
+같은 서버에 직접 접속해도 대리 서버인 프록시를 거쳐도 같은 상품 목록이 돌아옵니다. 본문만으로는 경로를 구별할 수 없습니다.
+
+A direct request and a proxied request can return identical product lists. The body cannot prove the route.
+
+프록시와 앱 기록에서 같은 요청 번호를 찾아보세요. 재시도가 있었다면 고객 요청 하나에 앱 기록이 두 개일 수도 있습니다.
+
+Match the request ID across proxy and app logs. A retry can produce two backend attempts for one client request.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+시간 제한과 재시도를 바꿔 요청 한 건이 백엔드에 도착한 횟수를 확인한다.
+
+Change timeouts and retries and count backend attempts.
+
+[과제 자료 / Exercise material](lessons/03-timeout-retry.md) · [원리 더 읽기 / Further reading](lessons/01-static-proxy.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [서비스 네트워킹](../README.md) › Envoy
 
 [강의 E-01](lessons/01-static-proxy.md) · [주차 계획](curriculum.md) · [심화 과제](labs/README.md) · [운영 진단](../project/operations.md)

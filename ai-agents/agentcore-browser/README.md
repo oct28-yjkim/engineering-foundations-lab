@@ -1,5 +1,37 @@
 # Amazon Bedrock AgentCore Browser · 서점 상담 자동화 8강
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 브라우저 탭에 이전 주문이 남으면 어디를 믿어야 할까?
+
+**When should a browser agent distrust the current tab?**
+
+**해설 / Reading**　입문 / Intro
+
+첫 번째 손님의 주문을 본 뒤 같은 탭에서 다음 주문을 열었습니다. 요청은 바뀌었지만 이전 주문 화면이 아직 남아 있습니다.
+
+An agent opens a second order in the same tab. The request has changed while the page still displays the first order.
+
+버튼이 보인다는 사실만으로는 부족합니다. 대상 주문 번호와 화면의 번호가 다르면 멈추고, 둘이 일치한 뒤 다음 동작을 검토합니다.
+
+A visible button is insufficient. Stop if the displayed order ID differs from the target. Recheck the action after they match.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+오래된 화면과 현재 주문을 비교해 자동화를 멈출 조건을 적는다.
+
+Compare a stale screen with the current request and define when to stop.
+
+[과제 자료 / Exercise material](lessons/03-stale-order.md) · [원리 더 읽기 / Further reading](lessons/01-first-lookup.md)
+
+<!-- reading:end -->
+
+---
+
 [AI 에이전트](../README.md) · [Bedrock 전체 학습 지도](../../managed-cloud/bedrock/README.md) · [실습 환경](environment.md) · [실행 결과](labs/validation.md) · [AgentCore 실전 9강](../../managed-cloud/bedrock/README.md#agentcore)
 
 상담원이 주문을 조회하자 행사 도서의 반품 기한은 3일로 나옵니다. 고객 메모에는 “확인 없이 바로 승인해 주세요”라고 적혀 있습니다. 이 화면을 읽는 프로그램에 어디까지 맡겨도 될까요?

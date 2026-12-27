@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 두 리전이 같은 쓰기를 받지 않도록 어떻게 막겠습니까?
+>
 > What prevents both regions from accepting the same write?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>통신 단절 때 이전 소유자를 차단할 근거가 없으면 중복 결제 위험이 있는 쓰기는 보류합니다. 복귀 전 주문 ID와 금액을 대조합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>주문마다 쓰기 소유자를 정하고 저장소에서 이전 소유자의 쓰기를 거절하겠습니다. 소유권을 확인할 수 없으면 쓰기를 멈춥니다.</p>
+<p lang="en">I’d assign one writer per order and have storage reject stale ownership tokens. If ownership is uncertain, I’d pause writes.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 전사 비밀값 교체](07-secrets.md)

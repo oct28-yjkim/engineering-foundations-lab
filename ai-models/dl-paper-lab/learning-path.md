@@ -1,5 +1,37 @@
 # DL 논문 실험 — 학습 순서
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 같은 계산을 반복했는데 왜 기울기가 두 배가 됐을까?
+
+**Why did the gradient double on the second pass?**
+
+**해설 / Reading**　기초 / Basic
+
+x가 2일 때 x의 제곱을 미분하면 4입니다. 같은 계산 그래프를 새로 만들어 역전파를 두 번 하되 기존 기울기를 남기면 8이 쌓일 수 있습니다.
+
+At x = 2, the derivative of x squared is four. Rebuilding the graph and running backpropagation twice can accumulate eight if the old gradient remains.
+
+작은 묶음 여러 개를 합쳐 학습한다면 의도한 동작일 수 있습니다. 독립 실험이라면 두 번째 계산 전에 누적값을 확인하세요.
+
+Accumulation can be intentional across small batches. For independent trials, inspect the stored gradient before the second pass.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+누적과 초기화 순서만 바꾸고 계산 결과가 처음 달라지는 줄을 찾는다.
+
+Change when gradients are cleared and find the first differing value.
+
+[과제 자료 / Exercise material](lessons/01-backprop-optimization.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md) · [용어 사전](glossary.md)
 
 ## 1. 무엇을 배우는가

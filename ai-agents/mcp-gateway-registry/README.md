@@ -1,5 +1,37 @@
 # MCP Gateway & Registry · 서버 등록과 도구 호출
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 이름이 같은 두 재고 도구를 어떻게 구별할까?
+
+**How do you distinguish two tools with the same name?**
+
+**해설 / Reading**　기초 / Basic
+
+동쪽과 서쪽 창고가 모두 재고 조회라는 이름을 씁니다. 이름만 남기면 재고 0권이 어느 창고의 답인지 알 수 없습니다.
+
+East and West both expose an inventory lookup. A result of zero is ambiguous if the warehouse identity is lost.
+
+앱에 보이는 별칭과 실제 백엔드의 연결을 기록합니다. 별칭을 바꿔도 같은 창고로 간다면 등록과 전달을 따로 확인하세요.
+
+Record the mapping from public alias to backend. If both aliases reach one warehouse, check registration and forwarding separately.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+백엔드 두 개의 별칭과 전달 헤더를 확인해 어느 창고로 갔는지 판정한다.
+
+Trace both aliases through their headers to the responding warehouses.
+
+[과제 자료 / Exercise material](backend-onboarding.md) · [원리 더 읽기 / Further reading](lessons/00-virtual-tools.md) · [관련 글 / Related · MCP](../mcp/learning-path.md#read)
+
+<!-- reading:end -->
+
+---
+
 [서울과 부산의 수량을 조회한 뒤 언제 멈춰야 할까요?](../ai-engineering/lessons/06-agent-loop.md) · [재고 예약 승인 실습](../ai-engineering/lessons/07-approval.md)
 
 [전체 학습 지도](../../STUDY_GUIDE.md) · [AI 에이전트](../README.md) · [GitHub 원본 프로젝트](https://github.com/agentic-community/mcp-gateway-registry)

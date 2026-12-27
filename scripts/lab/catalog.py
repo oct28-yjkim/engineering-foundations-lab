@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from .common import ROOT, courses, load_lab
+from .library import annotate, enrich
 from .site import COST, LEVEL, MEASURED_LEVELS, PLATFORM, RUNTIME
 
 
@@ -98,7 +99,8 @@ def inventory(categories):
 
 
 def write_catalog(out_dir, categories):
-    data = inventory(categories)
+    data = enrich(inventory(categories))
+    annotate(out_dir, data)
     template = ROOT / "scripts" / "site"
     js = (template / "catalog.js").read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))

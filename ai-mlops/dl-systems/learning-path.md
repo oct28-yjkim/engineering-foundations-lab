@@ -1,5 +1,37 @@
 # DL 시스템 — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 텐서 연산은 하드웨어에서 어떻게 실행될까?
+
+**How does a tensor operation reach the hardware?**
+
+**해설 / Reading**　기초 / Basic
+
+배열의 모든 수에 2를 곱하고 1을 더합니다. 두 연산을 따로 실행하면 중간 배열을 저장했다가 다시 읽을 수 있습니다.
+
+Double every value in an array and add one. Separate operations may write an intermediate array and read it back.
+
+두 계산을 한 번에 처리하는 연산 융합은 이 이동을 줄일 수 있습니다. 결과 오차부터 확인한 뒤 실행 시간을 비교하세요.
+
+Operator fusion can reduce that traffic. Check numerical agreement before comparing runtime.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+같은 연산의 구현을 바꿔 값의 일치와 실행 비용을 따로 비교한다.
+
+Compare two implementations for accuracy and execution cost.
+
+[과제 자료 / Exercise material](lessons/07-hardware-acceleration.md) · [원리 더 읽기 / Further reading](lessons/00-overview.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

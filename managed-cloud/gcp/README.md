@@ -1,5 +1,37 @@
 # GCP — 매니지드 서비스 운영 LAB
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 실습용 프로젝트를 분리하면 어떤 흔적이 남을까?
+
+**What does a separate practice project tell us?**
+
+**해설 / Reading**　입문 / Intro
+
+실습 프로젝트에 서버를 만들고 다른 프로젝트에서 네트워크를 공유받았습니다. 서버 목록만 보면 연결 전체가 어디에 속하는지 알 수 없습니다.
+
+A practice project owns the VM while another project supplies the shared network. A VM list shows only part of the setup.
+
+변경한 자원과 빌려 쓴 자원을 나눠 적으면 장애 범위와 정리할 항목이 달라집니다.
+
+List resources you changed separately from dependencies you used. That clarifies both incident scope and cleanup.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+장애 전후 대상과 복구 시각을 기록하고 실습 자원 정리 근거를 확인한다.
+
+Match affected resources, recovery times and cleanup records.
+
+[과제 자료 / Exercise material](lessons/07-incident-drills.md) · [원리 더 읽기 / Further reading](lessons/00-project-guardrails.md) · [관련 글 / Related · Azure](../azure/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [매니지드 클라우드 운영](../README.md) › GCP
 
 **계정 없이 시작하려면** [운영 심화 08~21강](../gcp-reliability/README.md)을 여세요. Python으로 [배포 중 503](../gcp-reliability/lessons/08-rollout.md), [DB 연결 고갈](../gcp-reliability/lessons/12-connection-pool.md), [중복 주문](../gcp-reliability/lessons/15-retry.md)을 연습합니다. 기존 00~07강의 유료 자원을 유지할 필요가 없습니다.

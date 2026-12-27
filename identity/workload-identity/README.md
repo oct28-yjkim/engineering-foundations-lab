@@ -1,12 +1,40 @@
 # 워크로드 신원과 접근 회수
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 배포 권한을 회수해도 왜 기존 작업이 계속될까?
+
+**Why can an existing job keep running after access is revoked?**
+
+**해설 / Reading**　기초 / Basic
+
+배포 작업은 4분에 자격 증명을 받았습니다. 5분에 발급을 막아도 기존 세션을 7분부터 차단하는 모형에서는 6분의 사용이 허용됩니다.
+
+A job gets credentials at minute four. In this model, issuance stops at five and existing sessions are blocked at seven. A request at six still succeeds.
+
+즉시 회수를 주장하려면 새 발급 거부와 기존 세션 사용 거부를 각각 보여 줘야 합니다. 이 숫자는 정책 실험의 입력입니다.
+
+To demonstrate immediate revocation, test both new issuance and continued use. These times are inputs to the exercise.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+새 세션 발급 중단과 기존 세션 차단 사이에 가능한 작업을 표시한다.
+
+Mark which actions are possible between the two cutoffs.
+
+[과제 자료 / Exercise material](lessons/03-revocation.md) · [원리 더 읽기 / Further reading](lessons/01-claims.md)
+
+<!-- reading:end -->
+
+---
+
 [플랫폼 엔지니어 학습 순서](../../platform-engineering/README.md) · [전체 학습 지도](../../STUDY_GUIDE.md)
 
 자동 배포, 서비스 계정, 퇴사자의 세션이 각기 다른 지점에서 거부되는 이유를 확인합니다.
-
-## 먼저 손으로 풀어 보기
-
-테스트와 운영 작업은 같은 저장소에서 실행됩니다. 운영 환경에만 역할 발급을 허용한다는 규칙을 이미 검증된 가상 클레임에 적용합니다. 환경 이름 하나가 바뀌면 결과는 어떻게 될까요?
 
 | 실행 실습 | 비교할 결과 | 이미 배운 내용 복습 |
 | --- | --- | --- |

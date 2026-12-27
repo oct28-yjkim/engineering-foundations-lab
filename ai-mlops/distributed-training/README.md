@@ -1,5 +1,37 @@
 # 분산 학습 인프라 — Slurm·집합 통신·KubeRay
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 네 대가 같이 학습해도 왜 네 배 빨라지지 않을까?
+
+**Why do four workers deliver less than a fourfold speedup?**
+
+**해설 / Reading**　기초 / Basic
+
+혼자 100초 걸리는 계산을 네 대가 정확히 나눴습니다. 매번 통신에 15초를 더 쓰고 계산과 겹치지 않으면 40초가 걸립니다.
+
+Divide 100 seconds of work equally across four workers. Add 15 seconds of communication with no overlap and the run takes 40 seconds.
+
+속도 향상은 2.5배입니다. 장치를 늘릴 때는 한 단계의 가장 느린 작업자와 통신 대기 시간도 확인하세요.
+
+That is a 2.5× speedup. Inspect the slowest worker and time spent waiting for collectives.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+워커 수를 바꿨을 때 통신이 차지하는 비율을 비교하고 증설 조건을 고른다.
+
+Change the worker count and decide when communication limits scaling.
+
+[과제 자료 / Exercise material](lessons/02-collectives.md) · [원리 더 읽기 / Further reading](lessons/00-overview.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [MLOps](../README.md) › 분산 학습 인프라
 
 > **처음이라면 [환경 준비](environment.md) → [00 개요](lessons/00-overview.md) 순서로 시작하세요.**

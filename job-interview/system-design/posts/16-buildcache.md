@@ -25,11 +25,16 @@
 
 ## 조건이 바뀌면
 
+> 캐시 결과를 재사용해도 되는지 어떻게 확인합니까?
+>
 > How would you verify a cache hit is safe to reuse?
 
 <details>
 <summary>후속 질문을 풀 때 확인할 근거</summary>
 <p>동시에 같은 키가 사라졌다면 최초 생성 작업만 시작하고 나머지 작업의 대기 시간을 제한합니다. 장기 장애에는 캐시 없이 진행합니다.</p>
+<p><strong>답변 예시 / Sample answer</strong></p>
+<p>소스와 의존성, 도구 버전이 캐시 키에 포함됐는지 확인합니다. 다른 신뢰 영역에서 생성된 결과는 따로 검증합니다.</p>
+<p lang="en">I’d check that the key covers the source, dependencies, and toolchain. I’d verify the origin of artifacts from another trust domain before reuse.</p>
 </details>
 
 [설계 결정 기록 양식](../../../foundations/templates/design-review.md) · [다음 문제 · 분산 추적 수집망](17-traces.md)

@@ -1,5 +1,37 @@
 # AI 엔지니어링 실습 · 반품 안내에서 재고 예약까지
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 형식을 통과한 2,400원 환불 신청을 승인해도 될까?
+
+**Should a well-formed ₩2,400 refund go through?**
+
+**해설 / Reading**　기초 / Basic
+
+수량 2와 단가 12,000원은 모두 정상적인 숫자입니다. 할인이 없다면 합계는 24,000원입니다. 읽은 금액 2,400원도 정수이므로 형식 검사만으로는 오류를 놓칩니다.
+
+Quantity two and unit price ₩12,000 imply ₩24,000 before discounts. The extracted ₩2,400 is also an integer, so a type check misses the error.
+
+차액이 실제 할인인지 인식 오류인지 확인하기 전에는 자동 환불을 멈춥니다. 합계를 다시 계산하는 일과 돈을 보내는 권한은 다릅니다.
+
+Pause automatic refunds until the gap is explained by a discount or a reading error. Recomputing an amount does not authorize payment.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+단가와 수량을 다시 계산하고 승인 또는 보류의 근거를 남긴다.
+
+Reconcile quantity, unit price and discount. Record a decision to approve or hold.
+
+[과제 자료 / Exercise material](lessons/09-receipt.md) · [원리 더 읽기 / Further reading](lessons/01-structured-output.md) · [관련 글 / Related · Amazon Bedrock](../../managed-cloud/bedrock/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [AI 에이전트](../README.md) · [AI 전체 지도](../../ai-models/ai-overview.md) · [20단계 학습 지도](roadmap.md) · [원문 542편 찾기](catalog.md)
 
 **“행사 도서도 7일 안에 반품할 수 있나요? 서울에 다섯 개 남았다면 예약해 주세요.”** 서점의 일반 상품은 7일, 행사 상품은 3일 이내에 반품할 수 있습니다. 서울에는 일곱 개가 남았습니다. 챗봇이 규정은 맞혔어도 예약을 두 번 만들었다면 고객의 요청은 해결되지 않았습니다.

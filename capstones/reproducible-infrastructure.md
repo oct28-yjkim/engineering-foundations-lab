@@ -1,5 +1,21 @@
 # 인프라 재현·복구 · 8주
 
+## 재실행해도 되는 변경은 몇 개일까요? / How many changes should you retry?
+
+세 단계를 새로 만드는 계획을 승인했습니다. 첫 단계가 완료된 직후 연결이 끊겼습니다. 실패 로그만 보고 세 단계를 다시 만들면 정상인 기반까지 교체할 수 있습니다. 먼저 실제 상태와 저장된 상태를 대조하세요.
+
+You approved three creates. The connection dropped just after the first one finished. Replaying all three could replace a healthy foundation. Compare actual resources with the recorded state first.
+
+| 관찰 시점 / Checkpoint | 이미 확인된 자원 / Verified | 새 계획 / Fresh plan |
+| --- | --- | --- |
+| 승인 전 / Before approval | 없음 / None | 생성 3 / 3 creates |
+| 중단 후 / After failure | foundation | 생성 2 / 2 creates |
+| 복구 후 / After recovery | foundation, application, observer | 변경 0 / No changes |
+
+독립 sandbox는 그대로 둡니다. 새 계획에 foundation 교체가 보이면 멈추세요. 완료된 자원의 ID를 복구 전후로 비교해야 변경 0건이 뜻하는 바를 검증할 수 있습니다.
+
+Keep the independent sandbox unchanged. Stop if the new plan replaces the foundation. Compare its ID before and after recovery to verify what a clean final plan means.
+
 <details class="skydive" markdown="1">
 <summary>ChatGPT Skydive와 한 단계씩 실습하기</summary>
 

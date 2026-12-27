@@ -1,5 +1,37 @@
 # LLM Agent Engineering · 버그를 찾아 고치는 코딩 에이전트
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 배송비 하나를 고치려면 에이전트가 무엇을 확인해야 할까?
+
+**What should a coding agent check before fixing shipping fees?**
+
+**해설 / Reading**　입문 / Intro
+
+3만 원 이상 무료인데 정확히 3만 원에서 배송비가 붙었습니다. 29,999원과 30,001원이 맞아도 경계값 한 곳은 틀릴 수 있습니다.
+
+Shipping is free from ₩30,000, yet that exact amount incurs a fee. Tests at ₩29,999 and ₩30,001 can both pass.
+
+먼저 3만 원에서 실패하는 테스트를 남깁니다. 고친 뒤 세 값과 기존 할인 규칙을 다시 보면 수정 범위를 확인할 수 있습니다.
+
+Capture the failing boundary first. After the fix, check all three values and existing discount rules for regressions.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+실패 테스트부터 수정·검토까지 추적하고 작업을 멈출 조건을 제시한다.
+
+Trace a failing test through a fix and review. Set a stopping condition.
+
+[과제 자료 / Exercise material](lessons/10-capstone.md) · [원리 더 읽기 / Further reading](lessons/01-first-fix.md)
+
+<!-- reading:end -->
+
+---
+
 [AI 에이전트](../README.md) · [AI 전체 지도](../../ai-models/ai-overview.md) · [첫 강의](lessons/01-first-fix.md) · [용어 사전](glossary.md)
 
 **“3만 원 이상이면 무료 배송인데, 3만 원짜리 책을 산 고객에게 배송비가 붙었습니다.”** 에이전트가 `>`를 `==`로 바꿨습니다. 고객의 주문은 해결됐지만 이제 30,001원 주문이 실패합니다. 이 패치를 어떻게 걸러 낼까요?

@@ -1,5 +1,37 @@
 # POSIX·Linux 운영체제 — 셸에서 서비스 장애까지
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## Ubuntu 이름이 같은데 커널이 다른 이유는?
+
+**Can two Ubuntu systems run different kernels?**
+
+**해설 / Reading**　입문 / Intro
+
+두 터미널 모두 Ubuntu 24.04라고 나옵니다. 한쪽이 컨테이너라면 배포판 이름은 그 안에 설치된 프로그램을, 커널은 바깥 호스트의 실행 환경을 설명합니다.
+
+Both shells report Ubuntu 24.04. In a container, the distribution describes the installed tools. The running kernel comes from the host.
+
+같은 이미지로 시작해도 호스트가 바뀌면 커널 기능이 달라질 수 있습니다. 장애 기록에는 배포판과 실행 중인 커널 버전을 함께 남기세요.
+
+The same image can see different kernel features on another host. Record both the distribution and the running kernel version.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　기초 / Basic
+
+서비스 시작 실패를 실행 파일과 권한 기록으로 구별한다.
+
+Use the logs to tell a missing file from a permissions problem.
+
+[과제 자료 / Exercise material](lessons/07-incident-lab.md) · [원리 더 읽기 / Further reading](lessons/00-interfaces.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [운영체제](../operating-systems/README.md) · [다음 과정 NUMA](../numa/README.md)
 
 리눅스에서 실행 중인 프로그램 하나를 골라 **어떤 프로세스가 어떤 파일을 열고, 어디서 자원을 쓰며, 어느 주소에서 요청을 받는지** 증거로 확인하는 8주 실습 과정입니다. 파일과 프로세스를 다루는 POSIX 인터페이스에서 시작하고, 같은 동작을 Linux 커널과 Ubuntu 서버에서 관찰합니다.

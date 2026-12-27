@@ -1,12 +1,44 @@
 # GitOps와 지속적 배포
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 오류가 0건이면 새 버전을 배포해도 될까?
+
+**Do zero reported errors mean it’s safe to deploy?**
+
+**해설 / Reading**　입문 / Intro
+
+서점의 새 결제 화면에서 오류가 0건이었습니다. 손님이 모두 옛 화면으로 갔다면 새 버전의 정상 여부는 여전히 모릅니다. 먼저 새 화면을 통과한 요청만 셉니다.
+
+The new checkout reports zero errors. If every customer used the old screen, the new one is still untested. Start by counting requests that reached the candidate.
+
+이 실습은 요청 50건 이상, 오류율 3% 이하를 요구합니다. 49건이 모두 성공하면 보류합니다. 다음 한 건이 실패해도 50건 중 1건은 2%이므로 두 조건을 통과합니다.
+
+The exercise requires at least 50 requests and at most 3% errors. With 49 successes we wait. Even if the next request fails, one in 50 is 2% and both checks pass.
+
+100건이 전부 상품 조회였다면 결제에 관한 증거는 여전히 없습니다. 배포 결정을 내리기 전에 어떤 경로를 집계했는지 기록하세요.
+
+A hundred product views still tell us nothing about checkout. Record the path being measured before making the rollout decision.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+요청 수와 실패 수를 따로 바꿔 보류·승인·중단을 재현하세요.
+
+Change request and failure counts independently. Reproduce a pause, an approval and an abort.
+
+[과제 자료 / Exercise material](lessons/03-gate.md) · [관련 글 / Related · Go 인프라 프로그래밍 / Infrastructure in Go](../go/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [플랫폼 엔지니어 학습 순서](../../platform-engineering/README.md) · [전체 학습 지도](../../STUDY_GUIDE.md)
 
 빌드한 이미지가 승인한 이미지인지 대조하고, 두 클러스터에 어디까지 배포할지 결정합니다.
-
-## 먼저 손으로 풀어 보기
-
-서점 API의 첫 빌드가 테스트를 통과했습니다. 배포 직전에 한 번 더 빌드해 같은 v2 태그로 올렸습니다. 승인자는 어느 내용을 검사한 셈일까요?
 
 | 실행 실습 | 비교할 결과 | 이미 배운 내용 복습 |
 | --- | --- | --- |

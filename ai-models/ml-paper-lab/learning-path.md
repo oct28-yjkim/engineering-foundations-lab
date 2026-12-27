@@ -1,5 +1,37 @@
 # ML 논문 실험 — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 쓸모없는 모델의 정확도가 95%일 수 있을까?
+
+**Can a useless model be 95% accurate?**
+
+**해설 / Reading**　입문 / Intro
+
+거래 100건 중 이상 거래가 다섯 건입니다. 모두 정상이라고 답하면 정확도는 95%지만 이상 거래는 하나도 못 찾습니다.
+
+Five of 100 transactions are unusual. Predicting “normal” every time gets 95% accuracy and misses every unusual case.
+
+찾아야 했던 다섯 건을 분모로 다시 보면 재현율은 0입니다. 모델을 비교할 때는 두 평가 집합의 구성도 확인하세요.
+
+Recall is zero out of five. Check the class mix in each evaluation set before comparing models.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+학습·평가 분할을 바꾼 뒤 좋아 보이던 수치가 유지되는지 확인한다.
+
+Change the split and see whether the apparent improvement holds.
+
+[과제 자료 / Exercise material](lessons/01-generalization.md) · [원리 더 읽기 / Further reading](lessons/00-overview.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 무엇을 배우는가

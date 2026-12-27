@@ -1,5 +1,37 @@
 # LLM 확장 — GPT-2 from scratch를 Kubeflow에서 실행하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 다른 환경에서 재현하려면 학습 설정 중 무엇을 고정할까?
+
+**What needs to travel with a training job?**
+
+**해설 / Reading**　응용 / Applied
+
+두 작업이 같은 모델 이름을 사용해도 입력 데이터의 버전이 다르면 결과를 직접 비교하기 어렵습니다. 실행 인자와 데이터 버전을 한 기록에 남깁니다.
+
+Two runs can share a model name and use different data. Capture the arguments and the dataset version together.
+
+준비 확인용 실행이 성공해도 학습이 끝난 것은 아닙니다. 갱신된 가중치와 평가 결과가 어디에 남았는지 확인하세요.
+
+A smoke test can pass without training. Locate the updated weights and evaluation result before marking the run complete.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+실행 가능한 옵션과 구현할 옵션을 구분해 최소 재현 절차를 작성한다.
+
+Separate implemented flags from proposed ones and outline a reproducible run.
+
+[과제 자료 / Exercise material](training-contract.md) · [원리 더 읽기 / Further reading](learning-path.md) · [관련 글 / Related · Kubeflow](../README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../../STUDY_GUIDE.md) › [MLOps](../../README.md) › [Kubeflow](../README.md) › GPT-2 × Kubeflow
 
 > **처음 시작한다면 [순서대로 읽고 실습하기](learning-path.md)부터 읽으세요.** 개념 설명·실행 위치·예상 결과·지원 범위를 한 단계씩 연결합니다.

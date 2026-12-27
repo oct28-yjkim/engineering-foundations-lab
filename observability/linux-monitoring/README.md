@@ -1,5 +1,37 @@
 # Linux 모니터링 — 느린 주문을 한 대의 서버에서 따라가기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## CPU가 한가한데 왜 주문은 느릴까?
+
+**Why is the order slow when the CPU is idle?**
+
+**해설 / Reading**　입문 / Intro
+
+주문 처리에 1초가 걸렸지만 계산은 40밀리초뿐입니다. 남은 960밀리초를 전부 CPU 문제라고 보면 더 빠른 장비를 사도 원인을 놓칩니다.
+
+An order takes one second but uses only 40 ms of CPU time. A faster processor may barely affect the other 960 ms.
+
+단일 스레드라면 실행 대기, 디스크, 네트워크 중 어디에서 시간을 썼는지 같은 요청의 시각으로 맞춰 보세요.
+
+For a single thread, line up scheduling, disk and network events for that request. Identify the wait before tuning.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+요청 한 건을 계산 시간과 기다린 시간으로 나눠 원인 가설을 고친다.
+
+Split one request into processing and waiting time. Revise your diagnosis.
+
+[과제 자료 / Exercise material](lessons/07-drill.md) · [원리 더 읽기 / Further reading](lessons/00-first-request.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [관측](../README.md) › Linux 모니터링
 
 주문 내역을 여는 데 두 번 모두 120밀리초가 걸렸습니다. 첫 번째 요청에서 프로그램은 약 120밀리초 동안 계산했습니다. 두 번째에 CPU를 쓴 시간은 1밀리초도 되지 않았습니다. **두 번째 요청은 어디서 시간을 보냈을까요?**

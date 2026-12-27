@@ -1,5 +1,37 @@
 # Apache Spark — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 조인을 했더니 데이터는 왜 다른 컴퓨터로 이동할까?
+
+**Why does a join move data between machines?**
+
+**해설 / Reading**　기초 / Basic
+
+주문은 날짜별로, 고객은 지역별로 나뉘어 있습니다. 고객 번호로 연결하려면 같은 번호를 비교할 수 있는 곳에 모아야 합니다.
+
+Orders are split by date and customers by region. A join on customer ID needs matching keys to meet.
+
+고객 표가 작으면 작업자마다 복사해 큰 주문 표의 재분배인 셔플을 피할 수 있습니다. 대신 각 작업자가 사본을 담을 공간이 필요합니다.
+
+Broadcasting a small customer table can avoid shuffling orders. Each worker needs memory for its copy.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+같은 입력에서 조인 방식과 셔플을 비교하고 결과 행 수도 검산한다.
+
+Compare shuffle traffic and row counts for two join strategies.
+
+[과제 자료 / Exercise material](lessons/03-shuffle-joins.md) · [원리 더 읽기 / Further reading](lessons/01-execution-model.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md) · [용어 사전](glossary.md)
 
 ## 1. 무엇을 배우는가

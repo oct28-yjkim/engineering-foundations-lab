@@ -10,7 +10,7 @@
 
 1. [서비스 신청을 다시 처리](self-service/lessons/02-resume.md)합니다. 세 번 실행했을 때 실제로 몇 번 기록할지 예상합니다.
 2. [후보 버전을 점검](gitops/lessons/03-gate.md)합니다. 요청이 없는 경우와 오류가 없는 경우를 구별합니다.
-3. [동쪽과 서쪽에 순서대로 배포](../capstones/multi-cluster-gitops.md)합니다. 동쪽의 실패가 서쪽까지 번지지 않았다는 증거를 남깁니다.
+3. [동쪽과 서쪽에 순서대로 배포](../capstones/developer-platform.md#deploy)합니다. 동쪽의 실패가 서쪽까지 번지지 않았다는 증거를 남깁니다.
 
 ## 직무별로 골라 보기
 
@@ -33,17 +33,17 @@
 | [공용 AI 플랫폼 운영 20단계](../ai-inference/ai-platform/curriculum.md) | [LiteLLM 예산](../ai-inference/litellm/lessons/04-virtual-keys-budgets.md)과 [MCP 등록](../ai-agents/mcp-gateway-registry/backend-onboarding.md) | [팀별 시도와 청구의 차이](../ai-inference/ai-platform/lessons/02-ledger.md) |
 | [플랫폼 시스템 설계 20문제](../job-interview/system-design/README.md) | [주문 알림 재시도](../job-interview/system-design/posts/01-notifications.md) | [규모 계산과 실패 시 설계 대안](../job-interview/system-design/posts/02-runners.md) |
 
-## 세 가지 통합 프로젝트
+## 서점 통합 프로젝트 / Bookstore project
 
 하나의 서비스 신청을 끝까지 추적합니다. 화면에서 단계별 카드를 누르면 조건을 유지한 채 이동합니다. 로컬에서는 세 명령이 같은 SQLite 파일의 실행 ID를 사용합니다.
 
 | 순서 | 읽는 값 | 다음 단계로 남기는 기록 |
 | --- | --- | --- |
 | [1. 개발자 플랫폼](../capstones/developer-platform.md) | 신청 권한, 서비스 크기 | 서비스 명세, 허용 모델, 승인한 계획의 식별값 |
-| [2. 멀티 클러스터 배포](../capstones/multi-cluster-gitops.md) | 승인한 계획, 여유 용량, 후보 오류율 | 통과한 경우에만 서쪽 v2 배포 기록 |
-| [3. 공용 AI 게이트웨이](../capstones/enterprise-ai-gateway.md) | 배포 버전, 허용 모델, 세션, 잔액 | 예비 모델 호출 1건, 알림 2건, 비용 원장 1건 |
+| [2. 멀티 클러스터 배포](../capstones/developer-platform.md#deploy) | 승인한 계획, 여유 용량, 후보 오류율 | 통과한 경우에만 서쪽 v2 배포 기록 |
+| [3. 공용 AI 게이트웨이](../capstones/developer-platform.md#serve) | 배포 버전, 허용 모델, 세션, 잔액 | 예비 모델 호출 1건, 알림 2건, 비용 원장 1건 |
 
-**[배포 실패를 재현](../capstones/multi-cluster-gitops.md)**해 보세요. 동쪽에서 100건 중 5건이 실패하면 서쪽은 v1을 유지하고 v2의 AI 호출은 0건입니다. 정상 흐름으로 복구하면 원장에 6점이 남습니다.
+**[배포 실패를 재현](../capstones/developer-platform.md#deploy)**해 보세요. 동쪽에서 100건 중 5건이 실패하면 서쪽은 v1을 유지하고 v2의 AI 호출은 0건입니다. 정상 흐름으로 복구하면 원장에 6점이 남습니다.
 
 ## 실행 범위
 

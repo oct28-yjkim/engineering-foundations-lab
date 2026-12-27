@@ -1,12 +1,40 @@
 # 개발자 셀프서비스
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 신청 도중 멈춘 뒤 무엇부터 다시 만들어야 할까?
+
+**What should a retry create after an interrupted request?**
+
+**해설 / Reading**　기초 / Basic
+
+서비스 대장은 만들어졌지만 배포 명세를 저장하기 직전에 작업자가 멈췄습니다. 이름이 이미 있다는 이유로 완료 처리하면 배포할 대상이 없습니다.
+
+A worker registered the service but stopped before saving its deployment spec. Treating the existing name as success leaves nothing to deploy.
+
+같은 신청 키로 두 기록을 각각 읽습니다. 대장이 일치하면 명세만 채웁니다. 세 번째 실행에서 추가 쓰기가 0건인지 확인하세요.
+
+Read both records under the same request key. If the catalog entry matches, fill in only the missing spec. The third run should write nothing.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+신청을 다시 보내고 대장과 배포 명세가 각각 몇 번 쓰였는지 검산한다.
+
+Replay the request and count writes to each record.
+
+[과제 자료 / Exercise material](lessons/02-resume.md) · [원리 더 읽기 / Further reading](lessons/01-template.md) · [관련 글 / Related · Kubernetes 운영 심화 / Kubernetes scheduling](../kubernetes/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [플랫폼 엔지니어 학습 순서](../../platform-engineering/README.md) · [전체 학습 지도](../../STUDY_GUIDE.md)
 
 가상 서점 팀의 신청 한 건을 카탈로그와 배포 설정으로 바꾸고, 재시도 비용과 대기 시간을 계산합니다.
-
-## 먼저 손으로 풀어 보기
-
-서점 팀은 검색 API 하나를 신청하려고 합니다. 팀 이름과 서비스 이름은 이미 정해졌습니다. 크기만 small이나 medium으로 고르면 누가 어떤 값에 책임을 지는지 추적할 수 있을까요?
 
 | 실행 실습 | 비교할 결과 | 이미 배운 내용 복습 |
 | --- | --- | --- |

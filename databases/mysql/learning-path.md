@@ -1,5 +1,41 @@
 # MySQL — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 주문 네 건을 더해 놓고 왜 셋으로 나눌까?
+
+**Why divide four orders by three?**
+
+**해설 / Reading**　기초 / Basic
+
+결제액이 1만 원, 미확인, 0원, 2만 원입니다. 전액 쿠폰을 쓴 손님은 0원을 결제했습니다. 아직 응답이 없는 손님의 결제액은 알 수 없습니다.
+
+Four orders have amounts of ₩10,000, unknown, ₩0 and ₩20,000. A full discount is a known zero. A pending payment is still unknown.
+
+미확인 값을 NULL로 두면 AVG는 확인된 세 건을 사용합니다. 합계 3만 원을 3으로 나눈 평균은 1만 원입니다. 미확인을 0으로 채우면 같은 합계를 4로 나눠 7,500원이 됩니다.
+
+With NULL for the pending amount, AVG uses three orders. The average is ₩10,000. Replacing NULL with zero changes the denominator to four and the average to ₩7,500.
+
+나중에 3만 원이 확인되면 평균은 1만 5천 원입니다. 첫 보고서에 ‘4건 중 금액이 확인된 3건의 평균’이라고 쓰면 어떤 값이 달라졌는지 알 수 있습니다.
+
+If the last payment is ₩30,000, the average becomes ₩15,000. Label the first figure “average for the three confirmed payments out of four.”
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　기초 / Basic
+
+미확인 금액 하나를 0으로 바꿔 평균과 집계 건수를 비교해 보세요.
+
+Replace one unknown amount with zero. Compare the average and the count.
+
+[과제 자료 / Exercise material](lessons/00-overview-first-query.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 무엇을 배우는가

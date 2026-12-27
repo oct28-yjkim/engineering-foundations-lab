@@ -159,3 +159,7 @@ review=structure
 반품할 수 있는 날짜까지 확인하려면 [RAG 01](../../rag-evaluation/lessons/01-metadata.md)에서 구매 시점의 규정을 찾아보세요.
 
 [실습 검증 기록](../labs/validation.md) · [← 08강](08-recovery.md) · [과정 안내](../README.md) · [MCP 복구 프로젝트 →](../../../capstones/mcp-tool-boundary-recovery.md)
+
+검산한 영수증이 다른 고객의 것이라면 [RAG 59편](../../rag/lessons/59-receipt.md)에서 주문 번호와 반품 기한을 확인하세요.
+
+If a verified receipt belongs to another customer, check order identity and eligibility in [RAG 59](../../rag/lessons/59-receipt.md).

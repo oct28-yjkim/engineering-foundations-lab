@@ -1,5 +1,37 @@
 # eBPF — 커널 안에서 직접 보는 리눅스 모니터링
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 파일을 계속 여는 프로세스를 어떤 관찰로 찾을까?
+
+**How can we tell which process opened the files?**
+
+**해설 / Reading**　기초 / Basic
+
+열려 있는 파일의 현재 목록만 보면 짧게 열었다가 닫은 파일은 빠집니다. 한 시점의 상태와 일정 시간 동안 일어난 사건의 차이입니다.
+
+A snapshot of open files misses short-lived opens. Current state and a history of events answer different questions.
+
+열기 시도를 세었다면 실패도 포함될 수 있습니다. 성공 횟수가 필요하면 반환 결과와 관찰 구간을 함께 확인하세요.
+
+An open attempt may fail. To count successful opens, check return values and the observation window.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+프로세스별 이벤트 수와 시각을 대조하고 관찰에서 빠진 범위를 밝힌다.
+
+Compare event counts by process and note what the trace misses.
+
+[과제 자료 / Exercise material](lessons/03-monitoring-scenarios.md) · [원리 더 읽기 / Further reading](lessons/00-overview.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [관측](../README.md) › eBPF
 
 > **처음이라면 [환경 준비](environment.md) → [00 개요와 첫 프로그램](lessons/00-overview.md) 순서로 시작하세요.**

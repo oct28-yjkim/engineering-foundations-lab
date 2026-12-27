@@ -1,5 +1,37 @@
 # Databricks — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 파일이 여러 개인데 어느 상태가 최신 테이블일까?
+
+**Which files make up the latest table?**
+
+**해설 / Reading**　기초 / Basic
+
+작업이 새 파일을 기록한 직후 멈췄습니다. 폴더의 최신 파일을 모두 읽으면 아직 확정되지 않은 행까지 섞일 수 있습니다.
+
+A writer stops after creating new files. Reading the newest files in a directory can include uncommitted rows.
+
+Delta 테이블은 거래 기록인 트랜잭션 로그로 특정 버전에 포함될 파일을 정합니다. 복원 기준으로 파일 시각보다 독자가 읽은 버전을 먼저 적으세요.
+
+A Delta table uses its transaction log to select the files in a version. Capture the version a reader saw before planning a restore.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+트랜잭션 전후 버전과 읽은 행을 대조해 되돌릴 지점을 고른다.
+
+Compare the rows visible in two versions and choose a recovery point.
+
+[과제 자료 / Exercise material](lessons/02-delta-transactions.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-table.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

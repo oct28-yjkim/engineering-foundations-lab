@@ -1,5 +1,37 @@
 # 클라우드 GPU 서빙 — EKS GPU 노드·오토스케일링·KV-aware 라우팅
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 모델 서버를 한 시간 더 켜 두면 무엇이 비싸질까?
+
+**What does an extra hour of model serving cost?**
+
+**해설 / Reading**　기초 / Basic
+
+시간당 3달러인 서버 두 대를 한 시간 더 두면 이 예에서는 6달러입니다. 그 시간에 60건을 처리하면 한 건당 10센트입니다.
+
+Two servers at three dollars an hour cost six dollars for an extra hour. At sixty requests that is ten cents per request.
+
+같은 비용으로 여섯 건만 처리하면 한 건당 1달러입니다. 줄인 비용과 서버를 다시 준비하느라 기다린 시간을 함께 보세요.
+
+At six requests the cost rises to a dollar each. Weigh idle savings against the delay of starting capacity again.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+요청량과 확장 기준을 바꿔 지연과 유휴 비용의 균형을 판단한다.
+
+Vary traffic and scaling thresholds and compare latency with idle cost.
+
+[과제 자료 / Exercise material](lessons/02-autoscaling.md) · [원리 더 읽기 / Further reading](lessons/00-overview.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [AI 추론](../README.md) › 클라우드 GPU 서빙
 
 > **처음이라면 [환경 준비](environment.md) → [00 개요](lessons/00-overview.md) 순서로 시작하세요.**

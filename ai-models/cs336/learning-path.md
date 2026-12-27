@@ -1,5 +1,37 @@
 # CS336 — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 학습 전에 토큰 수와 자원량을 왜 계산할까?
+
+**Why count tokens before starting a training run?**
+
+**해설 / Reading**　기초 / Basic
+
+문서 수가 같아도 평균 길이가 두 배라면 처리할 토큰 수가 달라집니다. 배치 하나의 토큰 수를 고정해도 전체 반복 횟수는 늘 수 있습니다.
+
+With the same number of documents, doubling average length changes the token budget. A fixed batch size in tokens can still mean more steps.
+
+패딩으로 채운 자리까지 계산하는 구현이라면 유효 토큰 수와 실제 연산량이 어긋납니다. 둘을 나눠 적으세요.
+
+If the implementation processes padding, useful tokens and actual work diverge. Track both.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+병렬화 방식에 따라 나뉘는 계산과 통신 비용을 비교한다.
+
+Compare computation and communication across parallelization strategies.
+
+[과제 자료 / Exercise material](lessons/07-parallelism.md) · [원리 더 읽기 / Further reading](lessons/02-resource-accounting.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

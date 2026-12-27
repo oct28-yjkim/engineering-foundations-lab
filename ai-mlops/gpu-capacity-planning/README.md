@@ -1,5 +1,37 @@
 # GPU 용량 계획 — 가속기 선택·메모리 계산·구매 옵션
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 모델 파일 크기보다 GPU 메모리가 더 필요한 이유는?
+
+**Why does a model need more memory than its file size?**
+
+**해설 / Reading**　입문 / Intro
+
+가중치가 8GB이고 요청 하나의 임시 상태가 1GB라면 동시 요청 네 개에서 두 항목만 12GB입니다. 실행 공간은 아직 계산하지 않았습니다.
+
+Assume 8 GB of weights and 1 GB of state per request. Four concurrent requests need 12 GB for those two items alone. Workspace is extra.
+
+요청이 길어지면 이전 토큰을 보관하는 캐시도 커질 수 있습니다. 같은 모델이라도 허용한 문장 길이와 동시 요청 수에 따라 한계가 바뀝니다.
+
+Longer sequences can grow the key-value cache. Capacity depends on concurrency and sequence length, even for the same weights.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+요청 길이와 동시성을 바꿔 메모리 한계와 여유분을 계산한다.
+
+Vary length and concurrency and calculate the remaining memory.
+
+[과제 자료 / Exercise material](lessons/02-memory-sizing.md) · [원리 더 읽기 / Further reading](lessons/00-overview.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [MLOps](../README.md) › GPU 용량 계획
 
 > **처음이라면 [00 개요](lessons/00-overview.md)부터 시작하세요.** 모든 LAB은 Python 3만 있으면 되고 **비용 $0**입니다(04 강의의 조회 명령은 AWS 계정이 있으면 무료로 실행).

@@ -1,5 +1,37 @@
 # 인프라 하드웨어 가속 — 백업이 늦어지는 이유를 찾는 12주
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 백업이 느리면 어떤 가속 장치부터 검토할까?
+
+**Would a faster accelerator shorten the backup?**
+
+**해설 / Reading**　기초 / Basic
+
+백업 100초 중 검사가 10초, 읽기와 전송이 90초라고 합시다. 구간이 겹치지 않으면 검사를 20배 가속해도 전체 시간은 90.5초입니다.
+
+A backup spends 10 seconds checking data and 90 reading and sending it. With no overlap, a 20× faster check cuts the total to 90.5 seconds.
+
+검사 장치로 데이터를 복사하는 데 10초가 더 걸리면 오히려 느려집니다. 같은 파일을 끝까지 처리한 시간을 비교해야 하는 이유입니다.
+
+An extra 10 seconds of copying would erase the gain. Time the entire backup on the same files, including transfers.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+같은 작업의 CPU 시간과 입출력 대기를 비교해 가속을 보류할 조건을 고른다.
+
+Compare CPU time and I/O wait before choosing an accelerator.
+
+[과제 자료 / Exercise material](lessons/07-io.md) · [원리 더 읽기 / Further reading](lessons/00-hardware.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [운영체제](../operating-systems/README.md) · [이전 과정 NUMA](../numa/README.md)
 
 새벽 두 시면 끝나던 백업이 아침 업무와 겹치기 시작했습니다. [NUMA 실습](../numa/lessons/03-service-placement.md)에서 배운 대로 실행 코어와 메모리, 네트워크 카드를 가깝게 배치했습니다. 원격 접근은 줄었는데도 백업 완료 시각은 그대로입니다. 다음에는 어디를 살펴봐야 할까요?

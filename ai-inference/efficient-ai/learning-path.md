@@ -1,5 +1,37 @@
 # 효율적 AI — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 모델이 작아지면 언제 응답도 빨라질까?
+
+**When does a smaller model respond faster?**
+
+**해설 / Reading**　기초 / Basic
+
+가중치를 낮은 정밀도로 저장하면 읽을 데이터가 줄어듭니다. 실행 장치가 그 형식을 바로 처리하지 못하면 매번 변환하는 비용이 생길 수 있습니다.
+
+Lower precision reduces the bytes read for weights. Hardware that cannot use the format directly may need extra conversions.
+
+같은 입력과 장비에서 오차와 지연을 함께 보세요. 파일 크기만으로는 고객이 기다릴 시간을 알 수 없습니다.
+
+Compare error and latency on the same device and input. File size alone cannot predict waiting time.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+양자화 전후 오차와 지연을 함께 비교해 채택 조건을 정한다.
+
+Measure quality and latency before and after quantization.
+
+[과제 자료 / Exercise material](lessons/02-quantization.md) · [원리 더 읽기 / Further reading](lessons/00-overview-metrics.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성

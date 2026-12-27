@@ -1,5 +1,37 @@
 # 온프레미스 모니터링 — 서버·스위치·BMC·앱을 직접 관측하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 그래프가 끊겼을 때 서버와 수집기 중 어디를 볼까?
+
+**Did the server fail or did monitoring go dark?**
+
+**해설 / Reading**　기초 / Basic
+
+그래프 열 개가 12시 정각에 함께 끊겼습니다. 서버 열 대가 공유하는 수집기가 멈춰도 같은 모양이 나옵니다.
+
+Ten charts go blank at noon. A single stalled collector can produce the same pattern as a fleet outage.
+
+수집기를 거치지 않은 응답 기록과 마지막 수집 시각을 맞춰 봅니다. 값이 0인 구간과 값이 없는 구간은 다른 사건입니다.
+
+Compare an independent probe with the last successful scrape. A zero and a missing sample describe different events.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+장애 기록에서 대상과 수집 경로를 구분할 근거를 두 개 고른다.
+
+Use two pieces of evidence to distinguish a failed target from a broken collection path.
+
+[과제 자료 / Exercise material](lessons/10-incident-drills.md) · [원리 더 읽기 / Further reading](lessons/00-overview.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [관측](../README.md) › 온프레미스 모니터링
 
 > **처음이라면 [00 개요](lessons/00-overview.md)에서 LAB을 띄우고 01부터 차례로 진행하세요.**

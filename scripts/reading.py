@@ -199,6 +199,25 @@ def readable_diagram(match):
             + closing + '</div>')
 
 
+def format_story(html):
+    """Keep the print and GitHub text intact and mark English paragraphs for screen readers."""
+    head, sep, rest = html.partition("<!-- reading:start -->")
+    if not sep:
+        return html
+    story, _, tail = rest.partition("<!-- reading:end -->")
+    story = story.replace('<p><a id="read"></a></p>', '<section class="study-story" id="read">')
+    for anchor in ("practice", "exercise"):
+        story = story.replace(f'<p><a id="{anchor}"></a></p>', f'<div class="study-task" id="{anchor}">')
+    def language(match):
+        if re.search(r"[가-힣]", match[1]):
+            return match[0]
+        return '<p lang="en">' + match[1] + '</p>'
+    story = re.sub(r"<p>(.*?)</p>", language, story, flags=re.S)
+    for label in ("해설 / Reading", "선택 과제 / Optional exercise"):
+        story = story.replace("<p><strong>" + label, '<p class="study-label"><strong>' + label)
+    return head + story + "</div></section>" + tail
+
+
 def on_page_content(html, *, page, config, files):
     path = PurePosixPath(page.file.src_uri)
     number = re.match(r"\d+", path.stem) if path.parent.name == "lessons" else None
@@ -220,4 +239,4 @@ def on_page_content(html, *, page, config, files):
           or (path.parent.name in MODULES and path.stem[0].isdigit())
           or "과정별 실습 단계</a>" in html):
         html = introduction(html, lesson=False)
-    return DIAGRAM.sub(readable_diagram, unnumber_headings(html, path))
+    return DIAGRAM.sub(readable_diagram, unnumber_headings(format_story(html), path))

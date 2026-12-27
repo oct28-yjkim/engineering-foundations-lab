@@ -1,5 +1,37 @@
 # LLM 논문 실험 — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 규모가 달라진 두 모델을 어떻게 공정하게 비교할까?
+
+**How can we compare models of different sizes fairly?**
+
+**해설 / Reading**　응용 / Applied
+
+큰 모델이 더 높은 점수를 받았지만 학습 문서도 두 배라면 규모의 효과만 따로 알기 어렵습니다.
+
+The larger model scored higher but also saw twice as much data. The score alone cannot isolate the effect of model size.
+
+같은 데이터로 비교하는 실험과 같은 계산 예산으로 비교하는 실험은 서로 다른 질문에 답합니다. 고정한 항목을 결과 옆에 쓰세요.
+
+Equal data and equal compute answer different questions. Report what you kept fixed alongside the result.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　심화 / Advanced
+
+논문 주장 하나에 대조군과 반례를 정해 재현 가능한 결론만 적는다.
+
+Test one paper claim against a control and a counterexample.
+
+[과제 자료 / Exercise material](lessons/07-research-capstone.md) · [원리 더 읽기 / Further reading](lessons/01-transformers-scaling.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 무엇을 배우는가

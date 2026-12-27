@@ -1,5 +1,37 @@
 # OpenBao — 제품별 안내
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 비밀번호를 코드 밖으로 옮기면 누가 접근을 결정할까?
+
+**Who controls a secret once it leaves the code?**
+
+**해설 / Reading**　입문 / Intro
+
+비밀번호를 저장소에서 빼도 앱이 어떻게 자신을 증명하는지는 남습니다. OpenBao에 로그인한 앱은 정책이 허용한 경로에만 읽기를 요청할 수 있습니다.
+
+Removing a password from source code leaves a question of identity. After login, an app can read only paths its OpenBao policy allows.
+
+서점 앱이 결제 설정을 읽었다면 같은 로그인으로 인사 설정도 읽을 수 있다고 볼 수 없습니다. 로그인 성공과 개별 경로의 허가를 분리해 보세요.
+
+Reading payment settings says nothing about access to HR settings. Check authentication and path authorization separately.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+공통 실습에서 OpenBao를 선택하고 제품별 운영 절차의 차이를 기록한다.
+
+Run the shared exercise with OpenBao. Compare the product-specific operating steps.
+
+[과제 자료 / Exercise material](operations.md) · [원리 더 읽기 / Further reading](../shared/lessons/00-overview-first-secret.md) · [관련 글 / Related · Vault](../vault/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [비밀 관리](../README.md) › OpenBao
 
 **한 줄 요약:** OpenBao는 Vault 1.14(MPL 라이선스 마지막 버전)에서 갈라져 나온 **오픈소스 비밀 관리 서버**입니다. Linux Foundation(OpenSSF) 산하에서 개발하고, Vault와 같은 API·개념을 쓰면서 Vault에서는 Enterprise 전용인 기능 일부(namespace, 2인 승인, standby 읽기 확장)를 무료로 제공합니다.

@@ -1,5 +1,37 @@
 # AWS — 매니지드 서비스 운영 LAB
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 연습 계정을 따로 두면 무엇을 확인하기 쉬울까?
+
+**What does a separate practice account make easier to check?**
+
+**해설 / Reading**　입문 / Intro
+
+훈련용 서버와 운영 서버에 같은 이름을 붙였습니다. 뒤늦게 변경 내역을 볼 때 이름만으로는 구별할 수 없습니다.
+
+A test server and a production server share a name. The name alone cannot identify which one changed.
+
+계정·리전·자원 식별자와 변경 시각을 묶어 기록하면 다른 환경의 사건을 배제할 수 있습니다. 분리한 계정에서도 비용 확인은 필요합니다.
+
+Match the account, region, resource ID and time. A separate account makes attribution easier but still needs cost checks.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+감사 이벤트의 주체·대상·시각을 묶고 원인이 다른 요청을 배제한다.
+
+Identify the actor, resource and time in an audit event.
+
+[과제 자료 / Exercise material](lessons/13-cloudtrail-investigation.md) · [원리 더 읽기 / Further reading](lessons/00-account-guardrails.md) · [관련 글 / Related · GCP](../gcp/README.md#read)
+
+<!-- reading:end -->
+
+---
+
 [전체 지도](../../STUDY_GUIDE.md) › [매니지드 클라우드 운영](../README.md) › AWS
 
 > 개념은 [공통 강의](../shared/README.md)에서, 손은 여기서 움직입니다. 각 강의 위쪽의 "공통 강의" 링크로 개념 강의와 오갈 수 있습니다.

@@ -1,5 +1,37 @@
 # Apache Hadoop — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 데이터 노드 하나가 멈추면 누가 복제본을 다시 만들까?
+
+**Who replaces a missing block replica?**
+
+**해설 / Reading**　기초 / Basic
+
+파일 한 조각의 사본이 세 대 중 한 대에서 사라졌습니다. 두 대가 남아 읽기에 성공해도 목표 사본 수는 아직 회복되지 않았습니다.
+
+One of three block replicas disappears. A successful read from another replica does not tell you whether redundancy has recovered.
+
+HDFS에서 NameNode는 배치 정보를 관리하고 DataNode가 실제 블록을 복사합니다. 읽기가 돌아온 시각과 세 번째 사본이 생긴 시각을 구분하세요.
+
+In HDFS the NameNode coordinates placement and DataNodes copy the block. Record when reads resume and when the third replica returns.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+복구 전후 블록 위치와 사본 수를 확인해 읽기 가능 여부를 판정한다.
+
+Check block locations and replica counts across recovery.
+
+[과제 자료 / Exercise material](lessons/02-hdfs-replication-failure.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-job.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md) · [용어 사전](glossary.md)
 
 ## 1. 무엇을 배우는가

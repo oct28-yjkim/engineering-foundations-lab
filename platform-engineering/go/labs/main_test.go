@@ -58,3 +58,20 @@ func TestReconcile(t *testing.T) {
 		t.Fatal("negative")
 	}
 }
+
+func TestCancelDuringWork(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var started, exited int
+	work := func(ctx context.Context, key string) error {
+		started++
+		defer func() { exited++ }()
+		cancel()
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	n, err := pool(ctx, []string{"east", "west"}, 1, work)
+	if !errors.Is(err, context.Canceled) || n != 0 || started != 1 || exited != 1 {
+		t.Fatalf("done=%d started=%d exited=%d error=%v", n, started, exited, err)
+	}
+}

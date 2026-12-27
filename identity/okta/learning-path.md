@@ -1,5 +1,37 @@
 # Okta — 순서대로 읽고 실습하기
 
+<!-- reading:start -->
+
+<a id="read"></a>
+
+## 퇴사 처리 뒤 기존 로그인은 언제까지 남을까?
+
+**When does an existing login stop working?**
+
+**해설 / Reading**　기초 / Basic
+
+오후 2시에 계정을 비활성화했습니다. 2시 1분에 새 로그인이 거절돼도 1시 50분에 앱이 만든 세션의 상태는 별도로 확인해야 합니다.
+
+The account is disabled at 2 pm. A rejected login at 2:01 tells us little about an app session created at 1:50.
+
+앱의 세션 종료 기록과 마지막으로 허용된 요청을 대조합니다. 이 과정의 로컬 Keycloak 기록으로는 Okta의 실제 전파 시간을 측정할 수 없습니다.
+
+Compare the app’s session end with the last accepted request. The local Keycloak trace cannot measure propagation time in Okta.
+
+<a id="practice"></a>
+
+**선택 과제 / Optional exercise**　응용 / Applied
+
+사용자 상태와 세션·앱 접근 시각을 시간순으로 대조한다.
+
+Build a timeline of the account, session and last successful request.
+
+[과제 자료 / Exercise material](lessons/06-provisioning-scim.md) · [원리 더 읽기 / Further reading](lessons/00-overview-first-token.md)
+
+<!-- reading:end -->
+
+---
+
 [전체 학습 지도](../../STUDY_GUIDE.md) · [코스 개요](README.md)
 
 ## 1. 이 코스의 구성
