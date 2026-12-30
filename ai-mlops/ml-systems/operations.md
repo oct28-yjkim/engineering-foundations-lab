@@ -6,6 +6,24 @@
 
 모델 정확도만 보거나 모든 증상을 재학습으로 해결하지 않습니다. **입력 데이터 → feature/전처리 → 모델 artefact → 예측 응답 → label 연결 → 배포 판단**에서 어떤 계약이 깨졌는지 좁힙니다. 아래는 기본 LAB과 추가 운영 과제를 구분한 지침입니다. Stanford의 과제/정답을 복제한 문서가 아닙니다.
 
+<a id="mlpe-trace"></a>
+
+## 자전거 대여량 예측 한 건을 거꾸로 추적하기
+
+[서울 자전거 실험](https://ddii.dev/mlops/ml-platform-engineering-model-contract/)에서는 같은 입력을 직접 계산한 결과와 BentoML·KServe의 응답을 대조합니다. 이번에는 아침 9시 예측이 어제와 다르다고 가정해 봅시다. 모델이 바뀌었는지, 같은 모델이 다른 값을 읽었는지부터 나눠야 합니다.
+
+| 거슬러 올라갈 곳 | 남겨야 할 증거 | 갈림길 |
+| --- | --- | --- |
+| ① 예측 응답 · BentoML, KServe | 요청 시각, 응답한 서버, 실제 모델 버전, 예측값 | 고정한 입력을 같은 모델에서 직접 계산합니다. 차이가 나면 입력 순서와 전처리부터 맞춥니다. |
+| ② 모델 등록부 · [MLflow](https://mlflow.org/docs/latest/ml/model-registry/) | 요청 당시의 버전 번호, 그 모델을 만든 실험 실행 번호 | 현재 별칭이 바뀌었어도 당시 서버가 읽은 버전은 다를 수 있습니다. [두 서버 실험](labs/README.md#alias-rollout)으로 확인합니다. |
+| ③ 모델 입력 · [Feast](https://docs.feast.dev/getting-started/concepts/point-in-time-joins) | 같은 대여소와 기준 시각의 과거 피처, 요청 당시 실제 입력 | 8시 55분에 발생해 9시 5분에 도착한 값은 오전 9시 예측에 쓸 수 없습니다. 발생 시각 외에 수집 시각도 남겨야 [뒤늦은 데이터](labs/README.md#feature-time)를 거를 수 있습니다. |
+| ④ 학습 과정 · [Kubeflow Pipelines](https://www.kubeflow.org/docs/components/pipelines/user-guides/data-handling/artifacts/) | 원본 자료, 학습·검증 분할 기준, 단계별 산출물, 평가 결과 | [실행 번호가 달라졌을 때](../kubeflow/labs/README.md#pipeline-run) 실제 학습을 다시 했는지 이전 결과를 재사용했는지 확인합니다. |
+| ⑤ 운영 관측 · Prometheus, [Evidently](https://docs.evidentlyai.com/metrics/preset_data_drift) | 요청 수와 오류율, 기준 기간과 최근 입력 분포, 뒤늦게 도착한 실제 대여량 | 요청은 모두 성공해도 오차는 커질 수 있습니다. 실제 대여량이 도착하면 같은 시간대끼리 오차를 비교합니다. |
+
+**다음 행동을 정해 보세요.** 모델 버전은 같은데 최근 한 시간 대여량이 모든 대여소에서 0으로 들어온다면, 먼저 집계 작업의 마지막 성공 시각과 결측값 처리 규칙을 확인합니다. 데이터를 복구한 뒤 같은 모델로 다시 계산해야 모델 자체의 문제인지 판단할 수 있습니다.
+
+이 표는 [플랫폼 스터디](../README.md#mlpe)의 여러 실험을 연결한 진단 순서입니다. 모든 도구를 한 클러스터에 설치해야 하는 실습은 아닙니다. 원문의 자전거 모델 검사는 쿠버네티스 작업으로 수행됐고 데이터 준비 파이프라인은 별도 실험이었습니다.
+
 ## 정상 기준선을 먼저 확보하기
 
 저장소 루트에서 `python -B ai-mlops/ml-systems/labs/lab.py --plan`으로 범위를 확인한 뒤 `--run`을 선택합니다. runner는 전용 loopback 서비스에서 합성 요청을 검사하고 종료합니다. 외부 endpoint, 회사 모델/데이터, API credential을 받지 않습니다. 지속 관측 서버나 dashboard를 설치하는 명령이 아닙니다.

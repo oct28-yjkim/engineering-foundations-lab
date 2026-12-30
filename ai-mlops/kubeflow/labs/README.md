@@ -86,6 +86,8 @@ kubectl -n "$KF_NAMESPACE" patch workspace lab --type=merge -p '{"spec":{"paused
 
 통과: pause/resume 전후 파일 보존, 실제 SA 이름, 권한 거부 근거. PVC 삭제나 kind 삭제 뒤 복구까지 검증한 것은 아닙니다.
 
+<a id="pipeline-run"></a>
+
 ## LAB 03 — 실제 모델 학습 파이프라인
 
 게스트에서 SDK를 별도 venv에 설치하고 컴파일합니다. 이 단계는 클러스터 실행이 아닙니다.
@@ -152,6 +154,8 @@ kubectl -n "$KF_NAMESPACE" get trials -o yaml > runs/lab05-trials.yaml
 
 예상: lr 0.005는 느리게 수렴, 0.05는 더 낮은 loss, 0.2는 이 작은 식에서 최적 기울기에 빠르게 도달합니다. 실제 Trial parameter·최종 loss·best parameter를 표로 기록합니다. `Succeeded`인데 metric이 없거나 Trial이 멈추면 controller/metrics collector와 학습 로그를 구분해 봅니다. 같은 이름을 다시 apply해도 새 Experiment가 되지 않으므로 기록 후 명시적으로 삭제·재생성하거나 metadata.name을 바꿉니다.
 
+<a id="serving-check"></a>
+
 ## LAB 06 — 파이프라인 모델을 KServe로 서빙
 
 LAB 03/04에서 품질 게이트가 통과한 Run을 하나 선택합니다. **그 Run의 train 로그 `LAB_MODEL_JSON=` 뒤 JSON 한 줄**을 `runs/model.json`에 저장합니다. 캐시 때문에 새 train 로그가 없으면 원본 Run을 열거나 캐시를 끈 별도 Run을 수행합니다. 임의의 예제 모델로 바꾸지 않습니다.
@@ -190,6 +194,8 @@ curl -sS -i http://127.0.0.1:8081/v1/models/centroid:predict -H 'Content-Type: a
 기대: 정상은 HTTP 200·`predictions: [0,1]`, 잘못된 차원은 HTTP 400, 다시 정상 요청은 같은 결과. `model_version`은 학습 artifact와 일치해야 합니다. 이 직접 포워딩은 Kubernetes 관리자 통로로서 ingress 로그인·tenant endpoint 인가를 검증하지 않습니다. 내부 mesh 정책을 전역 해제하는 방식으로 우회하지 않습니다.
 
 새 모델 ConfigMap을 적용해도 Python process는 시작 때 읽은 모델을 유지합니다. 새 배포/파드를 시작하고 포워딩을 다시 연결해 버전 전환을 확인해야 합니다. 캡스톤에서는 이전 JSON을 보관한 뒤 복원·파드 재생성·동일 요청 검산까지 수행합니다.
+
+**[플랫폼 스터디](../../README.md#mlpe)와 연결하기**　[서울 자전거 사례](https://ddii.dev/mlops/ml-platform-engineering-model-contract/)처럼 같은 입력을 앱 안팎에서 비교해 보세요. 이 실습에서는 `runs/model.json`의 두 중심점 중 `[0,0]`과 `[3,3]`에 각각 더 가까운 점의 라벨을 먼저 구합니다. [예측 함수](serve.py)는 각 좌표 차이의 제곱을 더해 거리를 비교합니다. 이 결과와 HTTP 응답의 라벨 **및** 모델 버전을 대조합니다. 파드 하나에 직접 보낸 요청으로 다른 파드의 버전까지 알 수는 없습니다. [서버 두 대 비교](../../ml-systems/labs/README.md#alias-rollout)에서 그 이유를 재현할 수 있습니다.
 
 ## LAB 07 — 정상 관측 후 대표 문제 2개
 

@@ -2,7 +2,41 @@
 
 [시작](README.md) · [커리큘럼](curriculum.md)
 
-확인일: **2026-10-05**. 아래 공개 원문을 직접 확인했으며 특정 강의의 전체 자료·동영상·과제 풀이를 모두 검토했다고 주장하지 않습니다. 읽기 자료의 주장을 그대로 제품 선택 규칙으로 만들지 말고 우리 환경의 가정과 반례를 추가합니다.
+CS329S와 연구 자료 확인일은 **2026-10-05**입니다. 공개 원문을 직접 확인했으며 특정 강의의 전체 자료·동영상·과제 풀이를 모두 검토했다고 주장하지 않습니다. 읽기 자료의 주장을 그대로 제품 선택 규칙으로 만들지 말고 우리 환경의 가정과 반례를 추가합니다.
+
+<a id="mlpe-cases"></a>
+
+## 플랫폼 스터디에서 어떤 글을 먼저 읽을까?
+
+[CloudNet@ 참여자 글 모음](https://gasidaseo.notion.site/26-Machine-Learning-Platform-Engineering-Study-43d50aec5edf80dd921be02f4efc7afa)의 네 묶음에서 골랐습니다. [6주 학습 순서](../README.md#mlpe)와 함께 사용하세요. 아래 질문은 이 저장소의 비교 과제입니다. 외부 글의 실험을 이 저장소에서 재현한 것으로 기록하지 않습니다.
+
+### 처음이라면 한 가지 자료를 골라 시작하기
+
+- **그림으로 이해하기**　[hackjsp의 데이터 흐름](https://hackjsp.tistory.com/category/MLOps)과 [devlos의 시각화](https://devlos.tistory.com/category/AI/%5BMLOPS%5D%20ML%20Platform%20Engineering%20%EC%8A%A4%ED%84%B0%EB%94%94)에서 학습과 예측이 같은 입력값을 얻는 경로를 따라갑니다.
+- **직접 실행하기**　[johklo의 실습 안내](https://johklo.github.io/docs/tech/machine-learning-platform-engineering/lab-guide/)와 [독립 실습 코드](https://github.com/johklo/ml-platform-engineering-labs)는 영화 추천, 합성 카드 탐지, 문서 검색을 다룹니다. 실행 기록에서 입력 데이터와 등록된 모델 버전을 찾아보세요.
+- **교재와 대조하기**　[ssungz의 개념 정리](https://ssungz.tistory.com/category/Machine%20Learning)와 [gylee815의 장별 정리·정정](https://gylee815.github.io/mlpe/)으로 용어와 예제 차이를 확인하세요. [교재 관련 코드](https://github.com/practical-mlops)와 참여자의 실습 환경은 서로 다릅니다.
+
+### 프로젝트는 하나를 골라 끝까지 따라가기
+
+| 알고 싶은 것 | 참여자 사례 | 직접 비교할 두 결과 |
+| --- | --- | --- |
+| 과거에 무엇을 알았나 | [ddid · 서울 자전거 수요](https://ddii.dev/mlops/ml-platform-engineering-model-contract/) | 같은 대여 시각을 기준으로 만든 과거 입력과 온라인 입력. 같은 모델로 직접 계산한 값과 API 응답을 비교합니다. |
+| 평가가 실제 사용 시점을 반영하나 | [ken-0913 · 도쿄 중고 맨션 호가](https://ken-0913.github.io/myblog/posts/mlpe/mlpe-08-1-suumo-training/) | 무작위 분할과 이후 시점 검증의 평균 절대 오차를 비교합니다. 예측 대상은 매물 호가입니다. |
+| 추천 모델이 인기순보다 나은가 | [도서 평점과 MLflow](https://juyeon22.tistory.com/102) · [victorjo · 영화 추천](https://github.com/victor-jo/movie-recommanded-system) | 학습 이후에 소비한 항목을 정답으로 삼습니다. 같은 사용자에게 인기순과 개인화 추천을 각각 10개 노출했을 때 정답을 포함한 사용자 비율을 비교합니다. |
+| 학습 문제인가, 실행 환경 문제인가 | [sejkim · EKS 실습 모음](https://velog.io/@sejkim/posts) · [GPU가 없는 클러스터에서 원격 학습](https://blog.somnitor.dev/posts/101/runpod-gpu-training-from-kfp) | 파이프라인 단계의 성공 기록과 실제 학습 작업의 종료 상태·결과 파일을 대조합니다. 원격 자원은 종료와 비용 확인까지 필요합니다. |
+| 어떤 구간이 통신을 늦추나 | [kurtyoon · GPU 서버와 데이터센터 망](https://blog.somnitor.dev/series/gpu-datacenter) · [파드에서 고속망 사용](https://blog.somnitor.dev/posts/88/rdma-inside-kubernetes-pods) | [집합 통신 실습](../distributed-training/lessons/02-collectives.md)에서 같은 메시지 크기를 고릅니다. 서버 내부와 서버 간 측정을 나누고 파드에 연결된 장치를 확인합니다. |
+
+<a id="mlpe-prompt"></a>
+
+### 운영에서 무엇이 바뀌었나
+
+[모델 별칭 실험](https://sirzzang.github.io/MLOps-ML-Platform-Engineering-10-07-01-Alias-Serving-Version/)에서는 서버가 시작할 때 버전을 읽었습니다. [프롬프트 실험](https://sirzzang.github.io/MLOps-ML-Platform-Engineering-13-01-01-Prompt-Label-Response-Version/)에서는 요청을 처리하는 앱마다 캐시를 갱신한 시각이 달랐습니다. 두 사례 모두 설정 화면만으로는 특정 요청을 처리한 버전을 알기 어렵습니다. [로컬 비교](labs/README.md#alias-rollout)에서 설정을 바꾼 시각과 각 서버가 처음 새 결과를 보인 시각을 구별해 보세요.
+
+| 현상 | 참고 사례 | 먼저 확인할 기록 |
+| --- | --- | --- |
+| 학습은 끝났는데 새 모델의 오류가 늘었다 | [추천 모델 운영](https://atlantic-andesaurus-8b9.notion.site/p/AI-41e4c2420ac480a7abf7df973c97bda6?pvs=25) · [공정 이미지와 로그](https://atlantic-andesaurus-8b9.notion.site/p/KFP-4134c2420ac480249956d94d143588e3?pvs=25) | 학습 데이터 버전, 검증에서 제외된 표본, 실제 서빙 입력과 실패 집단을 같은 기준으로 묶습니다. |
+| 입력 분포가 바뀌었다는 경보가 왔다 | [chayujin · 분포 변화와 재학습 판단](https://chayujin-kr.github.io/posts/mlops-drift-00-intro/) | 수집 누락과 실제 수요 변화를 구별합니다. 정답이 도착한 비율을 함께 보고 [재학습 판단](labs/README.md#drift)을 보류할 조건을 정합니다. |
+| 챗봇이 근거 없는 답을 하거나 비용이 늘었다 | [사내 문서 챗봇 사례](https://atlantic-andesaurus-8b9.notion.site/p/AI-AI-4-4254c2420ac48098a931f464d1a5b6cd?pvs=25) · [프롬프트 평가와 비용](https://ken-0913.github.io/myblog/posts/mlpe/mlpe-13-1-suumo-llmops/) | 같은 질문 묶음으로 [검색·인용·정답](../../ai-agents/rag-evaluation/lessons/00-retrieval-and-answer.md#rag-results)을 나눠 채점합니다. 민감한 문장은 제외하고 문서 ID, 프롬프트 버전, 재시도 수와 입출력 토큰 수를 비교합니다. |
 
 ## Stanford CS329S: 참고한 공개판
 

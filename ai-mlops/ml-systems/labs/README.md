@@ -11,7 +11,7 @@
 
 **마무리 질문** 전체 정확도가 같은데 특정 사용자 집단의 결과가 나빠졌다면 배포를 어떻게 판단하겠습니까?
 
-실행기 계획 · 출력 대조 2 / 실행 후 직접 확인 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
+실행기 계획 · 출력 대조 3 / 실행 후 직접 확인 2 · [Skydive 사용법](../../../foundations/preparation.md#skydive)
 
 </details>
 
@@ -103,6 +103,8 @@ baseline의 `(1,0)` 입력은 logit 2, 확률 `0.8807970779778823`, 예측 1이�
 
 각 실패 뒤에 정상 요청을 다시 보내고 200·모델 버전·동일 확률을 검산합니다. 운영 데이터에서 freshness를 회복하려고 timestamp만 거짓으로 바꾸라는 뜻이 아닙니다. 실제 시스템에서는 적절한 시점의 feature를 다시 얻고 data lineage를 확인해야 합니다. duplicate JSON key·NaN·미래 timestamp·잘못된 Content-Type·body 상한·request budget도 거부하며 테스트가 확인합니다.
 
+<a id="quality-gate"></a>
+
 ## 2. Aggregate는 통과해도 중요한 slice가 망가질 수 있다
 
 평가 fixture는 `core` 10개, `edge` 2개이며 label은 모두 알려져 있습니다. 이 fixture는 학습 데이터도, 운영 traffic도 아닙니다.
@@ -113,6 +115,68 @@ baseline의 `(1,0)` 입력은 logit 2, 확률 `0.8807970779778823`, 예측 1이�
 4. controller를 baseline으로 복원한 후 동일 12응답의 probability·prediction·모델/feature/preprocessing version이 이전 baseline과 같은지 확인합니다.
 
 상태 이력은 `baseline-v1 → candidate-v2 → baseline-v1`입니다. callback이나 외부 deployment API를 호출하지 않습니다. “전체 지표가 충분해 보이는 candidate도 slice 회귀로 거부”하는 **결정론적 검산**이지, 표본 두 개로 검증한 통계적 canary 정책이 아닙니다. 실제 rollout에는 표본 수·불확실성·label delay·guardrail·노출 방식·승인·모델/feature 호환성 정책을 별도로 설계해야 합니다.
+
+<a id="alias-rollout"></a>
+
+### 별칭을 되돌렸는데 왜 한 서버는 계속 틀릴까?
+
+**응용 · Python 3.10 이상 · 약 5분**　[플랫폼 스터디 4주차](../../README.md#mlpe)와 연결됩니다. 앞에서 후보가 틀린 `edge` 표본 `[1, 1]`을 다시 씁니다. 정답은 1입니다.
+
+[MLflow에서 모델 별칭](https://mlflow.org/docs/latest/ml/model-registry/)은 특정 버전을 가리키는 이름입니다. [참여자의 서빙 실험](https://sirzzang.github.io/MLOps-ML-Platform-Engineering-10-07-01-Alias-Serving-Version/)에서는 시작할 때만 별칭을 읽는 컨테이너가 서로 다른 버전으로 응답했습니다. **설정이 가리키는 버전과 요청을 처리한 버전을 따로 기록**해야 이 차이가 보입니다.
+
+여기서는 `champion` 변수로 별칭을, `select`로 서버가 모델을 다시 읽는 순간을 표현합니다. 서버 A와 B는 [기존 코드](lab.py)로 연 로컬 HTTP 서버 두 개입니다. MLflow나 쿠버네티스를 설치하지 않습니다. 앞의 48건과 별개로 요청 10건을 보냅니다.
+
+**예측해 보세요.** A만 후보를 읽은 뒤 별칭을 이전 버전으로 되돌립니다. A가 한 번 더 읽기 전에는 어느 서버가 틀릴까요?
+
+```sh
+python3 -B - <<'PY'
+import sys
+sys.path.insert(0, "ai-mlops/ml-systems/labs")
+from lab import BASELINE, CANDIDATE, Service, request, valid_payload
+
+def probe(server):
+    status, body = request(server, valid_payload((1.0, 1.0)))
+    if status != 200:
+        raise RuntimeError((status, body))
+    return f"{body['model_version']}:{body['prediction']}"
+
+with Service() as a, Service() as b:
+    def compare(step):
+        print(step, champion, probe(a), probe(b))
+
+    print("step alias A B")
+    champion = BASELINE.version
+    compare("start")
+    champion = CANDIDATE.version
+    compare("move")
+    a.controller.select(champion)
+    compare("reload-A")
+    champion = BASELINE.version
+    compare("revert")
+    a.controller.select(champion)
+    compare("restore-A")
+print("closed", a.closed, b.closed)
+PY
+```
+
+<!-- lab: expect match=exact -->
+```text
+step alias A B
+start baseline-v1 baseline-v1:1 baseline-v1:1
+move candidate-v2 baseline-v1:1 baseline-v1:1
+reload-A candidate-v2 candidate-v2:0 baseline-v1:1
+revert baseline-v1 candidate-v2:0 baseline-v1:1
+restore-A baseline-v1 baseline-v1:1 baseline-v1:1
+closed True True
+```
+
+`revert`에서 별칭과 B는 원래대로지만 A는 아직 0을 반환합니다. HTTP 상태는 열 번 모두 200입니다. `restore-A`에서야 두 서버가 다시 1을 반환합니다. 여기서는 한 요청의 복구만 확인했습니다. 실제 배포에서는 서버별 버전을 확인하고 앞 절의 전체 평가도 다시 실행하세요.
+
+**조건 하나 바꾸기**　`probe`의 입력을 `(1.0, 0.0)`으로 바꾸세요. 두 버전 모두 1을 예측하므로 결과만 비교하면 혼재를 놓칩니다. 응답의 `model_version`으로 다시 확인하세요.
+
+[두 입력의 검증 기록](../validation.md) · [프롬프트 버전 실험](https://sirzzang.github.io/MLOps-ML-Platform-Engineering-13-01-01-Prompt-Label-Response-Version/)도 같은 질문에서 출발합니다. [Langfuse의 캐시](https://langfuse.com/docs/prompt-management/features/caching)는 만료 후 첫 요청에 이전 값을 돌려주면서 뒤에서 갱신할 수 있습니다. 프롬프트는 요청별 버전과 캐시 갱신 시각까지 대조하세요. 이 부분은 외부 사례입니다.
+
+<a id="feature-time"></a>
 
 ## 3. Point-in-time, feature 품질, label coverage를 분리
 
@@ -136,6 +200,8 @@ event 90·available 92·value 1은 사용할 수 있습니다. event 95·availab
 | 실제 HTTP response error rate | 6/48 = 0.125 | 준비된 HTTP 응답 48개 |
 
 미도착 label을 음성 정답으로 대입하지 않습니다. label이 하나도 없으면 accuracy는 0이나 1이 아니라 `null`입니다. 초기의 좋아 보이는 정확도가 모델 개선을 뜻하지 않을 수 있고, label coverage가 높은 것 자체가 accuracy가 좋은 것도 아닙니다.
+
+<a id="drift"></a>
 
 ## 4. Drift와 성능 저하가 같은 사건은 아니다
 
