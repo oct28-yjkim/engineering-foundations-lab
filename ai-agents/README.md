@@ -6,6 +6,10 @@
 
 ## 지금 하려는 일부터 시작하기
 
+[AI 시스템 핵심 15선](ai-engineering/ai-systems-15.md)에서 [MCP로 재고 도구 호출하기](ai-engineering/ai-systems-15.md#ai02)와 [A2A로 창고 에이전트에 작업 맡기기](ai-engineering/ai-systems-15.md#ai05)를 비교하세요.
+
+Use [15 AI systems concepts](ai-engineering/ai-systems-15.md) to compare [calling an inventory tool with MCP](ai-engineering/ai-systems-15.md#ai02) and [delegating work to a warehouse agent with A2A](ai-engineering/ai-systems-15.md#ai05).
+
 주문 API가 없고 화면에서만 정보를 볼 수 있다면 [AgentCore Browser 8강](agentcore-browser/README.md)으로 시작하세요. [가상 서점](agentcore-browser/labs/bookshop.html)에서 주문 번호를 바꿔 보고, [Live View와 승인](agentcore-browser/lessons/05-live-view.md)에서 금액이 달라졌을 때의 처리를 확인합니다.
 
 코드를 고치는 에이전트를 만들려면 [LLM Agent Engineering 12강](llm-agent-engineering/README.md)에서 시작하세요. [배송비 버그](llm-agent-engineering/lessons/01-first-fix.md)를 재현하고, 비교식 한 줄을 바꾼 뒤 이전에 되던 주문까지 검사합니다.

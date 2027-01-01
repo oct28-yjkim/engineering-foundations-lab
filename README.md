@@ -28,6 +28,8 @@ Explore systems, databases, networks and AI through worked examples.
 
 ## 새로 올라온 글
 
+- [AI 시스템 핵심 15선 / 15 AI systems concepts](ai-agents/ai-engineering/ai-systems-15.md) · [추천 학습 순서 / Reading order](ai-agents/ai-engineering/ai-systems-15.md#route) · [무료 서점 실습 / Free bookstore exercises](ai-agents/ai-engineering/ai-systems-15.md#practice)
+
 - [주문 네 건의 평균 / Averaging four orders](databases/mysql/learning-path.md#read) · [오류 0건의 함정 / When zero errors mislead](platform-engineering/gitops/README.md#read) · [서점 통합 과제 / Bookstore rollout](capstones/developer-platform.md)
 
 - [플랫폼 엔지니어링 실습 21편](platform-engineering/README.md) · [CPU가 남아도 대기하는 파드](platform-engineering/kubernetes/lessons/01-placement.md) · [GitOps 배포 중단 기준](platform-engineering/gitops/lessons/03-gate.md) · [Go로 만드는 조정 루프](platform-engineering/go/lessons/03-reconcile.md) · [시스템 설계 면접 20문제](job-interview/system-design/README.md)

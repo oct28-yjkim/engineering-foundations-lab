@@ -177,6 +177,10 @@
 
 ## AI를 배우고 앱에 연결하기
 
+[소프트웨어 엔지니어가 꿰뚫어야 할 AI 시스템 핵심 15선](ai-agents/ai-engineering/ai-systems-15.md)에서 검색, 모델 평가, 에이전트, 서비스 확장을 차례로 살펴보세요. [추천 순서](ai-agents/ai-engineering/ai-systems-15.md#route)는 언어 모델이 답을 만드는 원리부터 시작합니다.
+
+[15 AI systems concepts for software engineers](ai-agents/ai-engineering/ai-systems-15.md) covers retrieval, model evaluation, agents and scaling. The [suggested reading order](ai-agents/ai-engineering/ai-systems-15.md#route) starts with how a language model generates an answer.
+
 챗봇에 재고 조회 기능을 붙이는 일이 목표라면 맨 아래 MCP부터 읽어도 됩니다. 모델이 답을 만드는 원리가 궁금하면 [수학 진단](ai-models/math/diagnostic.md)에서 막히는 부분만 먼저 보충하고, 머신러닝(ML)과 딥러닝(DL)을 거쳐 언어 모델(LLM)로 넘어가세요. [AI 전체 지도](ai-models/ai-overview.md)에는 학습과 서비스 운영을 이어 보는 방법도 있습니다.
 
 ### [AI 모델 원리](ai-models/README.md)

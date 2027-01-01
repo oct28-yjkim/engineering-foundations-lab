@@ -6,6 +6,10 @@
 
 ## AI 카테고리
 
+[AI 시스템 핵심 15선](../ai-agents/ai-engineering/ai-systems-15.md)은 이 네 분야를 가로지르는 읽기 자료입니다. 같은 반품 질문으로 [언어 모델의 생성 원리](../ai-agents/ai-engineering/ai-systems-15.md#ai06)와 [근거를 채점하는 방법](../ai-agents/ai-engineering/ai-systems-15.md#ai07)을 비교하세요.
+
+[15 AI systems concepts](../ai-agents/ai-engineering/ai-systems-15.md) connects all four areas. Follow one returns question from [how a language model generates an answer](../ai-agents/ai-engineering/ai-systems-15.md#ai06) to [how to check its evidence](../ai-agents/ai-engineering/ai-systems-15.md#ai07).
+
 [AI Engineering from Scratch 학습 지도](../ai-agents/ai-engineering/roadmap.md)에서 원본 20단계와 아래 네 분야를 연결해 볼 수 있습니다. [한국어 실습 9강](../ai-agents/ai-engineering/README.md) · [원문 542편 찾기](../ai-agents/ai-engineering/catalog.md)
 
 AI 영역은 최상위 카테고리 4개로 나뉩니다. 선수 기초와 Chip Huyen의 [AI Engineering 3계층](https://newsletter.pragmaticengineer.com/p/the-ai-engineering-stack)(모델 개발 · 인프라 · 애플리케이션 개발)에 맞춰 나눕니다.

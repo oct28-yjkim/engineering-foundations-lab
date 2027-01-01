@@ -40,6 +40,10 @@ Reconcile quantity, unit price and discount. Record a decision to approve or hol
 
 ## 어떤 문제부터 풀까요?
 
+[AI 시스템 핵심 15선](ai-systems-15.md)은 *The System Design Newsletter*의 글을 이 서점 사례와 연결합니다. 모델이 반품 기한을 맞히고도 근거 검사에서 실패하는 이유를 [무료 실습](ai-systems-15.md#practice)으로 확인하세요.
+
+[15 AI systems concepts](ai-systems-15.md) pairs articles from *The System Design Newsletter* with this bookstore. Run the [free exercises](ai-systems-15.md#practice) to see how an answer can give the right deadline and still fail the evidence check.
+
 서점의 배송 코드를 직접 고치는 실습은 [LLM Agent Engineering 12강](../llm-agent-engineering/README.md)에서 이어집니다. 06강의 행동 목록을 [실행 기록으로 다음 도구를 고르는 루프](../llm-agent-engineering/lessons/04-loop.md)로 바꿔 보세요.
 
 | 순서 | 질문 | 확인할 결과 |
