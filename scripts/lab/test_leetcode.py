@@ -1,5 +1,6 @@
 """문제 번호, 실행 파일, 배포용 해설과 회귀 테스트의 대응을 검사합니다."""
 from pathlib import Path
+import json
 import re
 import shutil
 import subprocess
@@ -41,6 +42,14 @@ class LeetCodeTest(unittest.TestCase):
                     self.assertNotIn("<!-- lc:", body)
                     self.assertIn(program.split("# 제출 코드\n")[1].split("# 로컬 검증")[0].strip(), body)
                     self.assertIn(f'print("OK {number}")', body)
+                    editor = root / PLAN.parent / "live" / (page.stem + ".html")
+                    self.assertIn(f'src="../../../live/{editor.name}"', body)
+                    html = editor.read_text(encoding="utf-8")
+                    data, _ = json.JSONDecoder().raw_decode(html.split("const data=", 1)[1])
+                    compile(data["start"], "starter.py", "exec")
+                    self.assertIn("pass", data["start"])
+                    self.assertEqual(data["solution"].strip(), program.split("# 제출 코드\n")[1].split("# 로컬 검증")[0].strip())
+                    self.assertEqual(data["tests"], program.split("# 로컬 검증\n")[1].strip())
                     result = subprocess.run(
                         [sys.executable, "-I", "-B", str(page.with_suffix(".py"))],
                         text=True, capture_output=True, timeout=10, cwd=tmp)

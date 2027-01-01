@@ -304,7 +304,8 @@ def add_leetcode_previews(root):
         page.write_text(body.replace("<!-- lc:checks -->", check), encoding="utf-8")
 
 
-    intro = folder.parent / "posts/01-two-sum.md"
+def add_intro_editor(root):
+    intro = root / "job-interview/coding-test/posts/01-two-sum.md"
     article = intro.read_text(encoding="utf-8")
     article = article.replace("## 답변 예시 / Sample answer",
                               "## 직접 풀어보기 / Try it\n\n"
@@ -335,6 +336,7 @@ def main():
     out = Path(OUT)
     add_solution_previews(out)
     add_leetcode_previews(out)
+    add_intro_editor(out)
     from lab.site import write_labs_page  # PyYAML 필요(mkdocs와 함께 설치됨)
     totals = write_labs_page(out, cats, courses)
     os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
