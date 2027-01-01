@@ -1,5 +1,13 @@
 # Coding Test
 
+## 브라우저 실습 / Live coding
+
+[Python으로 Two Sum 풀기](leetcode-top-100/01-hash/001-two-sum.md) · [Python 100문제](leetcode-top-100/README.md) · [JavaScript 실습 21개](javascript-lab.html)
+
+Python 문제마다 코드 편집기와 테스트가 있습니다. `pass`를 풀이로 바꾸고 **테스트 실행**을 누르세요. 처음 실행하면 브라우저가 Python을 내려받습니다. JavaScript 실습은 별도의 주차 순서를 따릅니다.
+
+Edit the Python starter and run the supplied tests in your browser. The JavaScript track has its own weekly schedule.
+
 <!-- reading:start -->
 
 <a id="read"></a>

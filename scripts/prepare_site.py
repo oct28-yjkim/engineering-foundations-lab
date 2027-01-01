@@ -248,15 +248,53 @@ def add_solution_previews(root):
     page.write_text(body, encoding="utf-8")
 
 
+def live_exercise(solution, helpers, tests):
+    """Keep public signatures, imports and class structure for practice."""
+    import ast
+
+    class Exercise(ast.NodeTransformer):
+        def visit_FunctionDef(self, node):
+            node.body = [ast.Pass()]
+            return node
+
+    start = ast.unparse(Exercise().visit(ast.parse(solution)))
+    return json.dumps(dict(start=start + "\n", solution=solution.strip() + "\n",
+                           setup=helpers, tests=tests.strip()),
+                      ensure_ascii=False).replace("<", "\\u003c")
+
+
+def live_frame(url):
+    return ('<iframe title="Python 라이브 에디터" loading="lazy" '
+            'sandbox="allow-scripts" style="width:100%;height:555px;border:0;border-radius:10px" '
+            f'src="{url}"></iframe>')
+
+
 def add_leetcode_previews(root):
     """각 문제의 실행 파일에서 제출 코드와 로컬 테스트를 분리해 게재합니다."""
     folder = root / "job-interview/coding-test/leetcode-top-100"
+    template = (Path(ROOT) / "scripts/site/python-editor.txt").read_text(encoding="utf-8")
+    target = folder.parent / "live"
+    target.mkdir(exist_ok=True)
     for page in folder.glob("*/*.md"):
         source = page.with_suffix(".py").read_text(encoding="utf-8")
         setup, code = source.split("# 제출 코드\n")
         solution, tests = code.split("# 로컬 검증\n")
         helpers = setup.partition("\n")[2].strip()
         body = page.read_text(encoding="utf-8")
+        payload = live_exercise(solution, helpers, tests)
+        filename = page.stem + ".html"
+        (target / filename).write_text(template.replace("/*EXERCISE*/null", payload), encoding="utf-8")
+        # MkDocs serves each article at a directory URL one level below its source.
+        frame = live_frame("../../../live/" + filename)
+        lab = ("## 직접 풀어보기\n\n"
+               "함수의 `pass`를 바꾸고 테스트를 실행하세요. 풀이 예시를 열어 비교할 수도 있습니다. "
+               "브라우저에서 실행하며 새로고침하면 작성 내용이 사라집니다.\n\n"
+               + frame + "\n\n")
+        anchor = "## 풀어볼 문제"
+        section = body.find("\n## ", body.find(anchor) + len(anchor)) if anchor in body else -1
+        if section < 0:
+            section = body.index("<!-- lc:solution -->")
+        body = body[:section] + "\n" + lab + body[section:]
         check = "### 테스트로 확인하기\n\n"
         if helpers:
             check += ('<details markdown="1">\n<summary>로컬 노드 정의 보기</summary>\n\n'
@@ -264,6 +302,15 @@ def add_leetcode_previews(root):
         check += f"```python\n{tests.strip()}\n```"
         body = body.replace("<!-- lc:solution -->", f"```python\n{solution.rstrip()}\n```")
         page.write_text(body.replace("<!-- lc:checks -->", check), encoding="utf-8")
+
+
+    intro = folder.parent / "posts/01-two-sum.md"
+    article = intro.read_text(encoding="utf-8")
+    article = article.replace("## 답변 예시 / Sample answer",
+                              "## 직접 풀어보기 / Try it\n\n"
+                              + live_frame("../../live/001-two-sum.html")
+                              + "\n\n## 답변 예시 / Sample answer")
+    intro.write_text(article, encoding="utf-8")
 
 
 def write_bookstore_assets(out):
