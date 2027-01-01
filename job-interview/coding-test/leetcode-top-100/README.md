@@ -4,6 +4,8 @@
 
 **17개 유형, 100문제**를 한 문제씩 풀어 봅니다. 표의 번호는 LeetCode 문제 번호입니다. 제목을 누르면 한국어 해설과 손으로 따라갈 예시, Python 3 제출 코드, 시간·공간 복잡도와 반례가 열립니다.
 
+각 문제의 **직접 풀어보기**에서 Python 코드를 수정하고 `Ctrl + Enter` 또는 `⌘ + Enter`로 실행하세요. **초기화**는 함수 뼈대를, **복원**은 직전 교체 전의 코드를 불러옵니다. 작성 내용은 페이지를 떠나면 사라집니다.
+
 ## 어디부터 풀까요?
 
 - **첫 세 문제** · [Two Sum](01-hash/001-two-sum.md) → [Valid Parentheses](12-stack/069-valid-parentheses.md) → [Search Insert Position](11-binary-search/063-search-insert-position.md) 순서로 사전, 스택, 이분 탐색을 익힙니다.
