@@ -28,6 +28,8 @@ Explore systems, databases, networks and AI through worked examples.
 
 ## 새로 올라온 글
 
+- [심화 시스템 디자인 70강 / Advanced System Design](job-interview/system-design/advanced/README.md) · [장애 실험 15개 / Labs](job-interview/system-design/advanced/studio.html) · [시니어 면접 10세트 / Cases](job-interview/system-design/advanced/studio.html#case-1)
+
 - [서점으로 배우는 시스템 디자인 30강 / System Design](job-interview/system-design/course/README.md) · [회선 용량 계산 / Bandwidth](job-interview/system-design/course/studio.html#lab-3) · [파드 장애 실습 / Zone failure](job-interview/system-design/course/studio.html#lab-6)
 
 - [AI 시스템 핵심 15선 / 15 AI systems concepts](ai-agents/ai-engineering/ai-systems-15.md) · [추천 학습 순서 / Reading order](ai-agents/ai-engineering/ai-systems-15.md#route) · [무료 서점 실습 / Free bookstore exercises](ai-agents/ai-engineering/ai-systems-15.md#practice)

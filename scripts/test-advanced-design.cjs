@@ -1,0 +1,46 @@
+// Run with node scripts/test-advanced-design.cjs from the repository root.
+const fs=require('node:fs')
+const vm=require('node:vm')
+const assert=require('node:assert/strict')
+const dir='job-interview/system-design/advanced/'
+const read=file=>fs.readFileSync(dir+file,'utf8')
+const {experiments,lessons,guides}=vm.runInNewContext(read('models.js')+'\n'+read('content.js')+'\n;({experiments,lessons,guides})')
+new vm.Script(read('studio.js'))
+assert.equal(experiments.length,15)
+assert.equal(guides.length,15)
+assert.equal(lessons.length,70)
+const values=(i,args,evt=true)=>experiments[i-1][5](args,evt).map(row=>row[0])
+for(const [i,[title,params,metric,unit,formula,fn]] of experiments.entries()){
+ assert.equal(typeof fn,'function')
+ for(const select of [1,2,3]){
+  const args=params.map(p=>p[select])
+  const [base,event]=[false,true].map(mode=>values(i+1,args,mode))
+  assert.equal(base.length,60,title)
+  assert.equal(event.length,60,title)
+  assert.ok([...base,...event].every(Number.isFinite),title)
+  assert.deepEqual(base.slice(0,15),event.slice(0,15),title)
+ }
+}
+const point=(i,args,t)=>values(i,args)[t-1]
+assert.equal(point(1,[160,200,120],35),1600)
+assert.equal(point(2,[4,4,1],17),16)
+assert.equal(point(3,[300,1200,100,12],17),1800)
+assert.equal(point(4,[256,40,1000,4],16),26.2144)
+assert.equal(point(5,[500,12,20,3],16),300)
+assert.equal(point(6,[1000,10,4,1],16),10)
+assert.equal(point(7,[100,150,3,1],17),150)
+assert.equal(point(8,[5,3,3],25),0)
+assert.equal(point(8,[5,2,3],25),3)
+assert.equal(point(9,[5,2,4,2],25),1)
+assert.equal(point(10,[1000,4,60,1],20),700)
+assert.equal(point(11,[800,8,5,200,3],35),8000)
+assert.equal(point(12,[1000,800,4,3],35),9600)
+assert.ok(Math.abs(point(13,[99.9,1000,0.02,1],60)+148)<1e-6)
+assert.equal(point(14,[240,100,30,0],16),50)
+assert.equal(point(15,[2400,120,3,20,0.1],20),840)
+lessons.forEach(([name,k,e,math,answer,unit,q,response,lab],i)=>{
+ const md=read(String(i+1).padStart(2,'0')+'.md')
+ assert.ok(md.includes('#quiz-'+(i+1)) && md.includes('#lab-'+lab),name)
+ assert.ok(experiments[lab-1] && Number.isFinite(answer) && unit && q && response,name)
+})
+console.log('PASS 15 models, 70 lesson links and quiz definitions')

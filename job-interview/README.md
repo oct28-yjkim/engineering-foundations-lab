@@ -4,6 +4,8 @@
 
 ## 분야별 연습
 
+[심화 시스템 디자인 70강 / Advanced System Design](system-design/advanced/README.md) · [장애 실험 15개 / Labs](system-design/advanced/studio.html) · [시니어 면접 10세트 / Cases](system-design/advanced/studio.html#case-1)
+
 [시스템 디자인 기초 30강 / System Design](system-design/course/README.md) · [브라우저 실습 / Interactive labs](system-design/course/studio.html)
 
 [플랫폼 시스템 설계 20문제](system-design/README.md)에서 여러 팀이 사용하는 인프라의 규모를 계산하고 영어 후속 질문에 답해 보세요.

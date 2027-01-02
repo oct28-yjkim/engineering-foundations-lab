@@ -1,5 +1,7 @@
 # 시스템 디자인 기초와 실습 / System Design Lab
 
+[심화 시스템 디자인 70강 / Advanced System Design](../advanced/README.md) · [장애 실험 15개 / Labs](../advanced/studio.html) · [시니어 면접 10세트 / Cases](../advanced/studio.html#case-1)
+
 서점의 표지 한 장이 회선을 얼마나 쓰는지 계산하고, 영역 하나가 중단된 뒤에도 주문을 받을 수 있는지 검증해 보세요.
 
 Size a bookstore from a single image response to a zone outage. Predict the result, change one input and explain your decision in English.
