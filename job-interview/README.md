@@ -4,6 +4,8 @@
 
 ## 분야별 연습
 
+[시스템 디자인 기초 30강 / System Design](system-design/course/README.md) · [브라우저 실습 / Interactive labs](system-design/course/studio.html)
+
 [플랫폼 시스템 설계 20문제](system-design/README.md)에서 여러 팀이 사용하는 인프라의 규모를 계산하고 영어 후속 질문에 답해 보세요.
 
 - **[Coding Test](coding-test/README.md)** · [LeetCode Top 100 Liked 풀이와 해설](coding-test/leetcode-top-100/README.md) · [같은 숫자 두 개로 목표 합 만들기](coding-test/posts/01-two-sum.md)

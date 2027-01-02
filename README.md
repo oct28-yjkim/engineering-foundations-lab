@@ -28,6 +28,8 @@ Explore systems, databases, networks and AI through worked examples.
 
 ## 새로 올라온 글
 
+- [서점으로 배우는 시스템 디자인 30강 / System Design](job-interview/system-design/course/README.md) · [회선 용량 계산 / Bandwidth](job-interview/system-design/course/studio.html#lab-3) · [파드 장애 실습 / Zone failure](job-interview/system-design/course/studio.html#lab-6)
+
 - [AI 시스템 핵심 15선 / 15 AI systems concepts](ai-agents/ai-engineering/ai-systems-15.md) · [추천 학습 순서 / Reading order](ai-agents/ai-engineering/ai-systems-15.md#route) · [무료 서점 실습 / Free bookstore exercises](ai-agents/ai-engineering/ai-systems-15.md#practice)
 
 - [주문 네 건의 평균 / Averaging four orders](databases/mysql/learning-path.md#read) · [오류 0건의 함정 / When zero errors mislead](platform-engineering/gitops/README.md#read) · [서점 통합 과제 / Bookstore rollout](capstones/developer-platform.md)

@@ -1,5 +1,7 @@
 # System Design
 
+[기초부터 배우는 30강 / 30 lessons](course/README.md) · [계산 실습 10개 / Labs](course/studio.html) · [영어 모의 면접 / English mocks](course/studio.html#mock-1)
+
 <!-- reading:start -->
 
 <a id="read"></a>
