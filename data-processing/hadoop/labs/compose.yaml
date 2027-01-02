@@ -1,0 +1,102 @@
+# Hadoop 3.5.0 LAB 클러스터 — 저장소 루트에서: source data-processing/hadoop/labs/env.sh && lab_up
+# 노드 구성(그림 0-1): namenode · resourcemanager · historyserver (관리 노드 3)
+#                      worker1~3 (DataNode + NodeManager, 랙: worker1·2=/rack1, worker3=/rack2)
+#                      client (게이트웨이 노드: hdfs·yarn·mapred·spark-submit 명령을 실행하는 곳)
+# 웹 UI는 이 PC의 127.0.0.1에만 엽니다: NameNode 9870, ResourceManager 8088, JobHistory 19888.
+name: efl-hadoop
+
+x-hadoop: &hadoop
+  image: apache/hadoop:3.5.0@sha256:46980ea1653eb3453d9cf43c4b7cb69c4729e19612d4902da0372d11e11a7a12
+  environment:
+    HADOOP_HEAPSIZE_MAX: 384m
+  volumes:
+    - ./conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+    - ./conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    - ./conf/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+    - ./conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+    - ./conf/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml:ro
+    - ./conf/log4j.properties:/opt/hadoop/etc/hadoop/log4j.properties:ro
+    - ./conf/rack.sh:/opt/efl/rack.sh:ro
+    - ./tools:/opt/efl/tools:ro
+    - ./jobs:/opt/efl/jobs:ro
+  labels:
+    efl.course: hadoop
+
+x-worker: &worker
+  <<: *hadoop
+  command: ["bash", "-c", "hdfs --daemon start datanode && exec yarn nodemanager"]
+  depends_on: [namenode, resourcemanager]
+
+services:
+  namenode:
+    <<: *hadoop
+    hostname: namenode
+    environment:
+      HADOOP_HEAPSIZE_MAX: 384m
+      ENSURE_NAMENODE_DIR: /tmp/hadoop-hadoop/dfs/name
+    command: ["bash", "-c", "touch /tmp/hadoop-hadoop/dfs.exclude && exec hdfs namenode"]
+    ports: ["127.0.0.1:9870:9870"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf 'http://localhost:9870/jmx?qry=Hadoop:service=NameNode,name=NameNodeStatus' | grep -q '\"State\" : \"active\"'"]
+      interval: 3s
+      retries: 40
+
+  resourcemanager:
+    <<: *hadoop
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    ports: ["127.0.0.1:8088:8088"]
+    depends_on: [namenode]
+
+  historyserver:
+    <<: *hadoop
+    hostname: historyserver
+    command: ["mapred", "historyserver"]
+    ports: ["127.0.0.1:19888:19888"]
+    depends_on: [namenode]
+
+  worker1:
+    <<: *worker
+    hostname: worker1
+  worker2:
+    <<: *worker
+    hostname: worker2
+  worker3:
+    <<: *worker
+    hostname: worker3
+
+  client:
+    <<: *hadoop
+    hostname: client
+    command: ["sleep", "infinity"]
+    environment:
+      HADOOP_HEAPSIZE_MAX: 384m
+      SPARK_HOME: /opt/spark
+      PYSPARK_PYTHON: python3
+    volumes:
+      - ./conf/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./conf/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./conf/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ./conf/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+      - ./conf/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml:ro
+      - ./conf/log4j.properties:/opt/hadoop/etc/hadoop/log4j.properties:ro
+      - ./conf/rack.sh:/opt/efl/rack.sh:ro
+      - ./tools:/opt/efl/tools:ro
+      - ./jobs:/opt/efl/jobs:ro
+      - spark-dist:/opt/spark
+
+  # 06 강의 전용(profile spark): Spark 4.3.0 배포본을 spark-dist 볼륨에 복사만 하고 끝납니다.
+  # client 컨테이너가 이 볼륨을 /opt/spark로 읽어 spark-submit --master yarn 을 실행합니다.
+  spark-dist:
+    image: apache/spark:4.3.0-java17@sha256:0ed195d9fe45df8aa75d46242ae13a32a43cbdf59c5bd099177fb3cb222c5ec1
+    profiles: [spark]
+    entrypoint: ["true"]
+    volumes:
+      - spark-dist:/opt/spark
+    labels:
+      efl.course: hadoop
+
+volumes:
+  spark-dist:
+    labels:
+      efl.course: hadoop

@@ -1,0 +1,51 @@
+# 업무 규칙(SHACL). 온톨로지(OWL)는 "무엇이 있을 수 있나", 셰이프는 "데이터가 지켜야 할 것"입니다.
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix shop: <https://example.org/shop#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+shop:OrderShape a sh:NodeShape ;
+    sh:targetClass shop:Order ;
+    sh:property [ sh:path shop:placedBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:class shop:Customer ;
+                  sh:message "주문에는 고객이 정확히 한 명 있어야 합니다" ] ;
+    sh:property [ sh:path shop:status ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( "PLACED" "SHIPPED" "DELIVERED" "CANCELLED" ) ;
+                  sh:message "주문 상태는 PLACED·SHIPPED·DELIVERED·CANCELLED 중 하나" ] ;
+    sh:property [ sh:path shop:orderedAt ; sh:minCount 1 ; sh:datatype xsd:date ] ;
+    sh:property [ sh:path shop:contains ; sh:minCount 1 ; sh:message "빈 주문은 허용하지 않습니다" ] .
+
+shop:ProductShape a sh:NodeShape ;
+    sh:targetClass shop:Product ;
+    sh:property [ sh:path shop:name ; sh:minCount 1 ] ;
+    sh:property [ sh:path shop:price ; sh:minCount 1 ; sh:datatype xsd:integer ; sh:minExclusive 0 ] .
+
+shop:CustomerShape a sh:NodeShape ;
+    sh:targetClass shop:Customer ;
+    sh:property [ sh:path shop:email ; sh:maxCount 1 ;
+                  sh:pattern "^[^@ ]+@[^@ ]+\\.[a-z]+$" ; sh:message "이메일 형식이 아닙니다" ] .
+
+shop:CouponShape a sh:NodeShape ;
+    sh:targetClass shop:Coupon ;
+    sh:property [ sh:path shop:issuedTo ; sh:minCount 1 ; sh:maxCount 1 ; sh:class shop:Customer ] ;
+    sh:property [ sh:path shop:compensates ; sh:minCount 1 ; sh:maxCount 1 ; sh:class shop:Order ] ;
+    sh:property [ sh:path shop:amount ; sh:minCount 1 ; sh:datatype xsd:integer ;
+                  sh:minInclusive 1000 ; sh:maxInclusive 30000 ;
+                  sh:message "쿠폰 금액은 1,000~30,000원" ] ;
+    # 주문 하나에 쿠폰은 하나만 (SPARQL 기반 제약)
+    sh:sparql [ sh:message "같은 주문에 쿠폰이 두 장 이상 발급됐습니다" ;
+                sh:prefixes shop: ;
+                sh:select """
+                    SELECT $this ?value WHERE {
+                        $this shop:compensates ?value .
+                        ?other shop:compensates ?value .
+                        FILTER (?other != $this)
+                    }""" ] .
+
+shop: sh:declare [ sh:prefix "shop" ; sh:namespace "https://example.org/shop#"^^xsd:anyURI ] .
+
+# placedBy를 쓰는 주어는 반드시 주문이어야 한다. (02강 LAB 2-3의 실수를 잡는 셰이프)
+# 주의: 검증 전에 RDFS 추론을 켜면 domain 규칙이 먼저 '주문'으로 만들어 이 셰이프는 통과하고, 엉뚱한 OrderShape 위반으로 나타난다(04강 LAB 4-4).
+shop:PlacedByUsageShape a sh:NodeShape ;
+    sh:targetSubjectsOf shop:placedBy ;
+    sh:class shop:Order ;
+    sh:message "placedBy는 주문(shop:Order)에만 쓸 수 있습니다" .

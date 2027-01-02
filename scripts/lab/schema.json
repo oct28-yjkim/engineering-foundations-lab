@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/oct28-yjkim/engineering-foundations-lab/scripts/lab/schema.json",
+  "title": "labs/lab.yaml",
+  "description": "코스 LAB 메타데이터. 설명은 foundations/lab-standard.md 참고.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "title",
+    "lifecycle",
+    "runtime",
+    "platforms",
+    "cost",
+    "ci",
+    "status"
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "duration": {
+      "type": "string",
+      "pattern": "^\\d+(m|h)$"
+    },
+    "level": {
+      "enum": [
+        "design",
+        "record-analysis",
+        "normal-verified",
+        "incident-reproduced",
+        "recovery-verified"
+      ]
+    },
+    "tier": {
+      "enum": [
+        "free",
+        "api",
+        "cloud",
+        "gpu"
+      ]
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier"
+      ],
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "estimate": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level"
+      ],
+      "properties": {
+        "level": {
+          "$ref": "#/$defs/level"
+        },
+        "verified_at": {
+          "$ref": "#/$defs/date"
+        },
+        "verified_on": {
+          "type": "string"
+        },
+        "verified_by": {
+          "enum": [
+            "ci",
+            "manual"
+          ]
+        },
+        "review_by": {
+          "$ref": "#/$defs/date"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "command": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lifecycle": {
+      "enum": [
+        "draft",
+        "beta",
+        "stable",
+        "deprecated",
+        "retired"
+      ]
+    },
+    "replaced_by": {
+      "type": "string",
+      "description": "deprecated·retired일 때 대체 코스 경로"
+    },
+    "runtime": {
+      "enum": [
+        "none",
+        "cli",
+        "python",
+        "docker",
+        "compose",
+        "kind",
+        "vm",
+        "cloud"
+      ]
+    },
+    "platforms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "ubuntu-24.04",
+          "ubuntu-22.04",
+          "al2023",
+          "macos",
+          "windows-wsl2",
+          "any"
+        ]
+      }
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "versions": {
+      "type": "object",
+      "description": "compose 이미지 밖에서 쓰는 도구 버전(CLI·pip·바이너리). compose 이미지 태그는 자동으로 읽으므로 적지 않습니다.",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "cost": {
+      "$ref": "#/$defs/cost"
+    },
+    "duration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setup": {
+          "$ref": "#/$defs/duration"
+        },
+        "lesson": {
+          "$ref": "#/$defs/duration"
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "labs/env.sh에 정의된 함수 이름(또는 셸 명령)",
+      "properties": {
+        "up": {
+          "$ref": "#/$defs/command"
+        },
+        "down": {
+          "$ref": "#/$defs/command"
+        },
+        "check": {
+          "$ref": "#/$defs/command"
+        }
+      }
+    },
+    "runner": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "env": {
+          "type": "string",
+          "description": "코스 기준 경로. 기본 labs/env.sh(있으면)"
+        },
+        "cwd": {
+          "enum": [
+            "repo",
+            "course",
+            "tmp"
+          ]
+        },
+        "lessons": {
+          "type": "string",
+          "description": "코스 기준 glob. 기본 lessons/[0-9]*.md"
+        },
+        "before_lesson": {
+          "$ref": "#/$defs/command"
+        },
+        "langs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/command"
+          }
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 30
+        },
+        "fail_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "masks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pattern",
+              "replace"
+            ],
+            "properties": {
+              "pattern": {
+                "type": "string"
+              },
+              "replace": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "only": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "이 언어의 블록만 실행(예: [sql]). 기본은 bash + langs의 언어 전부"
+        },
+        "builtin_masks": {
+          "description": "기본 표식(TIME, DATE, UUID, HEX, DUR). true(기본)=전부, false=끔, 배열=그 이름만",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "DATE",
+                  "DUR",
+                  "HEX",
+                  "TIME",
+                  "UUID"
+                ]
+              },
+              "uniqueItems": true
+            }
+          ]
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/command"
+          },
+          "description": "코스 디렉터리에서 실행하는 단위 테스트 명령"
+        },
+        "setup": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/command"
+          },
+          "description": "CI에서 실행 전에 한 번 돌리는 준비 명령(도구 설치 등). 코스 디렉터리에서 실행"
+        }
+      }
+    },
+    "ci": {
+      "enum": [
+        "none",
+        "smoke",
+        "full",
+        "manual"
+      ]
+    },
+    "status": {
+      "$ref": "#/$defs/status"
+    },
+    "lessons": {
+      "type": "object",
+      "description": "강의별로 코스 기본값과 다를 때만. 키는 강의 번호(예: \"07\").",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cost": {
+            "$ref": "#/$defs/cost"
+          },
+          "status": {
+            "$ref": "#/$defs/status"
+          },
+          "ci": {
+            "enum": [
+              "none",
+              "smoke",
+              "full",
+              "manual"
+            ]
+          },
+          "duration": {
+            "$ref": "#/$defs/duration"
+          }
+        }
+      }
+    }
+  }
+}

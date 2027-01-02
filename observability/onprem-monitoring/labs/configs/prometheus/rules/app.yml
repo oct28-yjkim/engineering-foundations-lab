@@ -1,0 +1,23 @@
+groups:
+- name: app.records
+  rules:
+  - record: service:http_requests:rate1m
+    expr: sum by (service) (rate(http_requests_total{job="app"}[1m]))
+  - record: service:http_errors:ratio1m
+    expr: sum by (service) (rate(http_requests_total{job="app", code=~"5.."}[1m])) / sum by (service) (rate(http_requests_total{job="app"}[1m]))
+  - record: service:http_latency_seconds:p99_1m
+    expr: histogram_quantile(0.99, sum by (service, le) (rate(http_request_duration_seconds_bucket{job="app"}[1m])))
+- name: app.alerts
+  rules:
+  - alert: HighErrorRate
+    expr: service:http_errors:ratio1m > 0.05
+    for: 1m
+    labels: {severity: critical}
+    annotations:
+      summary: '{{ $labels.service }} 5xx 비율 {{ $value | humanizePercentage }}'
+  - alert: HighLatencyP99
+    expr: service:http_latency_seconds:p99_1m > 0.5
+    for: 1m
+    labels: {severity: warning}
+    annotations:
+      summary: '{{ $labels.service }} p99 지연 {{ $value | printf "%.2f" }}초'

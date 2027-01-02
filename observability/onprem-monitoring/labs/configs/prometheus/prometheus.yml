@@ -1,0 +1,90 @@
+# prom-a·prom-b 두 대가 같은 파일을 씁니다(HA 쌍). replica 라벨만 환경 변수로 다르게 붙입니다.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    dc: dc1
+    replica: ${PROM_REPLICA}      # Thanos Query가 이 라벨로 두 복제본을 하나로 합칩니다(dedup)
+
+rule_files: [/etc/prometheus/rules/*.yml]
+
+alerting:
+  alert_relabel_configs:
+  - {action: labeldrop, regex: replica}   # 두 Prometheus가 보낸 같은 알림을 Alertmanager가 하나로 보도록
+  alertmanagers:
+  - static_configs: [{targets: ['am-1:9093', 'am-2:9093']}]
+
+scrape_configs:
+# ── 모니터링 시스템 자신 ──────────────────────────────────────────
+- job_name: prometheus
+  static_configs: [{targets: ['localhost:9090']}]
+- job_name: monitoring
+  static_configs:
+  - targets: ['am-1:9093', 'am-2:9093', 'loki:3100', 'tempo:3200', 'alloy:12345', 'otel-collector:8888',
+              'blackbox:9115', 'snmp-exporter:9116', 'json-exporter:7979', 'grafana:3000', 'thanos-query:10902']
+
+# ── 서버: CMDB(HTTP SD)가 대상과 라벨을 알려 줌 ─────────────────────
+- job_name: node
+  http_sd_configs: [{url: 'http://cmdb:8000/sd/node', refresh_interval: 30s}]
+  relabel_configs: &cmdb_labels
+  - {action: labelmap, regex: __meta_cmdb_(.+)}          # __meta_cmdb_rack → rack
+  - {source_labels: [__meta_cmdb_hostname], target_label: instance}   # web-01:9100 → web-01
+- job_name: app
+  http_sd_configs: [{url: 'http://cmdb:8000/sd/app', refresh_interval: 30s}]
+  relabel_configs: *cmdb_labels
+
+# DNS SD 비교용: 'web' 별칭(A 레코드 2개)으로 찾은 대상. 라벨이 없다는 점을 HTTP SD와 비교합니다.
+- job_name: node_dns_demo
+  scrape_interval: 60s
+  dns_sd_configs: [{names: ['web'], type: A, port: 9100, refresh_interval: 30s}]
+
+# ── 네트워크 장비: SNMP (exporter가 대신 장비에 질의) ─────────────────
+- job_name: snmp
+  scrape_interval: 15s
+  file_sd_configs: [{files: ['/etc/prometheus/targets/snmp.json']}]
+  metrics_path: /snmp
+  params: {module: [if_mib, system], auth: [dc1_v3]}
+  relabel_configs: &probe
+  - {source_labels: [__address__], target_label: __param_target}   # 장비 이름 → ?target=
+  - {source_labels: [__param_target], target_label: instance}
+  - {target_label: __address__, replacement: 'snmp-exporter:9116'}
+
+# ── 밖에서 두드려 보기: blackbox ──────────────────────────────────────
+- job_name: blackbox_http
+  file_sd_configs: [{files: ['/etc/prometheus/targets/blackbox-http.json']}]
+  metrics_path: /probe
+  params: {module: [http_health_json]}
+  relabel_configs: &bb
+  - {source_labels: [__address__], target_label: __param_target}
+  - {source_labels: [__param_target], target_label: instance}
+  - {target_label: __address__, replacement: 'blackbox:9115'}
+- job_name: blackbox_icmp
+  file_sd_configs: [{files: ['/etc/prometheus/targets/blackbox-icmp.json']}]
+  metrics_path: /probe
+  params: {module: [icmp]}
+  relabel_configs: *bb
+- job_name: blackbox_tcp
+  file_sd_configs: [{files: ['/etc/prometheus/targets/blackbox-tcp.json']}]
+  metrics_path: /probe
+  params: {module: [tcp_connect]}
+  relabel_configs: *bb
+- job_name: blackbox_dns
+  metrics_path: /probe
+  params: {module: [dns_web01]}
+  static_configs: [{targets: ['127.0.0.11'], labels: {probe: 'docker-dns'}}]   # Compose 내장 DNS 서버
+  relabel_configs: *bb
+
+# ── 하드웨어: BMC Redfish → json_exporter ─────────────────────────────
+- job_name: redfish
+  scrape_interval: 30s
+  file_sd_configs: [{files: ['/etc/prometheus/targets/redfish.json']}]
+  metrics_path: /probe
+  relabel_configs:
+  - {source_labels: [__address__], target_label: __param_target}
+  - {source_labels: [bmc], target_label: instance}            # 대상 URL 대신 BMC 이름으로 표시
+  - {source_labels: [__param_module], target_label: module}
+  - {target_label: __address__, replacement: 'json-exporter:7979'}
+
+# ── 트레이스에서 만든 RED 지표(OTel Collector spanmetrics) ─────────────
+- job_name: otel-spanmetrics
+  static_configs: [{targets: ['otel-collector:8889']}]

@@ -1,0 +1,63 @@
+# Small educational footprint; not a production sizing recommendation.
+router:
+  modelServers:
+    type: vllm
+    protocol: http
+    targetPorts:
+      - number: 8000
+    matchLabels:
+      app: llmd-lab-model
+  inferencePool:
+    failureMode: FailClose
+  extraServicePorts:
+    - name: http
+      port: 8081
+      protocol: TCP
+      targetPort: 8081
+  epp:
+    replicas: 1
+    image:
+      registry: ghcr.io/llm-d
+      repository: llm-d-router-endpoint-picker
+      tag: v1.0.0
+      pullPolicy: IfNotPresent
+    flags:
+      v: 2
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {memory: 1Gi}
+    pluginsConfigFile: lab.yaml
+    pluginsCustomConfig:
+      lab.yaml: |
+        apiVersion: llm-d.ai/v1
+        kind: EndpointPickerConfig
+        plugins:
+        - type: single-profile-handler
+        - type: random-picker
+          parameters:
+            maxNumOfEndpoints: 1
+        schedulingProfiles:
+        - name: default
+          plugins:
+          - pluginRef: random-picker
+  proxy:
+    failOpen: false
+    args:
+      - --service-node
+      - envoy-sidecar
+      - --log-level
+      - warn
+      - --concurrency
+      - "2"
+      - -c
+      - /etc/envoy/envoy.yaml
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {memory: 512Mi}
+  monitoring:
+    prometheus:
+      enabled: false
+      auth:
+        enabled: false
+  tokenizer:
+    enabled: false

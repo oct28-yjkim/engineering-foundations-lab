@@ -1,0 +1,288 @@
+# 온프레미스 모니터링 LAB: 가상 데이터센터 dc1
+#   랙 A: web-01, web-02 ── 스위치 sw-tor-a        랙 B: api-01, db-01 ── 스위치 sw-tor-b
+#   관리망(OOB): 스위치 관리 IP, 서버 BMC(bmc-api-01, bmc-db-01)
+#   모니터링: Prometheus HA 2대 + Thanos, Alertmanager 클러스터 2대, Loki + Alloy, OTel Collector + Tempo, Grafana
+# 실행: source observability/onprem-monitoring/labs/env.sh && lab_up
+name: onprem-lab
+
+x-sim: &sim
+  image: onprem-lab/sim:1.0.0
+  build: {context: ./sim}
+  restart: unless-stopped
+  init: true
+  environment: &simenv
+    SYSLOG_HOST: alloy
+x-server: &server
+  <<: *sim
+  command: [server]
+  tmpfs: ["/data:size=64m"]          # 서버마다 64MB짜리 데이터 디스크(/data) — 디스크 가득 참 훈련용
+
+services:
+  # ── 가상 서버 ─────────────────────────────────────────────────────────
+  web-01:
+    <<: *server
+    hostname: web-01
+    environment: {<<: *simenv, APP_ROLE: web}
+    volumes: [logs-web-01:/var/log/app]
+    networks: {svc: {aliases: [web]}}
+  web-02:
+    <<: *server
+    hostname: web-02
+    environment: {<<: *simenv, APP_ROLE: web}
+    volumes: [logs-web-02:/var/log/app]
+    networks: {svc: {aliases: [web]}}
+  api-01:
+    <<: *server
+    hostname: api-01
+    environment: {<<: *simenv, APP_ROLE: api}
+    volumes: [logs-api-01:/var/log/app]
+    networks: [svc]
+  db-01:
+    <<: *server
+    hostname: db-01
+    environment: {<<: *simenv, SMART_DISKS: "/dev/sda,/dev/sdb", FAKE_TCP_PORT: "5432"}
+    volumes: [logs-db-01:/var/log/app]
+    networks: [svc]
+  web-03:                             # 04 강의(서비스 디스커버리)에서 '새 서버 입고'로 추가
+    <<: *server
+    profiles: [scale]
+    hostname: web-03
+    environment: {<<: *simenv, APP_ROLE: web}
+    volumes: [logs-web-03:/var/log/app]
+    networks: {svc: {aliases: [web]}}
+  loadgen:
+    <<: *sim
+    command: [loadgen]
+    networks: [svc]
+
+  # ── 네트워크 장비(SNMP)와 BMC(Redfish) ─────────────────────────────────
+  sw-tor-a:
+    <<: *sim
+    hostname: sw-tor-a
+    command: [switch]
+    environment: {<<: *simenv, DEVICE: sw-tor-a}
+    volumes: [./snmp:/snmp:ro]
+    networks: [oob]
+  sw-tor-b:
+    <<: *sim
+    hostname: sw-tor-b
+    command: [switch]
+    environment: {<<: *simenv, DEVICE: sw-tor-b}
+    volumes: [./snmp:/snmp:ro]
+    networks: [oob]
+  bmc-db-01:
+    <<: *sim
+    command: [bmc]
+    environment: {<<: *simenv, MANAGED_SERVER: db-01}
+    ports: ["127.0.0.1:8001:8000"]   # 관리망 접속(실무에서는 점프 호스트·VPN 경유)
+    networks: [oob]
+  bmc-api-01:
+    <<: *sim
+    command: [bmc]
+    environment: {<<: *simenv, MANAGED_SERVER: api-01}
+    ports: ["127.0.0.1:8002:8000"]
+    networks: [oob]
+
+  # ── 자산 대장과 알림 수신기 ───────────────────────────────────────────
+  cmdb:
+    <<: *sim
+    command: [cmdb]
+    volumes: [./configs/cmdb:/data]
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [svc]
+  notify:
+    <<: *sim
+    command: [notify]
+    ports: ["127.0.0.1:9099:9099"]
+    networks: [svc]
+
+  # ── 메트릭: Prometheus HA 쌍 + exporter ───────────────────────────────
+  prom-a: &prom
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    environment: {PROM_REPLICA: a}
+    command: &promargs
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --storage.tsdb.path=/prometheus
+    - --storage.tsdb.retention.time=2d
+    - --storage.tsdb.min-block-duration=5m     # 학습용: 블록을 5분마다 만들어 Thanos 업로드를 빨리 봄(기본 2h)
+    - --storage.tsdb.max-block-duration=5m
+    - --web.enable-lifecycle                   # POST /-/reload 로 설정 다시 읽기
+    - --enable-feature=exemplar-storage
+    volumes: [./configs/prometheus:/etc/prometheus:ro, prom-a-data:/prometheus]
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [svc, oob]
+  prom-b:
+    <<: *prom
+    environment: {PROM_REPLICA: b}
+    volumes: [./configs/prometheus:/etc/prometheus:ro, prom-b-data:/prometheus]
+    ports: ["127.0.0.1:9091:9090"]
+  blackbox:
+    image: prom/blackbox-exporter:v0.30.0
+    restart: unless-stopped
+    command: [--config.file=/etc/blackbox/blackbox.yml]
+    volumes: [./configs/blackbox:/etc/blackbox:ro]
+    ports: ["127.0.0.1:9115:9115"]
+    networks: [svc, oob]
+  snmp-exporter:
+    image: prom/snmp-exporter:v0.31.0
+    restart: unless-stopped
+    command: [--config.file=/etc/snmp_exporter/snmp.yml, --config.file=/etc/snmp_exporter/auth.yml]
+    volumes: [./configs/snmp/auth.yml:/etc/snmp_exporter/auth.yml:ro]
+    ports: ["127.0.0.1:9116:9116"]
+    networks: [oob, svc]
+  json-exporter:
+    image: prometheuscommunity/json-exporter:v0.8.0
+    restart: unless-stopped
+    command: [--config.file=/etc/json_exporter/redfish.yml]
+    volumes: [./configs/json-exporter:/etc/json_exporter:ro]
+    ports: ["127.0.0.1:7979:7979"]
+    networks: [oob, svc]
+
+  # ── 장기 보관·HA: Thanos ──────────────────────────────────────────────
+  sidecar-a: &sidecar
+    image: thanosio/thanos:v0.42.5
+    restart: unless-stopped
+    user: "0"                          # 학습 편의: 공유 볼륨 권한 문제를 피함
+    command: [sidecar, --tsdb.path=/prometheus, --prometheus.url=http://prom-a:9090,
+              --objstore.config-file=/etc/thanos/objstore.yml, --grpc-address=0.0.0.0:10901, --http-address=0.0.0.0:10902]
+    volumes: [prom-a-data:/prometheus, objstore:/objstore, ./configs/thanos:/etc/thanos:ro]
+    networks: [svc]
+  sidecar-b:
+    <<: *sidecar
+    command: [sidecar, --tsdb.path=/prometheus, --prometheus.url=http://prom-b:9090,
+              --objstore.config-file=/etc/thanos/objstore.yml, --grpc-address=0.0.0.0:10901, --http-address=0.0.0.0:10902]
+    volumes: [prom-b-data:/prometheus, objstore:/objstore, ./configs/thanos:/etc/thanos:ro]
+  thanos-store:
+    <<: *sidecar
+    command: [store, --data-dir=/tmp/store, --objstore.config-file=/etc/thanos/objstore.yml, --sync-block-duration=1m,
+              --grpc-address=0.0.0.0:10901, --http-address=0.0.0.0:10902]
+    volumes: [objstore:/objstore, ./configs/thanos:/etc/thanos:ro]
+  thanos-compactor:
+    <<: *sidecar
+    command: [compact, --wait, --data-dir=/tmp/compact, --objstore.config-file=/etc/thanos/objstore.yml,
+              --retention.resolution-raw=30d, --retention.resolution-5m=180d, --retention.resolution-1h=2y,
+              --http-address=0.0.0.0:10902]
+    volumes: [objstore:/objstore, ./configs/thanos:/etc/thanos:ro]
+  thanos-query:
+    image: thanosio/thanos:v0.42.5
+    restart: unless-stopped
+    command: [query, --http-address=0.0.0.0:10902, --grpc-address=0.0.0.0:10901,
+              --endpoint=sidecar-a:10901, --endpoint=sidecar-b:10901, --endpoint=thanos-store:10901,
+              --query.replica-label=replica]
+    ports: ["127.0.0.1:10902:10902"]
+    networks: [svc]
+
+  # ── 알림: Alertmanager 클러스터 2대 ───────────────────────────────────
+  am-1: &am
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager,
+              --cluster.listen-address=0.0.0.0:9094, --cluster.peer=am-2:9094]
+    volumes: [./configs/alertmanager:/etc/alertmanager:ro]
+    ports: ["127.0.0.1:9093:9093"]
+    networks: [svc]
+  am-2:
+    <<: *am
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager,
+              --cluster.listen-address=0.0.0.0:9094, --cluster.peer=am-1:9094]
+    ports: ["127.0.0.1:9094:9093"]
+
+  # ── 로그: Loki + Alloy ────────────────────────────────────────────────
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command: [-config.file=/etc/loki/loki.yaml]
+    volumes: [./configs/loki/loki.yaml:/etc/loki/loki.yaml:ro, ./configs/loki/rules:/etc/loki/rules:ro, loki-data:/loki]
+    ports: ["127.0.0.1:3100:3100"]
+    networks: [svc]
+  alloy:
+    image: grafana/alloy:v1.22.0
+    restart: unless-stopped
+    command: [run, /etc/alloy/config.alloy, --storage.path=/var/lib/alloy/data, --server.http.listen-addr=0.0.0.0:12345]
+    volumes:
+    - ./configs/alloy/config.alloy:/etc/alloy/config.alloy:ro
+    - logs-web-01:/hostlogs/web-01:ro
+    - logs-web-02:/hostlogs/web-02:ro
+    - logs-web-03:/hostlogs/web-03:ro
+    - logs-api-01:/hostlogs/api-01:ro
+    - logs-db-01:/hostlogs/db-01:ro
+    ports: ["127.0.0.1:12345:12345"]
+    networks: [svc, oob]
+
+  # ── 트레이스: OTel Collector + Tempo ──────────────────────────────────
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    restart: unless-stopped
+    command: [--config=/etc/otelcol/config.yaml]
+    volumes: [./configs/otelcol/config.yaml:/etc/otelcol/config.yaml:ro]
+    networks: [svc]
+  tempo:
+    image: grafana/tempo:3.1.1
+    restart: unless-stopped
+    user: "0"
+    command: [-target=all, -config.file=/etc/tempo.yaml]
+    volumes: [./configs/tempo/tempo.yaml:/etc/tempo.yaml:ro, tempo-data:/var/tempo]
+    ports: ["127.0.0.1:3200:3200"]
+    networks: [svc]
+
+  # ── 시각화 ────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: lab-admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes: [./configs/grafana/provisioning:/etc/grafana/provisioning:ro, ./configs/grafana/dashboards:/var/lib/grafana/dashboards:ro]
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [svc]
+
+  # ── 비교용 설치형 대안: Zabbix 8.0 LTS (09 강의, profile zabbix) ─────────
+  zbx-db:
+    image: postgres:18.7-alpine
+    profiles: [zabbix]
+    restart: unless-stopped
+    environment: {POSTGRES_USER: zabbix, POSTGRES_PASSWORD: zabbix, POSTGRES_DB: zabbix}
+    volumes: [zbx-db:/var/lib/postgresql]
+    networks: [svc]
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:alpine-8.0.0
+    profiles: [zabbix]
+    restart: unless-stopped
+    environment: {DB_SERVER_HOST: zbx-db, POSTGRES_USER: zabbix, POSTGRES_PASSWORD: zabbix, POSTGRES_DB: zabbix}
+    depends_on: [zbx-db]
+    networks: [svc, oob]
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-8.0.0
+    profiles: [zabbix]
+    restart: unless-stopped
+    environment: {ZBX_SERVER_HOST: zabbix-server, DB_SERVER_HOST: zbx-db, POSTGRES_USER: zabbix,
+                  POSTGRES_PASSWORD: zabbix, POSTGRES_DB: zabbix, PHP_TZ: Asia/Seoul}
+    depends_on: [zabbix-server]
+    ports: ["127.0.0.1:8081:8080"]
+    networks: [svc]
+  zabbix-agent-web-01:               # web-01 서버에 설치한 에이전트(같은 네트워크 네임스페이스를 공유)
+    image: zabbix/zabbix-agent2:alpine-8.0.0
+    profiles: [zabbix]
+    restart: unless-stopped
+    network_mode: "service:web-01"
+    environment: {ZBX_HOSTNAME: web-01, ZBX_SERVER_HOST: zabbix-server, ZBX_ACTIVE_ALLOW: "true"}
+
+networks:
+  svc: {}    # 서비스망: 서버·앱 트래픽
+  oob: {}    # 관리망(Out-of-Band): 스위치 관리 IP·BMC
+
+volumes:
+  prom-a-data: {}
+  prom-b-data: {}
+  objstore: {}
+  loki-data: {}
+  tempo-data: {}
+  logs-web-01: {}
+  logs-web-02: {}
+  logs-web-03: {}
+  logs-api-01: {}
+  logs-db-01: {}
+  zbx-db: {}

@@ -1,0 +1,21 @@
+#!/usr/bin/env bpftrace
+// 파일 열기(openat)를 결과(fd 또는 오류 번호)와 함께 출력합니다.
+// 실행: bt opens.bt   (bt 함수는 labs/env.sh)
+
+BEGIN { printf("%-8s %-7s %-16s %4s %s\n", "TIME(ms)", "PID", "COMM", "RET", "PATH"); }
+
+tracepoint:syscalls:sys_enter_openat
+{
+  @path[tid] = args.filename;   // 진입 시 경로 포인터를 스레드별로 저장
+}
+
+tracepoint:syscalls:sys_exit_openat
+/@path[tid]/
+{
+  // ret >= 0 이면 fd 번호, 음수면 -errno (-2 = ENOENT 파일 없음, -13 = EACCES 권한 없음)
+  printf("%-8d %-7d %-16s %4d %s\n", elapsed / 1000000, pid, comm, args.ret, str(@path[tid]));
+  if (args.ret < 0) { @errors[comm, args.ret] = count(); }
+  delete(@path[tid]);
+}
+
+END { clear(@path); printf("\n실패한 열기 (프로세스, 오류 번호):\n"); }

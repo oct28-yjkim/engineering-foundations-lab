@@ -1,0 +1,41 @@
+# KEDA ScaledObject: 대기열 깊이(1차)와 p95 지연(2차)으로 replica 수를 정합니다.
+# 튜토리얼 'vLLM 모니터링' 5절의 예시를 로컬 Prometheus 주소와 가짜 vLLM에 맞췄습니다.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: fake-vllm
+  namespace: serving
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: fake-vllm
+  minReplicaCount: 1
+  maxReplicaCount: 4
+  pollingInterval: 10
+  cooldownPeriod: 60
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 30
+          policies: [{ type: Pods, value: 2, periodSeconds: 60 }]
+        scaleDown:
+          stabilizationWindowSeconds: 120     # 실서비스는 300초 이상 (GPU Pod 기동이 느림)
+          policies: [{ type: Pods, value: 1, periodSeconds: 60 }]
+  triggers:
+    # 1차: 대기 중인 요청 수 (demand signal). AverageValue = 전체 합 ÷ replica 수와 비교
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: http://prometheus-server.monitoring.svc:80
+        query: sum(vllm:num_requests_waiting{model_name="fake-llm"}) or vector(0)
+        threshold: "4"
+        activationThreshold: "1"
+    # 2차: p95 종단 지연 (SLO 안전장치, 초)
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: http://prometheus-server.monitoring.svc:80
+        query: histogram_quantile(0.95, sum(rate(vllm:e2e_request_latency_seconds_bucket[1m])) by (le)) or vector(0)
+        threshold: "1.5"

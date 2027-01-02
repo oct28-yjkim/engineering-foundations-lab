@@ -1,0 +1,40 @@
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: centroid
+  namespace: kubeflow-user-example-com
+  annotations:
+    serving.kserve.io/deploymentMode: Standard
+spec:
+  predictor:
+    minReplicas: 1
+    maxReplicas: 1
+    containers:
+      - name: kserve-container
+        image: python:3.11.14-slim
+        command: [python, /app/serve.py, --model, /model/model.json, --host, "0.0.0.0", --port, "8080"]
+        ports:
+          - containerPort: 8080
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: "1", memory: 512Mi}
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          seccompProfile:
+            type: RuntimeDefault
+        readinessProbe:
+          httpGet: {path: /v1/models/centroid, port: 8080}
+          initialDelaySeconds: 2
+        volumeMounts:
+          - {name: app, mountPath: /app, readOnly: true}
+          - {name: model, mountPath: /model, readOnly: true}
+    volumes:
+      - name: app
+        configMap: {name: centroid-code}
+      - name: model
+        configMap: {name: centroid-model}

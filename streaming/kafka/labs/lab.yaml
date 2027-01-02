@@ -1,0 +1,45 @@
+# streaming/kafka LAB 메타데이터 — 규격: foundations/lab-standard.md
+schema: 1
+title: "Kafka"
+lifecycle: stable          # draft | beta | stable | deprecated | retired
+runtime: compose            # none | cli | python | docker | compose | kind | vm | cloud
+platforms: [ubuntu-24.04, al2023]
+requires: [bash, docker, jq]
+cost:
+  tier: free               # free | api | cloud | gpu
+  estimate: "$0"
+duration: {setup: 3m, lesson: 20m}
+entry:
+  up: "lab_up"
+  down: "lab_down"
+  check: "lab_check"
+runner:
+  timeout: 1200
+  # 실행마다 바뀌는 리더·복제본 번호와 ID를 가립니다. Isr·Replicas는 개수만 비교(N,N,N).
+  masks:
+    - {pattern: "TopicId: [A-Za-z0-9_-]{22}", replace: "TopicId: <ID>"}
+    - {pattern: "(LeaderId|LeaderEpoch|HighWatermark|MaxFollowerLag|MaxFollowerLagTimeMs):\\s+-?\\d+", replace: "\\1: N"}
+    - {pattern: "Leader: -?\\d+", replace: "Leader: N"}
+    - {pattern: "(Replicas|Isr): \\d,\\d,\\d\\b", replace: "\\1: N,N,N"}
+    - {pattern: "(Replicas|Isr): \\d,\\d\\b", replace: "\\1: N,N"}
+    - {pattern: "(Replicas|Isr): \\d\\b", replace: "\\1: N"}
+    - {pattern: "(appuser appuser)\\s+\\d+", replace: "\\1 <BYTES>"}   # segment 크기는 배치 묶임에 따라 실행마다 수십 바이트 다름
+    - {pattern: "size=\\d{6,}", replace: "size=<BYTES>"}
+    - {pattern: "(CreateTime|crc|LastTimestamp|CurrentTransactionStartTimeMs): \\d+", replace: "\\1: <N>"}
+    - {pattern: "producerId: \\d+", replace: "producerId: <PID>"}
+    - {pattern: "kafka-\\d:19092\\s+\\(\\d\\)", replace: "kafka-N:19092 (N)"}
+    - {pattern: "리더: kafka-\\d / 남는 노드: kafka-\\d, kafka-\\d", replace: "리더: kafka-N / 남는 노드: kafka-N, kafka-N"}
+    - {pattern: "\"leaderId\":\\d+,\"leaderEpoch\":\\d+,\"votedId\":-?\\d+", replace: "\"leaderId\":N,\"leaderEpoch\":N,\"votedId\":N"}
+    # describe --replication 행: 노드 번호·offset·시각은 가리고 역할(Leader/Follower)과 -1(멈춘 노드)만 비교
+    - {pattern: "(?m)^\\d\\s+(?:<HEX>|A{22})\\s+-1\\s+\\d+\\s+-1\\s+-1\\s+(\\w+)", replace: "N <DIR> -1 <LAG> -1 -1 \\1"}
+    - {pattern: "(?m)^\\d\\s+(?:<HEX>|A{22})\\s+\\d+\\s+\\d+\\s+\\d+\\s+\\d+\\s+(\\w+)", replace: "N <DIR> <LEO> <LAG> <TS> <TS> \\1"}
+    - {pattern: "node \\d (Leader|Follower) lag=\\d+", replace: "node N \\1 lag=N"}
+    - {pattern: "kafka-\\d:19092 \\(id: \\d ", replace: "kafka-N:19092 (id: N "}
+ci: full                 # none | smoke | full | manual
+status:
+  level: normal-verified      # design | record-analysis | normal-verified | incident-reproduced | recovery-verified
+  verified_at: 2026-12-06
+  verified_on: "Ubuntu 24.04, Docker 29.9, apache/kafka 4.3.1 3노드"
+  verified_by: manual
+  review_by: 2027-06-04
+  notes: "python3 scripts/lab_run.py streaming/kafka 전체 통과(약 13분)"

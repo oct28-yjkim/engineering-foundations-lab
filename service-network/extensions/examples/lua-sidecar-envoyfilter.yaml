@@ -1,0 +1,38 @@
+# Sidecar-only teaching example. Requires netlab/app=echo and inbound HTTP 8080.
+# Apply only ONE Lua example at a time. See ../02-lua-handlers.md.
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: netlab-lua-hooks
+  namespace: netlab
+spec:
+  workloadSelector:
+    labels:
+      app: echo
+  configPatches:
+  - applyTo: HTTP_FILTER
+    match:
+      context: SIDECAR_INBOUND
+      listener:
+        portNumber: 8080
+        filterChain:
+          filter:
+            name: envoy.filters.network.http_connection_manager
+            subFilter:
+              name: envoy.filters.http.router
+    patch:
+      operation: INSERT_BEFORE
+      value:
+        name: envoy.filters.http.lua
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua
+          clear_route_cache: false
+          defaultSourceCode:
+            inlineString: |
+              function envoy_on_request(handle)
+                handle:headers():replace("x-netlab-request", "lua-v1")
+              end
+
+              function envoy_on_response(handle)
+                handle:headers():replace("x-netlab-response", "lua-v1")
+              end

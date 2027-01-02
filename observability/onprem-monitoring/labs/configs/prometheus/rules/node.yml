@@ -1,0 +1,44 @@
+groups:
+- name: node.records
+  rules:
+  # USE 방법: 사용률(Utilisation)·포화(Saturation)·오류(Errors)
+  - record: instance:node_cpu_utilisation:rate5m
+    expr: 1 - avg without (cpu, mode) (rate(node_cpu_seconds_total{job="node", mode="idle"}[5m]))
+  - record: instance:node_memory_utilisation:ratio
+    expr: 1 - node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"}
+  - record: instance:node_network_receive_bytes:rate1m
+    expr: sum without (device) (rate(node_network_receive_bytes_total{job="node", device!="lo"}[1m]))
+- name: node.alerts
+  rules:
+  - alert: InstanceDown
+    expr: up{job="node"} == 0
+    for: 2m        # SwitchDown(30s)보다 길게: 원인 알림이 먼저 firing이어야 억제(inhibit)가 동작
+    labels: {severity: critical}
+    annotations:
+      summary: '{{ $labels.instance }} node_exporter 응답 없음 (rack {{ $labels.rack }}, {{ $labels.switch }} {{ $labels.switch_port }})'
+  - alert: DataDiskAlmostFull
+    expr: node_filesystem_avail_bytes{job="node", mountpoint="/data"} / node_filesystem_size_bytes{job="node", mountpoint="/data"} < 0.15
+    for: 1m
+    labels: {severity: critical}
+    annotations:
+      summary: '{{ $labels.instance }} /data 남은 공간 {{ $value | humanizePercentage }}'
+  - alert: DataDiskWillFillIn1h
+    expr: |
+      predict_linear(node_filesystem_avail_bytes{job="node", mountpoint="/data"}[10m], 3600) < 0
+      and node_filesystem_avail_bytes{job="node", mountpoint="/data"} / node_filesystem_size_bytes{job="node", mountpoint="/data"} < 0.6
+    for: 2m
+    labels: {severity: warning}
+    annotations:
+      summary: '{{ $labels.instance }} /data 가 지금 속도면 1시간 안에 가득 참'
+  - alert: BackupStale
+    expr: time() - backup_last_success_timestamp_seconds > 26 * 3600
+    for: 1m
+    labels: {severity: warning}
+    annotations:
+      summary: '{{ $labels.instance }} 마지막 백업 성공이 {{ $value | humanizeDuration }} 전'
+  - alert: SmartDiskUnhealthy
+    expr: smartmon_device_smart_healthy == 0
+    for: 1m
+    labels: {severity: critical}
+    annotations:
+      summary: '{{ $labels.instance }} {{ $labels.disk }} SMART 이상 — 교체 준비'

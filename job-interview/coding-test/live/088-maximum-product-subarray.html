@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src blob:; connect-src https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://cdn.jsdelivr.net">
+<title>Python 실습 · Engineering Foundations Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#e5edf9;background:#152139}
+header,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px}
+header{border-bottom:1px solid #344258}strong{margin-right:auto}button{cursor:pointer;border:1px solid #52627e;border-radius:7px;padding:8px 10px;background:#22314c;color:inherit;font:600 14px system-ui}button:hover{border-color:white}
+button:disabled{opacity:.55;cursor:default}#run{background:#83f2cf;color:#0a3b36;border-color:transparent}
+textarea,.CodeMirror{font:15px/1.65 Consolas,monospace!important;height:284px!important;width:100%;tab-size:4}
+textarea{background:#1c2333;color:#eef3ff;padding:12px;border:none;resize:none;white-space:pre}
+footer{border-top:1px solid #344258}small{font-size:13px;color:#c2d3ec}pre{margin:0;padding:12px;background:#10192c;white-space:pre-wrap;overflow-wrap:anywhere;max-height:144px;overflow:auto;font:14px/1.55 monospace}
+[data-state="ok"]{color:#83f2cf}[data-state="error"]{color:#ffbca8}
+details{padding:8px 12px}summary{cursor:pointer}details pre{max-height:none}
+</style>
+<header><strong>Python 3 · 라이브 에디터</strong><button id="sample">풀이 예시</button><button id="reset">초기화</button><button id="undo" disabled>복원</button></header>
+<textarea id="code" aria-label="Python 풀이" spellcheck="false" autocapitalize="off" wrap="off"></textarea>
+<footer><button id="run">▶ 테스트 실행</button><button id="stop" disabled>중지</button><small>Ctrl / ⌘ + Enter · 실행 제한 5초</small></footer>
+<pre id="out" role="status">코드를 작성한 뒤 실행하세요. 처음 실행할 때 Python을 다운로드합니다.</pre>
+<details><summary>테스트와 보조 코드 보기</summary><pre id="tests"></pre></details>
+<script>
+const data={"start": "class Solution:\n\n    def maxProduct(self, nums):\n        pass\n", "solution": "class Solution:\n    def maxProduct(self, nums):\n        lo = hi = best = nums[0]\n        for i in range(1, len(nums)):\n            x = nums[i]\n            choices = (x, x*lo, x*hi)\n            lo, hi = min(choices), max(choices)\n            best = max(best, hi)\n        return best\n", "setup": "", "tests": "if __name__ == \"__main__\":\n    s = Solution().maxProduct\n    assert s([-2,3,-4]) == 24\n    assert s([-2,0,-1]) == 0\n    assert s([-7]) == -7\n    print(\"OK 152\")"};
+const $=id=>document.getElementById(id), field=$('code');
+let editor, worker, timer, url, backup;
+field.value=data.start;
+$('tests').textContent=data.setup+'\n'+data.tests;
+const get=()=>editor?editor.getValue():field.value;
+function message(text,state=''){
+  $('out').textContent=text;
+  $('out').dataset.state=state;
+  $('out').scrollTop=$('out').scrollHeight;
+}
+function cancel(){
+  clearTimeout(timer);
+  if(worker)worker.terminate();
+  if(url)URL.revokeObjectURL(url);
+  worker=url=null;
+  $('run').disabled=false;
+  $('stop').disabled=true;
+}
+function changed(){
+  cancel();
+  message('코드가 변경되었습니다. 테스트를 실행하세요.');
+}
+function replace(value){
+  backup=get();
+  $('undo').disabled=false;
+  if(editor)editor.setValue(value);
+  else field.value=value;
+  changed();
+}
+$('sample').onclick=()=>replace(data.solution);
+$('reset').onclick=()=>replace(data.start);
+$('undo').onclick=()=>replace(backup);
+$('stop').onclick=()=>{cancel();message('실행을 중지했습니다.')};
+field.oninput=changed;
+field.onkeydown=e=>{
+  if(e.key==='Tab'&&!e.shiftKey){
+    e.preventDefault();
+    field.setRangeText('    ',field.selectionStart,field.selectionEnd,'end');
+    changed();
+  }
+};
+function pythonWorker(){
+  onmessage=async({data})=>{
+    let output='';
+    const log=line=>{if(output.length<5000)output+=(line+'\n').slice(0,5000-output.length)};
+    try{
+      const indexURL='https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+      importScripts(indexURL+'pyodide.js');
+      const py=await loadPyodide({indexURL,stdout:log,stderr:log});
+      postMessage({kind:'ready'});
+      py.globals.set('_student',data.code);
+      py.globals.set('_helpers',data.setup);
+      py.globals.set('_checks',data.tests);
+      py.runPython(`import linecache
+scope = {"__name__": "__main__"}
+for name, src in [("helpers.py", _helpers), ("solution.py", _student), ("tests.py", _checks)]:
+    linecache.cache[name] = (len(src), None, src.splitlines(True), name)
+    exec(compile(src, name, "exec"), scope)
+`);
+      postMessage({kind:'ok',text:output});
+    }catch(e){
+      postMessage({kind:'error',text:output+String(e).slice(-2200)});
+    }
+  };
+}
+function run(){
+  cancel();
+  let ready=false;
+  const finish=(text,state)=>{cancel();message(text,state)};
+  try{
+    message('Python 준비 중… 처음에는 다운로드에 시간이 걸릴 수 있습니다.');
+    url=URL.createObjectURL(new Blob(['('+pythonWorker.toString()+')()'],{type:'text/javascript'}));
+    worker=new Worker(url);
+    $('run').disabled=true;
+    $('stop').disabled=false;
+    timer=setTimeout(()=>finish('Python을 불러오지 못했습니다. 네트워크를 확인하고 다시 실행하세요.','error'),60000);
+    worker.onmessage=({data:r})=>{
+      if(r.kind==='ready'){
+        ready=true;
+        clearTimeout(timer);
+        timer=setTimeout(()=>finish('5초 초과 · 반복문과 재귀 종료 조건을 확인하세요.','error'),5000);
+        message('테스트 실행 중…');
+      }else if(r.kind==='ok')finish('✓ 제공된 테스트 통과\n'+r.text,'ok');
+      else finish((ready?'테스트 실패\n':'Python 로딩 실패 · CDN 연결을 확인하세요.\n')+r.text,'error');
+    };
+    worker.onerror=e=>finish(e.message||'브라우저에서 실행이 차단되었습니다.','error');
+    worker.postMessage({code:get(),setup:data.setup,tests:data.tests});
+  }catch(e){finish(String(e),'error')}
+}
+$('run').onclick=run;
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}
+},true);
+const base='https://cdn.jsdelivr.net/npm/codemirror@5.65.16/';
+for(const path of ['lib/codemirror.css','theme/material-darker.css']){
+  const link=document.createElement('link');
+  link.rel='stylesheet';link.href=base+path;document.head.append(link);
+}
+function script(path,done){
+  const s=document.createElement('script');s.src=base+path;s.onload=done;document.head.append(s);
+}
+script('lib/codemirror.js',()=>script('mode/python/python.js',()=>{
+  editor=CodeMirror.fromTextArea(field,{
+    mode:'python',theme:'material-darker',lineNumbers:true,indentUnit:4,tabSize:4,
+    extraKeys:{Tab:cm=>cm.somethingSelected()?cm.indentSelection('add'):cm.replaceSelection('    ')}
+  });
+  editor.on('change',changed);
+}));
+</script>
+</html>

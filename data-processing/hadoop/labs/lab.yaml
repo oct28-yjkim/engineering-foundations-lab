@@ -1,0 +1,46 @@
+# data-processing/hadoop LAB 메타데이터 — 규격: foundations/lab-standard.md
+schema: 1
+title: "Hadoop"
+lifecycle: beta            # draft | beta | stable | deprecated | retired
+runtime: compose           # none | cli | python | docker | compose | kind | vm | cloud
+platforms: [ubuntu-24.04]
+requires: [bash, docker, curl, jq]
+cost:
+  tier: free               # free | api | cloud | gpu
+  estimate: "$0"
+  notes: "로컬 Docker 기본 컨테이너 7개(메모리 약 6GB). 06강에서만 spark-dist가 잠시 실행됨. 관리형 대안(Amazon EMR) 비용은 README의 '비용' 절"
+duration: {setup: 2m, lesson: 6m}
+entry:
+  up: "lab_up"
+  down: "lab_down"
+  check: "lab_check"
+runner:
+  timeout: 900
+  # 실행마다 바뀌는 ID·주소·임의 배치를 가린다. 랙 정책상 결정적인 값(worker3=/rack2의 복제본 수)은 그대로 비교.
+  masks:
+    - {pattern: "application_\\d+_\\d+", replace: "application_<ID>"}
+    - {pattern: "job_\\d+_\\d+", replace: "job_<ID>"}
+    - {pattern: "container_\\d+_\\d+_\\d+_\\d+", replace: "container_<ID>"}
+    - {pattern: "attempt_\\d+_\\d+_([mr])_(\\d+)_(\\d+)", replace: "attempt_<ID>_\\1_\\2_\\3"}
+    - {pattern: "BP-\\d+-[\\d.]+-\\d+", replace: "BP-<POOL>"}
+    - {pattern: "blk_\\d+(_\\d+)?", replace: "blk_<ID>"}
+    - {pattern: "CID-[0-9a-f-]+", replace: "CID-<ID>"}
+    - {pattern: "172\\.\\d+\\.\\d+\\.\\d+", replace: "<IP>"}
+    # 복제 2개 중 /rack1 쪽은 worker1·worker2 중 임의 선택(랙 정책상 /rack2 = worker3는 고정)
+    - {pattern: "worker[12]\\(/rack1\\)", replace: "worker1|2(/rack1)"}
+    - {pattern: "노드별 복제본: (?:worker[12]=\\d+ )*worker3", replace: "노드별 복제본: … worker3"}
+    - {pattern: "(In Service|Decommissioned|Decommission In Progress)\\s+블록 \\d+", replace: "\\1 블록 N"}
+    # 전체(/) 블록 수는 앞 강의 실행 이력(로그 모으기 파일 등)에 따라 달라짐
+    - {pattern: "(상태 \\w+ \\| 블록) \\d+", replace: "\\1 N"}
+checks:
+  unit:
+    - "python3 -B -m unittest discover -s labs -p 'test_*.py'"
+ci: full                   # none | smoke | full | manual
+status:
+  level: recovery-verified # design | record-analysis | normal-verified | incident-reproduced | recovery-verified
+  verified_at: 2026-12-09
+  verified_on: "Ubuntu 24.04, Docker 29.9, apache/hadoop:3.5.0, apache/spark:4.3.0-java17"
+  verified_by: manual
+  review_by: 2027-06-07
+  evidence: "labs/validation.md"
+  notes: "강의 00~07 bash 블록 전부 실측. 노드 손실 재복제·손상 복제본 복구 멈춤과 복구·디커미션 포함. HA(JournalNode·ZKFC)·Kerberos는 범위 밖"

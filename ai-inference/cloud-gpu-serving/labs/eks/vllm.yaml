@@ -1,0 +1,48 @@
+# 02 강의 EKS 경로: 실제 vLLM (Qwen3-0.6B, L4 한 장). replica 하나 = GPU 한 장 = g6.xlarge 한 대.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm
+  namespace: serving
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: vllm }
+  template:
+    metadata:
+      labels: { app: vllm }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.34.0
+          args: ["--model", "Qwen/Qwen3-0.6B", "--served-model-name", "lab-model",
+                 "--max-model-len", "4096", "--gpu-memory-utilization", "0.90"]
+          ports: [{ containerPort: 8000 }]
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 5
+            failureThreshold: 120          # 이미지 pull + 모델 다운로드 + CUDA graph 캡처 (최대 10분)
+          resources:
+            limits: { nvidia.com/gpu: 1 }
+            requests: { cpu: "2", memory: 12Gi }
+          volumeMounts: [{ name: shm, mountPath: /dev/shm }]
+      volumes:
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: 2Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm
+  namespace: serving
+spec:
+  selector: { app: vllm }
+  ports: [{ port: 8000, targetPort: 8000 }]
