@@ -28,6 +28,8 @@ Explore systems, databases, networks and AI through worked examples.
 
 ## 새로 올라온 글
 
+- [가상 서점 장애 진단 8편 / Eight bookstore incidents](job-interview/systems/README.md) · [간헐적인 502 / Intermittent 502s](job-interview/systems/posts/01-gateway.md) · [실습과 검증 / Labs and results](job-interview/systems/labs/validation.md)
+
 - [서점으로 배우는 시스템 디자인 30강 / System Design](job-interview/system-design/course/README.md) · [회선 용량 계산 / Bandwidth](job-interview/system-design/course/studio.html#lab-3) · [파드 장애 실습 / Zone failure](job-interview/system-design/course/studio.html#lab-6)
 
 - [AI 시스템 핵심 15선 / 15 AI systems concepts](ai-agents/ai-engineering/ai-systems-15.md) · [추천 학습 순서 / Reading order](ai-agents/ai-engineering/ai-systems-15.md#route) · [무료 서점 실습 / Free bookstore exercises](ai-agents/ai-engineering/ai-systems-15.md#practice)

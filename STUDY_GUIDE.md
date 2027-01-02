@@ -246,6 +246,7 @@ MLOps는 학습한 모델을 서비스에 연결하고, 같은 조건으로 다�
 | [SQL Test](job-interview/sql-test/README.md) | [부서별 급여 3위가 두 명이면 몇 명을 뽑을까요?](job-interview/sql-test/posts/01-top-three.md) | SQLite |
 | [System Design](job-interview/system-design/README.md) | [주문 알림을 재시도하면 같은 문자가 두 번 갈까요?](job-interview/system-design/posts/01-notifications.md) | 종이와 펜 |
 | [기술 면접](job-interview/technical/README.md) | [인덱스가 있는데도 왜 전체 행을 읽을까요?](job-interview/technical/posts/01-index.md) | SQLite |
+| [가상 서점 장애 진단](job-interview/systems/README.md) | [주문 조회가 가끔 502를 반환하는 이유는?](job-interview/systems/posts/01-gateway.md) | 브라우저 / Browser · Linux, Python 3, Docker Compose 선택 / Optional |
 | [실전 면접 복기](job-interview/review/README.md) | [틀린 풀이를 다음 면접에서 어떻게 고칠까요?](job-interview/review/posts/01-counterexample.md) | 예시와 복기 양식 |
 
 ## 서비스 배포와 운영 자동화

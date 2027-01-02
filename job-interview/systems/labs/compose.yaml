@@ -1,0 +1,33 @@
+services:
+  resolver:
+    image: python:3.12.10-slim-bookworm
+    profiles: [dns]
+    command: ["sleep", "600"]
+  gateway:
+    image: nginx:1.28.0-alpine
+    ports:
+      - "127.0.0.1::8080"
+    depends_on: [fpm]
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+  fpm:
+    image: php:8.4.12-fpm-alpine
+    volumes:
+      - ./pool.conf:/usr/local/etc/php-fpm.d/zzz-bookshop.conf:ro
+      - ./order.php:/lab/order.php:ro
+  db:
+    image: mysql:8.4.4
+    profiles: [sql]
+    network_mode: none
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: practice
+      MYSQL_USER: learner
+      MYSQL_PASSWORD: local-only
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -ulearner -plocal-only -Dpractice -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
