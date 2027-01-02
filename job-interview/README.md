@@ -4,6 +4,8 @@
 
 ## 분야별 연습
 
+[심화 시스템 디자인 70강 / Advanced System Design](system-design/advanced/README.md) · [장애 실험 15개 / Labs](system-design/advanced/studio.html) · [시니어 면접 10세트 / Cases](system-design/advanced/studio.html#case-1)
+
 [가상 서점 장애 진단 8편 / Eight bookstore incidents](systems/README.md) · [첫 질문 / First question](systems/posts/01-gateway.md)
 
 [시스템 디자인 기초 30강 / System Design](system-design/course/README.md) · [브라우저 실습 / Interactive labs](system-design/course/studio.html)

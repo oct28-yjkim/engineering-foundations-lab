@@ -1,5 +1,7 @@
 # System Design
 
+[심화 시스템 디자인 70강 / Advanced System Design](advanced/README.md) · [장애 실험 15개 / Labs](advanced/studio.html) · [시니어 면접 10세트 / Cases](advanced/studio.html#case-1)
+
 [기초부터 배우는 30강 / 30 lessons](course/README.md) · [계산 실습 10개 / Labs](course/studio.html) · [영어 모의 면접 / English mocks](course/studio.html#mock-1)
 
 <!-- reading:start -->
