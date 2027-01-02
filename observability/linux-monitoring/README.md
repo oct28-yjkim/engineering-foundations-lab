@@ -1,5 +1,7 @@
 # Linux 모니터링 — 느린 주문을 한 대의 서버에서 따라가기
 
+[면접에서 지표 해석하기 / Senior Linux interview practice](../../job-interview/systems/linux/README.md)
+
 <!-- reading:start -->
 
 <a id="read"></a>

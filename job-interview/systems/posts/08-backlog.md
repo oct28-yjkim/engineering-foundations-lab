@@ -85,4 +85,4 @@ I’d estimate completion time from the oldest queued order and the expected dra
 
 [재시도 / Retries](../../../observability/distributed-performance/lessons/11-retries.md) · [대기열 적체 / Queue backlog](../../../managed-cloud/aws-reliability/lessons/24-backlog.md)
 
-[이전 사건 / Previous case](07-mysql.md) · [면접 복기 / Review](../../review/README.md) · [실행 기록 / Validation](../labs/validation.md)
+[이전 사건 / Previous case](07-mysql.md) · [Linux 심화 / Senior Linux](09-cpu.md) · [면접 복기 / Review](../../review/README.md) · [실행 기록 / Validation](../labs/validation.md)

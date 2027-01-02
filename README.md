@@ -28,6 +28,8 @@ Explore systems, databases, networks and AI through worked examples.
 
 ## 새로 올라온 글
 
+- [Linux 시니어 면접 40문제 / Senior Linux interviews](job-interview/systems/linux/README.md) · [CPU 부하 / CPU load](job-interview/systems/posts/09-cpu.md) · [컨테이너 한도 / Container limits](job-interview/systems/posts/15-container.md)
+
 - [심화 시스템 디자인 70강 / Advanced System Design](job-interview/system-design/advanced/README.md) · [장애 실험 15개 / Labs](job-interview/system-design/advanced/studio.html) · [시니어 면접 10세트 / Cases](job-interview/system-design/advanced/studio.html#case-1)
 
 - [가상 서점 장애 진단 8편 / Eight bookstore incidents](job-interview/systems/README.md) · [간헐적인 502 / Intermittent 502s](job-interview/systems/posts/01-gateway.md) · [실습과 검증 / Labs and results](job-interview/systems/labs/validation.md)

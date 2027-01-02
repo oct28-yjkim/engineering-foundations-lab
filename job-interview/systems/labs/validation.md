@@ -37,3 +37,22 @@ In the first trial, one target stayed out of rotation even though all 30 respons
 검증 범위에는 실제 외부 서비스, 운영 데이터, 물리 서버 사이의 네트워크, 전력 손실, 운영 환경의 처리량 측정이 포함되지 않습니다.
 
 These checks cover a small local environment. They do not measure production throughput, external dependencies, inter-host networking or power-loss recovery.
+
+## Linux 09–16 · 2027-01-02 / Local observations
+
+[실습 코드 / Probe](linux_probe.py) · [전체 질문 / All questions](../linux/README.md)
+
+WSL2에서 8개 관찰 실습을 실행했습니다. 아래는 한 번의 실행 기록입니다. 글의 고객 장애와 p99, 제한 주기 비율은 학습용 가상 사례입니다. 운영 환경 변경이나 장애 복구를 수행하지 않았습니다.
+
+All eight probes ran under WSL2. The table records one run. The customer incidents, p99 values and throttling ratios in the articles are fictional. No production changes or incident recoveries were attempted.
+
+| 주제 / Topic | 관찰과 한계 / Observation and limit |
+| --- | --- |
+| 09 CPU | 실행 가능 3→1, 1분 평균 0.37 유지<br>Runnable 3→1, one-minute average stayed at 0.37 |
+| 10 메모리 / Memory | Free 14,998 MiB, available 15,233 MiB. PSI 미제공<br>PSI unavailable on this host |
+| 11 디스크 / Disk | 파일 0→12, 여유 아이노드 12개 감소<br>Files 0→12, twelve fewer free inodes |
+| 12 프로세스 / Processes | Z와 종료 코드 7 확인 후 회수<br>Observed Z and exit code 7, then reaped the child |
+| 13 FD | 복제 후 +3, 원본 닫은 뒤 +2, 정리 후 0<br>Delta +3, +2 after closing the original, zero after cleanup |
+| 14 TCP | 연결 2건, 수락 0→2건<br>Two completed connects, accept count 0→2 |
+| 15 컨테이너 / Container | v1 호스트 그룹 −1/100000, 추가 로컬 컨테이너 50000/100000µs. v2는 문서 예제만 사용<br>v1 host group unlimited, separate container capped at 0.5 CPU. v2 uses a fixture |
+| 16 성능 / Profiling | 경과 200.91ms, CPU 0.05ms. 추적기 미사용<br>Elapsed 200.91 ms, CPU 0.05 ms. No tracer attached |

@@ -1,5 +1,7 @@
 # 가상 서점 장애 진단 8편 / Eight bookstore incidents
 
+[Linux 시니어 면접 40문제 / 40 senior Linux questions](linux/README.md) · [CPU 첫 질문 / CPU warm-up](posts/09-cpu.md)
+
 <!-- reading:start -->
 
 <a id="read"></a>
@@ -46,6 +48,17 @@ Write down one command and the result you expect. Inspect the evidence, revise y
 | 06 | [왜 PHP 주문 화면만 느릴까요?](posts/06-php.md)<br>Why is only the PHP order page slow? | Nginx · PHP-FPM |
 | 07 | [최신 주문 20건을 찾는데 몇 행을 읽었을까요?](posts/07-mysql.md)<br>How many rows did MySQL read to return 20 orders? | MySQL · EXPLAIN ANALYZE |
 | 08 | [주문 한 건이 외부 호출 50건이 된다면?](posts/08-backlog.md)<br>What if one order generates 50 outbound calls? | Queue · Rate limiting |
+
+## Linux 심화 과정 / Senior Linux track
+
+- [CPU와 부하 평균 / CPU and load](posts/09-cpu.md)
+- [메모리와 OOM / Memory and OOM](posts/10-memory.md)
+- [디스크와 아이노드 / Disk and inodes](posts/11-disk.md)
+- [프로세스와 신호 / Processes and signals](posts/12-process.md)
+- [파일 디스크립터 / File descriptors](posts/13-fd.md)
+- [TCP 연결 대기열 / TCP accept queues](posts/14-network.md)
+- [컨테이너 CPU 제한 / Container CPU limits](posts/15-container.md)
+- [성능 분석과 관측 비용 / Profiling overhead](posts/16-profile.md)
 
 ## 2주 연습 / Two weeks of practice
 

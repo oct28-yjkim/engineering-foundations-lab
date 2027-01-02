@@ -21,6 +21,26 @@
 
 Use the evidence panels for a browser-only exercise. To reproduce an incident, download the repository and run the commands at the repository root on Linux or WSL2 with Python 3.10 or newer.
 
+## Linux 심화 09–16 / Senior Linux probes
+
+[40개 질문 / All 40 questions](../linux/README.md) · [실습 코드 / Probe source](linux_probe.py)
+
+Linux 또는 WSL2의 개인 실습 환경에서 Python 3 표준 라이브러리로 실행합니다. Docker와 관리자 권한은 필요 없습니다. 관찰값은 호스트마다 다릅니다. 실제 장애를 유발하지 않으며 가상 사건의 수치를 재현하는 도구가 아닙니다.
+
+Use Python 3 on a personal Linux or WSL2 environment. No Docker or elevated privileges are needed. The probes illustrate local behavior. They do not trigger the simulated failures or reproduce the incident numbers.
+
+```bash
+python3 job-interview/systems/labs/linux_probe.py all
+```
+
+마지막 인자를 `cpu`, `memory`, `disk`, `process`, `fd`, `network`, `container`, `profile`로 바꿔 하나만 실행하세요. 임시 파일 12개, 자식 하나, 로컬 소켓은 종료할 때 정리합니다. 네트워크 실습은 루프백만 사용합니다.
+
+Replace the last argument with one topic to run it alone. The probes clean up twelve temporary files, one child process and local sockets. The TCP exercise stays on loopback.
+
+PSI가 없거나 제어 그룹을 확인할 수 없는 환경에서는 해당 수치가 없다고 표시합니다. 본문에 언급된 `pidstat`와 `iostat`는 선택 도구입니다. 설치하지 않고도 표본으로 답할 수 있습니다.
+
+Missing PSI or inaccessible control groups are reported explicitly. The sysstat tools mentioned in the articles are optional. You can answer from the sample records alone.
+
 ## 운영체제 관찰 / Linux observations
 
 [관찰 프로그램 / Source](observe.py)은 표준 라이브러리만 사용합니다. 파일 한 개와 루프백 연결은 실행 후 닫힙니다. 부하 측정은 현재 시스템을 읽고, 대기열 모형은 외부 요청을 보내지 않습니다.
