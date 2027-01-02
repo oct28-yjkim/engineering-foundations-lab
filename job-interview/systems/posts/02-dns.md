@@ -15,6 +15,8 @@ DNS returns an address for the order service, but the application cannot resolve
 <details markdown="1">
 <summary>1 · 관측 기록 보기 / Inspect the evidence</summary>
 
+**조회 결과 예시 / Sample lookup results**
+
 ```text
 getent -s dns ahostsv4 gateway      → 172.18.0.3
 getent -s files ahostsv4 gateway    → no match

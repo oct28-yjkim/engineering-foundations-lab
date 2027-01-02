@@ -15,6 +15,8 @@ User 42 owns 8,000 of 10,000 orders. Listing the latest 20 is slow despite a use
 <details markdown="1">
 <summary>1 · 관측 기록 보기 / Inspect the evidence</summary>
 
+**쿼리와 실행 계획 출력 요약 / Query and summarized plan output**
+
 ```text
 SELECT id, created_at FROM orders
 WHERE user_id = 42
