@@ -19,7 +19,8 @@ class InterviewTest(unittest.TestCase):
         routes = read_routes((ROOT / "STUDY_GUIDE.md").read_text(encoding="utf-8"))
         interview = [row for row in routes if row["cat"] == "job-interview"]
         self.assertEqual([row["title"] for row in interview],
-                         ["Coding Test", "SQL Test", "System Design", "기술 면접", "실전 면접 복기"])
+                         ["Coding Test", "SQL Test", "System Design", "기술 면접",
+                          "가상 서점 장애 진단", "실전 면접 복기"])
         for row in interview:
             self.assertTrue((ROOT / row["first"]).is_file(), row)
             self.assertEqual(Path(row["first"]).parent, Path(row["key"]) / "posts")

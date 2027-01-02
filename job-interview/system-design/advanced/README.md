@@ -131,4 +131,4 @@ Progress and interview drafts stay in this browser. Clearing site data erases th
 - [Amazon S3 · 2017-02-28](https://aws.amazon.com/message/41926/)
 - [Cloudflare · 2022-06-21](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/)
 
-[기존 면접 문제 / Interview bank](../README.md)
+[기존 면접 문제 / Interview bank](../README.md) · [가상 서점 장애 진단 / Bookstore incidents](../../systems/README.md)

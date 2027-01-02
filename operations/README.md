@@ -6,8 +6,14 @@
 
 ## 어떤 증상이 보이나요?
 
+[가상 서점 장애 진단 8편 / Eight bookstore incidents](../job-interview/systems/README.md) · [실습 준비 / Setup](../job-interview/systems/labs/README.md)
+
 | 증상 | 처음 확인할 것 |
 | --- | --- |
+| 간헐적인 502 / Intermittent 502 | [연결과 헤더 시간 / Connection and header times](../job-interview/systems/posts/01-gateway.md) |
+| 디스크 공간 부족 / Disk full | [삭제 뒤의 파일 참조 / Open references](../job-interview/systems/posts/03-log.md) |
+| 새 연결 실패 / New connections fail | [워커의 파일과 소켓 / Worker files and sockets](../job-interview/systems/posts/04-sockets.md) |
+| PHP 화면 지연 / Slow PHP pages | [대기열과 워커 / Queue and workers](../job-interview/systems/posts/06-php.md) |
 | 서비스가 시작되지 않습니다. | [Linux 서비스 장애 실습](../foundations/posix-linux/lessons/07-incident-lab.md)에서 설정 파일과 접근 권한을 살펴봅니다. |
 | 주문 조회가 느려졌습니다. | [평소 응답 시간](../observability/linux-monitoring/lessons/00-first-request.md)을 기록하고 [계산에 쓴 시간과 기다린 시간](../observability/linux-monitoring/lessons/07-drill.md)을 구분합니다. |
 | 백업 중에만 응답이 늦습니다. | [하드웨어 가속 실습](../foundations/acceleration/labs/README.md)에서 완료 시간과 CPU 사용량을 따로 비교합니다. |

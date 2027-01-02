@@ -1,5 +1,7 @@
 # 기술 면접
 
+[가상 서점 장애 진단 / Bookstore troubleshooting](../systems/README.md) · [MySQL 실측 / Measured query plans](../systems/posts/07-mysql.md)
+
 <!-- reading:start -->
 
 <a id="read"></a>
